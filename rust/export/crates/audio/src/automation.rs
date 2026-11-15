@@ -8,6 +8,9 @@
 //!   - "hold" = zero-order hold, "linear" = lerp,
 //!     "ease-in"/"ease-out"/"ease-in-out" = CSS-style cubic bezier presets,
 //!     "bezier" = the keyframe's outHandle.
+//!   - "preset" = the shared easing authority (ner_curves) with the authored
+//!     preset id and params (2026-11-13, D3). Frequency-domain params still
+//!     ramp exponentially in Hz regardless of easing (Web Audio parity).
 //!
 //! Values are UI-domain (dB, Hz, ms, %); each DSP stage converts per the
 //! contract's parameter-domain table. Times are clip-local milliseconds.
@@ -128,11 +131,14 @@ fn interp_segment(a: &Keyframe, b: &Keyframe, u: f64, freq: bool) -> f64 {
                 + (b.value - a.value) * cubic_bezier_y(u, h[0], h[1], 1.0 - h[0], 1.0 - h[1])
         }
         "preset" => {
-            // `toLaneInterp` collapses "preset" to linear for audio lanes, so
-            // existing projects must not start sounding different merely
-            // because Rust has a richer easing catalog. The preset evaluator
-            // below is retained for a future, intentional migration.
-            a.value + (b.value - a.value) * u
+            // 2026-11-13: presets now go through the shared easing authority
+            // (ner_curves) with the authored preset id and params — the same
+            // curve the visual evaluator renders. Clip-local audio takes effect
+            // block-by-block through the same curve rather than degrading to
+            // linear. (Freq-domain params above remain exponential in Hz.)
+            let pid = a.preset_id.as_deref().unwrap_or("linear");
+            let prog = ner_curves::easing::evaluate_preset(pid, a.preset_params.as_ref(), u);
+            a.value + (b.value - a.value) * prog
         }
         "ease-in" => a.value + (b.value - a.value) * cubic_bezier_y(u, 0.42, 0.0, 1.0, 1.0),
         "ease-out" => a.value + (b.value - a.value) * cubic_bezier_y(u, 0.0, 0.0, 0.58, 1.0),
@@ -154,228 +160,6 @@ fn exp_between(v0: f64, v1: f64, u: f64) -> f64 {
         -((-v0) * ((-v1) / (-v0)).powf(u))
     } else {
         v0 + (v1 - v0) * u
-    }
-}
-
-#[allow(dead_code)] // Retained: audio lanes degrade preset→linear for now (see interp_segment).
-fn evaluate_preset_local(
-    preset_id: &str,
-    _params: Option<&std::collections::HashMap<String, f64>>,
-    u: f64,
-) -> f64 {
-    let t = u.clamp(0.0, 1.0);
-    if t <= 0.0 {
-        return 0.0;
-    }
-    if t >= 1.0 {
-        return 1.0;
-    }
-    match preset_id {
-        "quadIn" => t.powi(2),
-        "quadOut" => 1.0 - (1.0 - t).powi(2),
-        "quadInOut" => {
-            if t < 0.5 {
-                2.0 * t * t
-            } else {
-                1.0 - (-2.0 * t + 2.0).powi(2) / 2.0
-            }
-        }
-        "cubicIn" => t.powi(3),
-        "cubicOut" => 1.0 - (1.0 - t).powi(3),
-        "cubicInOut" => {
-            if t < 0.5 {
-                4.0 * t * t * t
-            } else {
-                1.0 - (-2.0 * t + 2.0).powi(3) / 2.0
-            }
-        }
-        "quartIn" => t.powi(4),
-        "quartOut" => 1.0 - (1.0 - t).powi(4),
-        "quartInOut" => {
-            if t < 0.5 {
-                8.0 * t * t * t * t
-            } else {
-                1.0 - (-2.0 * t + 2.0).powi(4) / 2.0
-            }
-        }
-        "quintIn" => t.powi(5),
-        "quintOut" => 1.0 - (1.0 - t).powi(5),
-        "quintInOut" => {
-            if t < 0.5 {
-                16.0 * t * t * t * t * t
-            } else {
-                1.0 - (-2.0 * t + 2.0).powi(5) / 2.0
-            }
-        }
-        "sineIn" => 1.0 - (t * std::f64::consts::PI / 2.0).cos(),
-        "sineOut" => (t * std::f64::consts::PI / 2.0).sin(),
-        "sineInOut" => -((std::f64::consts::PI * t).cos() - 1.0) / 2.0,
-        "expoIn" => {
-            if t == 0.0 {
-                0.0
-            } else {
-                2_f64.powf(10.0 * t - 10.0)
-            }
-        }
-        "expoOut" => {
-            if t == 1.0 {
-                1.0
-            } else {
-                1.0 - 2_f64.powf(-10.0 * t)
-            }
-        }
-        "expoInOut" => {
-            if t == 0.0 {
-                0.0
-            } else if t == 1.0 {
-                1.0
-            } else if t < 0.5 {
-                2_f64.powf(20.0 * t - 10.0) / 2.0
-            } else {
-                (2.0 - 2_f64.powf(-20.0 * t + 10.0)) / 2.0
-            }
-        }
-        "circOut" => (1.0 - (t - 1.0).powi(2)).sqrt(),
-        "ease" => cubic_bezier_y(t, 0.25, 0.1, 0.25, 1.0),
-        "easeIn" => cubic_bezier_y(t, 0.42, 0.0, 1.0, 1.0),
-        "easeOut" => cubic_bezier_y(t, 0.0, 0.0, 0.58, 1.0),
-        "easeInOut" => cubic_bezier_y(t, 0.42, 0.0, 0.58, 1.0),
-        "snappy" => cubic_bezier_y(t, 0.22, 1.0, 0.36, 1.0),
-        "backIn" => {
-            let s = 1.70158;
-            t * t * ((s + 1.0) * t - s)
-        }
-        "backOut" => {
-            let s = 1.70158;
-            let tt = t - 1.0;
-            tt * tt * ((s + 1.0) * tt + s) + 1.0
-        }
-        "backInOut" => {
-            let s = 1.70158 * 1.525;
-            if t < 0.5 {
-                let tt = t * 2.0;
-                (tt * tt * ((s + 1.0) * tt - s)) / 2.0
-            } else {
-                let tt = t * 2.0 - 2.0;
-                (tt * tt * ((s + 1.0) * tt + s) + 2.0) / 2.0
-            }
-        }
-        "overshoot" => {
-            let s = 1.2;
-            let tt = t - 1.0;
-            tt * tt * ((s + 1.0) * tt + s) + 1.0
-        }
-        "elastic" | "elasticOut" => {
-            if t <= 0.0 {
-                0.0
-            } else if t >= 1.0 {
-                1.0
-            } else {
-                let p = 0.3 * (2.0 / 2.5);
-                let s = p / 4.0;
-                let decay = (-2.0 * t * 1.2).exp();
-                let base = 1.0
-                    * 2_f64.powf(-10.0 * t)
-                    * (((t - s) * (2.0 * std::f64::consts::PI)) / p).sin()
-                    + 1.0;
-                decay * base + (1.0 - decay) * t
-            }
-        }
-        "elasticIn" => {
-            let tt = 1.0 - t;
-            let v = if tt <= 0.0 {
-                0.0
-            } else if tt >= 1.0 {
-                1.0
-            } else {
-                let p = 0.3 * (2.0 / 2.5);
-                let s = p / 4.0;
-                let decay = (-2.0 * tt * 1.2).exp();
-                let base = 1.0
-                    * 2_f64.powf(-10.0 * tt)
-                    * (((tt - s) * (2.0 * std::f64::consts::PI)) / p).sin()
-                    + 1.0;
-                decay * base + (1.0 - decay) * tt
-            };
-            1.0 - v
-        }
-        "bounceOut" => {
-            let n1 = 7.5625;
-            let d1 = 2.75;
-            let mut tt = t;
-            if tt < 1.0 / d1 {
-                n1 * tt * tt
-            } else if tt < 2.0 / d1 {
-                tt -= 1.5 / d1;
-                n1 * tt * tt + 0.75
-            } else if tt < 2.5 / d1 {
-                tt -= 2.25 / d1;
-                n1 * tt * tt + 0.9375
-            } else {
-                tt -= 2.625 / d1;
-                n1 * tt * tt + 0.984375
-            }
-        }
-        "bounceIn" => {
-            let n1 = 7.5625;
-            let d1 = 2.75;
-            let bo = |mut tt: f64| -> f64 {
-                if tt < 1.0 / d1 {
-                    n1 * tt * tt
-                } else if tt < 2.0 / d1 {
-                    tt -= 1.5 / d1;
-                    n1 * tt * tt + 0.75
-                } else if tt < 2.5 / d1 {
-                    tt -= 2.25 / d1;
-                    n1 * tt * tt + 0.9375
-                } else {
-                    tt -= 2.625 / d1;
-                    n1 * tt * tt + 0.984375
-                }
-            };
-            1.0 - bo(1.0 - t)
-        }
-        "bounceInOut" => {
-            let n1 = 7.5625;
-            let d1 = 2.75;
-            let bo = |mut tt: f64| -> f64 {
-                if tt < 1.0 / d1 {
-                    n1 * tt * tt
-                } else if tt < 2.0 / d1 {
-                    tt -= 1.5 / d1;
-                    n1 * tt * tt + 0.75
-                } else if tt < 2.5 / d1 {
-                    tt -= 2.25 / d1;
-                    n1 * tt * tt + 0.9375
-                } else {
-                    tt -= 2.625 / d1;
-                    n1 * tt * tt + 0.984375
-                }
-            };
-            let bi = |tt: f64| -> f64 { 1.0 - bo(1.0 - tt) };
-            if t < 0.5 {
-                bi(t * 2.0) / 2.0
-            } else {
-                bo(t * 2.0 - 1.0) / 2.0 + 0.5
-            }
-        }
-        "spring" => {
-            let p = 0.3 * (2.0 / (170.0 / 70.0));
-            let s = p / 4.0;
-            let decay = (-(12.0 / 6.0) * t * 1.2).exp();
-            if t <= 0.0 {
-                0.0
-            } else if t >= 1.0 {
-                1.0
-            } else {
-                let base = 2_f64.powf(-10.0 * t)
-                    * (((t - s) * (2.0 * std::f64::consts::PI)) / p).sin()
-                    + 1.0;
-                decay * base + (1.0 - decay) * t
-            }
-        }
-        "linear" => t,
-        _ => t,
     }
 }
 
@@ -591,13 +375,31 @@ mod tests {
             "default bezier 750ms"
         );
 
-        // "preset" degrades to linear in the editor's lane resolver.
+        // "preset" now resolves through the shared easing authority with the
+        // authored preset id and params (2026-11-13): quadIn = t².
         let mut preset0 = kf(0.0, 0.0, "preset");
         preset0.preset_id = Some("quadIn".into());
         let mut p = ParamAutomation::constant(0.0);
         p.keyframes = vec![preset0, kf(1000.0, 10.0, "linear")];
-        assert!(near(p.value_at(250.0), 2.5), "preset quadIn 250ms (linear)");
-        assert!(near(p.value_at(750.0), 7.5), "preset quadIn 750ms (linear)");
+        assert!(near(p.value_at(250.0), 10.0 * 0.0625), "preset quadIn 250ms (quadIn)");
+        assert!(near(p.value_at(750.0), 10.0 * 0.75_f64.powi(2)), "preset quadIn 750ms (quadIn)");
+
+        // A preset with params: overshoot's backOut with amount = 2.0.
+        let mut preset1 = kf(0.0, 0.0, "preset");
+        preset1.preset_id = Some("overshoot".into());
+        preset1.preset_params = Some(
+            [("amount".to_string(), 2.0)].into_iter().collect(),
+        );
+        let mut p2 = ParamAutomation::constant(0.0);
+        p2.keyframes = vec![preset1, kf(1000.0, 10.0, "linear")];
+        let s = 2.0_f64;
+        let back_out = |t: f64| {
+            let tt = t - 1.0;
+            let c3 = s + 1.0;
+            1.0 + c3 * tt * tt * tt + s * tt * tt
+        };
+        assert!(near(p2.value_at(250.0), 10.0 * back_out(0.25)), "preset overshoot 250ms");
+        assert!(near(p2.value_at(750.0), 10.0 * back_out(0.75)), "preset overshoot 750ms");
 
         // ease-in stays the editor's cubic preset.
         let ease = vec![kf(0.0, 0.0, "ease-in"), kf(1000.0, 10.0, "linear")];

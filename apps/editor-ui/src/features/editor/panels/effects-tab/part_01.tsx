@@ -17,7 +17,7 @@ export const dispatch = (key: string, payload: { payload?: unknown; options?: un
   console.log("dispatch", key, payload);
 };
 
-export type SubTab = "effects" | "audio";
+export type SubTab = "effects" | "audio" | "transitions";
 
 export const EffectCard: React.FC<{
   effect: VideoEffectDef;

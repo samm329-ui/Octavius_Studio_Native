@@ -26,7 +26,8 @@ import {
   useEngineSelector,
   useEngineDispatch,
 } from "../engine/engine-provider";
-import { selectActiveClip, selectClipAtPlayhead } from "../engine/selectors";
+import { selectActiveClip, selectClipAtPlayhead, selectSelectedTransition } from "../engine/selectors";
+import { setDragData } from "@/components/shared/drag-data";
 import { applyTransition, setSelection } from "../engine/commands";
 import { engineStore, type Clip, type TransitionPlacement } from "../engine/engine-core";
 import { transitionIntervalMs, resolveVisualTransitionTarget, isVisualTransitionTarget } from "../engine/engine-core";
@@ -94,40 +95,78 @@ function waitForStoredTransition(
   });
 }
 
-const STATUS_BADGE: Record<AdoptedTransitionDef["status"], { label: string; className: string }> = {
-  ready: { label: "Ready", className: "text-emerald-400 border-emerald-400/30" },
-  partial: { label: "Approx", className: "text-amber-400 border-amber-400/30" },
-  "pending-kernel": { label: "Pending", className: "text-muted-foreground border-border" },
+const STATUS_BADGE: Record<AdoptedTransitionDef["status"], { label: string; className: string } | null> = {
+  // Ready rows are the silent default — no badge noise on every row.
+  ready: null,
+  partial: { label: "Approx", className: "text-amber-400/90 border-amber-400/25" },
+  "pending-kernel": { label: "Soon", className: "text-muted-foreground border-border" },
+};
+
+const STATUS_TOOLTIP: Record<AdoptedTransitionDef["status"], string> = {
+  ready: "Apply this transition",
+  partial: "Applies the closest match to this transition",
+  "pending-kernel": "Available in a later update",
 };
 
 const AdoptedRow: React.FC<{
   entry: AdoptedTransitionDef;
   onApply: (entry: AdoptedTransitionDef) => void;
   canApply: boolean;
-}> = ({ entry, onApply, canApply }) => {
-  const applicable = entry.status !== "pending-kernel" && canApply;
+  selected: boolean;
+}> = ({ entry, onApply, canApply, selected }) => {
+  // Draggable whenever the entry itself is usable — the timeline drop path
+  // resolves the target junction itself (no selection needed). Applying on
+  // click still requires a valid visual target on the current selection.
+  const available = entry.status !== "pending-kernel" && !!entry.hostKind;
+  const applicable = available && canApply;
+  const handleDragStart = (e: React.DragEvent) => {
+    if (!available) {
+      e.preventDefault();
+      return;
+    }
+    e.dataTransfer.effectAllowed = "copy";
+    const payload = {
+      type: "transition",
+      kind: entry.hostKind,
+      name: entry.name,
+      duration: (entry.defaultDurationMs ?? 500) / 1000,
+    };
+    setDragData(payload);
+    e.dataTransfer.setData("text/plain", JSON.stringify(payload));
+  };
+  const title = available
+    ? canApply
+      ? `${STATUS_TOOLTIP[entry.status]} — click, or drag onto a cut`
+      : "Drag onto a cut between two clips (video/image) — or select a video clip to apply with a click"
+    : STATUS_TOOLTIP[entry.status];
   return (
     <div
+      draggable={available}
+      onDragStart={handleDragStart}
       className={cn(
-        "group flex items-center gap-2 px-2.5 py-1.5 rounded select-none",
-        applicable ? "cursor-pointer hover:bg-white/8 transition-colors" : "opacity-60",
+        "group flex items-center gap-2 px-2.5 py-2 rounded-md select-none border border-transparent",
+        applicable ? "cursor-pointer hover:bg-white/[0.05] transition-colors" : available ? "cursor-grab hover:bg-white/[0.05] transition-colors" : "opacity-50",
+        selected && "bg-primary/10 border-primary/25",
       )}
-      title={entry.note}
+      title={title}
       onClick={() => {
         if (applicable) onApply(entry);
       }}
     >
+      {selected && <span aria-hidden="true" className="w-0.5 h-4 rounded-full bg-primary shrink-0" />}
       <span className="text-[10px] text-foreground/90 truncate flex-1 leading-tight">
         {entry.name}
       </span>
-      <span
-        className={cn(
-          "text-[8px] shrink-0 border rounded px-1 py-px",
-          STATUS_BADGE[entry.status].className,
-        )}
-      >
-        {STATUS_BADGE[entry.status].label}
-      </span>
+      {STATUS_BADGE[entry.status] && (
+        <span
+          className={cn(
+            "text-[8px] shrink-0 border rounded px-1 py-px",
+            STATUS_BADGE[entry.status]!.className,
+          )}
+        >
+          {STATUS_BADGE[entry.status]!.label}
+        </span>
+      )}
     </div>
   );
 };
@@ -136,6 +175,8 @@ export const AdoptedTransitionBrowser: React.FC = () => {
   const [search, setSearch] = useState("");
   const activeClip = useEngineSelector(selectActiveClip);
   const playheadClip = useEngineSelector(selectClipAtPlayhead, { skipPlayhead: false });
+  const selectedTransition = useEngineSelector(selectSelectedTransition);
+  const selectedKind = selectedTransition?.kind ?? null;
   // PREVIEW_FIX Phase 6: prefer the selected clip only when it is visual —
   // a selected audio clip must never capture a video transition.
   const targetClip = resolveVisualTransitionTarget(activeClip, playheadClip);
@@ -286,29 +327,29 @@ export const AdoptedTransitionBrowser: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      <div className="flex-none px-2.5 pt-2 pb-1.5">
-        <div className="text-[10px] text-muted-foreground leading-snug">
-          FilmCraft donor transitions. Only <span className="text-emerald-400">Ready</span> and{" "}
-          <span className="text-amber-400">Approx</span> apply —{" "}
-          <span className="text-muted-foreground">Pending</span> rows need their kernel first.
-        </div>
-        <div className="relative mt-1.5">
+      <div className="flex-none px-2 pt-2 pb-1.5 border-b border-border/20">
+        <div className="relative">
           <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search adopted transitions"
+            placeholder="Search transitions"
             className="w-full h-7 pl-7 pr-2 text-[11px] bg-background border border-border rounded outline-none focus:border-foreground/30 placeholder:text-muted-foreground/60"
           />
         </div>
       </div>
+      {targetClip == null && (
+        <div className="flex-none border-b border-border/15 px-2.5 py-1.5 text-[9px] leading-snug text-muted-foreground/70">
+          Transitions mount on video/image clips. Drag a transition directly onto a cut, or select a video clip first.
+        </div>
+      )}
       <div className="flex-1 overflow-y-auto px-1 pb-2">
         {ADOPTED_TRANSITION_GROUPS.map((group) => {
           const rows = filtered.filter((t) => t.group === group);
           if (rows.length === 0) return null;
           return (
             <div key={group} className="mb-1">
-              <div className="px-2.5 pt-2 pb-0.5 text-[9px] font-medium uppercase tracking-wider text-muted-foreground">
+              <div className="px-2.5 pt-2.5 pb-1 text-[9px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/70 border-b border-border/15 mb-1">
                 {group}
               </div>
               {rows.map((entry) => (
@@ -317,6 +358,7 @@ export const AdoptedTransitionBrowser: React.FC = () => {
                   entry={entry}
                   onApply={handleApply}
                   canApply={targetClip != null}
+                  selected={selectedKind != null && entry.hostKind != null && entry.hostKind === selectedKind}
                 />
               ))}
             </div>

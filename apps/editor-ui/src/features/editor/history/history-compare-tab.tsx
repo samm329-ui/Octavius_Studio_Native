@@ -93,7 +93,7 @@ export default function HistoryCompareTab({
             <select
               value={baseId}
               onChange={(e) => setBaseId(e.target.value)}
-              className="w-full rounded-lg border border-[#2A2A32] bg-[#1A1A22] px-3 py-2 text-xs text-white outline-none focus:border-[#7C6AFE]"
+              className="w-full rounded-lg border border-[#2A2A32] bg-[#1A1A22] px-3 py-2 text-xs text-white outline-none focus:border-[#A78BFA]"
             >
               <option value="CURRENT">Current In-Memory Project (Unsaved + HEAD)</option>
               {versions.map((v) => (
@@ -104,7 +104,7 @@ export default function HistoryCompareTab({
             </select>
           </div>
 
-          <div className="pt-5 text-[#7C6AFE]">
+          <div className="pt-5 text-[#A78BFA]">
             <ArrowRight className="h-5 w-5" />
           </div>
 
@@ -116,7 +116,7 @@ export default function HistoryCompareTab({
             <select
               value={targetId}
               onChange={(e) => setTargetId(e.target.value)}
-              className="w-full rounded-lg border border-[#2A2A32] bg-[#1A1A22] px-3 py-2 text-xs text-white outline-none focus:border-[#7C6AFE]"
+              className="w-full rounded-lg border border-[#2A2A32] bg-[#1A1A22] px-3 py-2 text-xs text-white outline-none focus:border-[#A78BFA]"
             >
               {versions.map((v) => (
                 <option key={`target-${v.commit_id}`} value={v.commit_id}>
@@ -130,7 +130,7 @@ export default function HistoryCompareTab({
             <Button
               size="sm"
               onClick={() => onRestore(targetId)}
-              className="h-9 bg-[#7C6AFE] hover:bg-[#6855F4] text-xs text-white font-medium"
+              className="h-9 bg-[#A78BFA] hover:bg-[#B4A0FB] text-xs text-[#1B1430] font-semibold"
             >
               <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
               Restore Target
@@ -185,7 +185,7 @@ export default function HistoryCompareTab({
                 className="flex w-full items-center justify-between p-4 text-left font-medium text-white hover:bg-white/5 transition-colors"
               >
                 <div className="flex items-center gap-2 text-sm">
-                  <Film className="h-4 w-4 text-[#7C6AFE]" />
+                  <Film className="h-4 w-4 text-[#A78BFA]" />
                   <span>Timeline Clips ({diffReport.clip_diffs.length})</span>
                 </div>
                 {clipsExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}

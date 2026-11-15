@@ -128,7 +128,7 @@ export const AnimationsSection: React.FC<AnimationsSectionProps> = ({
 					<div
 						className={`flex flex-col rounded-lg overflow-hidden border transition-[border-color,background-color,box-shadow] cursor-pointer ${
 							activeAnimName === null || activeAnimName === undefined
-								? "border-[rgba(197,174,255,0.85)] ring-1 ring-[rgba(197,174,255,0.35)]"
+								? "border-[rgba(167,139,250,0.85)] ring-1 ring-[rgba(167,139,250,0.35)]"
 								: "border-dashed border-[rgba(255,255,255,0.12)] hover:border-[rgba(255,255,255,0.2)]"
 						}`}
 						style={{ background: "#1D1D23" }}
@@ -288,7 +288,7 @@ export const TextAnimCard: React.FC<TextAnimCardProps> = ({
 		<div
 			className={`flex flex-col rounded-lg overflow-hidden border transition-[border-color,background-color,box-shadow] ${
 				isActive
-					? "border-[rgba(197,174,255,0.85)] ring-1 ring-[rgba(197,174,255,0.35)]"
+					? "border-[rgba(167,139,250,0.85)] ring-1 ring-[rgba(167,139,250,0.35)]"
 					: "border-[rgba(255,255,255,0.06)] hover:border-[rgba(255,255,255,0.12)]"
 			}`}
 			style={{ background: "#1D1D23" }}
@@ -396,7 +396,7 @@ export const SliderRow: React.FC<{
 						className="h-full rounded-full"
 						style={{
 							width: `${pct}%`,
-							background: "linear-gradient(90deg, rgba(197,174,255,0.45), rgba(197,174,255,0.9))",
+							background: "linear-gradient(90deg, rgba(167,139,250,0.45), rgba(167,139,250,0.9))",
 						}}
 					/>
 				</div>
@@ -410,10 +410,10 @@ export const SliderRow: React.FC<{
 					onChange={(e) => onChange(Number(e.target.value))}
 				/>
 				<div
-					className="absolute h-3.5 w-3.5 rounded-full border-2 border-[rgba(197,174,255,1)] bg-[#1D1D23] shadow transition-transform group-hover:scale-110 pointer-events-none flex items-center justify-center"
+					className="absolute h-3.5 w-3.5 rounded-full border-2 border-[rgba(167,139,250,1)] bg-[#1D1D23] shadow transition-transform group-hover:scale-110 pointer-events-none flex items-center justify-center"
 					style={{ left: `calc(${pct}% - 7px)` }}
 				>
-					<div className="h-1.5 w-1.5 rounded-full bg-[rgba(197,174,255,1)]" />
+					<div className="h-1.5 w-1.5 rounded-full bg-[rgba(167,139,250,1)]" />
 				</div>
 			</div>
 		</div>

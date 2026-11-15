@@ -50,6 +50,10 @@ pub fn segment_progress(a: &CurveKeyframe, b: &CurveKeyframe, u: f64) -> f64 {
 /// 1. Clamps outside authored range (holds first/last keyframe value).
 /// 2. Returns `default_value` if track has no keyframes.
 /// 3. Returns the later keyframe's value for degenerate segments ($span \le 0$).
+/// 4. Binary search for the containing segment — O(log n) per sample.
+/// 5. At an exact keyframe hit on a non-final interior keyframe, the segment
+///    to the RIGHT wins (u = 0 → left keyframe's outgoing value), matching
+///    the TypeScript sampler (`sorted[i].time <= timeMs < sorted[i+1].time`).
 pub fn sample_track(keyframes: &[CurveKeyframe], default_value: f64, time_ms: f64) -> f64 {
     if keyframes.is_empty() {
         return default_value;
@@ -62,21 +66,19 @@ pub fn sample_track(keyframes: &[CurveKeyframe], default_value: f64, time_ms: f6
         return keyframes[keyframes.len() - 1].value;
     }
 
-    for i in 0..keyframes.len() - 1 {
-        let a = &keyframes[i];
-        let b = &keyframes[i + 1];
-        if time_ms >= a.time && time_ms <= b.time {
-            let span = b.time - a.time;
-            if span <= 0.0 {
-                return b.value;
-            }
-            let u = (time_ms - a.time) / span;
-            let progressed = segment_progress(a, b, u);
-            return a.value + (b.value - a.value) * progressed;
-        }
+    // partition_point gives the count of keys with time <= time_ms; for a
+    // non-final keyframe exactly at time_ms this selects the segment to its
+    // right, matching TS. `idx >= 1` is guaranteed by the guards above.
+    let idx = keyframes.partition_point(|k| k.time <= time_ms);
+    let a = &keyframes[idx - 1];
+    let b = &keyframes[idx];
+    let span = b.time - a.time;
+    if span <= 0.0 {
+        return b.value;
     }
-
-    default_value
+    let u = (time_ms - a.time) / span;
+    let progressed = segment_progress(a, b, u);
+    a.value + (b.value - a.value) * progressed
 }
 
 #[cfg(test)]
@@ -126,6 +128,19 @@ mod tests {
         ];
         let mid = sample_track(&track, 0.0, 500.0);
         assert!((mid - 50.0).abs() < 1.0);
+    }
+
+    #[test]
+    fn test_sample_track_exact_interior_keyframe_hit_uses_right_segment() {
+        // A --(hold)--> B --(linear)--> C ; at exactly t == B.time the
+        // right segment governs (u = 0, hold at B's own value).
+        let track = vec![
+            CurveKeyframe { time: 0.0, value: 5.0, interpolation: "hold".into(), ..Default::default() },
+            CurveKeyframe { time: 500.0, value: 10.0, interpolation: "linear".into(), ..Default::default() },
+            CurveKeyframe { time: 1000.0, value: 20.0, interpolation: "linear".into(), ..Default::default() },
+        ];
+        assert_eq!(sample_track(&track, 0.0, 500.0), 10.0);
+        assert_eq!(sample_track(&track, 0.0, 499.999), 5.0);
     }
 
     #[test]

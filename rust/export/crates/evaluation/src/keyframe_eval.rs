@@ -1,38 +1,70 @@
-// ─── Legacy tuple API (used by some tests / harnesses) ─────────────────────
+// ─── Keyframe sampling entry points ──────────────────────────────────────────
 //
-// Clip evaluation in clip_eval.rs now goes through easing_catalog::segment_progress
-// directly with full Keyframe structs (fix for B1). This tuple shim remains for
-// callers that only have (time, value, interpolation) triples.
+// The production sampler is `ner_curves` (sample_track → segment_progress →
+// easing::evaluate_preset). ner_evaluation::easing_catalog was removed
+// on 2026-11-13: the production and test tables had drifted apart, and the
+// duplicate table was executed only by tests. `ner_curves` is now the single
+// easing authority (TS twin: curves/easing.generated.ts, parity-locked
+// against rust/export/tests/fixtures/easing-golden.json).
 //
-// NOTE (2026-09-19): the tuple form cannot carry `preset_id`/`preset_params`, so
-// its "preset" case degrades to linear. Any caller that HAS a structured
-// Keyframe must use `sample_track` below instead — see effect_eval.rs.
+// The legacy tuple API below remains for callers that only have
+// (time, value, interpolation) triples. It cannot carry
+// `preset_id`/`preset_params`, so its "preset" case degrades to linear.
+// Callers with a structured Keyframe must use `sample_track` below instead —
+// see effect_eval.rs.
 
 /// Preset-aware sample of a structured `ner_snapshot::KeyframeTrack`.
 ///
-/// Identical in structure to `interpolate_keyframes` (clamp outside the range,
-/// linear scan for the containing segment, eased interpolation inside it) but
-/// the easing step goes through `easing_catalog::segment_progress_snapshot`,
-/// which reads `preset_id`/`preset_params` and therefore honours easing presets.
-///
-/// This is the sampler effect parameters use. It exists so that the SAME
-/// keyframe — same endpoints, same preset — resolves to the same progress
-/// whether it animates a transform property or an effect parameter.
+/// Binary-searches the authored (already-sorted) keyframes and evaluates the
+/// active segment directly — no intermediate `Vec`/`String` copies, so this is
+/// cheap enough to call once per property per frame in the playback hot path.
+/// Handles `preset_id`/`preset_params`, custom bezier handles, and per-segment
+/// `outgoing_interpolation`.
 pub fn sample_track(track: &ner_snapshot::KeyframeTrack, time_ms: f64) -> f64 {
-    let kfs: Vec<ner_curves::CurveKeyframe> = track
-        .keyframes
-        .iter()
-        .map(|k| ner_curves::CurveKeyframe {
-            time: k.time,
-            value: k.value,
-            interpolation: k.interpolation.clone(),
-            out_handle: k.out_handle,
-            in_handle: k.in_handle,
-            preset_id: k.preset_id.clone(),
-            preset_params: k.preset_params.clone(),
-        })
-        .collect();
-    ner_curves::sample_track(&kfs, track.default_value, time_ms)
+    let kfs = &track.keyframes;
+    if kfs.is_empty() {
+        return track.default_value;
+    }
+    if time_ms <= kfs[0].time {
+        return kfs[0].value;
+    }
+    if time_ms >= kfs[kfs.len() - 1].time {
+        return kfs[kfs.len() - 1].value;
+    }
+    let idx = kfs.partition_point(|k| k.time <= time_ms);
+    let a = &kfs[idx - 1];
+    let b = &kfs[idx];
+    let span = b.time - a.time;
+    if span <= 0.0 {
+        return b.value;
+    }
+    let u = (time_ms - a.time) / span;
+    let y = segment_progress_snapshot(a, b, u);
+    a.value + (b.value - a.value) * y
+}
+
+/// Evaluate the easing curve for segment `a`→`b` at `u ∈ [0,1]`, honoring the
+/// authored `preset_id`/`preset_params` and custom bezier handles.
+fn segment_progress_snapshot(a: &ner_snapshot::Keyframe, b: &ner_snapshot::Keyframe, u: f64) -> f64 {
+    let kf_a = ner_curves::CurveKeyframe {
+        time: a.time,
+        value: a.value,
+        interpolation: a.interpolation.clone(),
+        out_handle: a.out_handle,
+        in_handle: a.in_handle,
+        preset_id: a.preset_id.clone(),
+        preset_params: a.preset_params.clone(),
+    };
+    let kf_b = ner_curves::CurveKeyframe {
+        time: b.time,
+        value: b.value,
+        interpolation: b.interpolation.clone(),
+        out_handle: b.out_handle,
+        in_handle: b.in_handle,
+        preset_id: b.preset_id.clone(),
+        preset_params: b.preset_params.clone(),
+    };
+    ner_curves::segment_progress(&kf_a, &kf_b, u)
 }
 
 pub fn interpolate_keyframes(
@@ -74,7 +106,7 @@ fn apply_easing_legacy(t: f64, interpolation: &str) -> f64 {
         "ease-in-out" => cubic_bezier_legacy(t, 0.42, 0.0, 0.58, 1.0),
         "bezier" => cubic_bezier_legacy(t, 0.42, 0.0, 0.58, 1.0),
         // preset in tuple form has no preset_id — linear fallback (the structured
-        // Keyframe path goes through easing_catalog::segment_progress)
+        // Keyframe path goes through ner_curves::segment_progress)
         "preset" => t,
         "hold" | "step" => 0.0,
         _ => t,
@@ -110,10 +142,99 @@ fn bezier_dx_legacy(t: f64, p1x: f64, p2x: f64) -> f64 {
 
 // ─── Time Remapping (speed curve integration) ────────────────────────────────
 //
-// Byte-faithful mirror of the browser's computeSourceTimeAtFrame / integrateUpTo
-// / cubicBezier in video-editor/src/features/editor/engine/keyframe-engine.ts.
-// Updated to use the single easing_catalog path (fixes B2: bezier defaults) and
-// to handle "preset" via the catalog (Phase 1: linear fallback for physics).
+// `compute_source_time_at_frame` is the LEGACY tuple-based mirror of the
+// browser's computeSourceTimeAtFrame (fixes B2: bezier defaults match the
+// browser). It cannot see handles/preset params, so "preset" degrades to
+// linear. Production callers go through
+// `compute_source_time_at_frame_structured` instead (see source_time.rs).
+
+/// Structured speed integration — honors custom bezier handles, preset easings
+/// and preset params on keyframed timeRemap tracks.
+///
+/// Same trapezoidal-steps algorithm as the tuple version, but the per-segment
+/// easing step goes through `ner_curves::segment_progress`, the single
+/// authority. This is the production entry point used by source-time
+/// resolution (medial seek) and matte PTS evaluation.
+pub fn compute_source_time_at_frame_structured(
+    keyframes: &[ner_curves::CurveKeyframe],
+    default_value: f64,
+    output_time_ms: f64,
+    steps_per_segment: usize,
+) -> f64 {
+    if keyframes.is_empty() {
+        return output_time_ms * (default_value / 100.0);
+    }
+
+    let mut sorted = keyframes.to_vec();
+    sorted.sort_by(|a, b| a.time.partial_cmp(&b.time).unwrap_or(std::cmp::Ordering::Equal));
+
+    if output_time_ms <= sorted[0].time {
+        return output_time_ms * (sorted[0].value / 100.0);
+    }
+
+    if output_time_ms >= sorted[sorted.len() - 1].time {
+        let last = sorted[sorted.len() - 1].clone();
+        let mut accumulated = integrate_up_to_structured(&sorted, last.time, steps_per_segment);
+        let remaining = output_time_ms - last.time;
+        accumulated += remaining * (last.value / 100.0);
+        return accumulated;
+    }
+
+    integrate_up_to_structured(&sorted, output_time_ms, steps_per_segment)
+}
+
+fn integrate_up_to_structured(
+    sorted: &[ner_curves::CurveKeyframe],
+    target_time_ms: f64,
+    steps_per_segment: usize,
+) -> f64 {
+    let mut accumulated = 0.0;
+
+    if target_time_ms <= sorted[0].time {
+        return target_time_ms * (sorted[0].value / 100.0);
+    }
+
+    accumulated += sorted[0].time * (sorted[0].value / 100.0);
+
+    for i in 0..sorted.len() - 1 {
+        let k0 = &sorted[i];
+        let k1 = &sorted[i + 1];
+
+        if k0.time >= target_time_ms {
+            break;
+        }
+
+        let segment_end = k1.time.min(target_time_ms);
+        let segment_duration = segment_end - k0.time;
+        if segment_duration <= 0.0 {
+            continue;
+        }
+
+        let mode = k0.interpolation.as_str();
+        if mode == "hold" || mode == "step" {
+            accumulated += segment_duration * (k0.value / 100.0);
+        } else if mode == "linear" {
+            let speed0 = k0.value / 100.0;
+            let t = (segment_end - k0.time) / (k1.time - k0.time);
+            let speed1 = lerp(k0.value, k1.value, t) / 100.0;
+            accumulated += segment_duration * (speed0 + speed1) / 2.0;
+        } else {
+            let steps = steps_per_segment.max(1);
+            let dt = segment_duration / steps as f64;
+            let mut prev_speed = k0.value / 100.0;
+
+            for s in 1..=steps {
+                let t = s as f64 / steps as f64;
+                let y = ner_curves::segment_progress(k0, k1, t);
+                let cur_speed = lerp(k0.value, k1.value, y) / 100.0;
+                accumulated += dt * (prev_speed + cur_speed) / 2.0;
+                prev_speed = cur_speed;
+            }
+        }
+    }
+
+    accumulated
+}
 
 pub fn compute_source_time_at_frame(
     keyframes: &[(f64, f64, String)], // (time, value, interpolation)
@@ -435,8 +556,7 @@ mod tests {
         //
         // TOLERANCE: 1e-5, not exact equality. The two paths reach the same
         // curve through two DIFFERENT solvers:
-        //   - `easing_catalog::cubic_bezier` breaks its Newton loop early when
-        //     the x-residual `|x2| < 1e-6`;
+        //   - `ner_curves::solve_cubic_bezier` (bisection-backed Newton);
         //   - `cubic_bezier_legacy` (this file) only guards on the derivative
         //     and so runs all 8 iterations.
         // They therefore land on slightly different `x` for the same input —
@@ -589,7 +709,7 @@ mod tests {
         // too, or a preset could degrade unnoticed.
         for id in ALL_PRESET_IDS {
             assert!(
-                crate::easing_catalog::is_known_preset_id(id),
+                ner_curves::easing::is_known_preset_id(id),
                 "the sweep lists `{id}` but the catalog does not accept it"
             );
         }
@@ -638,7 +758,7 @@ mod tests {
             // actually passing the preset through.
             for (t, u) in [(250.0, 0.25), (500.0, 0.5), (750.0, 0.75)] {
                 let structured = sample_track(&track, t);
-                let direct = crate::easing_catalog::evaluate_preset(id, None, u) * 100.0;
+                let direct = ner_curves::easing::evaluate_preset(id, None, u) * 100.0;
                 assert!(
                     (structured - direct).abs() < 1e-6,
                     "preset `{id}` at u={u}: sample_track gave {structured}, \

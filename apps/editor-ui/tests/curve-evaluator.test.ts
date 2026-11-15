@@ -5,7 +5,7 @@ import {
   getPreset,
   EASING_PRESETS,
 } from "../src/features/editor/curves/easing-catalog";
-import { evaluatePreset } from "../src/features/editor/curves/curve-evaluator";
+import { evaluatePreset } from "../src/features/editor/curves/easing-wasm";
 import { parseBezier, formatBezier, velocityAt, accelerationAt } from "../src/features/editor/curves/curve-math";
 import {
   sampleKeyValue,
@@ -16,14 +16,14 @@ import {
 
 // ─── Catalog sanity ────────────────────────────────────────────────────────
 
-describe("curve: catalog (provisional 36)", () => {
-  it("has exactly 36 presets", () => {
-    assert.equal(EASING_PRESETS.length, 36);
+describe("curve: catalog (provisional 39)", () => {
+  it("has exactly 39 presets", () => {
+    assert.equal(EASING_PRESETS.length, 39);
   });
 
   it("ids are unique and stable", () => {
     const ids = EASING_PRESETS.map((p) => p.id);
-    assert.equal(new Set(ids).size, 36);
+    assert.equal(new Set(ids).size, 39);
   });
 
   it("all source-observed entries are present", () => {
@@ -54,8 +54,8 @@ describe("curve: catalog (provisional 36)", () => {
 describe("curve: evaluator endpoints", () => {
   for (const p of EASING_PRESETS) {
     it(`${p.id} endpoints are exactly 0 and 1`, () => {
-      assert.equal(evaluatePreset(p as never, undefined, 0), 0);
-      assert.equal(evaluatePreset(p as never, undefined, 1), 1);
+      assert.equal(evaluatePreset(p.id, undefined, 0), 0);
+      assert.equal(evaluatePreset(p.id, undefined, 1), 1);
     });
   }
 
@@ -81,8 +81,8 @@ describe("curve: evaluator determinism + finiteness", () => {
     it(`${p.id} is deterministic and finite over [0,1]`, () => {
       const samples = [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1];
       for (const t of samples) {
-        const a = evaluatePreset(p as never, undefined, t);
-        const b = evaluatePreset(p as never, undefined, t);
+        const a = evaluatePreset(p.id, undefined, t);
+        const b = evaluatePreset(p.id, undefined, t);
         assert.equal(a, b, `non-deterministic at t=${t}`);
         assert.ok(Number.isFinite(a), `non-finite at t=${t}: ${a}`);
       }

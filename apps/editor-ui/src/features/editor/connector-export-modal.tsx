@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState, useCallback } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -145,7 +145,7 @@ export function ConnectorExportModal({ open, onOpenChange, destination }: Connec
             </div>
             <div className="w-64">
               <div className="h-2 overflow-hidden rounded-full bg-zinc-800">
-                <div className="h-full rounded-full bg-gradient-to-r from-purple-500 to-blue-500 transition-[width] duration-300" style={{ width: `${progress}%` }} />
+                <div className="h-full rounded-full bg-[#A78BFA] transition-[width] duration-300" style={{ width: `${progress}%` }} />
               </div>
             </div>
             <div className="text-xs text-zinc-600">Octavius is source of truth â€” Premiere/Resolve receive native, translated, or baked representations. Nothing disappears silently.</div>

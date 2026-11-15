@@ -283,9 +283,9 @@ const PresetCard: React.FC<PresetCardProps> = ({
 			style={{
 				borderWidth: isActive ? 2 : 1,
 				borderStyle: "solid",
-				borderColor: isActive ? "rgba(197,174,255,0.85)" : "rgba(255,255,255,0.06)",
+				borderColor: isActive ? "rgba(167,139,250,0.85)" : "rgba(255,255,255,0.06)",
 				boxShadow: isActive
-					? "0 0 12px rgba(197,174,255,0.35), inset 0 1px 0 rgba(255,255,255,0.04)"
+					? "inset 0 1px 0 rgba(255,255,255,0.04)"
 					: "inset 0 1px 0 rgba(255,255,255,0.03)",
 				transition: "opacity 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease",
 			}}

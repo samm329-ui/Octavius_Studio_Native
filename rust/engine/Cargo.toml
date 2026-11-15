@@ -59,5 +59,16 @@ codegen-units = 1
 panic = "abort"
 strip = true
 
+# Dev iteration speed for the audio hot path: the interactive editor is
+# played through the DEBUG desktop build, where DSP math ran at opt-level 2
+# and every heavy effect application risked starving the live mix (underruns
+# → auto-pause → permanent silence, with no feedback to the user). Keep the
+# dev loop but make the audio crates run at full speed.
+[profile.dev.package.ner-audio]
+opt-level = 3
+
+[profile.dev.package.octavius-playback]
+opt-level = 3
+
 [profile.dev.package."*"]
 opt-level = 2

@@ -5,7 +5,6 @@ pub mod canonical;
 pub mod clip_eval;
 pub mod cursor_slots;
 pub mod diag;
-pub mod easing_catalog;
 pub mod effect_domain;
 pub mod effect_eval;
 pub mod feature_registry;

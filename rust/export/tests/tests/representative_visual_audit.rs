@@ -160,6 +160,9 @@ fn transition_snapshot(kind: &str, params: HashMap<String, f64>, reverse: bool) 
             muted: false,
             hidden: false,
             clip_ids: vec!["out".into(), "inc".into()],
+            format: None,
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![out, inc],
         transitions: vec![ExportTransition {
@@ -183,6 +186,7 @@ fn transition_snapshot(kind: &str, params: HashMap<String, f64>, reverse: bool) 
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 

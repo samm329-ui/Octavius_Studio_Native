@@ -93,6 +93,15 @@ fn build_ir(room_size: &str, decay_sec: f64, damping: f64, sr: f64) -> (Vec<f32>
             out.push((nz * 0.4 + lp * 0.6) * env);
         }
     }
+    // Unit-energy normalization (mirrors time_effects::build_ir): unnormalized
+    // IR reboosts by ~10 dB and hard-clips at default settings.
+    for buf in [&mut l, &mut r] {
+        let e: f64 = buf.iter().map(|&v| (v as f64) * (v as f64)).sum();
+        if e > 0.0 {
+            let g = (1.0f64 / e.sqrt()) as f32;
+            buf.iter_mut().for_each(|v| *v *= g);
+        }
+    }
     (l, r)
 }
 

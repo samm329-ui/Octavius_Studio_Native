@@ -88,6 +88,61 @@ pub fn solve_cubic_bezier(x1: f64, y1: f64, x2: f64, y2: f64, x: f64) -> f64 {
 }
 
 #[inline]
+fn sample_curve_derivative_y(y1: f64, y2: f64, t: f64) -> f64 {
+    3.0 * (1.0 - 3.0 * t) * (1.0 - t) * y1 + 3.0 * (2.0 - 3.0 * t) * t * y2 + 3.0 * t * t
+}
+
+/// Derivative dy/dx of the cubic bezier at normalized x.
+/// Same two-phase solve as `solve_cubic_bezier`, then dy/dx = y'(t) / x'(t).
+/// Endpoints return 0 (one-sided slope is not a finite value there).
+pub fn solve_cubic_bezier_derivative(x1: f64, y1: f64, x2: f64, y2: f64, x: f64) -> f64 {
+    if x <= 0.0 || x >= 1.0 {
+        return 0.0;
+    }
+
+    let mut t = x;
+    let mut solved = false;
+    for _ in 0..8 {
+        let x_err = sample_curve_x(x1, x2, t) - x;
+        if x_err.abs() < 1e-7 {
+            solved = true;
+            break;
+        }
+        let dxdt = sample_curve_derivative_x(x1, x2, t);
+        if dxdt.abs() < 1e-6 {
+            break;
+        }
+        t -= x_err / dxdt;
+        if !(0.0..=1.0).contains(&t) {
+            break;
+        }
+    }
+    if !solved {
+        let mut t0 = 0.0;
+        let mut t1 = 1.0;
+        t = x;
+        for _ in 0..60 {
+            let x_est = sample_curve_x(x1, x2, t);
+            if (x_est - x).abs() < 1e-7 {
+                break;
+            }
+            if x > x_est {
+                t0 = t;
+            } else {
+                t1 = t;
+            }
+            t = (t0 + t1) * 0.5;
+        }
+    }
+
+    let dxdt = sample_curve_derivative_x(x1, x2, t);
+    if dxdt.abs() < 1e-12 {
+        return 0.0;
+    }
+    sample_curve_derivative_y(y1, y2, t) / dxdt
+}
+
+#[inline]
 fn sample_curve_x(x1: f64, x2: f64, t: f64) -> f64 {
     let one_minus_t = 1.0 - t;
     3.0 * one_minus_t * one_minus_t * t * x1 + 3.0 * one_minus_t * t * t * x2 + t * t * t

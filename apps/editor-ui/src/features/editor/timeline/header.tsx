@@ -1,7 +1,7 @@
-﻿import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { LAYER_DELETE, ACTIVE_SPLIT, LAYER_CLONE, PLAYER_PAUSE, PLAYER_PLAY } from "../constants/events";
-import { frameToTimeString, getCurrentTime, timeToString } from "../utils/time";
-import { SquareSplitHorizontal, Trash, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, XCircle } from "lucide-react";
+import { getCurrentTime, formatTimecode } from "../utils/time";
+import { Trash, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, XCircle, Scissors, Copy, Captions } from "lucide-react";
 import { getNextZoomLevel, getPreviousZoomLevel } from "../utils/timeline";
 import { fitZoom, ZOOM_MAX, ZOOM_MIN } from "../engine/time-scale";
 import { useEffect, useState, useCallback, useRef } from "react";
@@ -51,17 +51,18 @@ const IconPlayerPlayFilled = ({ size }: { size: number }) => (
  */
 const LiveTimecode = () => {
   const playheadTime = useEnginePlayhead();
+  const fps = useEngineSelector(selectFps);
   return (
     <div
       className="studio-timecode font-medium text-zinc-100 tabular-nums"
       style={{
         display: "flex",
         justifyContent: "center",
-        minWidth: "50px"
+        minWidth: "82px"
       }}
       id="video-current-time"
     >
-      {timeToString({ time: playheadTime || 0 })}
+      {formatTimecode(playheadTime || 0, fps || 30)}
     </div>
   );
 };
@@ -73,8 +74,8 @@ const LiveFrameCounter = () => {
   const fps = useEngineSelector(selectFps) || 30;
   const currentFrame = Math.floor((playheadMs / 1000) * fps);
   return (
-    <span className="px-1 text-muted-foreground text-[10px] ml-1 tabular-nums">
-      F:{currentFrame}
+    <span className="hidden @[1100px]:inline-block px-1 text-muted-foreground text-[10px] ml-1 tabular-nums">
+      Frame {currentFrame}
     </span>
   );
 };
@@ -105,7 +106,7 @@ const Header = () => {
   const isLargeScreen = useIsLargeScreen();
 
   // Timecode + frame counter render as isolated leaves (LiveTimecode /
-  // LiveFrameCounter) â€” the Header root must NOT subscribe to the frame
+  // LiveFrameCounter) — the Header root must NOT subscribe to the frame
   // clock, or the entire toolbar re-renders 30-60x/sec during playback.
   const safeFps = fps || 30;
   const safeDuration = clipDuration;
@@ -178,7 +179,7 @@ const Header = () => {
       return;
     }
 
-    // Get the file from engine store uploads â€” try multiple matching strategies
+    // Get the file from engine store uploads — try multiple matching strategies
     const currentState = engineStore.getState();
     const uploads = currentState.uploads || [];
     const clipSrc = mediaClip.details?.src as string | undefined;
@@ -486,12 +487,12 @@ const handlePlay = () => {
       void driveNativeAudio({ type: "seek", timeMs: restartMs });
     }
     engineDispatch(setEnginePlaying(true), { skipHistory: true });
-    // W7.1 — make the Rust engine the transport authority when in the native
+    // W7.1 � make the Rust engine the transport authority when in the native
     // shell. Additive: the web play path above still drives the player element
     // for pixels; this additionally puts the native clock in charge so the
     // execution readout can prove `timeline.transport` is native.
     //
-    // Phase 9 — the native audio sink rides the SAME intent. Both legs are
+    // Phase 9 � the native audio sink rides the SAME intent. Both legs are
     // required: `installNativeAudioDriver` only arms the driver, and nothing
     // subscribes to the transport, so a Play that drives only the clock starts
     // the native video with NO native audio. Space (use-timeline-events) and the
@@ -517,7 +518,7 @@ const handleFrameBack = () => {
     engineDispatch(setPlayhead(newMs));
     // Symmetry with `handleFrameForward` below: a frame step moves the playhead,
     // so BOTH the native clock and the native sink must follow. Stepping back
-    // drove neither, so in the shell it moved only the web player — the native
+    // drove neither, so in the shell it moved only the web player � the native
     // transport and audio stayed where they were.
     driveNativeTransport({ type: "stepFrames", frames: -1 });
     driveNativeAudio({ type: "seek", timeMs: newMs });
@@ -604,7 +605,7 @@ const handleFrameBack = () => {
   // The cached <video> path handles this inside useCachedPlayheadAdvance.
   // This subscriber covers the live Remotion player: when playhead
   // reaches markOut, seek the Remotion player back to markIn and
-  // dispatch the playhead â€” keep playing (loop).
+  // dispatch the playhead — keep playing (loop).
   useEffect(() => {
     if (markOut == null) return;
     const unsub = engineStore.subscribe(() => {
@@ -622,7 +623,7 @@ const handleFrameBack = () => {
 
 return (
     <div
-      id="timeline-header"
+      className="@container"
       style={{
         position: "relative",
         height: "50px",
@@ -632,70 +633,63 @@ return (
       }}
     >
       <div
+        className="flex h-full w-full items-center"
         style={{
-          position: "absolute",
-          height: "50px",
-          width: "100%",
-          display: "flex",
-          alignItems: "center",
-          color: "#e5e1e4",
+          color: "#E6E6EC",
           letterSpacing: "0",
           lineHeight: "24px"
         }}
       >
-<div
-          style={{
-            height: "36px",
-            width: "100%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            minWidth: "0"
-          }}
+        {/* Three horizontally aligned functional groups — flex groups negotiate width, no absolute positioning */}
+        <div
+          className="flex h-full w-full min-w-0 items-center gap-2 px-2"
         >
-          <div className="flex gap-0.5 px-0.5 shrink-0 overflow-hidden">
+          <div className="flex items-center gap-0.5 px-0.5 shrink-0 min-w-0">
             <Button
               onClick={doClearAll}
               variant={"outline"}
               size={"sm"}
-              className="flex items-center gap-1 px-2 h-7 text-[11px] font-medium text-muted-foreground hover:text-foreground border border-[rgba(255,255,255,0.06)] bg-gradient-to-b from-[#1D1D23] to-[#18181D] hover:from-[#25252D] hover:to-[#1D1D23] hover:border-[rgba(255,255,255,0.1)] transition-[color,background,border-color,box-shadow] shadow-[inset_0_1px_0_rgba(255,255,255,0.02)]"
-              title="Clear all"
+              className="flex items-center justify-center px-2 h-7 text-muted-foreground hover:text-foreground border border-[#34343E] bg-[#202027] hover:bg-[#292932] hover:border-[#3F3F4B] transition-colors"
+              title="Clear timeline"
+              aria-label="Clear timeline"
             >
-              <XCircle size={11} />
-              <span className="hidden lg:block">Clear</span>
+              <XCircle size={13} />
             </Button>
 
             <Button
               disabled={!engineSelection.length}
               onClick={doActiveDelete}
+              title="Delete selected clip (Del)"
               variant={"outline"}
               size={"sm"}
-              className="flex items-center gap-1 px-2 h-7 text-[11px] font-medium border border-[rgba(255,255,255,0.06)] bg-gradient-to-b from-[#1D1D23] to-[#18181D] hover:from-[#25252D] hover:to-[#1D1D23] hover:border-[rgba(255,255,255,0.1)] transition-[color,background,border-color,box-shadow] shadow-[inset_0_1px_0_rgba(255,255,255,0.02)]"
+              className="flex items-center gap-1 px-2 h-7 text-[11px] font-medium border border-[#34343E] bg-[#202027] hover:bg-[#292932] hover:border-[#3F3F4B] transition-colors"
             >
               <Trash size={11} />
-              <span className="hidden lg:block">Delete</span>
+              <span className="hidden @[1100px]:block">Delete</span>
             </Button>
 
             <Button
               disabled={!engineSelection.length}
               onClick={doActiveSplit}
+              title="Split at Playhead (S)"
               variant={"outline"}
               size={"sm"}
-              className="flex items-center gap-1 px-2 h-7 text-[11px] font-medium border border-[rgba(255,255,255,0.06)] bg-gradient-to-b from-[#1D1D23] to-[#18181D] hover:from-[#25252D] hover:to-[#1D1D23] hover:border-[rgba(255,255,255,0.1)] transition-[color,background,border-color,box-shadow] shadow-[inset_0_1px_0_rgba(255,255,255,0.02)]"
+              className="flex items-center gap-1 px-2 h-7 text-[11px] font-medium border border-[#34343E] bg-[#202027] hover:bg-[#292932] hover:border-[#3F3F4B] transition-colors"
             >
-              <SquareSplitHorizontal size={11} />
-              <span className="hidden lg:block">Split</span>
+              <Scissors size={11} />
+              <span className="hidden @[1100px]:block">Split at Playhead</span>
             </Button>
 
             <Button
               disabled={!engineSelection.length}
               onClick={doClone}
+              title="Duplicate selected clip"
               variant={"outline"}
               size={"sm"}
-              className="flex items-center gap-1 px-2 h-7 text-[11px] font-medium border border-[rgba(255,255,255,0.06)] bg-gradient-to-b from-[#1D1D23] to-[#18181D] hover:from-[#25252D] hover:to-[#1D1D23] hover:border-[rgba(255,255,255,0.1)] transition-[color,background,border-color,box-shadow] shadow-[inset_0_1px_0_rgba(255,255,255,0.02)]"
+              className="flex items-center gap-1 px-2 h-7 text-[11px] font-medium border border-[#34343E] bg-[#202027] hover:bg-[#292932] hover:border-[#3F3F4B] transition-colors"
             >
-              <SquareSplitHorizontal size={11} />
-              <span className="hidden lg:block">Clone</span>
+              <Copy size={11} />
+              <span className="hidden @[1100px]:block">Duplicate</span>
             </Button>
 
             <Button
@@ -718,12 +712,15 @@ return (
               }}
               variant={"outline"}
               size={"sm"}
-              className="flex items-center px-2 h-7 text-[11px] font-medium border border-[rgba(255,255,255,0.06)] bg-gradient-to-b from-[#1D1D23] to-[#18181D] hover:from-[#25252D] hover:to-[#1D1D23] hover:border-[rgba(255,255,255,0.1)] transition-[color,background,border-color,box-shadow] shadow-[inset_0_1px_0_rgba(255,255,255,0.02)]"
+              className="flex items-center gap-1 px-2 h-7 text-[11px] font-medium border border-[#34343E] bg-[#202027] hover:bg-[#292932] hover:border-[#3F3F4B] transition-colors"
+              title="Generate Captions"
+              aria-label="Generate Captions"
             >
-              Auto Caption
+              <Captions size={12} />
+              <span className="hidden @[1100px]:inline">Generate Captions</span>
             </Button>
           </div>
-          <div className="flex items-center justify-center">
+          <div className="flex items-center justify-center flex-1 min-w-0 gap-0.5">
             <div className="flex items-center gap-1">
               <Button
                 onClick={handleFrameBack}
@@ -785,30 +782,31 @@ return (
               style={{
                 alignItems: "center",
                 justifyContent: "center",
-                minWidth: "180px"
+                minWidth: "0px"
               }}
             >
               <LiveTimecode />
-              <span className="px-0.5 text-muted-foreground">|</span>
+              <span className="hidden @[1100px]:inline px-0.5 text-muted-foreground">|</span>
               <div
-                className="studio-timecode text-muted-foreground tabular-nums"
+                className="studio-timecode hidden @[1100px]:flex text-muted-foreground tabular-nums"
                 style={{
-                  display: "flex",
                   justifyContent: "center",
                   minWidth: "50px"
                 }}
               >
-                {timeToString({ time: computedDuration })}
+                {formatTimecode(computedDuration, safeFps)}
               </div>
               <LiveFrameCounter />
             </div>
           </div>
 
-          <ZoomControl
-            zoom={engineZoom}
-            onZoomChange={handleZoomChange}
-            duration={computedDuration}
-          />
+          <div className="flex shrink-0 items-center justify-end min-w-0">
+            <ZoomControl
+              zoom={engineZoom}
+              onZoomChange={handleZoomChange}
+              duration={computedDuration}
+            />
+          </div>
         </div>
       </div>
 
@@ -896,8 +894,8 @@ const ZoomControl = ({
   const handleZoomFit = () => {
     // Fit to duration: the canonical math lives in engine/time-scale.ts so
     // the header, the AI tool and the tests all agree.
-    //   pixelsPerSecond = zoom × 100
-    //   zoom = targetWidthPx / (100 × durationSeconds)
+    //   pixelsPerSecond = zoom � 100
+    //   zoom = targetWidthPx / (100 � durationSeconds)
     onZoomChange(fitZoom(duration));
   };
 
@@ -905,16 +903,16 @@ const ZoomControl = ({
     <div 
       className="flex items-center gap-1" 
       style={{
-        color: "#e5e1e4",
+        color: "#E6E6EC",
         letterSpacing: "0",
         lineHeight: "24px"
       }}
     >
-      <div className="flex items-center gap-1" style={{ color: "#d2c4b3" }}>
+      <div className="flex items-center gap-1" style={{ color: "var(--pc-text-secondary)" }}>
         <Button size={"icon"} variant={"ghost"} onClick={handleZoomOut} className="h-6 w-6" title="Zoom Out">
           <ZoomOut size={12} />
         </Button>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1" title={`Timeline zoom ${Math.round(zoom * 100)}%`}>
           <input
             type="range"
             min={0}
@@ -922,11 +920,9 @@ const ZoomControl = ({
             step={1}
             value={zoomIndex}
             onChange={handleSliderChange}
-            className="w-16 h-0.5 accent-primary"
+            className="w-14 h-0.5 accent-primary"
+            aria-label="Timeline zoom"
           />
-          <span className="text-[9px] text-muted-foreground w-6 text-center tabular-nums">
-            {zoom.toFixed(2)}
-          </span>
         </div>
         <Button size={"icon"} variant={"ghost"} onClick={handleZoomIn} className="h-6 w-6" title="Zoom In">
           <ZoomIn size={12} />

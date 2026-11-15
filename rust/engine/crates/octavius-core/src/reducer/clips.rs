@@ -304,6 +304,8 @@ pub(crate) fn clone_clip_into_lane(project: &mut Project, clip_id: &str, positio
         hidden: false,
         clip_ids: Vec::new(),
         paired_track_id: None, format: None,
+    solo: false,
+    applied_effects: vec![],
     };
     let clone_id = uuid::Uuid::new_v4().to_string();
     let cloned = Clip {

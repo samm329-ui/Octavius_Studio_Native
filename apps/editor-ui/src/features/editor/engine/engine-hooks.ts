@@ -356,6 +356,18 @@ export function useCanUndo(): boolean {
   return can;
 }
 
+export function useRecentHistory(
+  limit = 5,
+): { commandType: string; description?: string; detail?: string }[] {
+  const [entries, setEntries] = useState(() => engineStore.getRecentHistory(limit));
+  useEffect(() => {
+    const unsub = engineStore.subscribe(() => setEntries(engineStore.getRecentHistory(limit)), { skipPlayhead: true });
+    setEntries(engineStore.getRecentHistory(limit));
+    return unsub;
+  }, [limit]);
+  return entries;
+}
+
 export function useCanRedo(): boolean {
   const [can, setCan] = useState(() =>
     isNativeShell() ? getNativeHistorySnapshot().canRedo : engineStore.canRedo,

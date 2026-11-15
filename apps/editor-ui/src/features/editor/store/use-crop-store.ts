@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useCropStore - Pure React implementation
  * UI state goes to engine, element management stays local
  */
@@ -30,16 +30,11 @@ export function useCropStore() {
   const cropState = useCropState();
 
   const [area, setAreaState] = useState<Area>(cropState.cropArea);
-  const [step, setStepState] = useState(cropState.cropStep);
   const [element, setElement] = useState<HTMLImageElement | HTMLVideoElement | undefined>(undefined);
 
   useEffect(() => {
     setAreaState(cropState.cropArea);
   }, [cropState.cropArea]);
-
-  useEffect(() => {
-    setStepState(cropState.cropStep);
-  }, [cropState.cropStep]);
 
   const setArea = useCallback((newArea: Area) => {
     setAreaState(newArea);
@@ -47,7 +42,6 @@ export function useCropStore() {
   }, []);
 
   const setStep = useCallback((newStep: number) => {
-    setStepState(newStep);
     void dispatchEditorCommand(setCropState({ step: newStep }));
   }, []);
 
@@ -72,11 +66,10 @@ export function useCropStore() {
 
       setAreaState(newArea);
       setElement(image);
-      setStepState(1);
 
       void dispatchEditorCommand(setCropArea(newArea));
       // Mirror the video path: `step: 1` must reach the ENGINE too, or the
-      // engine keeps cropStep=0 while the UI is on the crop step — the modal
+      // engine keeps cropStep=0 while the UI is on the crop step â€” the modal
       // and persisted project state disagree for the image path.
       void dispatchEditorCommand(setCropState({
         scale: scaleFactor,
@@ -126,7 +119,6 @@ export function useCropStore() {
     });
 
     video.addEventListener("canplay", () => {
-      setStepState(1);
       void dispatchEditorCommand(setCropState({ fileLoading: false, step: 1 }));
     });
 
@@ -161,7 +153,6 @@ export function useCropStore() {
   const clear = useCallback(() => {
     setAreaState([0, 0, 0, 0]);
     setElement(undefined);
-    setStepState(0);
     void dispatchEditorCommand(clearCrop());
   }, []);
 

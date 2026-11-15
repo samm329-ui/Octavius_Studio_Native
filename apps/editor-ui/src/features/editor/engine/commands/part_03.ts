@@ -164,7 +164,7 @@ export function setShowVideoScopes(show: boolean): EditorCommand {
   return { type: "SET_LAYOUT", payload: { showVideoScopes: show } };
 }
 
-export function setWorkspace(ws: "edit" | "color"): EditorCommand {
+export function setWorkspace(ws: "edit" | "color" | "audio" | "agenting"): EditorCommand {
   return { type: "SET_LAYOUT", payload: { workspace: ws } };
 }
 
@@ -179,6 +179,15 @@ export function setGlobalGrading(payload: {
   params?: Record<string, unknown>;
 }): EditorCommand {
   return { type: "SET_GLOBAL_GRADING", payload };
+}
+
+/**
+ * Master session gain — persisted project property (1 = unity). The native
+ * session also applies it live (`octavius_audio_session_set_volume`); this
+ * command is the persisted half so save/reopen and export match playback.
+ */
+export function setProjectMasterVolume(volume: number): EditorCommand {
+  return { type: "SET_PROJECT_MASTER_VOLUME", payload: { volume } };
 }
 
 // ─── Crop State Commands ────────────────────────────────────────────────────

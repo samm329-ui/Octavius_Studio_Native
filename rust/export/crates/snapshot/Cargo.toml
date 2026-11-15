@@ -11,3 +11,6 @@ anyhow.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 serde_json.workspace = true
+# 2026-11-13: unknown-easing-preset warnings go through the ONE easing
+# authority rather than a third copy of the id list.
+ner-curves.workspace = true

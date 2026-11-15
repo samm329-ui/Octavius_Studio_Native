@@ -74,7 +74,7 @@ export default function FadeCurve({
 				<path
 					d={fadeInPath}
 					fill="none"
-					stroke="#C5AEFF"
+					stroke="#C4B5FD"
 					strokeWidth="1.5"
 					strokeLinecap="round"
 				/>
@@ -86,7 +86,7 @@ export default function FadeCurve({
 				<path
 					d={fadeOutPath}
 					fill="none"
-					stroke="#C5AEFF"
+					stroke="#C4B5FD"
 					strokeWidth="1.5"
 					strokeLinecap="round"
 				/>

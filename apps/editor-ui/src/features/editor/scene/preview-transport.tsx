@@ -60,17 +60,12 @@ import {
 } from "../player/native-transport-driver";
 import { driveNativeAudio } from "../player/native-audio-driver";
 
-const ACCENT = "#9B73FF";
-const TRACK = "#292B32";
-const TEXT_PRIMARY = "#D7D3DD";
-const TEXT_SECONDARY = "#8B8792";
+import { formatTimecode } from "../utils/time";
 
-function fmtTime(ms: number): string {
-	const s = Math.max(0, Math.floor(ms / 1000));
-	const mm = String(Math.floor(s / 60)).padStart(2, "0");
-	const ss = String(s % 60).padStart(2, "0");
-	return `${mm}:${ss}`;
-}
+const ACCENT = "var(--pc-accent)";
+const TRACK = "var(--pc-surface-hover)";
+const TEXT_PRIMARY = "var(--pc-text-primary)";
+const TEXT_SECONDARY = "var(--pc-text-secondary)";
 
 const PreviewTransport: React.FC<{
 	gridMode?: unknown;
@@ -209,14 +204,14 @@ const PreviewTransport: React.FC<{
 	};
 
 	const iconBtn =
-		"flex items-center justify-center rounded-md text-[#B9B5C1] transition-colors hover:bg-white/[0.05] hover:text-[#E9E6EF] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[rgba(155,115,255,0.55)]";
+		"flex items-center justify-center rounded-md text-[var(--pc-text-secondary)] transition-colors hover:bg-white/[0.05] hover:text-[var(--pc-text-primary)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[rgba(167,139,250,0.55)]";
 
 	return (
 		<div
 			className="flex-none"
 			style={{
-				background: "#101116",
-				borderTop: "1px solid rgba(255,255,255,0.045)",
+				background: "#101014",
+				borderTop: "1px solid rgba(255,255,255,0.06)",
 			}}
 		>
 			<div style={{ padding: "8px 12px 9px" }}>
@@ -276,9 +271,9 @@ const PreviewTransport: React.FC<{
 								driveNativeAudio(isPlaying ? { type: "pause" } : { type: "play" });
 							}}
 							title={isPlaying ? "Pause" : "Play"}
-							className="flex h-8 w-8 flex-none items-center justify-center rounded-[7px] text-[#E9E6EF] transition-colors hover:bg-white/[0.07] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[rgba(155,115,255,0.55)]"
+							className="flex h-8 w-8 flex-none items-center justify-center rounded-[7px] text-[var(--pc-text-primary)] transition-colors hover:bg-white/[0.07] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[rgba(167,139,250,0.55)]"
 							style={{
-								background: isPlaying ? "rgba(155,115,255,0.14)" : "#171920",
+								background: isPlaying ? "rgba(167,139,250,0.14)" : "var(--pc-surface-1)",
 							}}
 						>
 							{isPlaying ? (
@@ -335,9 +330,9 @@ const PreviewTransport: React.FC<{
 					<div className="flex-1" />
 
 					{/* Timecode — current slightly stronger than total (spec §8) */}
-					<div className="flex-none text-[11px] font-medium tabular-nums">
-						<span style={{ color: TEXT_PRIMARY }}>{fmtTime(playheadMs)}</span>
-						<span style={{ color: TEXT_SECONDARY }}> / {fmtTime(totalMs)}</span>
+					<div className="flex-none text-[12px] font-semibold tabular-nums tracking-tight">
+						<span style={{ color: TEXT_PRIMARY }}>{formatTimecode(playheadMs, safeFps)}</span>
+						<span style={{ color: TEXT_SECONDARY, fontWeight: 400 }}> / {formatTimecode(totalMs, safeFps)}</span>
 					</div>
 
 					<div className="flex-1" />

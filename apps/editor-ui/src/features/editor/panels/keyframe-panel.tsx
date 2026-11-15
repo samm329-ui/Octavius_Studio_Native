@@ -27,32 +27,25 @@
 
 import React, { useCallback, useMemo, useRef } from "react";
 import { cn } from "@/lib/utils";
-import { Diamond, ChevronLeft, ChevronRight, ChevronDown, Trash2, Plus } from "lucide-react";
-import { Slider } from "@/components/ui/slider";
-import { Input } from "@/components/ui/input";
+import { Diamond, ChevronLeft, ChevronRight, ChevronDown, Trash2, Plus, PanelBottomOpen } from "lucide-react";
 import { useEngineSelector, useEngineDispatch } from "../engine/engine-provider";
 import type { Clip } from "../engine/engine-core";
 import { selectActiveClip, selectFps, selectPlayheadTime, selectSelection } from "../engine/selectors";
-import { setPlayhead, updateTransform } from "../engine/commands";
+import { setPlayhead } from "../engine/commands";
 import { driveNativeTransport } from "../player/native-transport-driver";
 import { driveNativeAudio } from "../player/native-audio-driver";
 import {
   useKeyframeStore,
   getKeyframesVersion,
-  beginKeyframeEdit,
-  endKeyframeEdit,
   getAnimatedPropertiesForClip,
-  getDefaultValue,
-  PROPERTY_LABELS,
   type PropertyId,
   type DiscoveredProperty,
   type PropertyGroup,
 } from "../store/use-keyframe-store";
-import { isEffectPropertyId, parseEffectPropertyId } from "../engine/property-registry";
 import { useKeyframeSelection, useKeyframePanelFocus } from "../store/use-keyframe-selection";
 import { engineStore } from "../engine/engine-core";
 import KeyframeTimelineLane from "./components/keyframe-timeline-lane";
-import { ParamStopwatch } from "./components/effect-keyframe-control";
+import SelectedKeyframeDetail from "./components/selected-keyframe-detail";
 
 /** Label-gutter width shared by the ruler and every lane (keeps them aligned). */
 const LANE_GUTTER_PX = 80;
@@ -61,7 +54,7 @@ const LANE_GUTTER_PX = 80;
  * Built-in Motion rows (always available â€” this is how animation starts)
  * â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
-const MOTION_PROPERTIES: {
+export const MOTION_PROPERTIES: {
   key: PropertyId;
   label: string;
   min: number;
@@ -119,303 +112,6 @@ function keyframeToTransform(
 }
 
 /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
- * Generic Property Row (works for ANY property path + registry definition)
- * â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
-
-interface PropertyRowProps {
-  clipId: string;
-  property: PropertyId;
-  label: string;
-  min: number;
-  max: number;
-  step: number;
-  unit: string;
-  valueType?: string;
-  discrete?: boolean;
-  enumOptions?: { label: string; value: string }[];
-  currentTimeMs: number;
-  clipFromMs: number;
-  isSelected: boolean;
-  onSelect: () => void;
-  /** Built-in transform props patch live clip transform on edit. */
-  writeThrough?: boolean;
-}
-
-const PropertyRow: React.FC<PropertyRowProps> = ({
-  clipId,
-  property,
-  label,
-  min,
-  max,
-  step,
-  unit,
-  valueType = "number",
-  discrete = false,
-  enumOptions,
-  currentTimeMs,
-  clipFromMs,
-  isSelected,
-  onSelect,
-  writeThrough = false,
-}) => {
-  const store = useKeyframeStore();
-  const dispatch = useEngineDispatch();
-  const fps = useEngineSelector(selectFps);
-  const track = store.getTrack(clipId, property);
-  const hasKFs = !!track && track.keyframes.length > 0;
-  const clipTimeMs = currentTimeMs - clipFromMs;
-  // "Keyframe at playhead" tolerance: half a frame (scrub lands between frames).
-  const kfEps = Math.max(8, 1000 / Math.max(1, fps) / 2);
-  const keyframeAtPlayhead =
-    (track?.keyframes.find((kf) => Math.abs(kf.time - clipTimeMs) <= kfEps) ?? null);
-
-  // Evaluated when animated; sensible static fallback otherwise.
-  const rawValue = hasKFs
-    ? store.getValue(clipId, property, clipTimeMs)
-    : writeThrough
-      ? staticMotionValue(clipId, property)
-      : store.getValue(clipId, property, clipTimeMs);
-  const currentValue = typeof rawValue === "number" ? rawValue : Number(rawValue) || 0;
-
-  /** Stopwatch CLICK: add (or refresh) a keyframe at the playhead (linear). */
-  const handleAddAtPlayhead = useCallback(() => {
-    beginBatched(() => {
-      store.addKeyframe(clipId, property, Math.max(0, clipTimeMs), hasKFs ? currentValue : rawValue, "linear");
-    });
-  }, [store, clipId, property, clipTimeMs, hasKFs, currentValue, rawValue]);
-
-  /** Stopwatch DOUBLE-CLICK: remove the keyframe at the playhead. */
-  const handleRemoveAtPlayhead = useCallback(() => {
-    if (!keyframeAtPlayhead) return;
-    beginBatched(() => {
-      store.removeKeyframe(clipId, property, keyframeAtPlayhead.id);
-      // Reset policy: when the LAST keyframe goes, the property's static
-      // value falls back to its registry default (effect params included).
-      if ((track?.keyframes.length ?? 0) <= 1) {
-        resetStaticToDefault();
-      }
-    });
-  }, [store, clipId, property, keyframeAtPlayhead, track]);
-
-  /**
-   * Write the property's default value through to its static home:
-   * built-in transform props patch the clip transform; effect params patch
-   * the applied effect's params (UPDATE_EFFECT), matching handleParamChange.
-   */
-  const resetStaticToDefault = useCallback(() => {
-    const def = getDefaultValue(property);
-    if (writeThrough) {
-      const patch = keyframeToTransform(property, def);
-      if (patch) dispatch(updateTransform(clipId, patch));
-      return;
-    }
-    if (isEffectPropertyId(property)) {
-      const parsed = parseEffectPropertyId(property)!;
-      const state = engineStore.getState() as unknown as {
-        clips?: Record<string, { appliedEffects?: { id: string; params?: Record<string, unknown> }[] }>;
-      };
-      const effs = state.clips?.[clipId]?.appliedEffects ?? [];
-      const target = effs.find((e) => e.id === parsed.effectId);
-      if (!target) return;
-      dispatch({
-        type: "UPDATE_EFFECT",
-        payload: { clipId, effectId: parsed.effectId, params: { ...target.params, [parsed.paramKey]: def } },
-      } as never);
-    }
-  }, [property, writeThrough, clipId, dispatch]);
-
-  const handleValueChange = useCallback(
-    (newValue: number | string | boolean) => {
-      if (hasKFs) {
-        // Premiere behavior: editing an animated property writes a keyframe
-        // at the playhead (replacing one already there).
-        const existing = track?.keyframes.find((kf) => Math.abs(kf.time - clipTimeMs) < 10);
-        if (existing) {
-          store.updateKeyframeValue(clipId, property, existing.id, newValue);
-        } else {
-          store.addKeyframe(clipId, property, Math.max(0, clipTimeMs), newValue, "linear");
-        }
-      }
-      if (writeThrough && typeof newValue === "number") {
-        const patch = keyframeToTransform(property, newValue);
-        if (patch) dispatch(updateTransform(clipId, patch));
-      }
-    },
-    [hasKFs, track, clipId, property, clipTimeMs, store, dispatch, writeThrough]
-  );
-
-  const handleNavigate = useCallback(
-    (direction: "prev" | "next") => {
-      if (!track || track.keyframes.length === 0) return;
-      const sorted = [...track.keyframes].sort((a, b) => a.time - b.time);
-      const target =
-        direction === "next"
-          ? sorted.find((kf) => kf.time > clipTimeMs + 10)
-          : [...sorted].reverse().find((kf) => kf.time < clipTimeMs - 10);
-      if (target) {
-        const absTime = clipFromMs + target.time;
-        dispatch(setPlayhead(absTime));
-        void driveNativeTransport({ type: "seek", timeMs: absTime });
-        driveNativeAudio({ type: "seek", timeMs: absTime });
-      }
-    },
-    [track, clipTimeMs, clipFromMs, dispatch]
-  );
-
-  const handleRemoveAnimation = useCallback(() => {
-    if (!track) return;
-    beginBatched(() => {
-      for (const kf of [...track.keyframes]) {
-        store.removeKeyframe(clipId, property, kf.id);
-      }
-      resetStaticToDefault();
-    });
-  }, [track, clipId, property, store, resetStaticToDefault]);
-
-  return (
-    <div
-      data-kf-row={property}
-      className={cn(
-        "group flex items-center gap-0 h-[28px] @[760px]:h-[32px] px-1 @[760px]:px-1.5 border-b border-white/[0.04] cursor-pointer transition-colors",
-        isSelected ? "bg-white/[0.045]" : "hover:bg-white/[0.022]"
-      )}
-      onClick={onSelect}
-    >
-      {/* Zone A â€” prev chevron (8%) */}
-      <button
-        className="w-[18px] h-[18px] @[760px]:w-[22px] @[760px]:h-[22px] flex items-center justify-center shrink-0 text-white/25 hover:text-white/60 disabled:opacity-20 transition-colors"
-        disabled={!hasKFs}
-        onClick={(e) => { e.stopPropagation(); handleNavigate("prev"); }}
-        title="Previous keyframe"
-        aria-label="Previous keyframe"
-      >
-        <ChevronLeft className="w-2.5 h-2.5 @[760px]:w-3 @[760px]:h-3" strokeWidth={2.2} />
-      </button>
-
-      {/* Zone B â€” keyframe diamond (10%) */}
-      <div className="w-[18px] h-[18px] @[760px]:w-[22px] @[760px]:h-[22px] flex items-center justify-center shrink-0" onClick={(e) => e.stopPropagation()}>
-        <ParamStopwatch
-          atPlayhead={!!keyframeAtPlayhead}
-          animated={hasKFs}
-          onAdd={handleAddAtPlayhead}
-          onRemove={handleRemoveAtPlayhead}
-        />
-      </div>
-
-      {/* Zone B2 â€” next chevron */}
-      <button
-        className="w-[18px] h-[18px] @[760px]:w-[22px] @[760px]:h-[22px] flex items-center justify-center shrink-0 text-white/25 hover:text-white/60 disabled:opacity-20 transition-colors"
-        disabled={!hasKFs}
-        onClick={(e) => { e.stopPropagation(); handleNavigate("next"); }}
-        title="Next keyframe"
-        aria-label="Next keyframe"
-      >
-        <ChevronRight className="w-2.5 h-2.5 @[760px]:w-3 @[760px]:h-3" strokeWidth={2.2} />
-      </button>
-
-      {/* Zone C â€” label (35-40%) â€” compact 64px collapsed, 86px expanded */}
-      <span
-        className="text-[10px] @[760px]:text-[11px] font-[450] tracking-[-0.01em] truncate shrink-0 ml-0.5 @[760px]:ml-1 w-[64px] @[760px]:w-[86px]"
-        style={{ color: isSelected ? "rgba(255,255,255,0.78)" : "rgba(255,255,255,0.52)" }}
-        title={label}
-      >
-        {label}
-      </span>
-
-      {/* Zone D â€” value control (flex) â€” gap tight collapsed, roomier expanded */}
-      <div className="flex-1 min-w-0 flex items-center gap-1 @[760px]:gap-1.5 pl-0.5 @[760px]:pl-1">
-        {valueType === "boolean" ? (
-          <button
-            onClick={(e) => { e.stopPropagation(); handleValueChange(!rawValue); }}
-            className={cn(
-              "h-[18px] @[760px]:h-[20px] px-1.5 @[760px]:px-2 text-[9px] @[760px]:text-[10px] font-medium rounded-[6px] border transition-colors tabular-nums",
-              rawValue
-                ? "bg-[#A48BF0]/15 border-[#A48BF0]/30 text-[#E9E0FF]"
-                : "bg-white/[0.04] border-white/[0.08] text-white/45 hover:text-white/65"
-            )}
-          >
-            {rawValue ? "ON" : "OFF"}
-          </button>
-        ) : valueType === "enum" && enumOptions ? (
-          <select
-            value={String(rawValue)}
-            onChange={(e) => handleValueChange(e.target.value)}
-            onClick={(e) => e.stopPropagation()}
-            className="h-[20px] @[760px]:h-[22px] text-[10px] @[760px]:text-[11px] bg-[#0E0E12] border border-white/[0.08] rounded-[6px] px-1 @[760px]:px-1.5 text-white/80 w-full focus:outline-none focus:border-[#A48BF0]/30"
-          >
-            {enumOptions.map((o) => (
-              <option key={o.value} value={o.value}>{o.label}</option>
-            ))}
-          </select>
-        ) : valueType === "color" ? (
-          <input
-            type="color"
-            value={String(rawValue)}
-            onChange={(e) => handleValueChange(e.target.value)}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full h-[20px] @[760px]:h-[22px] rounded-[6px] cursor-pointer bg-transparent border border-white/[0.08] p-0.5"
-          />
-        ) : (
-          !discrete && (
-            <Slider
-              min={min}
-              max={max}
-              step={step}
-              value={[currentValue]}
-              onValueChange={([v]) => handleValueChange(v)}
-              className="h-3 flex-1 [&_[data-slot=slider-track]]:h-[2px] [&_[data-slot=slider-track]]:bg-white/[0.08] [&_[data-slot=slider-range]]:bg-[#A48BF0] [&_[data-slot=slider-thumb]]:size-[9px] @[760px]:[&_[data-slot=slider-thumb]]:size-[10px] [&_[data-slot=slider-thumb]]:bg-[#E9E0FF] [&_[data-slot=slider-thumb]]:border-white [&_[data-slot=slider-thumb]]:shadow-[0_1px_4px_rgba(0,0,0,0.4)]"
-            />
-          )
-        )}
-      </div>
-
-      {/* Numeric input â€” compact 44px collapsed, 56px expanded â€” fixed column */}
-      {(valueType === "number") && (
-        <div className="w-[44px] @[760px]:w-[56px] shrink-0 ml-0.5 @[760px]:ml-1">
-          <Input
-            type="number"
-            min={min}
-            max={max}
-            step={step}
-            value={Math.round(currentValue * 100) / 100}
-            onChange={(e) => handleValueChange(Number(e.target.value))}
-            className="h-[20px] @[760px]:h-[22px] text-[10px] @[760px]:text-[11px] tabular-nums font-[450] px-1 @[760px]:px-1.5 text-right bg-[#0E0E12] border-white/[0.06] rounded-[6px] text-white/85 focus-visible:border-[#A48BF0]/40 focus-visible:ring-0"
-          />
-        </div>
-      )}
-
-      {/* Unit â€” muted, outside the field */}
-      {unit && <span className="text-[9px] @[760px]:text-[10px] tracking-wide text-white/30 w-[14px] @[760px]:w-[18px] shrink-0 text-left ml-0.5 @[760px]:ml-1 tabular-nums">{unit}</span>}
-
-      {hasKFs && (
-        <button
-          onClick={(e) => { e.stopPropagation(); handleRemoveAnimation(); }}
-          className={cn(
-            "w-5 h-5 @[760px]:w-6 @[760px]:h-6 flex items-center justify-center shrink-0 ml-0 @[760px]:ml-0.5 transition-[color,background-color] text-white/20 hover:text-red-400/90",
-            "opacity-0 group-hover:opacity-100 focus:opacity-100"
-          )}
-          title="Remove all keyframes"
-          aria-label="Remove all keyframes"
-        >
-          <Trash2 className="w-2.5 h-2.5 @[760px]:w-3 @[760px]:h-3" strokeWidth={1.8} />
-        </button>
-      )}
-    </div>
-  );
-};
-
-/* Tiny batching helper â€” keeps single-click edits atomic without littering
- * begin/end calls (drags do their own longer-lived batching). */
-function beginBatched(fn: () => void) {
-  beginKeyframeEdit();
-  try {
-    fn();
-  } finally {
-    endKeyframeEdit();
-  }
-}
-
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
  * Keyframe Panel
  * â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
@@ -447,14 +143,15 @@ const KeyframePanel: React.FC = () => {
   const dispatch = useEngineDispatch();
 
   // Subscribe to keyframe data so discovery re-runs when tracks change.
-  useKeyframeStore();
+  const keyframeStore = useKeyframeStore();
+  const { getTrack, addKeyframe, getValue, removeKeyframe, keyframesByClip } = keyframeStore;
   // Bumped by every keyframe-data mutation. Read as a primitive so it can key
   // the discovery memo below; `useKeyframeStore()` only guarantees the
   // re-render, not a value to depend on.
   const keyframesVersion = getKeyframesVersion();
 
-  const { selectedProperty, selectProperty, selectKeyframe } = useKeyframeSelection();
-  const [timelineCollapsed, setTimelineCollapsed] = React.useState(false);
+  const { selected, selectedProperty, selectProperty, selectKeyframe, clearSelection } = useKeyframeSelection();
+  const [timelineCollapsed, setTimelineCollapsed] = React.useState(true);
 
   // When a stopwatch anywhere in the app ENABLES animation it requests panel
   // focus: select that property so its lane is front-and-center, and scroll the
@@ -537,36 +234,107 @@ const KeyframePanel: React.FC = () => {
   const clipFrom = activeClip.display?.from ?? 0;
   const clipTo = activeClip.display?.to ?? 0;
   const currentTimeMs = playheadTime;
+  const localPlayhead = Math.max(0, currentTimeMs - clipFrom);
+  const keyframeEps = Math.max(8, 1000 / Math.max(1, fps) / 2);
 
-  const renderGroup = (group: PropertyGroup) => {
-    const props = grouped.map.get(group);
-    if (!props || props.length === 0) return null;
+  // All keyframe times on this clip, sorted, optionally property-scoped —
+  // shared by the header navigation and the delete action.
+  const getKeyframeTimes = (prop: string | null): { time: number; path: string }[] => {
+    const clipKFs = keyframesByClip[activeClip.id] ?? {};
+    const out: { time: number; path: string }[] = [];
+    for (const [path, track] of Object.entries(clipKFs)) {
+      if (!track?.keyframes?.length) continue;
+      if (prop && path !== prop) continue;
+      for (const k of track.keyframes) out.push({ time: k.time, path });
+    }
+    out.sort((a, b) => a.time - b.time);
+    return out;
+  };
+
+  const keyframesByPropertyScope = (prop: string | null) => getKeyframeTimes(prop ?? null);
+  const hasPrevKf = keyframesByPropertyScope(selectedProperty ?? null).some((t) => t.time < localPlayhead - 0.5);
+  const hasNextKf = keyframesByPropertyScope(selectedProperty ?? null).some((t) => t.time > localPlayhead + 0.5);
+
+  const jumpKeyframe = (dir: 1 | -1) => {
+    const list = getKeyframeTimes(selectedProperty ?? null);
+    const target =
+      dir === 1
+        ? list.find((t) => t.time > localPlayhead + 0.5)
+        : [...list].reverse().find((t) => t.time < localPlayhead - 0.5);
+    if (!target) return;
+    const track = getTrack(activeClip.id, target.path);
+    const kf = track?.keyframes.find((k) => k.time === target.time);
+    if (!kf) return;
+    selectProperty(target.path);
+    selectKeyframe({ clipId: activeClip.id, property: target.path, keyframeId: kf.id });
+    handleSeek(clipFrom + target.time);
+  };
+
+  const handleAddKeyframe = () => {
+    const path = selectedProperty ?? "positionX";
+    const local = Math.max(0, Math.round(localPlayhead));
+    const value = getValue(activeClip.id, path, local);
+    addKeyframe(activeClip.id, path, local, value);
+    selectProperty(path);
+  };
+
+  const handleDeleteKeyframe = () => {
+    let targets = selected.filter((r) => r.clipId === activeClip.id);
+    if (targets.length === 0) {
+      // Delete the keyframe nearest the playhead (property-scoped when one is selected).
+      const list = getKeyframeTimes(selectedProperty ?? null);
+      let best: { time: number; path: string } | null = null;
+      for (const t of list) {
+        if (Math.abs(t.time - localPlayhead) > keyframeEps) continue;
+        if (!best || Math.abs(t.time - localPlayhead) < Math.abs(best.time - localPlayhead)) best = t;
+      }
+      if (best) {
+        const path = best.path;
+        targets = [
+          {
+            clipId: activeClip.id,
+            property: path,
+            keyframeId: getTrack(activeClip.id, path)?.keyframes.find((k) => k.time === best!.time)?.id ?? "",
+          },
+        ].filter((t) => t.keyframeId);
+      }
+    }
+    for (const t of targets) removeKeyframe(activeClip.id, t.property, t.keyframeId);
+    if (targets.length > 0) clearSelection();
+  };
+
+  const renderNavRow = (path: string, label: string) => {
+    const track = getTrack(activeClip.id, path);
+    const count = track?.keyframes.length ?? 0;
+    const animated = count > 0;
+    const isSelected = selectedProperty === path;
     return (
-      <div key={group}>
-        <div className="px-3 pt-3 pb-1.5 text-[10px] uppercase tracking-[0.12em] font-medium text-white/30">
-          {GROUP_LABELS[group]}
-        </div>
-        <div className="grid grid-cols-1 @[760px]:grid-cols-2 gap-x-6 @[760px]:gap-x-8 content-start max-w-[640px] @[760px]:max-w-[680px] mx-auto w-full px-1">
-          {props.map((p) => (
-            <PropertyRow
-              key={p.path}
-              clipId={activeClip.id}
-              property={p.path}
-              label={p.label}
-              min={p.def.min ?? 0}
-              max={p.def.max ?? 100}
-              step={p.def.step ?? 1}
-              unit={p.def.unit ?? ""}
-              valueType={p.def.valueType}
-              discrete={p.def.discrete}
-              currentTimeMs={currentTimeMs}
-              clipFromMs={clipFrom}
-              isSelected={selectedProperty === p.path}
-              onSelect={() => selectProperty(p.path)}
-            />
-          ))}
-        </div>
-      </div>
+      <button
+        key={path}
+        data-kf-row={path}
+        type="button"
+        onClick={() => selectProperty(path)}
+        aria-pressed={isSelected}
+        title={animated ? `${label} — ${count} keyframe${count === 1 ? "" : "s"}` : `${label} — not animated`}
+        className={cn(
+          "flex items-center gap-1.5 h-7 w-[calc(100%-8px)] mx-1 px-2 rounded-md transition-colors text-left",
+          isSelected ? "bg-primary/10 ring-1 ring-inset ring-primary/30" : "hover:bg-white/[0.03]"
+        )}
+      >
+        <Diamond
+          className={cn("w-3 h-3 shrink-0", animated ? "text-primary" : "text-muted-foreground/25")}
+          fill={animated ? "currentColor" : "none"}
+          strokeWidth={1.8}
+        />
+        <span className={cn("flex-1 min-w-0 truncate text-[11px]", isSelected ? "text-foreground" : "text-white/60")}>
+          {label}
+        </span>
+        {animated ? (
+          <span className="text-[9px] tabular-nums text-primary/80 shrink-0">{count}</span>
+        ) : (
+          <span aria-hidden="true" className="text-[9px] text-muted-foreground/30 shrink-0">—</span>
+        )}
+      </button>
     );
   };
 
@@ -582,87 +350,110 @@ const KeyframePanel: React.FC = () => {
         e.preventDefault();
       }}
     >
-      {/* Selected-clip header â€” single continuous instrument surface */}
-      <div className="flex items-center gap-2.5 px-3 h-[36px] @[760px]:h-[38px] border-b border-white/[0.06] shrink-0 panel-expand-group" style={{ ["--peg-delay" as string]: "0ms" }}>
+      {/* Compact animation navigator header — clip identity + keyframe navigation only.
+          Property values are edited in the Inspector, not here. */}
+      <div className="flex items-center gap-1 px-2 h-[36px] @[760px]:h-[38px] border-b border-white/[0.06] shrink-0 panel-expand-group" style={{ ["--peg-delay" as string]: "0ms" }}>
         <span
-          className="w-[7px] h-[7px] rounded-full shrink-0"
-          style={{ background: TRACK_LANE_COLORS[activeClip.type] ?? "#353437", boxShadow: "0 0 6px rgba(164,139,240,0.25)" }}
+          className="w-[7px] h-[7px] rounded-full shrink-0 ml-1"
+          style={{ background: TRACK_LANE_COLORS[activeClip.type] ?? "#353437" }}
           title={activeClip.type}
         />
-        <Diamond className="w-3 h-3 shrink-0 text-white/30" strokeWidth={1.8} />
-        <span className="text-[11px] font-[450] tracking-[-0.01em] text-white/85 truncate flex-1 min-w-0" title={activeClip.name}>
+        <span className="flex-1 min-w-0 truncate pl-1 text-[11px] font-medium tracking-[-0.01em] text-white/85" title={activeClip.name}>
           {activeClip.name}
         </span>
-        <span className="text-[10px] font-medium tracking-[0.08em] text-white/30 uppercase shrink-0">{activeClip.type}</span>
+        <button
+          type="button"
+          onClick={() => jumpKeyframe(-1)}
+          disabled={!hasPrevKf}
+          title="Previous keyframe"
+          aria-label="Previous keyframe"
+          className="w-7 h-7 flex items-center justify-center rounded-md text-muted-foreground/70 hover:text-foreground hover:bg-white/[0.05] transition-colors disabled:opacity-25 disabled:pointer-events-none"
+        >
+          <ChevronLeft className="w-4 h-4" strokeWidth={2} />
+        </button>
+        <button
+          type="button"
+          onClick={handleAddKeyframe}
+          title={selectedProperty ? "Add keyframe at playhead" : "Add keyframe at playhead (Position X)"}
+          aria-label="Add keyframe at playhead"
+          className="w-7 h-7 flex items-center justify-center rounded-md text-primary/80 hover:text-primary hover:bg-primary/10 transition-colors"
+        >
+          <Plus className="w-4 h-4" strokeWidth={2.2} />
+        </button>
+        <button
+          type="button"
+          onClick={() => jumpKeyframe(1)}
+          disabled={!hasNextKf}
+          title="Next keyframe"
+          aria-label="Next keyframe"
+          className="w-7 h-7 flex items-center justify-center rounded-md text-muted-foreground/70 hover:text-foreground hover:bg-white/[0.05] transition-colors disabled:opacity-25 disabled:pointer-events-none"
+        >
+          <ChevronRight className="w-4 h-4" strokeWidth={2} />
+        </button>
+        <button
+          type="button"
+          onClick={handleDeleteKeyframe}
+          title="Delete keyframe"
+          aria-label="Delete keyframe"
+          className="w-7 h-7 flex items-center justify-center rounded-md text-muted-foreground/70 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+        >
+          <Trash2 className="w-4 h-4" strokeWidth={1.8} />
+        </button>
+        <div aria-hidden="true" className="h-4 w-px bg-white/[0.08]" />
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent("timeline-keyframe-editor-toggle", { detail: true }))}
+          title="Open Keyframe Editor"
+          aria-label="Open Keyframe Editor"
+          className="w-7 h-7 flex items-center justify-center rounded-md text-muted-foreground/70 hover:text-foreground hover:bg-white/[0.05] transition-colors"
+        >
+          <PanelBottomOpen className="w-4 h-4" strokeWidth={1.8} />
+        </button>
       </div>
 
       {/* Property workspace â€” fixed proportion so timeline never gets squeezed.
-          Collapsed: ~43% Â· Expanded: ~46% via container query */}
-      <div ref={rowsScrollRef} className="shrink-0 overflow-y-auto no-scrollbar h-[43%] @[760px]:h-[46%] min-h-0 panel-expand-group panel-expand-list" style={{ ["--peg-delay" as string]: "32ms" }}>
-        {/* Motion â€” always rendered so users can START animating here */}
-        <div>
-          <div className="px-3 pt-3 pb-1.5 text-[10px] uppercase tracking-[0.12em] font-medium text-white/30">
-            Motion
-          </div>
-          <div className="grid grid-cols-1 @[760px]:grid-cols-2 gap-x-6 @[760px]:gap-x-8 content-start max-w-[640px] @[760px]:max-w-[680px] mx-auto w-full px-1">
-            {MOTION_PROPERTIES.map((prop) => (
-              <PropertyRow
-                key={prop.key}
-                clipId={activeClip.id}
-                property={prop.key}
-                label={prop.label}
-                min={prop.min}
-                max={prop.max}
-                step={prop.step}
-                unit={prop.unit}
-                currentTimeMs={currentTimeMs}
-                clipFromMs={clipFrom}
-                isSelected={selectedProperty === prop.key}
-                onSelect={() => selectProperty(prop.key)}
-                writeThrough
-              />
-            ))}
-          </div>
+      {/* Compact animation navigator — property selection only; property VALUES are edited in the Inspector */}
+      <div ref={rowsScrollRef} className="flex-1 min-h-0 min-w-0 w-full overflow-y-auto no-scrollbar panel-expand-group" style={{ ["--peg-delay" as string]: "32ms" }}>
+        <div className="px-3 pt-2 pb-1 flex items-center justify-between shrink-0">
+          <span className="text-[9px] uppercase tracking-[0.08em] font-medium text-muted-foreground/50">Animation tracks</span>
+          <span className="text-[9px] tabular-nums text-muted-foreground/40">{animatedPaths.size} animated</span>
         </div>
 
-        {GROUP_ORDER.filter((g) => g !== "motion" && g !== "effects").map(renderGroup)}
+        {/* Motion — always rendered so animation can start here */}
+        <div className="pb-1">
+          <div className="px-3 pt-1 pb-1 text-[9px] uppercase tracking-[0.08em] font-medium text-muted-foreground/40">Motion</div>
+          {MOTION_PROPERTIES.map((prop) => renderNavRow(prop.key, prop.label))}
+        </div>
 
-        {/* Effects grouped under each effect's display name */}
-        {grouped.effectsByEffect.size > 0 && (
-          <div className="px-3 pt-4 pb-1.5 text-[10px] uppercase tracking-[0.12em] font-medium text-white/30">
-            Effects
+        {GROUP_ORDER.filter((g) => g !== "motion" && g !== "effects" && (grouped.map.get(g)?.length ?? 0) > 0).map((group) => (
+          <div key={group} className="pb-1">
+            <div className="px-3 pt-1 pb-1 text-[9px] uppercase tracking-[0.08em] font-medium text-muted-foreground/40">{GROUP_LABELS[group]}</div>
+            {grouped.map.get(group)!.map((p) => renderNavRow(p.path, p.label))}
           </div>
+        ))}
+
+        {/* Effects grouped under each effect instance */}
+        {grouped.effectsByEffect.size > 0 && (
+          <div className="px-3 pt-1 pb-1 text-[9px] uppercase tracking-[0.08em] font-medium text-muted-foreground/40">Effects</div>
         )}
         {[...grouped.effectsByEffect.entries()].map(([key, props]) => {
           const [name] = key.split("|");
           return (
-            <div key={key} className="ml-2 pl-3 border-l border-white/[0.06]">
-              <div className="px-1 pb-1 text-[10px] font-medium tracking-wide text-white/45 truncate" title={name}>
-                {name}
-              </div>
-              <div className="grid grid-cols-1 @[760px]:grid-cols-2 gap-x-6 @[760px]:gap-x-8 content-start max-w-[640px] @[760px]:max-w-[680px] mx-auto w-full px-1">
-                {props.map((p) => (
-                  <PropertyRow
-                    key={p.path}
-                    clipId={activeClip.id}
-                    property={p.path}
-                    label={p.label}
-                    min={p.def.min ?? 0}
-                    max={p.def.max ?? 100}
-                    step={p.def.step ?? 1}
-                    unit={p.def.unit ?? ""}
-                    discrete={p.def.discrete}
-                    currentTimeMs={currentTimeMs}
-                    clipFromMs={clipFrom}
-                    isSelected={selectedProperty === p.path}
-                    onSelect={() => selectProperty(p.path)}
-                  />
-                ))}
-              </div>
+            <div key={key} className="pb-1">
+              <div className="px-3 pt-1 pb-1 text-[9px] font-medium tracking-wide text-white/45 truncate" title={name}>{name}</div>
+              {props.map((p) => renderNavRow(p.path, p.label))}
             </div>
           );
         })}
+
+        {animatedPaths.size === 0 && (
+          <p className="px-4 pt-3 text-[10px] leading-relaxed text-muted-foreground/50">No keyframes yet. Toggle a stopwatch in the Inspector, or pick a property above and press the plus button.</p>
+        )}
       </div>
+
+
+      {/* Selected keyframe — editable value/interpolation for the shared animation state */}
+      <SelectedKeyframeDetail clipId={activeClip.id} clipFromMs={clipFrom} />
 
       {/* Timeline workspace â€” collapsible header ABOVE buttons, everything below collapses */}
       <div className="flex-1 min-h-0 min-w-0 w-full overflow-hidden border-t border-white/[0.06] flex flex-col panel-expand-group" style={{ ["--peg-delay" as string]: "62ms" }}>
@@ -744,7 +535,7 @@ const KeyframePanel: React.FC = () => {
             <div className="flex flex-col items-center justify-center gap-1 py-3 @[760px]:gap-1.5 @[760px]:py-8 px-6 text-center">
               <Diamond className="hidden @[760px]:block w-3 h-3 text-white/15" strokeWidth={1.6} aria-hidden />
               <p className="text-[10px] @[760px]:text-[11px] leading-[1.5] tracking-[-0.01em] text-white/30 max-w-[220px]">
-                Enable keyframing on any property <span className="text-[#A48BF0]/70">â—‡</span> to see its lane here.
+                Enable keyframing on any property <span className="text-[#A78BFA]/70">â—‡</span> to see its lane here.
               </p>
             </div>
           )}
@@ -772,7 +563,7 @@ const TRACK_LANE_COLORS: Record<string, string> = {
  *  expanded from the Tailwind /NN opacity suffixes) so the keyframe panel's
  *  clip bar matches the timeline pixel-for-pixel. */
 const TRACK_CLIP_COLORS: Record<string, { bg: string; border: string }> = {
-  video: { bg: "rgba(139, 111, 232, 0.85)", border: "#A48BF0" },   // bg-[#8B6FE8]/85 border-[#A48BF0]
+  video: { bg: "rgba(139, 111, 232, 0.85)", border: "#A78BFA" },   // bg-[#8B6FE8]/85 border-[#A78BFA]
   audio: { bg: "rgba(84, 185, 137, 0.7)", border: "#6FD3A4" },     // bg-[#54B989]/70 border-[#6FD3A4]
   text: { bg: "rgba(124, 92, 255, 0.7)", border: "#a18cff" },      // bg-[#7c5cff]/70 border-[#a18cff]
   caption: { bg: "rgba(163, 163, 163, 0.8)", border: "#d4d4d4" },  // bg-[#a3a3a3]/80 border-[#d4d4d4]
@@ -907,16 +698,16 @@ const TimeRuler: React.FC<{
   })();
   const handleToolbarAdd = useCallback(() => {
     if (!selectedProperty) return;
-    beginBatched(() => { store.addKeyframe(clipId, selectedProperty, Math.max(0, clipTimeMs), currentValue, "linear"); });
+    store.addKeyframe(clipId, selectedProperty, Math.max(0, clipTimeMs), currentValue, "linear");
   }, [clipId, selectedProperty, clipTimeMs, currentValue, store]);
   const handleToolbarDelete = useCallback(() => {
     if (!selectedProperty || !keyframeAtPlayhead) return;
-    beginBatched(() => { store.removeKeyframe(clipId, selectedProperty, keyframeAtPlayhead.id); });
+    store.removeKeyframe(clipId, selectedProperty, keyframeAtPlayhead.id);
   }, [clipId, selectedProperty, keyframeAtPlayhead, store]);
   const handleToolbarEnable = useCallback(() => {
     if (!selectedProperty) return;
     if (hasKFs) { handleToolbarAdd(); return; }
-    beginBatched(() => { store.addKeyframe(clipId, selectedProperty, Math.max(0, clipTimeMs), currentValue, "linear"); });
+    store.addKeyframe(clipId, selectedProperty, Math.max(0, clipTimeMs), currentValue, "linear");
   }, [selectedProperty, hasKFs, handleToolbarAdd, clipId, clipTimeMs, currentValue, store]);
 
   const seekFromPointer = useCallback(
@@ -1012,11 +803,11 @@ const TimeRuler: React.FC<{
           disabled={!hasSelection}
           title={hasSelection ? "Add keyframe at playhead" : "Select a property first"}
           aria-label="Add keyframe"
-          className="w-[15px] h-[15px] @[760px]:w-[16px] @[760px]:h-[16px] rounded-[4px] border flex items-center justify-center transition-colors disabled:opacity-25 disabled:pointer-events-none bg-[#1A1A1F] border-white/[0.07] text-white/60 hover:text-white hover:border-[#A48BF0]/30 hover:bg-[#A48BF0]/10 active:scale-[0.96]"
+          className="w-[15px] h-[15px] @[760px]:w-[16px] @[760px]:h-[16px] rounded-[4px] border flex items-center justify-center transition-colors disabled:opacity-25 disabled:pointer-events-none bg-[#1A1A1F] border-white/[0.07] text-white/60 hover:text-white hover:border-[#A78BFA]/30 hover:bg-[#A78BFA]/10 active:scale-[0.96]"
         >
           <span className="relative flex items-center justify-center">
             <Diamond className="w-[7px] h-[7px] @[760px]:w-[8px] @[760px]:h-[8px]" strokeWidth={1.9} />
-            <Plus className="w-[3.5px] h-[3.5px] @[760px]:w-[4px] @[760px]:h-[4px] absolute -right-[2px] -top-[2px] text-[#A48BF0]" strokeWidth={2.5} />
+            <Plus className="w-[3.5px] h-[3.5px] @[760px]:w-[4px] @[760px]:h-[4px] absolute -right-[2px] -top-[2px] text-[#A78BFA]" strokeWidth={2.5} />
           </span>
         </button>
         <button
@@ -1033,7 +824,7 @@ const TimeRuler: React.FC<{
           disabled={!hasSelection}
           title={hasKFs ? "Add keyframe (already enabled)" : "Enable keyframing"}
           aria-label="Enable keyframing"
-          className="w-[15px] h-[15px] @[760px]:w-[16px] @[760px]:h-[16px] rounded-[4px] border flex items-center justify-center transition-colors disabled:opacity-25 disabled:pointer-events-none bg-[#1A1A1F] border-white/[0.07] text-white/45 hover:text-[#A48BF0] hover:border-[#A48BF0]/30 hover:bg-[#A48BF0]/10 active:scale-[0.96]"
+          className="w-[15px] h-[15px] @[760px]:w-[16px] @[760px]:h-[16px] rounded-[4px] border flex items-center justify-center transition-colors disabled:opacity-25 disabled:pointer-events-none bg-[#1A1A1F] border-white/[0.07] text-white/45 hover:text-[#A78BFA] hover:border-[#A78BFA]/30 hover:bg-[#A78BFA]/10 active:scale-[0.96]"
         >
           <Plus className="w-[8px] h-[8px] @[760px]:w-[9px] @[760px]:h-[9px]" strokeWidth={2} />
         </button>
@@ -1071,7 +862,7 @@ const TimeRuler: React.FC<{
           className="absolute top-0 bottom-0 w-px bg-[#EF4444]/90 pointer-events-none"
           style={{ left: `${Math.max(0, Math.min(100, playheadX))}%` }}
         >
-          <div className="w-[6px] h-[6px] bg-[#EF4444] rounded-full -translate-x-1/2 shadow-[0_0_5px_rgba(239,68,68,0.6)]" />
+          <div className="w-[6px] h-[6px] bg-[#EF4444] rounded-full -translate-x-1/2" />
         </div>
       </div>
     </div>

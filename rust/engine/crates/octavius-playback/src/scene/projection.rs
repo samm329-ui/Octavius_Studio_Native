@@ -292,6 +292,21 @@ fn snapshot_effects(
         .collect()
 }
 
+/// Track effects: same id/kind/params/enabled mapping as clip effects, minus
+/// the clip-mask canonicalization (masks are a clip-scope concern).
+fn snapshot_track_effect(e: &octavius_core::model::AppliedEffect) -> Effect {
+    Effect {
+        id: e.id.clone(),
+        kind: e.kind.clone(),
+        params: e
+            .params
+            .as_object()
+            .map(|m| m.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
+            .unwrap_or_default(),
+        enabled: e.enabled,
+    }
+}
+
 /// Live project → evaluation `ProjectState`.
 ///
 /// One authoritative mapping (mirrors `LiveEvaluationInput` field-by-field);
@@ -311,6 +326,8 @@ pub fn project_to_state(project: &Project) -> ProjectState {
             muted: t.muted,
             hidden: t.hidden,
             clip_ids: t.clip_ids.clone(),
+            solo: t.solo,
+            effects: t.applied_effects.iter().map(snapshot_track_effect).collect(),
         })
         .collect();
     tracks.sort_by_key(|t| t.order);

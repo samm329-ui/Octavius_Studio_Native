@@ -98,6 +98,8 @@ pub struct Compressor {
     pub linked: bool,
     env_l: f32,
     env_r: f32,
+    /// Block-worst gain reduction (dB, negative) — telemetry for GR meters.
+    gr_last: f32,
 }
 impl Compressor {
     pub fn new() -> Self {
@@ -105,6 +107,7 @@ impl Compressor {
             linked: true,
             env_l: 0.0,
             env_r: 0.0,
+            gr_last: 0.0,
         }
     }
 }
@@ -120,6 +123,7 @@ impl Stage for Compressor {
     }
     fn process(&mut self, buf: &mut StereoBuf, sr: f64, auto: &EffectAutomation, origin_frames: u64) {
         let block_ms = BLOCK as f64 / sr * 1000.0;
+        let mut gr_block: f32 = 0.0;
         for start in (0..buf.len()).step_by(BLOCK) {
             let t_ms = (origin_frames + start as u64) as f64 / sr * 1000.0;
             let end = (start + BLOCK).min(buf.len());
@@ -160,6 +164,15 @@ impl Stage for Compressor {
                 let r_db = crate::dsp::amp_to_db(self.env_r);
                 let level = if self.linked { l_db.max(r_db) } else { l_db };
                 let gr = gain_reduction(level, t, w, one_minus);
+                let gr_right = if self.linked {
+                    gr
+                } else {
+                    gain_reduction(r_db, t, w, one_minus)
+                };
+                let worst = gr.min(gr_right) as f32;
+                if worst < gr_block {
+                    gr_block = worst;
+                }
 
                 // Linked ⇒ identical gain on both channels (no image wander).
                 let g = db_to_gain(gr + makeup) as f32;
@@ -175,6 +188,10 @@ impl Stage for Compressor {
             }
         }
         let _ = block_ms;
+        self.gr_last = gr_block.min(0.0);
+    }
+    fn gr_db(&self) -> Option<f32> {
+        Some(self.gr_last)
     }
 }
 
@@ -211,6 +228,8 @@ pub struct Limiter {
     delay_r: Vec<f32>,
     pos: usize,
     env: f32,
+    /// Block-worst gain reduction (dB, negative) — telemetry for GR meters.
+    gr_last: f32,
     /// Streaming mode only: output backlog (frames not yet emitted). Starts
     /// with `lat` warm-up zeros and holds exactly `lat` entries at every call
     /// boundary; draining one entry per input frame is what makes the stage
@@ -228,6 +247,7 @@ impl Limiter {
             delay_r: vec![0.0; n],
             pos: 0,
             env: 1.0,
+            gr_last: 0.0,
             backlog_l: std::collections::VecDeque::new(),
             backlog_r: std::collections::VecDeque::new(),
         }
@@ -244,6 +264,7 @@ impl Limiter {
             delay_r: vec![0.0; n],
             pos: 0,
             env: 1.0,
+            gr_last: 0.0,
             backlog_l: std::collections::VecDeque::from(vec![0.0; n]),
             backlog_r: std::collections::VecDeque::from(vec![0.0; n]),
         }
@@ -283,11 +304,15 @@ impl Stage for Limiter {
         ((release_ms * 10.0) * 0.001 * sr).clamp(4800.0, 96_000.0) as u64
     }
     fn process(&mut self, buf: &mut StereoBuf, sr: f64, auto: &EffectAutomation, origin_frames: u64) {
+        self.gr_last = 0.0;
         if self.streaming {
             self.process_streaming(buf, sr, auto, origin_frames);
         } else {
             self.process_whole_buffer(buf, sr, auto, origin_frames);
         }
+    }
+    fn gr_db(&self) -> Option<f32> {
+        Some(self.gr_last)
     }
 }
 
@@ -321,6 +346,14 @@ impl Limiter {
             self.env = target; // instant attack
         } else {
             self.env = target + (self.env - target) * rel;
+        }
+        let gr_db_now = if self.env > 1e-6 {
+            20.0 * (self.env as f64).log10() as f32
+        } else {
+            -96.0
+        };
+        if gr_db_now < self.gr_last {
+            self.gr_last = gr_db_now;
         }
         let mut gl = dl * self.env;
         let mut gr = dr * self.env;

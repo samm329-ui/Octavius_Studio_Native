@@ -1,5 +1,6 @@
 ﻿import React, { useCallback, useEffect } from "react";
 import { cn } from "@/lib/utils";
+import { Zap } from "lucide-react";
 import { EffectSection } from "../../components/effect-section";
 import { AudioHealthBanner } from "../../components/audio-health-banner";
 import { SimpleEffectList } from "../../components/effect-reorder-list";
@@ -161,27 +162,25 @@ export const AppliedEffectsSection: React.FC<AppliedEffectsSectionProps> = ({
 
   return (
     <EffectSection
-      title={
-        <div className="flex items-center gap-2">
-          <span>Applied Effects ({appliedEffects.length})</span>
-          {appliedEffects.length > 0 && (
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={handleToggleBypassAll}
-              onKeyDown={(e) => e.key === "Enter" && handleToggleBypassAll()}
-              className={cn(
-                "text-[9px] px-1.5 py-0.5 rounded transition-colors cursor-pointer",
-                allBypassed
-                  ? "bg-orange-500/20 text-orange-400 hover:bg-orange-500/30"
-                  : "bg-muted/30 text-muted-foreground hover:bg-muted/50"
-              )}
-              title={allBypassed ? "Enable all effects" : "Bypass all effects"}
-            >
-              {allBypassed ? "âš¡ BYPASSED" : "âš¡ BYPASS"}
-            </div>
-          )}
-        </div>
+      title={`Applied Effects (${appliedEffects.length})`}
+      actions={
+        appliedEffects.length > 0 ? (
+          <button
+            type="button"
+            onClick={handleToggleBypassAll}
+            className={cn(
+              "inline-flex items-center gap-1 text-[9px] font-medium px-1.5 h-5 rounded border transition-colors cursor-pointer",
+              allBypassed
+                ? "bg-orange-500/15 text-orange-400 border-orange-500/30 hover:bg-orange-500/25"
+                : "bg-muted/30 text-muted-foreground border-transparent hover:bg-muted/50 hover:text-foreground"
+            )}
+            title={allBypassed ? "Enable all effects" : "Bypass all effects"}
+            aria-pressed={allBypassed}
+          >
+            <Zap className="w-2.5 h-2.5" strokeWidth={2} />
+            {allBypassed ? "BYPASSED" : "BYPASS"}
+          </button>
+        ) : undefined
       }
       defaultOpen
     >

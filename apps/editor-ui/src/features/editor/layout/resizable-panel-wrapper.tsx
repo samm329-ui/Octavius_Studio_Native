@@ -52,7 +52,7 @@ export function ResizablePanelWrapper({
 		return undefined;
 	})();
 
-	const radiusCls = rounded && phase === "idle" && !isFullscreen ? "rounded-2xl" : isFloatingActive ? "rounded-2xl" : "";
+	const radiusCls = rounded && phase === "idle" && !isFullscreen ? "rounded-lg" : isFloatingActive ? "rounded-lg" : "";
 	const fullscreenCls = isFloatingActive
 		? "fixed z-[9999] bg-[#18181D] border border-white/10 shadow-[0_0_0_1px_rgba(255,255,255,0.03),0_24px_64px_rgba(0,0,0,0.55),0_12px_28px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.04)] overflow-hidden"
 		: isFullscreen
@@ -99,7 +99,7 @@ export function ResizablePanelWrapper({
 				{isSelected && (
 					<div
 						className={cn(
-							"absolute inset-0 pointer-events-none ring-1 ring-[rgba(197,174,255,0.45)] ring-inset z-50 transition-opacity duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+							"absolute inset-0 pointer-events-none ring-1 ring-[rgba(167,139,250,0.4)] ring-inset z-50 transition-opacity duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
 							radiusCls,
 							isFloating && (phase === "expanding" || phase === "expanded") ? "opacity-0" : "opacity-100"
 						)}
@@ -114,7 +114,7 @@ export function ResizablePanelWrapper({
 							}}
 							onDoubleClick={(e) => e.stopPropagation()}
 							aria-label="Close expanded panel"
-							className="bg-[rgba(0,0,0,0.5)] hover:bg-[rgba(180,150,255,0.4)] text-white p-1 rounded-md border border-[rgba(255,255,255,0.1)] transition-colors"
+							className="bg-[rgba(0,0,0,0.5)] hover:bg-[rgba(167,139,250,0.4)] text-white p-1 rounded-md border border-[rgba(255,255,255,0.1)] transition-colors"
 						>
 							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
 								<path d="M18 6L6 18M6 6l12 12" />
@@ -129,7 +129,7 @@ export function ResizablePanelWrapper({
 	return (
 		<>
 			{isFloatingActive && (
-				<div ref={placeholderRef} aria-hidden="true" className={cn("h-full min-h-0 w-full min-w-0 studio-panel", rounded ? "rounded-2xl" : "")} />
+				<div ref={placeholderRef} aria-hidden="true" className={cn("h-full min-h-0 w-full min-w-0 studio-panel", rounded ? "rounded-lg" : "")} />
 			)}
 			{isFloating && isFloatingActive ? (getPanelExpansionLayer() ? createPortal(shell, getPanelExpansionLayer()!) : shell) : shell}
 		</>

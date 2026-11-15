@@ -11,7 +11,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
-import { ChevronRight, ZoomIn, ZoomOut } from "lucide-react";
+import { ChevronRight, ZoomIn, ZoomOut, Check } from "lucide-react";
 import { engineStore } from "./engine/engine-core";
 import { EditorNoticeHost, showEditorNotice, promptEditorText } from "./editor-notice";
 import { useShortcut } from "./hooks/use-shortcuts";
@@ -113,7 +113,7 @@ const MenuDropdown: React.FC<MenuDropdownProps> = ({ label, items, isOpen, onTog
           if (!isOpen) onToggle();
         }}
         className={cn(
-          "px-2.5 py-1 text-[11px] rounded-sm transition-colors select-none pointer-events-auto",
+          "px-2.5 py-1 text-[11px] whitespace-nowrap rounded-sm transition-colors select-none pointer-events-auto",
           isOpen ? "bg-white/15 text-white" : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
         )}
       >
@@ -161,7 +161,7 @@ const MenuItemRow: React.FC<{ item: MenuItem; onClose?: () => void }> = ({ item,
         </div>
         <div className="flex items-center gap-3">
           {item.checked !== undefined && (
-            <span className="text-[11px] w-3 text-center">{item.checked ? "✓" : ""}</span>
+            <span className="flex w-3 items-center justify-center">{item.checked ? <Check className="h-3 w-3 text-primary" strokeWidth={2.2} aria-hidden /> : null}</span>
           )}
           {item.shortcut && <span className="text-[10px] font-mono">{item.shortcut}</span>}
         </div>
@@ -189,7 +189,7 @@ const MenuItemRow: React.FC<{ item: MenuItem; onClose?: () => void }> = ({ item,
       </div>
       <div className="flex items-center gap-3">
         {item.checked !== undefined && (
-          <span className="text-[11px] w-3 text-center">{item.checked ? "✓" : ""}</span>
+          <span className="flex w-3 items-center justify-center">{item.checked ? <Check className="h-3 w-3 text-primary" strokeWidth={2.2} aria-hidden /> : null}</span>
         )}
         {item.shortcut && <span className="text-[10px] font-mono opacity-60">{item.shortcut}</span>}
         {hasSub && (
@@ -302,7 +302,9 @@ export function getMenuItems(
     hasSelection?: boolean;
     hasAnyClips: boolean;
   },
-  openShortcutsDialog?: () => void
+  openShortcutsDialog?: () => void,
+  onShowAudio?: () => void,
+  onShowAgenting?: () => void,
 ): Record<string, MenuItem[]> {
   return {
     File: [
@@ -629,10 +631,11 @@ export function getMenuItems(
     Window: [
       { label: "Workspace", submenu: [
         { label: "Editing", checked: activeWorkspace === "edit" || !activeWorkspace, onClick: () => onShowEdit?.() },
-        { label: "Color", disabled: true, tooltip: na },
+        { label: "Agenting", checked: activeWorkspace === "agenting", onClick: () => onShowAgenting?.() },
+        { label: "Color", checked: activeWorkspace === "color", onClick: () => onShowColor?.() },
         { label: "Effects", disabled: true, tooltip: na },
         { label: "Assembly", disabled: true, tooltip: na },
-        { label: "Audio", disabled: true, tooltip: na },
+        { label: "Audio", checked: activeWorkspace === "audio", onClick: () => onShowAudio?.() },
         { label: "Learning", disabled: true, tooltip: na },
         { separator: true },
         { label: "Reset to Saved Layout", disabled: true, tooltip: na },
@@ -667,6 +670,8 @@ export default function MenuBar({
   onShowScopes,
   onShowColor,
   onShowEdit,
+  onShowAudio,
+  onShowAgenting,
   fileInputRef,
   panelVisibility,
   togglePanel,
@@ -685,6 +690,8 @@ export default function MenuBar({
   onShowScopes?: () => void;
   onShowColor?: () => void;
   onShowEdit?: () => void;
+  onShowAudio?: () => void;
+  onShowAgenting?: () => void;
   onSave?: () => void;
   onSaveAs?: () => void;
   onOpen?: () => void;
@@ -1114,6 +1121,8 @@ export default function MenuBar({
       setShortcutsTick((t) => t + 1); // re-read the registry when opening
       setShortcutsOpen(true);
     },
+    onShowAudio,
+    onShowAgenting,
   );
   const menuNames = Object.keys(menuItems);
 

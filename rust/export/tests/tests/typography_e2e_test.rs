@@ -191,6 +191,9 @@ fn make_snapshot() -> ExportSnapshot {
                 muted: false,
                 hidden: false,
                 clip_ids: vec!["clip-text".into()],
+                format: None,
+                solo: false,
+                effects: vec![],
             },
             ExportTrack {
                 id: "track-2".into(),
@@ -202,6 +205,9 @@ fn make_snapshot() -> ExportSnapshot {
                 muted: false,
                 hidden: false,
                 clip_ids: vec!["clip-caption".into()],
+                format: None,
+                solo: false,
+                effects: vec![],
             },
         ],
         clips: vec![animated_text_clip(), caption_clip()],
@@ -212,6 +218,7 @@ fn make_snapshot() -> ExportSnapshot {
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 

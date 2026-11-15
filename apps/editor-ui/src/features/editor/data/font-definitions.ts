@@ -33,7 +33,7 @@ export const FONT_CATEGORIES = [
   { id: "racing", name: "Racing" },
   { id: "bengali", name: "Bengali" },
   { id: "luxury", name: "Luxury" },
-  { id: "favorites", name: "★" },
+  { id: "favorites", name: "Favorites" },
   { id: "recent", name: "Recent" },
 ] as const;
 

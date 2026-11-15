@@ -425,6 +425,8 @@ fn snapshot_with_cpu_only_effect_is_not_blocked_by_preflight() {
                 clip_ids: vec!["clip-1".into()],
                 // Field added by the in-flight export-format work on this tree.
                 format: None,
+                solo: false,
+                effects: vec![],
             }],
             clips: vec![ExportClip {
                 id: "clip-1".into(),
@@ -457,6 +459,7 @@ fn snapshot_with_cpu_only_effect_is_not_blocked_by_preflight() {
             keyframes_by_clip: HashMap::new(),
             fonts: vec![],
             global_grading: GlobalGrading::default(),
+            master_volume: 1.0,
         }
     }
 

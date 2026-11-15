@@ -8,6 +8,7 @@ import {
 	PopoverTrigger,
 } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
+import { NumericField } from "@/components/ui/numeric-field";
 import PanelSwitch from "./panel-switch";
 import { ChevronDown, ChevronRight, X } from "lucide-react";
 import React, { useState } from "react";
@@ -293,16 +294,15 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
 											})
 										}
 									/>
-									<Input
-										value={gradient.angle}
-										type="number"
-										onChange={(e) =>
-											onPropertyChange("textGradient", {
-												...gradient,
-												angle: Number(e.target.value),
-											})
-										}
-										className="h-6 w-14 text-[10px] px-1"
+									<NumericField
+										className="w-[52px] flex-none justify-end"
+										value={Number(gradient.angle) || 90}
+										onChange={(v) => onPropertyChange("textGradient", { ...gradient, angle: v })}
+										min={0}
+										max={360}
+										step={1}
+										unit="°"
+										ariaLabel="Gradient angle"
 									/>
 								</div>
 							</div>
@@ -352,13 +352,14 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
 										step={1}
 										onValueChange={([v]) => onPropertyChange("borderWidth", v)}
 									/>
-									<Input
-										type="number"
-										value={borderWidth}
-										onChange={(e) =>
-											onPropertyChange("borderWidth", Number(e.target.value))
-										}
-										className="h-6 w-14 text-[10px] px-1"
+									<NumericField
+										className="w-[52px] flex-none justify-end"
+										value={Number(borderWidth) || 0}
+										onChange={(v) => onPropertyChange("borderWidth", v)}
+										min={0}
+										max={48}
+										step={1}
+										ariaLabel="Border width"
 									/>
 								</div>
 							</div>
@@ -425,16 +426,11 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
 												})
 											}
 										/>
-										<Input
-											type="number"
-											value={boxShadow[key] || 0}
-											onChange={(e) =>
-												onPropertyChange("boxShadow", {
-													...boxShadow,
-													[key]: Number(e.target.value),
-												})
-											}
-											className="h-6 w-14 text-[10px] px-1"
+										<NumericField
+											className="w-[52px] flex-none justify-end"
+											value={Number(boxShadow[key]) || 0}
+											onChange={(v) => onPropertyChange("boxShadow", { ...boxShadow, [key]: v })}
+											ariaLabel={`Shadow ${key}`}
 										/>
 									</div>
 								</div>
@@ -505,16 +501,14 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
 											onPropertyChange("glow", { ...glow, blur: v })
 										}
 									/>
-									<Input
-										type="number"
-										value={glow.blur}
-										onChange={(e) =>
-											onPropertyChange("glow", {
-												...glow,
-												blur: Number(e.target.value),
-											})
-										}
-										className="h-6 w-14 text-[10px] px-1"
+									<NumericField
+										className="w-[52px] flex-none justify-end"
+										value={Number(glow.blur) || 0}
+										onChange={(v) => onPropertyChange("glow", { ...glow, blur: v })}
+										min={0}
+										max={100}
+										step={1}
+										ariaLabel="Glow blur"
 									/>
 								</div>
 							</div>
@@ -532,16 +526,15 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
 											onPropertyChange("glow", { ...glow, opacity: v })
 										}
 									/>
-									<Input
-										type="number"
-										value={glow.opacity}
-										onChange={(e) =>
-											onPropertyChange("glow", {
-												...glow,
-												opacity: Number(e.target.value),
-											})
-										}
-										className="h-6 w-14 text-[10px] px-1"
+									<NumericField
+										className="w-[52px] flex-none justify-end"
+										value={Number(glow.opacity) || 0}
+										onChange={(v) => onPropertyChange("glow", { ...glow, opacity: v })}
+										min={0}
+										max={1}
+										step={0.01}
+										precision={2}
+										ariaLabel="Glow opacity"
 									/>
 								</div>
 							</div>
@@ -590,13 +583,15 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
 										step={1}
 										onValueChange={([v]) => onPropertyChange("borderRadius", v)}
 									/>
-									<Input
-										type="number"
-										value={borderRadius}
-										onChange={(e) =>
-											onPropertyChange("borderRadius", Number(e.target.value))
-										}
-										className="h-6 w-14 text-[10px] px-1"
+									<NumericField
+										className="w-[52px] flex-none justify-end"
+										value={Number(borderRadius) || 0}
+										onChange={(v) => onPropertyChange("borderRadius", v)}
+										min={0}
+										max={100}
+										step={1}
+										unit="px"
+										ariaLabel="Border radius"
 									/>
 								</div>
 							</div>
@@ -615,14 +610,16 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
 								step={1}
 								onValueChange={([v]) => onOpacityChange(v)}
 							/>
-							<Input
-								type="number"
-								value={opacity}
-								onChange={(e) => onOpacityChange(Number(e.target.value))}
-								className="h-6 w-14 text-[10px] px-1"
-								min={0}
-								max={100}
-							/>
+								<NumericField
+									className="w-[52px] flex-none justify-end"
+									value={Number(opacity) || 0}
+									onChange={(v) => onOpacityChange(v)}
+									min={0}
+									max={100}
+									step={1}
+									unit="%"
+									ariaLabel="Fill opacity"
+								/>
 						</div>
 					</div>
 				</div>

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState, useCallback, useRef, useEffect, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
@@ -18,6 +18,7 @@ import {
   Volume1,
   VolumeX,
   AudioWaveform,
+  Diamond,
   Camera,
   X,
 } from "lucide-react";
@@ -183,7 +184,7 @@ function VolumeSlider({
           className="absolute bottom-0 left-0 right-0 rounded-full"
           style={{
             height: `${pct}%`,
-            background: "linear-gradient(to top, #7C66C4, #A48BF0)",
+            background: "var(--pc-accent)",
           }}
         />
         {/* 100% (unity) reference tick */}
@@ -202,7 +203,7 @@ function VolumeSlider({
             background: "#F2F0F5",
             border: "1px solid rgba(0,0,0,0.45)",
             boxShadow: dragValue != null
-              ? "0 0 0 4px rgba(164,139,240,0.25), 0 1px 4px rgba(0,0,0,0.5)"
+              ? "0 0 0 3px rgba(167,139,250,0.22), 0 1px 4px rgba(0,0,0,0.5)"
               : "0 1px 4px rgba(0,0,0,0.5)",
             transition: dragValue != null ? "none" : "bottom 120ms ease-out, box-shadow 150ms ease",
           }}
@@ -228,7 +229,7 @@ function ToolButton({ icon, label, onClick, onDoubleClick, isActive }: ToolButto
       className={cn(
         "flex items-center justify-center flex-none h-8 w-8 cursor-pointer rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#1B1B22] text-[#9A9AA3] transition-[color,background-color,border-color] duration-200 shrink-0 hover:bg-[#25252D] hover:text-foreground",
         isActive
-          ? "!bg-gradient-to-b !from-[#25252D] !to-[#1D1D23] !text-foreground !border-[rgba(180,150,255,0.35)] shadow-[0_0_12px_rgba(180,150,255,0.18)]"
+          ? "!bg-[#292932] !text-foreground !border-[rgba(167,139,250,0.4)]"
           : ""
       )}
       title={label}
@@ -246,6 +247,14 @@ function MediaToolbar() {
   const { uploads } = useUploadStore();
   const [videoThumbnails, setVideoThumbnails] = useState<Record<string, string>>({});
   const [waveformMeterVisible, setWaveformMeterVisible] = useState(false);
+  const [keyframeEditorVisible, setKeyframeEditorVisible] = useState(false);
+  // Keep the toggle in sync when the strip is closed from inside itself
+  // (its X button dispatches the same window event).
+  useEffect(() => {
+    const h = (e: Event) => setKeyframeEditorVisible(!!(e as CustomEvent).detail);
+    window.addEventListener("timeline-keyframe-editor-toggle", h);
+    return () => window.removeEventListener("timeline-keyframe-editor-toggle", h);
+  }, []);
   const volumeBtnRef = useRef<HTMLDivElement>(null);
   const [volumeAnchor, setVolumeAnchor] = useState<{ x: number; y: number } | null>(null);
   const lastNonZeroVolumeRef = useRef(100);
@@ -308,6 +317,12 @@ function MediaToolbar() {
   const toggleWaveformMeter = useCallback((visible: boolean) => {
     setWaveformMeterVisible(visible);
     window.dispatchEvent(new CustomEvent("timeline-waveform-toggle", { detail: visible }));
+  }, []);
+
+  const toggleKeyframeEditor = useCallback((visible: boolean) => {
+    setKeyframeEditorVisible(visible);
+    window.dispatchEvent(new CustomEvent("timeline-keyframe-editor-toggle", { detail: visible }));
+    if (visible) setOpenDropdown(null);
   }, []);
 
   // Anchor the vertical slider to the Volume button (bottom edge at the
@@ -710,6 +725,13 @@ function MediaToolbar() {
                 </div>
               )}
             </div>
+
+            <ToolButton
+              icon={<Diamond className="w-3.5 h-3.5" />}
+              label="Keyframes"
+              isActive={keyframeEditorVisible}
+              onClick={() => toggleKeyframeEditor(!keyframeEditorVisible)}
+            />
           </div>
         </div>
       </div>

@@ -15,6 +15,8 @@ pub fn make_text_track(order: i32) -> Track {
         hidden: false,
         clip_ids: Vec::new(),
         paired_track_id: None, format: None,
+    solo: false,
+    applied_effects: vec![],
     }
 }
 

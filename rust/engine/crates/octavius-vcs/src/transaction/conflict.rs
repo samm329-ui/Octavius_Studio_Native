@@ -220,6 +220,13 @@ impl ConflictResolver {
 
         let (canonical_bytes, snap_hash) = canonicalize_project(resolved_project)
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+        // The resolution is user-supplied by design (tests as spec:
+        // conflict_isolation_test supplies a project whose hash is NOT the
+        // intent target). Do NOT gate on intent target hash here — but do
+        // record whether it matched, so a later auditor can tell an exact
+        // rescue from an arbitrary re-install.
+        let matches_intent_target = !view.intent.target_project_hash.trim().is_empty()
+            && snap_hash.eq_ignore_ascii_case(view.intent.target_project_hash.trim());
 
         // Write verified staging object
         let staging_path = StagingManager::write_staging(&repo.root, txn_id, &canonical_bytes, &snap_hash)?;
@@ -240,7 +247,9 @@ impl ConflictResolver {
             TransactionEventKind::Resolved,
             None,
             None,
-            Some("Explicitly resolved with validated target project".to_string()),
+            Some(format!(
+                "Explicitly resolved with validated target project (hash={snap_hash}, matches_intent_target={matches_intent_target})"
+            )),
         );
         TransactionEvent::append(&repo.root, &event)?;
 

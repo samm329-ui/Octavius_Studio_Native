@@ -12,12 +12,3 @@ thiserror.workspace = true
 parking_lot.workspace = true
 ner-snapshot.workspace = true
 ner-curves.workspace = true
-
-[dev-dependencies]
-# DEV-ONLY. `keyframes.rs::evaluate_preset_progress` is the editor-side mirror of
-# `ner_evaluation::easing_catalog::evaluate_preset` (the pixel-side authority).
-# The parity test in `keyframes.rs` locks the two tables together so neither can
-# drift silently. This edge MUST stay dev-only: the production dependency
-# direction is one-way (rust/export → nothing in rust/engine), and a
-# real `[dependencies]` edge here would invert it and create a cycle risk.
-ner-evaluation.workspace = true

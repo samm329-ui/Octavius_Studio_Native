@@ -175,6 +175,9 @@ fn kitchen_sink_snapshot() -> ExportSnapshot {
             muted: false,
             hidden: false,
             clip_ids: vec![CLIP_ID.into()],
+            format: None,
+            solo: false,
+            effects: vec![],
         }],
         clips,
         transitions: vec![],
@@ -184,6 +187,7 @@ fn kitchen_sink_snapshot() -> ExportSnapshot {
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 

@@ -714,11 +714,11 @@ fn test_transition_easing_matches_ts_polynomials_exactly() {
     assert!(close(apply_easing(0.25, "ease"), 0.25));
 }
 
-/// The two native transition-easing entry points must agree with each other
-/// (they were previously duplicated implementations that drifted).
+/// Transition easing is a single entry point (`transition_eval::apply_easing`).
+/// The historical duplicate (`easing_catalog::apply_transition_easing`) was
+/// removed on 2026-11-13 — this guards against a silent re-introduction.
 #[test]
-fn test_transition_easing_duplicates_agree() {
-    use ner_evaluation::easing_catalog::apply_transition_easing;
+fn test_transition_easing_single_entry_point() {
     for easing in &[
         "linear",
         "ease-in",
@@ -730,11 +730,20 @@ fn test_transition_easing_duplicates_agree() {
     ] {
         for i in 0..=20 {
             let t = i as f64 / 20.0;
+            let expect = match *easing {
+                "linear" => t,
+                "ease-in" => t * t,
+                "ease-out" => 1.0 - (1.0 - t) * (1.0 - t),
+                "ease-in-out" => 3.0 * t * t - 2.0 * t * t * t,
+                "ease-in-out-cubic" => {
+                    if t < 0.5 { 4.0 * t * t * t } else { 1.0 - (-2.0 * t + 2.0).powi(3) / 2.0 }
+                }
+                "spring" => 1.0 - (t * std::f64::consts::PI * 2.5).cos() * (-t * 4.0).exp(),
+                _ => t,
+            };
             assert!(
-                (apply_easing(t, easing) - apply_transition_easing(t, easing)).abs() < 1e-15,
-                "apply_easing and apply_transition_easing disagree for {} at t={}",
-                easing,
-                t
+                (apply_easing(t, easing) - expect).abs() < 1e-15,
+                "apply_easing({easing}, {t}) != expected"
             );
         }
     }

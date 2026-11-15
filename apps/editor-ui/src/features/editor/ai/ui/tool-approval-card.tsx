@@ -56,7 +56,7 @@ export function ToolApprovalCard({
           size="sm"
           onClick={onApprove}
           className={cn(
-            "h-7 bg-[#B9A3FF] text-[#14121F] text-[12px] hover:bg-[#C5AEFF]",
+            "h-7 bg-[#B9A3FF] text-[#14121F] text-[12px] hover:bg-[#C4B5FD]",
           )}
         >
           <Check className="mr-1 h-3.5 w-3.5" /> Approve

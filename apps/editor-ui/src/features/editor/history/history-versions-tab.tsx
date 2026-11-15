@@ -81,7 +81,7 @@ export default function HistoryVersionsTab({
             placeholder="Search by version name, message, or commit ID..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full rounded-lg border border-[#2A2A32] bg-[#1A1A22] pl-9 pr-4 py-1.5 text-xs text-white placeholder-[#757582] outline-none focus:border-[#7C6AFE]"
+            className="w-full rounded-lg border border-[#2A2A32] bg-[#1A1A22] pl-9 pr-4 py-1.5 text-xs text-white placeholder-[#757582] outline-none focus:border-[#A78BFA]"
           />
         </div>
 
@@ -104,9 +104,9 @@ export default function HistoryVersionsTab({
             return (
               <div
                 key={v.commit_id}
-                className={`flex items-center justify-between rounded-xl border p-4 transition-all duration-150 ${
+                className={`flex items-center justify-between rounded-xl border p-4 transition-colors duration-150 ${
                   isHead
-                    ? "border-[#7C6AFE]/60 bg-[#14141E] shadow-sm shadow-[#7C6AFE]/10"
+                    ? "border-[#A78BFA]/40 bg-[#14141E] shadow-none"
                     : "border-[#25252D] bg-[#141418] hover:border-[#353540] hover:bg-[#181820]"
                 }`}
               >
@@ -115,7 +115,7 @@ export default function HistoryVersionsTab({
                   <div
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg font-bold text-xs ${
                       isHead
-                        ? "bg-[#7C6AFE] text-white"
+                        ? "bg-[#A78BFA] text-[#1B1430]"
                         : "bg-[#25252F] text-[#A0A0B0]"
                     }`}
                   >
@@ -144,7 +144,7 @@ export default function HistoryVersionsTab({
 
                       <button
                         onClick={(e) => handleCopyId(v.commit_id, e)}
-                        className="font-mono text-[11px] text-[#7C6AFE] hover:underline flex items-center gap-1"
+                        className="font-mono text-[11px] text-[#A78BFA] hover:underline flex items-center gap-1"
                       >
                         {copiedId === v.commit_id ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                         {v.commit_id.slice(0, 8)}
@@ -202,7 +202,7 @@ export default function HistoryVersionsTab({
                   <Button
                     size="sm"
                     onClick={() => onRestore(v.commit_id)}
-                    className="h-8 bg-[#7C6AFE] hover:bg-[#6855F4] text-xs text-white font-medium"
+                    className="h-8 bg-[#A78BFA] hover:bg-[#B4A0FB] text-xs text-[#1B1430] font-semibold"
                   >
                     <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
                     Restore

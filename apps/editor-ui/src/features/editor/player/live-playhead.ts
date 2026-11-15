@@ -35,14 +35,33 @@ import { isNativeSeekSuppressing } from "./native-seek-session";
 export const livePlayheadRef: { current: number } = { current: 0 };
 
 const STORE_INTERVAL_MS = 100;
+// Window in which a clock write may not displace a user seek commit. A seek
+// dispatched by a click/drag is the freshest truth available; the native side
+// keeps flushing OLDER ticks/responses for a moment afterwards, and a stale
+// write inside this window would snap the playhead backwards onto it — the
+// "spring-back" on fast or short-distance drags.
+const USER_SEEK_SETTLE_MS = 350;
 let lastStoreWrite = 0;
 let lastStoredMs = NaN;
+let userSeekSettleUntilMs = 0;
+
+/** Pin the settle window; armed on every user seek commit (click, lane scrub, ruler scrub, playhead drag release). */
+export function noteUserSeekCommitted(nowMs: number = performance.now()): void {
+	userSeekSettleUntilMs = nowMs + USER_SEEK_SETTLE_MS;
+}
 
 // Shared gate so the live (handleFrameUpdate) and player.tsx rAF sync loops
 // together produce at most one store write per STORE_INTERVAL_MS — not one
 // each.
 function dispatchStoreThrottled(ms: number, force: boolean): void {
   const now = performance.now();
+  if (!force) {
+    if (isNativeSeekSuppressing()) return;
+    if (now < userSeekSettleUntilMs) {
+      recordExecution("live.playhead", "typescript", "clock-write-settled-by-user-seek");
+      return;
+    }
+  }
   if (force || !Number.isFinite(lastStoredMs) || now - lastStoreWrite >= STORE_INTERVAL_MS) {
     lastStoreWrite = now;
     lastStoredMs = ms;

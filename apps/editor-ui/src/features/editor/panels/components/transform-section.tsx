@@ -2,7 +2,7 @@
 
 import React, { useState, useCallback, useEffect } from "react";
 import { Slider } from "@/components/ui/slider";
-import { Input } from "@/components/ui/input";
+import { NumericField } from "@/components/ui/numeric-field";
 import { ChevronDown, ChevronRight, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRafThrottle } from "../../hooks/use-raf-throttle";
@@ -153,23 +153,21 @@ const PropertyRow: React.FC<PropertyRowProps> = ({
         />
       </div>
 
-      <Input
-        type="number"
-        value={Math.round(localValue * 100) / 100}
+      <NumericField
+        className="w-[52px] flex-none justify-end"
+        value={localValue}
         min={min}
         max={max}
         step={step}
-        onChange={(e) => {
-          const v = parseFloat(e.target.value);
-          if (!isNaN(v)) {
-            setLocalValue(v);
-            emitChange(v);
-          }
+        precision={1}
+        ariaLabel={label}
+        onChange={(v) => {
+          setLocalValue(v);
+          emitChange(v);
         }}
-        className="w-10 h-4 px-0.5 text-[10px] text-center bg-transparent border-border/40 shrink-0"
       />
 
-      {unit && <span className="text-[9px] text-muted-foreground w-2 shrink-0">{unit}</span>}
+      {unit && <span className="text-[9px] text-muted-foreground w-3 shrink-0">{unit}</span>}
 
       <button
         onClick={handleReset}

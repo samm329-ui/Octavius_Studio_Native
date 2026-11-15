@@ -29,6 +29,8 @@ fn project_with_text(clip_id: &str, details: serde_json::Value) -> octavius_core
             hidden: false,
             clip_ids: vec![clip_id.to_string()],
             paired_track_id: None, format: None,
+        solo: false,
+        applied_effects: vec![],
         },
     );
     p.clips.insert(

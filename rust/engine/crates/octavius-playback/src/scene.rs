@@ -9,7 +9,8 @@
 //!   engine `SET_PLAYHEAD` write is the UI projection path.
 //! - `player/media-playhead.ts` — media-authoritative playhead with scalar
 //!   rate inversion (`chosenFrom + sourceMs / effectiveRate`, floored at
-//!   `0.0625`); keyframed speed inversion belongs to N11.
+//!   `0.0625`); keyframed speed inversion is live via `source_time.rs`
+//!   (structured integrator, honors handles/presets since 2026-11-13).
 //! - `player/filter-active-clips.ts` — active window
 //!   `[display.from - eps, display.to + hold + eps)`, `BOUNDARY_EPSILON_MS =
 //!   0.5`, IN/OUT edge windows, canonical BETWEEN overlap.
@@ -36,7 +37,8 @@
 //! recorded `tr.cmd` failures). Ports below are minimal semantic adaptations.
 //!
 //! Deliberate boundaries (owning nodes):
-//! - keyframe tracks → N11 (bridge passes an empty map; scalar
+//! - keyframe tracks → live (`projection.rs` forwards them via
+//!   `canonical_keyframe_tracks` into the native `ProjectState`; scalar
 //!   `playbackRate`/`timeRemap` inversion is live, mirroring media-playhead).
 //! - fonts pass through as metadata only (glyph raster stays N8).
 //! - `ClipType::Transition` clips are skipped: the TS export contract

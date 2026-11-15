@@ -83,6 +83,8 @@ fn test_track_adapter_authoritative_clip_ids() {
         id: "trk_v1".to_string(), track_type: TrackType::Video, group: TrackGroup::Video,
         name: "V1".to_string(), order: 0, locked: false, muted: false, hidden: false,
         clip_ids: vec!["c1".to_string(), "c2".to_string()], paired_track_id: None, format: None,
+    solo: false,
+    applied_effects: vec![],
     });
 
     let base_state = adapter.read(&p).unwrap();

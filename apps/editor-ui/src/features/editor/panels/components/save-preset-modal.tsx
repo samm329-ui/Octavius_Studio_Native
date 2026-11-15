@@ -5,7 +5,7 @@
 
 "use client";
 
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { Save, X } from "lucide-react";
 import {
   Dialog,
@@ -38,6 +38,13 @@ export function SavePresetModal({
   const { savePreset, getPresetsForEffect } = usePresetStore();
   const [presetName, setPresetName] = useState("");
   const [error, setError] = useState<string | null>(null);
+
+  // Never resume a half-typed form from a previous open.
+  useEffect(() => {
+    if (!open) return;
+    setPresetName("");
+    setError(null);
+  }, [open]);
 
   const effectDef = effect ? getEffectDef(effect.kind) : null;
   const existingPresets = effect ? getPresetsForEffect(effect.kind) : [];

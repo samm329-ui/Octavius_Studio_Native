@@ -154,12 +154,27 @@ export const useMediaSearchStore = create<MediaSearchStore>((set, get) => ({
       const run = s.runs[runId];
       if (!run) return s;
       const status = code === "PROVIDER_RATE_LIMITED" ? "rate_limited" : code === "PROVIDER_AUTH_FAILED" ? "auth_failed" : "error";
+      const providerStatus = { ...run.providerStatus, [providerId]: { status: status as any, message } };
+      const statuses = Object.values(providerStatus);
+      const anySucceeded = statuses.some((p) => p.status === "done");
+      const anySearching = statuses.some((p) => p.status === "searching");
+      // A single provider failure must NOT fail the run while siblings may still
+      // succeed or are in flight. Only fail when every provider terminated and
+      // none produced anything.
+      if (anySucceeded || anySearching || statuses.length === 0) {
+        return {
+          runs: {
+            ...s.runs,
+            [runId]: { ...run, providerStatus },
+          },
+        };
+      }
       return {
         runs: {
           ...s.runs,
           [runId]: {
             ...run,
-            providerStatus: { ...run.providerStatus, [providerId]: { status: status as any, message } },
+            providerStatus,
             state: "FAILED",
             error: message,
             errorCode: code,

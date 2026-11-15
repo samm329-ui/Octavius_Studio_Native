@@ -143,8 +143,8 @@ export const Elements = () => {
                       className="flex items-center gap-3 p-3 bg-secondary rounded-sm border hover:border-white/20 transition-colors cursor-pointer"
                       onClick={handleAddColorMatte}
                     >
-                      <div className="w-10 h-10 rounded bg-gradient-to-br from-red-500 to-blue-500 flex items-center justify-center">
-                        <Palette className="w-5 h-5 text-white" />
+                      <div className="w-10 h-10 rounded bg-[#202027] border border-[#34343E] flex items-center justify-center">
+                        <Palette className="w-5 h-5 text-[#A78BFA]" />
                       </div>
                       <div className="flex-1">
                         <div className="text-sm font-medium">Color Matte</div>

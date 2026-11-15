@@ -86,6 +86,9 @@ fn feature_snapshot(
             muted: false,
             hidden: false,
             clip_ids: vec![clip.id.clone()],
+            format: None,
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![clip],
         transitions: transition.map(|t| vec![t]).unwrap_or_default(),
@@ -95,6 +98,7 @@ fn feature_snapshot(
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 

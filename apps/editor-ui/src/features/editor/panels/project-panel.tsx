@@ -35,6 +35,7 @@ import {
   Monitor,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { StudioAssetRow } from "@/components/ui/studio";
 import { useUploadStoreWithActions, addFileToTimeline, addVideoWithAudioExtraction, UploadedFile, handleFileUpload, ProjectFolder } from "@/store/upload-store";
 import { parseMediaDragPayload } from "@/components/shared/media-drop-contract";
 import { beginPointerMediaDrag, pointerMediaDragSession } from "../drag/pointer-media-drag";
@@ -58,6 +59,20 @@ function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes}B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
+}
+
+/** Compact, honest metadata line for list rows: duration · resolution · fps.
+ *  Falls back to file size when no timing/dimension metadata exists. */
+function formatAssetMeta(file: UploadedFile): string {
+  const parts: string[] = [];
+  if (typeof file.duration === "number" && Number.isFinite(file.duration)) {
+    const s = Math.max(0, Math.floor(file.duration));
+    parts.push(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
+  }
+  if (file.width && file.height) parts.push(`${file.width}×${file.height}`);
+  if (file.fps && Number.isFinite(file.fps)) parts.push(`${Math.round(file.fps)}fps`);
+  if (parts.length === 0) return formatFileSize(file.fileSize);
+  return parts.join(" · ");
 }
 
 const TYPE_ICONS: Record<string, React.ReactNode> = {
@@ -418,8 +433,8 @@ const AssetListItem: React.FC<{
         onPointerCancel={handlePointerCancel}
         style={{ touchAction: "none" }}
         className={cn(
-          "flex items-center gap-2 px-3 py-1.5 cursor-grab text-xs group transition-colors active:cursor-grabbing",
-          selected ? "bg-white/10" : "hover:bg-white/5"
+          "flex items-center gap-2 px-3 py-[7px] cursor-grab text-[11px] group transition-colors active:cursor-grabbing border-l-2",
+          selected ? "bg-[rgba(167,139,250,0.10)] border-[#A78BFA]" : "border-transparent hover:bg-white/[0.03]"
         )}
       >
         <div className="flex-none">
@@ -434,7 +449,9 @@ const AssetListItem: React.FC<{
           <span className="text-[9px] text-muted-foreground font-mono">{file.color?.toUpperCase()}</span>
         )}
         {file.type !== "colormatte" && file.type !== "adjustment" && (
-          <span className="text-muted-foreground shrink-0">{formatFileSize(file.fileSize)}</span>
+          <span className="w-[112px] shrink-0 text-right tabular-nums text-[10px] text-muted-foreground/80" title={`${file.fileName} - ${formatFileSize(file.fileSize)}`}>
+            {formatAssetMeta(file)}
+          </span>
         )}
         <div className="relative flex-none">
           <button
@@ -608,14 +625,14 @@ const FolderItem: React.FC<{
 
   return (
     <div className="mb-1">
-      <div
-        onContextMenu={handleContextMenu}
-        className="flex items-center gap-1.5 px-3 py-1.5 cursor-pointer text-xs group hover:bg-white/5 transition-colors"
-        onClick={() => setOpen(!open)}
-      >
-        {open ? <ChevronDown className="w-3 h-3 text-muted-foreground" /> : <ChevronRight className="w-3 h-3 text-muted-foreground" />}
-        {open ? <FolderOpen className="w-3.5 h-3.5 text-gray-400" /> : <Folder className="w-3.5 h-3.5 text-gray-400" />}
-        {editing ? (
+      {editing ? (
+        <div
+          onContextMenu={handleContextMenu}
+          className="flex items-center gap-1.5 px-3 py-1.5 cursor-pointer text-xs group hover:bg-white/[0.03] transition-colors"
+          onClick={() => setOpen(!open)}
+        >
+          {open ? <ChevronDown className="w-3 h-3 text-muted-foreground" /> : <ChevronRight className="w-3 h-3 text-muted-foreground" />}
+          {open ? <FolderOpen className="w-3.5 h-3.5 text-gray-400" /> : <Folder className="w-3.5 h-3.5 text-gray-400" />}
           <input
             autoFocus
             value={name}
@@ -625,11 +642,23 @@ const FolderItem: React.FC<{
             className="bg-transparent text-foreground text-xs border-b border-primary outline-none flex-1"
             onClick={(e) => e.stopPropagation()}
           />
-        ) : (
-          <span className="flex-1 truncate text-foreground">{folder.name}</span>
-        )}
-        <span className="text-[9px] text-muted-foreground">{files.length}</span>
-      </div>
+          <span className="text-[9px] text-muted-foreground">{files.length}</span>
+        </div>
+      ) : (
+        <StudioAssetRow
+          icon={
+            <>
+              {open ? <ChevronDown className="h-3 w-3 text-muted-foreground" /> : <ChevronRight className="h-3 w-3 text-muted-foreground" />}
+              {open ? <FolderOpen className="h-3.5 w-3.5 text-gray-400" /> : <Folder className="h-3.5 w-3.5 text-gray-400" />}
+            </>
+          }
+          name={folder.name}
+          meta={<span className="text-[9px] text-muted-foreground">{files.length}</span>}
+          onClick={() => setOpen(!open)}
+          onContextMenu={handleContextMenu}
+          className="h-7 text-[11px]"
+        />
+      )}
 
       {open && (
         <div className="ml-4 border-l border-border/30 pl-1">
@@ -904,7 +933,7 @@ const ProjectPanel: React.FC = () => {
   return (
     <div className="studio-panel flex flex-col h-full overflow-hidden">
       {/* Top tab bar â€” width-safe: never overlap at narrow widths */}
-      <div className="studio-tabbar flex border-b border-[rgba(255,255,255,0.05)] shrink-0 bg-transparent overflow-hidden">
+      <div className="studio-tabbar flex border-b border-[#34343E] shrink-0 bg-transparent overflow-hidden">
         <button
           onClick={() => setPanelTab("media")}
           className={cn(
@@ -937,36 +966,36 @@ const ProjectPanel: React.FC = () => {
           {/* Toolbar â€” width-safe */}
           <div className="flex items-center gap-1.5 px-2 py-2 border-b border-border/30 min-w-0">
             <div className="relative flex-1 min-w-0">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#6F6F78]" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#6E6E79]" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search assets..."
-                className="h-9 pl-8 text-[12px] bg-[#18181F] border-[rgba(255,255,255,0.06)] rounded-full shadow-[inset_0_1px_2px_rgba(0,0,0,0.4)] focus:border-[rgba(180,150,255,0.4)] focus:shadow-[inset_0_1px_2px_rgba(0,0,0,0.4),0_0_0_1px_rgba(180,150,255,0.25)]"
+                className="h-8 pl-8 text-[12px] bg-[#202027] border-[#34343E] rounded-md focus:border-[rgba(167,139,250,0.55)]"
               />
             </div>
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-medium bg-gradient-to-b from-[#1D1D23] to-[#18181D] text-foreground border border-[rgba(255,255,255,0.06)] hover:border-[rgba(255,255,255,0.1)] hover:from-[#25252D] hover:to-[#1D1D23] transition-[background-color,border-color,color] whitespace-nowrap"
+              className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-medium bg-[#202027] text-foreground border border-[#34343E] hover:border-[#3F3F4B] hover:bg-[#292932] transition-[background-color,border-color,color] whitespace-nowrap"
               title="Import media"
             >
               <Upload className="w-3 h-3 shrink-0" />
-              Import
+              <span className="hidden xl:inline">Import</span>
             </button>
             <button
               onClick={() => setRecorderOpen(true)}
-              className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-medium bg-gradient-to-b from-[#1D1D23] to-[#18181D] text-foreground border border-[rgba(255,255,255,0.06)] hover:border-[rgba(255,255,255,0.1)] hover:from-[#25252D] hover:to-[#1D1D23] transition-[background-color,border-color,color] whitespace-nowrap"
+              className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-medium bg-[#202027] text-foreground border border-[#34343E] hover:border-[#3F3F4B] hover:bg-[#292932] transition-[background-color,border-color,color] whitespace-nowrap"
               title="Record your screen"
             >
               <Monitor className="w-3 h-3 shrink-0" />
-              Record
+              <span className="hidden xl:inline">Record</span>
             </button>
-            <div className="shrink-0 flex rounded-md overflow-hidden border border-border/40 bg-black/30">
-              <button onClick={() => setView("list")} className={cn("p-1 transition-colors", view === "list" ? "bg-white/10" : "hover:bg-white/5")} title="List view">
-                <List className="w-3 h-3" />
+            <div className="shrink-0 flex rounded-md overflow-hidden border border-border/40 bg-black/20">
+              <button onClick={() => setView("list")} className={cn("w-8 h-7 flex items-center justify-center transition-colors", view === "list" ? "bg-white/10 text-foreground" : "text-muted-foreground/60 hover:text-foreground hover:bg-white/5")} title="List view">
+                <List className="w-3.5 h-3.5" />
               </button>
-              <button onClick={() => setView("grid")} className={cn("p-1 transition-colors", view === "grid" ? "bg-white/10" : "hover:bg-white/5")} title="Grid view">
-                <Grid3X3 className="w-3 h-3" />
+              <button onClick={() => setView("grid")} className={cn("w-8 h-7 flex items-center justify-center border-l border-border/40 transition-colors", view === "grid" ? "bg-white/10 text-foreground" : "text-muted-foreground/60 hover:text-foreground hover:bg-white/5")} title="Grid view">
+                <Grid3X3 className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
@@ -974,15 +1003,18 @@ const ProjectPanel: React.FC = () => {
           {/* Asset list */}
           <div className="flex-1 overflow-y-auto no-scrollbar">
             {uploads.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-full gap-3 text-muted-foreground px-4">
-                <Upload className="w-8 h-8 opacity-30" />
-                <p className="text-xs text-center">
-                  Import videos, images, and audio to get started.
-                  <br />
-                  <button onClick={() => fileInputRef.current?.click()} className="text-primary hover:underline mt-1">
-                    Click to import
-                  </button>
+              <div className="flex flex-col items-center justify-center h-full gap-2 px-6 text-center">
+                <Upload className="w-6 h-6 text-muted-foreground/40" strokeWidth={1.5} />
+                <p className="text-[12px] font-medium text-foreground/85">Import media to get started</p>
+                <p className="text-[11px] leading-[1.5] text-muted-foreground max-w-[220px]">
+                  Videos, images and audio — or drag files anywhere in this panel.
                 </p>
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  className="mt-1 h-7 px-3 rounded-md text-[11px] font-medium bg-[#A78BFA] text-[#1B1430] hover:bg-[#B4A0FB] transition-colors"
+                >
+                  Import media
+                </button>
               </div>
             ) : filtered.length === 0 ? (
               <div className="flex items-center justify-center h-24 text-xs text-muted-foreground">
@@ -1026,7 +1058,7 @@ const ProjectPanel: React.FC = () => {
                 e.stopPropagation();
                 setCreateMenu({ x: e.clientX, y: e.clientY - 140 });
               }}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] font-medium bg-gradient-to-b from-[#1D1D23] to-[#18181D] hover:from-[#25252D] hover:to-[#1D1D23] text-foreground transition-[background-color,border-color,color] w-full justify-center border border-[rgba(255,255,255,0.06)] hover:border-[rgba(255,255,255,0.1)]"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-md text-[11px] font-medium bg-[#202027] hover:bg-[#292932] text-foreground transition-[background-color,border-color,color] w-full justify-center border border-[#34343E] hover:border-[#3F3F4B]"
               title="Create new item"
             >
               <Plus className="w-3.5 h-3.5" />

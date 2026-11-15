@@ -3570,6 +3570,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "bytes",
+ "ner-curves",
  "ner-decoder",
  "ner-protocol",
  "rubato",
@@ -3815,6 +3816,7 @@ name = "ner-snapshot"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "ner-curves",
  "ner-protocol",
  "serde_json",
  "thiserror 1.0.69",

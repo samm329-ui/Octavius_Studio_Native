@@ -7,29 +7,14 @@
 
 import React, { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { StudioSection } from "@/components/ui/studio";
 
-export const EffectSection: React.FC<{
-  title: React.ReactNode;
-  children: React.ReactNode;
-  defaultOpen?: boolean;
-}> = ({ title, children, defaultOpen = true }) => {
-  const [open, setOpen] = useState(defaultOpen);
-  return (
-    <div className="border-b border-[rgba(255,255,255,0.04)]">
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={() => setOpen(!open)}
-        onKeyDown={(e) => e.key === 'Enter' && setOpen(!open)}
-        className="flex items-center gap-1.5 w-full px-2 py-[7px] text-[10px] font-light tracking-[0.12em] uppercase text-muted-foreground/70 hover:text-foreground/80 hover:bg-[rgba(255,255,255,0.02)] transition-colors cursor-pointer"
-      >
-        {open ? <ChevronDown className="w-2.5 h-2.5 shrink-0 opacity-50" /> : <ChevronRight className="w-2.5 h-2.5 shrink-0 opacity-50" />}
-        <span className="truncate">{title}</span>
-      </div>
-      {open && <div className="pb-0.5 pt-0.5">{children}</div>}
-    </div>
-  );
-};
+/**
+ * Canonical collapsible section header (StudioSection).
+ * Kept as a named export for backwards compatibility — prefer
+ * `StudioSection` from "@/components/ui/studio" in new code.
+ */
+export const EffectSection: typeof StudioSection = StudioSection;
 
 /**
  * Phase B card polish: secondary controls collapse behind an "Advanced â–¾"

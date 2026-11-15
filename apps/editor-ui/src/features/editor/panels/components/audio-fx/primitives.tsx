@@ -159,7 +159,7 @@ export const FxSliderValue: React.FC<{
 				const v = Number.parseFloat(e.target.value);
 				if (!Number.isNaN(v)) onChange(v);
 			}}
-			className="w-12 h-6 px-1.5 text-[11px] text-center bg-[#18181F] border border-[rgba(255,255,255,0.06)] rounded-md shrink-0 focus:border-[rgba(180,150,255,0.4)] focus:shadow-[0_0_0_1px_rgba(180,150,255,0.25)]"
+			className="w-14 h-6 px-1.5 text-[11px] text-center bg-[#202027] border border-[#34343E] rounded-md shrink-0 focus:outline-none focus:border-[rgba(167,139,250,0.55)]"
 		/>
 
 		{/* Unit lives OUTSIDE the value box so every box is identical */}

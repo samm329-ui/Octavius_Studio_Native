@@ -279,8 +279,7 @@ export default function AnimationPicker({
                 className="flex cursor-pointer flex-col gap-2 text-center text-xs text-muted-foreground items-center justify-center border border-dashed border-white/20 hover:border-white/40 hover:text-white transition-colors"
                 onClick={() => clearAnimation("in", activeIds)}
               >
-                <div className="w-[60px] h-[60px] rounded-lg bg-zinc-800/50 flex items-center justify-center text-[18px]">
-                  ✕
+                <div className="w-[60px] h-[60px] rounded-lg bg-zinc-800/50 flex items-center justify-center text-[18px]"><X className="h-4 w-4" strokeWidth={1.8} aria-hidden />
                 </div>
                 <div>None</div>
               </div>
@@ -295,8 +294,7 @@ export default function AnimationPicker({
                 className="flex cursor-pointer flex-col gap-2 text-center text-xs text-muted-foreground items-center justify-center border border-dashed border-white/20 hover:border-white/40 hover:text-white transition-colors"
                 onClick={() => clearAnimation("loop", activeIds)}
               >
-                <div className="w-[60px] h-[60px] rounded-lg bg-zinc-800/50 flex items-center justify-center text-[18px]">
-                  ✕
+                <div className="w-[60px] h-[60px] rounded-lg bg-zinc-800/50 flex items-center justify-center text-[18px]"><X className="h-4 w-4" strokeWidth={1.8} aria-hidden />
                 </div>
                 <div>None</div>
               </div>
@@ -311,8 +309,7 @@ export default function AnimationPicker({
                 className="flex cursor-pointer flex-col gap-2 text-center text-xs text-muted-foreground items-center justify-center border border-dashed border-white/20 hover:border-white/40 hover:text-white transition-colors"
                 onClick={() => clearAnimation("out", activeIds)}
               >
-                <div className="w-[60px] h-[60px] rounded-lg bg-zinc-800/50 flex items-center justify-center text-[18px]">
-                  ✕
+                <div className="w-[60px] h-[60px] rounded-lg bg-zinc-800/50 flex items-center justify-center text-[18px]"><X className="h-4 w-4" strokeWidth={1.8} aria-hidden />
                 </div>
                 <div>None</div>
               </div>

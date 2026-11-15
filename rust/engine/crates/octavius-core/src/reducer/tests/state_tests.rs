@@ -660,6 +660,7 @@ fn simple_state_commands_have_observable_parity_evidence() {
             name: Some("Main".into()),
             order: None,
             pairedTrackId: None,
+            solo: None,
         }
     ));
     assert!(p.tracks["t1"].locked);

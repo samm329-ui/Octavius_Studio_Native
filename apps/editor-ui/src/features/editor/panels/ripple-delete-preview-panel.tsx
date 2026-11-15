@@ -6,7 +6,7 @@
  * Design contract (spec §§1-49):
  * - Centered editor modal over a dimmed/blurred (not black) backdrop
  * - Same design system as the Curve panel: dark surfaces #111116/#15151B/#0D0D11,
- *   thin borders rgba(255,255,255,.06), radii 14/8/7, purple #A48BF0 ONLY for
+ *   thin borders rgba(255,255,255,.06), radii 14/8/7, purple #A78BFA ONLY for
  *   selection/primary action, neutral typography hierarchy
  * - Cause → impact → confirmation reading order:
  *   header → description → stats (neutral, NOT color-coded) → tabs →
@@ -37,8 +37,8 @@ const T = {
   textPrimary: "#F2F0F5",
   textSecondary: "#96929F",
   textMuted: "#85818D",
-  accent: "#A48BF0",
-  accentHover: "#9A7FE8",
+  accent: "#A78BFA",
+  accentHover: "#B4A0FB",
 };
 
 // ─── Mini timeline — authentic miniature of the real editor timeline ────────
@@ -46,7 +46,7 @@ type MiniClip = { id: string; trackId: string; display: { from: number; to: numb
 
 function getTypeColorClasses(type: string): string {
   switch (type) {
-    case "video": return "bg-[#8B6FE8]/85 border-[#A48BF0]";
+    case "video": return "bg-[#8B6FE8]/85 border-[#A78BFA]";
     case "audio": return "bg-[#54B989]/70 border-[#6FD3A4]";
     case "text": return "bg-[#7c5cff]/70 border-[#a18cff]";
     case "caption": return "bg-[#a3a3a3]/80 border-[#d4d4d4]";
@@ -317,7 +317,7 @@ export default function RippleDeletePreviewPanel({ plan, project, onClose, onCon
             type="button"
             aria-label="Close preview"
             onClick={onClose}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] border transition-colors cursor-pointer hover:bg-[#1D1C24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A48BF0]/50"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] border transition-colors cursor-pointer hover:bg-[#1D1C24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A78BFA]/50"
             style={{ background: "transparent", borderColor: T.border, color: T.textMuted }}
           >
             <X className="h-[14px] w-[14px]" strokeWidth={1.75} />
@@ -470,7 +470,7 @@ export default function RippleDeletePreviewPanel({ plan, project, onClose, onCon
           <button
             type="button"
             onClick={onClose}
-            className="h-[34px] min-w-[88px] rounded-[7px] border px-4 text-[12px] font-medium transition-colors cursor-pointer hover:bg-[#1D1C24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A48BF0]/50"
+            className="h-[34px] min-w-[88px] rounded-[7px] border px-4 text-[12px] font-medium transition-colors cursor-pointer hover:bg-[#1D1C24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A78BFA]/50"
             style={{ background: T.control, borderColor: T.borderStrong, color: "#D0CDD7" }}
           >
             Cancel
@@ -479,7 +479,7 @@ export default function RippleDeletePreviewPanel({ plan, project, onClose, onCon
             <button
               type="button"
               onClick={onConfirm}
-              className="flex h-[34px] min-w-[152px] items-center justify-center gap-1.5 rounded-[7px] px-5 text-[12px] font-semibold text-white transition-colors cursor-pointer hover:bg-[#9A7FE8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A48BF0]/60"
+              className="flex h-[34px] min-w-[152px] items-center justify-center gap-1.5 rounded-[7px] px-5 text-[12px] font-semibold text-[#1B1430] transition-colors cursor-pointer hover:bg-[#B4A0FB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A78BFA]/60"
               style={{ background: T.accent }}
             >
               <Scissors className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />

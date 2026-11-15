@@ -184,7 +184,19 @@ pub fn apply_path_keyframes(mask: &mut Mask, time_ms: f64) {
         } else {
             0.0
         };
-        kfs[idx].path.interpolate(&kfs[idx + 1].path, t)
+        // Honor the path keyframe's interpolation for the easing of the vertex
+        // lerp (2026-11-13). The LEFT keyframe's mode governs, matching the
+        // track-segment semantics. Unsupported / absent easing stays linear;
+        // "preset" cannot resolve without an id and stays linear (documented).
+        let eased = match kfs[idx].interpolation.as_deref().unwrap_or("linear") {
+            "hold" | "step" => 0.0,
+            "linear" => t,
+            "ease-in" => ner_curves::easing::evaluate_preset("ease-in", None, t),
+            "ease-out" => ner_curves::easing::evaluate_preset("ease-out", None, t),
+            "ease-in-out" => ner_curves::easing::evaluate_preset("ease-in-out", None, t),
+            _ => t,
+        };
+        kfs[idx].path.interpolate(&kfs[idx + 1].path, eased)
     };
 
     let flattened = path.flatten(0.005);

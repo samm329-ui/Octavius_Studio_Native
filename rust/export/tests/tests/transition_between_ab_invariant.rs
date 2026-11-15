@@ -187,6 +187,9 @@ fn between_snapshot(kind: &str) -> ExportSnapshot {
             muted: false,
             hidden: false,
             clip_ids: vec!["out".into(), "inc".into()],
+            format: None,
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![out, inc],
         transitions: vec![ExportTransition {
@@ -210,6 +213,7 @@ fn between_snapshot(kind: &str) -> ExportSnapshot {
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 

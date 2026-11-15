@@ -211,6 +211,9 @@ fn video_track(clip_ids: Vec<String>) -> ExportTrack {
         muted: false,
         hidden: false,
         clip_ids,
+        format: None,
+        solo: false,
+        effects: vec![],
     }
 }
 
@@ -238,6 +241,7 @@ fn base_snapshot(id: &str, total_frames: u32, duration_ms: f64) -> ExportSnapsho
         keyframes_by_clip: HashMap::new(),
         fonts: vec![],
         global_grading: Default::default(),
+        master_volume: 1.0,
     }
 }
 
@@ -915,6 +919,9 @@ fn media_snapshot(video_src: &Path, audio_src: &Path) -> ExportSnapshot {
             muted: false,
             hidden: false,
             clip_ids: vec!["a1".into()],
+            format: None,
+            solo: false,
+            effects: vec![],
         },
     ];
     let mut video_details = HashMap::new();

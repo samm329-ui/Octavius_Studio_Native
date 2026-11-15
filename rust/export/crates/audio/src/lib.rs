@@ -1,7 +1,11 @@
 pub mod analysis;
 pub mod automation;
 pub mod dsp;
+pub mod probe;
+#[cfg(test)]
+mod probe_tests;
 pub mod rack;
+pub mod range_effects;
 
 use anyhow::{Context, Result};
 use ner_protocol::snapshot::ExportSnapshot;
@@ -104,6 +108,10 @@ impl AudioMixer {
         let mut all_r: Vec<f32> = Vec::new();
         let mut max_duration_secs: f64 = 0.0;
         let mut tail_seconds: f64 = 0.0;
+        let any_solo = snapshot.tracks.iter().any(|t| t.solo);
+        // Per-track accumulation buffers (the track-chain scope boundary).
+        let mut per_track: std::collections::HashMap<String, (Vec<f32>, Vec<f32>)> =
+            std::collections::HashMap::new();
 
         for clip in &snapshot.clips {
             // Video clips contribute their EMBEDDED audio: that is the only
@@ -117,14 +125,18 @@ impl AudioMixer {
                 continue;
             }
 
-            // Muted tracks never mix (matches the TS renderer).
-            let track_muted = snapshot
+            // Muted tracks never mix; soloed isolation never mixes silent
+            // tracks. Mute always wins over solo.
+            let track_state = snapshot
                 .tracks
                 .iter()
                 .find(|t| t.id == clip.track_id)
-                .map(|t| t.muted)
-                .unwrap_or(false);
-            if track_muted {
+                .map(|t| (t.muted, t.solo))
+                .unwrap_or((false, false));
+            if track_state.0 {
+                continue;
+            }
+            if any_solo && !track_state.1 {
                 continue;
             }
 
@@ -271,6 +283,19 @@ impl AudioMixer {
                                 }
                             }
 
+                            // 5b. Time-windowed ("range") effects: same
+                            // placement as clip-level effects, applied only
+                            // to their window(s) of this clip instance.
+                            crate::range_effects::apply_range_effects(
+                                &mut stereo.0,
+                                &mut stereo.1,
+                                clip,
+                                snapshot,
+                                self.target_sample_rate as f64,
+                                is_video,
+                            )
+                            .map_err(|e| anyhow::anyhow!(e))?;
+
                             // 6. Clip volume (static or keyframed, percent → linear).
                             let volume_auto =
                                 rack::automation_helpers::volume_automation(snapshot, clip);
@@ -326,9 +351,10 @@ impl AudioMixer {
                             }
 
                             let clip_start_secs = clip.display.from / 1000.0;
+                            let (tl, tr) = per_track.entry(clip.track_id.clone()).or_default();
                             self.mix_stereo(
-                                &mut all_l,
-                                &mut all_r,
+                                tl,
+                                tr,
                                 &l[..mix_len],
                                 &r[..mix_len],
                                 clip_start_secs,
@@ -353,19 +379,80 @@ impl AudioMixer {
             }
         }
 
+        // ─── Track scope: post-mix insert chain per track ─────────────────
+        // Deterministic order: track.order, then id. Each track accumulates
+        // independently of clip ordering (clips are iterated in snapshot
+        // order); the chain sees the track's full mix including fades.
+        let mut track_tail_seconds: f64 = 0.0;
+        let mut track_order: Vec<&ner_protocol::snapshot::ExportTrack> =
+            snapshot.tracks.iter().collect();
+        track_order.sort_by(|a, b| a.order.cmp(&b.order).then(a.id.cmp(&b.id)));
+        for track in track_order {
+            let Some((tl, tr)) = per_track.remove(&track.id) else {
+                continue; // silent track: a chain on silence is identity
+            };
+            if tl.is_empty() {
+                continue;
+            }
+            let enabled: Vec<ner_protocol::snapshot::Effect> = track
+                .effects
+                .iter()
+                .filter(|e| e.is_enabled())
+                .cloned()
+                .collect();
+            let (mut l, mut r) = (tl, tr);
+            if !enabled.is_empty() {
+                // Owner key for the track-scope automation lanes. The keyframe
+                // bag is keyed by owner; clip and track owners share the bag.
+                let owner = format!("track:{}", track.id);
+                let mut rack = rack::build_rack(
+                    &enabled,
+                    &owner,
+                    &|e: &ner_protocol::snapshot::Effect| {
+                        rack::EffectAutomation::collect(
+                            Some(&snapshot.keyframes_by_clip),
+                            &owner,
+                            &e.id,
+                            &e.params,
+                        )
+                    },
+                )
+                .map_err(|e| anyhow::anyhow!(e))?;
+                let tail = rack.tail_seconds(self.target_sample_rate as f64);
+                if tail > track_tail_seconds {
+                    track_tail_seconds = tail;
+                }
+                let mut buf = rack::StereoBuf { l, r };
+                rack.process(&mut buf, self.target_sample_rate as f64)
+                    .map_err(|e| anyhow::anyhow!(e))?;
+                l = buf.l;
+                r = buf.r;
+            }
+            if track.format.as_deref() == Some("mono") {
+                for i in 0..l.len() {
+                    let m = 0.5 * (l[i] + r[i]);
+                    l[i] = m;
+                    r[i] = m;
+                }
+            }
+            self.mix_stereo(&mut all_l, &mut all_r, &l, &r, 0.0);
+        }
+        tail_seconds += track_tail_seconds;
+
         // Tail padding: the max tail across all clips' racks so reverb/delay
         // ring out past the last clip (contract §16) — computed during mixing.
         let total_samples =
             ((max_duration_secs + tail_seconds) * self.target_sample_rate as f64) as usize;
         let channel_samples = total_samples * self.target_channels as usize;
 
+        let master_volume = snapshot.master_volume.clamp(0.0, 4.0);
         let mut samples: Vec<f32> = vec![0.0f32; channel_samples.max(all_l.len() * 2)];
         for i in 0..all_l.len() {
             let base = i * 2;
             if base + 1 < samples.len() {
                 // Contract §16: pure summation, NO per-sample soft clip.
-                samples[base] = all_l[i];
-                samples[base + 1] = all_r[i];
+                samples[base] = all_l[i] * master_volume;
+                samples[base + 1] = all_r[i] * master_volume;
             }
         }
 
@@ -809,13 +896,16 @@ impl AudioMixer {
         if clip.clip_type != "audio" && !is_video {
             return Ok(None);
         }
-        let track_muted = snapshot
+        let any_solo = snapshot.tracks.iter().any(|t| t.solo);
+        let track_state = snapshot
             .tracks
             .iter()
             .find(|t| t.id == clip.track_id)
-            .map(|t| t.muted)
-            .unwrap_or(false);
-        if track_muted {
+            .map(|t| (t.muted, t.solo));
+        if track_state.map(|(m, _)| m).unwrap_or(false) {
+            return Ok(None);
+        }
+        if any_solo && !track_state.map(|(_, s)| s).unwrap_or(false) {
             return Ok(None);
         }
         let Some(src_str) = clip.details.get("src").and_then(|v| v.as_str()) else {
@@ -985,6 +1075,8 @@ mod tests {
                 hidden: false,
                 clip_ids: vec!["a1".into()],
                 format: None,
+            solo: false,
+            effects: vec![],
             }],
             clips: vec![ExportClip {
                 id: "a1".into(),
@@ -1011,6 +1103,7 @@ mod tests {
             transitions: vec![],
             keyframes_by_clip: Default::default(),
             fonts: vec![],
+            master_volume: 1.0,
             global_grading: Default::default(),
         }
     }

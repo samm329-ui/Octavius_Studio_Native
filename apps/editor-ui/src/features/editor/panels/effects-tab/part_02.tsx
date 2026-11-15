@@ -8,10 +8,16 @@ import {
   Search,
   ChevronDown,
   ChevronRight,
+  Star,
+  Timer,
 } from "lucide-react";
 import {
   TAB_GLYPHS,
 } from "@/components/shared/octavius-icons";
+import {
+  ADOPTED_TRANSITIONS,
+} from "../../data/adopted-transitions";
+import { AdoptedTransitionBrowser } from "../adopted-transition-panel";
 import {
   VIDEO_EFFECTS,
   VideoEffectDef,
@@ -196,7 +202,7 @@ export const EffectsSubTab: React.FC<{ search: string }> = ({ search }) => {
                   onClick={() => handleApplyPreset(preset)}
                   className="flex-shrink-0 px-2 py-1 rounded bg-gray-500/10 text-[10px] text-gray-400 hover:bg-gray-500/20 transition-colors"
                 >
-                  ★ {preset.name}
+                  <Star className="mr-0.5 inline-block h-2.5 w-2.5 align-[-1px]" fill="currentColor" strokeWidth={1.5} aria-hidden />{preset.name}
                 </button>
               ))}
             </div>
@@ -211,7 +217,7 @@ export const EffectsSubTab: React.FC<{ search: string }> = ({ search }) => {
                   onClick={() => handleApplyPreset(preset)}
                   className="flex-shrink-0 px-2 py-1 rounded bg-muted/30 text-[10px] text-muted-foreground hover:bg-muted/50 transition-colors"
                 >
-                  ⏱ {preset.name}
+                  <Timer className="mr-0.5 inline-block h-2.5 w-2.5 align-[-1px]" strokeWidth={1.5} aria-hidden />{preset.name}
                 </button>
               ))}
             </div>
@@ -393,6 +399,7 @@ export const EffectsTab: React.FC = () => {
   const [search, setSearch] = useState("");
 
   const effectCount = VIDEO_EFFECTS.length;
+  const transitionCount = ADOPTED_TRANSITIONS.length;
   // Library pruning: the badge counts what the menu actually offers.
   const audioCount = AUDIO_EFFECTS.filter(
     (e) =>
@@ -421,27 +428,32 @@ export const EffectsTab: React.FC = () => {
       <div className="flex border-b border-border/40 shrink-0">
         {tabBtn("effects", <TAB_GLYPHS.effects size={18} />, "Effects", effectCount)}
         {tabBtn("audio", <TAB_GLYPHS.audio size={18} />, "Audio", audioCount)}
+        {tabBtn("transitions", <TAB_GLYPHS.transitions size={18} />, "Transitions", transitionCount)}
       </div>
 
-      <div className="px-2 py-1.5 border-b border-border/30 shrink-0 min-w-0">
-        <div className="relative min-w-0">
-          <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground pointer-events-none shrink-0" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={
-              subTab === "effects" ? "Search effects…" : "Search audio effects…"
-            }
-            className="h-6 pl-6 text-xs bg-transparent border-border/40 min-w-0"
-          />
+      {subTab !== "transitions" && (
+        <div className="px-2 py-1.5 border-b border-border/30 shrink-0 min-w-0">
+          <div className="relative min-w-0">
+            <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground pointer-events-none shrink-0" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={
+                subTab === "effects" ? "Search effects…" : "Search audio effects…"
+              }
+              className="h-6 pl-6 text-xs bg-transparent border-border/40 min-w-0"
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="flex-1 overflow-y-auto no-scrollbar">
         {subTab === "effects" ? (
           <EffectsSubTab search={search} />
-        ) : (
+        ) : subTab === "audio" ? (
           <AudioSubTab search={search} />
+        ) : (
+          <AdoptedTransitionBrowser />
         )}
       </div>
 

@@ -3,6 +3,8 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
+import { NumericField } from "@/components/ui/numeric-field";
+import { cn } from "@/lib/utils";
 import {
 	Popover,
 	PopoverContent,
@@ -15,6 +17,8 @@ import {
 	Minus,
 	Plus,
 	Search,
+	Star,
+	Check,
 } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import { FONT_CATEGORIES, FONT_DEFINITIONS } from "../../data/font-definitions";
@@ -24,76 +28,29 @@ import { loadFonts } from "../../utils/fonts";
 
 interface QuickStyle {
 	label: string;
-	color: string;
-	backgroundColor?: string;
-	fontWeight?: string;
-	textTransform?: string;
-	borderWidth?: number;
-	borderColor?: string;
+	chip: string;
+	preview: React.CSSProperties;
+	isActive: (details: Record<string, any>) => boolean;
+	apply: (details: Record<string, any>, onPropertyChange: (property: string, value: any) => void) => void;
 }
 
-const QUICK_STYLES: QuickStyle[] = [
-	{
-		label: "Title",
-		color: "#ffffff",
-		fontWeight: "bold",
-		textTransform: "uppercase",
-	},
-	{
-		label: "Heading",
-		color: "#ffffff",
-		fontWeight: "bold",
-	},
-	{
-		label: "Subtitle",
-		color: "#aaaaaa",
-		fontWeight: "500",
-	},
-	{
-		label: "Body",
-		color: "#ffffff",
-		fontWeight: "400",
-	},
-	{
-		label: "Impact",
-		color: "#ffffff",
-		fontWeight: "900",
-		textTransform: "uppercase",
-	},
-	{
-		label: "Elegant",
-		color: "#d4af37",
-		fontWeight: "300",
-	},
-	{
-		label: "Bold White",
-		color: "#ffffff",
-		fontWeight: "bold",
-	},
-	{
-		label: "Uppercase",
-		color: "#ffffff",
-		textTransform: "uppercase",
-		fontWeight: "bold",
-	},
-	{
-		label: "Glow Border",
-		color: "#00ffff",
-		borderWidth: 2,
-		borderColor: "#00ffff",
-	},
-	{
-		label: "Yellow Highlight",
-		color: "#000000",
-		backgroundColor: "#ffde00",
-		fontWeight: "bold",
-	},
-	{
-		label: "Red Border",
-		color: "#ffffff",
-		borderWidth: 4,
-		borderColor: "#ff3333",
-	},
+/** Typography presets — weight/transform/color only. Never touch decorations. */
+const TYPOGRAPHY_PRESETS: QuickStyle[] = [
+	{ label: "Title", chip: "Title", preview: { fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase" }, isActive: (d) => String(d.fontWeight) === "700" && d.textTransform === "uppercase" && d.color === "#ffffff", apply: (_d, cb) => { cb("color", "#ffffff"); cb("fontWeight", "700"); cb("textTransform", "uppercase"); } },
+	{ label: "Heading", chip: "Heading", preview: { fontWeight: 700 }, isActive: (d) => String(d.fontWeight) === "700" && (d.textTransform ?? "none") === "none" && d.color === "#ffffff", apply: (_d, cb) => { cb("color", "#ffffff"); cb("fontWeight", "700"); cb("textTransform", "none"); } },
+	{ label: "Subtitle", chip: "Subtitle", preview: { fontWeight: 500, color: "#aaaaaa" }, isActive: (d) => String(d.fontWeight) === "500" && d.color === "#aaaaaa", apply: (_d, cb) => { cb("color", "#aaaaaa"); cb("fontWeight", "500"); cb("textTransform", "none"); } },
+	{ label: "Body", chip: "Body", preview: { fontWeight: 400 }, isActive: (d) => String(d.fontWeight ?? "400") === "400" && d.color === "#ffffff" && (d.textTransform ?? "none") === "none", apply: (_d, cb) => { cb("color", "#ffffff"); cb("fontWeight", "400"); cb("textTransform", "none"); } },
+	{ label: "Impact", chip: "Impact", preview: { fontWeight: 900, textTransform: "uppercase" }, isActive: (d) => String(d.fontWeight) === "900" && d.textTransform === "uppercase", apply: (_d, cb) => { cb("color", "#ffffff"); cb("fontWeight", "900"); cb("textTransform", "uppercase"); } },
+	{ label: "Elegant", chip: "Elegant", preview: { fontWeight: 300, color: "#d4af37", fontStyle: "italic" }, isActive: (d) => String(d.fontWeight) === "300" && d.color === "#d4af37", apply: (_d, cb) => { cb("color", "#d4af37"); cb("fontWeight", "300"); cb("fontStyle", "normal"); cb("textTransform", "none"); } },
+];
+
+/** Decorative treatments — strokes, boxes, transforms only. */
+const DECORATIVE_TREATMENTS: QuickStyle[] = [
+	{ label: "Bold White", chip: "Bold White", preview: { fontWeight: 700 }, isActive: (d) => ["700", "800", "900", "bold"].includes(String(d.fontWeight)) && d.color === "#ffffff", apply: (_d, cb) => { cb("color", "#ffffff"); cb("fontWeight", "700"); cb("textTransform", "none"); } },
+	{ label: "Uppercase", chip: "Uppercase", preview: { fontWeight: 700, textTransform: "uppercase" }, isActive: (d) => d.textTransform === "uppercase" && ["700", "800", "900", "bold"].includes(String(d.fontWeight)), apply: (_d, cb) => { cb("fontWeight", "700"); cb("textTransform", "uppercase"); } },
+	{ label: "Glow Border", chip: "Glow Border", preview: { color: "#00ffff", borderWidth: 1, borderColor: "#00ffff" }, isActive: (d) => d.effects?.stroke?.enabled === true && d.effects?.stroke?.layers?.[0]?.color === "#00ffff", apply: (d, cb) => { cb("color", "#00ffff"); cb("fontWeight", d.fontWeight ?? "400"); cb("effects", { stroke: { enabled: true, layers: [{ color: "#00ffff", width: 2, opacity: 1 }] }, shadow: { enabled: false, layers: [] }, glow: { enabled: false, layers: [] }, outline: { enabled: false, layers: [] } }); } },
+	{ label: "Yellow Highlight", chip: "Yellow Highlight", preview: { backgroundColor: "#ffde00", color: "#000000", fontWeight: 700 }, isActive: (d) => d.boxBackgroundEnabled === true && d.boxColor === "#ffde00", apply: (d, cb) => { cb("color", "#000000"); cb("fontWeight", "700"); cb("boxBackgroundEnabled", true); cb("boxColor", "#ffde00"); cb("boxOpacity", 1); cb("boxStyle", "solid"); cb("boxRadius", typeof d.boxRadius === "number" ? d.boxRadius : 8); cb("boxRadiusLinked", true); cb("effects", { stroke: { enabled: false, layers: [] }, shadow: { enabled: false, layers: [] }, glow: { enabled: false, layers: [] }, outline: { enabled: false, layers: [] } }); cb("backgroundColor", "transparent"); } },
+	{ label: "Red Border", chip: "Red Border", preview: { borderWidth: 2, borderColor: "#ff3333" }, isActive: (d) => d.effects?.stroke?.enabled === true && d.effects?.stroke?.layers?.[0]?.color === "#ff3333", apply: (d, cb) => { cb("color", "#ffffff"); cb("effects", { stroke: { enabled: true, layers: [{ color: "#ff3333", width: 4, opacity: 1 }] }, shadow: { enabled: false, layers: [] }, glow: { enabled: false, layers: [] }, outline: { enabled: false, layers: [] } }); } },
 ];
 
 interface TextSectionProps {
@@ -123,67 +80,7 @@ export const TextSection: React.FC<TextSectionProps> = ({
 		isFavorite,
 	} = useFontLibrary();
 	const [fontPickerOpen, setFontPickerOpen] = useState(false);
-
-	const applyQuickStyle = async (style: QuickStyle) => {
-		// Canonical mapping (mirrors floating-controls/text-preset-picker.tsx
-		// applyPreset): background goes to the box* model, borders go to
-		// effects.stroke layers, and the legacy carriers are neutralized.
-		// The old implementation wrote raw backgroundColor / borderWidth /
-		// borderColor — no panel control reads those, and export interprets
-		// them differently than Preview, so styles never fully mapped the
-		// controls they represent.
-		const updates: Record<string, any> = {
-			color: style.color ?? "#ffffff",
-			fontWeight: style.fontWeight ?? "400",
-			textTransform: style.textTransform ?? "none",
-		};
-		const bg = style.backgroundColor;
-		const hasBg = !!bg && bg !== "transparent";
-		updates.boxBackgroundEnabled = hasBg;
-		updates.boxColor = hasBg ? bg : "transparent";
-		updates.boxOpacity = 1;
-		updates.boxStyle = "solid";
-		const radius =
-			typeof details.boxRadius === "number" ? details.boxRadius : 8;
-		updates.boxRadiusLinked = true;
-		updates.boxRadius = radius;
-		updates.boxRadiusTL = radius;
-		updates.boxRadiusTR = radius;
-		updates.boxRadiusBL = radius;
-		updates.boxRadiusBR = radius;
-		const bw = style.borderWidth ?? 0;
-		// Quick styles are mutually exclusive with presets: a preset's
-		// shadow/glow must not ghost under a new style (users report
-		// "doubled" when preset shadow leaks). Reset to a clean slate
-		// that contains ONLY what the style defines (stroke). Shadow,
-		// glow and outline are explicitly disabled so the result is
-		// exactly the style, not style+preset.
-		updates.effects = {
-			stroke:
-				bw > 0
-					? {
-							enabled: true,
-							layers: [
-								{
-									color: style.borderColor ?? "#000000",
-									width: bw,
-									opacity: 1,
-								},
-							],
-						}
-					: { enabled: false, layers: [] },
-			shadow: { enabled: false, layers: [] },
-			glow: { enabled: false, layers: [] },
-			outline: { enabled: false, layers: [] },
-		};
-		// Neutralize legacy carriers so stale values can't double-apply.
-		updates.backgroundColor = "transparent";
-		updates.borderWidth = 0;
-		updates.borderColor = "transparent";
-		for (const [key, value] of Object.entries(updates)) {
-			onPropertyChange(key, value);
-		}
-	};
+	const [editorExpanded, setEditorExpanded] = useState(false);
 
 	const fontFamily = details.fontFamily || "Inter Variable";
 	const fontSize = details.fontSize || 120;
@@ -272,32 +169,39 @@ export const TextSection: React.FC<TextSectionProps> = ({
 				{/* Before Content (e.g., Caption Preview) */}
 				{beforeContent}
 
-				{/* Text Content */}
-				<div className="flex flex-col gap-1.5 py-1 hover:bg-white/5 rounded group">
-					<span className="text-[10px] text-muted-foreground truncate">
-						Text Box
-					</span>
-					<Textarea
-						value={text}
-						onChange={(e) => {
-							const newText = e.target.value;
-
-							const prevWords = (details.words as { word: string; start: number; end: number }[] | undefined) ?? [];
-
-							// Use the shared retokenize helper so Enter creates a real
-							// line break that the renderer can split on. The helper
-							// preserves timestamps from the previous words array.
-							// Write text + words + lineBreaks in a single update so
-							// the textarea reflects the new content (otherwise it
-							// would appear stuck on the old value).
-							const { words, lineBreaks } = retokenizeCaptionText(newText, prevWords);
-							onPropertyChange("text", newText);
-							onPropertyChange("words", words);
-							onPropertyChange("lineBreaks", lineBreaks);
-						}}
-						className="min-h-[92px] text-[11px] px-2 py-1.5 resize-none leading-4"
-						placeholder="Enter text"
-					/>
+					{/* Text Content */}
+					<div className="flex flex-col gap-1.5 py-1 hover:bg-white/5 rounded group">
+						<div className="flex items-center justify-between gap-1">
+							<span className="text-[10px] text-muted-foreground truncate">Text Box</span>
+							<div className="flex items-center gap-2">
+								<span className="text-[8px] tabular-nums text-muted-foreground/50">{String(text).length} characters</span>
+								<button
+									type="button"
+									onClick={() => setEditorExpanded((v) => !v)}
+									aria-pressed={editorExpanded}
+									title={editorExpanded ? "Collapse editor" : "Expand editor"}
+									className="flex h-4 w-4 items-center justify-center rounded text-muted-foreground/50 transition-colors hover:text-foreground"
+								>
+									{editorExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3 -rotate-90" />}
+								</button>
+							</div>
+						</div>
+						<Textarea
+							value={text}
+							onChange={(e) => {
+								const newText = e.target.value;
+								const prevWords = (details.words as { word: string; start: number; end: number }[] | undefined) ?? [];
+								const { words, lineBreaks } = retokenizeCaptionText(newText, prevWords);
+								onPropertyChange("text", newText);
+								onPropertyChange("words", words);
+								onPropertyChange("lineBreaks", lineBreaks);
+							}}
+							className={cn(
+								"resize-none border border-white/[0.06] bg-[#1C1C21] px-2 py-1.5 text-[11px] leading-4 transition-colors focus-visible:border-[rgba(167,139,250,0.5)] focus-visible:ring-0",
+								editorExpanded ? "min-h-[180px]" : "min-h-[84px]",
+							)}
+							placeholder="Enter text"
+						/>
 					</div>
 
 					{/* Font Family */}
@@ -310,7 +214,7 @@ export const TextSection: React.FC<TextSectionProps> = ({
 								<PopoverTrigger asChild>
 									<Button
 										variant="secondary"
-										className="flex h-6 w-full items-center justify-between text-[10px] px-2"
+										className="flex h-7 w-full items-center justify-between rounded-md border border-white/[0.06] bg-[#202027] px-2 text-[11px] text-white/85 transition-colors hover:border-white/[0.14]"
 									>
 										<span className="truncate">{currentFontName}</span>
 										<ChevronDown className="w-2 h-2 text-muted-foreground" />
@@ -382,16 +286,18 @@ export const TextSection: React.FC<TextSectionProps> = ({
 														{font.category}
 													</span>
 												</div>
-												<button
-													type="button"
-													onClick={(e) => {
-														e.stopPropagation();
-														toggleFavorite(font.id);
-													}}
-													className="text-muted-foreground hover:text-yellow-400 text-[10px]"
-												>
-													{isFavorite(font.id) ? "★" : "☆"}
-												</button>
+										<button
+											type="button"
+											onClick={(e) => {
+												e.stopPropagation();
+												toggleFavorite(font.id);
+											}}
+											className="text-muted-foreground/60 transition-colors hover:text-white"
+											aria-pressed={isFavorite(font.id)}
+											aria-label={isFavorite(font.id) ? "Remove from favorites" : "Add to favorites"}
+										>
+											<Star className={cn("h-3.5 w-3.5", isFavorite(font.id) && "fill-[#A78BFA] text-[#A78BFA]")} strokeWidth={1.8} />
+										</button>
 											</div>
 										))}
 									</div>
@@ -410,7 +316,7 @@ export const TextSection: React.FC<TextSectionProps> = ({
 								<PopoverTrigger asChild>
 									<Button
 										variant="secondary"
-										className="flex h-6 w-full items-center justify-between text-[10px] px-2"
+										className="flex h-7 w-full items-center justify-between rounded-md border border-white/[0.06] bg-[#202027] px-2 text-[11px] text-white/85 transition-colors hover:border-white/[0.14]"
 									>
 										<span className="truncate">{fontWeight}</span>
 										<ChevronDown className="w-2 h-2 text-muted-foreground" />
@@ -456,7 +362,7 @@ export const TextSection: React.FC<TextSectionProps> = ({
 								<PopoverTrigger asChild>
 									<Button
 										variant="secondary"
-										className="flex h-6 w-full items-center justify-between text-[10px] px-2"
+										className="flex h-7 w-full items-center justify-between rounded-md border border-white/[0.06] bg-[#202027] px-2 text-[11px] text-white/85 transition-colors hover:border-white/[0.14]"
 									>
 										<span className="truncate">{currentFaceLabel}</span>
 										<ChevronDown className="w-2 h-2 text-muted-foreground" />
@@ -486,7 +392,7 @@ export const TextSection: React.FC<TextSectionProps> = ({
 											>
 													<span>{base}</span>
 													{String(fontWeight) === w && fontStyle === "normal" ? (
-														<span className="text-emerald-300">✓</span>
+														<Check className="h-2.5 w-2.5 text-emerald-300" strokeWidth={2.2} aria-hidden />
 													) : null}
 											</div>
 										);
@@ -508,7 +414,7 @@ export const TextSection: React.FC<TextSectionProps> = ({
 											>
 												<span>{base + " Italic"}</span>
 													{String(fontWeight) === w && fontStyle === "italic" ? (
-														<span className="text-emerald-300">✓</span>
+														<Check className="h-2.5 w-2.5 text-emerald-300" strokeWidth={2.2} aria-hidden />
 												) : null}
 											</div>
 										);
@@ -527,7 +433,7 @@ export const TextSection: React.FC<TextSectionProps> = ({
 						<div className="flex-1 min-w-0 flex items-center gap-1">
 							<Button
 								variant="ghost"
-								className="h-6 w-7 p-0"
+								className="h-7 w-7 p-0 hover:bg-white/[0.06]"
 								onClick={() =>
 									onPropertyChange(
 										"fontSize",
@@ -537,19 +443,19 @@ export const TextSection: React.FC<TextSectionProps> = ({
 							>
 								<Minus className="h-3 w-3" />
 							</Button>
-							<Input
-								type="number"
-								value={fontSize}
-								onChange={(e) =>
-									onPropertyChange("fontSize", Number(e.target.value))
-								}
-								className="h-6 text-[10px] px-2 text-center"
+							<NumericField
+								className="w-[64px] flex-none justify-end"
+								value={Number(fontSize) || 120}
+								onChange={(v) => onPropertyChange("fontSize", Math.round(v))}
 								min={1}
 								max={1000}
+								step={1}
+								unit="px"
+								ariaLabel="Font size"
 							/>
 							<Button
 								variant="ghost"
-								className="h-6 w-7 p-0"
+								className="h-7 w-7 p-0 hover:bg-white/[0.06]"
 								onClick={() =>
 									onPropertyChange("fontSize", Number(fontSize) + 1)
 								}
@@ -571,31 +477,62 @@ export const TextSection: React.FC<TextSectionProps> = ({
 						/>
 					</div>
 
-					{/* Quick Styles */}
+					{/* Presets — typography (neutral chips, purple = active) */}
 					{showQuickStyles && (
-					<div className="flex items-start gap-1 py-0.5 hover:bg-white/5 rounded group">
-						<span className="text-[10px] text-muted-foreground w-12 flex-none truncate pt-1">
-							Style
-						</span>
-						<div className="flex-1 min-w-0 flex flex-wrap gap-1">
-							{QUICK_STYLES.map((style) => (
-								<button
-									type="button"
-									key={style.label}
-									onClick={() => applyQuickStyle(style)}
-									className="h-6 px-2 rounded text-[9px] font-medium border border-border/40 hover:border-white/30 transition-colors"
-									style={{
-										backgroundColor:
-											style.backgroundColor || "rgba(255,255,255,0.08)",
-										color: style.color,
-										fontWeight: style.fontWeight || "500",
-									}}
-								>
-									{style.label}
-								</button>
-							))}
-						</div>
-					</div>
+						<>
+							<div className="flex items-start gap-1 py-0.5">
+								<span className="w-12 flex-none pt-1 text-[10px] text-muted-foreground truncate">Presets</span>
+								<div className="flex-1 min-w-0 grid grid-cols-3 gap-1">
+									{TYPOGRAPHY_PRESETS.map((preset) => {
+										const active = preset.isActive(details);
+										return (
+											<button
+												type="button"
+												key={preset.label}
+												aria-pressed={active}
+												onClick={() => preset.apply(details, onPropertyChange)}
+												className={cn(
+													"h-7 rounded-[5px] border px-1.5 text-[10px] font-medium transition-colors",
+													active
+														? "border-[rgba(167,139,250,0.55)] bg-[rgba(167,139,250,0.14)] text-white"
+														: "border-white/[0.06] bg-white/[0.03] text-white/65 hover:border-white/[0.12] hover:bg-white/[0.05] hover:text-white",
+												)}
+												style={preset.preview}
+											>
+												{preset.chip}
+											</button>
+										);
+									})}
+								</div>
+							</div>
+
+							{/* Treatments — decorative styles (neutral, never arbitrary colors) */}
+							<div className="flex items-start gap-1 py-0.5">
+								<span className="w-12 flex-none pt-1 text-[10px] text-muted-foreground truncate">Treatments</span>
+								<div className="flex-1 min-w-0 flex flex-wrap gap-1">
+									{DECORATIVE_TREATMENTS.map((treatment) => {
+										const active = treatment.isActive(details);
+										return (
+											<button
+												type="button"
+												key={treatment.label}
+												aria-pressed={active}
+												onClick={() => treatment.apply(details, onPropertyChange)}
+												className={cn(
+													"h-7 rounded-[5px] border px-2 text-[10px] font-medium transition-colors",
+													active
+														? "border-[rgba(167,139,250,0.55)] bg-[rgba(167,139,250,0.14)] text-white"
+														: "border-white/[0.06] bg-white/[0.03] text-white/65 hover:border-white/[0.12] hover:bg-white/[0.05] hover:text-white",
+												)}
+												style={treatment.preview}
+											>
+												{treatment.chip}
+											</button>
+										);
+									})}
+								</div>
+							</div>
+						</>
 					)}
 
 					</div>

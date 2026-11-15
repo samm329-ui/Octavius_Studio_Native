@@ -195,7 +195,7 @@ export function InLaneDropGhost({
       className={`absolute z-[1] pointer-events-none rounded-[4px] border flex items-center px-2 overflow-hidden min-w-0 ${
         isAudioLane
           ? "border-[#6FD3A4]/60 bg-green-500/20"
-          : "border-[#A48BF0]/60 bg-[#8B6FE8]/25"
+          : "border-[#A78BFA]/60 bg-[#8B6FE8]/25"
       }`}
       style={{
         left: Math.max(0, payload.x),

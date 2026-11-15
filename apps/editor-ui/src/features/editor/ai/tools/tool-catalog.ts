@@ -63,7 +63,6 @@ export type CapabilityFamily =
 	// LIBRARY / META
 	| "media_library"
 	| "sequence"
-	| "motion"
 	| "skills"
 	| "help"
 	| "agent_meta";
@@ -97,7 +96,6 @@ export const ALL_FAMILIES: readonly CapabilityFamily[] = [
 	"export",
 	"media_library",
 	"sequence",
-	"motion",
 	"skills",
 	"help",
 	"agent_meta",
@@ -228,8 +226,6 @@ function familiesFor(cap: Capability): CapabilityFamily[] {
 			return ["transition"];
 		case "sequence":
 			return ["sequence"];
-		case "motion":
-			return ["motion"];
 		case "render":
 			return ["render"];
 		case "media":
@@ -353,7 +349,6 @@ const EDITOR_STATE_FAMILIES = new Set<CapabilityFamily>([
 	"selection",
 	"media_library",
 	"sequence",
-	"motion",
 	"captions",
 	"transcription",
 	"render",

@@ -18,6 +18,10 @@ tracing.workspace = true
 bytes.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+# 2026-11-13: audio parameter automation now honors keyframe preset easings via
+# the same easing authority the visual evaluator uses (ner_curves), instead of a
+# third local copy. Path workspace crate already built by the evaluator stack.
+ner-curves.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true

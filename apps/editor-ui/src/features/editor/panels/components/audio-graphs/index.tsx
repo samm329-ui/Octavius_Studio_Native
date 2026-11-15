@@ -9,8 +9,8 @@
  * pretend to be measurements.
  *
  * Exports:
- *   VectorscopeGraph — circular stereo-field scope (measured)            [LIVE]
- *   PhaseScopeGraph  — angled Lissajous ellipse (measured)               [LIVE]
+ *   VectorscopeGraph — stereo-field scatter (measured tap columns)      [LIVE]
+ *   PhaseScopeGraph  — mid/side phase trace (measured tap columns)      [LIVE]
  *   RoomResponseRadar — six-axis reverb parameter radar (decay/size/…)   [MODEL]
  *
  * Grid/well styling follows the FX tokens (bg #080910 wells, #4b485c ring,

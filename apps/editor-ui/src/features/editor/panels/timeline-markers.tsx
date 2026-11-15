@@ -150,7 +150,7 @@ const MarkerPin: React.FC<{
   return (
     <div
       className="absolute z-30 cursor-pointer select-none group"
-      style={{ left: xPx - 5, top: 0 }}
+      style={{ left: xPx - 5, top: 0, pointerEvents: "auto" }}
       onMouseDown={handleMouseDown}
       onDoubleClick={handleDoubleClick}
       onMouseEnter={() => setHover(true)}

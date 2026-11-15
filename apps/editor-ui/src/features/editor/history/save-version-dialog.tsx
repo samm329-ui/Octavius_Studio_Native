@@ -92,7 +92,7 @@ export default function SaveVersionDialog({
       <div className="relative pointer-events-auto w-full max-w-md rounded-xl border border-[#2A2A32] bg-[#141418] p-6 text-white shadow-2xl">
         <div className="flex items-center justify-between pb-4 border-b border-[#2A2A32]">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#7C6AFE]/20 text-[#7C6AFE]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#A78BFA]/20 text-[#A78BFA]">
               <Plus className="h-4 w-4" />
             </div>
             <h3 className="text-sm font-semibold text-white">Save Version</h3>
@@ -121,7 +121,7 @@ export default function SaveVersionDialog({
                   void handleSave(false);
                 }
               }}
-              className="w-full rounded-lg border border-[#2A2A32] bg-[#1A1A22] px-3 py-2 text-xs text-white placeholder-[#757582] outline-none focus:border-[#7C6AFE]"
+              className="w-full rounded-lg border border-[#2A2A32] bg-[#1A1A22] px-3 py-2 text-xs text-white placeholder-[#757582] outline-none focus:border-[#A78BFA]"
               autoFocus
             />
           </div>
@@ -135,7 +135,7 @@ export default function SaveVersionDialog({
               placeholder="Add details about what was trimmed, added, or resolved in this edit..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full rounded-lg border border-[#2A2A32] bg-[#1A1A22] p-3 text-xs text-white placeholder-[#757582] outline-none focus:border-[#7C6AFE] resize-none"
+              className="w-full rounded-lg border border-[#2A2A32] bg-[#1A1A22] p-3 text-xs text-white placeholder-[#757582] outline-none focus:border-[#A78BFA] resize-none"
             />
           </div>
         </div>
@@ -165,7 +165,7 @@ export default function SaveVersionDialog({
               size="sm"
               onClick={() => handleSave(false)}
               disabled={saving}
-              className="h-8 bg-[#7C6AFE] hover:bg-[#6855F4] text-xs font-medium text-white shadow-sm shadow-[#7C6AFE]/20"
+              className="h-8 bg-[#A78BFA] hover:bg-[#B4A0FB] text-xs font-semibold text-[#1B1430] shadow-none"
             >
               Save Version
             </Button>

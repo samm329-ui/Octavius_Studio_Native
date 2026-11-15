@@ -249,7 +249,7 @@ pub(crate) fn apply_layout_patch(project: &mut Project, patch: &serde_json::Valu
         ui.label_control_item = v.to_string();
     }
     if let Some(v) = patch.get("workspace").and_then(|v| v.as_str()) {
-        if v == "edit" || v == "color" {
+        if v == "edit" || v == "color" || v == "audio" || v == "agenting" {
             ui.workspace = v.to_string();
         }
     }

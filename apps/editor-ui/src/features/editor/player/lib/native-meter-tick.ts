@@ -12,13 +12,19 @@
  */
 
 import { nativeAudioTransport } from "../../bridge/native-audio-transport";
-import type { NativeSessionTap } from "../../bridge/native-audio-transport";
+import type { NativeSessionTap, NativeTrackTap } from "../../bridge/native-audio-transport";
 
 export interface NativeMeterFrame {
 	/** Post-rack stereo RMS in dB (−Infinity of silence is clamped by the caller as needed). */
 	rmsDb: number;
 	/** Post-rack stereo peak in dB. */
 	peakDb: number;
+	/** Post-rack per-channel peak in dB (fall back to the stereo peak when the tap omits them). */
+	leftPeakDb: number;
+	rightPeakDb: number;
+	/** Post-rack per-channel RMS in dB (fall back to the stereo RMS when the tap omits them). */
+	leftRmsDb: number;
+	rightRmsDb: number;
 	/** True when the tap saw signal in the window. */
 	hasSignal: boolean;
 }
@@ -41,8 +47,25 @@ export async function pollNativeMeter(): Promise<NativeMeterFrame | null> {
 		return {
 			rmsDb: finiteOr(tap.rmsDb, -Infinity),
 			peakDb: finiteOr(tap.peakDb, -Infinity),
+			leftPeakDb: finiteOr(tap.leftPeakDb, finiteOr(tap.peakDb, -Infinity)),
+			rightPeakDb: finiteOr(tap.rightPeakDb, finiteOr(tap.peakDb, -Infinity)),
+			leftRmsDb: finiteOr(tap.leftRmsDb, finiteOr(tap.rmsDb, -Infinity)),
+			rightRmsDb: finiteOr(tap.rightRmsDb, finiteOr(tap.rmsDb, -Infinity)),
 			hasSignal: tap.hasSignal,
 		};
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * One per-track tap call, normalized. Returns null when the native session
+ * is unavailable or the track is unknown — callers must treat that as "meter
+ * dark" (hold the last value), never as silence.
+ */
+export async function pollTrackTap(trackId: string): Promise<NativeTrackTap | null> {
+	try {
+		return await nativeAudioTransport.sessionTrackTap(trackId);
 	} catch {
 		return null;
 	}

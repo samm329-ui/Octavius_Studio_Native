@@ -2209,3 +2209,27 @@ mode
 ```
 
 automatically gives that effect keyframing without rewriting the animation engine.
+
+---
+
+## ADDENDUM 2026-11-13 — native keyframe preset/curve authority landed (branch `feat/prebuilt-preset-curve-cleanup`)
+
+The §1.15 "one easing authority" claim this document made was verified false during the deep audit and is now actually true. What landed:
+
+**Authority.** `ner_curves::easing::evaluate_preset` (`rust/export/crates/curves/src/easing.rs`) is the single Rust evaluator — endpoint-exact (0 at u<=0, 1 at u>=1), all 39 presets, param-aware. The duplicate test-only table `ner_evaluation::easing_catalog` was deleted (its transition-easing shim moved to `transition_eval::apply_easing`, byte-identical). TS twin: `apps/editor-ui/src/features/editor/curves/easing.generated.ts`; parity locked via committed fixture `rust/export/tests/fixtures/easing-golden.json` (48 rows (39 default + 9 alt-param sets); TS `tests/easing-parity.test.ts` + Rust `golden_fixture_matches_the_rust_authority`).
+
+**Params now honored everywhere.** The TS engine used to ignore `presetRef.params` entirely (`_params` underscore); the param sliders were decorative. Both evaluators now read them (back/overshoot `amount`, elastic `amplitude/frequency/damping`, spring `stiffness/damping/mass`).
+
+**Spring is a real damped harmonic oscillator** (underdamped / critical / overdamped branches, `wn = sqrt(k/m)`, mass meaningful) — replacing the elastic-alias approximation. This intentionally changes the exported output of every `spring` segment authored before this date. **Bounce** keeps its classic fixed shape (no params — the catalog sliders `decay`/`count` were dead and are removed).
+
+**timeRemap (speed) curves honor authored easings natively.** `source_time.rs` used to strip bezier handles and presets (preset ? linear). It now uses the structured integrator `compute_source_time_at_frame_structured` (`keyframe_eval.rs`) honoring handles, preset ids and params — matching the TS integration; the shared fixture `rust/export/tests/fixtures/source-time-easing-golden.json` pins TS?Rust (6 scenarios incl. bezier handles and param sets). The legacy tuple integrator remains only for tests.
+
+**Velocity/Acceleration graph modes are honest.** Acceleration was a second-order difference mislabeled; now both modes scale to `per ms` / `per ms²` via the segment duration (`curve-math.ts`, h=1e-4 / h=1e-3), and analytic first derivatives exist for polynomials/sine/expo/circ/back/ease/snappy/bezier (`easing-derivatives.ts`) with element-wise verification against the evaluator.
+
+**Catalog.** 39 pickable presets: `circIn`, `circInOut`, `elasticInOut` (evaluatable before, hidden), recategorized `spring` (own family/chip), dead bounce sliders removed.
+
+**Other fixes:** incoming-handle fallback read the LEFT keyframe's legacy `handles.in` in three places (engine, graph, curve-tab, TS timeRemap integrator) — now one helper (`resolveIncomingHandle`) reading k1. Rust sampler is binary-search; exact keyframe hits now resolve the segment to the right (matches TS). `spring`'s "mass" slider does something. Unknown preset ids degrade to linear and now emit a snapshot-validation warning (never blocking). rAF-coalesced native track writes during handle drags (was one full-track serialization per pointermove per rAF). Segment stitching + value-range caches in the curve graph.
+
+**Not done / explicitly out of scope:** VCS `keyframe_track` merge-conflict resolution UX; `octavius-core::keyframes::source_time_at_frame` remains unwired (superseded by `keyframe_eval::compute_source_time_at_frame_structured`); audio freq-domain exponential Hz ramps and preset support follow the same authority (presets honored; Hz ramp unchanged); motion presets (Remotion, export-blocked) untouched.
+
+2026-11-13 — the "TS twin" mentioned above was deleted the same day in favor of the compiled Rust authority itself inside the editor: `rust/export/crates/curves-wasm` (numeric ABI, cdylib) linked synchronously via `easing.wasm.generated.ts`; UI keeps only pointer/layout/DOM code. See `KEYFRAME_PRESETS_GRAPHS_IMPLEMENTATION_REPORT_2026-11-13.md` §2.1.

@@ -6,23 +6,23 @@
  */
 
 import React, { useSyncExternalStore } from "react";
-import { useEnginePlayhead } from "../engine/engine-provider";
+import { useEnginePlayhead, useEngineSelector } from "../engine/engine-provider";
+import { selectFps } from "../engine/selectors";
+import { formatTimecode } from "../utils/time";
 import { timelineScrollSync } from "./scroll-sync";
 
 /** Subscribes to live playhead — isolated so playhead ticks don't rerender the full Timeline */
 export const TimecodeDisplay: React.FC = () => {
   const playheadTime = useEnginePlayhead();
-  const t = Math.max(0, Math.floor(playheadTime));
-  const m = Math.floor(t / 60000);
-  const s = Math.floor((t % 60000) / 1000);
-  const ml = t % 1000;
+  const fpsRaw = useEngineSelector(selectFps);
+  const fps = fpsRaw > 0 && Number.isFinite(fpsRaw) ? fpsRaw : 30;
   return (
     <div
-      className="shrink-0 border-b border-[rgba(255,255,255,0.05)] bg-[#14141A] flex items-center justify-center"
+      className="shrink-0 border-b border-[#34343E] bg-[#14141A] flex items-center justify-center"
       style={{ height: 28 }}
     >
-      <span className="text-[10px] font-mono text-zinc-400 tracking-wider select-none">
-        {`${m.toString().padStart(3, "0")}:${s.toString().padStart(2, "0")}:${ml.toString().padStart(3, "0")}`}
+      <span className="text-[10px] font-mono tabular-nums text-zinc-400 tracking-wider select-none">
+        {formatTimecode(playheadTime || 0, fps)}
       </span>
     </div>
   );

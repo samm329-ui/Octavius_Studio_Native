@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -91,6 +91,20 @@ export function AISettingsDialog({
 		if (!q) return modelOptions;
 		return modelOptions.filter((m) => m.toLowerCase().includes(q));
 	}, [modelOptions, modelQuery]);
+
+	// A probe belongs to the provider that produced it. Switching providers
+	// without clearing it leaves a stale "Agent path ready" lying on screen.
+	useEffect(() => {
+		setProbeResult(null);
+	}, [providerId]);
+
+	// The keyboard highlight can point past the end of a filtered list —
+	// clamp it so Enter always confirms an item the user can see.
+	useEffect(() => {
+		setModelActiveIndex((i) =>
+			Math.min(i, Math.max(0, filteredModelOptions.length - 1))
+		);
+	}, [filteredModelOptions.length]);
 
 	// Sync local form from the stored (keyless) connection when the dialog opens.
 	// Self-heal: a stale/mismatched stored endpoint (e.g. OpenCode id with an
@@ -815,7 +829,7 @@ export function AISettingsDialog({
 						size="sm"
 						onClick={() => void onSave()}
 						disabled={vaultBusy}
-						className="bg-[#B9A3FF] text-[#14121F] text-[12px] hover:bg-[#C5AEFF]"
+						className="bg-[#B9A3FF] text-[#14121F] text-[12px] hover:bg-[#C4B5FD]"
 					>
 						Save
 					</Button>

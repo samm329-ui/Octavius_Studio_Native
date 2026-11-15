@@ -51,7 +51,7 @@ export const ControlItem = () => {
   const allClips = useEngineSelector((p: any) => p.clips || {});
 
   // For multi-selection: use first selected clip for display
-  const displayClip = activeClip ?? (selection.length > 0 ? allClips[selection[0]] : null);
+  const displayClip = activeClip ?? (selection.length > 0 ? allClips[selection[0]] ?? null : null);
 
   if (!displayClip) {
     return <MenuItem />;

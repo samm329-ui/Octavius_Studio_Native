@@ -558,7 +558,7 @@ export const MaskOverlay: React.FC<MaskOverlayProps> = ({
         {/* Drawing mode status bar */}
         <rect x="0" y="0" width={canvasWidth} height="28" fill="rgba(0,0,0,0.6)" />
         <text x="8" y="19" fill="white" fontSize="12" fontFamily="system-ui">
-          ✏ DRAWING MODE — Click to place points · Double-click to close · {drawnPoints.length} point{drawnPoints.length !== 1 ? 's' : ''}
+          DRAWING MODE — Click to place points · Double-click to close · {drawnPoints.length} point{drawnPoints.length !== 1 ? 's' : ''}
         </text>
 
         {/* Center hint when no points yet */}

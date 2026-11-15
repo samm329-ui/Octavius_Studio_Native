@@ -108,6 +108,9 @@ fn snapshot_colormatte() -> ExportSnapshot {
             muted: false,
             hidden: false,
             clip_ids: vec!["cm1".into()],
+            format: None,
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![colormatte_clip(
             "cm1",
@@ -124,6 +127,7 @@ fn snapshot_colormatte() -> ExportSnapshot {
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 
@@ -224,6 +228,9 @@ fn snapshot_global_grading() -> ExportSnapshot {
             muted: false,
             hidden: false,
             clip_ids: vec!["cm1".into()],
+            format: None,
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![colormatte_clip(
             "cm1",
@@ -240,6 +247,7 @@ fn snapshot_global_grading() -> ExportSnapshot {
             enabled: true,
             params,
         },
+        master_volume: 1.0,
     }
 }
 
@@ -278,6 +286,9 @@ fn snapshot_dissolve_transition() -> ExportSnapshot {
             muted: false,
             hidden: false,
             clip_ids: vec!["cm1".into(), "cm2".into()],
+            format: None,
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![
             // cm1: visible 0..100ms, source extends to 200ms (66ms outgoing handle)
@@ -328,6 +339,7 @@ fn snapshot_dissolve_transition() -> ExportSnapshot {
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 
@@ -362,6 +374,9 @@ fn snapshot_brightness() -> ExportSnapshot {
             muted: false,
             hidden: false,
             clip_ids: vec!["cm1".into()],
+            format: None,
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![ExportClip {
             id: "cm1".into(),
@@ -397,6 +412,7 @@ fn snapshot_brightness() -> ExportSnapshot {
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 
@@ -443,6 +459,9 @@ fn snapshot_mask_rectangle() -> ExportSnapshot {
             muted: false,
             hidden: false,
             clip_ids: vec!["cm1".into()],
+            format: None,
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![ExportClip {
             id: "cm1".into(),
@@ -473,6 +492,7 @@ fn snapshot_mask_rectangle() -> ExportSnapshot {
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 
@@ -533,6 +553,9 @@ fn golden_snapshot(id: &str, clip: ExportClip) -> ExportSnapshot {
             muted: false,
             hidden: false,
             clip_ids: vec![clip.id.clone()],
+            format: None,
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![clip],
         transitions: vec![],
@@ -542,6 +565,7 @@ fn golden_snapshot(id: &str, clip: ExportClip) -> ExportSnapshot {
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 
@@ -691,6 +715,9 @@ fn snapshot_multi_clip() -> ExportSnapshot {
                 muted: false,
                 hidden: false,
                 clip_ids: vec!["cm1".into()],
+                format: None,
+                solo: false,
+                effects: vec![],
             },
             ExportTrack {
                 id: "track-2".into(),
@@ -702,6 +729,9 @@ fn snapshot_multi_clip() -> ExportSnapshot {
                 muted: false,
                 hidden: false,
                 clip_ids: vec!["cm2".into()],
+                format: None,
+                solo: false,
+                effects: vec![],
             },
         ],
         clips: vec![
@@ -776,6 +806,7 @@ fn snapshot_multi_clip() -> ExportSnapshot {
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 
@@ -928,6 +959,9 @@ fn snapshot_lumetri_phase_b() -> ExportSnapshot {
             group: String::new(), name: "Video".into(), order: 0,
             locked: false, muted: false, hidden: false,
             clip_ids: vec!["cm1".into()],
+            format: None,
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![ExportClip {
             id: "cm1".into(),
@@ -981,6 +1015,7 @@ fn snapshot_lumetri_phase_b() -> ExportSnapshot {
         keyframes_by_clip: HashMap::new(),
         fonts: vec![],
         global_grading: GlobalGrading { enabled: false, params: HashMap::new() },
+        master_volume: 1.0,
     }
 }
 

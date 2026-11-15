@@ -7,7 +7,7 @@ import {
   Scissors, Copy, Clipboard, Trash2, Play, Film, 
   Clock, Link2, Layers, Unlink, Merge, FolderOpen,
   Eye, EyeOff, Lock, Unlock, Volume2, VolumeX,
-  Move, FastForward, Layers2, Plus
+  Move, FastForward, Layers2, Plus, Check
 } from "lucide-react";
 
 export const LABEL_COLORS: Record<string, string> = {
@@ -273,7 +273,7 @@ export default function ClipContextMenu({
           )}
         >
           <div className="flex items-center gap-2">
-            <span className="w-4">{item.checked !== undefined && item.checked && "✓ "}</span>
+            <span className="flex w-4 items-center">{item.checked !== undefined && item.checked && <Check className="h-3 w-3 text-[#A78BFA]" strokeWidth={2.2} aria-hidden />}</span>
             {Icon && <Icon className="w-3 h-3 text-muted-foreground" />}
             <span className={item.checked ? "font-medium" : ""}>{item.label}</span>
           </div>

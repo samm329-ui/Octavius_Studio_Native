@@ -114,6 +114,10 @@ export const TimelineContextMenuManager: React.FC<TimelineContextMenuManagerProp
     const name = clipContextMenu?.clipName ?? "";
     setClipContextMenu(null);
     if (!cid) return;
+    // Exactly one overlay may be open: rename/speed/autoCut are mutually
+    // exclusive by construction.
+    setSpeedTarget(null);
+    setAutoCutClipId(null);
     setRenameTarget({ clipId: cid, name });
     setRenameValue(name);
   }, [clipContextMenu, setClipContextMenu]);
@@ -131,6 +135,8 @@ export const TimelineContextMenuManager: React.FC<TimelineContextMenuManagerProp
     const cid = clipContextMenu?.clipId;
     setClipContextMenu(null);
     if (!cid) return;
+    setRenameTarget(null);
+    setAutoCutClipId(null);
     const clip = engineStore.getState().clips[cid] as Clip | undefined;
     if (!clip) return;
     const rate = (clip.details?.playbackRate as number) ?? 1;
@@ -278,6 +284,9 @@ export const TimelineContextMenuManager: React.FC<TimelineContextMenuManagerProp
           onScaleToFrame={() => applyScale("cover")}
           onFitToFrame={() => applyScale("contain")}
           onAutoCutSilence={() => {
+            setRenameTarget(null);
+            setSpeedTarget(null);
+            setRenameValue("");
             setAutoCutClipId(clipContextMenu.clipId);
             setClipContextMenu(null);
           }}

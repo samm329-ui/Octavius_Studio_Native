@@ -255,6 +255,8 @@ fn caption_project(typo: &EvaluatedTypography) -> ProjectState {
             muted: false,
             hidden: false,
             clip_ids: vec!["caption_1".to_string()],
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![clip],
         transitions: vec![],

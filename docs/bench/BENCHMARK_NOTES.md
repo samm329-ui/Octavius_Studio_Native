@@ -44,7 +44,41 @@ Archived in `docs/bench/streaming_benchmark.json`.
 - Heavy/Multi-band (`graphic-eq` 31-band: ~43 µs; `loudness-normalize`: ~23 µs; `speech-focus`: ~13 µs; `multiband-compressor`: ~24 µs)
 - Modulation & time (`phaser`: ~67 µs; `chorus`: ~104 µs; `flanger`: ~112 µs; `delay`: ~564 µs; `reverb` FIR convolution in unoptimized debug: ~15 ms)
 
-## Derived / design constants (not measurements)
+## 2026-11-13 — desktop RELEASE build status (honest, verified)
+
+**The release desktop shell compiles** (`cargo check --release` exit 0, ~7 min,
+`apps/desktop/src-tauri`), and the **web app builds clean** (`pnpm --dir
+apps/editor-ui build` — TypeScript pass, 14 routes generated).
+**The distributable release binary cannot be produced as configured**, for two
+independent reasons:
+
+1. `apps/desktop/src-tauri/tauri.conf.json` sets `frontendDist` to
+   `../../editor-ui/out`, but no such directory exists: the web app is a Next.js
+   **server** app (route handlers under `/api/*`: transcribe, caption backend,
+   media-search, render, pexels…). `next build` emits `.next/` (server), not a
+   static `out/`. Adding `output: 'export'` would silently delete or break those
+   API routes — that is an architecture project, not a flag.
+2. The Tauri CLI fails `cargo metadata` from the pnpm subprocess even though
+   cargo works fine in a plain shell (rustup/cargo are on PATH).
+
+**Consequence**: there is no working release desktop binary to go from today;
+the project is verified in the dev shell (Next dev server + `tauri dev`, which
+is exactly what you run). Listening-testing the audio fixes therefore happens in
+the dev shell; heavy-effect realtime limits in that shell are inherent to debug
+DSP (~10–18× slower than release — measured: reverb 0.2× RT dev vs ~2.6–4× RT
+release); `[profile.dev.package.{ner-audio,octavius-playback}] opt-level = 3`
+was added in `rust/engine/Cargo.toml` as the in-dev mitigation. None of this is
+caused by, or fixed by, the audio working tree.
+
+**To finish the release build path you must pick an architecture** (none is
+started; each is real work):
+A. ship the shell pointing at a **local Next production server** (build to a
+   Node-runnable artifact; release shell spawns/embeds it — zero API changes,
+   requires Node on the user's machine);
+B. **static-export the UI** and eliminate/port every `/api/*` route (large;
+   ~19 routes, several call external services — not a sweeping flag flip);
+C. defer release, keep dev as the verification runtime (current status quo).
+
 
 | Item | Value | Note |
 |---|---|---|
@@ -52,6 +86,31 @@ Archived in `docs/bench/streaming_benchmark.json`.
 | fallback adopt seam width | 64 frames (`crossfade_stereo`) | design constant; enforced by ratio at every adopt |
 | Stage E swap crossfade | 512 frames (`SWAP_CROSSFADE_FRAMES`) | design constant |
 | Borrowed: VCS bench environment | Defender active (exclusion denied) | same machine class |
+
+## 2026-11-13 — native effects benchmark (`docs/bench/AUDIO_EFFECTS_BENCHMARK.md`)
+
+New harness `ner-audio/tests/effect_benchmark.rs` (run command in the doc)
+measures every whitelisted effect on impulse/sine/silence/noise probes plus
+throughput; release profile, Defender active, 8-core Windows. It found and
+fixed four defects (see doc for details): binauralizer silence (NaN sentinel),
+FFT filter + dereverb −54 dB (STFT OLA missing COLA normalization), reverb
+unit clip (IR never energy-normalized), scientific-filter always Butterworth
+lowpass (word selects dropped by the automation map). A unity-pitch regression
+suite for pitch-shift lives in `ner-audio/tests/pitch_shift_unity.rs`.
+
+Follow-up anomaly audit (2026-11-13, same day): every flagged row root-caused —
+vocal-enhancer +1.18 dBFS (EQ boost voicing; gentle GR-only compressor cannot
+react to an impulse — donor-identical design, not a defect); pitch-shift impulse
+"≈0" was a dB-vs-amplitude misread (−4.14e-6 dB ≈ unity); scientific/standalone
+filters −26.03/−24.50 dB = exact scipy-verified Butterworth impulse-response
+peaks; normalize +5 dBFS = documented −6 dBFS fallback without injected
+measurement; noise-reduction −2.51 dB = spectral subtraction depth at defaults.
+Archived table and JSON in `AUDIO_EFFECTS_BENCHMARK.md` /
+`audio_effects_benchmark.json`. Debug-profile numbers from a plain
+`cargo test` overwrite the JSON archive; refresh with `--release` before
+quoting. 20 Hz pull-based tap confirmed as the accepted outcome by the owner
+(2026-11-13). Listen-through of the sonic fixes pending owner approval before
+commit; live graph check delegated to the owner (run the desktop build).
 
 ## NOT measured
 

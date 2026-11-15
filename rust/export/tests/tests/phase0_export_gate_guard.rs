@@ -99,6 +99,9 @@ fn snapshot_with_effect(effect_kind: Option<&str>) -> ExportSnapshot {
             muted: false,
             hidden: false,
             clip_ids: vec!["clip-1".into()],
+            format: None,
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![ExportClip {
             id: "clip-1".into(),
@@ -129,6 +132,7 @@ fn snapshot_with_effect(effect_kind: Option<&str>) -> ExportSnapshot {
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 

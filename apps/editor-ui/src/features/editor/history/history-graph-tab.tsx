@@ -47,7 +47,7 @@ export default function HistoryGraphTab({
   if (!graph || graph.nodes.length === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center p-8 text-center text-[#8A8A96]">
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/5 text-[#7C6AFE] mb-3">
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/5 text-[#A78BFA] mb-3">
           <GitBranch className="h-6 w-6" />
         </div>
         <p className="text-sm font-medium text-white">No versions saved yet</p>
@@ -165,7 +165,7 @@ export default function HistoryGraphTab({
                 key={`edge-${edge.from_commit_id}-${edge.to_commit_id}`}
                 d={pathD}
                 fill="none"
-                stroke={edge.is_merge ? "#4ECDC4" : "#7C6AFE"}
+                stroke={edge.is_merge ? "#4ECDC4" : "#A78BFA"}
                 strokeWidth={edge.is_merge ? 2.5 : 2}
                 strokeOpacity={edge.is_merge ? 0.9 : 0.6}
                 strokeDasharray={edge.is_merge ? "5 3" : undefined}
@@ -179,7 +179,7 @@ export default function HistoryGraphTab({
             if (!coord) return null;
 
             const isSelected = activeNode?.commit_id === node.commit_id;
-            const nodeColor = node.branch_color || "#7C6AFE";
+            const nodeColor = node.branch_color || "#A78BFA";
 
             return (
               <g
@@ -299,9 +299,9 @@ export default function HistoryGraphTab({
                 <span
                   className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold"
                   style={{
-                    backgroundColor: `${activeNode.branch_color || "#7C6AFE"}20`,
-                    color: activeNode.branch_color || "#7C6AFE",
-                    border: `1px solid ${activeNode.branch_color || "#7C6AFE"}40`,
+                    backgroundColor: `${activeNode.branch_color || "#A78BFA"}20`,
+                    color: activeNode.branch_color || "#A78BFA",
+                    border: `1px solid ${activeNode.branch_color || "#A78BFA"}40`,
                   }}
                 >
                   <GitBranch className="h-3 w-3" />
@@ -331,7 +331,7 @@ export default function HistoryGraphTab({
                 <span>Commit ID</span>
                 <button
                   onClick={() => handleCopyId(activeNode.commit_id)}
-                  className="flex items-center gap-1 text-[#7C6AFE] hover:underline"
+                  className="flex items-center gap-1 text-[#A78BFA] hover:underline"
                 >
                   {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                   {copied ? "Copied" : "Copy"}
@@ -386,7 +386,7 @@ export default function HistoryGraphTab({
                 </span>
                 <button
                   onClick={() => setMilestonePrompt(true)}
-                  className="flex items-center gap-1 text-xs text-[#7C6AFE] hover:underline"
+                  className="flex items-center gap-1 text-xs text-[#A78BFA] hover:underline"
                 >
                   <Plus className="h-3 w-3" />
                   Tag Milestone
@@ -406,7 +406,7 @@ export default function HistoryGraphTab({
                   <Button
                     size="sm"
                     onClick={handleCreateMilestone}
-                    className="h-6 px-2 text-[11px] bg-[#7C6AFE] hover:bg-[#6855F4]"
+                    className="h-6 px-2 text-[11px] bg-[#A78BFA] hover:bg-[#B4A0FB] text-[#1B1430] font-semibold"
                   >
                     Save
                   </Button>
@@ -452,7 +452,7 @@ export default function HistoryGraphTab({
 
               <Button
                 onClick={() => onRestore(activeNode.commit_id)}
-                className="w-full justify-center bg-[#7C6AFE] hover:bg-[#6855F4] text-white text-xs h-9 font-medium"
+                className="w-full justify-center bg-[#A78BFA] hover:bg-[#B4A0FB] text-[#1B1430] text-xs h-9 font-semibold"
               >
                 <RotateCcw className="h-3.5 w-3.5 mr-2" />
                 Restore this Version

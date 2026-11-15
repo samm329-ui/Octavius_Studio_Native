@@ -258,6 +258,8 @@ pub fn add_video_track(store: &mut Store) -> String {
         hidden: false,
         clip_ids: vec![],
         paired_track_id: None, format: None,
+    solo: false,
+    applied_effects: vec![],
     }));
     id
 }
@@ -434,6 +436,8 @@ pub fn commit_preview_lane(store: &mut Store, clip_id: &str) -> bool {
         hidden: false,
         clip_ids: vec![],
         paired_track_id: None, format: None,
+    solo: false,
+    applied_effects: vec![],
     }));
     let from = store
         .project

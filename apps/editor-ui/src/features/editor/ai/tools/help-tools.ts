@@ -129,17 +129,6 @@ const TOPICS: Topic[] = [
     tools: ["import_media", "add_to_timeline", "create_folder", "move_media_to_folder", "rename_asset", "remove_media"],
   },
   {
-    id: "motion-graphics",
-    keywords: ["motion graphic", "preset", "bar chart", "animation preset", "lower third animation", "counter"],
-    what: "Motion graphics are pre-built animated compositions (bar charts, counters, typewriter text...) you can drop on the timeline and customize (colors, values, labels).",
-    how: [
-      "Ask me: 'list motion graphics presets', 'add a bar chart animation here', 'change the bar chart values to 20, 80, 50'.",
-      "Manual: Motion Graphics panel.",
-    ],
-    where: "Motion Graphics panel.",
-    tools: ["list_motion_presets", "add_motion_preset", "update_motion_preset_params"],
-  },
-  {
     id: "audio",
     keywords: ["audio", "volume", "mute", "fade out audio", "silence", "loud", "quiet"],
     what: "Audio lives on A tracks. You can adjust a clip's volume (0-200%), fade in/out, mute tracks, extract audio from video, and auto-remove silent parts.",
@@ -196,7 +185,7 @@ export function buildHelpTools() {
   return {
     explain_editor: tool({
       description:
-        "Teaching tool for beginners: explain what an editing concept IS, HOW to use it (both by chatting with the agent and manually), and WHERE to find it in the UI. Use this whenever the user asks 'what is X', 'how do I use Y', 'where is Z', or seems unsure what the editor can do. Topics: tracks, clips, effects, transitions, captions, text, color-grading, keyframes, markers, media, motion-graphics, audio, export, undo, selection. ALSO use proactively: when the user asks what you can do, summarize your capabilities.",
+        "Teaching tool for beginners: explain what an editing concept IS, HOW to use it (both by chatting with the agent and manually), and WHERE to find it in the UI. Use this whenever the user asks 'what is X', 'how do I use Y', 'where is Z', or seems unsure what the editor can do. Topics: tracks, clips, effects, transitions, captions, text, color-grading, keyframes, markers, media, audio, export, undo, selection. ALSO use proactively: when the user asks what you can do, summarize your capabilities.",
       inputSchema: zodSchema(
         z.object({
           topic: z.string().min(1).describe("The concept to explain, e.g. 'keyframes' or 'transitions'. Free text; matched against the topic index."),

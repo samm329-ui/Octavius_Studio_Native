@@ -1,4 +1,4 @@
-﻿import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useDownloadState } from "./store/use-download-state";
 import { Button } from "@/components/ui/button";
 import { CircleCheckIcon, XIcon } from "lucide-react";
@@ -85,7 +85,7 @@ const DownloadProgressModal = () => {
           className="absolute right-4 top-5 h-5 w-5 text-zinc-400 hover:cursor-pointer hover:text-zinc-500"
         />
         <div className="flex h-16 items-center border-b px-4 font-medium">
-          Download
+          Export
         </div>
         {isCompleted ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 space-y-4">
@@ -132,7 +132,7 @@ const DownloadProgressModal = () => {
             <div className="w-64">
               <div className="h-2 overflow-hidden rounded-full bg-zinc-800">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-purple-500 to-blue-500 transition-[width] duration-300"
+                  className="h-full rounded-full bg-[#A78BFA] transition-[width] duration-300"
                   style={{ width: `${progress}%` }}
                 />
               </div>

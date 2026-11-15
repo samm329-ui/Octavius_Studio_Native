@@ -17,7 +17,6 @@ import SubtitlePanel from "../panels/subtitle-panel";
 import { ScreenRecordingPanel } from "../recordly/ui/screen-recording-panel";
 import TransitionPanel from "../panels/transition-panel";
 import Timeline from "../timeline";
-import AnalysisDrawer from "../panels/components/analysis-drawer";
 import EditingToolbar from "../editing-toolbar";
 import VideoScopesPanel from "../panels/video-scopes-panel";
 import RotoscopePanel from "../panels/rotoscope/rotoscope-panel";
@@ -55,7 +54,7 @@ export const LeftSidebar = () => {
 export function EffectControlsEmptyState() {
 	return (
 		<div className="flex h-full min-h-0 w-full flex-col items-center justify-center px-6 text-center">
-			<svg width="34" height="34" viewBox="0 0 48 48" fill="none" aria-hidden="true" className="shrink-0 text-primary">
+			<svg width="28" height="28" viewBox="0 0 48 48" fill="none" aria-hidden="true" className="shrink-0 text-muted-foreground" strokeWidth="1.5">
 				<line x1="8" y1="12" x2="25.5" y2="12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
 				<line x1="34.5" y1="12" x2="40" y2="12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
 				<circle cx="30" cy="12" r="4" stroke="currentColor" strokeWidth="2" />
@@ -66,11 +65,11 @@ export function EffectControlsEmptyState() {
 				<line x1="37.5" y1="36" x2="40" y2="36" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
 				<circle cx="33" cy="36" r="4" stroke="currentColor" strokeWidth="2" />
 			</svg>
-			<h3 className="mt-5 text-[17px] font-semibold leading-[1.2] tracking-[-0.01em] text-foreground">
-				Effect Controls Panel
+			<h3 className="mt-4 text-[13px] font-semibold leading-[1.3] text-foreground">
+				No clip selected
 			</h3>
-			<p className="mt-2 max-w-[300px] text-[13px] leading-[1.5] text-muted-foreground">
-				Here you can edit or control the effects.
+			<p className="mt-1.5 max-w-[240px] text-[11px] leading-[1.5] text-muted-foreground">
+				Select a clip in the timeline to edit its properties and effects.
 			</p>
 		</div>
 	);
@@ -86,27 +85,24 @@ export const RightSidebar = () => {
 
 	return (
 		<GeniePanel panel="effectControls">
-			<div className="studio-panel flex flex-col h-[calc(100vh-60px)] w-full min-w-0 overflow-hidden rounded-2xl">
+			<div className="studio-panel flex flex-col h-[calc(100vh-60px)] w-full min-w-0 overflow-hidden rounded-lg">
 				<div className="flex flex-col h-full min-h-0 relative">
 					{selectedPanel === "effects" && (
-						<div className="absolute inset-0 pointer-events-none ring-1 ring-[rgba(197,174,255,0.45)] ring-inset z-50 rounded-2xl" />
+						<div className="absolute inset-0 pointer-events-none ring-1 ring-[rgba(167,139,250,0.4)] ring-inset z-50 rounded-lg" />
 					)}
 					<Tabs defaultValue="effects" className="flex flex-col h-full" onClick={(e) => e.stopPropagation()}>
-						<TabsList className="studio-tabbar flex-none h-9 px-2 border-b rounded-none overflow-x-auto whitespace-nowrap w-full justify-evenly [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-							<TabsTrigger value="effects" className="text-[11px] h-full px-4 rounded-none gap-1.5 font-medium flex-none" onClick={() => setSelectedPanel("effects")}>
+						<TabsList className="studio-tabbar flex-none h-9 px-1 border-b rounded-none w-full flex overflow-x-auto no-scrollbar justify-start">
+							<TabsTrigger value="effects" className="text-[10px] h-full px-2 rounded-none font-medium shrink-0 whitespace-nowrap" title="Effect Controls" onClick={() => setSelectedPanel("effects")}>
 								Effect Controls
 							</TabsTrigger>
-							<TabsTrigger value="text" className="text-[11px] h-full px-4 rounded-none gap-1.5 font-medium flex-none" onClick={() => setSelectedPanel("text")}>
+							<TabsTrigger value="text" className="text-[10px] h-full px-2 rounded-none font-medium shrink-0 whitespace-nowrap" title="Text" onClick={() => setSelectedPanel("text")}>
 								Text
 							</TabsTrigger>
-							<TabsTrigger value="subtitle" className="text-[11px] h-full px-4 rounded-none gap-1.5 font-medium flex-none" onClick={() => setSelectedPanel("subtitle")}>
+							<TabsTrigger value="subtitle" className="text-[10px] h-full px-2 rounded-none font-medium shrink-0 whitespace-nowrap" title="Subtitle" onClick={() => setSelectedPanel("subtitle")}>
 								Subtitle
 							</TabsTrigger>
-							<TabsTrigger value="recording" className="text-[11px] h-full px-4 rounded-none gap-1.5 font-medium flex-none" onClick={() => setSelectedPanel("recording")}>
-								Screen Recording
-							</TabsTrigger>
-							<TabsTrigger value="audio" className="text-[11px] h-full px-4 rounded-none gap-1.5 font-medium flex-none">
-								Audio
+							<TabsTrigger value="recording" className="text-[10px] h-full px-2 rounded-none font-medium shrink-0 whitespace-nowrap" title="Screen Recording" onClick={() => setSelectedPanel("recording")}>
+								Recording
 							</TabsTrigger>
 						</TabsList>
 						<TabsContent value="effects" className="flex-1 overflow-hidden mt-0">
@@ -120,9 +116,6 @@ export const RightSidebar = () => {
 						</TabsContent>
 						<TabsContent value="recording" className="flex-1 overflow-hidden mt-0">
 							<ScreenRecordingPanel />
-						</TabsContent>
-						<TabsContent value="audio" className="flex-1 overflow-hidden mt-0">
-							<AnalysisDrawer />
 						</TabsContent>
 					</Tabs>
 				</div>
@@ -242,7 +235,7 @@ export function VerticalTimelineMeter() {
 	}, []);
 
 	return (
-		<div className="flex flex-col items-center bg-[#0B0B0E] border-l border-[rgba(255,255,255,0.06)] w-8 shrink-0 select-none py-1" style={{ minHeight: 0 }}>
+		<div className="flex flex-col items-center bg-[#101014] border-l border-[#34343E] w-8 shrink-0 select-none py-1" style={{ minHeight: 0 }}>
 			<div ref={dbTextRef} className="text-[7px] font-mono text-muted-foreground tabular-nums leading-none mb-1">-∞</div>
 			<div className="relative w-1.5 flex-1 rounded-full overflow-hidden bg-white/10 min-h-[40px]">
 				<div

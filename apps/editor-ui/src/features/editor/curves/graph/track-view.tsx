@@ -18,17 +18,35 @@ export interface StitchedSample {
   segmentIndex: number;
 }
 
+const valueRangeCache = new WeakMap<KeyframeTrack, { min: number; max: number }>();
+
 export function valueRangeForTrack(track: KeyframeTrack): { min: number; max: number } {
+  const hit = valueRangeCache.get(track);
+  if (hit) return hit;
   const vals = track.keyframes.map((k) => (typeof k.value === "number" ? k.value : Number(k.value) || 0));
-  if (vals.length === 0) return { min: 0, max: 1 };
+  if (vals.length === 0) {
+    const empty = { min: 0, max: 1 };
+    valueRangeCache.set(track, empty);
+    return empty;
+  }
   const min = Math.min(...vals, track.defaultValue);
   const max = Math.max(...vals, track.defaultValue);
   const span = max - min;
-  if (span === 0) return { min: min - 0.5, max: max + 0.5 };
-  // Pad 8% each side for nice framing
-  const pad = span * 0.08;
-  return { min: min - pad, max: max + pad };
+  let range: { min: number; max: number };
+  if (span === 0) {
+    range = { min: min - 0.5, max: max + 0.5 };
+  } else {
+    const pad = span * 0.08;
+    range = { min: min - pad, max: max + pad };
+  }
+  valueRangeCache.set(track, range);
+  return range;
 }
+
+// Stitch cache: keyed on track object identity (tracks are immutable value
+// objects in the engine) + samplesPerSegment → stale entries are dropped by
+// the WeakMap automatically.
+const stitchCache = new WeakMap<KeyframeTrack, Map<number, StitchedSample[]>>();
 
 export function sampleStitchedTrack(
   track: KeyframeTrack,
@@ -36,6 +54,9 @@ export function sampleStitchedTrack(
   samplesPerSegment: number,
 ): StitchedSample[] {
   if (sorted.length < 2) return [];
+  let byRes = stitchCache.get(track);
+  const cached = byRes?.get(samplesPerSegment);
+  if (cached) return cached;
   const t0 = sorted[0].time;
   const t1 = sorted[sorted.length - 1].time;
   const span = Math.max(1, t1 - t0);
@@ -61,6 +82,11 @@ export function sampleStitchedTrack(
       out.push({ t, u, y: yNorm, segmentIndex: seg });
     }
   }
+  if (!byRes) {
+    byRes = new Map();
+    stitchCache.set(track, byRes);
+  }
+  byRes.set(samplesPerSegment, out);
   return out;
 }
 

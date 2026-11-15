@@ -289,6 +289,8 @@ impl SubsystemAdapter for TrackAdapter {
                             name, order: order.unwrap_or(0), locked: locked.unwrap_or(false),
                             muted: muted.unwrap_or(false), hidden: hidden.unwrap_or(false),
                             clip_ids: clip_ids.unwrap_or_default(), paired_track_id: None, format: None,
+                        solo: false,
+                        applied_effects: vec![],
                         },
                     );
                 }

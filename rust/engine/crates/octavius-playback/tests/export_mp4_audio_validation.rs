@@ -358,6 +358,8 @@ fn audio_track(id: &str, name: &str, order: i32, clip_ids: Vec<String>) -> Track
         hidden: false,
         clip_ids,
         paired_track_id: None, format: None,
+    solo: false,
+    applied_effects: vec![],
     }
 }
 

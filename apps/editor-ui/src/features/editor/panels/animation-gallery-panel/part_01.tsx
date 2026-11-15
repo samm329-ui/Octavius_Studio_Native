@@ -55,7 +55,7 @@ export const Slider: React.FC<SliderProps> = ({ label, value, min, max, step = 1
       <div className="relative h-4 flex items-center group">
         <div className="absolute h-[3px] w-full rounded-full bg-white/10" />
         <div
-          className="absolute h-[3px] rounded-full bg-[rgba(197,174,255,0.7)]"
+          className="absolute h-[3px] rounded-full bg-[rgba(167,139,250,0.7)]"
           style={{ width: `${pct}%` }}
         />
         <input
@@ -279,7 +279,7 @@ export const AnimCard: React.FC<AnimCardProps> = ({
     <div
       className={`flex flex-col rounded-lg overflow-hidden border transition-[border-color,background-color,box-shadow] ${
         isActive
-          ? "border-[rgba(197,174,255,0.85)] ring-1 ring-[rgba(197,174,255,0.35)]"
+          ? "border-[rgba(167,139,250,0.85)] ring-1 ring-[rgba(167,139,250,0.35)]"
           : "border-[rgba(255,255,255,0.06)] hover:border-[rgba(255,255,255,0.12)]"
       }`}
       style={{ background: "#1D1D23" }}

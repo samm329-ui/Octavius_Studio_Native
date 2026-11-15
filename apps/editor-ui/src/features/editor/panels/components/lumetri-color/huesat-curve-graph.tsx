@@ -14,7 +14,9 @@ export const HueSatCurveGraph: React.FC<HueSatCurveGraphProps> = ({
 }) => {
   const points = Array.isArray(pointsProp) ? pointsProp : [];
   const [dragging, setDragging] = React.useState<number | null>(null);
-  const [isDraggingPoint, setIsDraggingPoint] = React.useState(false);
+  // True for one click right after a drag ends — suppresses the point-add
+  // that would otherwise fire on the tail of the same gesture.
+  const justDraggedRef = React.useRef(false);
   const [hoverX, setHoverX] = React.useState<number>(128);
   const [hoverY, setHoverY] = React.useState<number>(128);
   const [isHovering, setIsHovering] = React.useState(false);
@@ -35,8 +37,8 @@ export const HueSatCurveGraph: React.FC<HueSatCurveGraphProps> = ({
   };
   
   const handleClick = (e: React.MouseEvent) => {
-    if (isDraggingPoint) {
-      setIsDraggingPoint(false);
+    if (justDraggedRef.current) {
+      justDraggedRef.current = false;
       return;
     }
     const rect = e.currentTarget.getBoundingClientRect();
@@ -86,19 +88,19 @@ export const HueSatCurveGraph: React.FC<HueSatCurveGraphProps> = ({
       style={{ height }}
       onClick={handleClick}
       onMouseMove={(e) => { handleHoverMove(e); handleMouseMove(e); }}
-      onMouseUp={() => { 
+      onMouseUp={() => {
         const prevDragging = dragging;
-        setDragging(null); 
-        setIsDraggingPoint(false);
+        justDraggedRef.current = prevDragging !== null;
+        setDragging(null);
         if (prevDragging !== null && onDragEnd) {
           const point = points[prevDragging];
           if (point) onDragEnd(prevDragging, point.x, point.y);
         }
       }}
-      onMouseLeave={() => { 
+      onMouseLeave={() => {
         const prevDragging = dragging;
-        setDragging(null); 
-        setIsDraggingPoint(false); 
+        justDraggedRef.current = prevDragging !== null;
+        setDragging(null);
         handleMouseLeave();
         if (prevDragging !== null && onDragEnd) {
           const point = points[prevDragging];
@@ -178,7 +180,6 @@ export const HueSatCurveGraph: React.FC<HueSatCurveGraphProps> = ({
             onMouseDown={(e) => {
               e.stopPropagation();
               setDragging(originalIndex);
-              setIsDraggingPoint(true);
             }}
             onDoubleClick={(e) => {
               e.stopPropagation();

@@ -26,6 +26,15 @@ interface ClipInteractionsParams {
   /** Starts the gesture in `useTimelineDragSession` (batch + listeners). */
   beginClipDrag: (e: { clientX: number; clientY: number }, clipId: string) => void;
   clipByIdRef: React.MutableRefObject<Map<string, Clip>>;
+  /**
+   * Audio Workspace override: when set, clip-body mousedowns drive the audio
+   * editing tools instead of the engine's tool set:
+   *   select/envelope → time-range selection gesture (never moves the clip)
+   *   split           → split the clip at the cursor position
+   *   move            → behave as the engine "select" tool (drag to move)
+   */
+  audioToolOverride?: "select" | "split" | "move" | "envelope" | null;
+  beginRangeDrag?: (e: React.MouseEvent, clipId: string) => void;
 }
 
 export function useTimelineClipInteractions({
@@ -37,6 +46,8 @@ export function useTimelineClipInteractions({
   setClipContextMenu,
   beginClipDrag,
   clipByIdRef,
+  audioToolOverride = null,
+  beginRangeDrag,
 }: ClipInteractionsParams) {
   const [razorHover, setRazorHover] = useState<{
     clipId: string;
@@ -59,6 +70,14 @@ export function useTimelineClipInteractions({
 
   const handleClipClick = useCallback(
     (e: React.MouseEvent, clipId: string) => {
+      // Audio Workspace tools own the body click behavior entirely
+      // (the range gesture handles selection/seek on release).
+      if (audioToolOverride === "select" || audioToolOverride === "envelope" || audioToolOverride === "split") {
+        e.stopPropagation();
+        e.preventDefault();
+        return;
+      }
+      const effectiveTool = audioToolOverride === "move" ? "select" : activeTool;
       e.stopPropagation();
       const liveState = engineStore.getState();
       const isAlreadySelected = (liveState.ui?.selection ?? []).includes(clipId);
@@ -93,7 +112,7 @@ export function useTimelineClipInteractions({
 
       e.preventDefault();
 
-      if (activeTool === "select") {
+      if (effectiveTool === "select") {
         const getLinkedGroup = (id: string): string[] => getLinkedClipIds(engineStore.getState(), id);
         if (e.shiftKey || e.ctrlKey || e.metaKey) {
           const currentSelection = engineStore.getState().ui?.selection ?? [];
@@ -107,7 +126,7 @@ export function useTimelineClipInteractions({
         } else {
           dispatch(setSelection(getLinkedGroup(clipId)));
         }
-      } else if (activeTool === "trackSelect") {
+      } else if (effectiveTool === "trackSelect") {
         const state = engineStore.getState();
         const clip = state.clips[clipId];
         if (!clip) return;
@@ -119,7 +138,7 @@ export function useTimelineClipInteractions({
           });
           if (ids.length > 0) dispatch(setSelection(ids));
         })();
-      } else if (activeTool === "razor") {
+      } else if (effectiveTool === "razor") {
         const clip = engineStore.getState().clips[clipId];
         if (!clip) return;
         const hover = razorHoverRef.current;
@@ -127,13 +146,13 @@ export function useTimelineClipInteractions({
         if (cutMs > clip.display.from && cutMs < clip.display.to) {
           dispatch(splitClip(clipId, cutMs));
         }
-      } else if (activeTool === "rippleEdit") {
+      } else if (effectiveTool === "rippleEdit") {
         dispatch(setSelection(getLinkedClipIds(engineStore.getState(), clipId)));
-      } else if (activeTool !== "pen" && activeTool !== "rectangle") {
+      } else if (effectiveTool !== "pen" && effectiveTool !== "rectangle") {
         dispatch(setSelection([clipId]));
       }
     },
-    [dispatch, activeTool, getPlayheadTime, setClipContextMenu],
+    [dispatch, activeTool, getPlayheadTime, setClipContextMenu, audioToolOverride],
   );
 
   const handleEmptyContextMenu = useCallback(
@@ -177,6 +196,23 @@ export function useTimelineClipInteractions({
 
   const handleClipMouseDown = useCallback(
     (e: React.MouseEvent, clipId: string) => {
+      if (audioToolOverride === "split") {
+        const clip = engineStore.getState().clips[clipId];
+        if (!clip) return;
+        e.stopPropagation();
+        e.preventDefault();
+        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        const localX = e.clientX - rect.left;
+        const splitMs = clip.display.from + localX / pixelsPerMs;
+        if (splitMs > clip.display.from && splitMs < clip.display.to) {
+          dispatch(splitClip(clipId, splitMs));
+        }
+        return;
+      }
+      if (audioToolOverride === "select" || audioToolOverride === "envelope") {
+        beginRangeDrag?.(e, clipId);
+        return;
+      }
       if (activeTool === "select" || activeTool === "rippleEdit") {
         e.stopPropagation();
         const clip = engineStore.getState().clips[clipId];
@@ -186,7 +222,7 @@ export function useTimelineClipInteractions({
         beginClipDrag(e, clipId);
       }
     },
-    [activeTool, beginClipDrag],
+    [activeTool, beginClipDrag, audioToolOverride, beginRangeDrag, dispatch, pixelsPerMs],
   );
 
   const runRazorFlush = useCallback(() => {

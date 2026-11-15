@@ -62,7 +62,7 @@ export const PresetsSection: React.FC<PresetsSectionProps> = ({
 							<button
 								type="button"
 								onClick={() => applyPreset(NONE_PRESET, clip)}
-								className="flex h-[52px] cursor-pointer items-center justify-center gap-2 rounded bg-zinc-900/80 border border-border/35 hover:border-white/30 transition-colors text-[10px]"
+								className="flex h-[52px] cursor-pointer items-center justify-center gap-2 rounded-md border border-white/[0.06] bg-white/[0.03] transition-colors text-[10px] hover:border-white/[0.12] hover:bg-white/[0.05]"
 							>
 								<CircleOff className="w-3.5 h-3.5" />
 								None
@@ -72,7 +72,7 @@ export const PresetsSection: React.FC<PresetsSectionProps> = ({
 									type="button"
 									key={index}
 									onClick={() => applyPreset(preset, clip)}
-									className="group flex h-[72px] cursor-pointer flex-col items-stretch justify-between rounded bg-zinc-900/80 border border-border/35 hover:border-white/30 transition-colors p-2 text-left"
+									className="group flex h-[72px] cursor-pointer flex-col items-stretch justify-between rounded-md border border-white/[0.06] bg-white/[0.03] transition-colors p-2 text-left hover:border-white/[0.12] hover:bg-white/[0.05]"
 								>
 									<span className="text-[9px] text-muted-foreground truncate">
 										{presetNames[index] || `Preset ${index + 1}`}

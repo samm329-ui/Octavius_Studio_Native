@@ -205,7 +205,7 @@ export function TimelineToolbar({ onToolChange, className }: TimelineToolbarProp
             className={cn(
               "w-8 h-8 flex items-center justify-center rounded-lg transition-[color,background-color,border-color] duration-150",
               activeTool === tool.id
-                ? "bg-gradient-to-b from-[#25252D] to-[#1D1D23] text-foreground ring-1 ring-[rgba(180,150,255,0.35)] shadow-[0_0_12px_rgba(180,150,255,0.18),inset_0_1px_0_rgba(255,255,255,0.04)]"
+                ? "bg-[#292932] text-foreground ring-1 ring-[rgba(167,139,250,0.4)]"
                 : "text-[#9A9AA3] hover:text-foreground hover:bg-[rgba(255,255,255,0.04)]"
             )}
             title={`${tool.label}${tool.shortcut ? ` (${tool.shortcut})` : ""}`}

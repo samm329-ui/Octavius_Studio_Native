@@ -13,6 +13,7 @@
  *
  * instead of the old behavior (audio disappears, user has no idea why).
  */
+import { TriangleAlert } from "lucide-react";
 import React from "react";
 import { onDspHealth, recentDspHealth, type DspHealthEvent } from "../../audio/diagnostics";
 import { getAudioEffectDef } from "../../data/audio-effects";
@@ -55,7 +56,7 @@ export const AudioHealthBanner: React.FC<AudioHealthBannerProps> = ({ effects, o
             role="alert"
           >
             <div className="flex items-start gap-1">
-              <span aria-hidden>⚠</span>
+              <TriangleAlert aria-hidden className="mt-0.5 h-3 w-3 flex-none text-amber-400" strokeWidth={2} />
               <span>
                 <span className="font-medium">{name}</span> produced invalid samples.
                 {stillApplied && " The effect has been bypassed to protect playback."}

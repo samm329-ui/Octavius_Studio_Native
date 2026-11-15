@@ -267,6 +267,14 @@ pub struct Track {
     /// Audio channel format on an audio lane (`stereo` default when absent).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<AudioTrackFormat>,
+    /// Track solo. Audible iff no soloed track exists, or this track is soloed.
+    /// Mute always wins over solo. Honored by live session and export.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub solo: bool,
+    /// Track-scoped insert chain (Core Console slots + the track rack).
+    /// Ordered; processed post-mix per track in live playback and export.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub applied_effects: Vec<AppliedEffect>,
 }
 
 pub use crate::timebase::{SequenceTimebase, TimebaseError};
@@ -984,6 +992,13 @@ pub struct Project {
     pub timeline_markers: Vec<TimelineMarker>,
     #[serde(default)]
     pub global_grading: GlobalGradingState,
+    /// Master gain applied post-mix (live session + export), 1.0 = unity.
+    #[serde(default = "default_master_volume")]
+    pub master_volume: f32,
+}
+
+fn default_master_volume() -> f32 {
+    1.0
 }
 
 /// Mirrors TS `createEmptyProject()` (engine-core.ts:484-615) exactly.
@@ -1013,6 +1028,8 @@ pub fn create_empty_project(name: &str) -> Project {
         // TS pairs by stable track identity, never by name (names are UI).
         paired_track_id: Some(audio_track_id.clone()),
         format: None,
+        solo: false,
+        applied_effects: vec![],
     };
     let audio_track = Track {
         id: audio_track_id.clone(),
@@ -1026,6 +1043,8 @@ pub fn create_empty_project(name: &str) -> Project {
         clip_ids: Vec::new(),
         paired_track_id: Some(video_track_id.clone()),
         format: None,
+    solo: false,
+    applied_effects: vec![],
     };
 
     let sequence = Sequence {
@@ -1078,6 +1097,7 @@ pub fn create_empty_project(name: &str) -> Project {
         view_timeline: true,
         timeline_markers: Vec::new(),
         global_grading: GlobalGradingState::default(),
+        master_volume: 1.0,
     }
 }
 

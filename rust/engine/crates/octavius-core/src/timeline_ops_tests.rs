@@ -45,6 +45,8 @@ fn test_project() -> Project {
         hidden: false,
         clip_ids: Vec::new(),
         paired_track_id: None, format: None,
+    solo: false,
+    applied_effects: vec![],
     };
     p.tracks.insert("track-1".to_string(), track);
     p

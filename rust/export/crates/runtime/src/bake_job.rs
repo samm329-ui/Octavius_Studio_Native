@@ -372,6 +372,7 @@ mod tests {
             keyframes_by_clip: Default::default(),
             fonts: vec![],
             global_grading: Default::default(),
+            master_volume: 1.0,
         };
         let submit = ConnectorBakeSubmit {
             job_id: "test-bake-struct".into(),

@@ -216,6 +216,14 @@ pub(crate) fn publish_refs_transitions_on_path(
     before_evidence: Option<&RefsBeforeEvidence>,
     apply: impl FnOnce(&mut RefsManifest),
 ) -> std::io::Result<()> {
+    // The `untracked_*` publications never registered an intent, so they are
+    // invisible to the recovery inventory and to `check_recovery_required`.
+    // Gate them here to at least serialize behind any pending recovery instead
+    // of interleaving durable refs state during one. Real transactions are gated
+    // by `begin` already; this is the backstop for pseudo-transactions.
+    if tx_id.starts_with("untracked_") {
+        crate::transaction::TransactionManager::check_recovery_required(repo_root)?;
+    }
     // 1. verify the freshly-loaded manifest against the durable before-image.
     let old_generation = before.generation;
     let before_hash = before.canonical_hash()?;

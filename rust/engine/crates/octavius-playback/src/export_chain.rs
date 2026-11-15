@@ -311,6 +311,8 @@ mod tests {
                 hidden: false,
                 clip_ids: vec!["c1".into()],
                 paired_track_id: None, format: None,
+            solo: false,
+            applied_effects: vec![],
             },
         );
         p.clips.insert(

@@ -171,7 +171,7 @@ export function ModelPill({
 										className={cn(
 											"flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-[12px]",
 											active
-												? "text-[#C5AEFF]"
+												? "text-[#C4B5FD]"
 												: "text-[#C7C7CF] hover:bg-[#222225] hover:text-[#E7E7EA]",
 										)}
 									>

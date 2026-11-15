@@ -41,6 +41,9 @@ fn make_colormatte_snapshot() -> ExportSnapshot {
             muted: false,
             hidden: false,
             clip_ids: vec!["clip-1".into()],
+            format: None,
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![ExportClip {
             id: "clip-1".into(),
@@ -82,6 +85,7 @@ fn make_colormatte_snapshot() -> ExportSnapshot {
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 

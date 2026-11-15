@@ -510,6 +510,8 @@ pub fn apply_ripple_delete_plan(state: &Project, plan: &RipplePlan) -> Option<Pr
             tid,
             Track {
                 clip_ids: new_ids,
+                solo: false,
+                applied_effects: vec![],
                 ..track
             },
         );

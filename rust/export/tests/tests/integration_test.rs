@@ -38,6 +38,9 @@ fn make_test_snapshot() -> ExportSnapshot {
             muted: false,
             hidden: false,
             clip_ids: vec!["clip-1".into(), "clip-text".into()],
+            format: None,
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![
             ExportClip {
@@ -171,6 +174,7 @@ fn make_test_snapshot() -> ExportSnapshot {
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 

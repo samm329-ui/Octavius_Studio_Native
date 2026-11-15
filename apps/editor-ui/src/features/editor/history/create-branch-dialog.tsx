@@ -16,7 +16,7 @@ interface CreateBranchDialogProps {
 
 const PRESET_COLORS = [
   { name: "Cyan", value: "#08B8E9" },
-  { name: "Purple", value: "#8739F5" },
+  { name: "Purple", value: "#A78BFA" },
   { name: "Emerald", value: "#10B981" },
   { name: "Amber", value: "#F59E0B" },
   { name: "Rose", value: "#F43F5E" },
@@ -94,7 +94,7 @@ export default function CreateBranchDialog({
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-[#252232]">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#8739F5]/20 text-[#8739F5]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#A78BFA]/20 text-[#A78BFA]">
               <GitBranch className="h-5 w-5" />
             </div>
             <div>
@@ -122,7 +122,7 @@ export default function CreateBranchDialog({
               onChange={(e) => setBranchName(e.target.value)}
               placeholder="e.g. director-cut, color-experiments"
               autoFocus
-              className="w-full rounded-xl border border-[#2D283E] bg-[#1C1A26] px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:border-[#8739F5] focus:outline-none focus:ring-1 focus:ring-[#8739F5]"
+              className="w-full rounded-xl border border-[#2D283E] bg-[#1C1A26] px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:border-[#A78BFA] focus:outline-none focus:ring-1 focus:ring-[#A78BFA]"
             />
           </div>
 
@@ -133,7 +133,7 @@ export default function CreateBranchDialog({
             <select
               value={selectedCommitId}
               onChange={(e) => setSelectedCommitId(e.target.value)}
-              className="w-full rounded-xl border border-[#2D283E] bg-[#1C1A26] px-3 py-2.5 text-sm text-white focus:border-[#8739F5] focus:outline-none focus:ring-1 focus:ring-[#8739F5]"
+              className="w-full rounded-xl border border-[#2D283E] bg-[#1C1A26] px-3 py-2.5 text-sm text-white focus:border-[#A78BFA] focus:outline-none focus:ring-1 focus:ring-[#A78BFA]"
             >
               <option value="">Current HEAD (latest edit)</option>
               {versions.map((v) => (
@@ -154,7 +154,7 @@ export default function CreateBranchDialog({
                   key={col.value}
                   type="button"
                   onClick={() => setSelectedColor(col.value)}
-                  className={`h-7 w-7 rounded-full flex items-center justify-center transition-all ${
+                  className={`h-7 w-7 rounded-full flex items-center justify-center transition-colors ${
                     selectedColor === col.value
                       ? "ring-2 ring-white ring-offset-2 ring-offset-[#14121B] scale-110"
                       : "opacity-80 hover:opacity-100"
@@ -180,7 +180,7 @@ export default function CreateBranchDialog({
             size="sm"
             onClick={handleCreate}
             disabled={creating || !branchName.trim()}
-            className="bg-[#8739F5] text-white hover:bg-[#7830E0] shadow-sm shadow-[#8739F5]/30 font-medium"
+            className="bg-[#A78BFA] text-[#1B1430] hover:bg-[#B4A0FB] shadow-none font-semibold"
           >
             {creating ? "Creating..." : "Create Branch"}
           </Button>

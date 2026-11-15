@@ -6,7 +6,7 @@
  * transition handles, and external clip drop placement.
  */
 
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import PreviewRenderBar from "./preview-render-bar";
 import Ruler from "./ruler";
 import Playhead from "./playhead";
@@ -17,17 +17,26 @@ import {
   selectNaturalEndMs, selectFps, selectTransitions,
 } from "../engine/selectors";
 import {
-  setSelection, setPlayhead, addClip, setPlaying, removeTrack, updateTransition,
+  setSelection, setPlayhead, addClip, removeTrack, updateTransition,
 } from "../engine/commands";
 import { nativeContentRouter } from "../bridge/native-content-driver";
 import { nativePersistenceClient } from "../bridge/native-persistence-client";
 import { hydrateFromNativeProject } from "../bridge/native-authority-hydrate";
 import { isNativeShell } from "../bridge/native-event-bridge";
 import { zoomToPixelsPerMs, msToPx, pxToMs } from "../engine/time-scale";
-import { driveNativeTransport } from "../player/native-transport-driver";
+import {
+  driveNativeTransport,
+  beginNativeSeek,
+  finishNativeSeek,
+  noteNativeSeek,
+  isNativeTransportDriving,
+} from "../player/native-transport-driver";
+import { noteUserSeekCommitted } from "../player/live-playhead";
+import { useRafThrottle } from "../hooks/use-raf-throttle";
+import { pvWarn } from "../bridge/preview-diag";
 import { driveNativeAudio } from "../player/native-audio-driver";
 import { getToolCursor } from "../utils/cursors";
-import { engineStore, nanoid, type Clip, type EditorCommand } from "../engine/engine-core";
+import { engineStore, nanoid, getTrackGroup, type Clip, type EditorCommand } from "../engine/engine-core";
 import { trackForwardSelection } from "../engine/track-forward-selection";
 import { getDragData, setDragData, clearDragData } from "@/components/shared/drag-data";
 import { parseJsonRecord, readMediaDragPayload } from "@/components/shared/media-drop-contract";
@@ -58,6 +67,9 @@ import {
   deriveFileTypeGroup,
 } from "./new-track-drop-resolver";
 import { useTimelineDragSession } from "./timeline-drag-session";
+import { useAudioRangeGesture } from "./audio-range-gesture";
+import { AudioRangeOverlay } from "./audio-range-overlay";
+import { useAudioEditorTool, useAudioEditorViewMode } from "../panels/audio-workspace/audio-editor-store";
 
 function getDragPayload(e: React.DragEvent): Record<string, any> | null {
   const shared = getDragData();
@@ -68,9 +80,21 @@ function getDragPayload(e: React.DragEvent): Record<string, any> | null {
   return shared;
 }
 
-const Timeline: React.FC = () => {
+export interface TimelineProps {
+  audioOnly?: boolean;
+}
+
+const Timeline: React.FC<TimelineProps> = ({ audioOnly = false }) => {
   const dispatch = useEngineDispatch();
-  const tracks = useEngineSelector(selectOrderedTracks);
+  const audioToolSel = useAudioEditorTool();
+  const audioViewModeSel = useAudioEditorViewMode();
+  const audioTool = audioOnly ? audioToolSel : null;
+  const audioViewMode = audioOnly ? audioViewModeSel : null;
+  const rawTracks = useEngineSelector(selectOrderedTracks);
+  const tracks = useMemo(() => {
+    if (!audioOnly) return rawTracks;
+    return rawTracks.filter((t: any) => getTrackGroup(t) === "audio");
+  }, [rawTracks, audioOnly]);
   const clips = useEngineSelector(selectAllClips);
   const transitions = useEngineSelector(selectTransitions);
   const selection = useEngineSelector(selectSelection);
@@ -233,13 +257,27 @@ const Timeline: React.FC = () => {
     dispatch({ type: "DELETE_CLIP", payload: { clipIds: ids } });
   }, [clipContextMenu, selection, dispatch]);
 
+  const { beginRangeDrag, selectEntireClip } = useAudioRangeGesture({ pixelsPerMs, dispatch });
+
   const {
     razorHover,
     handleClipClickFor, handleClipMouseDownFor, handleClipMouseMoveFor, handleClipMouseLeaveStable, handleTrimStartFor, handleEmptyContextMenu,
   } = useTimelineClipInteractions({
     activeTool, pixelsPerMs, fps, getTrackHeight, dispatch, setClipContextMenu,
     beginClipDrag: drag.beginClipDrag, clipByIdRef,
+    audioToolOverride: audioTool,
+    beginRangeDrag,
   });
+
+  const handleClipDoubleClickFor = useCallback(
+    (e: React.MouseEvent, clipId: string) => {
+      if (!audioTool) return;
+      e.preventDefault();
+      e.stopPropagation();
+      selectEntireClip(clipId);
+    },
+    [audioTool, selectEntireClip],
+  );
 
   const runPanFlush = useCallback(() => {
     panFlushRafRef.current = null;
@@ -275,30 +313,141 @@ const Timeline: React.FC = () => {
     }
   }, [activeTool, runPanFlush]);
 
-  const handleTimelineClick = useCallback(async (e: React.MouseEvent) => {
-    const target = e.target as HTMLElement;
-    if (target.closest(".track-header") || target.closest(".clip")) return;
-    const clickX = e.clientX - (e.currentTarget as HTMLElement).getBoundingClientRect().left - TRACK_LABEL_WIDTH;
-    const clickTime = Math.max(0, (clickX + timelineScrollSync.get()) / pixelsPerMs);
-    if (clickTime >= 0) {
-      const wasPlaying = Boolean(engineStore.getState().ui?.isPlaying);
-      dispatch(setPlayhead(clickTime));
-      await driveNativeTransport({ type: "seek", timeMs: clickTime, origin: "timelineClick" });
-      await driveNativeAudio({ type: "seek", timeMs: clickTime });
-      if (wasPlaying) {
-        dispatch(setPlaying(true));
-        await driveNativeTransport({ type: "play" });
-        await driveNativeAudio({ type: "play" });
+  /**
+   * Explicit seek contract: only the timeline's seek surfaces move the playhead.
+   *  - The [data-timeline-seek-surface] (track-lane background): press to seek,
+   *    drag to scrub; release resumes playback when it was playing.
+   * Toolbar icons, track headers, zoom controls, scrollbars and other chrome
+   * inside the surface are excluded — the seek never starts on them.
+   */
+  const SEEK_EXCLUSION =
+    'button, [role="button"], input, select, a, [data-no-seek], [data-timeline-chrome], .track-header, .clip, [draggable="true"]';
+
+  const laneSeekRef = useRef(false);
+  const laneSeekLastXRef = useRef(0);
+
+  /**
+   * Seek math shared by press / drag / release: pointer position → playhead ms.
+   * Mirrors the ruler exactly (same left edge, same live scrollLeft read):
+   * pointer x is measured against the scroll container, plus its scrollLeft.
+   * No label-gutter subtraction — the label column is outside this area.
+   */
+  const laneTimeFromClientX = useCallback(
+    (clientX: number): number => {
+      const container = timelineRef.current;
+      if (!container) return 0;
+      const rect = container.getBoundingClientRect();
+      const x = clientX - rect.left + container.scrollLeft;
+      const state = engineStore.getState();
+      const d1 = Number(selectNaturalEndMs(state));
+      const d2 = Number(selectDuration(state));
+      const endMs = Math.max(Number.isFinite(d1) ? d1 : 0, Number.isFinite(d2) ? d2 : 0);
+      const t = pxToMs(x, pixelsPerMs);
+      return Math.max(0, endMs > 0 ? Math.min(endMs, t) : t);
+    },
+    [pixelsPerMs],
+  );
+
+  /**
+   * Synchronous seek: engine playhead + native transport (drives frame pull).
+   * Bridge calls are fire-and-forget but rejection-safe — a native call whose
+   * callback was dropped by a shell reload rejects after its bound (60s), and
+   * that must never surface as an unhandled rejection in the console.
+   */
+  const performLaneSeek = useCallback(
+    (clientX: number) => {
+      const timeMs = laneTimeFromClientX(clientX);
+      dispatch(setPlayhead(timeMs));
+      driveNativeTransport({ type: "seek", timeMs, origin: "timelineClick" }).catch((err) =>
+        pvWarn(`lane seek (playback): ${String(err)}`),
+      );
+      // No per-frame audio seek: the release commit drives the audio seek.
+      // Audio RPCs at rAF cadence saturate the native audio session on fast drags.
+      noteNativeSeek();
+    },
+    [dispatch, laneTimeFromClientX],
+  );
+
+  const throttledLaneSeek = useRafThrottle(
+    useCallback(
+      (clientX: number) => {
+        if (!laneSeekRef.current) return; // drag ended — drop stale sample
+        performLaneSeek(clientX);
+      },
+      [performLaneSeek],
+    ),
+  );
+
+  const seekLaneExclusionCheck = useCallback((target: HTMLElement): boolean => {
+    if (!target.closest("[data-timeline-seek-surface]")) return false;
+    return !target.closest(SEEK_EXCLUSION);
+  }, []);
+
+  const handleLaneSeekPointerDown = useCallback(
+    (e: React.PointerEvent) => {
+      if (e.button !== 0) return;
+      if (activeTool === "hand") return; // the hand tool owns left-drag (pan)
+      const target = e.target as HTMLElement;
+      if (!seekLaneExclusionCheck(target)) return;
+      laneSeekRef.current = true;
+      laneSeekLastXRef.current = e.clientX;
+      noteUserSeekCommitted();
+      try {
+        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      } catch {
+        /* noop */
       }
-    }
-    if (activeTool === "select") dispatch(setSelection([]));
-    else if (activeTool === "trackSelect") {
-      void (async () => {
-        const ids = await trackForwardSelection(engineStore.getState(), { originTimeMs: clickTime, allTracks: true });
-        if (ids.length > 0) dispatch(setSelection(ids));
-      })();
-    }
-  }, [dispatch, activeTool, pixelsPerMs]);
+      beginNativeSeek(); // holds playback state; release resumes it if it was playing
+      performLaneSeek(e.clientX);
+    },
+    [activeTool, performLaneSeek, seekLaneExclusionCheck],
+  );
+
+  const handleLaneSeekPointerMove = useCallback(
+    (e: React.PointerEvent) => {
+      if (!laneSeekRef.current) return;
+      laneSeekLastXRef.current = e.clientX;
+      throttledLaneSeek(e.clientX);
+    },
+    [throttledLaneSeek],
+  );
+
+  const finishLaneSeek = useCallback(
+    (e: React.PointerEvent) => {
+      if (!laneSeekRef.current) return;
+      laneSeekRef.current = false;
+      try {
+        (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
+      } catch {
+        /* noop */
+      }
+      // Commit the exact release position synchronously — the throttle may
+      // still hold an older sample.
+      const releaseTime = laneTimeFromClientX(e.clientX);
+      performLaneSeek(e.clientX);
+      noteUserSeekCommitted();
+      driveNativeAudio({ type: "seek", timeMs: releaseTime }).catch((err) =>
+        pvWarn(`lane seek (audio): ${String(err)}`),
+      );
+      const { resume } = finishNativeSeek();
+      if (resume && isNativeTransportDriving()) {
+        driveNativeTransport({ type: "play" }).catch((err) =>
+          pvWarn(`lane seek resume (playback): ${String(err)}`),
+        );
+        driveNativeAudio({ type: "play" }).catch((err) =>
+          pvWarn(`lane seek resume (audio): ${String(err)}`),
+        );
+      }
+      if (activeTool === "select") dispatch(setSelection([]));
+      else if (activeTool === "trackSelect") {
+        void (async () => {
+          const ids = await trackForwardSelection(engineStore.getState(), { originTimeMs: releaseTime, allTracks: true });
+          if (ids.length > 0) dispatch(setSelection(ids));
+        })();
+      }
+    },
+    [activeTool, dispatch, laneTimeFromClientX, performLaneSeek],
+  );
 
   const handleDrop = useCallback(async (e: React.DragEvent) => {
     e.preventDefault();
@@ -463,7 +612,7 @@ const Timeline: React.FC = () => {
   }), [dispatchPointerMediaEvent, previewState.active]);
 
   return (
-    <div className="flex flex-col h-full w-full bg-[#0b0c0c]" style={{ minWidth: 0, maxWidth: "100%", cursor: getToolCursor(activeTool) }} onMouseMove={handleMouseMove} onMouseUp={handleMouseUp} onClick={handleTimelineClick}>
+    <div className="flex flex-col h-full w-full bg-[#0b0c0c]" style={{ minWidth: 0, maxWidth: "100%", cursor: getToolCursor(activeTool) }} onMouseMove={handleMouseMove} onMouseUp={handleMouseUp}>
       <TimelineHeaderToolbar snapEnabled={snapEnabled} setSnapEnabled={setSnapEnabled} onAddMarker={() => dispatch({ type: "ADD_MARKER", payload: { marker: { id: nanoid(), timeMs: engineStore.getState().ui?.playheadTime ?? 0, label: `Marker ${Date.now()}`, color: "color4", type: "sequence" } } })} />
       <div className="flex flex-1 min-h-0 overflow-hidden">
         <TimelineTrackHeadersColumn showRulers={showRulers} trackHeadersRef={trackHeadersRef} displayTracks={displayTracks} segmentHeights={segmentHeights} setSegmentHeights={setSegmentHeights} timelineInnerHeight={timelineInnerHeight} previewState={previewState} />
@@ -485,9 +634,17 @@ const Timeline: React.FC = () => {
             }
             setIsDragOver(true);
           }} onDragLeave={() => { setIsDragOver(false); setHoveredTrackId(null); if (previewState.active) trackPreviewManager.collapse(); trackPreviewManager.clearAffordance(); }} onDrop={(e) => { setHoveredTrackId(null); trackPreviewManager.clearAffordance(); handleDrop(e); }}>
-            <div className={`flex-1 relative bg-[#0B0B0E] min-h-full h-full ${isDragOver ? "bg-primary/5 ring-2 ring-primary/30" : ""}`} onClick={() => dispatch(setSelection([]))} onContextMenu={handleEmptyContextMenu}>
+            <div
+            className={`flex-1 relative bg-[#0B0B0E] min-h-full h-full ${isDragOver ? "bg-primary/5 ring-2 ring-primary/30" : ""}`}
+            data-timeline-seek-surface
+            onPointerDown={handleLaneSeekPointerDown}
+            onPointerMove={handleLaneSeekPointerMove}
+            onPointerUp={finishLaneSeek}
+            onPointerCancel={finishLaneSeek}
+            onContextMenu={handleEmptyContextMenu}
+          >
               <div ref={timelineContentRef} data-timeline-content className="relative" style={{ width: timelineWidth, minWidth: "100%", minHeight: timelineInnerHeight, position: "relative" }}>
-                <TimelineTracksLayer displayTracks={displayTracks} tracks={tracks} segmentHeights={segmentHeights} getTrackHeight={getTrackHeight} hoveredTrackId={hoveredTrackId} dropError={null} previewState={previewState} clips={clips} trackInfoById={trackInfoById} trackPositions={trackPositions} pixelsPerMs={pixelsPerMs} selectedIdSet={new Set(selection)} isDraggingClip={drag.isDraggingClip} dragClipId={drag.dragClipId} snapBoundaryClipId={drag.snapBoundaryClipId} activeTool={activeTool} handleClipClickFor={handleClipClickFor} handleClipMouseDownFor={handleClipMouseDownFor} handleClipMouseMoveFor={handleClipMouseMoveFor} handleClipMouseLeaveStable={handleClipMouseLeaveStable} handleTrimStartFor={handleTrimStartFor} />
+                <TimelineTracksLayer displayTracks={displayTracks} tracks={tracks} segmentHeights={segmentHeights} getTrackHeight={getTrackHeight} hoveredTrackId={hoveredTrackId} dropError={null} previewState={previewState} clips={clips} trackInfoById={trackInfoById} trackPositions={trackPositions} pixelsPerMs={pixelsPerMs} selectedIdSet={new Set(selection)} isDraggingClip={drag.isDraggingClip} dragClipId={drag.dragClipId} snapBoundaryClipId={drag.snapBoundaryClipId} activeTool={activeTool} audioTool={audioTool} audioViewMode={audioViewMode} handleClipDoubleClickFor={audioTool ? handleClipDoubleClickFor : undefined} handleClipClickFor={handleClipClickFor} handleClipMouseDownFor={handleClipMouseDownFor} handleClipMouseMoveFor={handleClipMouseMoveFor} handleClipMouseLeaveStable={handleClipMouseLeaveStable} handleTrimStartFor={handleTrimStartFor} />
                 {transitions.map((t: any) => {
                   const outClip = clipById.get(t.outgoingClipId);
                   if (!outClip) return null;
@@ -498,7 +655,7 @@ const Timeline: React.FC = () => {
                   const cutPx = outClip.display.to * pixelsPerMs;
                   const transLeft = t.alignment === "center" ? cutPx - visualWidth / 2 : t.alignment === "start" ? cutPx : cutPx - visualWidth;
                   return (
-                    <div key={`transition-${t.id}`} className="absolute z-10 cursor-pointer select-none" style={{ left: `${transLeft}px`, width: `${visualWidth}px`, top: `${trackTop + clipHeight * 0.2}px`, height: `${clipHeight * 0.6}px`, borderWidth: selection.includes(t.id) ? "2px" : "1px", borderStyle: "solid", borderColor: selection.includes(t.id) ? "rgba(255,255,255,0.9)" : "rgba(245,158,11,0.6)" }} onClick={(e) => { e.stopPropagation(); dispatch(setSelection([t.id])); }}>
+                    <div key={`transition-${t.id}`} data-no-seek className="absolute z-10 cursor-pointer select-none" style={{ left: `${transLeft}px`, width: `${visualWidth}px`, top: `${trackTop + clipHeight * 0.2}px`, height: `${clipHeight * 0.6}px`, borderWidth: selection.includes(t.id) ? "2px" : "1px", borderStyle: "solid", borderColor: selection.includes(t.id) ? "rgba(255,255,255,0.9)" : "rgba(245,158,11,0.6)" }} onClick={(e) => { e.stopPropagation(); dispatch(setSelection([t.id])); }}>
                       <div className="w-full h-full rounded-sm flex flex-col items-center justify-center text-[8px] font-medium truncate px-1 gap-px bg-white/60 text-gray-900">{t.kind}</div>
                       <div className="absolute left-0 top-0 w-1 h-full cursor-ew-resize hover:bg-amber-400/50 rounded-l-sm" onMouseDown={(e) => {
                         e.stopPropagation();
@@ -522,6 +679,9 @@ const Timeline: React.FC = () => {
                   );
                 })}
                 <TimelineOverlaysLayer markIn={markIn} markOut={markOut} pixelsPerMs={pixelsPerMs} dragGhost={{ x: 0, y: 0, width: 0, height: 36, visible: false }} razorHover={razorHover} ripplePreview={ripplePreview} />
+                {audioTool && (
+                  <AudioRangeOverlay pixelsPerMs={pixelsPerMs} trackPositions={trackPositions} trackInfoById={trackInfoById} />
+                )}
               </div>
               <TimelineContextMenuManager clipContextMenu={clipContextMenu} setClipContextMenu={setClipContextMenu} selection={selection as string[]} handleCut={handleCut} handleCopy={handleCopy} handlePaste={handlePaste} doRipple={doRipple} clipById={clipById} dispatch={dispatch} ripplePreview={ripplePreview} rippleProject={rippleProject} handleRippleCancel={handleRippleCancel} handleRippleConfirm={handleRippleConfirm} />
             </div>

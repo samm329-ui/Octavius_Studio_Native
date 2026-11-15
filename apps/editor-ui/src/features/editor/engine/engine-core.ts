@@ -19,7 +19,8 @@ export type EditorCommand =
   // Track commands
   | { type: "ADD_TRACK";    payload: { track: Track } }
   | { type: "REMOVE_TRACK"; payload: { trackId: string } }
-  | { type: "UPDATE_TRACK"; payload: { trackId: string; locked?: boolean; muted?: boolean; hidden?: boolean; name?: string; order?: number; pairedTrackId?: string } }
+  | { type: "UPDATE_TRACK"; payload: { trackId: string; locked?: boolean; muted?: boolean; hidden?: boolean; name?: string; order?: number; pairedTrackId?: string; solo?: boolean } }
+  | { type: "SET_TRACK_EFFECTS"; payload: { trackId: string; effects: AppliedEffect[] } }
   | { type: "INSERT_TRACK_ABOVE"; payload: { sourceTrackId: string } }
   | { type: "INSERT_TRACK_BELOW"; payload: { sourceTrackId: string } }
   | { type: "CLONE_CLIP_TO_NEW_LANE"; payload: { clipId: string; position: "above" | "below" } }
@@ -122,7 +123,7 @@ export type EditorCommand =
       typeControlItem?: string;
       labelControlItem?: string;
       showVideoScopes?: boolean;
-      workspace?: "edit" | "color";
+      workspace?: "edit" | "color" | "audio" | "agenting";
     }}
 
   // ── Global Grading Commands ─────────────────────────────────────────────
@@ -130,6 +131,7 @@ export type EditorCommand =
       enabled?: boolean;
       params?: Record<string, unknown>;
     }}
+  | { type: "SET_PROJECT_MASTER_VOLUME"; payload: { volume: number } }
   // ─── Rotoscope Commands ────────────────────────────────────────────────────────
   | { type: "SET_ROTOSCOPE_PANEL_OPEN"; payload: { open: boolean } }
   | { type: "SET_ROTOSCOPE_PANEL_POSITION"; payload: { x: number; y: number } }

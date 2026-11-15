@@ -750,6 +750,8 @@ mod tests {
             muted: false,
             hidden: false,
             clip_ids: vec!["clip-1".into()],
+            solo: false,
+            effects: vec![],
         };
         let clip1 = ner_snapshot::Clip {
             id: "clip-1".into(),

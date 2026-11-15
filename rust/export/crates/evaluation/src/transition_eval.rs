@@ -875,8 +875,8 @@ pub fn apply_easing(t: f64, easing: &str) -> f64 {
 
 // NOTE: the `cubic_bezier` helper that used to live here was removed together
 // with the bezier-based transition easing. Keyframe *segment* easing still uses
-// cubic-bezier (see `easing_catalog::segment_progress`), because TS keyframe
-// interpolation genuinely is `cubicBezierLocal` there — only transition
+// cubic-bezier (see `ner_curves::segment_progress`), because TS keyframe
+// interpolation genuinely is a cubic-bezier there — only transition
 // progress uses the polynomial set above.
 
 // ─── Deprecated, kept for API compatibility ───────────────────────────────────

@@ -135,7 +135,7 @@ export const AnimationGalleryPanel: React.FC = () => {
           <div
             className={`flex flex-col rounded-lg overflow-hidden border transition-[border-color,background-color,box-shadow] cursor-pointer ${
               activeKey === null
-                ? "border-[rgba(197,174,255,0.85)] ring-1 ring-[rgba(197,174,255,0.35)]"
+                ? "border-[rgba(167,139,250,0.85)] ring-1 ring-[rgba(167,139,250,0.35)]"
                 : "border-dashed border-[rgba(255,255,255,0.12)] hover:border-[rgba(255,255,255,0.2)]"
             }`}
             style={{ background: "#1D1D23" }}

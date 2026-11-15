@@ -37,11 +37,15 @@ fn build_valid_project(proj_id: &str) -> Project {
         id: "trk-1".to_string(), track_type: TrackType::Video, group: TrackGroup::Video,
         name: "Track 1".to_string(), order: 0, locked: false, muted: false, hidden: false,
         clip_ids: vec!["c-1".to_string()], paired_track_id: None, format: None,
+        solo: false,
+        applied_effects: vec![],
     });
     p.tracks.insert("trk-2".to_string(), Track {
         id: "trk-2".to_string(), track_type: TrackType::Video, group: TrackGroup::Video,
         name: "Track 2".to_string(), order: 1, locked: false, muted: false, hidden: false,
         clip_ids: vec!["c-2".to_string()], paired_track_id: None, format: None,
+    solo: false,
+    applied_effects: vec![],
     });
 
     let mk = |id: &str, trk: &str, from: f64, to: f64| Clip {

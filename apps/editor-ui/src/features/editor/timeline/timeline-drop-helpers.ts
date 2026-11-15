@@ -7,7 +7,9 @@
 
 import React from "react";
 import { getTrackGroup, newEffectId, type Clip } from "../engine/engine-core";
+import { isVisualTransitionTarget } from "../engine/engine-core";
 import { pxToMs } from "../engine/time-scale";
+import { toast } from "sonner";
 import { timelineScrollSync } from "./scroll-sync";
 import { applyTransition } from "../engine/commands";
 import { isTransitionDisabled } from "../data/video-transitions";
@@ -230,6 +232,14 @@ export function handleTransitionDrop(params: {
   }
 
   if (outgoingClip && incomingClip) {
+    // Never silently no-op: a video transition between non-visual clips is
+    // declined by the reducer anyway — report it instead of pretending success.
+    if (!isVisualTransitionTarget(outgoingClip) || !isVisualTransitionTarget(incomingClip)) {
+      toast.error("Transitions apply to video or image clips only");
+      setDragOverTime(null);
+      clearDragData();
+      return;
+    }
     const command = applyTransition(outgoingClip.id, incomingClip.id, kind, transDurationMs);
     dispatch(command);
     setDragOverTime(null);
@@ -255,6 +265,12 @@ export function handleTransitionDrop(params: {
   }
 
   if (edgeClip) {
+    if (!isVisualTransitionTarget(edgeClip)) {
+      toast.error("Transitions apply to video or image clips only");
+      setDragOverTime(null);
+      clearDragData();
+      return;
+    }
     const command = applyTransition(edgeClip.id, null, kind, transDurationMs);
     dispatch(command);
     setDragOverTime(null);

@@ -48,7 +48,6 @@ export function SceneInteractions({
 	playerContainerRef,
 	zoom,
 }: SceneInteractionsProps) {
-	const [targets, setTargets] = useState<HTMLDivElement[]>([]);
 	const [selection, setSelectionState] = useState<Selection>();
 	const { isMaskDragging } = useMaskDrawing();
 	const isMaskDraggingRef = useRef(false);
@@ -59,6 +58,12 @@ export function SceneInteractions({
 	const moveableRef = useRef<Moveable>(null);
 	const [selectionInfo, setSelectionInfo] =
 		useState<SelectionInfo>(emptySelection);
+	// Moveable's `.on(...)` handlers live in a mount-scoped effect and cannot
+	// close over React state; they read this ref instead.
+	const selectionInfoRef = useRef(selectionInfo);
+	useEffect(() => {
+		selectionInfoRef.current = selectionInfo;
+	}, [selectionInfo]);
 	// Shift-held gates magnetic snapping (default off, hold Shift to snap)
 	const [shiftHeld, setShiftHeld] = useState(false);
 	useEffect(() => {
@@ -116,7 +121,6 @@ export function SceneInteractions({
 			selection?.setSelectedTargets(domTargets);
 			const selInfo = getSelectionByIds(targetIds);
 			setSelectionInfo(selInfo);
-			setTargets(selInfo.targets as HTMLDivElement[]);
 		};
 
 		const timer = setTimeout(updateTargets);
@@ -168,7 +172,10 @@ export function SceneInteractions({
 					(el) => !el.className.includes("designcombo-scene-item-type-audio"),
 				);
 				const ids = filtered.map((el) => getIdFromClassName(el.className));
-				setTargets(filtered as HTMLDivElement[]);
+				setSelectionInfo((prev) => ({
+					...prev,
+					targets: filtered as HTMLElement[],
+				}));
 				if (ids.length > 0) {
 					engineDispatch(setSelection(ids));
 				}
@@ -185,7 +192,7 @@ export function SceneInteractions({
 					return;
 				}
 				dragStartEnd = false;
-				if (targets.includes(target as HTMLDivElement)) e.stop();
+				if (selectionInfoRef.current.targets.includes(target as HTMLElement)) e.stop();
 				if (
 					target &&
 					moveableRef?.current?.moveable.isMoveableElement(
@@ -217,7 +224,10 @@ export function SceneInteractions({
 					if (ids.length > 0) {
 						engineDispatch(setSelection(ids));
 					}
-					setTargets(filtered);
+					setSelectionInfo((prev) => ({
+						...prev,
+						targets: filtered as HTMLDivElement[],
+					}));
 				}
 			});
 
@@ -748,7 +758,7 @@ export function SceneInteractions({
 			renderDirections={selectionInfo.controls}
 			{...selectionInfo.ables}
 			origin={true}
-			target={isMaskDragging || activeTool === "hand" ? [] : targets}
+			target={isMaskDragging || activeTool === "hand" ? [] : selectionInfo.targets}
 			zoom={1 / zoom}
 			className="designcombo-scene-moveable"
 			snappable={shiftHeld}

@@ -1,7 +1,9 @@
-﻿"use client";
+"use client";
 
 import ColorPicker from "@/components/color-picker";
 import { Input } from "@/components/ui/input";
+import { NumericField } from "@/components/ui/numeric-field";
+import { Slider } from "@/components/ui/slider";
 import {
 	Popover,
 	PopoverContent,
@@ -232,33 +234,35 @@ export const ColorsSection: React.FC<ColorsSectionProps> = ({
 										Angle
 									</span>
 									<div className="flex-1 min-w-0 flex items-center gap-2">
-										<input
-											type="range"
-											min={0}
-											max={360}
-											value={gradient.angle ?? 90}
-											onChange={(e) =>
-												onPropertyChange("textGradient", {
-													...gradient,
-													angle: Number(e.target.value),
-												})
-											}
-											className="flex-1"
-										/>
-										<Input
-											type="number"
-											value={gradient.angle ?? 90}
-											onChange={(e) =>
-												onPropertyChange("textGradient", {
-													...gradient,
-													angle: Number(e.target.value),
-												})
-											}
-											className="h-6 w-14 text-[10px] px-1"
-											min={0}
-											max={360}
-										/>
-									</div>
+								<Slider
+									min={0}
+									max={360}
+									step={1}
+									value={[gradient.angle ?? 90]}
+									onValueChange={([v]) =>
+										onPropertyChange("textGradient", {
+											...gradient,
+											angle: v,
+										})
+									}
+									className="flex-1 h-0.5"
+								/>
+								<NumericField
+									className="w-[46px] flex-none justify-end"
+									value={Number(gradient.angle) || 90}
+									onChange={(v) =>
+										onPropertyChange("textGradient", {
+											...gradient,
+											angle: v,
+										})
+									}
+									min={0}
+									max={360}
+									step={1}
+									unit="°"
+									ariaLabel="Gradient angle"
+								/>
+								</div>
 								</div>
 							)}
 						</>

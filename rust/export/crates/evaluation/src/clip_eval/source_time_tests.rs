@@ -142,6 +142,68 @@ fn seeking_after_a_speed_change_uses_the_new_rate() {
     assert!((source_at(&clip, None, 3_000.0) - 21_500.0).abs() < 1e-9);
 }
 
+// ─── Shared golden: authored easings in timeRemap ───────────────────────────
+//
+// `source-time-easing-golden.json` is generated from the TypeScript integration
+// (`computeSourceTimeAtFrame`, 16 trapezoid steps/segment) — which honors custom
+// bezier handles and preset easings incl. params. Before 2026-11-13 the native
+// path silently produced different numbers here (handles dropped, presets →
+// linear). This test locks the structured integrator to the shared fixture.
+
+const SOURCE_TIME_GOLDEN: &str =
+    include_str!("../../../../tests/fixtures/source-time-easing-golden.json");
+
+#[test]
+fn shared_source_time_easing_fixture_matches_the_structured_integrator() {
+    let fixture: serde_json::Value = serde_json::from_str(SOURCE_TIME_GOLDEN).unwrap();
+    let scenarios = fixture["scenarios"].as_array().unwrap();
+    assert_eq!(scenarios.len(), 6, "fixture scenario count changed");
+
+    let clip = clip_with(serde_json::json!({}), (0.0, 1_000_000_000.0));
+    for scenario in scenarios {
+        let name = scenario["name"].as_str().unwrap();
+        let kfs = scenario["keyframes"].as_array().unwrap();
+        let keyframes: Vec<Keyframe> = kfs
+            .iter()
+            .map(|k| Keyframe {
+                time: k["time"].as_f64().unwrap(),
+                value: k["value"].as_f64().unwrap(),
+                interpolation: k["interpolation"].as_str().unwrap().to_string(),
+                out_handle: k["outHandle"]
+                    .as_array()
+                    .map(|v| [v[0].as_f64().unwrap(), v[1].as_f64().unwrap()]),
+                in_handle: k["inHandle"]
+                    .as_array()
+                    .map(|v| [v[0].as_f64().unwrap(), v[1].as_f64().unwrap()]),
+                preset_id: k["presetRef"]["id"].as_str().map(|s| s.to_string()),
+                preset_params: k["presetRef"]["params"].as_object().map(|p| {
+                    p.iter()
+                        .map(|(k, v)| (k.clone(), v.as_f64().unwrap()))
+                        .collect()
+                }),
+            })
+            .collect();
+        let track = KeyframeTrack {
+            property: "timeRemap".to_string(),
+            default_value: scenario["defaultValue"].as_f64().unwrap(),
+            keyframes,
+        };
+        let tracks: HashMap<String, KeyframeTrack> =
+            [("timeRemap".to_string(), track)].into_iter().collect();
+
+        let expected = scenario["expectedSourceMs"].as_array().unwrap();
+        for (f, want_value) in expected.iter().enumerate() {
+            let t = f as f64 * 100.0; // fps = 10 → 100 ms per frame
+            let want = want_value.as_f64().unwrap();
+            let got = source_at(&clip, Some(&tracks), t);
+            assert!(
+                (got - want).abs() <= 1e-6,
+                "scenario '{name}' frame {f}: native {got} != shared fixture {want}"
+            );
+        }
+    }
+}
+
 #[test]
 fn the_transition_window_freezes_before_the_clip_opens() {
     let clip = clip_with(serde_json::json!({}), (20_000.0, 30_000.0));

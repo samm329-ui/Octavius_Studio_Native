@@ -29,7 +29,6 @@ const PROFILE_ORDER = [
 	"media_library",
 	"vision",
 	"sequence",
-	"motion",
 	"render",
 	"help",
 ] as const;

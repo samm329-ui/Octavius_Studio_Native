@@ -1783,7 +1783,7 @@ node verify/upload-store-facade-gate.mjs
 # PASS — the timeline path routes lane/clip through the facade.
 ```
 
-Guards **Lock 1** (one dispatch facade): `upload-store.ts` may not call `engineStore.dispatch(addTrack(` / `addClip(` directly, and `motion-graphics-tools.ts` may contain **no** bare `engineStore.dispatch(` at all — reads via `getState()` stay legal. Both must still reference `dispatchEditorCommand(s)`.
+Guards **Lock 1** (one dispatch facade): `upload-store.ts` may not call `engineStore.dispatch(addTrack(` / `addClip(` directly — reads via `getState()` stay legal. It must still reference `dispatchEditorCommand(s)`.
 
 ### Guard matrix
 

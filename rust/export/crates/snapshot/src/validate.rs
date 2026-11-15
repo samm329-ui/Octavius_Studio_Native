@@ -148,12 +148,31 @@ pub fn validate_snapshot(snapshot: &ExportSnapshot) -> ValidationResult {
         if !clip_ids.contains(clip_id.as_str()) {
             errors.push(ValidationError::OrphanedKeyframe(clip_id.clone()));
         }
-        for prop_name in prop_map.keys() {
+        for (prop_name, track) in prop_map {
             if !is_known_keyframe_name(prop_name) {
                 errors.push(ValidationError::UnknownKeyframeProperty(
                     prop_name.clone(),
                     clip_id.clone(),
                 ));
+            }
+            // Unknown easing presets degrade to linear everywhere — warn,
+            // never block (forward-compat for projects authored in a newer
+            // build).
+            for kf in &track.keyframes {
+                if kf.interpolation != "preset" {
+                    continue;
+                }
+                match &kf.preset_id {
+                    Some(id) if ner_curves::easing::is_known_preset_id(id) => {}
+                    Some(id) => warnings.push(format!(
+                        "Clip '{clip_id}' track '{prop_name}' keyframe at {:.1}ms uses unknown easing preset '{id}' — it will render/export as linear",
+                        kf.time
+                    )),
+                    None => warnings.push(format!(
+                        "Clip '{clip_id}' track '{prop_name}' keyframe at {:.1}ms uses interpolation=\"preset\" without a presetId — it will render/export as linear",
+                        kf.time
+                    )),
+                }
             }
         }
     }
@@ -519,6 +538,8 @@ mod tests {
                 hidden: false,
                 clip_ids: vec!["clip-1".to_string()],
                 format: None,
+                solo: false,
+                effects: vec![],
             }],
             clips: vec![ExportClip {
                 id: "clip-1".to_string(),
@@ -560,6 +581,7 @@ mod tests {
                 enabled: false,
                 params: std::collections::HashMap::new(),
             },
+            master_volume: 1.0,
         }
     }
 
@@ -604,6 +626,59 @@ mod tests {
             .structural_errors
             .iter()
             .any(|e| matches!(e, ValidationError::UnknownKeyframeProperty(_, _))));
+    }
+
+    #[test]
+    fn unknown_preset_id_warns_but_never_blocks() {
+        let mk = |preset_id: Option<&str>| ner_protocol::snapshot::Keyframe {
+            id: "k".to_string(),
+            time: 100.0,
+            value: 0.0,
+            interpolation: "preset".to_string(),
+            preset_id: preset_id.map(|s| s.to_string()),
+            ..Default::default()
+        };
+        let run = |preset_id: Option<&str>| {
+            let mut snap = base_snapshot();
+            let mut tracks = std::collections::HashMap::new();
+            let mut prop_map = std::collections::HashMap::new();
+            prop_map.insert(
+                "x".to_string(),
+                ner_protocol::snapshot::ExportKeyframeTrack {
+                    property: "x".to_string(),
+                    keyframes: vec![mk(preset_id)],
+                    default_value: 0.0,
+                    ..Default::default()
+                },
+            );
+            tracks.insert("clip-1".to_string(), prop_map);
+            snap.keyframes_by_clip = tracks;
+            validate_snapshot(&snap)
+        };
+
+        let bad = run(Some("definitely-not-a-preset"));
+        assert!(bad.valid, "unknown preset must not block publication");
+        assert!(
+            bad.semantic_warnings.iter().any(|w| w.contains("definitely-not-a-preset")),
+            "expected an unknown-preset warning, got: {:?}",
+            bad.semantic_warnings
+        );
+
+        let missing = run(None);
+        assert!(missing.valid);
+        assert!(
+            missing.semantic_warnings.iter().any(|w| w.contains("presetId")),
+            "expected a missing-presetId warning, got: {:?}",
+            missing.semantic_warnings
+        );
+
+        let good = run(Some("quadIn"));
+        assert!(good.valid);
+        assert!(
+            !good.semantic_warnings.iter().any(|w| w.contains("easing preset")),
+            "known preset must not warn, got: {:?}",
+            good.semantic_warnings
+        );
     }
 
     #[test]

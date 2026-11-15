@@ -37,7 +37,7 @@ export type Capability =
 	| "media_library"
 	| "vision"
 	| "sequence"
-	| "motion"
+
 	| "render"
 	| "help";
 
@@ -199,14 +199,6 @@ const SIGNALS: Signal[] = [
 		patterns: [
 			/\b(frame rate|fps|resolution|canvas|background colou?r)\b/i,
 			/\b(sequence|timeline) (settings|properties)\b/i,
-		],
-		weight: 3,
-	},
-	{
-		cap: "motion",
-		patterns: [
-			/\bmotion (graphic|preset|title)s?\b/i,
-			/\b(lower third|infographic|opener)s?\b/i,
 		],
 		weight: 3,
 	},
@@ -508,7 +500,6 @@ const DIRECT_PROFILE_SIGNALS: ReadonlyArray<{
 	},
 	{ cap: "vision", profile: "vision", reason: "inspection/validation intent" },
 	{ cap: "sequence", profile: "sequence", reason: "sequence-settings intent" },
-	{ cap: "motion", profile: "motion", reason: "motion-graphics intent" },
 	{ cap: "render", profile: "render", reason: "pre-render/cache intent" },
 	{ cap: "help", profile: "help", reason: "explanation/how-to intent" },
 ];
@@ -615,7 +606,6 @@ const PROFILE_ORDER: ToolProfileId[] = [
 	"media_library",
 	"vision",
 	"sequence",
-	"motion",
 	"render",
 	"help",
 ];

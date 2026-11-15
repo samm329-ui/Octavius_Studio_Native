@@ -338,6 +338,8 @@ mod tests {
             muted: false,
             hidden,
             clip_ids: vec![],
+            solo: false,
+            effects: vec![],
         }
     }
 

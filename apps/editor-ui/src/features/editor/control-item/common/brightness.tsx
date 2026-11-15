@@ -1,4 +1,4 @@
-import { Input } from "@/components/ui/input";
+import { NumericField } from "@/components/ui/numeric-field";
 import { Slider } from "@/components/ui/slider";
 import { useState, useEffect } from "react";
 
@@ -29,18 +29,18 @@ const Brightness = ({
           gridTemplateColumns: "1fr 80px"
         }}
       >
-        <Input
+        <NumericField
+          className="w-[44px]"
+          value={localValue}
+          min={0}
           max={100}
-          className="h-8 w-11 px-2 text-center text-sm"
-          type="number"
-          onChange={(e) => {
-            const newValue = Number(e.target.value);
-            if (newValue >= 0 && newValue <= 100) {
-              setLocalValue(newValue); // Update local state
-              onChange(newValue); // Optionally propagate immediately, or adjust as needed
-            }
+          step={1}
+          unit="%"
+          ariaLabel="Brightness"
+          onChange={(v) => {
+            setLocalValue(v);
+            onChange(v);
           }}
-          value={localValue} // Use local state for input value
         />
         <Slider
           id="brightness"

@@ -116,6 +116,8 @@ pub enum EditorCommand {
         order: Option<i32>,
         #[serde(default)]
         pairedTrackId: Option<String>,
+        #[serde(default)]
+        solo: Option<bool>,
     },
     #[serde(rename = "INSERT_TRACK_ABOVE")]
     InsertTrackAbove { sourceTrackId: String },
@@ -316,6 +318,11 @@ pub enum EditorCommand {
         #[serde(default)]
         params: Option<serde_json::Value>,
     },
+    /// Linear session gain applied post-mix (live playback and export).
+    /// Persisted on the project; 1.0 = unity. The TS facade dispatches
+    /// alongside `octavius_audio_session_set_volume` (same clamp, 0..=4).
+    #[serde(rename = "SET_PROJECT_MASTER_VOLUME")]
+    SetProjectMasterVolume { volume: f64 },
     #[serde(rename = "SET_ROTOSCOPE_PANEL_OPEN")]
     SetRotoscopePanelOpen { open: bool },
     #[serde(rename = "SET_ROTOSCOPE_PANEL_POSITION")]
@@ -422,6 +429,11 @@ pub enum EditorCommand {
     SetUploadModal { show: bool },
     #[serde(rename = "SET_FONTS")]
     SetFonts { fonts: Vec<FontData> },
+    #[serde(rename = "SET_TRACK_EFFECTS")]
+    SetTrackEffects {
+        trackId: String,
+        effects: Vec<crate::model::AppliedEffect>,
+    },
     #[serde(rename = "SET_KEYFRAME_TRACK")]
     SetKeyframeTrack {
         clipId: String,
@@ -933,6 +945,31 @@ pub fn update_track(
         name,
         order,
         pairedTrackId: None,
+        solo: None,
+    }
+}
+/// TS: `updateTrack(trackId, { solo })` — audio lanes only (enforced at UI;
+/// the reducer records whatever it is given).
+pub fn update_track_solo(track_id: &str, solo: bool) -> EditorCommand {
+    EditorCommand::UpdateTrack {
+        trackId: track_id.to_string(),
+        locked: None,
+        muted: None,
+        hidden: None,
+        name: None,
+        order: None,
+        pairedTrackId: None,
+        solo: Some(solo),
+    }
+}
+/// TS: `setTrackEffects(trackId, effects)` — replace-array semantics.
+pub fn set_track_effects(
+    track_id: &str,
+    effects: Vec<crate::model::AppliedEffect>,
+) -> EditorCommand {
+    EditorCommand::SetTrackEffects {
+        trackId: track_id.to_string(),
+        effects,
     }
 }
 /// TS: `setCanvas(width, height)`.
@@ -1328,6 +1365,7 @@ pub fn is_edit_mutation_command(cmd: &EditorCommand) -> bool {
             | EditorCommand::AddTrack { .. }
             | EditorCommand::RemoveTrack { .. }
             | EditorCommand::UpdateTrack { .. }
+            | EditorCommand::SetTrackEffects { .. }
             | EditorCommand::InsertTrackAbove { .. }
             | EditorCommand::InsertTrackBelow { .. }
             | EditorCommand::ApplyTransition { .. }
@@ -1621,6 +1659,8 @@ mod tests {
                     hidden: false,
                     clip_ids: vec![],
                     paired_track_id: None, format: None,
+                solo: false,
+                applied_effects: vec![],
                 },
             },
             "the wire form must round-trip into the SAME value the reducer expects"

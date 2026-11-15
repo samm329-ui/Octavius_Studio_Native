@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useRef } from "react";
-import { ChevronDown, ChevronRight, RotateCcw } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AppliedEffect } from "../../data/video-effects";
 import { getEffectDef, isGpuCapable } from "../../data/video-effects";
@@ -23,6 +23,7 @@ import {
   ParamStopwatch,
   isControlAnimatable,
 } from "../components/effect-keyframe-control";
+import { StudioEffectCard, StudioIconButton } from "@/components/ui/studio";
 import { renderCustomEffectPanel } from "./custom-effect-panels";
 import {
   EffectParamRangeControl,
@@ -189,41 +190,32 @@ export const AppliedEffectRow: React.FC<AppliedEffectRowProps> = ({
   if (customPanel) return customPanel;
 
   return (
-    <div className={cn("border-b border-border/20 last:border-b-0", isMuted && "opacity-50")}>
-      <div className="flex items-center gap-1 px-1.5 py-1">
-        <button
+    <StudioEffectCard
+      title={effectDef.name}
+      enabled={!isMuted}
+      onToggleEnabled={handleToggleMute}
+      onReset={handleReset}
+      headerActions={
+        <StudioIconButton
+          label={collapsed ? "Expand effect" : "Collapse effect"}
+          size="sm"
           onClick={() => setCollapsed(!collapsed)}
-          title={collapsed ? "Expand effect" : "Collapse effect"}
-          className="w-4 h-4 flex items-center justify-center rounded hover:bg-white/10 text-muted-foreground hover:text-foreground transition-colors shrink-0"
         >
-          {collapsed ? <ChevronRight className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-        </button>
-        <button
-          onClick={handleToggleMute}
-          className={cn(
-            "text-[8px] font-bold px-1 py-0.5 rounded transition-colors shrink-0",
-            isMuted ? "text-muted-foreground/40 line-through" : "text-foreground hover:text-white"
+          {collapsed ? (
+            <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.8} />
+          ) : (
+            <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.8} />
           )}
-          title={isMuted ? `Enable ${effectDef.name}` : `Disable ${effectDef.name}`}
-        >
-          FX
-        </button>
-        <span className="text-[10px] font-light tracking-wide flex-1 text-muted-foreground/70">{effectDef.name}</span>
-        <button
-          onClick={handleReset}
-          title="Reset all parameters"
-          className="text-muted-foreground/50 hover:text-white w-4 h-4 flex items-center justify-center"
-        >
-          <RotateCcw className="w-2.5 h-2.5" />
-        </button>
-      </div>
-
+        </StudioIconButton>
+      }
+      className={cn(isMuted && "opacity-60")}
+    >
       {!collapsed && hasAudioEffectGraph(effect.kind) && (
         <AudioEffectGraph clipId={clipId} effectId={effect.id} kind={effect.kind} params={effect.params as Record<string, any>} />
       )}
 
       {!collapsed && (
-        <div className="space-y-0.5 mt-1 pl-6">
+        <div className="space-y-0.5 pl-1">
           {(() => {
             const visible = effectDef.controls.filter((ctrl) =>
               bindingRequirementsMet(ctrl.requires, effect.params ?? {})
@@ -392,6 +384,6 @@ export const AppliedEffectRow: React.FC<AppliedEffectRowProps> = ({
           )}
         </div>
       )}
-    </div>
+    </StudioEffectCard>
   );
 };

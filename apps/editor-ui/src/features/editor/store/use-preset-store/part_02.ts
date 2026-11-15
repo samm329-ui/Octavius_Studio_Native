@@ -42,9 +42,13 @@ export function usePresetStore() {
     }
   });
 
-  // Persist to localStorage when state changes
+  // Persist to localStorage when state changes. Always write the truth:
+  // an empty list must REMOVE the key, or delete-all resurrects on reload.
   useEffect(() => {
-    if (typeof window !== "undefined" && customPresets.length > 0) {
+    if (typeof window === "undefined") return;
+    if (customPresets.length === 0) {
+      localStorage.removeItem(STORAGE_KEY);
+    } else {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(customPresets));
     }
   }, [customPresets]);

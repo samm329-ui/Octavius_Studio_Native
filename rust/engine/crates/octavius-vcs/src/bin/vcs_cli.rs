@@ -73,6 +73,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 hidden: false,
                 clip_ids: vec![],
                 paired_track_id: None, format: None,
+            solo: false,
+            applied_effects: vec![],
             });
 
             let SaveVersionResult { commit_id, is_new, summary } = engine.save_version(&modified, Some(msg), None, None)?;

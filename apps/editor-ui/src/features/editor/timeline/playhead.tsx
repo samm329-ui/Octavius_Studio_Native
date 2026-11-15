@@ -11,7 +11,7 @@ import {
 import { useEngineFps, useEngineDispatch, useEngineSelector } from "../engine/engine-provider";
 import { setPlayhead } from "../engine/commands";
 import { guardedSplitClip } from "../engine/split-guard";
-import { selectClipAtPlayhead } from "../engine/selectors";
+import { selectClipAtPlayhead, selectNaturalEndMs, selectDuration } from "../engine/selectors";
 import { msToPx, msToFrame } from "../engine/time-scale";
 import { useRafThrottle } from "../hooks/use-raf-throttle";
 import { getToolCursor } from "../utils/cursors";
@@ -24,6 +24,7 @@ import {
 	noteNativeSeek,
 } from "../player/native-transport-driver";
 import { driveNativeAudio } from "../player/native-audio-driver";
+import { noteUserSeekCommitted } from "../player/live-playhead";
 import { finishNativeSeekSession } from "../player/native-seek-session";
 import { refreshNativePreviewNow } from "../player/native-preview-scrub";
 
@@ -154,11 +155,11 @@ const Playhead = ({ scrollLeft, pixelsPerMs, overlayMode }: PlayheadProps) => {
 		// issue a second seek that re-pauses a just-resumed transport.
 		if (!isMouseDownRef.current) return;
 		engineDispatch(setPlayhead(newTimeMs));
-		void driveNativeTransport({ type: "seek", timeMs: newTimeMs, origin: "playheadDrag" });
-		void driveNativeAudio({ type: "seek", timeMs: newTimeMs });
-		// The pointer is the temporary authority while seeking: record the
-		// target so the release commits exactly here, not wherever a stale
-		// tick last reported.
+		void driveNativeTransport({ type: "seek", timeMs: newTimeMs, origin: "playheadDrag" })
+			.catch((err) => console.warn("[playhead-drag] native transport seek failed", err));
+		// No per-frame audio seek: the audio session costs a native round-trip
+		// per tick and rAF cadence floods it on fast drags. The release commit
+		// (and begin/resume logic) drives the audio seek instead.
 		noteNativeSeek();
 	});
 
@@ -234,7 +235,7 @@ const Playhead = ({ scrollLeft, pixelsPerMs, overlayMode }: PlayheadProps) => {
 
 		// During drag: update position
 		const deltaX = e.clientX - dragStartRef.current.startClientX;
-		const newTimeMs = Math.max(0, dragStartRef.current.startTimeMs + (deltaX / pixelsPerMs));
+		const newTimeMs = Math.min(Math.max(selectNaturalEndMs(engineStore.getState()), selectDuration(engineStore.getState())), Math.max(0, dragStartRef.current.startTimeMs + (deltaX / pixelsPerMs)));
 		lastSeekMsRef.current = newTimeMs;
 		setDragPosition(msToPx(newTimeMs, pixelsPerMs));
 		throttledSeek(newTimeMs);
@@ -255,7 +256,7 @@ const Playhead = ({ scrollLeft, pixelsPerMs, overlayMode }: PlayheadProps) => {
 		}
 
 		const deltaX = e.touches[0].clientX - dragStartRef.current.startClientX;
-		const newTimeMs = Math.max(0, dragStartRef.current.startTimeMs + (deltaX / pixelsPerMs));
+		const newTimeMs = Math.min(Math.max(selectNaturalEndMs(engineStore.getState()), selectDuration(engineStore.getState())), Math.max(0, dragStartRef.current.startTimeMs + (deltaX / pixelsPerMs)));
 		lastSeekMsRef.current = newTimeMs;
 		setDragPosition(msToPx(newTimeMs, pixelsPerMs));
 		throttledSeek(newTimeMs);
@@ -272,6 +273,9 @@ const Playhead = ({ scrollLeft, pixelsPerMs, overlayMode }: PlayheadProps) => {
 				// dropped the last move, so commit synchronously on every leg
 				// (web player, store, native transport, native audio).
 			const finalMs = lastSeekMsRef.current;
+			// The user commit wins for a settle window: stale native clock writes
+			// flushed in the next moments cannot pull the playhead back.
+			noteUserSeekCommitted();
 			engineDispatch(setPlayhead(finalMs));
 			void driveNativeTransport({ type: "seek", timeMs: finalMs, origin: "playheadDrag" });
 			void driveNativeAudio({ type: "seek", timeMs: finalMs });
@@ -376,7 +380,7 @@ const Playhead = ({ scrollLeft, pixelsPerMs, overlayMode }: PlayheadProps) => {
             top: 0,
             bottom: 0,
             backgroundColor: color,
-            boxShadow: "0 0 8px rgba(197,174,255,0.45)",
+            boxShadow: "none",
           }}
         />
         {/* full-height invisible grab area */}
@@ -402,7 +406,7 @@ const Playhead = ({ scrollLeft, pixelsPerMs, overlayMode }: PlayheadProps) => {
     >
       <div
         className="w-px h-full mx-auto"
-        style={{ backgroundColor: color, boxShadow: "0 0 8px rgba(197,174,255,0.45)" }}
+        style={{ backgroundColor: color, boxShadow: "none" }}
       />
     </div>
   );

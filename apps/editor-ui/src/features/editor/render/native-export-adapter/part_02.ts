@@ -34,6 +34,14 @@ export function convertSnapshot(snapshot: ExportSnapshot): unknown {
       muted: t.muted,
       hidden: t.hidden,
       clip_ids: t.clipIds,
+      solo: t.solo ?? false,
+      effects: (t.effects ?? []).map((e) => ({
+        id: e.id,
+        kind: e.kind,
+        params: e.params,
+        enabled: e.enabled,
+      })),
+      format: t.format,
     })),
     clips: snapshot.clips.map((c) => convertClip(c, snapshot.width, snapshot.height)),
     transitions: snapshot.transitions.map((t) => ({
@@ -58,6 +66,7 @@ export function convertSnapshot(snapshot: ExportSnapshot): unknown {
     keyframes_by_clip: snapshot.keyframesByClip,
     fonts: snapshot.fonts,
     global_grading: snapshot.globalGrading,
+    master_volume: snapshot.master_volume ?? 1,
   };
 }
 

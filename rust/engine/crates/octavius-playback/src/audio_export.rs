@@ -10,9 +10,11 @@
 //! - `render/export/audio-renderer.ts` — fade-in `0→volume` over
 //!   `[startMs, startMs+fadeInMs]`, fade-out `volume→0` over
 //!   `[trimToMs-fadeOutMs, trimToMs]`.
-//! - TS track `muted` honors mixer (0 dB contribution when true); the source
-//!   has NO `solo` concept (graft-verified zero hits), so native invents
-//!   none.
+//! - TS track `muted` honors mixer (0 dB contribution when true); TS
+//!   track `solo` is honored as isolation (only soloed tracks render unless
+//!   nothing is soloed); mute always wins over solo.
+//! - Track insert chains (`Track.appliedEffects`) are applied post-mix per
+//!   track, after the clip racks and before the master bus.
 //! - `ExportClip`/`ExportTrack` (`ner_protocol::snapshot`) are the only
 //!   shapes `AudioMixer::render_audio` reads; we mirror them here.
 //!
@@ -92,6 +94,21 @@ fn snapshot_track(t: &Track) -> ExportTrack {
         hidden: t.hidden,
         clip_ids: t.clip_ids.clone(),
         format: t.format.as_ref().map(|f| format_str(f).to_string()),
+        solo: t.solo,
+        effects: t
+            .applied_effects
+            .iter()
+            .map(|e| Effect {
+                id: e.id.clone(),
+                kind: e.kind.clone(),
+                params: e
+                    .params
+                    .as_object()
+                    .map(|m| m.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
+                    .unwrap_or_default(),
+                enabled: e.enabled,
+            })
+            .collect(),
     }
 }
 
@@ -258,6 +275,7 @@ pub fn project_to_audio_snapshot(project: &Project) -> ExportSnapshot {
         transitions: Vec::new(),
         keyframes_by_clip: keyframes,
         fonts,
+        master_volume: project.master_volume,
         global_grading: GlobalGrading {
             enabled: project.global_grading.enabled,
             params,
@@ -494,6 +512,8 @@ mod tests {
                 hidden: false,
                 clip_ids: vec!["c1".into()],
                 paired_track_id: None, format: None,
+            solo: false,
+            applied_effects: vec![],
             },
         );
         p.clips.insert(

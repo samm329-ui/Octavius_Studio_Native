@@ -44,6 +44,8 @@ const ROOT = resolve(process.env.OCTAVIUS_ROOT ?? join(HERE, '..'));
 // tools are the same bypass class (Phase 2): a TS-local motion-graphic clip
 // is invisible to the native store, so Rust has nothing to render, undo,
 // save or reopen.
+// NOTE (2026-11-13): the motion-graphics tools module was removed entirely
+// (feature was not necessary product surface — see KEYFRAME_PRESETS_GRAPHS_IMPLEMENTATION_REPORT).
 const TARGETS = [
   {
     path:
@@ -61,17 +63,6 @@ const TARGETS = [
       '(bare `engineStore.dispatch(addTrack/addClip(...))`) — this bypasses the ' +
       'ONE dispatch facade (Lock 1) and is the black-native-preview regression. ' +
       'Route it through dispatchEditorCommands instead.',
-  },
-  {
-    path: join(ROOT, 'apps/editor-ui/src/features/editor/ai/tools/motion-graphics-tools.ts'),
-    // Reads (`engineStore.getState()`) stay; any bare dispatch reintroduces
-    // the Target A divergence for motion-graphic clips.
-    forbidden: [/\bengineStore\.dispatch\s*\(/],
-    blame:
-      'dispatches straight to engineStore, bypassing the ONE dispatch ' +
-      'facade (Lock 1) — the clip never reaches the native store, so the ' +
-      'native preview, undo, save and reopen all miss it. ' +
-      'Route it through dispatchEditorCommand instead.',
   },
 ];
 

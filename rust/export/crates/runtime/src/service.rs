@@ -305,6 +305,9 @@ mod tests {
                 muted: false,
                 hidden: false,
                 clip_ids: vec!["c1".into()],
+                format: None,
+                solo: false,
+                effects: vec![],
             }],
             clips: vec![ExportClip {
                 id: "c1".into(),
@@ -332,6 +335,7 @@ mod tests {
             keyframes_by_clip: Default::default(),
             fonts: vec![],
             global_grading: Default::default(),
+            master_volume: 1.0,
         }
     }
 

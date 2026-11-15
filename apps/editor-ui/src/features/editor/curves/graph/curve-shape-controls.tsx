@@ -13,9 +13,10 @@
  */
 
 import React, { useCallback } from "react";
-import { Slider } from "@/components/ui/slider";
+import { StudioSlider } from "@/components/ui/studio";
 import { Input } from "@/components/ui/input";
 import type { Keyframe } from "../../engine/keyframe-engine";
+import { resolveOutgoingHandle, resolveIncomingHandle } from "../../engine/keyframe-engine";
 
 export interface CurveShapeControlsProps {
   k0: Keyframe;
@@ -49,14 +50,14 @@ const ShapeRow: React.FC<{
       <span className="w-[70px] @[760px]:w-[86px] shrink-0 text-[10px] @[760px]:text-[11px] tracking-wide text-white/50 truncate" title={hint}>
         {label}
       </span>
-      <Slider
+      <StudioSlider
         min={min}
         max={max}
         step={0.01}
         value={[value]}
         onValueChange={(v) => onChange(v[0])}
         disabled={disabled}
-        className="h-5 @[760px]:h-6 flex-1 min-w-0 [&_[data-slot=slider-track]]:h-[3px] @[760px]:[&_[data-slot=slider-track]]:h-[4px] [&_[data-slot=slider-track]]:bg-white/[0.08] [&_[data-slot=slider-range]]:bg-[#A48BF0] [&_[data-slot=slider-thumb]]:size-[10px] @[760px]:[&_[data-slot=slider-thumb]]:size-[12px] [&_[data-slot=slider-thumb]]:bg-[#E9E0FF] [&_[data-slot=slider-thumb]]:border-white [&_[data-slot=slider-thumb]]:shadow-[0_1px_3px_rgba(0,0,0,0.4)]"
+        className="h-6 flex-1"
       />
       <Input
         type="number"
@@ -66,15 +67,15 @@ const ShapeRow: React.FC<{
         value={Math.round(value * 100) / 100}
         onChange={handleInput}
         disabled={disabled}
-        className="w-[46px] @[760px]:w-[56px] shrink-0 h-5 @[760px]:h-6 text-[10px] @[760px]:text-[11px] tabular-nums px-1 @[760px]:px-1.5 text-right bg-[#0E0E12] border-white/[0.06] rounded-[6px] text-white/80 focus-visible:border-[#A48BF0]/30 focus-visible:ring-0"
+        className="w-[46px] @[760px]:w-[56px] shrink-0 h-5 @[760px]:h-6 text-[10px] @[760px]:text-[11px] tabular-nums px-1 @[760px]:px-1.5 text-right bg-[#0E0E12] border-white/[0.06] rounded-[6px] text-white/80 focus-visible:border-[#A78BFA]/30 focus-visible:ring-0"
       />
     </div>
   );
 };
 
 export const CurveShapeControls: React.FC<CurveShapeControlsProps> = ({ k0, k1, onHandleDrag, disabled }) => {
-  const outH = k0.outHandle ?? (k0 as unknown as { handles?: { out?: [number, number] } }).handles?.out ?? [0.42, 0];
-  const inH = k1.inHandle ?? (k0 as unknown as { handles?: { in?: [number, number] } }).handles?.in ?? [0.58, 1];
+  const outH = resolveOutgoingHandle(k0);
+  const inH = resolveIncomingHandle(k1);
 
   const set = useCallback(
     (key: HandleKey, v: number) => {

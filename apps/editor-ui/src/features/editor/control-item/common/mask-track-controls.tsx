@@ -61,18 +61,23 @@ export const MaskTrackControls: React.FC<MaskTrackControlsProps> = ({ clipId, ma
 		[clipId, maskId, isAiMask, mask?.matteSetId, keyframesByClip],
 	);
 
-	const [trackingRun, setTrackingRun] = useState<MaskTrackDirection | null>(null);
-	const [progress, setProgress] = useState<MaskTrackProgress | null>(null);
+	// In-flight run and the outcome from the last completed run are separate,
+	// explicit facts — never a mixture of half-updated flags.
+	const [active, setActive] = useState<{
+		direction: MaskTrackDirection;
+		progress: MaskTrackProgress | null;
+	} | null>(null);
 	const [status, setStatus] = useState<string | null>(null);
 	const [showSettings, setShowSettings] = useState(false);
 	const [method, setMethod] = useState<MaskTrackingMethod>("position-scale-rotation");
 
 	const runTrack = useCallback(
 		async (direction: MaskTrackDirection) => {
-			if (trackingRun) return;
-			setTrackingRun(direction);
+			if (active) return;
+			setActive({ direction, progress: null });
 			setStatus(null);
-			setProgress(null);
+			const setProgress = (p: MaskTrackProgress | null) =>
+				setActive((a) => (a && a.direction === direction ? { ...a, progress: p } : a));
 			try {
 				if (isAiMask) {
 					// Workflow 2: SAM 2.1 Recurrent VOS tracking for AI object masks
@@ -126,11 +131,10 @@ export const MaskTrackControls: React.FC<MaskTrackControlsProps> = ({ clipId, ma
 					}
 				}
 			} finally {
-				setProgress(null);
-				setTrackingRun(null);
+				setActive(null);
 			}
 		},
-		[clipId, maskId, isAiMask, mask, onUpdate, method, trackingRun],
+		[clipId, maskId, isAiMask, mask, onUpdate, method, active],
 	);
 
 	const seekTrack = useCallback(
@@ -154,13 +158,13 @@ export const MaskTrackControls: React.FC<MaskTrackControlsProps> = ({ clipId, ma
 					<button
 						key={button.direction}
 						onClick={() => runTrack(button.direction)}
-						disabled={trackingRun !== null}
+						disabled={active !== null}
 						className={`p-1 hover:bg-muted/30 rounded disabled:opacity-40 ${
-							trackingRun === button.direction ? "text-primary" : ""
+							active?.direction === button.direction ? "text-primary" : ""
 						}`}
 						title={button.label}
 					>
-						{trackingRun === button.direction ? (
+						{active?.direction === button.direction ? (
 							<Loader2 className="w-2.5 h-2.5 animate-spin" />
 						) : (
 							button.icon
@@ -205,10 +209,10 @@ export const MaskTrackControls: React.FC<MaskTrackControlsProps> = ({ clipId, ma
 				</div>
 			</div>
 
-			{(status || progress) && (
+			{(status || active?.progress) && (
 				<div className="text-[8px] text-muted-foreground px-1 pb-1">
-					{progress
-						? `${progress.direction} — ${progress.done}/${progress.total} frames`
+					{active?.progress
+						? `${active.progress.direction} - ${active.progress.done}/${active.progress.total} frames`
 						: status}
 				</div>
 			)}

@@ -5,6 +5,7 @@
 | File | What it is | When to read |
 |---|---|---|
 | `COMBINED_REPORT.md` | Audit findings + remediation report, concatenated with a cover note | Read once — the whole story |
+| `REMAINING_REGISTER.md` | Deduped register of the state machines still present after pass 2 (~67 open) | Where to go next |
 | `2026-11-12_implicit_state_machines_audit.md` | The ~115 found state machines: evidence, severity, suggestions, remediation order | Reference when fixing one |
 | `2026-11-12_remediation_report.md` | The 21 landed fixes, why each, verification evidence, deferred work | Before touching the fixed areas |
 

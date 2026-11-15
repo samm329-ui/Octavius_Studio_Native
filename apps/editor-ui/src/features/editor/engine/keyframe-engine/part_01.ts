@@ -1,4 +1,13 @@
-// Part 1 of the split module (mechanical; logic unchanged).
+// Part 1 of the split module.
+//
+// NOTE (2026-11-13): this file used to treat formulas as frozen copies of the
+// browser library ("mechanically split, logic unchanged"). Preset evaluation is
+// now a DELEGATION to the compiled Rust authority (via `curves/easing-wasm.ts`)
+// (Rust authority: `ner_curves::easing::evaluate_preset`, locked via
+// `rust/export/tests/fixtures/easing-golden.json`). Storage semantics are
+// unchanged; the easing formulas are shared, not duplicated.
+import { evaluatePreset } from "../../curves/easing-wasm";
+import { solveCubicBezier } from "../../curves/bezier-core";
 
 /**
  * Keyframe Engine
@@ -11,8 +20,9 @@
  *    falling back to the legacy `interpolation` field).
  *  - Boolean / enum / discrete values never numerically interpolate (hold).
  *  - Colors interpolate per RGB channel with the segment's eased progress.
- *  - Sampling must remain mathematically identical to the original
- *    implementation; performance work only removes redundant sorting/scanning.
+ *  - Interpolation/progress math is delegated to the compiled Rust authority;
+ *    storage semantics here did not change. Performance work only removed
+ *    redundant sorting/scanning (binary search + cached stitch paths).
  */
 
 export type InterpolationType = "linear" | "bezier" | "hold" | "ease-in" | "ease-out" | "ease-in-out" | "preset";
@@ -114,42 +124,16 @@ export function lerp(a: number, b: number, t: number): number {
 }
 
 /**
- * Evaluate a cubic bezier curve at parameter t (0–1).
+ * Evaluate a cubic-bezier curve at parameter t (0–1).
  * Points: P0=0, P1=cx1, P2=cx2, P3=1 (normalized x-axis)
  * Returns the y value (the property value).
+ *
+ * Delegates to the parity-locked twin of `ner_curves::curves::solve_cubic_bezier`
+ * (linear shortcut + Newton + bisection fallback) — one solver per side of the
+ * language boundary, same math both ways.
  */
 export function cubicBezier(t: number, p1x: number, p1y: number, p2x: number, p2y: number): number {
-  // Find t on curve via Newton-Raphson for the time axis
-  const cx = 3 * p1x;
-  const bx = 3 * (p2x - p1x) - cx;
-  const ax = 1 - cx - bx;
-
-  const cy = 3 * p1y;
-  const by = 3 * (p2y - p1y) - cy;
-  const ay = 1 - cy - by;
-
-  function sampleCurveX(t: number) {
-    return ((ax * t + bx) * t + cx) * t;
-  }
-
-  function sampleCurveDerivativeX(t: number) {
-    return (3 * ax * t + 2 * bx) * t + cx;
-  }
-
-  function solveCurveX(x: number) {
-    let t2 = x;
-    for (let i = 0; i < 8; i++) {
-      const x2 = sampleCurveX(t2) - x;
-      if (Math.abs(x2) < 1e-6) break;
-      const d2 = sampleCurveDerivativeX(t2);
-      if (Math.abs(d2) < 1e-12) break;
-      t2 -= x2 / d2;
-    }
-    return t2;
-  }
-
-  const solvedT = solveCurveX(t);
-  return ((ay * solvedT + by) * solvedT + cy) * solvedT;
+  return solveCubicBezier(p1x, p1y, p2x, p2y, t);
 }
 
 /** Standard CSS-style easing presets */
@@ -160,10 +144,11 @@ export const EASE_PRESETS: Record<string, [number, number, number, number]> = {
   "linear": [0, 0, 1, 1],
 };
 
-// ─── Preset Evaluation (canonical — hard rule §1.15) ───────────────────────
-// This is the single preset evaluation path for all browser call sites.
-// Phase 1: non-physics families implemented; physics families are linear
-// fallback with interface + param contract only (formulas finalized Phase 5).
+// ─── Preset Evaluation (single source — hard rule §1.15) ────────────────────
+// Delegates to `curves/easing-wasm.ts`, the compiled Rust authority:
+// authority `ner_curves::easing::evaluate_preset`. The twin is parity-locked
+// against `rust/export/tests/fixtures/easing-golden.json` (≤ 1e-6) by
+// `tests/easing-parity.test.ts`. Do NOT add formulas here.
 
 export function clamp01Preset(v: number): number {
   return Math.max(0, Math.min(1, v));
@@ -171,105 +156,10 @@ export function clamp01Preset(v: number): number {
 
 export function evaluatePresetProgress(
   presetId: string,
-  _params: Record<string, number> | undefined,
+  params: Record<string, number> | undefined,
   u: number,
 ): number {
-  const t = clamp01Preset(u);
-  if (t <= 0) return 0;
-  if (t >= 1) return 1;
-
-  switch (presetId) {
-    // ── linear
-    case "linear":
-      return t;
-
-    // ── polynomial
-    case "quadIn": return Math.pow(t, 2);
-    case "quadOut": return 1 - Math.pow(1 - t, 2);
-    case "quadInOut": return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-    case "cubicIn": return Math.pow(t, 3);
-    case "cubicOut": return 1 - Math.pow(1 - t, 3);
-    case "cubicInOut": return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-    case "quartIn": return Math.pow(t, 4);
-    case "quartOut": return 1 - Math.pow(1 - t, 4);
-    case "quartInOut": return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
-    case "quintIn": return Math.pow(t, 5);
-    case "quintOut": return 1 - Math.pow(1 - t, 5);
-    case "quintInOut": return t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2;
-
-    // ── sine
-    case "sineIn": return 1 - Math.cos((t * Math.PI) / 2);
-    case "sineOut": return Math.sin((t * Math.PI) / 2);
-    case "sineInOut": return -(Math.cos(Math.PI * t) - 1) / 2;
-
-    // ── expo
-    case "expoIn": return t === 0 ? 0 : Math.pow(2, 10 * t - 10);
-    case "expoOut": return t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
-    case "expoInOut": {
-      if (t === 0) return 0;
-      if (t === 1) return 1;
-      return t < 0.5 ? Math.pow(2, 20 * t - 10) / 2 : (2 - Math.pow(2, -20 * t + 10)) / 2;
-    }
-
-    // ── circ
-    case "circOut": return Math.sqrt(1 - Math.pow(t - 1, 2));
-    // circIn / circInOut are proposed — linear fallback until finalized
-
-    // ── ease + snappy (bezier based)
-    case "ease": return cubicBezier(t, 0.25, 0.1, 0.25, 1);
-    case "easeIn": return cubicBezier(t, 0.42, 0, 1, 1);
-    case "easeOut": return cubicBezier(t, 0, 0, 0.58, 1);
-    case "easeInOut": return cubicBezier(t, 0.42, 0, 0.58, 1);
-    case "snappy": return cubicBezier(t, 0.22, 1, 0.36, 1);
-
-    // ── Physics — Phase 5: finalized evaluators (mirror in curves/curve-evaluator.ts)
-    case "backIn": return backIn(t, 1.70158);
-    case "backOut": return backOut(t, 1.70158);
-    case "backInOut": return backInOut(t, 1.70158);
-    case "overshoot": return backOut(t, 1.2);
-    case "elastic":
-    case "elasticOut": return elasticOut(t, 1, 2.5, 2);
-    case "elasticIn": return elasticIn(t, 1, 2.5, 2);
-    case "bounceIn": return bounceIn(t);
-    case "bounceOut": return bounceOut(t);
-    case "bounceInOut": return bounceInOut(t);
-    case "spring": return elasticOut(t, 1, 170 / 70, 12 / 6);
-
-    default:
-      return t;
-  }
-}
-
-export function backIn(t: number, s: number): number { return t * t * ((s + 1) * t - s); }
-export function backOut(t: number, s: number): number { const tt = t - 1; return tt * tt * ((s + 1) * tt + s) + 1; }
-export function backInOut(t: number, s: number): number {
-  const s1 = s * 1.525;
-  if (t < 0.5) { const tt = t * 2; return (tt * tt * ((s1 + 1) * tt - s1)) / 2; }
-  const tt = t * 2 - 2; return (tt * tt * ((s1 + 1) * tt + s1) + 2) / 2;
-}
-export function elasticOut(t: number, amp: number, freq: number, damp: number): number {
-  if (t <= 0) return 0; if (t >= 1) return 1;
-  const a = Math.max(0.1, amp), f = Math.max(0.5, Math.min(8, freq)), d = Math.max(0.2, Math.min(10, damp));
-  const p = 0.3 * (2 / f); const s = p / 4; const decay = Math.exp(-d * t * 1.2);
-  const base = a * Math.pow(2, -10 * t) * Math.sin(((t - s) * (2 * Math.PI)) / p) + 1;
-  return decay * base + (1 - decay) * t;
-}
-export function elasticIn(t: number, amp: number, freq: number, damp: number): number { return 1 - elasticOut(1 - t, amp, freq, damp); }
-export function elasticInOut(t: number, amp: number, freq: number, damp: number): number {
-  if (t < 0.5) return elasticIn(t * 2, amp, freq, damp) / 2;
-  return elasticOut(t * 2 - 1, amp, freq, damp) / 2 + 0.5;
-}
-export function bounceOut(t: number): number {
-  const n1 = 7.5625, d1 = 2.75; let tt = t;
-  if (tt < 1 / d1) return n1 * tt * tt;
-  if (tt < 2 / d1) { tt -= 1.5 / d1; return n1 * tt * tt + 0.75; }
-  if (tt < 2.5 / d1) { tt -= 2.25 / d1; return n1 * tt * tt + 0.9375; }
-  tt -= 2.625 / d1; return n1 * tt * tt + 0.984375;
-}
-export function bounceIn(t: number): number { return 1 - bounceOut(1 - t); }
-export function bounceInOut(t: number): number {
-  if (t < 0.5) return bounceIn(t * 2) / 2;
-  return bounceOut(t * 2 - 1) / 2 + 0.5;
+  return evaluatePreset(presetId, params, clamp01Preset(u));
 }
 
 /**
@@ -284,8 +174,8 @@ export function segmentProgress(k0: Keyframe, k1: Keyframe, u: number): number {
     case "hold":
       return 0;
     case "bezier": {
-      const outH = k0.outHandle ?? k0.handles?.out ?? [0.42, 0];
-      const inH = k1.inHandle ?? k0.handles?.in ?? [0.58, 1];
+      const outH = resolveOutgoingHandle(k0);
+      const inH = resolveIncomingHandle(k1);
       return cubicBezier(u, outH[0], outH[1], inH[0], inH[1]);
     }
     case "preset": {
@@ -316,6 +206,23 @@ export function isSorted(keyframes: Keyframe[]): boolean {
 
 export function ensureSorted(keyframes: Keyframe[]): Keyframe[] {
   return isSorted(keyframes) ? keyframes : [...keyframes].sort((a, b) => a.time - b.time);
+}
+
+/**
+ * Resolve the outgoing bezier handle of the LEFT segment keyframe.
+ * Single source for the "outHandle ?? handles.out ?? default" rule.
+ */
+export function resolveOutgoingHandle(k0: Keyframe): [number, number] {
+  return k0.outHandle ?? k0.handles?.out ?? [0.42, 0];
+}
+
+/**
+ * Resolve the incoming bezier handle of the RIGHT segment keyframe.
+ * (Fixed 2026-11-13: previously read k0.handles?.in — the LEGACY handles of
+ * the left keyframe — instead of k1's.)
+ */
+export function resolveIncomingHandle(k1: Keyframe): [number, number] {
+  return k1.inHandle ?? k1.handles?.in ?? [0.58, 1];
 }
 
 /**

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, useCallback } from "react";
 import { useEngineSelector, useEngineDispatch } from "../engine/engine-provider";
-import { selectDuration, selectNaturalEndMs } from "../engine/selectors";
+import { selectDuration, selectNaturalEndMs, selectFps } from "../engine/selectors";
+import { formatTimecode } from "../utils/time";
 import { zoomToPixelsPerMs, pxToMs } from "../engine/time-scale";
 import { setPlayhead } from "../engine/commands";
 import {
@@ -14,6 +15,7 @@ import {
 import { driveNativeAudio } from "../player/native-audio-driver";
 import { pvLog } from "../bridge/preview-diag";
 import { useRafThrottle } from "../hooks/use-raf-throttle";
+import { noteUserSeekCommitted } from "../player/live-playhead";
 import {
 	TIMELINE_RULER_HEIGHT,
 	timelineRulerHeight,
@@ -27,13 +29,7 @@ interface RulerProps {
   scrollContainerRef?: React.RefObject<HTMLElement | null>;
 }
 
-function formatRulerLabel(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-  return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
-}
-
-// The ruler height is CANONICAL and shared - see 	imeline-constants.ts.
+// The ruler height is CANONICAL and shared - see timeline-constants.ts.
 // It used to be declared here AND (unused) in playhead.tsx.
 
 // Nice-interval ladder in seconds — every value *100 is integer for exact modulo
@@ -60,6 +56,8 @@ const Ruler = ({
   const engineDispatch = useEngineDispatch();
   const sequenceDuration = useEngineSelector(selectDuration);
   const naturalEndMs = useEngineSelector(selectNaturalEndMs);
+  const fpsRaw = useEngineSelector(selectFps);
+  const sequenceFps = fpsRaw > 0 && Number.isFinite(fpsRaw) ? fpsRaw : 30;
   const zoomState = useEngineSelector((state) => state.ui?.zoom ?? 0.1);
   const markIn = useEngineSelector((s) => s.ui?.markIn ?? null);
   const markOut = useEngineSelector((s) => s.ui?.markOut ?? null);
@@ -120,7 +118,7 @@ const Ruler = ({
 
       // --- Nice-interval selection — guarantees min pixel spacing ---
       const minorInterval = pickInterval(pixelsPerSecond, 7);
-      const labelInterval = pickInterval(pixelsPerSecond, 56);
+      const labelInterval = pickInterval(pixelsPerSecond, 72);
       // medium is the smallest interval >=20px that sits strictly between minor and label
       let mediumInterval: number | null = null;
       for (const iv of LADDER) {
@@ -145,9 +143,9 @@ const Ruler = ({
       const endHund = Math.ceil(toHund(endSec) / minorHund) * minorHund;
 
       const LABEL_Y = 2;
-      const MAJOR_TOP = 10;
-      const MEDIUM_TOP = 16;
-      const MINOR_TOP = 20;
+      const MAJOR_TOP = 14;
+      const MEDIUM_TOP = 18;
+      const MINOR_TOP = 21;
 
       for (let h = startHund; h <= endHund; h += minorHund) {
         const seconds = h / 100;
@@ -162,13 +160,13 @@ const Ruler = ({
         const qx = Math.round(x) + 0.5;
 
         if (isLabel) {
-          const label = formatRulerLabel(seconds);
-          ctx.fillStyle = "#9A9AA3";
-          ctx.font = "9px -apple-system, BlinkMacSystemFont, sans-serif";
+          const label = formatTimecode(seconds * 1000, sequenceFps);
+          ctx.fillStyle = "#B9B9C4";
+          ctx.font = "10px Inter, -apple-system, BlinkMacSystemFont, sans-serif";
           ctx.textBaseline = "top";
           ctx.fillText(label, qx + 2.5, LABEL_Y);
 
-          ctx.strokeStyle = "rgba(255,255,255,0.18)";
+          ctx.strokeStyle = "rgba(255,255,255,0.22)";
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(qx, MAJOR_TOP);
@@ -233,7 +231,7 @@ const Ruler = ({
 
       lastDrawScrollLeftRef.current = scrollLeftVal;
     },
-    [dimensions.width, trackLabelWidth, pixelsPerSecond, markIn, markOut]
+    [dimensions.width, trackLabelWidth, pixelsPerSecond, markIn, markOut, sequenceFps]
   );
 
   // Prop-driven redraw (zoom, marks, dimensions) — uses rAF coalesced scroll value when available
@@ -284,7 +282,8 @@ const Ruler = ({
 
 		if (clickPosition < 0) return null;
 
-		const timeMs = pxToMs(clickPosition, pixelsPerMs);
+		const clampMax = Math.max(sequenceDuration, naturalEndMs);
+		const timeMs = Math.min(clampMax, pxToMs(clickPosition, pixelsPerMs));
 
 		engineDispatch(setPlayhead(timeMs));
 		void driveNativeTransport({ type: "seek", timeMs, origin });
@@ -369,6 +368,7 @@ const Ruler = ({
 		// the pause-then-resume belongs to.
 		const origin: NativeSeekOrigin = dragMovedRef.current ? "rulerDrag" : "rulerClick";
 		performRulerSeek(lastClientXRef.current, origin);
+		noteUserSeekCommitted();
 		const { resume } = finishNativeSeek();
 		pvLog(`ruler release origin=${origin} resume=${resume}`);
 		if (resume && isNativeTransportDriving()) {
@@ -410,16 +410,18 @@ const Ruler = ({
         onPointerCancel={endDrag}
         style={{ display: "block", flex: 1, height: "100%", touchAction: "none", userSelect: "none" }}
       />
-      {/* Marker pins rendered on top of ruler */}
+      {/* Marker pins layer: pointerEvents none so press/drag passes through to
+          the canvas for seek; the pins themselves opt back in individually. */}
       {children && (
         <div
           className="absolute top-0 left-0 h-full"
           style={{
             width: "100%",
             marginLeft: trackLabelWidth > 0 ? `${trackLabelWidth}px` : 0,
+            pointerEvents: "none",
           }}
         >
-          <div className="relative h-full" style={{ marginLeft: -scrollLeft }}>
+          <div className="relative h-full" style={{ marginLeft: -scrollLeft, pointerEvents: "none" }}>
             {children}
           </div>
         </div>

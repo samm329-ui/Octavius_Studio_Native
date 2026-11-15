@@ -96,6 +96,13 @@ pub struct ExportSnapshot {
     pub fonts: Vec<Font>,
     #[serde(default)]
     pub global_grading: GlobalGrading,
+    /// Project master gain applied post-mix (live session + export), 1.0 = unity.
+    #[serde(default = "default_master_volume")]
+    pub master_volume: f32,
+}
+
+fn default_master_volume() -> f32 {
+    1.0
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -128,6 +135,14 @@ pub struct ExportTrack {
     /// Absent = stereo. Wire literals: "stereo" | "mono" | "adaptive" | "5.1".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<String>,
+    /// Track solo. Ignored unless the track type is audio. Audible iff no audio
+    /// track is soloed, or this track is soloed. Mute always wins.
+    #[serde(default)]
+    pub solo: bool,
+    /// Track-scoped insert chain (the "Core Console" slots and the track rack).
+    /// Ordered; processed post-mix per track in both live and export paths.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub effects: Vec<Effect>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

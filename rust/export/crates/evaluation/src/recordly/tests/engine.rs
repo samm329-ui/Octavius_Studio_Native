@@ -88,6 +88,8 @@ fn recording_project(with_recordly: bool) -> ProjectState {
             muted: false,
             hidden: false,
             clip_ids: vec![],
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![recording_clip(details)],
         transitions: vec![],

@@ -122,6 +122,8 @@ export interface ExportSnapshot {
   keyframesByClip: Record<string, Record<string, ExportKeyframeTrack>>;
   fonts: { name: string; postScriptName: string; url?: string }[];
   globalGrading: { enabled: boolean; params: Record<string, unknown> };
+  /** Master gain applied post-mix (live playback + export). Absent = 1. */
+  master_volume?: number;
 }
 
 export interface ExportTrack {
@@ -134,6 +136,12 @@ export interface ExportTrack {
   muted: boolean;
   hidden: boolean;
   clipIds: string[];
+  /** Track solo (audio lanes). Mute always wins over solo. Absent = false. */
+  solo?: boolean;
+  /** Track-scoped insert chain (Core Console slots + track rack). Ordered. */
+  effects?: { id: string; kind: string; params: Record<string, unknown>; enabled: boolean }[];
+  /** Audio channel format: "stereo" | "mono" | "adaptive" | "5.1". Absent = stereo. */
+  format?: "stereo" | "mono" | "adaptive" | "5.1";
 }
 
 export interface ExportClip {

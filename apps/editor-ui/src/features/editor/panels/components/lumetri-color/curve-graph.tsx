@@ -19,7 +19,9 @@ export const CurveGraph: React.FC<CurveGraphProps> = ({
   const containerRef = React.useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = React.useState({ width: 255, height: 255 });
   const [dragging, setDragging] = React.useState<number | null>(null);
-  const [isDraggingPoint, setIsDraggingPoint] = React.useState(false);
+  // True for one click right after a drag ends — suppresses the point-add
+  // that would otherwise fire on the tail of the same gesture.
+  const justDraggedRef = React.useRef(false);
   
   // Measure container dimensions
   React.useEffect(() => {
@@ -58,8 +60,8 @@ export const CurveGraph: React.FC<CurveGraphProps> = ({
   
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (isDraggingPoint) {
-      setIsDraggingPoint(false);
+    if (justDraggedRef.current) {
+      justDraggedRef.current = false;
       return;
     }
     if (dragging !== null) {
@@ -96,20 +98,20 @@ export const CurveGraph: React.FC<CurveGraphProps> = ({
       style={{ height }}
       onClick={handleClick}
       onMouseMove={handleMouseMove}
-      onMouseUp={() => { 
+      onMouseUp={() => {
         const prevDragging = dragging;
-        setDragging(null); 
-        setIsDraggingPoint(false);
+        justDraggedRef.current = prevDragging !== null;
+        setDragging(null);
         // Deferred sync - only update global params when drag ends for smooth performance
         if (prevDragging !== null && onDragEnd) {
           const point = points[prevDragging];
           if (point) onDragEnd(prevDragging, point.x, point.y);
         }
       }}
-      onMouseLeave={() => { 
+      onMouseLeave={() => {
         const prevDragging = dragging;
-        setDragging(null); 
-        setIsDraggingPoint(false);
+        justDraggedRef.current = prevDragging !== null;
+        setDragging(null);
         // Sync on mouse leave too
         if (prevDragging !== null && onDragEnd) {
           const point = points[prevDragging];
@@ -184,7 +186,6 @@ export const CurveGraph: React.FC<CurveGraphProps> = ({
               } else {
                 setDragging(originalIdx);
               }
-              setIsDraggingPoint(true);
             }}
             onDoubleClick={(e) => {
               e.stopPropagation();

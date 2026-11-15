@@ -25,6 +25,20 @@ export type NativeInvoke = <T>(
 	args?: Record<string, unknown>,
 ) => Promise<T> | null;
 
+/** Trimmed HUD snapshot of the live session (`session_stats`). Only the
+ *  fields the UI acts on; the native serializer may omit parts — treat any
+ *  missing field as "unknown" (never as a healthy value). */
+export interface NativeSessionStats {
+	/** Whether the transport was auto-paused after an underrun burst. */
+	underrunAutopaused?: boolean;
+	/** Underrun frames total since arm. */
+	underruns?: number;
+	/** Lane B re-renders currently queued/in-flight. */
+	rerendersInFlight?: number;
+	/** Active enabled effects across all clips. */
+	activeEffects?: number;
+}
+
 /** Summary returned by `octavius_audio_session_create`. */
 export interface NativeAudioSessionInfo {
 	/** Audible clips prepared (muted / unresolvable clips are skipped). */
@@ -35,6 +49,24 @@ export interface NativeAudioSessionInfo {
 
 /** `[min, max]` per waveform column. */
 export type NativeWaveColumn = [number, number];
+
+/** Live measurement of one track's post-chain signal (worker-published). */
+export interface NativeTrackTap {
+	sampleRate: number;
+	positionMs: number;
+	playing: boolean;
+	leftPeakDb: number;
+	rightPeakDb: number;
+	leftRmsDb: number;
+	rightRmsDb: number;
+	correlation: number | null;
+	stereoWidth: number | null;
+	balance: number | null;
+	/** True when the track produced audible samples in the last block. */
+	hasSignal: boolean;
+	/** Per gain-reduction stage in the track chain: [effectId, dB]. */
+	gr: Array<[string, number]>;
+}
 
 /** Live measurement of the session mix at the cursor (`session_tap`). */
 export interface NativeSessionTap {
@@ -49,6 +81,8 @@ export interface NativeSessionTap {
 	rmsDb: number | null;
 	leftRmsDb: number | null;
 	rightRmsDb: number | null;
+	leftPeakDb: number | null;
+	rightPeakDb: number | null;
 	correlation: number | null;
 	stereoWidth: number | null;
 	spectrumDb: number[] | null;
@@ -123,12 +157,56 @@ export interface NativeAudioTransport {
 		clipId: string,
 		tracks: Record<string, unknown>,
 	): Promise<null>;
+	/** Live-update one clip's stereo balance in [-1, 1] (0 = center). */
+	sessionSetClipPan(clipId: string, pan: number): Promise<null>;
+	/**
+	 * Live-update ONE parameter of ONE effect on ONE track's insert chain.
+	 * Continuous params slew live through the session mailbox.
+	 */
+	sessionSetTrackEffectParam(
+		trackId: string,
+		effectId: string,
+		param: string,
+		value: number,
+	): Promise<null>;
+	/**
+	 * Live per-track post-chain measurement (peaks, RMS, correlation, GR).
+	 * Resolves null when the session or the track is unavailable.
+	 */
+	sessionTrackTap(trackId: string): Promise<NativeTrackTap | null>;
+	/**
+	 * Replace one clip's time-windowed ("range") effect attachments and
+	 * re-render only that clip. `rangeEffects` is the COMPLETE array (never
+	 * merged); pass [] to clear all range processing. Fails closed on kinds
+	 * with no native implementation.
+	 */
+	sessionSetClipRangeEffects(
+		clipId: string,
+		rangeEffects: Record<string, unknown>[],
+	): Promise<null>;
 	/** Live measurement of the mix at the cursor. `null` without a session. */
 	sessionTap(options?: {
 		frames?: number;
 		columns?: number;
 		fftSize?: number;
 	}): Promise<NativeSessionTap | null>;
+	/** HUD telemetry snapshot of the live session. `null` off-shell. */
+	sessionStats(): Promise<NativeSessionStats | null>;
+	/**
+	 * Pure curve probe for the effect-card graphs (`effect_curve`).
+	 * Single authority for curve math — the UI receives points only.
+	 * EQ/filter kinds: x = frequency Hz (log-spaced), y = response dB.
+	 * Dynamics kinds: x = input dB (linear), y = output dB.
+	 * `audio-saturation`: x = input [-1, 1], y = output [-1, 1].
+	 * Resolves `null` off-shell (native probe unavailable).
+	 */
+	effectCurve(
+		kind: string,
+		params: Record<string, unknown>,
+		xMin: number,
+		xMax: number,
+		points: number,
+	): Promise<[number, number][] | null>;
 	/**
 	 * Render one clip's rack natively and measure it. Pass `effect` to preview
 	 * a single candidate effect over the clip's dry PCM, omit it for the whole
@@ -227,6 +305,44 @@ export function createNativeAudioTransport(invoke: NativeInvoke): NativeAudioTra
 				}),
 			),
 
+		// `pan` on Rust; camelCase from JS.
+		sessionSetClipPan: (clipId: string, pan: number) =>
+			typed(invoke<null>("octavius_audio_session_set_clip_pan", { clipId, pan })),
+
+		sessionSetTrackEffectParam: (
+			trackId: string,
+			effectId: string,
+			param: string,
+			value: number,
+		) =>
+			typed(
+				invoke<null>("octavius_audio_session_set_track_effect_param", {
+					trackId,
+					effectId,
+					param,
+					value,
+				}),
+			),
+		sessionTrackTap: (trackId: string) =>
+			typed(
+				invoke<NativeTrackTap | null>(
+					"octavius_audio_session_track_tap",
+					{ trackId },
+				),
+			),
+
+		// `range_effects` on Rust; camelCase from JS (`rangeEffects`).
+		sessionSetClipRangeEffects: (
+			clipId: string,
+			rangeEffects: Record<string, unknown>[],
+		) =>
+			typed(
+				invoke<null>("octavius_audio_session_set_clip_range_effects", {
+					clipId,
+					rangeEffects,
+				}),
+			),
+
 		// `fft_size` on Rust; camelCase from JS.
 		sessionTap: (options) =>
 			typed(
@@ -234,6 +350,20 @@ export function createNativeAudioTransport(invoke: NativeInvoke): NativeAudioTra
 					frames: options?.frames,
 					columns: options?.columns,
 					fftSize: options?.fftSize,
+				}),
+			),
+
+		sessionStats: () =>
+			typed(invoke<NativeSessionStats>("octavius_audio_session_stats")),
+
+		effectCurve: (kind, params, xMin, xMax, points) =>
+			typed(
+				invoke<[number, number][]>("octavius_audio_effect_curve", {
+					kind,
+					params,
+					xMin,
+					xMax,
+					points,
 				}),
 			),
 

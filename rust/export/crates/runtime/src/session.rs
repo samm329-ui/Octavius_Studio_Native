@@ -13,6 +13,27 @@ pub struct Session {
 }
 
 impl Session {
+    /// Claim the single in-flight slot or produce a rejection message.
+    /// Shared by exports AND connector jobs (the original gap: connector
+    /// jobs bypassed the single-flight policy entirely).
+    fn claim_or_reject(&mut self, job_id: &str, lane: &str) -> Result<(), ServerMessage> {
+        let mut active = self.active_job.lock().unwrap();
+        if let Some(holder) = active.as_deref() {
+            return Err(ServerMessage::ExportLog(ExportLog {
+                job_id: job_id.to_string(),
+                timestamp: crate::export_diag::chrono_now(),
+                frame: None,
+                stage: lane.to_string(),
+                level: LogLevel::Warning,
+                message: format!(
+                    "Rejected: '{holder}' is already running (single-flight); {lane} jobs must wait"
+                ),
+            }));
+        }
+        active.replace(job_id.to_string());
+        Ok(())
+    }
+
     pub fn new(runtime: SharedRuntimeState) -> Self {
         Self {
             active_job: Arc::new(std::sync::Mutex::new(None)),
@@ -124,6 +145,12 @@ impl Session {
             // ── Connector — M2 (stable public API for future plugins) ─
             ClientMessage::ConnectorPackageSubmit(submit) => {
                 let job_id = submit.job_id.clone();
+                if let Err(reject) = self.claim_or_reject(&job_id, "connector") {
+                    if let ServerMessage::ExportLog(log) = &reject {
+                        warn!("Connector package job rejected (single-flight): {} — {}", job_id, log.message);
+                    }
+                    return Some(reject);
+                }
                 info!("Connector package job submitted: {}", job_id);
                 let accepted = ServerMessage::ConnectorPackageAccepted(ConnectorPackageAccepted {
                     job_id: job_id.clone(),
@@ -132,15 +159,27 @@ impl Session {
                 let submit_box = submit;
                 let cmd_tx_pkg = cmd_tx.clone();
                 let lifecycle_pkg = lifecycle.clone();
+                let active_job_release = self.active_job.clone();
+                let job_id_release = job_id.clone();
                 tokio::spawn(async move {
                     crate::package_job::run_package_job(*submit_box, cmd_tx_pkg, lifecycle_pkg)
                         .await;
+                    let mut active = active_job_release.lock().unwrap();
+                    if active.as_deref() == Some(job_id_release.as_str()) {
+                        *active = None;
+                    }
                 });
                 return Some(accepted);
             }
             ClientMessage::ConnectorBakeSubmit(submit) => {
                 let job_id = submit.job_id.clone();
                 let bake_id = submit.bake_settings.bake_id.clone();
+                if let Err(reject) = self.claim_or_reject(&job_id, "connector") {
+                    if let ServerMessage::ExportLog(log) = &reject {
+                        warn!("Connector bake job rejected (single-flight): {} — {}", job_id, log.message);
+                    }
+                    return Some(reject);
+                }
                 info!(
                     "Connector bake job submitted: {} bake_id={}",
                     job_id, bake_id
@@ -152,8 +191,14 @@ impl Session {
                 let submit_box = submit;
                 let cmd_tx_bake = cmd_tx.clone();
                 let lifecycle_bake = lifecycle.clone();
+                let active_job_release = self.active_job.clone();
+                let job_id_release = job_id.clone();
                 tokio::spawn(async move {
                     crate::bake_job::run_bake_job(*submit_box, cmd_tx_bake, lifecycle_bake).await;
+                    let mut active = active_job_release.lock().unwrap();
+                    if active.as_deref() == Some(job_id_release.as_str()) {
+                        *active = None;
+                    }
                 });
                 return Some(accepted);
             }
@@ -161,4 +206,4 @@ impl Session {
     }
 }
 
-use tracing::info;
+use tracing::{info, warn};

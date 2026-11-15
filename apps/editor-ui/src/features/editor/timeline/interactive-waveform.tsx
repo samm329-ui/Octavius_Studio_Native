@@ -477,7 +477,7 @@ export default function InteractiveWaveform({
 					y={0}
 					width={HANDLE_WIDTH}
 					height={canvasHeight}
-					fill="#C5AEFF"
+					fill="#C4B5FD"
 					rx={2}
 					opacity={0.9}
 					className="pointer-events-auto cursor-ew-resize"
@@ -506,7 +506,7 @@ export default function InteractiveWaveform({
 					y={0}
 					width={HANDLE_WIDTH}
 					height={canvasHeight}
-					fill="#C5AEFF"
+					fill="#C4B5FD"
 					rx={2}
 					opacity={0.9}
 					className="pointer-events-auto cursor-ew-resize"
@@ -533,7 +533,7 @@ export default function InteractiveWaveform({
 					<text
 						x={trimStartX + HANDLE_WIDTH / 2 + 4}
 						y={canvasHeight - 6}
-						fill="#C5AEFF"
+						fill="#C4B5FD"
 						fontSize={10}
 						fontFamily="monospace"
 					>
@@ -546,7 +546,7 @@ export default function InteractiveWaveform({
 					<text
 						x={trimEndX - HANDLE_WIDTH / 2 - 4}
 						y={canvasHeight - 6}
-						fill="#C5AEFF"
+						fill="#C4B5FD"
 						fontSize={10}
 						fontFamily="monospace"
 						textAnchor="end"

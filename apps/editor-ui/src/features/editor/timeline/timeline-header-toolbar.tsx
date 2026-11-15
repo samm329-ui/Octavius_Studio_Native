@@ -22,13 +22,15 @@ export const TimelineHeaderToolbar: React.FC<TimelineHeaderToolbarProps> = ({
   return (
     <>
       <div
-        className="shrink-0 border-b border-[rgba(255,255,255,0.05)] bg-[#0B0B0E]"
+        data-timeline-chrome
+        className="shrink-0 border-b border-[#2E2E37] bg-[#141419]"
         style={{ minWidth: 0, overflow: "hidden", width: "100%" }}
       >
         <Header />
       </div>
       <div
-        className="shrink-0 border-b border-[rgba(255,255,255,0.05)] flex items-center gap-1 bg-[#0E0E12]"
+        data-timeline-chrome
+        className="shrink-0 border-b border-[#2E2E37] flex items-center gap-1 bg-[#17171C]"
         style={{ minWidth: 0, overflow: "hidden", width: "100%", height: 24 }}
       >
         <button

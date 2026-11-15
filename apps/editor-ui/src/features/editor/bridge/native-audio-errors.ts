@@ -21,7 +21,9 @@ export type NativeAudioUnsupportedCode =
 	/** Time-stretch (WSOLA) has no native implementation yet. */
 	| "time-stretch"
 	/** Per-effect live telemetry (input/output meters) is not exposed natively. */
-	| "live-telemetry";
+	| "live-telemetry"
+	/** The tap IPC did not answer within the hard timeout. */
+	| "tap-timeout";
 
 export class NativeAudioUnsupportedError extends Error {
 	readonly code: NativeAudioUnsupportedCode;

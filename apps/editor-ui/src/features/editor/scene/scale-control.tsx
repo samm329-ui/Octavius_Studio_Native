@@ -122,7 +122,7 @@ export default function ScaleControl() {
 					type="button"
 					onClick={() => apply(currentScale - STEP)}
 					title="Decrease scale (−10%)"
-					className="flex h-[28px] w-[30px] items-center justify-center rounded-l-[7px] text-[#96929E] transition-colors hover:bg-white/[0.05] hover:text-[#E5E1EA] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[rgba(155,115,255,0.55)]"
+					className="flex h-[28px] w-[30px] items-center justify-center rounded-l-[7px] text-[#9999A6] transition-colors hover:bg-white/[0.05] hover:text-[#E5E1EA] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[rgba(167,139,250,0.55)]"
 				>
 					<Minus className="h-[13px] w-[13px]" />
 				</button>
@@ -132,7 +132,7 @@ export default function ScaleControl() {
 					type="button"
 					onClick={() => setOpen((o) => !o)}
 					title="Clip Scale — linked to Effect Controls → Scale"
-					className="flex h-[28px] w-[48px] items-center justify-center border-x border-white/[0.06] text-[11px] font-medium tabular-nums text-[#DDD9E4] transition-colors hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[rgba(155,115,255,0.55)]"
+					className="flex h-[28px] w-[48px] items-center justify-center border-x border-white/[0.06] text-[11px] font-medium tabular-nums text-[#E6E6EC] transition-colors hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[rgba(167,139,250,0.55)]"
 				>
 					<span className="flex items-center gap-0.5">
 						{currentScale}%
@@ -147,7 +147,7 @@ export default function ScaleControl() {
 					type="button"
 					onClick={() => apply(currentScale + STEP)}
 					title="Increase scale (+10%)"
-					className="flex h-[28px] w-[30px] items-center justify-center rounded-r-[7px] text-[#96929E] transition-colors hover:bg-white/[0.05] hover:text-[#E5E1EA] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[rgba(155,115,255,0.55)]"
+					className="flex h-[28px] w-[30px] items-center justify-center rounded-r-[7px] text-[#9999A6] transition-colors hover:bg-white/[0.05] hover:text-[#E5E1EA] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[rgba(167,139,250,0.55)]"
 				>
 					<Plus className="h-[13px] w-[13px]" />
 				</button>
@@ -167,7 +167,7 @@ export default function ScaleControl() {
 								setOpen(false);
 							}}
 							className={`w-full px-3 py-1.5 text-left text-[11px] tabular-nums transition-colors hover:bg-white/[0.06] ${
-								p === currentScale ? "text-[#B895FF]" : "text-white/80"
+								p === currentScale ? "text-[#A78BFA]" : "text-white/80"
 							}`}
 						>
 							{p}%

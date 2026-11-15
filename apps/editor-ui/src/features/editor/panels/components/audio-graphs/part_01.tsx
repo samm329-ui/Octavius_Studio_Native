@@ -3,8 +3,6 @@
 import React from "react";
 import { audioAnalysisEngine } from "../../audio-analysis-engine";
 import type { AudioAnalysisFrame } from "../../audio-analysis-engine";
-import { getLatestAnchor } from "../../../player/native-playhead-anchor";
-export const isNativePlaying = (): boolean => !!getLatestAnchor()?.playing;
 
 // ─── Shared canvas subscription helper ───────────────────────────────────────
 
@@ -179,9 +177,17 @@ export const VectorscopeGraph: React.FC<{
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
         const n = Math.min(l!.length, r!.length, 128);
+        let sumMid = 0;
+        let sumSide = 0;
+        let count = 0;
         for (let i = 0; i < n; i += 2) {
-          const sv = (((l![i] ?? 0) - (r![i] ?? 0)) * 0.5) * R * 0.95; // side
-          const mv = (((l![i] ?? 0) + (r![i] ?? 0)) * 0.5) * R * 0.95; // mid
+          const mid = ((l![i] ?? 0) + (r![i] ?? 0)) * 0.5;
+          const side = ((l![i] ?? 0) - (r![i] ?? 0)) * 0.5;
+          sumMid += mid * mid;
+          sumSide += side * side;
+          count += 1;
+          const sv = side * R * 0.95; // side
+          const mv = mid * R * 0.95; // mid
           const x = cx + sv;
           const y = cy - mv;
           const a = 0.35 + 0.4 * (1 - Math.min(1, Math.hypot(sv, mv) / R));
@@ -192,17 +198,22 @@ export const VectorscopeGraph: React.FC<{
         }
         ctx.restore();
 
-        // Faint fitted ellipse (major axis from mid-side spread).
-        ctx.strokeStyle = "rgba(199,138,255,0.5)";
+        // Fitted spread ellipse — second-moment radii straight from the
+        // measured columns (rx = side RMS, ry = mid RMS). Not decorative.
+        const midRms = count > 0 ? Math.sqrt(sumMid / count) : 0;
+        const sideRms = count > 0 ? Math.sqrt(sumSide / count) : 0;
+        const rx = Math.min(R, Math.max(4, sideRms * R * 1.6));
+        const ry = Math.min(R, Math.max(4, midRms * R * 1.6));
+        ctx.strokeStyle = "rgba(199,138,255,0.55)";
         ctx.lineWidth = 1.1;
         ctx.beginPath();
-        ctx.ellipse(cx, cy, R * 0.42, R * 0.24, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      const tag = isNativePlaying() ? "LIVE" : "HOLD";
+      const tag = frame?.playing ? "LIVE" : "HOLD";
       cornerTag(ctx, w, "VECTORSCOPE", tag);
-      idleOrUnavailableNote(ctx, w, h, isNativePlaying() ? null : "HOLD");
+      idleOrUnavailableNote(ctx, w, h, frame?.playing ? null : "HOLD");
     },
     [],
   );
@@ -217,7 +228,7 @@ export const VectorscopeGraph: React.FC<{
         aria-label="Circular stereo vectorscope"
       />
       <div className="flex w-full items-center justify-between px-0.5 text-[9px] ui-monospace text-[#85849a]">
-        <span><span className="inline-block h-1.5 w-1.5 rounded-full bg-[#b66cff] shadow-[0_0_6px_rgba(173,100,255,0.7)] align-middle mr-1" />Mid / Side</span>
+        <span><span className="inline-block h-1.5 w-1.5 rounded-full bg-[#b66cff] shadow-[0_0_6px_rgba(167,139,250,0.7)] align-middle mr-1" />Mid / Side</span>
         {status === "unavailable" ? <span className="text-white/40">TAP UNAVAILABLE</span> : <span>Correlation <b className="text-[#e7d8ff] tabular-nums">live</b></span>}
       </div>
     </div>
@@ -241,12 +252,12 @@ export const PhaseScopeGraph: React.FC<{
       const corr =
         typeof frame?.correlation === "number" && Number.isFinite(frame.correlation)
           ? Math.max(-1, Math.min(1, frame.correlation))
-          : 0;
-      const flat = Math.abs(corr); // 1 ⇒ degenerate (in/out-phase line), 0 ⇒ round
-      const ry = (h * 0.14 + h * 0.24 * (1 - flat)) * 0.9;
-      const rx = (w * 0.31 + w * 0.08 * flat) * 0.95;
+          : null;
+      // Plot extents (pure geometry — the trace carries only measured data).
+      const rx = w * 0.38;
+      const ry = h * 0.32;
 
-      // Dashed axes.
+      // Dashed mid/side axes (x = side, y = mid — the trace's frame).
       ctx.strokeStyle = "#393448";
       ctx.lineWidth = 0.8;
       ctx.setLineDash([3, 4]);
@@ -257,37 +268,20 @@ export const PhaseScopeGraph: React.FC<{
       ctx.lineTo(cx, h - 4);
       ctx.stroke();
       ctx.setLineDash([]);
+      ctx.font = "7px ui-monospace, monospace";
+      ctx.fillStyle = "#5b5870";
+      ctx.textAlign = "right";
+      ctx.fillText("SIDE →", w - 5, cy - 3);
+      ctx.textAlign = "left";
+      ctx.fillText("MID ↑", cx + 4, 9);
 
-      // Rotated Lissajous envelope; eccentricity follows |correlation|.
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(-Math.PI / 6.75); // ≈ −27°, same tilt as the design
-      const grad = ctx.createLinearGradient(-rx, 0, rx, 0);
-      grad.addColorStop(0, "rgba(189,130,255,0.05)");
-      grad.addColorStop(0.5, "rgba(189,130,255,0.30)");
-      grad.addColorStop(1, "rgba(189,130,255,0.05)");
-      ctx.fillStyle = "rgba(169,93,240,0.12)";
-      ctx.strokeStyle = "#bd82ff";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.strokeStyle = "rgba(142,90,195,0.65)";
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, rx * 0.72, ry * 0.55, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-
-      // Live trace: mid drives the major axis, side the minor, in the same
-      // rotated frame — anti-phase signal folds the trace the other diagonal.
+      // Live trace: x = side, y = mid. In-phase hugs the vertical axis,
+      // anti-phase the horizontal one, uncorrelated spreads — a measured
+      // figure, not a parameterized envelope.
       const l = frame?.wetLWave;
       const r = frame?.wetRWave;
       if (frame?.hasSignal && l && r && l.length > 2) {
         ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(-Math.PI / 6.75);
         ctx.strokeStyle = "rgba(216,180,254,0.85)";
         ctx.lineWidth = 1.3;
         ctx.shadowColor = "rgba(189,120,255,0.6)";
@@ -295,10 +289,10 @@ export const PhaseScopeGraph: React.FC<{
         ctx.beginPath();
         const n = Math.min(l.length, r.length, 96);
         for (let i = 0; i < n; i += 2) {
-          const m = (((l[i] ?? 0) + (r[i] ?? 0)) * 0.5) * rx * 0.85;
-          const s = (((l[i] ?? 0) - (r[i] ?? 0)) * 0.5) * ry * 0.85;
-          if (i === 0) ctx.moveTo(m, s);
-          else ctx.lineTo(m, s);
+          const m = (((l[i] ?? 0) + (r[i] ?? 0)) * 0.5) * ry * 0.9;
+          const s = (((l[i] ?? 0) - (r[i] ?? 0)) * 0.5) * rx * 0.9;
+          if (i === 0) ctx.moveTo(cx + s, cy - m);
+          else ctx.lineTo(cx + s, cy - m);
         }
         ctx.stroke();
         ctx.restore();
@@ -310,13 +304,13 @@ export const PhaseScopeGraph: React.FC<{
       ctx.arc(cx, cy, 2.2, 0, Math.PI * 2);
       ctx.fill();
 
-      const tag = isNativePlaying() ? "LIVE" : "HOLD";
-      cornerTag(ctx, w, "PHASE", tag);
+      const tag = frame?.playing ? "LIVE" : "HOLD";
+      cornerTag(ctx, w, "PHASE · MID/SIDE", tag);
       ctx.font = "8px ui-monospace, monospace";
       ctx.textAlign = "right";
       ctx.fillStyle = "#e7d8ff";
-      ctx.fillText(`${corr >= 0 ? "+" : ""}${corr.toFixed(2)}`, w - 5, h - 6);
-      if (!isNativePlaying()) idleOrUnavailableNote(ctx, w, h, "HOLD");
+      ctx.fillText(corr === null ? "corr —" : `${corr >= 0 ? "+" : ""}${corr.toFixed(2)}`, w - 5, h - 6);
+      if (!frame?.playing) idleOrUnavailableNote(ctx, w, h, "HOLD");
     },
     [],
   );

@@ -328,6 +328,9 @@ fn w1_native_producer() {
                 muted: false,
                 hidden: false,
                 clip_ids: vec!["c1".into()],
+                format: None,
+                solo: false,
+                effects: vec![],
             }],
             clips: vec![Clip {
                 id: "c1".into(),
@@ -400,6 +403,7 @@ fn w1_native_producer() {
                 enabled: false,
                 params: HashMap::new(),
             },
+            master_volume: 1.0,
         };
         let text_rgba = rt.block_on(render_frame_cpu(&text_snap, 0, HashMap::new()));
         // Background should remain opaque black where text doesn't cover

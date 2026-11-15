@@ -29,7 +29,7 @@ const TextPropertiesPanel: React.FC = () => {
 	const allClips = useEngineSelector((p: any) => p.clips || {});
 
 	// For multi-selection: use first selected clip for display
-	const activeClip = clip ?? (selection.length > 0 ? allClips[selection[0]] : null);
+	const activeClip = clip ?? (selection.length > 0 ? allClips[selection[0]] ?? null : null);
 	const rotoscopeSubject = useEngineSelector(selectActiveRotoscopeSubject);
 	const sendBehind = useEngineSelector(selectSendTextBehindRotoscopeSubject);
 	const clipId = activeClip?.id ?? null;
@@ -136,17 +136,7 @@ const TextPropertiesPanel: React.FC = () => {
 
 	const details = (activeClip.details ?? {}) as Record<string, any>;
 	return (
-		<div
-			className="flex flex-col h-full overflow-hidden"
-			style={{
-				color: "#d2c4b3",
-				fontSize: "10px",
-				gap: "2px",
-				letterSpacing: "0",
-				lineHeight: "12px",
-				padding: "0px 4px",
-			}}
-		>
+		<div className="flex flex-col h-full overflow-hidden text-foreground text-[10px] gap-[2px] leading-[12px] px-[4px]">
 			{/* Header */}
 			<div className="flex items-center justify-between px-1.5 py-1.5 border-b border-border/35 shrink-0">
 				<span
@@ -164,6 +154,13 @@ const TextPropertiesPanel: React.FC = () => {
 			<div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar">
 				<TextSection
 					clipId={clipId}
+					details={details}
+					onPropertyChange={dispatchEdit}
+				/>
+
+				<PresetsSection
+					clipId={clipId}
+					clip={activeClip}
 					details={details}
 					onPropertyChange={dispatchEdit}
 				/>
@@ -196,13 +193,6 @@ const TextPropertiesPanel: React.FC = () => {
 				/>
 
 				<AnimationsSection clipId={clipId} clip={activeClip} />
-
-				<PresetsSection
-					clipId={clipId}
-					clip={activeClip}
-					details={details}
-					onPropertyChange={dispatchEdit}
-				/>
 			</div>
 		</div>
 	);

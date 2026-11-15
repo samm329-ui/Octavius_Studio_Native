@@ -120,7 +120,7 @@ test("UPDATE_EFFECT on the audio clip mutates the same params the compiler reads
     type: "APPLY_EFFECT",
     payload: {
       clipId: aId,
-      effect: { id: "gain_test1", kind: "gain", params: { gain: 0 }, enabled: true },
+      effect: { id: "gain_test1", kind: "amplify-gain", params: { gainDb: 0 }, enabled: true },
     },
   });
   engineStore.dispatch({

@@ -2,7 +2,7 @@
 
 import React, { useState, useCallback, useEffect, useRef } from "react";
 import { Slider } from "@/components/ui/slider";
-import { Input } from "@/components/ui/input";
+import { NumericField } from "@/components/ui/numeric-field";
 import { RotateCcw } from "lucide-react";
 import {
   useKeyframeStore,
@@ -134,7 +134,7 @@ export const PropertyRow: React.FC<PropertyRowProps> = ({
         onAdd={handleAddAtPlayhead}
         onRemove={handleRemoveAtPlayhead}
       />
-      <span className="text-[10px] font-light tracking-wide text-muted-foreground/60 w-14 flex-none truncate">{label}</span>
+      <span className="text-[10px] font-normal tracking-wide text-muted-foreground/80 w-[72px] flex-none truncate">{label}</span>
       <div className="flex-1 min-w-0">
         <Slider
           value={[localValue]}
@@ -155,26 +155,24 @@ export const PropertyRow: React.FC<PropertyRowProps> = ({
           className="h-0.5"
         />
       </div>
-      <Input
-        type="number"
-        value={Math.round(finiteControlValue({ raw: localValue, defaultValue: PROPERTY_DEFAULTS[property] ?? value, min, max }) * 100) / 100}
+      <NumericField
+        className="w-[52px] flex-none justify-end"
+        value={finiteControlValue({ raw: localValue, defaultValue: PROPERTY_DEFAULTS[property] ?? value, min, max })}
         min={min}
         max={max}
         step={step}
-        onChange={(e) => {
-          const v = parseFloat(e.target.value);
-          if (!isNaN(v)) {
-            setLocalValue(v);
-            if (rafRef.current) cancelAnimationFrame(rafRef.current);
-            rafRef.current = requestAnimationFrame(() => {
-              onChange(v);
-              autoKeyframe(v);
-            });
-          }
+        ariaLabel={label}
+        onChange={(v) => {
+          setLocalValue(v);
+          if (rafRef.current) cancelAnimationFrame(rafRef.current);
+          rafRef.current = requestAnimationFrame(() => {
+            onChange(v);
+            tickEffectDrag();
+            autoKeyframe(v);
+          });
         }}
-        className="w-12 h-6 px-1.5 text-[11px] text-center bg-[#18181F] border border-[rgba(255,255,255,0.06)] rounded-md shrink-0 focus:border-[rgba(180,150,255,0.4)]"
       />
-      {unit && <span className="text-[9px] text-muted-foreground w-2 shrink-0">{unit}</span>}
+      {unit && <span className="text-[9px] text-muted-foreground/80 w-6 shrink-0">{unit}</span>}
       <button onClick={handleReset} className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-white shrink-0" title="Reset to default">
         <RotateCcw className="w-2 h-2" />
       </button>
@@ -224,15 +222,15 @@ export const EffectParamRangeControl: React.FC<{
         disabled={disabled}
         className="flex-1 h-1"
       />
-      <Input
-        type="number"
+      <NumericField
+        className="w-[52px] flex-none justify-end"
         value={shown}
-        onChange={(e) => {
-          const v = parseFloat(e.target.value);
-          emit(Number.isFinite(v) ? v : 0);
-        }}
+        min={min}
+        max={max}
+        step={step}
+        ariaLabel={label}
         disabled={disabled}
-        className="w-14 h-5 text-[10px] px-1.5 py-0 text-right tabular-nums bg-zinc-900/60 border-border/40 shrink-0 [appearance:textfield]"
+        onChange={(v) => emit(v)}
       />
       <button onClick={onReset} title={`Reset ${label}`} className="text-muted-foreground/50 hover:text-white opacity-0 group-hover:opacity-100 transition-opacity w-4 shrink-0">
         <RotateCcw className="w-2 h-2" />

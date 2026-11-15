@@ -165,6 +165,9 @@ fn make_torture_snapshot_cpu() -> ExportSnapshot {
                 muted: false,
                 hidden: false,
                 clip_ids: vec!["clip-cm1".into(), "clip-cm2".into()],
+                format: None,
+                solo: false,
+                effects: vec![],
             },
             ExportTrack {
                 id: "track-2".into(),
@@ -176,6 +179,9 @@ fn make_torture_snapshot_cpu() -> ExportSnapshot {
                 muted: false,
                 hidden: false,
                 clip_ids: vec!["clip-text".into()],
+                format: None,
+                solo: false,
+                effects: vec![],
             },
         ],
         clips,
@@ -200,6 +206,7 @@ fn make_torture_snapshot_cpu() -> ExportSnapshot {
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 

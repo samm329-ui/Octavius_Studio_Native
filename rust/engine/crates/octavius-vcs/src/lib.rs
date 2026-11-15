@@ -64,6 +64,35 @@ pub use transaction::{
     PublicationStage, TransactionManager, TransactionRecord, TransactionStatus, TransactionType,
 };
 
+/// Derives the publication stage for diagnostics from durable evidence ONLY.
+/// The event-folded `publication_stage` is an Ord-max of breadcrumbs journaled
+/// *before* the write, so it must never be presented as publication state to
+/// callers. Any missing/inconsistent evidence reads as NotStarted (fail honest,
+/// not fail confident).
+fn publication_stage_from_evidence(root: &std::path::Path, txn_id: &str) -> PublicationStage {
+    use crate::transaction::{
+        classify_refs_publication, read_before_evidence, read_prepared_payload,
+        RefsPublicationClassification,
+    };
+
+    let before = match read_before_evidence(root, txn_id) {
+        Ok(b) => b,
+        Err(_) => return PublicationStage::NotStarted,
+    };
+    let prepared = match read_prepared_payload(root, txn_id) {
+        Ok(p) => p,
+        Err(_) => return PublicationStage::NotStarted,
+    };
+    let manifest = match crate::repository::refs_manifest::RefsManifest::load(root) {
+        Ok(m) => m,
+        Err(_) => return PublicationStage::NotStarted,
+    };
+    match classify_refs_publication(before.as_ref(), prepared.as_ref(), &manifest) {
+        Ok(RefsPublicationClassification::Published) => PublicationStage::RefsPublished,
+        _ => PublicationStage::NotStarted,
+    }
+}
+
 /// Summary of a non-terminal transaction blocking mutations until resolved/abandoned.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -384,10 +413,10 @@ impl VcsEngine {
             .into_iter()
             .filter(|v| v.status.blocks_mutations())
             .map(|v| BlockingTransactionSummary {
-                txn_id: v.intent.id,
+                txn_id: v.intent.id.clone(),
                 operation: v.intent.operation,
                 status: v.status,
-                publication_stage: v.publication_stage,
+                publication_stage: publication_stage_from_evidence(&self.repo.root, &v.intent.id),
                 refs_generation_before: v.intent.refs_generation_before,
                 compensation_started: v.compensation_started,
                 compensation_completed: v.compensation_completed,

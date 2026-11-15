@@ -130,6 +130,7 @@ export function createEmptyProject(overrides?: Partial<Project>): Project {
       enabled: false,
       params: {},
     },
+    masterVolume: 1,
     ...overrides,
   };
 }
@@ -154,6 +155,8 @@ export function createTrack(type: Track["type"], overrides?: Partial<Track>): Tr
     muted: false,
     hidden: false,
     clipIds: [],
+    solo: false,
+    appliedEffects: [],
     ...overrides,
   };
 }

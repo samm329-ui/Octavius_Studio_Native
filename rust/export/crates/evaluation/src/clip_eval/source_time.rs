@@ -48,13 +48,23 @@ pub(crate) fn resolve_source_time(
 
     let raw_local = match keyframe_data.and_then(|kf| kf.get("timeRemap")) {
         Some(track) if track.keyframes.len() > 1 => {
-            let kfs: Vec<(f64, f64, String)> = track
+            let kfs: Vec<ner_curves::CurveKeyframe> = track
                 .keyframes
                 .iter()
-                .map(|k| (k.time, k.value, k.interpolation.clone()))
+                .map(|k| ner_curves::CurveKeyframe {
+                    time: k.time,
+                    value: k.value,
+                    // project_state already resolved outgoing_interpolation into
+                    // this field — structured segments carry per-segment easing.
+                    interpolation: k.interpolation.clone(),
+                    out_handle: k.out_handle,
+                    in_handle: k.in_handle,
+                    preset_id: k.preset_id.clone(),
+                    preset_params: k.preset_params.clone(),
+                })
                 .collect();
             trim_from
-                + keyframe_eval::compute_source_time_at_frame(
+                + keyframe_eval::compute_source_time_at_frame_structured(
                     &kfs,
                     track.default_value,
                     display_relative_ms,

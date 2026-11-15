@@ -40,6 +40,11 @@ export interface Project {
   timelineMarkers: TimelineMarker[];
   // ── Global Color Grading ──────────────────────────────────────────────────
   globalGrading: GlobalGradingState;
+  /**
+   * Master gain applied post-mix (live playback + export), 1 = unity.
+   * Optional on load for backward compatibility with pre-masterVolume projects.
+   */
+  masterVolume?: number;
 }
 
 export interface GlobalGradingState {
@@ -148,6 +153,10 @@ export interface Track {
   /** Audio channel format on an audio lane (Premiere Add Tracks → Mono / Stereo / 5.1 / Adaptive). Absent on non-audio lanes and on legacy stereo lanes (undefined ≈ stereo). */
   format?: "stereo" | "mono" | "adaptive" | "5.1";
   pairedTrackId?: string;
+  /** Track solo. Audible iff no track is soloed project-wide, or this track is soloed. Mute always wins. Absent = false. */
+  solo?: boolean;
+  /** Track-scoped insert chain (Core Console slots + the track rack). Ordered. Absent = empty. */
+  appliedEffects?: AppliedEffect[];
 }
 
 /**
@@ -397,7 +406,7 @@ export interface UIState {
   // ── Scopes State ──────────────────────────────────────────────────────────
   showVideoScopes: boolean;
   // ── Workspace State ─────────────────────────────────────────────────────
-  workspace: "edit" | "color";
+  workspace: "edit" | "color" | "audio" | "agenting";
   // Rotoscope integration
   rotoscopePanelOpen: boolean;
   sendTextBehindRotoscopeSubject: boolean;

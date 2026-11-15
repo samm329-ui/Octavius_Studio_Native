@@ -276,6 +276,8 @@ fn apply_transition_validates_duplicates_overlaps_and_clamps_like_ts() {
                 hidden: false,
                 clip_ids: vec![],
                 paired_track_id: None, format: None,
+            solo: false,
+            applied_effects: vec![],
             },
         },
     );

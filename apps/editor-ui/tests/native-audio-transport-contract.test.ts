@@ -214,6 +214,8 @@ test("session tap measures the mix at the cursor with signal", async () => {
 		rmsDb: -18,
 		leftRmsDb: -18,
 		rightRmsDb: -18,
+		leftPeakDb: -6.5,
+		rightPeakDb: -7.2,
 		correlation: 0.9,
 		stereoWidth: 0.1,
 		spectrumDb: [-60],
@@ -241,6 +243,32 @@ test("session tap measures the mix at the cursor with signal", async () => {
 test("off-shell session tap with zero columns resolves null", async () => {
 	const client = createNativeAudioTransport(recordingInvoke([], null));
 	assert.equal(await client.sessionTap({ columns: 0 }), null);
+});
+
+test("off-shell session stats resolves null without a session", async () => {
+	const calls: Call[] = [];
+	const client = createNativeAudioTransport(recordingInvoke(calls, null));
+	assert.equal(await client.sessionStats(), null);
+	assert.deepEqual(calls.map((c) => c.command), ["octavius_audio_session_stats"]);
+});
+
+test("session stats invokes octavius_audio_session_stats and passes the snapshot through", async () => {
+	const calls: Call[] = [];
+	const statsPayload = {
+		underrunAutopaused: true,
+		underruns: 3,
+		rerendersInFlight: 0,
+		activeEffects: 2,
+	};
+	const client = createNativeAudioTransport(recordingInvoke(calls, statsPayload));
+
+	const stats = await client.sessionStats();
+
+	assert.equal(calls.length, 1);
+	assert.equal(calls[0].command, "octavius_audio_session_stats");
+	assert.equal(stats?.underrunAutopaused, true);
+	assert.equal(stats?.underruns, 3);
+	assert.equal(stats?.activeEffects, 2);
 });
 
 /*────────────────────────────────────────────────────────────────────────────

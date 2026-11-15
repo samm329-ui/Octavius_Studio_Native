@@ -30,7 +30,6 @@ const ALL_IDS: ToolProfileId[] = [
 	"media_library",
 	"vision",
 	"sequence",
-	"motion",
 	"render",
 	"help",
 ];

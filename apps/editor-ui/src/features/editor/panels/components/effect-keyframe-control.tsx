@@ -314,9 +314,9 @@ export const ParamStopwatch: React.FC<{
       className={cn(
         "w-[18px] h-[18px] flex-none flex items-center justify-center rounded-[4px] transition-colors shrink-0",
         atPlayhead
-          ? "text-[#A48BF0] hover:text-[#C4B2FF] bg-[#A48BF0]/10 hover:bg-[#A48BF0]/15"
+          ? "text-[#A78BFA] hover:text-[#C4B2FF] bg-[#A78BFA]/10 hover:bg-[#A78BFA]/15"
           : animated
-            ? "text-[#A48BF0]/60 hover:text-[#A48BF0] hover:bg-white/[0.04]"
+            ? "text-[#A78BFA]/60 hover:text-[#A78BFA] hover:bg-white/[0.04]"
             : "text-white/25 hover:text-white/45 hover:bg-white/[0.04]",
         disabled && "opacity-40 pointer-events-none"
       )}

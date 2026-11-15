@@ -730,3 +730,22 @@ No other blocker — the amended decisions above let Phase 1 proceed without a f
 
 *This document is the single source for the implementation. Update §1.22 and the relevant §1.20 gate as each phase lands; treat the 36-preset table in §1.8 as provisional until the reference screenshots are reconciled.*
 
+
+---
+
+## ADDENDUM 2026-11-13 � �1.15 audit follow-through landed (branch `feat/prebuilt-preset-curve-cleanup`)
+
+The claims in this file ("Phase 1/5: single evaluator, golden-locked, TS?Rust parity, LANDED") were re-audited line-by-line and found untrue. What changed, in order of the failure taxonomy this document tracks:
+
+- **"Easing math lives in exactly one place (�1.15)"** � now true. `easing_catalog.rs` (test-only duplicate) deleted; `ner_curves::easing` is the single authority; TS deleted its copies in favor of `easing.generated.ts`; audio's dead fourth table deleted and its preset path routed through the authority (freq Hz exponential ramp unchanged, documented).
+- **"Parity locked with golden curves / TS?Rust parity"** � now true. `rust/export/tests/fixtures/easing-golden.json` is generated from the Rust authority by `rust/export/crates/curves/examples/dump_easing_golden.rs`, and is consumed by the TS twin test (`apps/editor-ui/tests/easing-parity.test.ts`) and the Rust core test. The previously claimed "parity lock" (`core_mirror_matches_pixel_authority_across_full_grid`) compared a function to itself and was replaced.
+- **"B1/B2 fixed"** � B1 (tuple path drops presets) and the timeRemap handle/preset drop are now fixed by the structured integrator (`compute_source_time_at_frame_structured`, `source-time.rs`), with the shared fixture `source-time-easing-golden.json`; mask path keyframes honor `interpolation` (hold/ease-in/ease-out/ease-in-out); velocity/acceleration views carry per-ms units.
+- **"Undo history exhausts at 10 entries"** � unchanged (separate issue).
+- **"36 provisional presets"** � 39 now picked up `circIn`, `circInOut`, `elasticInOut`; `spring` is a real damped harmonic oscillator (behavior change for all existing spring segments); dead bounce sliders removed.
+
+Incoming-handle fallback bug (LEFT keyframe's `handles.in` read for the segment end) fixed in all copies; snapshot emission resolves `outgoingInterpolation` into `interpolation` defensively; unknown preset ids warn in the native snapshot validator (non-blocking).
+
+---
+*Verification at landing: TS `tsc --noEmit` 0 errors; full TS suite 3566 passed, 0 failed; `cargo test` ner-curves / ner-evaluation / ner-audio / ner-snapshot / octavius-core (keyframe + golden-fixture + source_time suites) all green. Curve editing behavior changes are documented in the 2026-11-13 keyframe addendum of `issues/keyframe_system_implementation.md`.*
+
+2026-11-13 � the "TS twin" mentioned above was deleted the same day in favor of the compiled Rust authority itself inside the editor: `rust/export/crates/curves-wasm` (numeric ABI, cdylib) linked synchronously via `easing.wasm.generated.ts`; UI keeps only pointer/layout/DOM code. See `KEYFRAME_PRESETS_GRAPHS_IMPLEMENTATION_REPORT_2026-11-13.md` �2.1.

@@ -161,6 +161,13 @@ struct SharedIo {
     mailbox: crate::param_mailbox::ParamMailbox,
     /// Per-clip live eligibility in the CURRENT plan (clip_id Ã¢â€ â€™ live?).
     plan_clip_live: Mutex<HashMap<String, bool>>,
+    /// Per-track live status (`track_id` → rack live?) for the control thread's
+    /// mailbox routing decisions.
+    plan_track_live: Mutex<HashMap<String, bool>>,
+    /// Per-track live telemetry (post-chain), refreshed at every block
+    /// boundary. Read-only to the control thread (tap command); the worker
+    /// is the only writer.
+    track_taps: Mutex<HashMap<String, TrackTap>>,
     /// Per-block live-path latency in frames (sum over live clips of their
     /// live rack latency Ã¢â‚¬â€ Reverb PART, Limiter lookahead, FFT stages, Ã¢â‚¬Â¦).
     live_latency_frames: AtomicU64,
@@ -274,6 +281,8 @@ impl SharedIo {
                 crate::param_mailbox::DEFAULT_MAILBOX_CAPACITY,
             ),
             plan_clip_live: Mutex::new(HashMap::new()),
+            plan_track_live: Mutex::new(HashMap::new()),
+            track_taps: Mutex::new(HashMap::new()),
             playing: AtomicBool::new(false),
             ended: AtomicBool::new(false),
             volume: AtomicU32::new(1.0f32.to_bits()),
@@ -529,7 +538,8 @@ fn lane_b_main(
 
                 // Decide live eligibility against the NEW parameters.
                 let is_video = job.clip.clip_type == "video";
-                let live_eligible = job
+                let live_eligible = !ner_audio::range_effects::clip_has_enabled_range_effects(&job.clip)
+                    && job
                     .effects
                     .iter()
                     .filter(|e| e.is_enabled())
@@ -595,6 +605,10 @@ struct ClipPostPlan {
     /// Effective audible window (post-trim), identical to the length of the
     /// fallback `RenderedClip`.
     len_frames: u64,
+    /// Static stereo balance in [-1, 1] (see `apply_pan`). Slewed mailbox
+    /// updates adjust `LocalClip::pan_current` at runtime; the post plan
+    /// only seeds it (the fallback render bakes this value directly).
+    pan: f64,
 }
 
 struct WorkerClipSpec {
@@ -622,6 +636,26 @@ struct WorkerClipSpec {
     /// The clip's audio track is mono-formatted (`Track["format"] ===
     /// "mono"`); the clip's contribution to the bus is folded to mono.
     track_mono: bool,
+    /// Slot index into `WorkerPlanSeed::tracks` (the track-chain accumulator
+    /// this clip mixes into). `usize::MAX` → orphan: the clip's track was not
+    /// in the snapshot's track list (e.g. deleted-underneath) and its output
+    /// must still reach the bus as dry.
+    track_slot: usize,
+}
+
+/// Post-mix track-chain specification for one track: everything the worker
+/// needs to build/run the chain, precomputed once per plan (control thread).
+struct WorkerTrackSpec {
+    track_id: String,
+    mono: bool,
+    /// Prebuilt live chain (same eligibility rule as clips:
+    /// `is_live_safe_kind`). `None` when the track has no effects or the
+    /// build failed — in both cases the track output passes through dry.
+    rack: Option<ner_audio::rack::Rack>,
+    /// Effective direct-path latency of the chain (frames).
+    eff_latency: u64,
+    /// Latency-compensation shift (frames) — `l_max − this chain's latency`.
+    alc_shift: u64,
 }
 
 /// Immutable plan published by the control thread. The worker turns it into
@@ -631,6 +665,9 @@ struct WorkerPlanSeed {
     generation: u64,
     total_frames: u64,
     clips: Vec<WorkerClipSpec>,
+    /// Track-chain specs, in deterministic track order (`track.order`, then
+    /// `track.id`). Clips reference these by `track_slot`.
+    tracks: Vec<WorkerTrackSpec>,
 }
 
 /// Immutable statistics snapshot for benchmarks and acceptance runs.
@@ -803,6 +840,7 @@ impl AudioSession {
 
         let shared = SharedIo::new(ring_blocks);
         shared.total_frames.store(total_frames, Ordering::Relaxed);
+        shared.set_volume(snapshot.master_volume.clamp(0.0, 4.0));
 
         let state = Arc::new(Mutex::new(SessionState { clips: rt }));
 
@@ -1086,6 +1124,71 @@ impl AudioSession {
         Ok(())
     }
 
+    /// Apply one live effect-parameter change to ONE track's insert chain
+    /// without rebuilding the session.
+    ///
+    /// * Track chain live in the current plan + continuous mailbox-capable
+    ///   param + no keyframes for that param: enqueued into the mailbox;
+    ///   the worker slews the persistent track rack's parameter at the next
+    ///   block boundary. No re-render, no plan republish.
+    /// * Anything else: value validates and lands in the snapshot, and the
+    ///   next plan build (structural change or next play) sees it. There is
+    ///   no Lane-B for track chains — the authoritative persistent path is
+    ///   `SET_TRACK_EFFECTS`, which the UI dispatches alongside this call.
+    pub fn set_track_effect_param(
+        &mut self,
+        track_id: &str,
+        effect_id: &str,
+        param: &str,
+        value: f64,
+    ) -> Result<()> {
+        if !value.is_finite() {
+            anyhow::bail!(
+                "set_track_effect_param: non-finite value for {track_id}/{effect_id}/{param} (refused — keeps NaN/inf out of the DSP)"
+            );
+        }
+        let t_idx = self
+            .snapshot
+            .tracks
+            .iter()
+            .position(|t| t.id == track_id)
+            .ok_or_else(|| anyhow!("no track '{track_id}' in this session"))?;
+        let effect_idx = self.snapshot.tracks[t_idx]
+            .effects
+            .iter()
+            .position(|e| e.id == effect_id)
+            .ok_or_else(|| anyhow!("no effect '{effect_id}' on track '{track_id}' in this session"))?;
+
+        let mailbox = self
+            .shared
+            .plan_track_live
+            .lock()
+            .map(|m| m.get(track_id).copied().unwrap_or(false))
+            .unwrap_or(false)
+            && crate::param_mailbox::param_capability(
+                &self.snapshot.tracks[t_idx].effects[effect_idx].kind,
+                param,
+            ) == crate::param_mailbox::ParamCap::Continuous
+            && !self.param_is_animated(&format!("track:{track_id}"), effect_id, param);
+
+        // Persist the value in the snapshot either way, so a later rebuild
+        // (any structural change or fresh session create) keeps it.
+        let effect = &mut self.snapshot.tracks[t_idx].effects[effect_idx];
+        Self::write_effect_param(effect, param, value)?;
+
+        if mailbox {
+            self.shared.mailbox.set(
+                crate::param_mailbox::ParamSlot {
+                    clip_id: format!("track:{track_id}"),
+                    effect_id: effect_id.to_string(),
+                    param: param.to_string(),
+                },
+                value,
+            );
+        }
+        Ok(())
+    }
+
     /// Live-update one clip's volume (percent, 0..200) and re-render only that
     /// clip Ã¢â‚¬â€ no project rebuild. Volume automation, when present, still wins
     /// over the static value inside `render_clip`.
@@ -1114,6 +1217,41 @@ impl AudioSession {
                     param: "volumePct".into(),
                 },
                 volume_pct,
+            );
+            return Ok(());
+        }
+        self.lane_b_enqueue(idx);
+        Ok(())
+    }
+
+    /// Live-update one clip's stereo balance in [-1, 1] (0 = center).
+    /// Mirrors `set_clip_volume`: mailbox-slewed at 8 ms when the clip is
+    /// live in the current plan, otherwise a Lane B whole-clip re-render.
+    /// The static value also lands in the clip's details (export reads it).
+    pub fn set_clip_pan(&mut self, clip_id: &str, pan: f64) -> Result<()> {
+        if !pan.is_finite() {
+            anyhow::bail!("set_clip_pan: non-finite pan for '{clip_id}' (refused)");
+        }
+        let pan = pan.clamp(-1.0, 1.0);
+        let idx = self
+            .prep
+            .iter()
+            .position(|c| c.clip_id == clip_id)
+            .ok_or_else(|| anyhow!("no prepared clip '{clip_id}' in this session"))?;
+        {
+            let prep = &mut self.prep[idx];
+            prep.clip
+                .details
+                .insert("pan".into(), serde_json::json!(pan));
+        }
+        if self.clip_live_in_plan(clip_id) {
+            self.shared.mailbox.set(
+                crate::param_mailbox::ParamSlot {
+                    clip_id: clip_id.to_string(),
+                    effect_id: "__clip__".into(),
+                    param: "pan".into(),
+                },
+                pan,
             );
             return Ok(());
         }
@@ -1169,6 +1307,56 @@ impl AudioSession {
                 .insert(clip_id.to_string(), parsed);
         }
 
+        self.lane_b_enqueue(idx);
+        Ok(())
+    }
+
+    /// Replace ONE clip's time-windowed ("range") effect attachments and
+    /// re-render only that clip — the range-effect analogue of
+    /// `set_clip_keyframes`. `range_effects` is the COMPLETE JSON array
+    /// (never merged); an empty array clears all range processing.
+    ///
+    /// Fail-closed validation: every enabled attachment must carry a kind the
+    /// native rack can process — otherwise the edit is refused, because
+    /// silently falling back to unprocessed audio would break the "what you
+    /// hear is what you export" contract.
+    pub fn set_clip_range_effects(
+        &mut self,
+        clip_id: &str,
+        range_effects: &serde_json::Value,
+    ) -> Result<()> {
+        let idx = self
+            .prep
+            .iter()
+            .position(|c| c.clip_id == clip_id)
+            .ok_or_else(|| anyhow!("no prepared clip '{clip_id}' in this session"))?;
+        let items = range_effects
+            .as_array()
+            .ok_or_else(|| anyhow!("set_clip_range_effects: rangeEffects must be an array"))?;
+        {
+            let mut probe = self.prep[idx].clip.clone();
+            probe
+                .details
+                .insert("rangeEffects".into(), serde_json::Value::Array(items.clone()));
+            for re in ner_audio::range_effects::parse_range_effects(&probe) {
+                if !re.enabled {
+                    continue;
+                }
+                if !ner_audio::rack::is_supported_kind(&re.kind) {
+                    anyhow::bail!(
+                        "set_clip_range_effects: kind '{}' has no native implementation (refused)",
+                        re.kind
+                    );
+                }
+                if re.end_ms <= re.start_ms {
+                    anyhow::bail!("set_clip_range_effects: invalid window for '{}'", re.id);
+                }
+            }
+        }
+        self.prep[idx]
+            .clip
+            .details
+            .insert("rangeEffects".into(), range_effects.clone());
         self.lane_b_enqueue(idx);
         Ok(())
     }
@@ -1236,6 +1424,9 @@ impl AudioSession {
             ner_audio::analysis::waveform::waveform_level(&[l.clone()], frames, columns);
         let right_level =
             ner_audio::analysis::waveform::waveform_level(&[r.clone()], frames, columns);
+        // Per-channel peaks for true stereo metering (borrows only).
+        let left_peak_db = peak_db_of(std::slice::from_ref(&l));
+        let right_peak_db = peak_db_of(std::slice::from_ref(&r));
         let spectrum = if fft_size >= 2 {
             ner_audio::analysis::spectrum::spectrum_at(
                 &[l.clone(), r.clone()],
@@ -1261,6 +1452,8 @@ impl AudioSession {
             rms_db: rms_db_of(&[l.clone(), r.clone()]),
             left_rms_db: rms_db_of(&[l.clone()]),
             right_rms_db: rms_db_of(&[r.clone()]),
+            left_peak_db,
+            right_peak_db,
             correlation: stereo.as_ref().map(|s| s.correlation),
             stereo_width: stereo.as_ref().map(|s| s.width),
             spectrum_db: spectrum.as_ref().map(|s| s.magnitude_db.clone()),
@@ -1276,6 +1469,17 @@ impl AudioSession {
     /// `effect`: `Some` renders ONLY that effect over the clip's dry PCM (the
     /// effect card's preview); `None` renders the clip's complete rack (the
     /// audible result). Never mutates session state.
+    /// Live per-track measurement for meters / the Core Console. Resolves
+    /// `None` when the track is unknown to the current session (or the
+    /// worker has not published a block yet).
+    pub fn track_tap(&self, track_id: &str) -> Option<TrackTap> {
+        self.shared
+            .track_taps
+            .lock()
+            .ok()
+            .and_then(|m| m.get(track_id).cloned())
+    }
+
     pub fn clip_preview(
         &self,
         clip_id: &str,
@@ -1293,7 +1497,14 @@ impl AudioSession {
             Some(_) => Vec::new(),
             None => prep.effects.clone(),
         };
-        let (l, r) = render_clip(&prep.dry_l, &prep.dry_r, &effects, &self.snapshot, &prep.clip)?;
+        // Single-effect previews isolate that effect; the clip's range
+        // window(s) are not part of the isolated render.
+        let mut preview_clip = prep.clip.clone();
+        if effect.is_some() {
+            preview_clip.details.remove("rangeEffects");
+        }
+        let (l, r) =
+            render_clip(&prep.dry_l, &prep.dry_r, &effects, &self.snapshot, &preview_clip)?;
 
         let dry: [Vec<f32>; 2] = [prep.dry_l.as_ref().clone(), prep.dry_r.as_ref().clone()];
         let dry_frames = dry[0].len();
@@ -1495,6 +1706,11 @@ impl AudioSession {
             .iter()
             .map(|s| (s.clip_id.clone(), s.live.is_some()))
             .collect();
+        let track_marks: HashMap<String, bool> = seed
+            .tracks
+            .iter()
+            .map(|s| (s.track_id.clone(), s.rack.is_some()))
+            .collect();
         let mut slot = self.shared.plan.lock().unwrap();
         // Drop everything rendered against the old plan; the incoming consumer
         // fills then see an empty ring (zero-fill/underrun accounted) rather
@@ -1510,6 +1726,9 @@ impl AudioSession {
         if let Ok(mut m) = self.shared.plan_clip_live.lock() {
             *m = marks;
         }
+        if let Ok(mut m) = self.shared.plan_track_live.lock() {
+            *m = track_marks;
+        }
         self.shared.plan_ready.store(true, Ordering::Release);
     }
 
@@ -1518,6 +1737,11 @@ impl AudioSession {
     /// reach the rack).
     fn clip_live_eligible(&self, prep: &SessionClipPrep) -> bool {
         let is_video = prep.clip.clip_type == "video";
+        // Range-effect clips render through the fallback path so the
+        // time window(s) are honoured; the live rack is full-buffer.
+        if ner_audio::range_effects::clip_has_enabled_range_effects(&prep.clip) {
+            return false;
+        }
         prep.effects
             .iter()
             .filter(|e| e.is_enabled())
@@ -1539,6 +1763,117 @@ impl AudioSession {
             .tracks
             .iter()
             .filter_map(|t| t.format.as_deref().map(|f| (t.id.as_str(), f)))
+            .collect();
+        // Track-chain specs, deterministic order (snapshot order =
+        // `track.order`, then id). Racks are built here on the control
+        // thread exactly like clip live racks.
+        let mut track_specs: Vec<WorkerTrackSpec> = self
+            .snapshot
+            .tracks
+            .iter()
+            .map(|t| {
+                let effects: Vec<Effect> = t
+                    .effects
+                    .iter()
+                    .filter(|e| e.is_enabled())
+                    .cloned()
+                    .collect();
+                let owner = format!("track:{}", t.id);
+                let rack = if effects.is_empty() {
+                    None
+                } else {
+                    match ner_audio::rack::build_rack_live(&effects, &owner, &|e: &Effect| {
+                        ner_audio::rack::EffectAutomation::collect(
+                            Some(&self.snapshot.keyframes_by_clip),
+                            &owner,
+                            &e.id,
+                            &e.params,
+                        )
+                    }) {
+                        Ok(rack) => Some(rack),
+                        Err(e) => {
+                            eprintln!(
+                                "octavius audio session: track chain for {} failed to build ({e}); track passes dry",
+                                t.id
+                            );
+                            None
+                        }
+                    }
+                };
+                let eff_latency = rack
+                    .as_ref()
+                    .map(|r| r.compensation_latency_samples(SESSION_RATE as f64) as u64)
+                    .unwrap_or(0);
+                WorkerTrackSpec {
+                    track_id: t.id.clone(),
+                    mono: t.format.as_deref() == Some("mono"),
+                    rack,
+                    eff_latency,
+                    alc_shift: 0,
+                }
+            })
+            .collect();
+        // Seek reconstruction for track chains: settle each live rack's
+        // state by feeding the summed fallback PCM of its own track over
+        // the preroll window, at absolute timeline origins — deterministic
+        // and inaudible (control thread).
+        let seek_pos = self.shared.position_frames.load(Ordering::Relaxed);
+        if seek_pos > 0 {
+            for track in track_specs.iter_mut() {
+                let Some(rack) = track.rack.as_mut() else {
+                    continue;
+                };
+                let w = rack.seek_window_frames(SESSION_RATE as f64, seek_pos);
+                let w = w.min(SEEK_PREROLL_MAX_FRAMES);
+                if w == 0 {
+                    continue;
+                }
+                let start0 = seek_pos.saturating_sub(w);
+                let scratch = (seek_pos - start0) as usize;
+                let mut pre_l = vec![0.0f32; scratch];
+                let mut pre_r = vec![0.0f32; scratch];
+                for (idx, prep) in self.prep.iter().enumerate() {
+                    if prep.clip.track_id != track.track_id {
+                        continue;
+                    }
+                    let Some(entry) = clips_guard.clips.get(idx) else {
+                        continue;
+                    };
+                    let fb_start = entry.start_frame;
+                    let fb_end = fb_start + entry.rendered.frames() as u64;
+                    let s = fb_start.max(start0);
+                    let e = fb_end.min(seek_pos);
+                    if s >= e {
+                        continue;
+                    }
+                    let soff = (s - fb_start) as usize;
+                    let doff = (s - start0) as usize;
+                    for k in 0..(e - s) as usize {
+                        pre_l[doff + k] += entry.rendered.l[soff + k];
+                        pre_r[doff + k] += entry.rendered.r[soff + k];
+                    }
+                }
+                let mut cur = start0;
+                let mut off = 0usize;
+                while cur < seek_pos {
+                    let n = ((seek_pos - cur).min(BLOCK_FRAMES as u64)) as usize;
+                    let mut buf = ner_audio::rack::StereoBuf {
+                        l: pre_l[off..off + n].to_vec(),
+                        r: pre_r[off..off + n].to_vec(),
+                    };
+                    if rack.process_block(&mut buf, SESSION_RATE as f64, cur).is_err() {
+                        track.rack = None; // fault during preroll; track passes dry
+                        break;
+                    }
+                    cur += n as u64;
+                    off += n;
+                }
+            }
+        }
+        let track_slot_by_id: HashMap<&str, usize> = track_specs
+            .iter()
+            .enumerate()
+            .map(|(i, t)| (t.track_id.as_str(), i))
             .collect();
         let mut specs = Vec::with_capacity(self.prep.len());
         for (idx, prep) in self.prep.iter().enumerate() {
@@ -1631,28 +1966,56 @@ impl AudioSession {
                     fade_in_ms,
                     fade_out_ms,
                     len_frames,
+                    pan: prep
+                        .clip
+                        .details
+                        .get("pan")
+                        .and_then(|v| v.as_f64())
+                        .unwrap_or(0.0)
+                        .clamp(-1.0, 1.0),
                 },
                 live,
                 fallback,
                 alc_shift: 0,       // set below once every clip's latency is known
                 eff_latency,
                 track_mono,
+                track_slot: track_slot_by_id
+                    .get(prep.clip.track_id.as_str())
+                    .copied()
+                    .unwrap_or(usize::MAX),
             });
         }
         // Stage E: effective direct-path latency per clip (integer frames).
         // Latency compensation (ALC): anchor every clip to the slowest
         // chain; faster clips get delayed so all direct paths align. When
         // all latencies are equal (including 0), shifts are all 0.
+        // Track chains are a SEPARATE budget: a track with a chain aligns
+        // against the other tracks, never against clip latency — anchoring
+        // tracks to the clip budget would push dry track audio later than
+        // export for no alignment gain. (Export has no ALC anywhere; a
+        // live streaming track chain keeps its own lookahead, like any
+        // live reverb/limiter — the residual is deliberate.)
         let l_max: u64 = specs.iter().map(|s| s.eff_latency).max().unwrap_or(0);
         for spec in specs.iter_mut() {
             spec.alc_shift = l_max.saturating_sub(spec.eff_latency);
+        }
+        let track_l_max: u64 = track_specs.iter().map(|t| t.eff_latency).max().unwrap_or(0);
+        for track in track_specs.iter_mut() {
+            track.alc_shift = track_l_max.saturating_sub(track.eff_latency);
         }
         self.shared.alc_max_latency_frames.store(l_max, Ordering::Relaxed);
         let total_live_latency: u64 = specs
             .iter()
             .filter_map(|s| s.live.as_ref())
             .map(|l| l.rack.latency_samples(SESSION_RATE as f64) as u64)
-            .sum();
+            .sum::<u64>()
+            .saturating_add(
+                track_specs
+                    .iter()
+                    .filter_map(|t| t.rack.as_ref())
+                    .map(|r| r.latency_samples(SESSION_RATE as f64) as u64)
+                    .sum::<u64>(),
+            );
         self.shared
             .live_latency_frames
             .store(total_live_latency, Ordering::Relaxed);
@@ -1660,6 +2023,7 @@ impl AudioSession {
             generation,
             total_frames,
             clips: specs,
+            tracks: track_specs,
         }
     }
 
@@ -1815,12 +2179,39 @@ pub struct SessionTap {
     pub rms_db: f64,
     pub left_rms_db: f64,
     pub right_rms_db: f64,
+    pub left_peak_db: f64,
+    pub right_peak_db: f64,
     pub correlation: Option<f32>,
     pub stereo_width: Option<f32>,
     /// Magnitude spectrum (dBFS) of the window under the cursor.
     pub spectrum_db: Option<Vec<f32>>,
     pub spectrum_bin_hz: Option<f64>,
     pub has_signal: bool,
+}
+
+/// Per-track live measurement, published by the worker at every block
+/// boundary (post-chain, post-fade, pre-master-volume). Powers the mixer
+/// strips' meters, the Core Console's input/GR meters and the analysis
+/// dashboard's per-track tiles. `gr` carries `(effect id, gain reduction dB)`
+/// for each gain-reduction stage in the track chain.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrackTap {
+    pub sample_rate: u32,
+    pub position_ms: f64,
+    pub playing: bool,
+    /// Post-chain per-channel peaks and RMS in dBFS.
+    pub left_peak_db: f64,
+    pub right_peak_db: f64,
+    pub left_rms_db: f64,
+    pub right_rms_db: f64,
+    pub correlation: Option<f32>,
+    pub stereo_width: Option<f32>,
+    pub balance: Option<f32>,
+    /// True when the track produced audible samples in the last block.
+    pub has_signal: bool,
+    /// Per gain-reduction stage in the track chain: `(effect id, dB)`.
+    pub gr: Vec<(String, f32)>,
 }
 
 /// One clip's rendered evidence for an effect card / graph.
@@ -2037,6 +2428,11 @@ fn render_clip(
         r = buf.r;
     }
 
+    // Time-windowed ("range") effects: same placement as the clip rack,
+    // applied only to their window(s) of this clip instance.
+    ner_audio::range_effects::apply_range_effects(&mut l, &mut r, clip, snapshot, sr, is_video)
+        .map_err(|e| anyhow!(e))?;
+
     // Clip volume (static or keyframed, percent Ã¢â€ â€™ linear).
     let volume_auto = ner_audio::rack::automation_helpers::volume_automation(snapshot, clip);
     let volume: f64 = clip
@@ -2046,6 +2442,9 @@ fn render_clip(
         .unwrap_or(1.0);
     let (mut l, mut r) =
         ner_audio::rack::automation_helpers::apply_volume(l, r, volume, volume_auto.as_ref(), sr);
+    if let Some(pan) = clip.details.get("pan").and_then(|v| v.as_f64()) {
+        ner_audio::rack::automation_helpers::apply_pan(&mut l, &mut r, pan);
+    }
 
     // Bound the contribution to the clip's effective timeline window.
     let mix_len = effective_window_frames(l.len(), clip, sr);
@@ -2152,6 +2551,19 @@ fn drain_ring(
 /// flags `ended` at the session end. No allocation, no locks, no DSP Ã¢â‚¬â€
 /// neither `fill_f32` nor `write_samples` can even name a mutex or a heap
 /// value, so the contract is structural, not conventional.
+/// Per-channel peak/RMS of one block (single pass, allocation-free).
+fn meter_stats_pair(buf: &(Vec<f32>, Vec<f32>)) -> (f32, f32, f32, f32) {
+    let peak_l = buf.0.iter().fold(0.0f32, |m, &s| m.max(s.abs()));
+    let peak_r = buf.1.iter().fold(0.0f32, |m, &s| m.max(s.abs()));
+    let rms_l = (buf.0.iter().map(|s| (*s as f64) * (*s as f64)).sum::<f64>()
+        / buf.0.len().max(1) as f64)
+        .sqrt() as f32;
+    let rms_r = (buf.1.iter().map(|s| (*s as f64) * (*s as f64)).sum::<f64>()
+        / buf.1.len().max(1) as f64)
+        .sqrt() as f32;
+    (peak_l, peak_r, rms_l, rms_r)
+}
+
 fn fill_f32(shared: &Arc<SharedIo>, device_channels: u16, out: &mut [f32]) {
     let dv_ch = device_channels.max(1) as usize;
     let frames = out.len() / dv_ch;
@@ -2390,9 +2802,41 @@ struct LocalLive {
     swap: Option<SwapState>,
 }
 
+/// Worker-side state for one track's post-mix insert chain.
+struct LocalTrack {
+    track_id: String,
+    mono: bool,
+    rack: Option<ner_audio::rack::Rack>,
+    stage_effect_ids: Vec<String>,
+    smoothers: Vec<SmoothParam>,
+    alc: AlcDelay,
+    /// Index into `track_bufs` (preallocated accumulator).
+    slot: usize,
+}
+
+/// Parse the effect id of each rack stage from the rack's labels
+/// (`"effect {id}"`). Used for mailbox delivery routing (stage index ↔
+/// effect id). Stages whose labels carry no effect id yield an empty
+/// segment (never matched by deliveries).
+fn stage_effect_ids_from_rack(rack: &ner_audio::rack::Rack) -> Vec<String> {
+    rack.stages
+        .iter()
+        .map(|(_, _, label)| {
+            label
+                .rsplit_once('(')
+                .and_then(|(_, tail)| tail.strip_suffix(')'))
+                .map(|s| s.trim().to_string())
+                .and_then(|s| {
+                    s.strip_prefix("effect ").map(str::to_string)
+                })
+                .unwrap_or_default()
+        })
+        .collect()
+}
+
 /// Stage E ALC delay line: pushes per-frame clip output, pops it `delay`
 /// frames later so every clip's direct path aligns to the slowest chain.
-/// Preallocated at adoption Ã¢â‚¬â€ never grows at runtime.
+/// Preallocated at adoption — never grows at runtime.
 struct AlcDelay {
     l: Vec<f32>,
     r: Vec<f32>,
@@ -2449,11 +2893,24 @@ struct LocalClip {
     /// (l=r=(l+r)/2) before entering the bus, so mono content stays
     /// centred and mono playback matches Premiere's mono lane semantics.
     track_mono: bool,
+    /// Slot index into the session's `WorkerPlanSeed::tracks` (bus
+    /// accumulator). `usize::MAX` → orphan (dry passthrough).
+    track_slot: usize,
     /// Live post volume (percent, 0..200) when a `__clip__` mailbox delivery
     /// has adjusted it. Seeded from `post.volume` at adoption.
     volume_current: f64,
     /// Active volume slew (target) toward which `volume_current` advances.
     volume_slew: Option<VolumeSlew>,
+    /// Live stereo balance in [-1, 1], slewed via the `__clip__/pan` mailbox
+    /// slot. Seeded from `post.pan` at adoption.
+    pan_current: f64,
+    /// Active pan slew (target) toward which `pan_current` advances.
+    pan_slew: Option<PanSlew>,
+}
+
+/// One in-flight clip-pan slew (current → target, per block).
+struct PanSlew {
+    target: f64,
 }
 
 /// One in-flight clip-volume slew (current â†’ target, per block, Ï„ = 8 ms).
@@ -2468,6 +2925,10 @@ fn render_worker_main(shared: Arc<SharedIo>, stop: Arc<AtomicBool>) {
     let mut cursor: u64 = 0;
     let mut total_frames: u64 = 0;
     let mut clips: Vec<LocalClip> = Vec::new();
+    let mut tracks: Vec<LocalTrack> = Vec::new();
+    let mut track_bufs: Vec<(Vec<f32>, Vec<f32>)> = Vec::new();
+    let mut orphan_l: [f32; BLOCK_FRAMES];
+    let mut orphan_r: [f32; BLOCK_FRAMES];
 
     while !stop.load(Ordering::Relaxed) {
         let gen = shared.generation.load(Ordering::Acquire);
@@ -2476,15 +2937,42 @@ fn render_worker_main(shared: Arc<SharedIo>, stop: Arc<AtomicBool>) {
             match seed {
                 Some(seed) if seed.generation == gen => {
                     let pos = shared.position_frames.load(Ordering::Acquire);
+                    tracks = seed
+                        .tracks
+                        .into_iter()
+                        .enumerate()
+                        .map(|(slot, spec)| {
+                            let stage_effect_ids: Vec<String> = match &spec.rack {
+                                Some(rack) => stage_effect_ids_from_rack(rack),
+                                None => Vec::new(),
+                            };
+                            LocalTrack {
+                                track_id: spec.track_id,
+                                mono: spec.mono,
+                                rack: spec.rack,
+                                stage_effect_ids,
+                                smoothers: Vec::new(),
+                                alc: AlcDelay::new(spec.alc_shift as usize),
+                                slot,
+                            }
+                        })
+                        .collect();
+                    track_bufs = (0..tracks.len())
+                        .map(|_| (vec![0.0f32; BLOCK_FRAMES], vec![0.0f32; BLOCK_FRAMES]))
+                        .collect();
                     clips = seed
                         .clips
                         .into_iter()
-                        .map(|spec| LocalClip {
+                        .map(|spec| {
+                            let pan_seed = spec.post.pan;
+                            let track_slot = spec.track_slot;
+                            LocalClip {
                             start_frame: spec.start_frame,
                             len_frames: spec.post.len_frames,
                             clip_id: spec.clip_id.clone(),
                             volume_current: spec.post.volume,
                             track_mono: spec.track_mono,
+                            track_slot,
                             post: spec.post,
                             audio: match spec.live {
                                 Some(live) => {
@@ -2517,6 +3005,9 @@ fn render_worker_main(shared: Arc<SharedIo>, stop: Arc<AtomicBool>) {
                             fallback: spec.fallback,
                             alc: AlcDelay::new(spec.alc_shift as usize),
                             volume_slew: None,
+                            pan_current: pan_seed,
+                            pan_slew: None,
+                            }
                         })
                         .collect();
 
@@ -2729,7 +3220,7 @@ fn render_worker_main(shared: Arc<SharedIo>, stop: Arc<AtomicBool>) {
         // raced an in-flight Lane B render (e.g. a limiter ceiling drag during
         // a lookahead-geometry rebuild) is re-applied at this same block
         // boundary, so the freshly adopted rack never falls behind the user.
-        apply_mailbox_deliveries(&mut clips, &shared);
+        apply_mailbox_deliveries(&mut clips, &mut tracks, &shared);
         let n = ((total_frames - cursor).min(BLOCK_FRAMES as u64)) as usize;
         if shared.ring.available_write_frames() < n as u64 {
             // Ring full: backpressure. The consumer never waits on us.
@@ -2753,8 +3244,106 @@ fn render_worker_main(shared: Arc<SharedIo>, stop: Arc<AtomicBool>) {
         let t0 = std::time::Instant::now();
         let mut mix_l = [0.0f32; BLOCK_FRAMES];
         let mut mix_r = [0.0f32; BLOCK_FRAMES];
+        orphan_l = [0.0f32; BLOCK_FRAMES];
+        orphan_r = [0.0f32; BLOCK_FRAMES];
+        for pair in track_bufs.iter_mut() {
+            pair.0.fill(0.0);
+            pair.1.fill(0.0);
+        }
         for clip in clips.iter_mut() {
-            mix_block_clip(clip, cursor, n, &mut mix_l, &mut mix_r);
+            if clip.track_slot == usize::MAX {
+                mix_block_clip(clip, cursor, n, &mut orphan_l, &mut orphan_r);
+            } else {
+                let slot = clip.track_slot;
+                let pair = &mut track_bufs[slot];
+                mix_block_clip(clip, cursor, n, &mut pair.0, &mut pair.1);
+            }
+        }
+        // Track scope: accelerate each track's post-mix insert chain over
+        // the accumulated track buffer, fold mono if configured, then the
+        // per-track ALC delay aligns the track to the session budget.
+        for t in tracks.iter_mut() {
+            let buf = &mut track_bufs[t.slot];
+            if let Some(rak) = &mut t.rack {
+                let pre_l = buf.0.clone();
+                let pre_r = buf.1.clone();
+                let mut sbuf = ner_audio::rack::StereoBuf {
+                    l: std::mem::take(&mut buf.0),
+                    r: std::mem::take(&mut buf.1),
+                };
+                match rak.process_block(&mut sbuf, SESSION_RATE as f64, cursor) {
+                    Ok(()) => {
+                        buf.0 = sbuf.l;
+                        buf.1 = sbuf.r;
+                    }
+                    Err(_) => {
+                        // Fault in the track chain: bypass the chain for the
+                        // rest of the session (pre-chain mix passes through)
+                        // rather than silencing the track.
+                        buf.0 = pre_l;
+                        buf.1 = pre_r;
+                        t.rack = None;
+                    }
+                }
+            }
+            if t.mono {
+                for i in 0..n {
+                    let m = 0.5 * (buf.0[i] + buf.1[i]);
+                    buf.0[i] = m;
+                    buf.1[i] = m;
+                }
+            }
+            // Per-track live telemetry (post-chain, post-mono). The worker
+            // is the only writer; the Tauri tap command reads the latest
+            // block. Cost is ~ns per block per track.
+            let (peak_l, peak_r, rms_l, rms_r) = meter_stats_pair(buf);
+            let stereo = ner_audio::analysis::stereo::stereo_report(&buf.0, &buf.1);
+            let gr: Vec<(String, f32)> = match &t.rack {
+                Some(rak) => rak
+                    .gr_log
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, g)| {
+                        g.map(|db| {
+                            (t
+                                .stage_effect_ids
+                                .get(i)
+                                .cloned()
+                                .unwrap_or_else(|| format!("stage:{i}")),
+                                db)
+                        })
+                    })
+                    .collect(),
+                None => Vec::new(),
+            };
+            let tap = TrackTap {
+                sample_rate: SESSION_RATE,
+                position_ms: cursor as f64 / SESSION_RATE as f64 * 1000.0,
+                playing: shared.playing.load(Ordering::Acquire),
+                left_peak_db: db(peak_l),
+                right_peak_db: db(peak_r),
+                left_rms_db: db(rms_l),
+                right_rms_db: db(rms_r),
+                correlation: stereo.as_ref().map(|s| s.correlation),
+                stereo_width: stereo.as_ref().map(|s| s.width),
+                balance: stereo.as_ref().map(|s| s.balance),
+                has_signal: peak_l.max(peak_r) > 1e-5,
+                gr,
+            };
+            if let Ok(mut m) = shared.track_taps.lock() {
+                m.insert(t.track_id.clone(), tap);
+            }
+            for i in 0..n {
+                let (sl, sr) = t.alc.push(buf.0[i], buf.1[i]);
+                mix_l[i] += sl;
+                mix_r[i] += sr;
+            }
+        }
+        // Orphaned clips (track missing from the snapshot) fold into the bus
+        // dry — their audio must not disappear.
+        for i in 0..n {
+            mix_l[i] += orphan_l[i];
+            mix_r[i] += orphan_r[i];
         }
         let mut inter = [0.0f32; BLOCK_FRAMES * 2];
         for i in 0..n {
@@ -2795,11 +3384,60 @@ fn reseed_mailbox(
 /// seeds a slew from the stage's CURRENT static value (continuity Ã¢â‚¬â€ no jumps),
 /// then advances every active slew by one block toward its target. Keyframed
 /// params are never touched (the keyframe lane owns them).
-fn apply_mailbox_deliveries(clips: &mut [LocalClip], shared: &SharedIo) {
+fn apply_mailbox_deliveries(clips: &mut [LocalClip], tracks: &mut [LocalTrack], shared: &SharedIo) {
     // 1. Deliver newly-published targets.
     let pending = shared.mailbox.drain_capped(64);
     if !pending.is_empty() {
         for (slot, entry) in pending {
+            if slot.clip_id.starts_with("track:") {
+                // Track-chain parameter delivery (the Core Console drags
+                // these during playback; the rack slews them in).
+                let track_id = &slot.clip_id["track:".len()..];
+                let Some(track) = tracks.iter_mut().find(|t| t.track_id == track_id)
+                else {
+                    continue;
+                };
+                let Some(rack) = &mut track.rack else {
+                    continue;
+                };
+                let Some(stage_idx) = track
+                    .stage_effect_ids
+                    .iter()
+                    .position(|id| id == &slot.effect_id)
+                else {
+                    continue;
+                };
+                if !entry.value.is_finite() {
+                    continue; // belt-and-suspenders: mailbox already rejects non-finite
+                }
+                let params = &rack.stages[stage_idx].1.params;
+                if params.get(&slot.param).map(|p| p.is_animated()).unwrap_or(false) {
+                    continue; // keyframe lane owns this parameter
+                }
+                let current = params
+                    .get(&slot.param)
+                    .map(|p| p.static_value)
+                    .unwrap_or(entry.value);
+                let domain = slew_class_for(&slot.param);
+                match track
+                    .smoothers
+                    .iter_mut()
+                    .find(|s| s.stage_idx == stage_idx && s.param == slot.param)
+                {
+                    Some(s) => {
+                        s.target = entry.value;
+                        s.domain = domain;
+                    }
+                    None => track.smoothers.push(SmoothParam {
+                        stage_idx,
+                        param: slot.param.clone(),
+                        current,
+                        target: entry.value,
+                        domain,
+                    }),
+                }
+                continue;
+            }
             let Some(clip) = clips.iter_mut().find(|c| c.clip_id == slot.clip_id) else {
                 continue;
             };
@@ -2807,6 +3445,13 @@ fn apply_mailbox_deliveries(clips: &mut [LocalClip], shared: &SharedIo) {
             // slewed at GainLike Ï„. Owned by the keyframe lane when a volume
             // lane exists (post.volume_auto) â€” same rule as rack params.
             if slot.effect_id == "__clip__" {
+                if slot.param == "pan" {
+                    let p = entry.value.clamp(-1.0, 1.0);
+                    if entry.value.is_finite() {
+                        clip.pan_slew = Some(PanSlew { target: p });
+                    }
+                    continue;
+                }
                 if !entry.value.is_finite() || clip.post.volume_auto.is_some() {
                     continue;
                 }
@@ -2852,11 +3497,13 @@ fn apply_mailbox_deliveries(clips: &mut [LocalClip], shared: &SharedIo) {
         }
     }
     // 2. Advance active slews by one block (skip when nothing is pending and
-    //    no slew is in flight Ã¢â‚¬â€ zero cost on the steady state).
+    //    no slew is in flight — zero cost on the steady state).
     let any_active = clips
         .iter()
         .any(|c| c.volume_slew.is_some()
-            || matches!(&c.audio, LocalAudio::Live(live) if !live.smoothers.is_empty()));
+            || c.pan_slew.is_some()
+            || matches!(&c.audio, LocalAudio::Live(live) if !live.smoothers.is_empty()))
+        || tracks.iter().any(|t| !t.smoothers.is_empty());
     if !any_active {
         return;
     }
@@ -2872,39 +3519,67 @@ fn apply_mailbox_deliveries(clips: &mut [LocalClip], shared: &SharedIo) {
                 clip.volume_current += delta * vol_k;
             }
         }
+        if let Some(slew) = &mut clip.pan_slew {
+            let delta = slew.target - clip.pan_current;
+            if delta.abs() < 1e-9 {
+                clip.pan_current = slew.target;
+                clip.pan_slew = None;
+            } else {
+                clip.pan_current += delta * vol_k;
+            }
+        }
         let LocalAudio::Live(live) = &mut clip.audio else {
             continue;
         };
         let stages = &mut live.rack.stages;
-        live.smoothers.retain_mut(|s| {
-            let tau = s.domain.tau_ms();
-            if tau == 0.0 {
-                // Boundary class: apply whole at the block edge (no ramp).
-                s.current = s.target;
-            } else if s.domain == SlewClass::Frequency {
-                // ln(f) slew so coefficient recomputation stays perceptually
-                // even (matches the keyframe lanes' exponential ramps).
-                // Floor at 20 Hz like the lane export.
-                let lo = s.current.max(20.0).ln();
-                let lt = s.target.max(20.0).ln();
-                let k = 1.0 - (-block_ms / tau).exp();
-                let cur = (lo + (lt - lo) * k).exp();
-                s.current = if (s.target - cur).abs() < 1e-6 { s.target } else { cur };
-            } else {
-                let k = 1.0 - (-block_ms / tau).exp();
-                let delta = s.target - s.current;
-                if delta.abs() < 1e-9 {
-                    s.current = s.target;
-                } else {
-                    s.current += delta * k;
-                }
-            }
-            if let Some(p) = stages[s.stage_idx].1.params.get_mut(&s.param) {
-                p.static_value = s.current;
-            }
-            (s.target - s.current).abs() > 1e-9
-        });
+        advance_rack_smoothers(stages, &mut live.smoothers, block_ms);
     }
+    for track in tracks.iter_mut() {
+        let Some(rack) = &mut track.rack else {
+            continue;
+        };
+        let stages = &mut rack.stages;
+        advance_rack_smoothers(stages, &mut track.smoothers, block_ms);
+    }
+}
+
+/// Advance one rack's parameter slews by one block. Boundary-class params
+/// apply instantly; frequency-class params slew in ln(f) (perceptually even,
+/// matching the keyframe lanes' exponential ramps); gain-like params slew
+/// linearly. Params still hold keyframe animation are never touched.
+fn advance_rack_smoothers(
+    stages: &mut [(Box<dyn ner_audio::rack::Stage>, ner_audio::rack::EffectAutomation, String)],
+    smoothers: &mut Vec<SmoothParam>,
+    block_ms: f64,
+) {
+    smoothers.retain_mut(|s| {
+        let tau = s.domain.tau_ms();
+        if tau == 0.0 {
+            // Boundary class: apply whole at the block edge (no ramp).
+            s.current = s.target;
+        } else if s.domain == SlewClass::Frequency {
+            // ln(f) slew so coefficient recomputation stays perceptually
+            // even (matches the keyframe lanes' exponential ramps).
+            // Floor at 20 Hz like the lane export.
+            let lo = s.current.max(20.0).ln();
+            let lt = s.target.max(20.0).ln();
+            let k = 1.0 - (-block_ms / tau).exp();
+            let cur = (lo + (lt - lo) * k).exp();
+            s.current = if (s.target - cur).abs() < 1e-6 { s.target } else { cur };
+        } else {
+            let k = 1.0 - (-block_ms / tau).exp();
+            let delta = s.target - s.current;
+            if delta.abs() < 1e-9 {
+                s.current = s.target;
+            } else {
+                s.current += delta * k;
+            }
+        }
+        if let Some(p) = stages[s.stage_idx].1.params.get_mut(&s.param) {
+            p.static_value = s.current;
+        }
+        (s.target - s.current).abs() > 1e-9
+    });
 }
 
 /// Add one clip's contribution into the block accumulators. `b0` is the
@@ -2913,8 +3588,8 @@ fn mix_block_clip(
     clip: &mut LocalClip,
     b0: u64,
     n: usize,
-    mix_l: &mut [f32; BLOCK_FRAMES],
-    mix_r: &mut [f32; BLOCK_FRAMES],
+    mix_l: &mut [f32],
+    mix_r: &mut [f32],
 ) {
     let start = clip.start_frame;
     let len = clip.len_frames;
@@ -3004,6 +3679,15 @@ fn mix_block_clip(
                         clip.post.fade_out_ms,
                         SESSION_RATE as f64,
                     );
+                    if clip.pan_current.abs() >= 1e-6 {
+                        let angle = ((clip.pan_current + 1.0) * std::f64::consts::FRAC_PI_4) as f32;
+                        let lg = angle.cos();
+                        let rg = angle.sin();
+                        for k in 0..count {
+                            l[k] *= lg;
+                            r[k] *= rg;
+                        }
+                    }
                     for k in 0..count {
                         let (sl, sr) = clip.alc.push(l[k], r[k]);
                         if clip.track_mono {
@@ -5060,6 +5744,8 @@ mod tests {
                 hidden: false,
                 clip_ids: vec!["c2".into()],
                 paired_track_id: None, format: None,
+            solo: false,
+            applied_effects: vec![],
             },
         );
         p.clips.insert("c2".into(), clip_b);
@@ -7153,6 +7839,8 @@ mod tests {
                 hidden: false,
                 clip_ids: vec!["c2".into()],
                 paired_track_id: None, format: None,
+            solo: false,
+            applied_effects: vec![],
             },
         );
         let mut clip_b = p.clips.get("c1").unwrap().clone();

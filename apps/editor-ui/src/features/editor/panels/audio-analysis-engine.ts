@@ -18,9 +18,8 @@
  *      is derived from effect parameters.
  *
  * The native tap is a MIX measurement: it has no pre-rack (dry) branch and no
- * per-effect boundary taps. Those fields stay `null` rather than being faked;
- * per-effect live telemetry is a documented native capability gap and is
- * reported through `onUnsupported`.
+ * per-effect boundary taps. The dry-branch fields stay `null` rather than
+ * being faked.
  */
 
 import { isNativeShell } from "../bridge/native-event-bridge";
@@ -38,6 +37,8 @@ export interface AudioAnalysisFrame {
   /** Frequency magnitude in dB (getFloatFrequencyData). Persistent buffer. */
   drySpec: Float32Array | null;
   wetSpec: Float32Array | null;
+  /** Hz per bin for wetSpec (bin 1 frequency). Feeds the shared log-frequency axis. */
+  spectrumBinHz: number | null;
 
   dryPeakDb: number | null;
   wetPeakDb: number | null;
@@ -64,6 +65,11 @@ export interface AudioAnalysisFrame {
   correlation: number | null;
   /** Stereo width (0 = mono .. ~1 = wide), from the post-rack wet signal. */
   stereoWidth: number | null;
+  /** Per-channel peak dB (post-rack). */
+  wetLPeakDb: number | null;
+  wetRPeakDb: number | null;
+  /** Whether the native session transport is armed (null = unknown). */
+  playing: boolean | null;
 
   sampleRate: number | null;
   /** Display range of the float-frequency data, from the analyser node. */
@@ -81,16 +87,13 @@ interface ClipState {
   lastFrame: AudioAnalysisFrame;
 }
 
-interface TelemetryState {
-  listeners: Set<(t: EffectTelemetryFrame) => void>;
-}
-
 function emptyFrame(): AudioAnalysisFrame {
   return {
     dryWave: null,
     wetWave: null,
     drySpec: null,
     wetSpec: null,
+    spectrumBinHz: null,
     dryPeakDb: null,
     wetPeakDb: null,
     dryRmsDb: null,
@@ -106,66 +109,22 @@ function emptyFrame(): AudioAnalysisFrame {
     wetRRmsDb: null,
     correlation: null,
     stereoWidth: null,
+    wetLPeakDb: null,
+    wetRPeakDb: null,
+    playing: null,
     sampleRate: null,
     minDb: -100,
     maxDb: -30,
-    hasSignal: false,
-  };
-}
-
-export interface EffectTelemetryFrame {
-  /** Measured level at the effect's INPUT (dB RMS). */
-  inputLevelDb: number | null;
-  /** Measured level at the effect's OUTPUT (dB RMS). */
-  outputLevelDb: number | null;
-  /**
-   * Measured level change ACROSS this effect's boundary (outputLevelDb minus
-   * inputLevelDb; positive = quieter at output). It is a genuine, per-effect
-   * measurement (isolated from the rest of the rack) but it is NOT necessarily
-   * the processor's internal gain reduction — e.g. compressor makeup gain
-   * offsets it. Use this as the generic "what did this effect's boundary do".
-   */
-  inputOutputDeltaDb: number | null;
-  /**
-   * TRUE gain reduction as exposed by a processor's own detector/gain-control
-   * node. Reserved: only populated when an effect explicitly reports it. The
-   * stock DynamicsCompressorNode does NOT expose this, so it is null for now.
-   * Never synthesize this from parameters.
-   */
-  gainReductionDb: number | null;
-  /** Actual measured time-domain signal ENTERING the effect (BEFORE). */
-  beforeWave: Float32Array | null;
-  /** Actual measured time-domain signal LEAVING the effect (AFTER). */
-  afterWave: Float32Array | null;
-  /** Measured magnitude spectrum (dB) ENTERING the effect (BEFORE). */
-  beforeSpec: Float32Array | null;
-  /** Measured magnitude spectrum (dB) LEAVING the effect (AFTER). */
-  afterSpec: Float32Array | null;
-  minDb: number;
-  maxDb: number;
-  sampleRate: number | null;
-  hasSignal: boolean;
-}
-
-export function emptyTelemetry(): EffectTelemetryFrame {
-  return {
-    inputLevelDb: null,
-    outputLevelDb: null,
-    inputOutputDeltaDb: null,
-    gainReductionDb: null,
-    beforeWave: null,
-    afterWave: null,
-    beforeSpec: null,
-    afterSpec: null,
-    minDb: -100,
-    maxDb: -30,
-    sampleRate: null,
     hasSignal: false,
   };
 }
 
 /** Native tap cadence. 20 Hz is smooth on screen and cheap on IPC. */
 const TAP_INTERVAL_MS = 50;
+/** Hard cap on one tap round-trip. A stalled IPC must never freeze the
+ *  graphs — on timeout the tap reports unavailable and emits an empty frame,
+ *  exactly like any other native failure mode. */
+const TAP_TIMEOUT_MS = 1000;
 const TAP_FRAMES = 2048;
 const TAP_COLUMNS = 256;
 const TAP_FFT = 1024;
@@ -192,6 +151,10 @@ function frameFromTap(tap: NativeSessionTap): AudioAnalysisFrame {
   const wetSpec = tap.spectrumDb
     ? Float32Array.from(tap.spectrumDb, (db) => (Number.isFinite(db) ? db : -100))
     : null;
+  const spectrumBinHz =
+    typeof tap.spectrumBinHz === "number" && Number.isFinite(tap.spectrumBinHz) && tap.spectrumBinHz > 0
+      ? tap.spectrumBinHz
+      : null;
   return {
     // The native tap is the MIX (post-rack). There is no dry branch.
     dryWave: null,
@@ -199,6 +162,7 @@ function frameFromTap(tap: NativeSessionTap): AudioAnalysisFrame {
     wetWave: wetL ?? wetR,
     drySpec: null,
     wetSpec,
+    spectrumBinHz,
     dryPeakDb: null,
     wetPeakDb: finiteOrNull(tap.peakDb),
     dryRmsDb: null,
@@ -214,6 +178,9 @@ function frameFromTap(tap: NativeSessionTap): AudioAnalysisFrame {
     wetRRmsDb: finiteOrNull(tap.rightRmsDb),
     correlation: finiteOrNull(tap.correlation),
     stereoWidth: finiteOrNull(tap.stereoWidth),
+    wetLPeakDb: finiteOrNull(tap.leftPeakDb),
+    wetRPeakDb: finiteOrNull(tap.rightPeakDb),
+    playing: typeof tap.playing === "boolean" ? tap.playing : null,
     sampleRate: Number.isFinite(tap.sampleRate) ? tap.sampleRate : null,
     minDb: -100,
     maxDb: 0,
@@ -223,7 +190,6 @@ function frameFromTap(tap: NativeSessionTap): AudioAnalysisFrame {
 
 class AudioAnalysisEngine {
   private states = new Map<string, ClipState>();
-  private telemetryStates = new Map<string, TelemetryState>();
   private raf = 0;
   private running = false;
   private lastTapAt = 0;
@@ -248,6 +214,23 @@ class AudioAnalysisEngine {
     }
   }
 
+  /** Race a promise against a hard timeout (rejects with `timeoutValue`). */
+  private withTimeout<T>(promise: Promise<T>, ms: number, onTimeout: () => Error): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => reject(onTimeout()), ms);
+      promise.then(
+        (v) => {
+          clearTimeout(timer);
+          resolve(v);
+        },
+        (e) => {
+          clearTimeout(timer);
+          reject(e);
+        },
+      );
+    });
+  }
+
   /** Subscribe a graph to a clip's measured frames. Returns an unsubscribe fn. */
   subscribe(clipId: string, cb: Listener): () => void {
     if (typeof window === "undefined") return () => undefined;
@@ -263,45 +246,12 @@ class AudioAnalysisEngine {
     return () => this.unsubscribe(clipId, cb);
   }
 
-  /** Subscribe to a single effect's measured input/output telemetry. */
-  subscribeEffectTelemetry(
-    clipId: string,
-    effectId: string,
-    cb: (t: EffectTelemetryFrame) => void
-  ): () => void {
-    if (typeof window === "undefined") return () => undefined;
-    const key = `${clipId}|${effectId}`;
-    let st = this.telemetryStates.get(key);
-    if (!st) {
-      st = { listeners: new Set() };
-      this.telemetryStates.set(key, st);
-    }
-    st.listeners.add(cb);
-    cb(emptyTelemetry());
-    // Per-effect boundary telemetry is not exposed by the native engine. This
-    // is reported explicitly instead of being silently synthesized.
-    this.reportUnsupported(
-      new NativeAudioUnsupportedError(
-        "live-telemetry",
-        "per-effect live input/output telemetry is not exposed by the native audio engine"
-      )
-    );
-    this.ensureRunning();
-    return () => {
-      const s = this.telemetryStates.get(key);
-      if (!s) return;
-      s.listeners.delete(cb);
-      if (s.listeners.size === 0) this.telemetryStates.delete(key);
-      if (this.states.size === 0 && this.telemetryStates.size === 0) this.stop();
-    };
-  }
-
   private unsubscribe(clipId: string, cb: Listener): void {
     const st = this.states.get(clipId);
     if (!st) return;
     st.listeners.delete(cb);
     if (st.listeners.size === 0) this.states.delete(clipId);
-    if (this.states.size === 0 && this.telemetryStates.size === 0) this.stop();
+    if (this.states.size === 0) this.stop();
   }
 
   private ensureRunning(): void {
@@ -325,15 +275,7 @@ class AudioAnalysisEngine {
       this.lastTapAt = now;
       void this.fetchTap();
     }
-    // Telemetry has no native boundary tap; keep subscribers on the empty
-    // frame so parameter-driven readouts remain stable.
-    for (const st of this.telemetryStates.values()) {
-      st.listeners.forEach((l) => l(emptyTelemetry()));
-    }
-    if (
-      (this.states.size > 0 || this.telemetryStates.size > 0) &&
-      typeof requestAnimationFrame !== "undefined"
-    ) {
+    if (this.states.size > 0 && typeof requestAnimationFrame !== "undefined") {
       this.raf = requestAnimationFrame(this.tick);
     } else {
       this.running = false;
@@ -353,11 +295,19 @@ class AudioAnalysisEngine {
         this.emitFrame(emptyFrame());
         return;
       }
-      const tap = await nativeAudioTransport.sessionTap({
-        frames: TAP_FRAMES,
-        columns: TAP_COLUMNS,
-        fftSize: TAP_FFT,
-      });
+      const tap = await this.withTimeout(
+        nativeAudioTransport.sessionTap({
+          frames: TAP_FRAMES,
+          columns: TAP_COLUMNS,
+          fftSize: TAP_FFT,
+        }),
+        TAP_TIMEOUT_MS,
+        () =>
+          new NativeAudioUnsupportedError(
+            "tap-timeout",
+            `native audio tap did not answer within ${TAP_TIMEOUT_MS} ms`
+          ),
+      );
       if (!tap) {
         this.reportUnsupported(
           new NativeAudioUnsupportedError(

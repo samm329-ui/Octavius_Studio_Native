@@ -48,7 +48,6 @@ language** — never rendered as a control.
 | Media folders | folder tree | `create_folder` / `rename_folder` / `delete_folder` / `move_media_to_folder` | media library | folder (required) | folder ladder | folder present in library | yes (task) | media_library |
 | Sequence settings | sequence panel | `set_canvas_size` / `set_fps` / `set_background` / `set_timeline_playback_rate` | sequence API | value (required) | none | sequence state re-read | yes (task) | sequence |
 | Markers | marker bar | marker tools | marker API | time (required), label (optional) | time parser | marker list re-read | yes (task) | editor_core |
-| Motion presets | motion panel | `list_motion_presets` / `add_motion_preset` / `update_motion_preset_params` | motion API | clip (auto-derivable), preset (required) | clip ladder | motion node re-read | yes (task) | motion |
 | Animation | animation panel | animation tools | keyframe animation | clip (auto-derivable), property (required) | clip ladder | evaluated value re-read | yes (task) | keyframe |
 | Export | export dialog | `export_video` | export pipeline | preset (optional), range (optional) | none | job status + artifact re-read | n/a | export |
 | Connector export | export menu | `export_connector_package` / `set_export_quality` | export pipeline | quality (user-choice) | none | settings re-read | n/a | export |

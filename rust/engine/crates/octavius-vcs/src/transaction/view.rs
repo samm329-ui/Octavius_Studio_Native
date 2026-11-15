@@ -8,6 +8,24 @@ use super::intent::TransactionIntent;
 use super::types::{PublicationStage, TransactionStatus};
 use std::io;
 
+/// Legal `(current, next)` status transitions. Everything else is rejected at
+/// the fold so corrupted/tampered journals cannot silently canonicalize into
+/// a terminal state nobody authorized. Idempotent re-recording of the same
+/// status (duplicate events) is always legal.
+fn is_legal_transition(current: TransactionStatus, next: TransactionStatus) -> bool {
+    use TransactionStatus::*;
+    if current == next {
+        return true;
+    }
+    match current {
+        // Once terminal, no further status event may change the story.
+        Committed | RolledBack => false,
+        Pending => matches!(next, Committed | RolledBack | Conflict | RecoveryRequired),
+        Conflict => matches!(next, Committed | RolledBack | RecoveryRequired),
+        RecoveryRequired => matches!(next, Committed | RolledBack | Conflict),
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TransactionView {
     pub intent: TransactionIntent,
@@ -56,28 +74,28 @@ impl TransactionView {
 
             match event.kind {
                 TransactionEventKind::Pending => {
-                    status = TransactionStatus::Pending;
+                    status = fail_closed_step(status, TransactionStatus::Pending)?;
                 }
                 TransactionEventKind::Committed => {
-                    status = TransactionStatus::Committed;
+                    status = fail_closed_step(status, TransactionStatus::Committed)?;
                 }
                 TransactionEventKind::RolledBack => {
-                    status = TransactionStatus::RolledBack;
+                    status = fail_closed_step(status, TransactionStatus::RolledBack)?;
                     if let Some(ref comp) = event.compensated_by_txn_id {
                         compensated_by_txn_id = Some(comp.clone());
                     }
                 }
                 TransactionEventKind::Conflict => {
-                    status = TransactionStatus::Conflict;
+                    status = fail_closed_step(status, TransactionStatus::Conflict)?;
                 }
                 TransactionEventKind::RecoveryRequired => {
-                    status = TransactionStatus::RecoveryRequired;
+                    status = fail_closed_step(status, TransactionStatus::RecoveryRequired)?;
                 }
                 TransactionEventKind::Resolved => {
-                    status = TransactionStatus::Committed;
+                    status = fail_closed_step(status, TransactionStatus::Committed)?;
                 }
                 TransactionEventKind::Abandoned => {
-                    status = TransactionStatus::RolledBack;
+                    status = fail_closed_step(status, TransactionStatus::RolledBack)?;
                 }
                 TransactionEventKind::CompensationStarted => {
                     compensation_started = true;
@@ -86,6 +104,17 @@ impl TransactionView {
                     }
                 }
                 TransactionEventKind::CompensationCompleted => {
+                    // A completion with no recorded start is impossible in an
+                    // honest journal; treat it as evidence of tampering or a
+                    // lost `CompensationStarted` breadcrumb and block, never
+                    // accept it as authoritative.
+                    if !compensation_started {
+                        return Err(io::Error::new(
+                            io::ErrorKind::InvalidData,
+                            "Journal records CompensationCompleted with no preceding CompensationStarted \
+                             (corrupt or tampered journal); refusing to fold it as authoritative",
+                        ));
+                    }
                     compensation_completed = true;
                     if let Some(ref comp) = event.compensated_by_txn_id {
                         compensated_by_txn_id = Some(comp.clone());
@@ -131,4 +160,19 @@ impl TransactionView {
             last_seq,
         })
     }
+}
+
+fn fail_closed_step(
+    current: TransactionStatus,
+    next: TransactionStatus,
+) -> io::Result<TransactionStatus> {
+    if !is_legal_transition(current, next) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!(
+                "Illegal transaction status transition {current:?} -> {next:?} in journal (corrupt or tampered journal); refusing to fold it as authoritative"
+            ),
+        ));
+    }
+    Ok(next)
 }

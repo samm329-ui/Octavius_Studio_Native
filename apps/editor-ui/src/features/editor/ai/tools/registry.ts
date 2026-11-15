@@ -18,7 +18,6 @@ import { buildMaskTools } from "./mask-tools";
 import { buildMediaSearchTools } from "./media-search-tools";
 import { buildMediaTools } from "./media-tools";
 import { buildMediaWorkflowTools } from "./media-workflow";
-import { buildMotionGraphicsTools } from "./motion-graphics-tools";
 import { buildProjectOpsTools } from "./project-ops-tools";
 import { buildProjectTools } from "./project-tools";
 import { buildRenderTools } from "./render-tools";
@@ -165,7 +164,6 @@ EXTENDED VERB -> TOOL ALIASES (full capability parity â€” use the matching 
 - sequence resolution / fps / background / preview speed -> set_canvas_size / set_fps / set_background / set_timeline_playback_rate
 - copy effects between clips     -> copy_clip_attributes then paste_clip_attributes
 - pre-render / cache a clip      -> mark_clip_rendered ; drop cache -> invalidate_clip_render
-- motion graphics presets        -> list_motion_presets / add_motion_preset / update_motion_preset_params
 - organize / move media to folder -> move_media_to_folder ("X to Y" grammar)
 - create / rename / delete folder -> create_folder / rename_folder / delete_folder
 - rename an asset               -> rename_asset
@@ -244,7 +242,6 @@ export function buildEditorTools(): ToolSet {
 		...buildKeyframeTools(),
 		...buildLumetriTools(),
 		...buildSequenceTools(),
-		...buildMotionGraphicsTools(),
 		...buildExportTools(),
 		...buildRenderTools(),
 		...buildMaskTools(),

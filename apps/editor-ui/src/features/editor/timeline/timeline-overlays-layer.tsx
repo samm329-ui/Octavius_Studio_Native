@@ -96,8 +96,7 @@ export const TimelineOverlaysLayer: React.FC<TimelineOverlaysLayerProps> = ({
             left: `${markIn * pixelsPerMs}px`,
             width: "2px",
             height: "100%",
-            backgroundColor: "rgba(255, 255, 255, 0.9)",
-            boxShadow: "0 0 8px rgba(255, 255, 255, 0.6), 0 0 16px rgba(255, 255, 255, 0.3)",
+            backgroundColor: "rgba(255, 255, 255, 0.85)",
             zIndex: 45,
           }}
         />
@@ -111,8 +110,7 @@ export const TimelineOverlaysLayer: React.FC<TimelineOverlaysLayerProps> = ({
             left: `${markOut * pixelsPerMs}px`,
             width: "2px",
             height: "100%",
-            backgroundColor: "rgba(255, 255, 255, 0.9)",
-            boxShadow: "0 0 8px rgba(255, 255, 255, 0.6), 0 0 16px rgba(255, 255, 255, 0.3)",
+            backgroundColor: "rgba(255, 255, 255, 0.85)",
             zIndex: 45,
           }}
         />

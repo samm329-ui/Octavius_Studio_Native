@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { createPortal } from "react-dom";
@@ -70,7 +70,7 @@ export default function AutoCaptionModal({ onClose, onProceed }: AutoCaptionModa
         {/* FOOTER */}
         <div className="flex items-center justify-between px-6 shrink-0" style={{ height: 64, borderTop: "1px solid rgba(255,255,255,0.07)", background: "rgba(255,255,255,0.01)" }}>
           <button onClick={() => { setLanguage("en"); setWordsPerSentence(3); setPowerLevel(1); }} className="flex items-center justify-center gap-1.5 hover:bg-white/[0.04] transition-colors" style={{ width: 150, height: 34, borderRadius: 9, border: "1px solid rgba(255,255,255,0.06)", fontSize: 12, fontWeight: 500, color: "#C5C5CD" }}><svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="#C5C5CD" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.7 1 6.3 2.7L21 8V3h-5l2.2 2.2A7 7 0 1 0 21 12z" /></svg>Reset to Default</button>
-          <div className="flex items-center gap-2.5"><button onClick={onClose} className="hover:bg-white/[0.05] transition-colors" style={{ width: 84, height: 34, borderRadius: 9, fontSize: 12, fontWeight: 500, color: "#BFC0C9" }}>Cancel</button><button onClick={handleProceed} className="flex items-center justify-center gap-1.5 hover:brightness-[1.05] active:brightness-[0.98] transition-[filter]" style={{ width: 168, height: 34, borderRadius: 9, background: "#B58AFF", color: "#17131E", fontSize: 12, fontWeight: 600 }}><svg width={13} height={13} viewBox="0 0 24 24" fill="none"><path d="M12 2L14.2 8.8L21 11L14.2 13.2L12 20L9.8 13.2L3 11L9.8 8.8L12 2Z" fill="#17131E" stroke="#17131E" strokeWidth="1.2" strokeLinejoin="round" /><circle cx="19" cy="5" r="1.3" fill="#17131E" /></svg>Generate Captions</button></div>
+          <div className="flex items-center gap-2.5"><button onClick={onClose} className="hover:bg-white/[0.05] transition-colors" style={{ width: 84, height: 34, borderRadius: 9, fontSize: 12, fontWeight: 500, color: "#BFC0C9" }}>Cancel</button><button onClick={handleProceed} className="flex items-center justify-center gap-1.5 hover:brightness-[1.05] active:brightness-[0.98] transition-[filter]" style={{ width: 168, height: 34, borderRadius: 9, background: "#A78BFA", color: "#17131E", fontSize: 12, fontWeight: 600 }}><svg width={13} height={13} viewBox="0 0 24 24" fill="none"><path d="M12 2L14.2 8.8L21 11L14.2 13.2L12 20L9.8 13.2L3 11L9.8 8.8L12 2Z" fill="#17131E" stroke="#17131E" strokeWidth="1.2" strokeLinejoin="round" /><circle cx="19" cy="5" r="1.3" fill="#17131E" /></svg>Generate Captions</button></div>
         </div>
       </div>
       <style>{`input[type="range"]::-webkit-slider-thumb{ -webkit-appearance:none; width:12px; height:12px; border-radius:50%; background:transparent; }`}</style>

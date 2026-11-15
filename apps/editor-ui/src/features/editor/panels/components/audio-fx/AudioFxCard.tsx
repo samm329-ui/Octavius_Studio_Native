@@ -6,22 +6,16 @@
  * The audio effect card — the visual redesign of an applied AUDIO effect in
  * the Effect Controls inspector.
  *
- * Structure (spec §8/§58 — graph first, controls underneath):
- *
- *   ┌──────────────────────────────┐
- *   │ ⌄ [FX] Effect Name   ○ ↻ ⋮  │  header (38px)
- *   ├──────────────────────────────┤
- *   │ graph (full card width)      │  visual explanation
- *   ├──────────────────────────────┤
- *   │ Preset        [Default    ˅] │  optional
- *   │ ◇ Label      ━━━━●━━  1.0 dB│  parameter rows (26–28px)
- *   │ › Advanced (2)               │  collapsed secondary
- *   └──────────────────────────────┘
+ * Presentation modes:
+ *   - "sliders" (default)  Radix slider rows (all existing workspaces).
+ *   - "rotary"             Hardware-style rotary controls for range params
+ *                          (Audio Workspace only). Toggles/selects keep their
+ *                          row presentation; the registry stays authoritative.
  *
  * VISUAL-ONLY contract: parameter names, ranges, defaults, presets, bypass,
- * keyframes, DSP and the graph math (panels/components/audio-effect-graph-math.ts through
- * AudioEffectGraph) are untouched. This component changes presentation only —
- * the same rows/values that existed before, rendered by the shared primitives.
+ * keyframes, DSP and the graph math (computed by the NATIVE engine through the
+ * `effect_curve` probe, drawn by AudioEffectGraph) are untouched. This
+ * component changes presentation only.
  */
 
 import { cn } from "@/lib/utils";
@@ -34,20 +28,16 @@ import type {
 import { getAudioPresets } from "../../../data/audio-presets";
 import type { AppliedEffect } from "../../../data/video-effects";
 import { AudioEffectGraph, hasAudioEffectGraph } from "../audio-effect-graph";
-import {
-	ParamStopwatch,
-	isControlAnimatable,
-	useEffectParamKeyframes,
-} from "../effect-keyframe-control";
+import { useEffectParamKeyframes } from "../effect-keyframe-control";
+import { ChevronDown } from "lucide-react";
+import { FX } from "./tokens";
 import {
 	AdvancedRow,
 	EffectHeader,
-	FxParamRow,
-	FxSliderValue,
-	FxToggle,
 	PresetField,
 } from "./primitives";
-import { FX } from "./tokens";
+import { FxParamRowRenderer, type FxCardPresentation } from "./fx-param-row";
+import type { RotarySize } from "./rotary-control";
 
 export interface AudioFxCardProps {
 	effect: AppliedEffect;
@@ -60,8 +50,8 @@ export interface AudioFxCardProps {
 	onReset: () => void;
 	/** Param edit — invalidates the applied-preset claim + auto-keyframes. */
 	onParamChange: (key: string, value: number | string | boolean) => void;
-	/** Gesture hooks — slider pointer-down / pointer-up & input focus/blur
-	 *  open and close the native gesture batch (one drag = one undo entry). */
+	/** Gesture hooks — open and close the native gesture batch (one drag =
+	 *  one undo entry). */
 	onGestureBegin?: () => void;
 	onGestureEnd?: () => void;
 	/** Apply a preset with the ORIGINAL semantics: merge into current params
@@ -70,6 +60,10 @@ export interface AudioFxCardProps {
 	onClearPreset: () => void;
 	onRemove?: () => void;
 	onCopy?: () => void;
+	/** Presentation layer. Defaults to "sliders" (all existing workspaces). */
+	presentation?: FxCardPresentation;
+	/** Knob size for the rotary presentation. */
+	rotarySize?: RotarySize;
 }
 
 export const AudioFxCard: React.FC<AudioFxCardProps> = ({
@@ -88,11 +82,15 @@ export const AudioFxCard: React.FC<AudioFxCardProps> = ({
 	onClearPreset,
 	onRemove,
 	onCopy,
+	presentation = "sliders",
+	rotarySize = "compact",
 }) => {
 	const [collapsed, setCollapsed] = useState(false);
 	const [advancedOpen, setAdvancedOpen] = useState(false);
+	const [graphOpen, setGraphOpen] = useState(true);
 	const params = (effect.params ?? {}) as Record<string, unknown>;
 	const disabled = isMuted || bypassAll;
+	const isRotary = presentation === "rotary";
 
 	const visible = def.controls.filter((ctrl: AudioEffectControl) =>
 		bindingRequirementsMet(ctrl.requires, params as Record<string, any>),
@@ -104,120 +102,26 @@ export const AudioFxCard: React.FC<AudioFxCardProps> = ({
 		typeof params.__preset === "string" ? (params.__preset as string) : "";
 	const appliedPreset = presets.find((p) => p.id === appliedPresetId);
 
-	/** Group primary params under sparse subgroup labels (spec §44) — only for
-	 *  effects that declare `groups` via control groups; audio defs do not, so
-	 *  this renders a flat list today and gains grouping for free later. */
-	const renderRow = (ctrl: AudioEffectControl) => {
-		const value = params[ctrl.key] ?? ctrl.default;
-		const animatable = ctrl.type === "range" && isControlAnimatable(ctrl);
-		const animated = animatable ? kf.isAnimated(ctrl.key) : false;
-		// When keyframed, DISPLAY the evaluated value at the playhead so the
-		// slider stays in sync with the Keyframe Panel (unchanged behavior).
-		const shownValue = animated
-			? kf.displayValue(
-					ctrl.key,
-					typeof value === "number" || typeof value === "string"
-						? value
-						: ctrl.default,
-				)
-			: value;
+	const renderRow = (ctrl: AudioEffectControl) => (
+		<FxParamRowRenderer
+			key={ctrl.key}
+			ctrl={ctrl}
+			params={params}
+			disabled={disabled}
+			presentation={presentation}
+			rotarySize={rotarySize}
+			kf={kf}
+			onParamChange={onParamChange}
+			onGestureBegin={onGestureBegin}
+			onGestureEnd={onGestureEnd}
+		/>
+	);
 
-		const keyframe = animatable ? (
-			<ParamStopwatch
-				atPlayhead={!!kf.keyframeAtPlayhead(ctrl.key)}
-				animated={animated}
-				disabled={disabled}
-				onAdd={() =>
-					kf.addAtPlayhead(
-						ctrl.key,
-						typeof value === "number" || typeof value === "string"
-							? value
-							: ctrl.default,
-					)
-				}
-				onRemove={() => kf.removeAtPlayhead(ctrl.key)}
-			/>
-		) : null;
-
-		if (ctrl.type === "range") {
-			return (
-				<FxParamRow
-					key={ctrl.key}
-					label={ctrl.label}
-					keyframe={keyframe}
-					disabled={disabled}
-				>
-					<FxSliderValue
-						value={
-							typeof shownValue === "number"
-								? shownValue
-								: Number(shownValue) || 0
-						}
-						min={ctrl.min ?? 0}
-						max={ctrl.max ?? 100}
-						step={ctrl.step ?? 1}
-						unit={ctrl.unit}
-						disabled={disabled}
-						resetValue={
-							typeof ctrl.default === "number" ? ctrl.default : undefined
-						}
-						onChange={(v) => onParamChange(ctrl.key, v)}
-						onGestureBegin={onGestureBegin}
-						onGestureEnd={onGestureEnd}
-					/>
-				</FxParamRow>
-			);
-		}
-
-		if (ctrl.type === "toggle") {
-			return (
-				<FxParamRow key={ctrl.key} label={ctrl.label} disabled={disabled}>
-					<span className="flex-1" />
-					<FxToggle
-						checked={!!shownValue}
-						disabled={disabled}
-						title={ctrl.label}
-						onChange={(v) => onParamChange(ctrl.key, v)}
-					/>
-				</FxParamRow>
-			);
-		}
-
-		if (ctrl.type === "select" && ctrl.options) {
-			return (
-				<FxParamRow key={ctrl.key} label={ctrl.label} disabled={disabled}>
-					<select
-						value={String(shownValue)}
-						disabled={disabled}
-						onChange={(e) => onParamChange(ctrl.key, e.target.value)}
-						className="flex-1 min-w-0 text-[11px] rounded-[5px] px-1.5 outline-none cursor-pointer disabled:opacity-40"
-						style={{
-							height: 24,
-							background: FX.surface.input,
-							border: `1px solid ${FX.border.field}`,
-							color: FX.text.value,
-						}}
-					>
-						{ctrl.options.map((opt) => (
-							<option key={opt.value} value={opt.value}>
-								{opt.label}
-							</option>
-						))}
-					</select>
-				</FxParamRow>
-			);
-		}
-
-		// Audio defs have no color controls today; render a disabled-safe stub so
-		// unknown control types can never crash the card.
-		return (
-			<FxParamRow key={ctrl.key} label={ctrl.label} disabled>
-				<span className="flex-1" style={{ color: FX.text.meta, fontSize: 11 }}>
-					{String(shownValue)}
-				</span>
-			</FxParamRow>
-		);
-	};
+	// Rotary layout: range controls in a wrap grid, toggles/selects below.
+	const rotaryPrimary = primary.filter((c) => c.type === "range");
+	const rotaryPrimaryMixed = primary.filter((c) => c.type !== "range");
+	const rotarySecondary = secondary.filter((c) => c.type === "range");
+	const rotarySecondaryMixed = secondary.filter((c) => c.type !== "range");
 
 	return (
 		// No card chrome — the effect lives directly in the inspector, separated
@@ -242,15 +146,38 @@ export const AudioFxCard: React.FC<AudioFxCardProps> = ({
 
 				{!collapsed && (
 					<>
-						{/* Graph — full width, 8px above and below (spec §21) */}
+						{/* Graph — full width, 8px above and below (spec §21). */}
 						{hasAudioEffectGraph(def.kind) && (
-							<div style={{ marginBottom: FX.space.graphToParams }}>
-								<AudioEffectGraph
-									clipId={clipId}
-									effectId={effect.id}
-									kind={def.kind}
-									params={params as Record<string, any>}
-								/>
+							<div
+								className="sticky z-[5] -mx-1 px-1 py-0.5 border-b border-white/5"
+								style={{ top: 0, background: FX.surface.card, marginBottom: 4 }}
+							>
+								<div className="flex items-center justify-between px-0.5 pb-0.5">
+									<span className="text-[8px] uppercase tracking-wider" style={{ color: FX.text.meta }}>
+										{graphOpen ? "Graph" : "Graph (hidden)"}
+									</span>
+									<button
+										type="button"
+										onClick={() => setGraphOpen((v) => !v)}
+										title={graphOpen ? "Collapse graph" : "Expand graph"}
+										className="w-4 h-4 rounded flex items-center justify-center hover:bg-white/5"
+										style={{ color: FX.text.meta }}
+									>
+										<ChevronDown
+											className={cn("w-3 h-3 transition-transform", !graphOpen && "-rotate-90")}
+										/>
+									</button>
+								</div>
+								{graphOpen && (
+									<div style={{ marginBottom: FX.space.graphToParams - 6 }}>
+										<AudioEffectGraph
+											clipId={clipId}
+											effectId={effect.id}
+											kind={def.kind}
+											params={params as Record<string, any>}
+										/>
+									</div>
+								)}
 							</div>
 						)}
 
@@ -268,9 +195,17 @@ export const AudioFxCard: React.FC<AudioFxCardProps> = ({
 							</div>
 						)}
 
-						{/* Primary parameter rows — 3px vertical gap so the value
-					    boxes breathe (26px rows → ~5px between boxes). */}
-						<div className="space-y-[3px]">{primary.map(renderRow)}</div>
+						{/* Primary parameter rows / rotary grid */}
+						{isRotary ? (
+							<>
+								<div className="flex flex-wrap items-start gap-x-0.5 gap-y-2 px-0.5 py-1">
+									{rotaryPrimary.map(renderRow)}
+								</div>
+								<div className="space-y-[3px]">{rotaryPrimaryMixed.map(renderRow)}</div>
+							</>
+						) : (
+							<div className="space-y-[3px]">{primary.map(renderRow)}</div>
+						)}
 
 						{/* Advanced — ONE separator, collapsed by default */}
 						{secondary.length > 0 && (
@@ -279,7 +214,16 @@ export const AudioFxCard: React.FC<AudioFxCardProps> = ({
 								open={advancedOpen}
 								onToggle={() => setAdvancedOpen((o) => !o)}
 							>
-								{secondary.map(renderRow)}
+								{isRotary ? (
+									<>
+										<div className="flex flex-wrap items-start gap-x-0.5 gap-y-2 px-0.5 py-1">
+											{rotarySecondary.map(renderRow)}
+										</div>
+										<div className="space-y-[3px]">{rotarySecondaryMixed.map(renderRow)}</div>
+									</>
+								) : (
+									secondary.map(renderRow)
+								)}
 							</AdvancedRow>
 						)}
 					</>

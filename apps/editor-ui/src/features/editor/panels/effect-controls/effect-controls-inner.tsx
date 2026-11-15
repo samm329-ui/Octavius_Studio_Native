@@ -28,7 +28,7 @@ export const EffectControlsInner: React.FC = () => {
   const clip = useEngineSelector(selectActiveClip);
   const selection = useEngineSelector(selectSelection);
   const allClips = useEngineSelector((p: any) => p.clips || {});
-  const activeClip = clip ?? (selection.length > 0 ? allClips[selection[0]] : null);
+  const activeClip = clip ?? (selection.length > 0 ? allClips[selection[0]] ?? null : null);
   const clipId = activeClip?.id ?? null;
   const selectedClipIds = selection.length > 0 ? selection : (clipId ? [clipId] : []);
   const engineDispatch = useEngineDispatch();
@@ -92,6 +92,7 @@ export const EffectControlsInner: React.FC = () => {
   const from = activeClip?.display?.from ?? 0;
   const clipLocalTime = Math.max(0, currentTimeMsValue - from);
   const appliedEffects = activeClip?.appliedEffects ?? activeClip?.details?.appliedEffects ?? [];
+  const isAudioClip = activeClip?.type === "audio";
 
   useEffect(() => {
     return () => {
@@ -109,15 +110,19 @@ export const EffectControlsInner: React.FC = () => {
   }
 
   return (
-    <div className="flex flex-col h-full overflow-hidden" style={{ color: "#d2c4b3", fontSize: "10px", gap: "2px", lineHeight: "12px", padding: "0px 4px" }}>
-      <div className="flex items-center justify-between px-1.5 py-1.5 border-b border-border/35 shrink-0">
-        <span className="text-[10px] font-medium truncate max-w-[80px]" title={activeClip.name ?? "Clip"}>{activeClip.name ?? "Clip"}</span>
-        <span className="text-[8px] text-muted-foreground shrink-0">{activeClip.type?.toUpperCase()}</span>
+    <div className="flex flex-col h-full overflow-hidden" style={{ color: "var(--pc-text-secondary)", fontSize: "10px", gap: "2px", lineHeight: "12px", padding: "0px 8px" }}>
+      <div className="flex items-center justify-between px-1.5 py-1.5 border-b border-border/35 shrink-0 min-w-0">
+        <span className="text-[10px] font-medium truncate flex-1 min-w-0" title={activeClip.name ?? "Clip"}>{activeClip.name ?? "Clip"}</span>
+        <span className="text-[9px] font-medium text-muted-foreground border border-border/40 rounded px-1.5 py-0.5 shrink-0 ml-1.5">{activeClip.type?.toUpperCase()}</span>
       </div>
       <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar">
         {activeClip.type === "colormatte" && <ColormatteSection details={details} dispatchEditRaf={dispatchEditRaf} />}
-        <MotionSection activeClip={activeClip} clipId={clipId!} clipLocalTime={clipLocalTime} details={details} dispatchEditRaf={dispatchEditRaf} dispatchTransformRaf={dispatchTransformRaf} />
-        <OpacitySection activeClip={activeClip} clipId={clipId!} clipLocalTime={clipLocalTime} details={details} canvasSize={canvasSize} selectedClipIds={selectedClipIds} dispatchEdit={dispatchEdit} dispatchEditRaf={dispatchEditRaf} dispatchTransformRaf={dispatchTransformRaf} enterDrawingMode={enterDrawingMode} engineDispatch={engineDispatch} />
+        {!isAudioClip && (
+          <MotionSection activeClip={activeClip} clipId={clipId!} clipLocalTime={clipLocalTime} details={details} dispatchEditRaf={dispatchEditRaf} dispatchTransformRaf={dispatchTransformRaf} />
+        )}
+        {!isAudioClip && (
+          <OpacitySection activeClip={activeClip} clipId={clipId!} clipLocalTime={clipLocalTime} details={details} canvasSize={canvasSize} selectedClipIds={selectedClipIds} dispatchEdit={dispatchEdit} dispatchEditRaf={dispatchEditRaf} dispatchTransformRaf={dispatchTransformRaf} enterDrawingMode={enterDrawingMode} engineDispatch={engineDispatch} />
+        )}
         {(activeClip.type === "video" || activeClip.type === "image" || activeClip.type === "adjustment" || activeClip.type === "colormatte") && (
           <AdjustmentsSection clipId={clipId!} clipLocalTime={clipLocalTime} details={details} handleAdjustment={handleAdjustment} />
         )}

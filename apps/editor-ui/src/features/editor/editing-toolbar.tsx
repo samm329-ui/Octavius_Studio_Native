@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import {
   MousePointer2,
@@ -42,14 +42,14 @@ interface ToolButtonProps {
 }
 
 const tools: ToolButtonProps[] = [
-  { id: "select", icon: <MousePointer2 className="w-3 h-3" />, label: "Selection Tool", shortcut: "V", cursor: getToolCursor("select") },
-  { id: "trackSelect", icon: <List className="w-3 h-3" />, label: "Track Select Forward", shortcut: "A", cursor: getToolCursor("trackSelect") },
-  { id: "rippleEdit", icon: <ArrowRightLeft className="w-3 h-3" />, label: "Ripple Edit Tool", shortcut: "B", cursor: getToolCursor("rippleEdit") },
-  { id: "razor", icon: <Scissors className="w-3 h-3" />, label: "Razor Tool", shortcut: "C", cursor: getToolCursor("razor") },
-  { id: "pen", icon: <Pen className="w-3 h-3" />, label: "Pen Tool", shortcut: "P", cursor: getToolCursor("pen") },
-  { id: "rectangle", icon: <Square className="w-3 h-3" />, label: "Rectangle Tool", shortcut: "R", cursor: getToolCursor("rectangle") },
-  { id: "hand", icon: <Hand className="w-3 h-3" />, label: "Hand Tool", shortcut: "H", cursor: getToolCursor("hand") },
-  { id: "text", icon: <Type className="w-3 h-3" />, label: "Text Tool", shortcut: "T", cursor: getToolCursor("text") },
+  { id: "select", icon: <MousePointer2 className="w-4 h-4" />, label: "Selection Tool", shortcut: "V", cursor: getToolCursor("select") },
+  { id: "trackSelect", icon: <List className="w-4 h-4" />, label: "Track Select Forward", shortcut: "A", cursor: getToolCursor("trackSelect") },
+  { id: "rippleEdit", icon: <ArrowRightLeft className="w-4 h-4" />, label: "Ripple Edit Tool", shortcut: "B", cursor: getToolCursor("rippleEdit") },
+  { id: "razor", icon: <Scissors className="w-4 h-4" />, label: "Razor Tool", shortcut: "C", cursor: getToolCursor("razor") },
+  { id: "pen", icon: <Pen className="w-4 h-4" />, label: "Pen Tool", shortcut: "P", cursor: getToolCursor("pen") },
+  { id: "rectangle", icon: <Square className="w-4 h-4" />, label: "Rectangle Tool", shortcut: "R", cursor: getToolCursor("rectangle") },
+  { id: "hand", icon: <Hand className="w-4 h-4" />, label: "Hand Tool", shortcut: "H", cursor: getToolCursor("hand") },
+  { id: "text", icon: <Type className="w-4 h-4" />, label: "Text Tool", shortcut: "T", cursor: getToolCursor("text") },
 ];
 
 const toolRows = [
@@ -210,22 +210,25 @@ export function EditingToolbar({ className }: EditingToolbarProps) {
   }, [setTool, selectionLength, doSplitAtPlayhead, doDelete, doAddText, activeTool]);
 
 return (
-    <div className={cn("flex flex-col py-2 px-0.5 bg-[#0E0E12] border-r border-[rgba(255,255,255,0.05)] w-11 flex-none", className)}>
+    <div className={cn("flex flex-col py-2 px-0.5 bg-[#141419] border-r border-[#2E2E37] w-11 flex-none", className)}>
       <div className="flex flex-col gap-1 h-full items-center">
-        {tools.map((tool) => (
-          <button
-            key={tool.id}
-            onClick={() => handleToolClick(tool.id)}
-            className={cn(
-              "w-8 h-8 flex items-center justify-center rounded-lg transition-[color,background-color,border-color] duration-150",
+        {tools.map((tool, i) => (
+          <React.Fragment key={tool.id}>
+            {(i === 4 || i === 6) && <div aria-hidden="true" className="h-px w-5 bg-white/10 my-0.5" />}
+            <button
+              onClick={() => handleToolClick(tool.id)}
+              aria-label={`${tool.label} (${tool.shortcut})`}
+              className={cn(
+                "w-8 h-8 flex items-center justify-center rounded-lg transition-[color,background-color,border-color] duration-150",
               activeTool === tool.id
-                ? "bg-gradient-to-b from-[#25252D] to-[#1D1D23] text-foreground ring-1 ring-[rgba(180,150,255,0.35)] shadow-[0_0_12px_rgba(180,150,255,0.18),inset_0_1px_0_rgba(255,255,255,0.04)]"
+                ? "bg-[#292932] text-foreground ring-1 ring-[rgba(167,139,250,0.4)]"
                 : "text-[#9A9AA3] hover:text-foreground hover:bg-[rgba(255,255,255,0.04)]"
             )}
             title={`${tool.label} (${tool.shortcut})`}
           >
             {tool.icon}
           </button>
+          </React.Fragment>
         ))}
       </div>
     </div>

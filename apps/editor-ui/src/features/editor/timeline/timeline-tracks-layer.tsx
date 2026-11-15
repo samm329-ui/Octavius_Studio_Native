@@ -32,17 +32,16 @@ const VALID_LANE_TINT: Record<string, string> = {
 export const getTypeColor = (type: string) => {
 	switch (type) {
 		case "video":
-			// Light purple from the navbar Download button gradient (mid stop) —
-			// the app's primary light-purple used for video layers.
-			return "bg-[#B9A3FF]/30 border-[#CDB9FF]/50 text-[#CDB9FF]";
+			// Muted purple — the app's accent hue, desaturated for a pro NLE look.
+			return "bg-[#8B6FE8]/25 border-[#A78BFA]/40 text-[#C9B8FA]";
 		case "audio":
-			return "bg-green-600/30 border-green-500/50 text-green-200";
+			return "bg-[#5B7290]/25 border-[#7A8CA3]/45 text-[#A9BCCF]";
 		case "image":
-			return "bg-purple-600/30 border-purple-500/50 text-purple-200";
+			return "bg-[#7C5CFF]/20 border-[#A78BFA]/35 text-[#C4B5FD]";
 		case "text":
-			return "bg-amber-600/30 border-amber-500/50 text-amber-200";
+			return "bg-[#B45309]/25 border-[#D97706]/40 text-[#E7C58A]";
 		default:
-			return "bg-gray-600/30 border-gray-500/50 text-gray-200";
+			return "bg-[#6E6E79]/20 border-[#8E8E9A]/35 text-[#C9C9D1]";
 	}
 };
 
@@ -66,6 +65,12 @@ interface TimelineTracksLayerProps {
 	dragClipId: string | null;
 	snapBoundaryClipId: string | null;
 	activeTool: string;
+	/** Audio Workspace: view mode per audio clip (waveform/spectrogram/combined). */
+	audioViewMode?: "waveform" | "spectrogram" | "combined" | null;
+	/** Audio Workspace: effective editing tool (drives cursor + trim handles). */
+	audioTool?: "select" | "split" | "move" | "envelope" | null;
+	/** Audio Workspace: double-click selects the entire visible range. */
+	handleClipDoubleClickFor?: (e: React.MouseEvent, clipId: string) => void;
 	handleClipClickFor: (e: React.MouseEvent, clipId: string) => void;
 	handleClipMouseDownFor: (e: React.MouseEvent, clipId: string) => void;
 	handleClipMouseMoveFor: (e: React.MouseEvent, clipId: string) => void;
@@ -94,6 +99,9 @@ export const TimelineTracksLayer: React.FC<TimelineTracksLayerProps> = ({
 	dragClipId,
 	snapBoundaryClipId,
 	activeTool,
+	audioViewMode,
+	audioTool,
+	handleClipDoubleClickFor,
 	handleClipClickFor,
 	handleClipMouseDownFor,
 	handleClipMouseMoveFor,
@@ -136,7 +144,7 @@ export const TimelineTracksLayer: React.FC<TimelineTracksLayerProps> = ({
 					<div key={group}>
 						{groupIndex > 0 && (
 							<div
-								className="border-b-2 border-primary/40"
+								className="border-b border-border"
 								style={{ height: 4 }}
 							/>
 						)}
@@ -232,6 +240,8 @@ export const TimelineTracksLayer: React.FC<TimelineTracksLayerProps> = ({
 			{/* Render clips */}
 			{clips.map((clip) => {
 				const trackInfo = trackInfoById.get(clip.trackId);
+				// audioOnly hides non-audio lanes — their clips must not render either.
+				if (!trackInfo) return null;
 				const clipHeight = trackInfo?.height ?? getTrackHeight("video");
 				const displayY = trackPositions.get(clip.trackId) ?? 0;
 				const left = Math.round(clip.display.from * pixelsPerMs * 100) / 100;
@@ -268,18 +278,24 @@ export const TimelineTracksLayer: React.FC<TimelineTracksLayerProps> = ({
 						isSnapBoundary={snapBoundaryClipId === clip.id}
 						showTrimHandles={
 							width >= 8 &&
-							(activeTool === "select" || activeTool === "rippleEdit")
+							(audioTool ? audioTool === "move" : activeTool === "select" || activeTool === "rippleEdit")
 						}
 						cursorClass={
 							isDraggingClip && dragClipId === clip.id
 								? "cursor-grabbing"
-								: activeTool === "select" || activeTool === "rippleEdit"
-									? "cursor-grab"
-									: "cursor-pointer"
+								: audioTool
+									? audioTool === "move"
+										? "cursor-grab"
+										: "cursor-crosshair"
+									: activeTool === "select" || activeTool === "rippleEdit"
+										? "cursor-grab"
+										: "cursor-pointer"
 						}
 						label={clip.name || clip.type}
 						enabled={isClipEnabled}
 						waveformWidth={waveformWidth}
+						audioViewMode={audioViewMode}
+						onDoubleClick={handleClipDoubleClickFor}
 						onClick={handleClipClickFor}
 						onMouseDown={handleClipMouseDownFor}
 						onMouseMove={handleClipMouseMoveFor}

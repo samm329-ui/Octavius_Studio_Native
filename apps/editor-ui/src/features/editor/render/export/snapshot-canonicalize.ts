@@ -107,7 +107,7 @@ export function canonicalizeClipKeyframes(
         id: k.id,
         time: k.time,
         value: scale === 1 ? k.value : toNumber(k.value) * scale,
-        interpolation: k.interpolation as unknown as ExportKeyframe["interpolation"],
+        interpolation: (k.outgoingInterpolation ?? k.interpolation) as unknown as ExportKeyframe["interpolation"],
         // Bezier handles, per-segment interpolation, and preset refs are
         // preserved end-to-end (never silently discard handles/presets).
         ...(k.handles ? { handles: k.handles } : {}),

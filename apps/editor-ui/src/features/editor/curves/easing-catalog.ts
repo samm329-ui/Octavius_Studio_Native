@@ -1,16 +1,18 @@
 /**
- * Easing Catalog — 36 provisional presets (PRD §7, audit §1.8)
+ * Easing Catalog — the display + param contract for easing presets.
  *
- * Architecture: this is the single display + param contract for easing presets.
- * The catalog is PROVISIONAL until reference evidence is reconciled (PRD §7).
- * Replacing a display name or adding/removing a preset is a 1-line edit here
- * with no engine change. The `id` is stable and serialized into snapshots
- * (`Keyframe.presetRef.id`), so it must never be reused for a different curve.
+ * 2026-11-13 (Phase 2): this is the single list of pickable presets. The
+ * evaluator is the Rust authority (`ner_curves::easing`) / its TypeScript twin
+ * (`easing-wasm.ts`), parity-locked via
+ * `rust/export/tests/fixtures/easing-golden.json`. Every id listed here is
+ * evaluatable by both; every param listed here is READ by both.
  *
- * Families and evaluator shapes are intentionally kept separate from the exact
- * physics formulas (Phase 5). For physics families the evaluator here is just
- * the param contract + safe linear fallback — the precise equations will be
- * locked with golden curves in Phase 5.
+ * The `id` is stable and serialized into snapshots (`Keyframe.presetRef.id`),
+ * so it must never be reused for a different curve.
+ *
+ * Families are for filtering and display only; the evaluator ignores them.
+ * `spring` is a true damped harmonic oscillator step response; stiffness /
+ * damping / mass are all real parameters.
  */
 
 export type EasingFamily =
@@ -25,6 +27,7 @@ export type EasingFamily =
   | "overshoot"
   | "elastic"
   | "bounce"
+  | "spring"
   | "bezier";
 
 export type SourceStatus = "observed" | "inferred" | "proposed";
@@ -48,7 +51,6 @@ export type EasingEvaluator =
   | { kind: "circ"; direction: "in" | "out" | "inout" }
   | { kind: "ease"; variant: "in" | "out" | "inout" | "base" }
   | { kind: "snappy" }
-  // Physics — param contracts only in Phase 1; equations finalized Phase 5
   | { kind: "back"; direction: "in" | "out" | "inout" }
   | { kind: "overshoot" }
   | { kind: "elastic"; direction: "in" | "out" | "inout" }
@@ -92,18 +94,13 @@ const ELASTIC_PARAMS: EasingParamDef[] = [
   { key: "damping", label: "Damping", min: 0.1, max: 10, step: 0.1, default: 2 },
 ];
 
-const BOUNCE_PARAMS: EasingParamDef[] = [
-  { key: "decay", label: "Decay", min: 0.1, max: 1, step: 0.02, default: 0.4 },
-  { key: "count", label: "Bounces", min: 1, max: 6, step: 1, default: 3 },
-];
-
 const SPRING_PARAMS: EasingParamDef[] = [
   { key: "stiffness", label: "Stiffness", min: 20, max: 600, step: 5, default: 170 },
-  { key: "damping", label: "Damping", min: 0.5, max: 40, step: 0.5, default: 12 },
   { key: "mass", label: "Mass", min: 0.1, max: 5, step: 0.1, default: 1 },
+  { key: "dampingRatio", label: "Damping ratio", min: 0.5, max: 4, step: 0.05, default: 1 },
 ];
 
-// ─── 36 presets — 24 observed + 12 provisional ─────────────────────────────
+// ─── 39 presets — 36 + circIn / circInOut / elasticInOut (2026-11-13) ──────
 
 export const EASING_PRESETS: readonly EasingPreset[] = [
   // ── 24 source-observed (PRD §7 table) ──────────────────────────────────
@@ -137,36 +134,26 @@ export const EASING_PRESETS: readonly EasingPreset[] = [
   { id: "backIn",      name: "Back In",      family: "back",       evaluator: { kind: "back", direction: "in" },                       params: [{ ...BACK_AMOUNT }], sourceStatus: "inferred", mayExceed01: true, isMonotonic: false },
   { id: "backOut",     name: "Back Out",     family: "back",       evaluator: { kind: "back", direction: "out" },                      params: [{ ...BACK_AMOUNT }], sourceStatus: "inferred", mayExceed01: true, isMonotonic: false },
   { id: "backInOut",   name: "Back InOut",   family: "back",       evaluator: { kind: "back", direction: "inout" },                    params: [{ ...BACK_AMOUNT }], sourceStatus: "inferred", mayExceed01: true, isMonotonic: false },
-  { id: "bounceOut",   name: "Bounce Out",   family: "bounce",     evaluator: { kind: "bounce", direction: "out" },                    params: [...BOUNCE_PARAMS], sourceStatus: "inferred", mayExceed01: false, isMonotonic: false },
-  { id: "bounceIn",    name: "Bounce In",    family: "bounce",     evaluator: { kind: "bounce", direction: "in" },                     params: [...BOUNCE_PARAMS], sourceStatus: "inferred", mayExceed01: false, isMonotonic: false },
-  { id: "bounceInOut", name: "Bounce InOut", family: "bounce",     evaluator: { kind: "bounce", direction: "inout" },                  params: [...BOUNCE_PARAMS], sourceStatus: "inferred", mayExceed01: false, isMonotonic: false },
+  { id: "bounceOut",   name: "Bounce Out",   family: "bounce",     evaluator: { kind: "bounce", direction: "out" },                    params: [], sourceStatus: "inferred", mayExceed01: false, isMonotonic: false },
+  { id: "bounceIn",    name: "Bounce In",    family: "bounce",     evaluator: { kind: "bounce", direction: "in" },                     params: [], sourceStatus: "inferred", mayExceed01: false, isMonotonic: false },
+  { id: "bounceInOut", name: "Bounce InOut", family: "bounce",     evaluator: { kind: "bounce", direction: "inout" },                  params: [], sourceStatus: "inferred", mayExceed01: false, isMonotonic: false },
   { id: "elasticOut",  name: "Elastic Out",  family: "elastic",    evaluator: { kind: "elastic", direction: "out" },                   params: [...ELASTIC_PARAMS], sourceStatus: "inferred", mayExceed01: true, isMonotonic: false },
   { id: "elasticIn",   name: "Elastic In",   family: "elastic",    evaluator: { kind: "elastic", direction: "in" },                    params: [...ELASTIC_PARAMS], sourceStatus: "inferred", mayExceed01: true, isMonotonic: false },
   { id: "overshoot",   name: "Overshoot",    family: "overshoot",  evaluator: { kind: "overshoot" },                                    params: [{ ...OVERSHOOT_AMOUNT }], sourceStatus: "inferred", mayExceed01: true, isMonotonic: false },
   { id: "circOut",     name: "Circ Out",     family: "circ",       evaluator: { kind: "circ", direction: "out" },                      params: [], sourceStatus: "proposed", mayExceed01: false, isMonotonic: true },
-  { id: "spring",      name: "Spring",       family: "elastic",    evaluator: { kind: "spring" },                                       params: [...SPRING_PARAMS], sourceStatus: "proposed", mayExceed01: true, isMonotonic: false },
+  { id: "spring",      name: "Spring",       family: "spring",     evaluator: { kind: "spring" },                                       params: [...SPRING_PARAMS], sourceStatus: "proposed", mayExceed01: true, isMonotonic: false },
+
+  // ── 3 promoted 2026-11-13 (evaluatable on both sides; were hidden) ───────
+  { id: "circIn",      name: "Circ In",      family: "circ",       evaluator: { kind: "circ", direction: "in" },                       params: [], sourceStatus: "proposed", mayExceed01: false, isMonotonic: true },
+  { id: "circInOut",   name: "Circ InOut",   family: "circ",       evaluator: { kind: "circ", direction: "inout" },                    params: [], sourceStatus: "proposed", mayExceed01: false, isMonotonic: true },
+  { id: "elasticInOut",name: "Elastic InOut",family: "elastic",    evaluator: { kind: "elastic", direction: "inout" },                 params: [...ELASTIC_PARAMS], sourceStatus: "inferred", mayExceed01: true, isMonotonic: false },
 ] as const;
 
 // ─── Lookups ─────────────────────────────────────────────────────────────────
 
 const BY_ID = new Map<string, EasingPreset>(EASING_PRESETS.map((p) => [p.id, p as EasingPreset]));
-const BY_NAME = new Map<string, EasingPreset>(
-  EASING_PRESETS.map((p) => [p.name.toLowerCase(), p as EasingPreset]),
-);
 
 export function getPreset(id: string): EasingPreset | undefined {
   return BY_ID.get(id);
 }
 
-export function getPresetByName(name: string): EasingPreset | undefined {
-  return BY_NAME.get(name.toLowerCase());
-}
-
-export function isKnownPresetId(id: string): boolean {
-  return BY_ID.has(id);
-}
-
-/** Display labels for the preset rail — same order as EASING_PRESETS. */
-export function presetLabels(): string[] {
-  return EASING_PRESETS.map((p) => p.name);
-}

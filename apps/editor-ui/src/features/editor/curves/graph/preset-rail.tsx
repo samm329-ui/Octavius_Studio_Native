@@ -1,14 +1,14 @@
 "use client";
 
 /**
- * preset-rail — 36-preset thumbnail grid — SPEC COMPLIANT (§19-§23)
+ * preset-rail — 39-preset thumbnail grid — SPEC COMPLIANT (§19-§23)
  *
  * Spec contract:
  * - Right side rail: Search 32px radius 7 + category filter 26-28px chips
  * - Cards 80-95 x 62-72, bg #0B0B0E, border rgba(255,255,255,.06), radius 7
  * - Thumbnail SVG miniature curve only, muted white/gray
  * - Label 10-11px centered single line ellipsis
- * - Selected: border 1px #A48BF0 + subtle outer ring, no thick glow
+ * - Selected: border 1px #A78BFA + subtle outer ring, no thick glow
  * - Hover: brighter border + lighter surface + brighter thumb, NO scaling
  * - Grid: 3 columns expanded (4 if width supports without tiny cards), internal scroll only
  * - Category: All Basic Power Sine Expo Back Elastic Bounce — active purple text/underline
@@ -18,14 +18,14 @@ import React, { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { EASING_PRESETS, type EasingPreset } from "../easing-catalog";
-import { evaluatePreset } from "../curve-evaluator";
+import { evaluatePreset } from "../easing-wasm";
 
 function thumbnailPath(preset: EasingPreset, w: number, h: number, pad: number): string {
   const samples = 28;
   const points: [number, number][] = [];
   for (let i = 0; i <= samples; i++) {
     const u = i / samples;
-    let y = evaluatePreset(preset as never, undefined, u);
+    let y = evaluatePreset(preset.id, undefined, u);
     if (!Number.isFinite(y)) y = u;
     const cy = Math.max(-0.2, Math.min(1.2, y));
     const x = pad + u * (w - pad * 2);
@@ -40,12 +40,13 @@ function thumbnailPath(preset: EasingPreset, w: number, h: number, pad: number):
 const CATEGORIES: { id: string; label: string; match: (p: EasingPreset) => boolean }[] = [
   { id: "all", label: "All", match: () => true },
   { id: "basic", label: "Basic", match: (p) => ["linear", "polynomial", "ease"].includes(p.family) },
-  { id: "power", label: "Power", match: (p) => p.family === "polynomial" || p.family === "ease" },
   { id: "sine", label: "Sine", match: (p) => p.family === "sine" },
   { id: "expo", label: "Expo", match: (p) => p.family === "expo" || p.family === "circ" },
   { id: "back", label: "Back", match: (p) => p.family === "back" || p.family === "overshoot" },
   { id: "elastic", label: "Elastic", match: (p) => p.family === "elastic" },
   { id: "bounce", label: "Bounce", match: (p) => p.family === "bounce" },
+  { id: "spring", label: "Spring", match: (p) => p.family === "spring" },
+  { id: "snappy", label: "Snappy", match: (p) => p.family === "snappy" },
 ];
 
 const PresetCard: React.FC<{
@@ -63,7 +64,7 @@ const PresetCard: React.FC<{
         "group flex flex-col items-center justify-center gap-1 rounded-[7px] border p-1.5 cursor-pointer transition-colors",
         "w-full h-[68px]",
         selected
-          ? "bg-[#A48BF0]/[0.09] border-[#A48BF0] ring-1 ring-[#A48BF0]/20"
+          ? "bg-[#A78BFA]/[0.09] border-[#A78BFA] ring-1 ring-[#A78BFA]/20"
           : "bg-[#0B0B0E] border-white/[0.06] hover:border-white/[0.10] hover:bg-[#101014]",
       )}
     >
@@ -74,7 +75,7 @@ const PresetCard: React.FC<{
         <path
           d={d}
           fill="none"
-          stroke={selected ? "#A48BF0" : "rgba(255,255,255,0.55)"}
+          stroke={selected ? "#A78BFA" : "rgba(255,255,255,0.55)"}
           strokeWidth={1.35}
           strokeLinejoin="round"
           strokeLinecap="round"
@@ -128,7 +129,7 @@ export const PresetRail: React.FC<PresetRailProps> = ({ activePresetId, onSelect
             value={internalSearch}
             onChange={(e) => onFilterChange?.(e.target.value)}
             placeholder="Search presets…"
-            className="w-full h-8 pl-8 pr-2.5 text-[11px] bg-[#09090C] border border-white/[0.06] rounded-[7px] placeholder:text-white/25 text-white/80 focus:outline-none focus:border-[#A48BF0]/30 transition-colors"
+            className="w-full h-8 pl-8 pr-2.5 text-[11px] bg-[#09090C] border border-white/[0.06] rounded-[7px] placeholder:text-white/25 text-white/80 focus:outline-none focus:border-[#A78BFA]/30 transition-colors"
           />
         </div>
       </div>
@@ -145,7 +146,7 @@ export const PresetRail: React.FC<PresetRailProps> = ({ activePresetId, onSelect
                 className={cn(
                   "shrink-0 h-[26px] px-2.5 rounded-full text-[10px] font-medium tracking-wide transition-colors whitespace-nowrap border",
                   active
-                    ? "bg-[#A48BF0]/10 border-[#A48BF0]/30 text-[#C4B2FF]"
+                    ? "bg-[#A78BFA]/10 border-[#A78BFA]/30 text-[#C4B2FF]"
                     : "bg-transparent border-transparent text-white/35 hover:text-white/60 hover:bg-white/[0.04]",
                 )}
               >
@@ -159,7 +160,7 @@ export const PresetRail: React.FC<PresetRailProps> = ({ activePresetId, onSelect
       {/* Header row */}
       <div className="shrink-0 flex items-center justify-between px-2.5 py-2">
         <span className="text-[10px] tracking-[0.08em] font-medium text-white/30 uppercase">Presets</span>
-        <span className="text-[9px] tabular-nums text-white/20">{filtered.length} / 36</span>
+        <span className="text-[9px] tabular-nums text-white/20">{filtered.length} / {EASING_PRESETS.length}</span>
       </div>
 
       {/* Grid — 3 columns × exactly 3 rows visible (9 cards) in BOTH modes;

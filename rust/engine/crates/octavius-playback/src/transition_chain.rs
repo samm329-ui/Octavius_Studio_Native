@@ -86,6 +86,8 @@ pub fn cut_project() -> Project {
             hidden: false,
             clip_ids: vec!["a".to_string(), "b".to_string()],
             paired_track_id: None, format: None,
+        solo: false,
+        applied_effects: vec![],
         },
     );
     p.clips

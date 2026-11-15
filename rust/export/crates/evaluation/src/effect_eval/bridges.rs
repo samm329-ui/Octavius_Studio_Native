@@ -137,10 +137,9 @@ pub fn prepare_effect_params(
                 // `preset_id`/`preset_params`; its `apply_easing_legacy` maps
                 // "preset" => linear, so an effect parameter animated with a
                 // preset silently rendered as a straight line while the SAME
-                // preset on a transform property (clip_eval →
-                // easing_catalog::segment_progress) rendered correctly. Effect
-                // parameters, transform parameters and export all resolve
-                // through one preset-aware sampler now.
+                // preset on a transform property (clip_eval → ner_curves) rendered
+                // correctly. Effect parameters, transform parameters and export
+                // all resolve through one preset-aware sampler now.
                 let resolved = keyframe_eval::sample_track(track, clip_time_ms);
                 if is_representative {
                     tracing::info!(

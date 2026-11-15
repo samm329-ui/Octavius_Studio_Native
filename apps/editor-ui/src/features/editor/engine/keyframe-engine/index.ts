@@ -24,6 +24,10 @@ export {
 	updateKeyframeValue,
 	updateKeyframeInterpolation,
 	updateKeyframeHandle,
+	evaluatePresetProgress,
+	clamp01Preset,
+	resolveOutgoingHandle,
+	resolveIncomingHandle,
 } from "./part_01";
 export type {
 	InterpolationType,
@@ -41,9 +45,6 @@ export {
 	pasteKeyframes,
 	snapKeyframeTime,
 	computeSourceTimeAtFrame,
-	buildSourceTimeLUT,
-	computeOutputTimeFromSourceTime,
-	invertSourceTimeLUT,
 } from "./part_02";
 export type {
 	CopiedKeyframe,

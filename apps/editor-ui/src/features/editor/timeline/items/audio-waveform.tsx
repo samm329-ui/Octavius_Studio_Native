@@ -302,7 +302,7 @@ const AudioWaveform = memo(function AudioWaveform({
       <path
         d={d}
         fill="none"
-        stroke="rgba(255, 255, 255, 0.55)"
+        stroke="rgba(169, 188, 207, 0.8)"
         strokeWidth="1"
         strokeLinecap="round"
         strokeLinejoin="round"

@@ -6,14 +6,24 @@ pub struct ScientificFilter {
     sections_l: Vec<Biquad>,
     sections_r: Vec<Biquad>,
     last_cfg: (String, String, usize, f64, f64, f64),
+    /// Select-type params (mode/family) from the clip's raw params — non-numeric,
+    /// never automation-carried. Stored at build time; rack rebuild handles changes.
+    family: String,
+    mode: String,
 }
 
 impl ScientificFilter {
     pub fn new() -> Self {
+        Self::with_config("butterworth", "lowpass")
+    }
+
+    pub fn with_config(family: &str, mode: &str) -> Self {
         Self {
             sections_l: Vec::new(),
             sections_r: Vec::new(),
             last_cfg: (String::new(), String::new(), 0, 0.0, 0.0, 0.0),
+            family: family.to_string(),
+            mode: mode.to_string(),
         }
     }
 
@@ -136,20 +146,11 @@ impl Stage for ScientificFilter {
             let t_ms = (origin_frames + start as u64) as f64 / sr * 1000.0;
             let end = (start + BLOCK).min(n);
 
-            let family = auto.params.get("family").map(|p| match p.static_value as i32 {
-                0 => "butterworth",
-                1 => "bessel",
-                2 => "chebyshev1",
-                _ => "butterworth",
-            }).unwrap_or("butterworth").to_string();
-
-            let mode = auto.params.get("mode").map(|p| match p.static_value as i32 {
-                0 => "lowpass",
-                1 => "highpass",
-                2 => "bandpass",
-                3 => "notch",
-                _ => "lowpass",
-            }).unwrap_or("lowpass").to_string();
+            // Non-numeric selects: read the build-time raw values. (Numeric
+            // strings from selects would ALSO parse in the automation map;
+            // word selects never reach it.)
+            let family = self.family.clone();
+            let mode = self.mode.clone();
 
             let order = auto.value("order", t_ms, 4.0).clamp(1.0, 12.0).round() as usize;
             let cutoff = auto.value_freq("cutoffHz", t_ms, 1000.0);
@@ -202,8 +203,8 @@ mod tests {
 
     fn static_params() -> EffectAutomation {
         auto_for(json!({
-            "family": 0.0,          // butterworth
-            "mode": 0.0,            // lowpass
+            "family": "butterworth",
+            "mode": "lowpass",
             "order": 4.0,
             "cutoffHz": 1000.0,
             "rippleDb": 1.0,
@@ -231,7 +232,7 @@ mod tests {
         assert_eq!(f.sections_r.len(), 2);
 
         let auto_o3 = auto_for(json!({
-            "family": 0.0, "mode": 0.0, "order": 3.0,
+            "family": "butterworth", "mode": "lowpass", "order": 3.0,
             "cutoffHz": 1000.0, "rippleDb": 1.0, "gainDb": 0.0,
         }));
         let mut f3 = ScientificFilter::new();
@@ -240,7 +241,7 @@ mod tests {
         assert_eq!(f3.sections_l.len(), 2, "odd order = one 2nd-order + one 1st-order section");
 
         let auto_o1 = auto_for(json!({
-            "family": 0.0, "mode": 0.0, "order": 1.0,
+            "family": "butterworth", "mode": "lowpass", "order": 1.0,
             "cutoffHz": 1000.0, "rippleDb": 1.0, "gainDb": 0.0,
         }));
         let mut f1 = ScientificFilter::new();
@@ -278,5 +279,34 @@ mod tests {
         for (a, b) in state_l.iter().zip(state_l2.iter()) {
             assert_eq!(a, b, "unchanged config must not re-design: coefficients changed");
         }
+    }
+
+    #[test]
+    fn word_string_selects_are_honored() {
+        // The editor stores these selects as words ("butterworth", "highpass").
+        // The pre-fix automation map dropped word strings entirely, so the
+        // stage always ran butterworth/lowpass no matter what the user picked.
+        let auto = auto_for(json!({
+            "family": "bessel", "mode": "highpass",
+            "order": 4.0, "cutoffHz": 1000.0, "rippleDb": 1.0, "gainDb": 0.0,
+        }));
+        let mut f = ScientificFilter::with_config("bessel", "highpass");
+        let mut buf = StereoBuf {
+            l: (0..2048)
+                .map(|i| (2.0 * std::f64::consts::PI * 50.0 * i as f64 / 48000.0).sin() as f32)
+                .collect(),
+            r: (0..2048)
+                .map(|i| (2.0 * std::f64::consts::PI * 50.0 * i as f64 / 48000.0).sin() as f32)
+                .collect(),
+        };
+        f.process(&mut buf, 48000.0, &auto, 0);
+        let peak: f32 = buf.l[1024..]
+            .iter()
+            .map(|s| s.abs())
+            .fold(0.0f32, f32::max);
+        assert!(
+            peak < 1e-3,
+            "1 kHz highpass must deeply attenuate a 50 Hz tone (peak {peak})"
+        );
     }
 }

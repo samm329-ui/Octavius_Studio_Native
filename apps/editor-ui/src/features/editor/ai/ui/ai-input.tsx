@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { cn } from "@/lib/utils";
 import { Loader2, Square } from "lucide-react";
@@ -433,7 +433,7 @@ export function AIInput({
 								"flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-[color,background-color,border-color] duration-150",
 								disabled || !hasText
 									? "bg-white/[0.06] text-[#6E6A79] border border-white/[0.04]"
-									: "bg-[#C5A7FF] text-[#0D0D11] border border-[#C5A7FF] hover:bg-[#D1B8FF] active:scale-[0.97]",
+									: "bg-[#A78BFA] text-[#0D0D11] border border-[#A78BFA] hover:bg-[#D1B8FF] active:scale-[0.97]",
 							)}
 							title="Send"
 							aria-label="Send message"
@@ -484,11 +484,11 @@ export function AIInput({
 								className={cn(
 									"flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[12px]",
 									i === active
-										? "bg-[#C5A7FF]/15 text-[#F4F2FA]"
+										? "bg-[#A78BFA]/15 text-[#F4F2FA]"
 										: "text-[#C7C7CF] hover:bg-white/[0.04]",
 								)}
 							>
-								<span className="font-medium text-[#C5A7FF]">{m.alias}</span>
+								<span className="font-medium text-[#A78BFA]">{m.alias}</span>
 								<span className="truncate text-[#A5A1B5]">{m.description}</span>
 							</button>
 						))}
@@ -543,7 +543,7 @@ export function AIInput({
 
 						{liveLoading ? (
 							<div className="flex items-center gap-2 px-2 py-6 text-[12px] text-[#A5A1B5]">
-								<Loader2 className="h-3.5 w-3.5 animate-spin text-[#C5A7FF]" />
+								<Loader2 className="h-3.5 w-3.5 animate-spin text-[#A78BFA]" />
 								Fetching latest models from{" "}
 								{fullConnection?.label ?? "provider"}â€¦
 							</div>

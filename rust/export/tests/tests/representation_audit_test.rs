@@ -43,6 +43,9 @@ fn base_snapshot() -> ExportSnapshot {
             muted: false,
             hidden: false,
             clip_ids: vec!["clip-1".into()],
+            format: None,
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![],
         transitions: vec![],
@@ -52,6 +55,7 @@ fn base_snapshot() -> ExportSnapshot {
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 

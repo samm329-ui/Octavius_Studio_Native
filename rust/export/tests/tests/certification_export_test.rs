@@ -205,6 +205,9 @@ fn make_snapshot() -> ExportSnapshot {
                 muted: false,
                 hidden: false,
                 clip_ids: vec!["clip-title".into()],
+                format: None,
+                solo: false,
+                effects: vec![],
             },
             ExportTrack {
                 id: "t2".into(),
@@ -216,6 +219,9 @@ fn make_snapshot() -> ExportSnapshot {
                 muted: false,
                 hidden: false,
                 clip_ids: vec!["clip-caption".into()],
+                format: None,
+                solo: false,
+                effects: vec![],
             },
             ExportTrack {
                 id: "t3".into(),
@@ -227,6 +233,9 @@ fn make_snapshot() -> ExportSnapshot {
                 muted: false,
                 hidden: false,
                 clip_ids: vec!["clip-type".into()],
+                format: None,
+                solo: false,
+                effects: vec![],
             },
         ],
         clips: vec![
@@ -241,6 +250,7 @@ fn make_snapshot() -> ExportSnapshot {
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 

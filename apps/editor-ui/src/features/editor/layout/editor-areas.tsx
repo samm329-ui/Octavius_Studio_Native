@@ -9,6 +9,7 @@ import type { SceneRef } from "../scene/scene.types";
 import MediaToolbar from "../media-toolbar";
 import EditingToolbar from "../editing-toolbar";
 import Timeline from "../timeline";
+import { KeyframeEditorStrip } from "../panels/keyframe-editor-strip";
 import { SidePanel, VerticalTimelineMeter } from "./sidebar-panels";
 
 export const CenterArea = ({
@@ -18,11 +19,18 @@ export const CenterArea = ({
 }) => {
 	const { panelVisibility } = usePanelVisibility();
 	const [waveformMeterVisible, setWaveformMeterVisible] = useState(false);
+	const [keyframeEditorOpen, setKeyframeEditorOpen] = useState(false);
 
 	useEffect(() => {
 		const h = (e: CustomEvent) => setWaveformMeterVisible(!!e.detail);
 		window.addEventListener("timeline-waveform-toggle", h as EventListener);
 		return () => window.removeEventListener("timeline-waveform-toggle", h as EventListener);
+	}, []);
+
+	useEffect(() => {
+		const h = (e: CustomEvent) => setKeyframeEditorOpen(!!e.detail);
+		window.addEventListener("timeline-keyframe-editor-toggle", h as EventListener);
+		return () => window.removeEventListener("timeline-keyframe-editor-toggle", h as EventListener);
 	}, []);
 
 	const showTopRow = panelVisibility.preview || panelVisibility.keyframePanel;
@@ -53,7 +61,7 @@ export const CenterArea = ({
 										<ResizablePanelWrapper id="scene" rounded>
 											<div className="flex-1 relative overflow-hidden w-full h-full min-h-0 studio-panel">
 												<div className="absolute left-3 top-2 z-20 text-[11px] font-medium text-foreground/90">
-													Preview
+													Program Monitor
 												</div>
 												<CropModal />
 												<Scene ref={sceneRef} />
@@ -102,6 +110,11 @@ export const CenterArea = ({
 											<div className="absolute right-0 top-0 bottom-0 w-1.5 bg-border/60 cursor-col-resize hover:bg-primary/50 transition-colors z-50" />
 										</div>
 									</div>
+									{keyframeEditorOpen && (
+										<KeyframeEditorStrip
+											onClose={() => window.dispatchEvent(new CustomEvent("timeline-keyframe-editor-toggle", { detail: false }))}
+										/>
+									)}
 								</div>
 							</ResizablePanelWrapper>
 						</GeniePanel>

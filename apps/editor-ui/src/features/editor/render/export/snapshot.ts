@@ -80,6 +80,9 @@ export function createExportSnapshot(projectOverride?: Project): ExportSnapshot 
       muted: t.muted,
       hidden: t.hidden,
       clipIds: [...t.clipIds],
+      solo: (t as { solo?: boolean }).solo ?? false,
+      effects: ((t as { appliedEffects?: ExportTrack["effects"] }).appliedEffects ?? []) as ExportTrack["effects"],
+      format: (t as { format?: ExportTrack["format"] }).format,
     }));
 
   // Copy clips (full details preserved)
@@ -446,6 +449,7 @@ export function createExportSnapshot(projectOverride?: Project): ExportSnapshot 
     keyframesByClip,
     fonts,
     globalGrading: project.globalGrading ?? { enabled: false, params: {} },
+    master_volume: typeof project.masterVolume === "number" && Number.isFinite(project.masterVolume) ? project.masterVolume : 1,
   };
 
   // Passive tracer — records if debug enabled, no-op otherwise

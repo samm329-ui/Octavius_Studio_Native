@@ -11,8 +11,8 @@ use crate::rack::types::{EffectAutomation, Stage, StereoBuf, BLOCK};
 pub struct Binauralizer {
     lines: [DelayLine; 2],
     sh: [Shadow; 4], // near-L, far-L→R, near-R, far-R→L
-    last_angle: f32,
-    last_head_size: f32,
+    last_angle: Option<f32>,
+    last_head_size: Option<f32>,
 }
 
 impl Binauralizer {
@@ -21,8 +21,8 @@ impl Binauralizer {
         Self {
             lines: [DelayLine::new(max), DelayLine::new(max)],
             sh: [Shadow::default(), Shadow::default(), Shadow::default(), Shadow::default()],
-            last_angle: f32::NAN,
-            last_head_size: f32::NAN,
+            last_angle: None,
+            last_head_size: None,
         }
     }
 
@@ -45,11 +45,15 @@ impl Stage for Binauralizer {
             let angle = auto.value("angle", t_ms, 30.0) as f32;
             let head_size = auto.value("head_size", t_ms, 17.5) as f32;
             // Rebuild the shadow filters only on an actual change (per-block
-            // redesign would wipe their state and click).
-            if (angle - self.last_angle).abs() > 1e-4 || (head_size - self.last_head_size).abs() > 1e-4 {
+            // redesign would wipe their state and click). `None` forces the
+            // first block to design — NaN sentinel comparisons are always
+            // false and would leave the filters at gain 0 forever.
+            let changed = self.last_angle.map(|a| (a - angle).abs() > 1e-4).unwrap_or(true)
+                || self.last_head_size.map(|a| (a - head_size).abs() > 1e-4).unwrap_or(true);
+            if changed {
                 self.redesign(angle, head_size, sr);
-                self.last_angle = angle;
-                self.last_head_size = head_size;
+                self.last_angle = Some(angle);
+                self.last_head_size = Some(head_size);
             }
             // ITD: path length difference along the +θ° azimuth chord of a sphere.
             let th = angle.to_radians();

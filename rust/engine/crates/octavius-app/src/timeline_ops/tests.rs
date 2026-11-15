@@ -30,6 +30,8 @@ fn mk_track(id: &str, order: i32) -> Track {
         hidden: false,
         clip_ids: vec![],
         paired_track_id: None, format: None,
+    solo: false,
+    applied_effects: vec![],
     }
 }
 

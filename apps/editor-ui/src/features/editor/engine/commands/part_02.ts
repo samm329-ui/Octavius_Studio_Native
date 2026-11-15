@@ -149,9 +149,19 @@ export function removeTrack(trackId: string): EditorCommand {
 
 export function updateTrack(
   trackId: string,
-  patch: { locked?: boolean; muted?: boolean; hidden?: boolean; name?: string; order?: number; pairedTrackId?: string }
+  patch: { locked?: boolean; muted?: boolean; hidden?: boolean; name?: string; order?: number; pairedTrackId?: string; solo?: boolean }
 ): EditorCommand {
   return { type: "UPDATE_TRACK", payload: { trackId, ...patch } };
+}
+
+/**
+ * Replace ONE track's entire insert chain (the "Core Console" slots and the
+ * track rack) with `effects`. Ordered — the array IS the processing order.
+ * Replace-array semantics (never merged): pass `[]` to clear the chain.
+ * Callers batch with beginBatch/endBatch for one undo entry per gesture.
+ */
+export function setTrackEffects(trackId: string, effects: AppliedEffect[]): EditorCommand {
+  return { type: "SET_TRACK_EFFECTS", payload: { trackId, effects } };
 }
 
 // ─── Canvas commands ──────────────────────────────────────────────────────────

@@ -66,6 +66,9 @@ fn make_colormatte_snapshot(w: u32, h: u32, frames: u32) -> ExportSnapshot {
             muted: false,
             hidden: false,
             clip_ids: vec!["clip-1".into()],
+            format: None,
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![ExportClip {
             id: "clip-1".into(),
@@ -96,6 +99,7 @@ fn make_colormatte_snapshot(w: u32, h: u32, frames: u32) -> ExportSnapshot {
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 
@@ -237,6 +241,9 @@ fn make_torture_snapshot() -> ExportSnapshot {
                 muted: false,
                 hidden: false,
                 clip_ids: vec!["clip-cm1".into(), "clip-cm2".into()],
+                format: None,
+                solo: false,
+                effects: vec![],
             },
             ExportTrack {
                 id: "track-2".into(),
@@ -248,6 +255,9 @@ fn make_torture_snapshot() -> ExportSnapshot {
                 muted: false,
                 hidden: false,
                 clip_ids: vec!["clip-text".into()],
+                format: None,
+                solo: false,
+                effects: vec![],
             },
         ],
         clips,
@@ -274,6 +284,7 @@ fn make_torture_snapshot() -> ExportSnapshot {
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 

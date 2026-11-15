@@ -155,6 +155,21 @@ export function isAudioEffectKind(kind: string): boolean {
   return AUDIO_EFFECTS.some((e) => e.kind === kind);
 }
 
+/**
+ * The set offered by "add effect" UIs: production, chain-insertable, not
+ * removed by the library pruning. Interactive surfaces must use this instead
+ * of raw AUDIO_EFFECTS so analysis tools and the time-stretch clip transform
+ * can never enter a processing chain.
+ */
+export function getAvailableChainableAudioEffects(): AudioEffectDef[] {
+  return AUDIO_EFFECTS.filter(
+    (d) =>
+      d.status === "production" &&
+      isAudioEffectChainable(d.kind) &&
+      !AUDIO_EFFECT_REMOVED_KINDS.has(d.kind),
+  );
+}
+
 /** UI gating: ONLY production effects behave as finished processing. */
 export function isAudioEffectLive(kind: string): boolean {
   return getAudioEffectDef(kind)?.status === "production";

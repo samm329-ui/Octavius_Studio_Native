@@ -19,6 +19,7 @@
 
 import React, { memo } from "react";
 import AudioWaveform from "./audio-waveform";
+import ClipSpectrogram from "./clip-spectrogram";
 import { ZoomRegionOverlay } from "./zoom-region-overlay";
 
 export interface TimelineClipProps {
@@ -51,6 +52,13 @@ export interface TimelineClipProps {
 	enabled: boolean;
 	/** Quantized waveform width so the SVG path doesn't rebuild per px of drag. */
 	waveformWidth: number;
+	/**
+	 * Audio Workspace view mode. When set (audioOnly timeline), the clip body
+	 * renders a spectrogram instead of (or behind) the SVG waveform.
+	 */
+	audioViewMode?: "waveform" | "spectrogram" | "combined" | null;
+	/** Audio Workspace: double-click selects the entire visible clip range. */
+	onDoubleClick?: (e: React.MouseEvent, clipId: string) => void;
 	/**
 	 * Handlers are module-stable singletons on the parent; the child passes its
 	 * own clipId so the parent never needs per-clip closures (which would
@@ -85,19 +93,21 @@ const TimelineClipComponent: React.FC<TimelineClipProps> = ({
 	cursorClass,
 	label,
 	enabled,
+	audioViewMode,
 	waveformWidth,
 	onClick,
 	onMouseDown,
 	onMouseMove,
 	onMouseLeave,
 	onTrimStart,
+	onDoubleClick,
 }) => {
 	const isVerySmall = width < 8;
 
 	return (
 		<div
 			className={`clip absolute text-white select-none ${
-				labelColor ? "" : isAudio ? "border-[#6FD3A4]" : typeColorClass
+				labelColor ? "" : isAudio ? "border-[#7A8CA3]" : typeColorClass
 			} ${
 				isSnapBoundary ? "ring-[1.5px] ring-white" : ""
 			} ${cursorClass}`}
@@ -107,31 +117,32 @@ const TimelineClipComponent: React.FC<TimelineClipProps> = ({
 				height,
 				top: `${top}px`,
 				opacity: enabled ? 1 : 0.35,
-				borderRadius: isVerySmall ? 2 : 4,
-				borderWidth: isVerySmall ? "0px" : isSelected ? "2px" : "1px",
+				borderRadius: isVerySmall ? 2 : 3,
+				borderWidth: isVerySmall ? "0px" : isSelected ? "1.5px" : "1px",
 				borderStyle: "solid",
 				borderColor: isVerySmall
 					? "transparent"
 					: isSelected
-						? "rgba(255,255,255,0.9)"
+						? "rgba(230, 230, 236, 0.85)"
 						: labelColor || undefined,
 				backgroundColor: labelColor
 					? `${labelColor}D0`
 					: isAudio
-						? "rgba(20, 20, 24, 0.85)"
+						? "rgba(26, 32, 41, 0.9)"
 						: undefined,
 				overflow: "hidden",
 				zIndex: isSelected ? 5 : undefined,
 				boxShadow: isVerySmall
 					? undefined
 					: isSelected
-						? "0 0 10px rgba(255,255,255,0.4), inset 0 1px 0 rgba(255,255,255,0.16)"
+						? "inset 0 1px 0 rgba(255,255,255,0.14)"
 						: isAudio
-							? "inset 0 1px 0 rgba(255,255,255,0.18)"
-							: "inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -12px 18px rgba(0,0,0,0.18)",
+							? "inset 0 1px 0 rgba(255,255,255,0.08)"
+							: "inset 0 1px 0 rgba(255,255,255,0.12)",
 				transition: "opacity 0.15s ease, box-shadow 0.15s ease",
 			}}
 			onClick={(e) => onClick(e, clipId)}
+			onDoubleClick={onDoubleClick ? (e) => onDoubleClick(e, clipId) : undefined}
 			onContextMenu={(e) => {
 				e.preventDefault();
 				onClick(e, clipId);
@@ -154,14 +165,25 @@ const TimelineClipComponent: React.FC<TimelineClipProps> = ({
 					/>
 				</>
 			)}
-			{isAudio && waveformWidth > 0 && (
+			{isAudio && audioViewMode === "spectrogram" && (
+				<ClipSpectrogram clipId={clipId} width={width} height={height} />
+			)}
+			{isAudio && audioViewMode === "combined" && (
+				<>
+					<ClipSpectrogram clipId={clipId} width={width} height={height} />
+					<div className="absolute inset-0 opacity-70 pointer-events-none">
+						<AudioWaveform clipId={clipId} width={waveformWidth} height={height} />
+					</div>
+				</>
+			)}
+			{isAudio && (!audioViewMode || audioViewMode === "waveform") && waveformWidth > 0 && (
 				<AudioWaveform clipId={clipId} width={waveformWidth} height={height} />
 			)}
 			{hasRecordly && !isAudio && (
 				<ZoomRegionOverlay clipId={clipId} pixelsPerMs={pixelsPerMs} />
 			)}
 			{width >= 40 && (
-				<div className="px-1.5 py-0.5 text-[9px] truncate font-medium leading-tight overflow-hidden relative z-10">
+				<div title={label} className="px-1.5 py-0.5 text-[9px] truncate font-medium leading-tight overflow-hidden relative z-10">
 					{label}
 				</div>
 			)}

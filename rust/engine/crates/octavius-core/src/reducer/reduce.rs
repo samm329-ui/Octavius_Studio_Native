@@ -40,6 +40,7 @@ pub fn reduce(project: &mut Project, cmd: EditorCommand) -> bool {
             name,
             order,
             pairedTrackId,
+            solo,
         } => {
             if let Some(t) = project.tracks.get_mut(&trackId) {
                 if let Some(v) = locked {
@@ -60,6 +61,20 @@ pub fn reduce(project: &mut Project, cmd: EditorCommand) -> bool {
                 if let Some(v) = pairedTrackId {
                     t.paired_track_id = Some(v);
                 }
+                if let Some(v) = solo {
+                    t.solo = v;
+                }
+                true
+            } else {
+                false
+            }
+        }
+        EditorCommand::SetTrackEffects {
+            trackId,
+            effects,
+        } => {
+            if let Some(t) = project.tracks.get_mut(&trackId) {
+                t.applied_effects = effects;
                 true
             } else {
                 false
@@ -480,6 +495,10 @@ pub fn reduce(project: &mut Project, cmd: EditorCommand) -> bool {
                         deep_merge_value(&project.global_grading.params, &p);
                 }
             }
+            true
+        }
+        EditorCommand::SetProjectMasterVolume { volume } => {
+            project.master_volume = volume.clamp(0.0, 4.0) as f32;
             true
         }
         EditorCommand::SetRotoscopePanelOpen { open } => {

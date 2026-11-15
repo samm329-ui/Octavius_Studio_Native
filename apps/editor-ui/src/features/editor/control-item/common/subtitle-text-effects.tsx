@@ -3,6 +3,7 @@
  */
 
 import React, { useState } from "react";
+import { X } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -294,9 +295,7 @@ const ShadowLayer: React.FC<{
       <button
         onClick={onRemove}
         className="text-[9px] text-red-400/60 hover:text-red-400"
-      >
-        ✕
-      </button>
+      ><X className="h-2.5 w-2.5" strokeWidth={2} aria-hidden /></button>
     </div>
     {/* Color */}
     <div className="flex items-center gap-2">
@@ -399,9 +398,7 @@ const GlowLayer: React.FC<{
       <button
         onClick={onRemove}
         className="text-[9px] text-red-400/60 hover:text-red-400"
-      >
-        ✕
-      </button>
+      ><X className="h-2.5 w-2.5" strokeWidth={2} aria-hidden /></button>
     </div>
     {/* Color */}
     <div className="flex items-center gap-2">

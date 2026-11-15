@@ -16,6 +16,9 @@ pub struct DeReverb {
     hist_psd_r: Vec<f32>,
     hist_pos: usize,
     window: Vec<f32>,
+    /// 1 / Σ w² over the overlapping frames (COLA). Without it the flat
+    /// response is silent by a factor of n/2.
+    ola_scale: f32,
     // Preallocated STFT scratch (allocated at construction, never in process).
     re_l: Vec<f32>,
     im_l: Vec<f32>,
@@ -31,12 +34,22 @@ impl DeReverb {
         // 50ms reverberation delay: 0.05 * 48000 / 256 ~= 9 frames
         let delay_frames = 9;
 
-        let window = (0..n)
+        let window: Vec<f32> = (0..n)
             .map(|i| {
                 let w = 0.5 - 0.5 * (2.0 * std::f64::consts::PI * i as f64 / n as f64).cos();
                 w.sqrt() as f32
             })
             .collect();
+        // COLA: sum of w² over the overlapping frames (2.0 for sqrt-Hann at
+        // hop = n/4). Computed from the actual window, never assumed.
+        let cola = (0..hop)
+            .map(|k| {
+                (0..n)
+                    .step_by(hop)
+                    .map(|off| window[k + off] * window[k + off])
+                    .sum::<f32>()
+            })
+            .fold(0.0f32, f32::max);
 
         Self {
             n,
@@ -52,6 +65,7 @@ impl DeReverb {
             hist_psd_r: vec![0.0; bins * delay_frames],
             hist_pos: 0,
             window,
+            ola_scale: 1.0 / cola,
             re_l: vec![0.0f32; n],
             im_l: vec![0.0f32; n],
             re_r: vec![0.0f32; n],
@@ -92,7 +106,7 @@ impl Stage for DeReverb {
         let n = self.n;
         let hop = self.hop;
         let bins = n / 2 + 1;
-        let scale = 1.0 / (n as f32);
+        let scale = self.ola_scale;
 
         for start in (0..len).step_by(BLOCK) {
             let t_ms = (origin_frames + start as u64) as f64 / sr * 1000.0;

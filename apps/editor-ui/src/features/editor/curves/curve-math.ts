@@ -1,9 +1,11 @@
 /**
- * curve-math.ts — Shared curve utilities (no UI)
+ * curve-math.ts — Bezier-string helpers + display-only sampling.
  *
- * - Bezier string round-trip (copy/paste)
- * - Velocity / acceleration sampling (analysis views only — never editors)
- * - Thumbnail path precompute helpers
+ * - Bezier string round-trip (copy/paste in the curve tab)
+ * - Velocity / acceleration sampling (derived analysis views; consumed by the
+ *   SVG graph to draw the green/yellow curves)
+ *
+ * The easing formulas themselves live in the compiled Rust authority — never here.
  */
 
 // ─── Bezier string helpers ──────────────────────────────────────────────────
@@ -36,67 +38,19 @@ export function parseBezier(s: string): BezierParams | null {
 }
 
 // ─── Velocity / acceleration — derived analysis views only ──────────────────
-
-const H = 1 / 480;
-
-/**
- * Central-difference velocity at local time u for a sampler `f(u) -> progress`.
- * `f` should be the per-segment progress function (0..1 → progress).
- */
-export function velocityAt(f: (u: number) => number, u: number): number {
-  const a = f(Math.max(0, u - H));
-  const b = f(Math.min(1, u + H));
+// Display helpers; the actual derivative math used elsewhere lives in wasm.
+// velocityAt = first difference (h=1e-4), accelerationAt = second (h=1e-3).
+export function velocityAt(f: (u: number) => number, u: number, h = 1e-4): number {
+  const a = f(Math.max(0, u - h));
+  const b = f(Math.min(1, u + h));
   if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
-  return (b - a) / (2 * H);
+  return (b - a) / (2 * h);
 }
 
-export function accelerationAt(f: (u: number) => number, u: number): number {
-  const v1 = velocityAt(f, Math.max(0, u - H));
-  const v2 = velocityAt(f, Math.min(1, u + H));
-  if (!Number.isFinite(v1) || !Number.isFinite(v2)) return 0;
-  return (v2 - v1) / (2 * H);
-}
-
-// ─── Thumbnail path helpers ─────────────────────────────────────────────────
-
-export interface SamplePoint {
-  x: number; // 0..1
-  y: number; // progress (may exceed 0..1 for physics)
-}
-
-/**
- * Sample a single-segment progress function into n points for SVG path rendering.
- * Clamped to a viewport if `clampY` is set — otherwise y is raw progress.
- */
-export function sampleProgress(
-  f: (u: number) => number,
-  n: number,
-  clampY?: { min: number; max: number },
-): SamplePoint[] {
-  const out: SamplePoint[] = [];
-  for (let i = 0; i <= n; i++) {
-    const u = i / n;
-    let y = f(u);
-    if (!Number.isFinite(y)) y = u;
-    if (clampY) y = Math.max(clampY.min, Math.min(clampY.max, y));
-    out.push({ x: u, y });
-  }
-  return out;
-}
-
-/** Build an SVG `d` path for a thumbnail (viewport 0..1 in both axes). */
-export function thumbnailPath(
-  f: (u: number) => number,
-  width: number,
-  height: number,
-  samples: number = 40,
-): string {
-  const pts = sampleProgress(f, samples);
-  if (pts.length === 0) return "";
-  // Map (x,y) in [0,1] → SVG coords. y=1 at top, y=0 at bottom.
-  const toSvg = (p: SamplePoint) =>
-    `${(p.x * width).toFixed(2)},${((1 - p.y) * height).toFixed(2)}`;
-  let d = `M ${toSvg(pts[0])}`;
-  for (let i = 1; i < pts.length; i++) d += ` L ${toSvg(pts[i])}`;
-  return d;
+export function accelerationAt(f: (u: number) => number, u: number, h = 1e-3): number {
+  const a = f(Math.max(0, u - h));
+  const b = f(Math.min(1, u + h));
+  const c = f(u);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(c)) return 0;
+  return (b - 2 * c + a) / (h * h);
 }

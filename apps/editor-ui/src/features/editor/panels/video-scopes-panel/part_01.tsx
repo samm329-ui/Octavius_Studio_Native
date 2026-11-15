@@ -357,7 +357,7 @@ export default function VideoScopesPanel() {
     >
       {/* Selection highlight ring */}
       {isSelected && (
-        <div className="absolute inset-0 pointer-events-none ring-1 ring-[rgba(197,174,255,0.45)] ring-inset z-50 rounded-lg" />
+        <div className="absolute inset-0 pointer-events-none ring-1 ring-[rgba(167,139,250,0.45)] ring-inset z-50 rounded-lg" />
       )}
       {/* Header — draggable */}
       <div

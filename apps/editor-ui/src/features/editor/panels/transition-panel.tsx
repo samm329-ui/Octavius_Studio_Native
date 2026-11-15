@@ -11,39 +11,34 @@
  */
 
 import React, { useState, useCallback, useMemo, useSyncExternalStore } from "react";
-import { ChevronLeft, ChevronDown, ChevronRight, X, Search, Diamond } from "lucide-react";
+import { ChevronLeft, ChevronDown, Blend, ArrowRight, Check, Trash2, Film, MoreHorizontal, Undo2 } from "lucide-react";
 
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { isNativeShell } from "../bridge/native-event-bridge";
-import { pvLog, pvWarn } from "../bridge/preview-diag";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import {
+  StudioSlider,
+  StudioNumericInput,
+  StudioToggle,
+  StudioDropdown,
+  StudioDropdownItem,
+  StudioIconButton,
+  StudioSegmentedControl,
+  StudioSegmentedItem,
+  StudioSection,
+} from "@/components/ui/studio";
 import {
   useEngineSelector,
   useEngineDispatch,
-  useEngineSelection,
 } from "../engine/engine-provider";
-import { selectSelectedTransition, selectActiveClip, selectClipAtPlayhead } from "../engine/selectors";
-import { updateTransition, removeTransition, applyTransition, setSelection } from "../engine/commands";
-import { engineStore, type Clip, type Transition, type TransitionPlacement } from "../engine/engine-core";
-import { transitionIntervalMs, resolveVisualTransitionTarget, isVisualTransitionTarget } from "../engine/engine-core";
-import {
-  computeAvailableOutgoingHandle,
-  computeAvailableIncomingHandle,
-  clampTransitionDuration,
-  MIN_TRANSITION_DURATION_MS,
-} from "../engine/transition-overlap";
+import { selectSelectedTransition } from "../engine/selectors";
+import { updateTransition, removeTransition, setSelection } from "../engine/commands";
+import { type Clip, type Transition, type TransitionPlacement } from "../engine/engine-core";
 import {
   getTransitionDef,
-  VIDEO_TRANSITIONS,
   TRANSITION_CATEGORY_LABELS,
-  TRANSITION_CATEGORY_ORDER,
-  getTransitionsByCategory,
-  isTransitionDisabled,
   type VideoTransitionDef,
-  type TransitionCategory,
 } from "../data/video-transitions";
-import { isParityVerified } from "../transitions/parity-verified";
 import {
   ADOPTED_TRANSITIONS,
 } from "../data/adopted-transitions";
@@ -61,13 +56,16 @@ import {
  * â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
 const controlLabel = "text-muted-foreground text-[10px]";
-const sectionBorder = "border-b border-border/30";
+const sectionBorder = "border-b border-white/[0.04]";
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
- * Clip Name Display
- * â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/**
+ * Transition context display.
+ * Shows the ACTUAL placement from the engine model: junction between two
+ * clips, clip entrance, or clip exit. Every row is resolved from the live
+ * project state; clip identities are never fabricated.
+ */
 
-const ClipConnectionDisplay: React.FC<{ transition: Transition }> = ({
+const TransitionContextDisplay: React.FC<{ transition: Transition }> = ({
   transition,
 }) => {
   const outgoingClip = useEngineSelector<Clip | null>(
@@ -80,31 +78,82 @@ const ClipConnectionDisplay: React.FC<{ transition: Transition }> = ({
         : null
   );
 
-  return (
-    <div className="flex items-center gap-1.5 px-2.5 py-1.5">
-      <div className="flex items-center gap-1 flex-1 min-w-0">
-        <span className="text-[9px] text-foreground/80 truncate max-w-[80px]" title={outgoingClip?.name ?? "Unknown"}>
-          {outgoingClip?.name ?? "Unknown"}
-        </span>
-        <span className="text-[8px] text-muted-foreground shrink-0">
-          {transition.incomingClipId ? "â†’" : "â¬’"}
-        </span>
-        <span
-          className="text-[9px] text-foreground/80 truncate max-w-[80px]"
-          title={incomingClip?.name ?? (transition.incomingClipId ? "Unknown" : "Edge")}
-        >
-          {incomingClip?.name ?? (transition.incomingClipId ? "Unknown" : "Edge")}
+  const placementLabel =
+    transition.placement === "BETWEEN"
+      ? "Between clips"
+      : transition.placement === "IN"
+        ? "At clip head"
+        : "At clip tail";
+
+  if (transition.placement !== "BETWEEN") {
+    // Edge transition: the whole duration window renders inside the clip;
+    // the other side is the sequence background.
+    return (
+      <div className="flex items-center gap-2 px-2.5 py-2">
+        <Film className="h-3 w-3 flex-none text-muted-foreground/60" />
+        <div className="min-w-0 flex-1">
+          <div
+            className="truncate text-[10px] text-foreground/85"
+            title={outgoingClip?.name ?? undefined}
+          >
+            {outgoingClip?.name ?? "Unknown clip"}
+          </div>
+          <div className="text-[8px] uppercase tracking-[0.08em] text-muted-foreground/55">
+            {transition.placement === "IN" ? "Starts with this clip" : "Ends this clip"}
+          </div>
+        </div>
+        <span className="flex-none rounded border border-[#A78BFA]/25 bg-[#A78BFA]/10 px-1.5 py-0.5 text-[8px] font-medium uppercase tracking-[0.08em] text-[#A78BFA]">
+          {placementLabel}
         </span>
       </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-2 px-2.5 py-2">
+      <Film className="h-3 w-3 flex-none text-muted-foreground/60" />
+      <div className="flex min-w-0 flex-1 items-center gap-1.5">
+        <span
+          className="min-w-0 truncate text-[9px] text-foreground/85"
+          title={outgoingClip?.name ?? undefined}
+        >
+          {outgoingClip?.name ?? "Unknown"}
+        </span>
+        <ArrowRight className="h-2.5 w-2.5 flex-none text-[#A78BFA]" />
+        <span
+          className="min-w-0 truncate text-[9px] text-foreground/85"
+          title={incomingClip?.name ?? undefined}
+        >
+          {incomingClip?.name ?? "Unknown"}
+        </span>
+      </div>
+      <span className="flex-none rounded border border-[#A78BFA]/25 bg-[#A78BFA]/10 px-1.5 py-0.5 text-[8px] font-medium uppercase tracking-[0.08em] text-[#A78BFA]">
+        {placementLabel}
+      </span>
     </div>
   );
 };
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
- * Per-Transition Custom Controls
- * â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/**
+ * Transition-specific controls ("Advanced").
+ *
+ * Structural keys (duration/easing/alignment/reverse/placement) are NOT
+ * rendered here: they are first-class transition fields surfaced by the main
+ * sections (Duration / Motion / Placement). They are also inert as params —
+ * the Rust encoder filters the same set from shader uniforms — so a
+ * catch-all params dump would display dead controls. The old panel did
+ * exactly that, showing a permanent "Duration 0.50" row nothing consumed.
+ *
+ * Everything else renders through the shared component system.
+ */
+const STRUCTURAL_PARAM_KEYS = new Set(["duration", "easing", "alignment", "reverse", "placement"]);
 
-const TransitionCustomControls: React.FC<{
+export function advanceControlsFor(def: VideoTransitionDef | null | undefined) {
+  if (!def) return [];
+  return def.controls.filter((c) => !STRUCTURAL_PARAM_KEYS.has(c.key));
+}
+
+const AdvancedControls: React.FC<{
   transition: Transition;
   def: VideoTransitionDef;
 }> = ({ transition, def }) => {
@@ -132,91 +181,99 @@ const TransitionCustomControls: React.FC<{
     [transition.id, transition.params, dispatch]
   );
 
-  if (def.controls.length === 0) return null;
+  const controls = advanceControlsFor(def);
+  if (controls.length === 0) return null;
 
   return (
-    <div className={cn("pt-1 space-y-2", sectionBorder)}>
-      <div className="px-2.5 py-1">
-        <span className="text-[9px] text-muted-foreground font-medium uppercase tracking-wide">
-          Controls
-        </span>
-      </div>
-      {def.controls.map((ctrl) => (
-        <div key={ctrl.key} className="px-2.5 pb-1.5">
-          <label className="flex flex-col gap-1">
+    <div className="space-y-2 px-2.5 py-1">
+      {controls.map((ctrl) => (
+        <div key={ctrl.key}>
+          <div className="flex items-center justify-between gap-2">
             <span className={controlLabel}>{ctrl.label}</span>
+          </div>
 
-            {ctrl.type === "range" && (
-              <div className="flex items-center gap-2">
-                <input
-                  type="range"
-                  min={ctrl.min ?? 0}
-                  max={ctrl.max ?? 1}
-                  step={ctrl.step ?? 0.01}
-                  value={readNumberParam(transition.params, ctrl)}
-                  onChange={(e) => updateParam(ctrl.key, Number(e.target.value))}
-                  className="flex-1 accent-primary h-1"
-                />
-                <span className="text-[9px] tabular-nums w-10 text-right text-muted-foreground">
-                  {readNumberParam(transition.params, ctrl).toFixed(2)}
-                </span>
-              </div>
-            )}
+          {ctrl.type === "range" && (
+            <div className="mt-1.5 flex items-center gap-2">
+              <StudioSlider
+                min={ctrl.min ?? 0}
+                max={ctrl.max ?? 1}
+                step={ctrl.step ?? 0.01}
+                value={[readNumberParam(transition.params, ctrl)]}
+                onValueChange={([v]) => updateParam(ctrl.key, v)}
+                aria-label={ctrl.label}
+                className="min-w-0 flex-1"
+              />
+              <StudioNumericInput
+                value={readNumberParam(transition.params, ctrl)}
+                min={ctrl.min ?? 0}
+                max={ctrl.max ?? 1}
+                step={ctrl.step ?? 0.01}
+                unit={typeof ctrl.unit === "string" ? ctrl.unit : undefined}
+                ariaLabel={ctrl.label}
+                onChange={(v) => updateParam(ctrl.key, v)}
+                className="w-[64px] flex-none"
+              />
+            </div>
+          )}
 
-            {ctrl.type === "select" && ctrl.options && (() => {
-              // Selects store the option VALUE in the typed bag; the shader
-              // uniform is the option index (see encodeTransitionParams).
-              const currentValue = readStringParam(transition.params, ctrl);
-              const currentIdx =
-                ctrl.options.findIndex((o) => o.value === currentValue);
-              return (
-                <select
-                  value={String(currentIdx >= 0 ? currentIdx : 0)}
-                  onChange={(e) => {
-                    const opt = ctrl.options?.[Number(e.target.value)];
-                    if (opt) updateParam(ctrl.key, opt.value);
-                  }}
-                  className="h-6 text-[10px] bg-transparent border border-border/40 rounded px-1.5"
-                >
+          {ctrl.type === "select" && ctrl.options && (() => {
+            // Selects store the option VALUE in the typed bag; the shader
+            // uniform is the option index (see encodeTransitionParams).
+            const currentValue = readStringParam(transition.params, ctrl);
+            const currentIdx = Math.max(0, ctrl.options.findIndex((o) => o.value === currentValue));
+            const current = ctrl.options[currentIdx];
+            return (
+              <StudioDropdown>
+                <StudioDropdown.Trigger asChild>
+                  <button
+                    type="button"
+                    className="mt-1.5 flex h-7 w-full min-w-0 items-center gap-1 rounded border border-border/40 bg-transparent px-1.5 text-[10px] text-foreground/85 outline-none transition-colors hover:border-border/70 focus:border-[#A78BFA]/50"
+                  >
+                    <span className="min-w-0 flex-1 truncate text-left">{current?.label ?? "Select…"}</span>
+                    <ChevronDown className="h-3 w-3 flex-none text-muted-foreground/60" />
+                  </button>
+                </StudioDropdown.Trigger>
+                <StudioDropdown.Content>
                   {ctrl.options.map((opt, idx) => (
-                    <option key={idx} value={String(idx)}>
-                      {opt.label}
-                    </option>
+                    <StudioDropdownItem
+                      key={idx}
+                      label={opt.label}
+                      icon={idx === currentIdx ? <Check className="h-3 w-3 text-[#A78BFA]" /> : <span className="h-3 w-3" />}
+                      onSelect={() => updateParam(ctrl.key, opt.value)}
+                    />
                   ))}
-                </select>
-              );
-            })()}
+                </StudioDropdown.Content>
+              </StudioDropdown>
+            );
+          })()}
 
-            {ctrl.type === "color" && (
+          {ctrl.type === "color" && (
+            <div className="mt-1.5 flex items-center gap-2">
               <input
                 type="color"
                 value={readStringParam(transition.params, ctrl) || "#000000"}
                 onChange={(e) => updateParam(ctrl.key, e.target.value)}
-                className="w-6 h-6 rounded cursor-pointer border border-border/40"
+                aria-label={ctrl.label}
+                className="h-6 w-10 flex-none cursor-pointer rounded border border-border/40 bg-transparent"
               />
-            )}
+              <span className="font-mono text-[9px] uppercase text-muted-foreground">
+                {(readStringParam(transition.params, ctrl) || "#000000").toUpperCase()}
+              </span>
+            </div>
+          )}
 
-            {ctrl.type === "toggle" && (
-              <button
-                onClick={() =>
-                  updateParam(ctrl.key, !readBoolParam(transition.params, ctrl))
-                }
-                className={cn(
-                  "w-9 h-4 rounded-full transition-colors",
-                  readBoolParam(transition.params, ctrl)
-                    ? "bg-primary"
-                    : "bg-muted"
-                )}
-              >
-                <div
-                  className={cn(
-                    "w-3 h-3 rounded-full bg-white transition-transform mx-0.5",
-                    readBoolParam(transition.params, ctrl) && "translate-x-4"
-                  )}
-                />
-              </button>
-            )}
-          </label>
+          {ctrl.type === "toggle" && (
+            <div className="mt-1.5 flex items-center justify-between gap-2">
+              <span className="text-[10px] text-foreground/75">
+                {readBoolParam(transition.params, ctrl) ? "Enabled" : "Disabled"}
+              </span>
+              <StudioToggle
+                checked={readBoolParam(transition.params, ctrl)}
+                onCheckedChange={(checked) => updateParam(ctrl.key, checked === true)}
+                aria-label={ctrl.label}
+              />
+            </div>
+          )}
         </div>
       ))}
     </div>
@@ -226,6 +283,14 @@ const TransitionCustomControls: React.FC<{
 /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
  * Transition Edit View (when a transition is selected)
  * â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+
+const EASING_OPTIONS: Array<{ id: Transition["easing"]; label: string }> = [
+  { id: "linear", label: "Linear" },
+  { id: "ease-in", label: "Ease In" },
+  { id: "ease-out", label: "Ease Out" },
+  { id: "ease-in-out", label: "Ease In Out" },
+  { id: "ease-in-out-cubic", label: "Ease In Out Cubic" },
+];
 
 const TransitionEditView: React.FC<{ transition: Transition }> = ({
   transition,
@@ -238,7 +303,18 @@ const TransitionEditView: React.FC<{ transition: Transition }> = ({
   }, [transition.kind]);
   const def = getTransitionDef(transition.kind);
   const displayName = adoptedDef?.name ?? def?.name ?? transition.kind;
-  const displayGroup = adoptedDef?.group ?? (def?.category ? TRANSITION_CATEGORY_LABELS[def.category] ?? def.category : undefined);
+  const displayGroup =
+    adoptedDef?.group ??
+    (def?.category ? TRANSITION_CATEGORY_LABELS[def.category] ?? def.category : undefined);
+  const advanced = def ? advanceControlsFor(def) : [];
+  const placementCaption =
+    transition.placement === "BETWEEN"
+      ? "Start: the window begins at the cut (inside the incoming clip)  ·  Center: straddles the cut  ·  End: completes at the cut"
+      : transition.placement === "IN"
+        ? "Clip-head edge transition — cut alignment applies at two-clip junctions."
+        : "Clip-tail edge transition — cut alignment applies at two-clip junctions.";
+  const easingLabel =
+    EASING_OPTIONS.find((o) => o.id === transition.easing)?.label ?? transition.easing;
 
   // Lock 1: engineDispatch IS the facade.
   const dispatch = (
@@ -280,169 +356,202 @@ const TransitionEditView: React.FC<{ transition: Transition }> = ({
     dispatch(setSelection([]));
   }, [transition.id, dispatch]);
 
+  const handleResetParams = useCallback(() => {
+    if (!def) return;
+    dispatch(updateTransition(transition.id, { params: defaultTransitionParams(def) }));
+    toast.success("Parameters reset", { description: "Transition parameters restored to defaults." });
+  }, [def, transition.id, dispatch]);
+
   return (
-    <div className="flex flex-col h-full overflow-hidden">
-      {/* Header */}
-      <div className="px-2.5 py-1.5 border-b border-border/30 shrink-0 flex items-center gap-1.5">
-        <button
-          onClick={() => dispatch(setSelection([]))}
-          className="text-muted-foreground hover:text-foreground p-1 rounded hover:bg-white/5 transition-colors shrink-0"
-          title="Back to transitions list"
+    <div className="flex h-full min-h-0 flex-col overflow-hidden">
+      {/* Identity header — name, category, options, remove */}
+      <div className="flex h-12 flex-none items-center gap-1.5 border-b border-white/[0.04] px-1.5">
+        <StudioIconButton label="Back to transitions list" size="sm" onClick={() => dispatch(setSelection([]))}>
+          <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.8} />
+        </StudioIconButton>
+        <span
+          aria-hidden="true"
+          className="flex h-8 w-8 flex-none items-center justify-center rounded-md border border-[#A78BFA]/25 bg-[#A78BFA]/10"
         >
-          <ChevronLeft className="w-3.5 h-3.5" />
-        </button>
-        <span className="w-3.5 h-3.5 rounded-sm bg-violet-400/20 shrink-0" />
-        <div className="flex-1 min-w-0">
-          <div className="text-[11px] font-medium truncate">
+          <Blend className="h-4 w-4 text-[#A78BFA]" strokeWidth={1.8} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[11px] font-medium leading-tight text-foreground" title={displayName}>
             {displayName}
           </div>
-          {displayGroup && (
-            <div className="text-[9px] text-muted-foreground capitalize">
-              {displayGroup}
-            </div>
-          )}
+          <div className="text-[8px] uppercase tracking-[0.08em] text-muted-foreground/60">
+            {displayGroup ?? "Transition"}
+          </div>
         </div>
-        <button
-          onClick={handleRemove}
-          className="text-[9px] text-red-400 hover:text-red-300 px-1.5 py-0.5 rounded hover:bg-red-500/10 transition-colors shrink-0"
-          title="Remove transition"
-        >
-          <X className="w-3 h-3" />
-        </button>
+        <StudioDropdown>
+          <StudioDropdown.Trigger asChild>
+            <StudioIconButton label="Transition options" size="sm">
+              <MoreHorizontal className="h-3.5 w-3.5" strokeWidth={1.8} />
+            </StudioIconButton>
+          </StudioDropdown.Trigger>
+          <StudioDropdown.Content align="end">
+            {def && (
+              <StudioDropdownItem
+                label="Reset parameters to defaults"
+                icon={<Undo2 className="h-3.5 w-3.5" />}
+                onSelect={handleResetParams}
+              />
+            )}
+            <StudioDropdownItem
+              label="Remove transition"
+              danger
+              icon={<Trash2 className="h-3.5 w-3.5" />}
+              onSelect={handleRemove}
+            />
+          </StudioDropdown.Content>
+        </StudioDropdown>
+        <StudioIconButton label="Remove transition" size="sm" danger onClick={handleRemove}>
+          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
+        </StudioIconButton>
       </div>
 
-      <div className="flex-1 overflow-y-auto no-scrollbar">
-        {/* Clip Connection */}
+      {/* Scrollable body */}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {/* Transition context — actual placement from the engine model */}
         <div className={sectionBorder}>
-          <ClipConnectionDisplay transition={transition} />
+          <TransitionContextDisplay transition={transition} />
         </div>
 
-        {/* Handle Warning */}
+        {/* Handle warning */}
         {transition.handles?.warning && (
           <div className={cn("px-2.5 py-1.5", sectionBorder)}>
-            <div className="text-[9px] text-gray-400 bg-gray-500/10 border border-gray-500/20 rounded px-2 py-1.5">
-              Clips don't have enough unused media for the full transition
-              duration
+            <div className="rounded border border-amber-400/20 bg-amber-400/10 px-2 py-1.5 text-[9px] leading-snug text-amber-300/90">
+              Clips don't have enough unused media for the full transition duration — the window will clamp to available handles.
             </div>
           </div>
         )}
 
-        {/* Duration */}
-        <div className={cn("px-2.5 py-2 space-y-1", sectionBorder)}>
+        {/* Placement */}
+        <div className={cn("px-2.5 py-2", sectionBorder)}>
+          <span className={controlLabel}>Cut alignment</span>
+          <StudioSegmentedControl
+            type="single"
+            variant="outline"
+            value={transition.alignment}
+            onValueChange={(v) => {
+              if (v === "start" || v === "center" || v === "end") handleAlignmentChange(v);
+            }}
+            className="mt-1.5 grid w-full grid-cols-3"
+          >
+            <StudioSegmentedItem value="start" className="h-7 text-[10px]" title="Window begins at the cut">
+              Start
+            </StudioSegmentedItem>
+            <StudioSegmentedItem value="center" className="h-7 text-[10px]" title="Window straddles the cut">
+              Center
+            </StudioSegmentedItem>
+            <StudioSegmentedItem value="end" className="h-7 text-[10px]" title="Window completes at the cut">
+              End
+            </StudioSegmentedItem>
+          </StudioSegmentedControl>
+          {/* Placement indicator: 50% window relative to the cut marker */}
+          <div className="relative mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted/30" aria-hidden="true">
+            <div
+              className="absolute top-0 h-full rounded-full bg-[#A78BFA]/60 transition-[left] duration-150"
+              style={{
+                left:
+                  transition.alignment === "start"
+                    ? "0%"
+                    : transition.alignment === "end"
+                      ? "50%"
+                      : "25%",
+                width: "50%",
+              }}
+            />
+            <div className="absolute left-1/2 top-0 h-full w-px bg-foreground/30" />
+          </div>
+          <p className="mt-1 text-[8px] leading-snug text-muted-foreground/60">{placementCaption}</p>
+        </div>
+
+        {/* Duration — the one authoritative control */}
+        <div className={cn("px-2.5 py-2", sectionBorder)}>
           <div className="flex items-center justify-between">
             <span className={controlLabel}>Duration</span>
-            <div className="flex items-center gap-1 text-[9px] text-muted-foreground">
-              <input
-                type="number"
+            <div className="flex items-center gap-1.5">
+              <StudioNumericInput
+                value={transition.durationMs}
                 min={100}
                 max={5000}
                 step={50}
-                value={transition.durationMs}
-                onChange={(e) => {
-                  const val = Number(e.target.value);
-                  if (val >= 100 && val <= 5000) handleDurationChange(val);
-                }}
-                className="w-14 h-5 px-1 text-right bg-background border border-border/50 rounded text-[9px] tabular-nums"
+                unit="ms"
+                ariaLabel="Duration"
+                onChange={(v) => handleDurationChange(v)}
+                className="w-[76px]"
               />
-              <span>ms</span>
-              <span className="text-muted-foreground/60 tabular-nums">
-                ({(transition.durationMs / 1000).toFixed(2)}s)
+              <span className="w-[38px] text-right text-[9px] tabular-nums text-muted-foreground/60">
+                {(transition.durationMs / 1000).toFixed(2)}s
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="range"
-              min={100}
-              max={5000}
-              step={50}
-              value={transition.durationMs}
-              onChange={(e) => handleDurationChange(Number(e.target.value))}
-              className="flex-1 accent-primary h-1"
-            />
-          </div>
+          <StudioSlider
+            className="mt-2"
+            min={100}
+            max={5000}
+            step={50}
+            value={[Math.min(5000, Math.max(100, transition.durationMs))]}
+            onValueChange={([v]) => handleDurationChange(v)}
+            aria-label="Duration"
+          />
         </div>
 
-        {/* Alignment / In-Out */}
-        <div className={cn("px-2.5 py-2 space-y-1", sectionBorder)}>
-          <span className={controlLabel}>In / Out Alignment</span>
-          <div className="flex rounded overflow-hidden border border-border/40">
-            {(["start", "center", "end"] as const).map((align) => (
-              <button
-                key={align}
-                onClick={() => handleAlignmentChange(align)}
-                className={cn(
-                  "flex-1 py-1 text-[9px] transition-colors",
-                  transition.alignment === align
-                    ? "bg-primary text-primary-foreground font-medium"
-                    : "bg-transparent hover:bg-muted/50 text-muted-foreground"
-                )}
-              >
-                {align === "start"
-                  ? "Start at Cut (In)"
-                  : align === "end"
-                    ? "End at Cut (Out)"
-                    : "Center"}
-              </button>
-            ))}
-          </div>
-          {/* Visual alignment indicator */}
-          <div className="flex items-center gap-0.5 mt-1">
-            <div className="h-1.5 flex-1 rounded-full bg-muted/30 relative overflow-hidden">
-              <div
-                className="absolute top-0 h-full bg-violet-400/50 rounded-full transition-[width,left]"
-                style={{
-                  left:
-                    transition.alignment === "start"
-                      ? "0%"
-                      : transition.alignment === "end"
-                        ? "50%"
-                        : "25%",
-                  width: "50%",
-                }}
-              />
-              <div className="absolute top-0 left-1/2 w-px h-full bg-foreground/30" />
-            </div>
-          </div>
-        </div>
-
-        {/* Easing */}
-        <div className={cn("px-2.5 py-2 space-y-1", sectionBorder)}>
-          <span className={controlLabel}>Easing</span>
-          <select
-            value={transition.easing}
-            onChange={(e) =>
-              handleEasingChange(e.target.value as Transition["easing"])
-            }
-            className="h-6 text-[10px] bg-transparent border border-border/40 rounded px-1.5 w-full"
-          >
-            <option value="linear">Linear</option>
-            <option value="ease-in">Ease In</option>
-            <option value="ease-out">Ease Out</option>
-            <option value="ease-in-out">Ease In Out</option>
-            <option value="ease-in-out-cubic">Ease In Out Cubic</option>
-          </select>
-        </div>
-
-        {/* Reverse */}
+        {/* Motion — easing + reverse */}
         <div className={cn("px-2.5 py-2", sectionBorder)}>
-          <label className="flex items-center gap-2 cursor-pointer" title="Invert motion or sweep direction for directional transitions">
-            <input
-              type="checkbox"
+          <span className={controlLabel}>Motion</span>
+          <div className="mt-1.5">
+            <span className="text-[9px] text-muted-foreground/70">Easing</span>
+            <StudioDropdown>
+              <StudioDropdown.Trigger asChild>
+                <button
+                  type="button"
+                  className="mt-1 flex h-7 w-full min-w-0 items-center gap-1 rounded border border-border/40 bg-transparent px-1.5 text-[10px] text-foreground/85 outline-none transition-colors hover:border-border/70 focus:border-[#A78BFA]/50"
+                  aria-label="Easing"
+                >
+                  <span className="min-w-0 flex-1 truncate text-left">{easingLabel}</span>
+                  <ChevronDown className="h-3 w-3 flex-none text-muted-foreground/60" />
+                </button>
+              </StudioDropdown.Trigger>
+              <StudioDropdown.Content>
+                {EASING_OPTIONS.map((opt) => (
+                  <StudioDropdownItem
+                    key={opt.id}
+                    label={opt.label}
+                    icon={
+                      transition.easing === opt.id ? (
+                        <Check className="h-3.5 w-3.5 text-[#A78BFA]" />
+                      ) : (
+                        <span className="h-3.5 w-3.5" />
+                      )
+                    }
+                    onSelect={() => handleEasingChange(opt.id)}
+                  />
+                ))}
+              </StudioDropdown.Content>
+            </StudioDropdown>
+          </div>
+          <div className="mt-2 flex items-center justify-between gap-2" title="Invert motion or sweep direction for directional transitions">
+            <div className="min-w-0">
+              <span className="text-[10px] text-foreground/80">Reverse direction</span>
+              <p className="text-[8px] leading-snug text-muted-foreground/55">
+                Inverts the sweep direction. Granular angle or direction lives in the advanced parameters.
+              </p>
+            </div>
+            <StudioToggle
               checked={transition.reverse}
-              onChange={(e) => handleReverseChange(e.target.checked)}
-              className="accent-primary"
+              onCheckedChange={(checked) => handleReverseChange(checked === true)}
+              aria-label="Reverse direction"
             />
-            <span className={controlLabel}>Reverse</span>
-          </label>
-          <p className="text-[9px] text-muted-foreground/70 mt-0.5">
-            Inverts sweep direction. For granular angle or direction, use controls below.
-          </p>
+          </div>
         </div>
 
-        {/* Per-Transition Controls */}
-        {def && (
-          <TransitionCustomControls transition={transition} def={def} />
+        {/* Advanced — transition-specific parameters only (structural keys excluded) */}
+        {def && advanced.length > 0 && (
+          <StudioSection title={`Advanced controls (${advanced.length})`} defaultOpen={false}>
+            <AdvancedControls transition={transition} def={def} />
+          </StudioSection>
         )}
       </div>
     </div>
@@ -549,26 +658,28 @@ const TransitionPanel: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full min-h-0 overflow-hidden @container">
-      <Tabs value={tab} onValueChange={setTab} className="flex flex-col h-full gap-0">
-        {/* Tab bar — Transitions, Keyframes, and Curve */}
-        <TabsList className="studio-tabbar flex-none h-9 px-2 gap-1 border-b rounded-none shrink-0 w-full panel-expand-group" style={{ ["--peg-delay" as string]: "0ms" }}>
-          <TabsTrigger value="transitions" className="text-[11px] h-full px-4 rounded-none font-medium">
+      <Tabs value={tab} onValueChange={setTab} className="flex h-full min-h-0 flex-col gap-0">
+        {/* Tab bar — Transitions, Keyframes, and Curve.
+            Dedicated fixed-height header above the scrollable content:
+            flex-none + its own overflow; never clipped by the body. */}
+        <TabsList className="studio-tabbar relative z-10 flex h-9 w-full flex-none shrink-0 justify-start gap-0.5 overflow-x-auto overflow-y-hidden whitespace-nowrap border-b rounded-none px-1.5 no-scrollbar panel-expand-group" style={{ ["--peg-delay" as string]: "0ms" }}>
+          <TabsTrigger value="transitions" className="text-[10px] h-full px-2 rounded-none font-medium shrink-0 whitespace-nowrap">
             Transitions
           </TabsTrigger>
-          <TabsTrigger value="keyframes" className="text-[11px] h-full px-4 rounded-none font-medium">
+          <TabsTrigger value="keyframes" className="text-[10px] h-full px-2 rounded-none font-medium shrink-0 whitespace-nowrap">
             Keyframes
           </TabsTrigger>
-          <TabsTrigger value="curve" className="text-[11px] h-full px-4 rounded-none font-medium">
+          <TabsTrigger value="curve" className="text-[10px] h-full px-2 rounded-none font-medium shrink-0 whitespace-nowrap">
             Curve
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="transitions" className="flex-1 overflow-hidden mt-0">
+        <TabsContent value="transitions" className="mt-0 min-h-0 flex-1 overflow-hidden">
           <TransitionsTabContent />
         </TabsContent>
-        <TabsContent value="keyframes" className="flex-1 overflow-hidden mt-0">
+        <TabsContent value="keyframes" className="mt-0 min-h-0 flex-1 overflow-hidden">
           <KeyframesTabContent />
         </TabsContent>
-        <TabsContent value="curve" className="flex-1 overflow-hidden mt-0">
+        <TabsContent value="curve" className="mt-0 min-h-0 flex-1 overflow-hidden">
           <CurveTabContent />
         </TabsContent>
       </Tabs>

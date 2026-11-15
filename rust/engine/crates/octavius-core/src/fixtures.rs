@@ -49,6 +49,8 @@ pub fn create_test_project(name: &str) -> Project {
             clip_ids: vec![clip1_id.clone(), clip2_id.clone()],
             paired_track_id: Some(a1_id.clone()),
             format: None,
+        solo: false,
+        applied_effects: vec![],
         },
     );
 
@@ -66,6 +68,8 @@ pub fn create_test_project(name: &str) -> Project {
             hidden: false,
             clip_ids: vec![clip3_id.clone()],
             paired_track_id: None, format: None,
+        solo: false,
+        applied_effects: vec![],
         },
     );
 
@@ -84,6 +88,8 @@ pub fn create_test_project(name: &str) -> Project {
             clip_ids: vec![audio1_id.clone()],
             paired_track_id: Some(v1_id.clone()),
             format: None,
+        solo: false,
+        applied_effects: vec![],
         },
     );
 

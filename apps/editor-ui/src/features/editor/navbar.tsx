@@ -11,6 +11,9 @@ import {
   ChevronDown,
   Download,
   Pencil,
+  Palette,
+  AudioWaveform,
+  Sparkles,
   ProportionsIcon,
   ShareIcon
 } from "lucide-react";
@@ -234,6 +237,14 @@ export default function Navbar({
     void dispatchEditorCommand(setWorkspace("edit"));
   };
 
+  const handleShowAudio = () => {
+    void dispatchEditorCommand(setWorkspace("audio"));
+  };
+
+  const handleShowAgenting = () => {
+    void dispatchEditorCommand(setWorkspace("agenting"));
+  };
+
   const handleImport = useCallback(() => {
     importFileRef.current?.click();
   }, []);
@@ -332,7 +343,7 @@ export default function Navbar({
         <div className="pointer-events-auto flex h-10 w-8 items-center justify-center rounded-md invert dark:invert-0">
           <LogoIcons.editor />
         </div>
-        <div className="pointer-events-auto min-w-0 text-[14px] font-medium text-foreground">
+        <div className="pointer-events-auto min-w-0 text-[14px] font-semibold tracking-[-0.01em] text-foreground">
           Octavius Studio
         </div>
 
@@ -344,7 +355,7 @@ export default function Navbar({
             variant="ghost"
             size="icon"
           >
-            <Icons.undo width={20} />
+            <Icons.undo width={16} />
           </Button>
           <Button
             onClick={handleRedo}
@@ -353,7 +364,7 @@ export default function Navbar({
             variant="ghost"
             size="icon"
           >
-            <Icons.redo width={20} />
+            <Icons.redo width={16} />
           </Button>
         </div>
       </div>
@@ -369,6 +380,8 @@ export default function Navbar({
           onShowScopes={handleShowScopes}
           onShowColor={handleShowColor}
           onShowEdit={handleShowEdit}
+          onShowAudio={handleShowAudio}
+          onShowAgenting={handleShowAgenting}
           fileInputRef={importFileRef}
           panelVisibility={panelVisibility}
           togglePanel={togglePanelAnimated}
@@ -382,24 +395,68 @@ export default function Navbar({
           onExport={handleExport}
           onConnectorExport={handleConnectorExport}
         />
-        <div className="ml-2 flex items-center rounded-lg bg-card border border-border/60 p-0.5 gap-0.5">
+        <div className="mx-2 h-5 w-px bg-border/60" />
+        <div className="flex items-center rounded-md bg-card border border-border/60 p-0.5 gap-0.5">
           <button
             aria-label="Edit workspace"
+            onClick={handleShowEdit}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-primary/10 text-primary shadow-[0_0_8px_rgba(197,174,255,0.08)]"
+              "flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors",
+              workspace === "edit"
+                ? "bg-primary/15 text-primary"
+                : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <Pencil className="w-3.5 h-3.5 text-primary" />
+            <Pencil className="w-3.5 h-3.5" />
             Edit
+          </button>
+          <button
+            aria-label="Agenting workspace"
+            onClick={handleShowAgenting}
+            className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors",
+              workspace === "agenting"
+                ? "bg-primary/15 text-primary"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            Agenting
+          </button>
+          <button
+            aria-label="Color workspace"
+            onClick={handleShowColor}
+            className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors",
+              workspace === "color"
+                ? "bg-primary/15 text-primary"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Palette className="w-3.5 h-3.5" />
+            Color
+          </button>
+          <button
+            aria-label="Audio workspace"
+            onClick={handleShowAudio}
+            className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors",
+              workspace === "audio"
+                ? "bg-primary/15 text-primary"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <AudioWaveform className="w-3.5 h-3.5" />
+            Audio
           </button>
         </div>
       </div>
 
-      <style>{`@keyframes agentx-bounce{0%{transform:scale(1)}18%{transform:scale(0.96)}34%{transform:scale(1.035)}55%{transform:scale(0.99)}76%{transform:scale(1.012)}100%{transform:scale(1)}} .agentx-btn{transition:transform 220ms cubic-bezier(0.34,1.56,0.64,1), background-color 180ms ease, color 180ms ease} .agentx-btn:hover{transform:scale(1.03)} .agentx-btn:active{animation:agentx-bounce 380ms cubic-bezier(0.34,1.56,0.64,1)} @media(prefers-reduced-motion:reduce){.agentx-btn:hover{transform:none}.agentx-btn:active{animation:none}}`}</style>
+      <style>{`.agentx-btn{transition: background-color 150ms ease, color 150ms ease}`}</style>
       <div className="flex h-12 items-center justify-end gap-2">
         {/* VCS Status & Toolbar Controls */}
         {vcsState && (
-          <div className="pointer-events-auto flex items-center gap-1.5 bg-[#141418] border border-[#25252D] rounded-lg px-2 py-1 text-xs">
+          <div className="pointer-events-auto flex items-center gap-1.5 bg-[#17171C] border border-[#34343E] rounded-md px-2 py-1 text-xs">
             {/* Version Line Badge */}
             <div
               className="flex items-center gap-1 font-medium px-1.5 py-0.5 rounded text-[11px]"
@@ -434,12 +491,14 @@ export default function Navbar({
               </span>
             </div>
 
+            <div className="h-4 w-px bg-border/60" />
+
             {/* Save Version CTA Button */}
             <Button
               size="sm"
               variant="ghost"
               onClick={() => setSaveVersionDialogOpen(true)}
-              className="h-6 px-2 text-[11px] text-[#A89AFF] hover:bg-[#7C6AFE]/15 hover:text-white"
+              className="h-6 px-2 text-[11px] text-[#C4B5FD] hover:bg-[#A78BFA]/15 hover:text-white"
             >
               <PlusIcon className="h-3 w-3 mr-1" />
               Save Version
@@ -452,16 +511,17 @@ export default function Navbar({
               onClick={() => setHistoryModalOpen(true)}
               className="h-6 px-2 text-[11px] text-white hover:bg-white/10"
             >
-              <HistoryIcon className="h-3 w-3 mr-1 text-[#7C6AFE]" />
+              <HistoryIcon className="h-3 w-3 mr-1 text-primary" />
               History
             </Button>
           </div>
         )}
 
-        <div className=" pointer-events-auto flex h-10 items-center gap-2 rounded-md px-2.5">
+        {vcsState && <div className="h-5 w-px bg-border/60" />}
+        <div className=" pointer-events-auto flex h-10 items-center gap-2 rounded-md px-2">
           <Button
             variant="ghost"
-            className="agentx-btn h-8 px-3.5 text-xs font-medium tracking-[0.12em] uppercase text-muted-foreground hover:text-foreground hover:bg-white/8 border border-border/60 rounded-full"
+            className="agentx-btn h-8 px-3.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-white/5 border border-border/60 rounded-md"
             onClick={() => togglePanel("aiChat")}
             title="Toggle Agent X"
           >
@@ -536,10 +596,10 @@ const DownloadPopover = () => {
         <PopoverTrigger asChild>
           <Button
             disabled={exporting}
-            className="flex h-9 gap-1.5 rounded-full border border-[rgba(180,150,255,0.4)] bg-gradient-to-b from-[#CDB9FF] via-[#B9A3FF] to-[#A48BF0] px-6 font-semibold text-[#1A1330] shadow-[0_1px_2px_rgba(0,0,0,0.2),0_4px_20px_rgba(180,150,255,0.25),inset_0_1px_0_rgba(255,255,255,0.25)] hover:from-[#D8C7FF] hover:via-[#C5AEFF] hover:to-[#B196F5] hover:shadow-[0_2px_4px_rgba(0,0,0,0.25),0_6px_28px_rgba(180,150,255,0.4),inset_0_1px_0_rgba(255,255,255,0.3)] transition-[background,box-shadow,border-color] duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex h-8 gap-1.5 rounded-md border border-[rgba(27,20,48,0.4)] bg-[#A78BFA] px-4 font-semibold text-[#1B1430] hover:bg-[#B4A0FB] transition-[background-color] duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
             size={isMediumScreen ? "sm" : "default"}
           >
-            <span className="hidden md:block text-[13px] tracking-wide">Download</span>
+            <span className="hidden md:block text-[13px] tracking-wide">Export</span>
           </Button>
         </PopoverTrigger>
         <PopoverContent

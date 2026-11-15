@@ -145,6 +145,9 @@ fn make_minimal_snapshot() -> ExportSnapshot {
                 muted: false,
                 hidden: false,
                 clip_ids: vec!["clip-video".into()],
+                format: None,
+                solo: false,
+                effects: vec![],
             },
             ExportTrack {
                 id: "track-text".into(),
@@ -156,6 +159,9 @@ fn make_minimal_snapshot() -> ExportSnapshot {
                 muted: false,
                 hidden: false,
                 clip_ids: vec!["clip-text".into()],
+                format: None,
+                solo: false,
+                effects: vec![],
             },
         ],
         clips: vec![
@@ -211,6 +217,7 @@ fn make_minimal_snapshot() -> ExportSnapshot {
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 
@@ -624,6 +631,9 @@ fn make_media_snapshot(
             muted: false,
             hidden: false,
             clip_ids: vec!["clip-media".into()],
+            format: None,
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![ExportClip {
             id: "clip-media".into(),
@@ -665,6 +675,7 @@ fn make_media_snapshot(
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 

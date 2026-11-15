@@ -480,6 +480,8 @@ pub fn commit_external_drop(store: &mut Store, intent: &DropIntent) -> DropOutco
                 hidden: false,
                 clip_ids: vec![],
                 paired_track_id: None, format: None,
+            solo: false,
+            applied_effects: vec![],
             }));
             id
         }

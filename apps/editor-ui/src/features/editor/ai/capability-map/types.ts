@@ -43,7 +43,6 @@ export type CapabilityCategory =
 	| "keyframe"
 	| "grading"
 	| "render"
-	| "motion"
 	| "help"
 	| "research"
 	| "agent";

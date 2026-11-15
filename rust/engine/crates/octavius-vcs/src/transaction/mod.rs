@@ -82,4 +82,106 @@ mod tests {
         let view_after = TransactionManager::load_view(&repo.root, &rolled.tx_id).unwrap();
         assert_eq!(view_after.status, TransactionStatus::RolledBack);
     }
+
+    fn dummy_snapshot() -> crate::transaction::RefsManifestSnapshot {
+        use std::collections::HashMap;
+        crate::transaction::RefsManifestSnapshot {
+            head: crate::repository::refs_manifest::HeadRef {
+                branch: Some("main".into()),
+                detached_commit: None,
+            },
+            branches: HashMap::new(),
+            branch_meta: HashMap::new(),
+            milestones: HashMap::new(),
+            milestone_meta: HashMap::new(),
+            safety: HashMap::new(),
+        }
+    }
+
+    fn dummy_intent(id: &str) -> crate::transaction::TransactionIntent {
+        use super::*;
+        let before = WorkingSnapshot::default();
+        crate::transaction::TransactionIntent {
+            id: id.into(),
+            operation: TransactionType::SaveVersion,
+            before: before.clone(),
+            target: before,
+            target_project_staging_ref: "target".into(),
+            target_project_hash: "target_hash".into(),
+            working_temp_ref: None,
+            refs_generation_before: 1,
+            refs_generation_target: 2,
+            refs_before: dummy_snapshot(),
+            refs_target: dummy_snapshot(),
+            kind: TransactionKind::Forward,
+            compensates_txn_id: None,
+            recovery_policy: RecoveryPolicy::CompleteTarget,
+            metadata: serde_json::json!({}),
+            created_at_ms: 0,
+        }
+    }
+
+    fn evt(seq: u64, txn_id: &str, kind: super::event::TransactionEventKind) -> super::event::TransactionEvent {
+        super::event::TransactionEvent {
+            seq,
+            txn_id: txn_id.into(),
+            kind,
+            compensates_txn_id: None,
+            compensated_by_txn_id: None,
+            note: None,
+            payload: None,
+            timestamp_ms: 0,
+        }
+    }
+
+    #[test]
+    fn fold_rejects_illegal_status_transition_after_terminal() {
+        use super::event::TransactionEventKind as K;
+        use super::view::TransactionView;
+
+        let intent = dummy_intent("tx_t_fold_illegal");
+        let events = vec![
+            evt(1, &intent.id, K::Pending),
+            evt(2, &intent.id, K::RolledBack),
+            evt(3, &intent.id, K::Committed),
+        ];
+        let err = TransactionView::fold(&events, &intent).unwrap_err();
+        assert!(
+            err.to_string().contains("Illegal transaction status transition"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn fold_rejects_unmatched_compensation_completion() {
+        use super::event::TransactionEventKind as K;
+        use super::view::TransactionView;
+
+        let intent = dummy_intent("tx_t_fold_unmatched");
+        let events = vec![evt(1, &intent.id, K::Pending), evt(2, &intent.id, K::CompensationCompleted)];
+        let err = TransactionView::fold(&events, &intent).unwrap_err();
+        assert!(err.to_string().contains("CompensationCompleted"), "{err}");
+    }
+
+    #[test]
+    fn fold_accepts_conflict_then_resolved_and_matched_compensation() {
+        use super::event::TransactionEventKind as K;
+        use super::view::TransactionView;
+
+        let intent = dummy_intent("tx_t_fold_legal");
+        let legal = vec![evt(1, &intent.id, K::Pending), evt(2, &intent.id, K::Conflict), evt(3, &intent.id, K::Resolved)];
+        let view = TransactionView::fold(&legal, &intent).unwrap();
+        assert_eq!(view.status, TransactionStatus::Committed);
+
+        let matched = vec![
+            evt(1, &intent.id, K::Pending),
+            evt(2, &intent.id, K::Conflict),
+            evt(3, &intent.id, K::CompensationStarted),
+            evt(4, &intent.id, K::CompensationCompleted),
+            evt(5, &intent.id, K::RecoveryRequired),
+        ];
+        let view = TransactionView::fold(&matched, &intent).unwrap();
+        assert_eq!(view.status, TransactionStatus::RecoveryRequired);
+        assert!(view.compensation_completed);
+    }
 }

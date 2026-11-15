@@ -105,6 +105,12 @@ pub trait Stage: Send + Sync {
     fn rebuild_from_zero_on_seek(&self, _auto: &EffectAutomation) -> bool {
         false
     }
+    /// Live gain-reduction telemetry in dB (negative), when the stage is a
+    /// true gain-reduction stage. `None` for stages that don't reduce gain.
+    /// Read by the rack after each block to feed GR meters; never used for DSP.
+    fn gr_db(&self) -> Option<f32> {
+        None
+    }
 }
 
 // ─── JSON param helpers ─────────────────────────────────────────────────────

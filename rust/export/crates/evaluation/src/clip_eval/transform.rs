@@ -52,8 +52,8 @@ pub fn get_keyframe_value(
 ///     result was garbage; `sample_track` returns `b.value`, matching the
 ///     "later keyframe wins" rule the tuple API's NaN guard approximates.
 ///   - `hold`/`step`: this copy special-cased them, `sample_track` relies on
-///     `segment_progress_snapshot` returning the 0 sentinel — both land on
-///     `a.value`, so that one was harmless duplication.
+///     `segment_progress` returning the 0 sentinel — both land on `a.value`,
+///     so that one was harmless duplication.
 ///   - the non-finite guard: this copy fell back to the linear `u`;
 ///     `sample_track` does not need it because the catalog never returns
 ///     non-finite for a known id.

@@ -1,4 +1,18 @@
 //! Canonical easing catalog and preset evaluation.
+//!
+//! THE evaluator used by the production keyframe sampler
+//! (`ner_curves::sampler::sample_track` → `ner_curves::segment_progress`),
+//! the audio parameter automation, and the snapshot validator. The TypeScript
+//! twin (`curves/easing.generated.ts`) is parity-locked to this file against
+//! `rust/export/tests/fixtures/easing-golden.json` (≤ 1e-6); any formula edit
+//! here MUST be mirrored there and the fixture regenerated.
+//!
+//! Semantics: u is clamped to [0, 1]; u <= 0 → exactly 0.0, u >= 1 → exactly
+//! 1.0. Unknown ids degrade silently to linear `u` (forward-compat for
+//! projects authored in a newer build; the snapshot validator warns).
+//! `hold`/`step` return 0.0 (progress-hold sentinel). Physics families may
+//! exceed [0, 1]. `spring` is a true damped harmonic oscillator step response:
+//! stiffness (k), damping (c), mass (m) are all read and meaningful.
 
 use std::collections::HashMap;
 
@@ -7,6 +21,12 @@ use crate::curves::solve_cubic_bezier;
 /// Evaluates progress $u \in [0, 1]$ under a named easing preset.
 pub fn evaluate_preset(preset_id: &str, params: Option<&HashMap<String, f64>>, u: f64) -> f64 {
     let u = u.clamp(0.0, 1.0);
+    if u <= 0.0 {
+        return 0.0;
+    }
+    if u >= 1.0 {
+        return 1.0;
+    }
     match preset_id {
         "linear" => u,
         "hold" | "step" => 0.0,
@@ -140,7 +160,7 @@ pub fn evaluate_preset(preset_id: &str, params: Option<&HashMap<String, f64>>, u
             }
         }
 
-        // Elastic & Spring
+        // Elastic
         "elastic" | "elasticOut" | "easeOutElastic" => {
             let amp = resolve_param(params, "amplitude", 1.0);
             let freq = resolve_param(params, "frequency", 2.5);
@@ -159,16 +179,132 @@ pub fn evaluate_preset(preset_id: &str, params: Option<&HashMap<String, f64>>, u
             let damp = resolve_param(params, "damping", 2.0);
             elastic_in_out(u, amp, freq, damp)
         }
+
+        // Spring — damped harmonic oscillator step response.
+        // Parameters: stiffness (k), mass (m), dampingRatio (ζ). ζ >= 1 is
+        // smooth like other editors' spring presets (no overshoot); ζ < 1 gives
+        // the classic springy bounce. Legacy `damping` (raw coefficient) is
+        // accepted and converted so old snapshots keep their intent.
         "spring" => {
-            let stiffness = resolve_param(params, "stiffness", 170.0);
-            let damping = resolve_param(params, "damping", 12.0);
-            let freq = (stiffness / 70.0).clamp(0.5, 8.0);
-            let damp = (damping / 6.0).clamp(0.2, 6.0);
-            elastic_out(u, 1.0, freq, damp)
+            let k = resolve_param(params, "stiffness", 170.0);
+            let m = resolve_param(params, "mass", 1.0);
+            // Degenerate authored params fall back to linear instead of
+            // emitting NaN or a discontinuous curve.
+            if !(k > 0.0) || !(m > 0.0) {
+                return u;
+            }
+            // Prefer dampingRatio; accept legacy raw `damping` otherwise.
+            let zeta = match params.and_then(|p| p.get("dampingRatio")).copied() {
+                Some(v) if v.is_finite() && v >= 0.0 => v,
+                _ => match params.and_then(|p| p.get("damping")).copied() {
+                    Some(c) if c.is_finite() && c >= 0.0 => c / (2.0 * (k * m).sqrt()),
+                    _ => 1.0, // default: critically damped, like other editors
+                },
+            };
+            let wn = (k / m).sqrt();
+            if zeta < 1.0 {
+                let wd = wn * (1.0 - zeta * zeta).sqrt();
+                let decay = (-zeta * wn * u).exp();
+                let ratio = zeta / (1.0 - zeta * zeta).sqrt();
+                1.0 - decay * ((wd * u).cos() + ratio * (wd * u).sin())
+            } else if (zeta - 1.0).abs() <= 1e-9 {
+                1.0 - (-wn * u).exp() * (1.0 + wn * u)
+            } else {
+                let s = (zeta * zeta - 1.0).sqrt();
+                let r1 = -wn * (zeta + s);
+                let r2 = -wn * (zeta - s);
+                1.0 - (r2 * (r1 * u).exp() - r1 * (r2 * u).exp()) / (r2 - r1)
+            }
         }
 
         _ => u,
     }
+}
+
+/// Whether a preset id is known to this evaluator.
+///
+/// Deliberately wider than the 36-entry display catalog: the three
+/// direction-only ids (`circIn`, `circInOut`, `elasticInOut`) are evaluatable
+/// and used by snapshots authored elsewhere. Unknown ids degrade to linear in
+/// production; the snapshot validator surfaces a warning.
+pub fn is_known_preset_id(id: &str) -> bool {
+    matches!(
+        id,
+        "linear"
+            | "hold"
+            | "step"
+            | "ease"
+            | "easeIn"
+            | "easeOut"
+            | "easeInOut"
+            | "ease-in"
+            | "ease-out"
+            | "ease-in-out"
+            | "snappy"
+            | "quadIn"
+            | "quadOut"
+            | "quadInOut"
+            | "easeInQuad"
+            | "easeOutQuad"
+            | "easeInOutQuad"
+            | "cubicIn"
+            | "cubicOut"
+            | "cubicInOut"
+            | "easeInCubic"
+            | "easeOutCubic"
+            | "easeInOutCubic"
+            | "quartIn"
+            | "quartOut"
+            | "quartInOut"
+            | "easeInQuart"
+            | "easeOutQuart"
+            | "easeInOutQuart"
+            | "quintIn"
+            | "quintOut"
+            | "quintInOut"
+            | "easeInQuint"
+            | "easeOutQuint"
+            | "easeInOutQuint"
+            | "sineIn"
+            | "sineOut"
+            | "sineInOut"
+            | "easeInSine"
+            | "easeOutSine"
+            | "easeInOutSine"
+            | "expoIn"
+            | "expoOut"
+            | "expoInOut"
+            | "easeInExpo"
+            | "easeOutExpo"
+            | "easeInOutExpo"
+            | "circIn"
+            | "circOut"
+            | "circInOut"
+            | "easeInCirc"
+            | "easeOutCirc"
+            | "easeInOutCirc"
+            | "backIn"
+            | "backOut"
+            | "backInOut"
+            | "easeInBack"
+            | "easeOutBack"
+            | "easeInOutBack"
+            | "overshoot"
+            | "bounceIn"
+            | "bounceOut"
+            | "bounceInOut"
+            | "easeInBounce"
+            | "easeOutBounce"
+            | "easeInOutBounce"
+            | "elastic"
+            | "elasticIn"
+            | "elasticOut"
+            | "elasticInOut"
+            | "easeInElastic"
+            | "easeOutElastic"
+            | "easeInOutElastic"
+            | "spring"
+    )
 }
 
 fn resolve_param(params: Option<&HashMap<String, f64>>, key: &str, default: f64) -> f64 {
@@ -236,18 +372,72 @@ mod tests {
             "linear", "ease", "ease-in", "ease-out", "ease-in-out",
             "easeInQuad", "easeOutQuad", "easeInOutQuad",
             "easeInCubic", "easeOutCubic", "easeInOutCubic",
+            "easeInQuart", "easeOutQuart", "easeInOutQuart",
+            "easeInQuint", "easeOutQuint", "easeInOutQuint",
             "easeInSine", "easeOutSine", "easeInOutSine",
             "easeInExpo", "easeOutExpo", "easeInOutExpo",
             "easeInCirc", "easeOutCirc", "easeInOutCirc",
             "easeInBack", "easeOutBack", "easeInOutBack",
             "easeInBounce", "easeOutBounce", "easeInOutBounce",
-            "easeOutElastic",
+            "easeOutElastic", "easeInElastic", "easeInOutElastic",
+            "backIn", "backOut", "backInOut", "overshoot",
+            "bounceIn", "bounceOut", "bounceInOut",
+            "elastic", "elasticIn", "elasticOut", "elasticInOut",
+            "spring", "quadIn", "quintInOut", "snappy",
         ];
         for p in presets {
             let start = evaluate_preset(p, None, 0.0);
             let end = evaluate_preset(p, None, 1.0);
-            assert!(start.abs() < 1e-4, "{p} start={start}");
-            assert!((end - 1.0).abs() < 1e-4, "{p} end={end}");
+            assert!(start.abs() < 1e-12, "{p} start={start}");
+            assert!((end - 1.0).abs() < 1e-12, "{p} end={end}");
         }
+    }
+
+    #[test]
+    fn test_spring_is_mass_aware() {
+        let light = evaluate_preset("spring", Some(&HashMap::from([("mass".to_string(), 0.2)])), 0.25);
+        let heavy = evaluate_preset("spring", Some(&HashMap::from([("mass".to_string(), 4.0)])), 0.25);
+        assert!(light > heavy, "lighter mass should progress faster early: {light} vs {heavy}");
+
+        // Default (critically damped) spring settles by t=1
+        let late = evaluate_preset("spring", None, 0.9);
+        assert!((late - 1.0).abs() < 0.25, "late spring ~ {late}");
+
+        // Underdamped variant (dampingRatio < 1) can overshoot like a classic spring
+        let under = evaluate_preset("spring", Some(&HashMap::from([("dampingRatio".to_string(), 0.2)])), 0.34);
+        assert!(under > 1.0, "underdamped spring at u=0.34 should have overshot: {under}");
+
+        // Mass/stiffness extremes stay finite and endpoint-exact
+        for u in [0.0, 0.1, 0.5, 0.9, 1.0] {
+            let v = evaluate_preset(
+                "spring",
+                Some(&HashMap::from([
+                    ("stiffness".to_string(), 600.0),
+                    ("dampingRatio".to_string(), 0.3),
+                ])),
+                u,
+            );
+            assert!(v.is_finite(), "non-finite spring at {u}");
+        }
+    }
+
+    #[test]
+    fn test_known_preset_ids_are_dispatchable() {
+        for id in [
+            "linear", "ease", "easeIn", "easeOut", "easeInOut", "snappy",
+            "quadIn", "quadOut", "quadInOut", "cubicIn", "cubicOut", "cubicInOut",
+            "quartIn", "quartOut", "quartInOut", "quintIn", "quintOut", "quintInOut",
+            "sineIn", "sineOut", "sineInOut", "expoIn", "expoOut", "expoInOut",
+            "circIn", "circOut", "circInOut",
+            "backIn", "backOut", "backInOut", "overshoot",
+            "bounceIn", "bounceOut", "bounceInOut",
+            "elastic", "elasticIn", "elasticOut", "elasticInOut", "spring",
+        ] {
+            assert!(is_known_preset_id(id), "{id} should be known");
+            let v = evaluate_preset(id, None, 0.5);
+            assert!(v.is_finite(), "{id} returned non-finite at u=0.5");
+        }
+        assert!(!is_known_preset_id("definitely-not-a-preset"));
+        assert_eq!(evaluate_preset("definitely-not-a-preset", None, 0.5), 0.5);
     }
 }

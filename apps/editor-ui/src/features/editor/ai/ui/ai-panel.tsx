@@ -5,7 +5,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { performUndo, performRedo } from "@/features/editor/bridge/native-history-actions";
 import { MediaSearchPanel } from "@/features/media-search/components/MediaSearchPanel";
 import { MediaSourcesDialog } from "@/features/media-search/components/MediaSourcesDialog";
-import { Loader2 } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { setFilePicker } from "../file-picker-bridge";
 import { AI_SLOW_EVENT, toAgentError } from "../gateway/gateway-model";
@@ -578,7 +578,7 @@ export function AIPanel() {
 					<button
 						type="button"
 						onClick={() => setMediaSourcesOpen(true)}
-						className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.07] bg-[#1A1A22] text-[#A5A1B5] transition-colors hover:bg-[#23232E] hover:text-[#F4F2FA] hover:border-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5A7FF]/30"
+						className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.07] bg-[#1A1A22] text-[#A5A1B5] transition-colors hover:bg-[#23232E] hover:text-[#F4F2FA] hover:border-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A78BFA]/30"
 						title="Media Sources (Pexels BYOK)"
 						aria-label="Media Sources"
 					>
@@ -587,7 +587,7 @@ export function AIPanel() {
 					<button
 						type="button"
 						onClick={() => setSettingsOpen(true)}
-						className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.07] bg-[#1A1A22] text-[#A5A1B5] transition-colors hover:bg-[#23232E] hover:text-[#F4F2FA] hover:border-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5A7FF]/30"
+						className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.07] bg-[#1A1A22] text-[#A5A1B5] transition-colors hover:bg-[#23232E] hover:text-[#F4F2FA] hover:border-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A78BFA]/30"
 						title="AI provider settings"
 						aria-label="AI provider settings"
 					>
@@ -814,7 +814,7 @@ export function AIPanel() {
 						<button
 							type="button"
 							onClick={() => setSettingsOpen(true)}
-							className="shrink-0 rounded-md bg-[#C5A7FF] px-2.5 py-1 text-[11px] font-semibold text-[#0D0D11] hover:bg-[#D1B8FF]"
+							className="shrink-0 rounded-md bg-[#A78BFA] px-2.5 py-1 text-[11px] font-semibold text-[#0D0D11] hover:bg-[#D1B8FF]"
 						>
 							Configure
 						</button>
@@ -841,7 +841,7 @@ export function AIPanel() {
 							)}
 							{isBusy && (
 								<div className="flex items-center gap-2 text-[11px] text-[#6E6A79]">
-									<Loader2 className="h-3 w-3 animate-spin text-[#C5A7FF]" />
+									<Loader2 className="h-3 w-3 animate-spin text-[#A78BFA]" />
 									Thinking…{showElapsed ? ` ${busyElapsed}s` : ""}
 								</div>
 							)}
@@ -1105,7 +1105,7 @@ function ToolActivity({ invocation }: { invocation: any }) {
 		<div className="flex items-center gap-2 py-0.5 text-[11.5px]">
 			{cancelled ? (
 				<>
-					<span className="text-[#ff8a80]">✕</span>
+					<X className="h-3 w-3 flex-none text-[#ff8a80]" strokeWidth={2} aria-hidden />
 					<span className="text-[#A5A1B5] line-through">{name}</span>
 				</>
 			) : done ? (
@@ -1115,7 +1115,7 @@ function ToolActivity({ invocation }: { invocation: any }) {
 				</>
 			) : (
 				<>
-					<span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#C5A7FF]" />
+					<span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#A78BFA]" />
 					<span className="text-[#D8D6E0]">{name}</span>
 					<Loader2 className="ml-auto h-3 w-3 animate-spin text-[#6E6A79]" />
 				</>

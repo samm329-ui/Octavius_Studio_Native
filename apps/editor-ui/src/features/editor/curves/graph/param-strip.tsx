@@ -12,8 +12,7 @@
  */
 
 import React, { useCallback } from "react";
-import { Slider } from "@/components/ui/slider";
-import { Input } from "@/components/ui/input";
+import { StudioSlider, StudioNumericInput } from "@/components/ui/studio";
 import type { EasingPreset, EasingParamDef } from "../easing-catalog";
 
 export interface ParamStripProps {
@@ -30,14 +29,6 @@ const ParamRow: React.FC<{
   disabled?: boolean;
 }> = ({ def, value, onChange, disabled }) => {
   const handleSlider = useCallback((v: number[]) => onChange(v[0]), [onChange]);
-  const handleInput = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const n = Number(e.target.value);
-      if (!Number.isFinite(n)) return;
-      onChange(Math.max(def.min, Math.min(def.max, n)));
-    },
-    [def, onChange],
-  );
 
   return (
     <div className="flex items-center gap-2 @[760px]:gap-3 h-5 @[760px]:h-6 py-0 min-w-0">
@@ -45,33 +36,31 @@ const ParamRow: React.FC<{
         {def.label}
       </span>
       <div className="flex-1 min-w-0 flex items-center">
-        <Slider
+        <StudioSlider
           min={def.min}
           max={def.max}
           step={def.step}
           value={[value]}
           onValueChange={handleSlider}
           disabled={disabled}
-          className="h-5 @[760px]:h-6 flex-1 [&_[data-slot=slider-track]]:h-[3px] @[760px]:[&_[data-slot=slider-track]]:h-[4px] [&_[data-slot=slider-track]]:bg-white/[0.08] [&_[data-slot=slider-range]]:bg-[#A48BF0] [&_[data-slot=slider-thumb]]:size-[10px] @[760px]:[&_[data-slot=slider-thumb]]:size-[12px] [&_[data-slot=slider-thumb]]:bg-[#E9E0FF] [&_[data-slot=slider-thumb]]:border-white [&_[data-slot=slider-thumb]]:shadow-[0_1px_3px_rgba(0,0,0,0.4)]"
+          className="h-6 flex-1"
         />
       </div>
       <div className="w-[46px] @[760px]:w-[56px] shrink-0">
-        <Input
-          type="number"
+        <StudioNumericInput
           min={def.min}
           max={def.max}
           step={def.step}
-          value={Math.round(value * 100) / 100}
-          onChange={handleInput}
+          value={value}
+          onChange={(v) => onChange(Math.min(def.max, Math.max(def.min, v)))}
           disabled={disabled}
-          className="h-5 @[760px]:h-6 text-[10px] @[760px]:text-[11px] tabular-nums px-1 @[760px]:px-1.5 text-right bg-[#0E0E12] border-white/[0.06] rounded-[6px] text-white/80 focus-visible:border-[#A48BF0]/30 focus-visible:ring-0"
+          precision={2}
+          ariaLabel={def.label}
+          unit={def.unit}
+          className="h-6 w-full"
         />
       </div>
-      {def.unit ? (
-        <span className="text-[10px] @[760px]:text-[11px] text-white/30 w-6 shrink-0 tabular-nums">{def.unit}</span>
-      ) : (
-        <span className="text-[10px] @[760px]:text-[11px] text-white/45 w-10 shrink-0 tabular-nums text-right">{Math.round(value)}%</span>
-      )}
+      {def.unit ? null : null}
     </div>
   );
 };

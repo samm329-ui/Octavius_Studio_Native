@@ -57,6 +57,8 @@ fn project() -> ProjectState {
             muted: false,
             hidden: false,
             clip_ids: vec!["clip-1".to_string()],
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![],
         transitions: vec![],

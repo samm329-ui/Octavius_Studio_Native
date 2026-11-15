@@ -208,10 +208,22 @@ impl Mp4Muxer {
         // Write audio to temp file if provided
         let audio_file = if let Some(samples) = audio_samples {
             if !samples.is_empty() {
+                // Include a unique per-process nonce so two exports writing
+                // to the same output folder cannot clobber each other's audio.
+                use std::sync::atomic::{AtomicU64, Ordering};
+                static AUDIO_TMP_COUNTER: AtomicU64 = AtomicU64::new(0);
+                let nonce = format!(
+                    "{}_{}",
+                    std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map(|d| d.as_nanos())
+                        .unwrap_or(0),
+                    AUDIO_TMP_COUNTER.fetch_add(1, Ordering::Relaxed),
+                );
                 let wav_path = output
                     .parent()
                     .unwrap_or(Path::new("."))
-                    .join("audio_temp.wav");
+                    .join(format!("audio_temp_{}_{}.wav", std::process::id(), nonce));
                 write_wav(&wav_path, samples, audio_sample_rate, audio_channels)?;
                 Some(wav_path)
             } else {

@@ -253,6 +253,8 @@ mod tests {
             hidden: false,
             clip_ids: vec!["c1".into()],
             paired_track_id: None, format: None,
+        solo: false,
+        applied_effects: vec![],
         }));
         s.dispatch(add_clip(
             octavius_core::model::Clip {

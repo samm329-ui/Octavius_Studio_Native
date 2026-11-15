@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { AlertTriangle, Clock, RefreshCw, X, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,9 +16,12 @@ const sessionDismissedIds = new Set<string>();
 export default function RecoveryDialog() {
   const [candidates, setCandidates] = useState<RecoveryCandidate[]>([]);
   const [open, setOpen] = useState<boolean>(false);
-  const [recovering, setRecovering] = useState<boolean>(false);
-  const [discarding, setDiscarding] = useState<boolean>(false);
-  const isActionInProgressRef = useRef(false);
+  // Single source of truth for "a destructive action is in flight"; the old
+  // recovering/discarding booleans plus an isActionInProgressRef mirrored the
+  // same fact in three places.
+  const [op, setOp] = useState<"idle" | "recovering" | "discarding">("idle");
+  const recovering = op === "recovering";
+  const discarding = op === "discarding";
 
   const scanForCandidates = useCallback(async () => {
     try {
@@ -99,10 +102,9 @@ export default function RecoveryDialog() {
   const handleRecover = async (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
-    if (isActionInProgressRef.current || recovering || discarding) return;
+    if (op !== "idle") return;
 
-    isActionInProgressRef.current = true;
-    setRecovering(true);
+    setOp("recovering");
     console.log(`[RecoveryDialog] Recover button clicked for: ${candidate.sessionId} path=${candidate.path}`);
 
     try {
@@ -126,18 +128,16 @@ export default function RecoveryDialog() {
       console.error("[RecoveryDialog] Recovery failed:", err);
       showEditorNotice(`Recovery failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
-      setRecovering(false);
-      isActionInProgressRef.current = false;
+      setOp("idle");
     }
   };
 
   const handleDiscard = async (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
-    if (isActionInProgressRef.current || recovering || discarding) return;
+    if (op !== "idle") return;
 
-    isActionInProgressRef.current = true;
-    setDiscarding(true);
+    setOp("discarding");
     console.log(`[RecoveryDialog] Discard button clicked for: ${candidate.sessionId} path=${candidate.path}`);
 
     try {
@@ -156,8 +156,7 @@ export default function RecoveryDialog() {
       console.error("[RecoveryDialog] Discard failed:", err);
       showEditorNotice(`Discard failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
-      setDiscarding(false);
-      isActionInProgressRef.current = false;
+      setOp("idle");
     }
   };
 

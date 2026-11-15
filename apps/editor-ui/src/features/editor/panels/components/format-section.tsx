@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { Input } from "@/components/ui/input";
 import {
@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { StudioSegmentedControl as ToggleGroup, StudioSegmentedItem as ToggleGroupItem } from "@/components/ui/studio";
 import {
 	AlignCenter,
 	AlignLeft,
@@ -178,7 +178,7 @@ export const FormatSection: React.FC<FormatSectionProps> = ({
 								<PopoverTrigger asChild>
 									<Button
 										variant="secondary"
-										className="flex h-6 w-full items-center justify-between text-[10px] px-2"
+										className="flex h-7 w-full items-center justify-between rounded-md border border-white/[0.06] bg-[#202027] px-2 text-[11px] text-white/85 transition-colors hover:border-white/[0.14]"
 									>
 										<span className="truncate">
 											{textTransform === "none" ? "As Typed" : textTransform}

@@ -44,10 +44,33 @@ export interface AudioClipKeyframesUpdate {
   tracks: Record<string, unknown>;
 }
 
+export interface AudioClipPanUpdate {
+  type: "clip-pan";
+  clipId: string;
+  pan: number;
+}
+
+export interface AudioClipRangeEffectsUpdate {
+  type: "clip-range-effects";
+  clipId: string;
+  rangeEffects: Record<string, unknown>[];
+}
+
+export interface AudioTrackEffectParamUpdate {
+  type: "track-effect-param";
+  trackId: string;
+  effectId: string;
+  param: string;
+  value: number;
+}
+
 export type AudioSyncUpdate =
   | AudioParamUpdate
   | AudioClipVolumeUpdate
-  | AudioClipKeyframesUpdate;
+  | AudioClipKeyframesUpdate
+  | AudioClipPanUpdate
+  | AudioClipRangeEffectsUpdate
+  | AudioTrackEffectParamUpdate;
 
 interface PendingEntry {
   seq: number;
@@ -105,8 +128,14 @@ export class AudioParamSyncController {
         return `param:${update.clipId}:${update.effectId}:${update.param}`;
       case "clip-volume":
         return `volume:${update.clipId}`;
+      case "clip-pan":
+        return `pan:${update.clipId}`;
       case "clip-keyframes":
         return `keyframes:${update.clipId}`;
+      case "clip-range-effects":
+        return `rangeEffects:${update.clipId}`;
+      case "track-effect-param":
+        return `param:track:${update.trackId}:${update.effectId}:${update.param}`;
     }
   }
 
@@ -174,10 +203,27 @@ export class AudioParamSyncController {
           update.clipId,
           update.volumePct,
         );
+      case "clip-pan":
+        return this.transport.sessionSetClipPan(
+          update.clipId,
+          update.pan,
+        );
       case "clip-keyframes":
         return this.transport.sessionSetClipKeyframes(
           update.clipId,
           update.tracks,
+        );
+      case "clip-range-effects":
+        return this.transport.sessionSetClipRangeEffects(
+          update.clipId,
+          update.rangeEffects,
+        );
+      case "track-effect-param":
+        return this.transport.sessionSetTrackEffectParam(
+          update.trackId,
+          update.effectId,
+          update.param,
+          update.value,
         );
     }
   }
@@ -245,6 +291,17 @@ export function syncAudioClipVolume(
   });
 }
 
+export function syncAudioClipPan(
+  clipId: string,
+  pan: number,
+): void {
+  defaultAudioParamSync.queue({
+    type: "clip-pan",
+    clipId,
+    pan,
+  });
+}
+
 export function syncAudioClipKeyframes(
   clipId: string,
   tracks: Record<string, unknown>,
@@ -253,6 +310,41 @@ export function syncAudioClipKeyframes(
     type: "clip-keyframes",
     clipId,
     tracks,
+  });
+}
+
+/**
+ * Push the complete range-effects array of one clip to the native session.
+ * Full replacement semantics (never merged); pass [] to clear. The session
+ * validates and fails closed on unsupported kinds (never throws here).
+ */
+export function syncAudioClipRangeEffects(
+  clipId: string,
+  rangeEffects: Record<string, unknown>[],
+): void {
+  defaultAudioParamSync.queue({
+    type: "clip-range-effects",
+    clipId,
+    rangeEffects,
+  });
+}
+
+/**
+ * Push ONE parameter of ONE effect on ONE track's insert chain to the
+ * native session. Continuous params slew live through the session mailbox.
+ */
+export function syncTrackEffectParam(
+  trackId: string,
+  effectId: string,
+  param: string,
+  value: number,
+): void {
+  defaultAudioParamSync.queue({
+    type: "track-effect-param",
+    trackId,
+    effectId,
+    param,
+    value,
   });
 }
 

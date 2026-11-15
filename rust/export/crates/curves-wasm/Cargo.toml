@@ -1,0 +1,12 @@
+[package]
+name = "ner-curves-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Numeric-ABI WebAssembly facade for ner-curves — the editor compiles this same Rust for the browser"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+ner-curves = { path = "../curves" }

@@ -370,11 +370,20 @@ export function getAnimatedPropertiesForClip(clipId: string): DiscoveredProperty
   let effectsById: Map<string, { kind: string } > | null = null;
   let masksById: Map<string, { name: string } > | null = null;
   try {
-    const clip = (engineStore.getState() as { clips?: Record<string, { appliedEffects?: { id: string; kind: string }[]; details?: { masks?: { masks?: { id: string; name: string }[] } } }> }).clips?.[clipId];
-    if (clip?.appliedEffects) {
-      effectsById = new Map(clip.appliedEffects.map((e) => [e.id, e]));
+    const state = engineStore.getState() as {
+      clips?: Record<string, { appliedEffects?: { id: string; kind: string }[]; details?: { masks?: { masks?: { id: string; name: string }[] } } }>;
+      tracks?: Record<string, { appliedEffects?: { id: string; kind: string }[] }>;
+    };
+    // Track-chain owners (`track:{id}`) keep their AppliedEffects on the
+    // track, not on a clip — resolve effect metadata from there so track
+    // lanes render with identical names/defs.
+    const ownerEffects = clipId.startsWith("track:")
+      ? state.tracks?.[clipId.slice("track:".length)]?.appliedEffects
+      : state.clips?.[clipId]?.appliedEffects;
+    if (ownerEffects) {
+      effectsById = new Map(ownerEffects.map((e) => [e.id, e]));
     }
-    const maskList = clip?.details?.masks?.masks;
+    const maskList = state.clips?.[clipId]?.details?.masks?.masks;
     if (maskList) {
       masksById = new Map(maskList.map((m) => [m.id, m]));
     }

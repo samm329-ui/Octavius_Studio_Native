@@ -143,6 +143,9 @@ fn transition_snapshot(kind: &str, params: HashMap<String, f64>) -> ExportSnapsh
             muted: false,
             hidden: false,
             clip_ids: vec!["out".into(), "inc".into()],
+            format: None,
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![out, inc],
         transitions: vec![ExportTransition {
@@ -166,6 +169,7 @@ fn transition_snapshot(kind: &str, params: HashMap<String, f64>) -> ExportSnapsh
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 
@@ -199,6 +203,9 @@ fn single_clip_snapshot(id: &str, color: &str, display: TimeRange) -> ExportSnap
             muted: false,
             hidden: false,
             clip_ids: vec![id.into()],
+            format: None,
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![clip],
         transitions: vec![],
@@ -208,6 +215,7 @@ fn single_clip_snapshot(id: &str, color: &str, display: TimeRange) -> ExportSnap
             enabled: false,
             params: HashMap::new(),
         },
+        master_volume: 1.0,
     }
 }
 

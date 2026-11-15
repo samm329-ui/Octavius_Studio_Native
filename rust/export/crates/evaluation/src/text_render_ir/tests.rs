@@ -223,6 +223,8 @@ fn test_project() -> ProjectState {
             muted: false,
             hidden: false,
             clip_ids: vec!["c1".into()],
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![],
         transitions: vec![],

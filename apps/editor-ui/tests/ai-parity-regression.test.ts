@@ -283,25 +283,6 @@ test("set_keyframe at the playhead defaults to clip-local time", async () => {
   assert.equal(engineStore.getState().keyframesByClip.c1.opacity.keyframes[0].time, 1500);
 });
 
-// ── motion graphics ───────────────────────────────────────────────────────────
-
-test("add_motion_preset inserts a motion-graphic clip on the video track", async () => {
-  defaultProjectTracks();
-  const res = await executeEditorTool("add_motion_preset", { slug: "bar-chart", positionMs: 1000 });
-  if ((res.result as any)?.error && String((res.result as any).error).includes("Unknown preset")) {
-    // Registry slug set may differ; verify via list first.
-    const list = await executeEditorTool("list_motion_presets", {});
-    assert.equal(list.ok, true);
-    const slugs = (list.result as any).presets.map((p: any) => p.slug);
-    assert.ok(slugs.length > 0);
-  } else {
-    assert.equal(res.ok, true, JSON.stringify(res));
-    const clip = Object.values(engineStore.getState().clips)[0] as any;
-    assert.equal(clip.type, "motion-graphic");
-    assert.equal(clip.trackId, "v1");
-  }
-});
-
 // ── teaching tool ─────────────────────────────────────────────────────────────
 
 test("explain_editor returns grounded answers for known topics", async () => {

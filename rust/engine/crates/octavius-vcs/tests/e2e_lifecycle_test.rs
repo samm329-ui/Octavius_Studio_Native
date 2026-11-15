@@ -41,16 +41,22 @@ fn build_lifecycle_project(proj_id: &str) -> Project {
         id: "trk-v1".to_string(), track_type: TrackType::Video, group: TrackGroup::Video,
         name: "V1".to_string(), order: 0, locked: false, muted: false, hidden: false,
         clip_ids: vec!["clip-v1-hero".to_string()], paired_track_id: None, format: None,
+        solo: false,
+        applied_effects: vec![],
     };
     let trk_v2 = Track {
         id: "trk-v2".to_string(), track_type: TrackType::Video, group: TrackGroup::Video,
         name: "V2".to_string(), order: 1, locked: false, muted: false, hidden: false,
         clip_ids: vec!["clip-v2-broll".to_string()], paired_track_id: None, format: None,
+        solo: false,
+        applied_effects: vec![],
     };
     let trk_a1 = Track {
         id: "trk-a1".to_string(), track_type: TrackType::Audio, group: TrackGroup::Audio,
         name: "A1".to_string(), order: 2, locked: false, muted: false, hidden: false,
         clip_ids: vec!["clip-a1-voice".to_string()], paired_track_id: None, format: None,
+    solo: false,
+    applied_effects: vec![],
     };
     p.tracks.insert("trk-v1".to_string(), trk_v1);
     p.tracks.insert("trk-v2".to_string(), trk_v2);

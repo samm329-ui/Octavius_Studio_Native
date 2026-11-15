@@ -350,10 +350,17 @@ export class EngineStore {
     this.batchDepth--;
     if (this.batchDepth === 0 && this.batchBefore && this.batchBefore !== this.state) {
       let diffEntry: HistoryEntry | null = null;
+      // The param-diff shortcut restores ONLY the effect's params — it cannot
+      // see keyframesByClip. If this batch touched keyframes, falling back to a
+      // full snapshot is mandatory: collapsing to param_diff would silently
+      // orphan the keyframe track on undo (the lumetri-undo regression class).
+      const keyframesTouched =
+        this.batchBefore.keyframesByClip !== this.state.keyframesByClip;
       const beforeClips = this.batchBefore.clips || {};
       const afterClips = this.state.clips || {};
       const clipKeys = Object.keys(afterClips);
-      if (Object.keys(beforeClips).length === clipKeys.length) {
+      if (!keyframesTouched) {
+        if (Object.keys(beforeClips).length === clipKeys.length) {
         let changedClipId: string | null = null;
         let multiple = false;
         for (const cid of clipKeys) {
@@ -400,6 +407,7 @@ export class EngineStore {
           }
         }
       }
+      }
 
       this.past.push(
         diffEntry ?? {
@@ -433,6 +441,34 @@ export class EngineStore {
 
   /** Snapshot of current state for batch abort (opaque to caller). */
   captureForBatch(): Project { return this.state; }
+
+  /**
+   * Read-only preview of the most recent history entries, newest first.
+   * Entries expose their command type and (when set) description — never the
+   * Project snapshot itself. Used by panels that surface recent edits without
+   * becoming a second undo engine.
+   */
+  getRecentHistory(limit = 5): { commandType: string; description?: string; detail?: string }[] {
+    const out: { commandType: string; description?: string; detail?: string }[] = [];
+    const past = this.past;
+    for (let i = past.length - 1; i >= 0 && out.length < limit; i--) {
+      const entry = past[i];
+      const cmd: any = (entry as any).command;
+      // Peel a human bit of detail out of common payloads when present.
+      let detail: string | undefined;
+      const p = cmd?.payload ?? {};
+      if (typeof p.effect?.kind === "string") detail = p.effect.kind;
+      else if (typeof p.kind === "string") detail = p.kind;
+      else if (typeof p.trackId === "string") detail = "track";
+      else if (typeof p.clipId === "string") detail = "clip";
+      out.push({
+        commandType: typeof cmd?.type === "string" ? cmd.type : "EDIT",
+        description: typeof entry.description === "string" ? entry.description : undefined,
+        detail,
+      });
+    }
+    return out;
+  }
 
   get canUndo(): boolean { return this.past.length > 0; }
   get canRedo(): boolean { return this.future.length > 0; }

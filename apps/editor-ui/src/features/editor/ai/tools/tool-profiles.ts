@@ -45,7 +45,6 @@ export type ToolProfileId =
 	| "media_library"
 	| "vision"
 	| "sequence"
-	| "motion"
 	| "render"
 	| "help";
 
@@ -91,7 +90,6 @@ export const PROFILE_FAMILIES: Record<ToolProfileId, CapabilityFamily[]> = {
 	media_library: ["media_library"],
 	vision: ["visual_inspection", "project_validate"],
 	sequence: ["sequence"],
-	motion: ["motion"],
 	render: ["render"],
 	help: ["skills", "help", "agent_meta"],
 };

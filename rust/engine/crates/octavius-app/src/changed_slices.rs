@@ -115,7 +115,7 @@ pub fn changed_slices(cmd: &EditorCommand) -> Vec<String> {
                 SLICE_TRANSITIONS,
             ]
         }
-        EditorCommand::UpdateTrack { .. } => &[SLICE_TRACKS],
+        EditorCommand::UpdateTrack { .. } | EditorCommand::SetTrackEffects { .. } => &[SLICE_TRACKS],
 
         // ── Clips ─────────────────────────────────────────────────────────
         EditorCommand::AddClip { .. } | EditorCommand::ShapeAdd { .. } => CLIP_GEOMETRY,
@@ -245,6 +245,7 @@ pub fn changed_slices(cmd: &EditorCommand) -> Vec<String> {
         EditorCommand::SetBackground { .. } => &[SLICE_BACKGROUND],
         EditorCommand::SetViewTimeline { .. } => &[SLICE_VIEW_TIMELINE],
         EditorCommand::SetGlobalGrading { .. } => &[SLICE_GLOBAL_GRADING],
+        EditorCommand::SetProjectMasterVolume { .. } => &[SLICE_PROJECT],
 
         // ── Markers ───────────────────────────────────────────────────────
         EditorCommand::AddMarker { .. }

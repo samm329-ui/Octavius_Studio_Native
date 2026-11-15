@@ -199,6 +199,11 @@ export function fromTrack(raw: unknown, existing?: Track): Track | null {
     muted:   Boolean(r.muted   ?? existing?.muted   ?? false),
     hidden:  Boolean(r.hidden  ?? existing?.hidden  ?? false),
     clipIds,
+    solo:    Boolean(r.solo ?? existing?.solo ?? false),
+    pairedTrackId: r.pairedTrackId != null ? asString(r.pairedTrackId)
+      : existing?.pairedTrackId,
+    format:  (r.format ?? existing?.format) != null ? (asString(r.format ?? existing?.format) as Track["format"]) : undefined,
+    appliedEffects: asArray<AppliedEffect>(r.appliedEffects ?? existing?.appliedEffects),
   };
 }
 

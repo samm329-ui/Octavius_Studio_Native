@@ -177,6 +177,7 @@ export function loadProjectFromStorage(): Project {
 				mediaAssets: validMediaAssets,
 				ui: { ...defaultUi, ...(parsedUi as object), guides: mergedGuides },
 				globalGrading: parsed.globalGrading || { enabled: false, params: {} },
+				masterVolume: typeof parsed.masterVolume === "number" && Number.isFinite(parsed.masterVolume) ? parsed.masterVolume : 1,
 				compactFonts: undefined,
 			} as Project;
 		}

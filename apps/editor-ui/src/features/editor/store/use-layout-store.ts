@@ -24,7 +24,7 @@ export function useLayoutStore() {
     void dispatchEditorCommand(setLayoutCmd({ showVideoScopes }));
   }, []);
 
-  const setWorkspace = useCallback((workspace: "edit" | "color") => {
+  const setWorkspace = useCallback((workspace: "edit" | "color" | "audio" | "agenting") => {
     void dispatchEditorCommand(setWorkspaceCmd(workspace));
   }, []);
   

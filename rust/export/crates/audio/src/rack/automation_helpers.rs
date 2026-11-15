@@ -198,6 +198,26 @@ pub fn apply_volume(
     (l, r)
 }
 
+/// Apply a static stereo balance in `[-1, 1]` (0 = center, negative = left,
+/// positive = right) with the constant-power pan law
+/// `L = cos((pan + 1) * pi/4)`, `R = sin((pan + 1) * pi/4)`. Stereo power is
+/// preserved across the knob (center: both at 0.707). No-op at exact center.
+pub fn apply_pan(l: &mut [f32], r: &mut [f32], pan: f64) {
+    if pan.abs() < 1e-6 {
+        return;
+    }
+    let p = pan.clamp(-1.0, 1.0);
+    let angle = (p + 1.0) * std::f64::consts::FRAC_PI_4;
+    let lg = angle.cos() as f32;
+    let rg = angle.sin() as f32;
+    for v in l.iter_mut() {
+        *v *= lg;
+    }
+    for v in r.iter_mut() {
+        *v *= rg;
+    }
+}
+
 /// Apply playbackRate: constant rate via naive decimation/interpolation
 /// resample; keyframed rate via per-block variable-speed linear read.
 pub fn apply_playback_rate(

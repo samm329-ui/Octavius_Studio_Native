@@ -9,10 +9,10 @@
  *               engine batch; Apply ends the batch as one HistoryEntry,
  *               Revert aborts the batch and restores committed.
  *
- * Preview is live because every staged mutation dispatches into the engine
- * (so the RAF playback hook sees it via getKeyframesDirect's version bump),
- * but history is not pushed until Apply. This satisfies "drag → preview
- * immediate → Apply commits as one transaction".
+ * Preview is live because staged mutations update the live engine projection
+ * (coalesced to ≤1 native write per animation frame), but history is not
+ * pushed until Apply. This satisfies "drag → preview immediate → Apply
+ * commits as one transaction".
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -113,19 +113,49 @@ export function useCurveStaging(
   const displayTrack = staged ?? committed;
   const hasStaged = staged !== null;
 
+  // rAF-coalesced native track write. A handle drag emits dozens of staged
+  // mutations per second; the native mirror gets at most one full-track write
+  // per animation frame (the local staged state updates immediately either way).
+  const pendingTrackRef = useRef<KeyframeTrack | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const flushTrack = useCallback(() => {
+    rafRef.current = null;
+    const track = pendingTrackRef.current;
+    pendingTrackRef.current = null;
+    if (!track || !clipId || !property) return;
+    mirrorNativeBatch(
+      dispatchEditorCommand(setKeyframeTrack(clipId, property, track)),
+      "track update",
+    );
+  }, [clipId, property, mirrorNativeBatch]);
+
   const syncToEngine = useCallback(
     (track: KeyframeTrack) => {
       if (!clipId || !property) return;
-      // Facade-routed: the local leg applies synchronously and the SAME
-      // command crosses into the native store (inside the open native batch),
-      // so a staged curve is never local-only.
+      pendingTrackRef.current = track;
+      if (rafRef.current == null) {
+        rafRef.current = requestAnimationFrame(flushTrack);
+      }
+    },
+    [clipId, property, flushTrack],
+  );
+
+  // Flush the pending native write synchronously at commit / revert / unmount
+  // so the batch these actions close always sees the final staged state.
+  const flushSync = useCallback(() => {
+    if (rafRef.current != null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    const track = pendingTrackRef.current;
+    pendingTrackRef.current = null;
+    if (track && clipId && property) {
       mirrorNativeBatch(
         dispatchEditorCommand(setKeyframeTrack(clipId, property, track)),
-        "track update",
+        "track update (flush)",
       );
-    },
-    [clipId, property, mirrorNativeBatch],
-  );
+    }
+  }, [clipId, property, mirrorNativeBatch]);
 
   const stageHandle = useCallback(
     (keyframeId: string, side: "in" | "out", dx: number, dy: number) => {
@@ -203,6 +233,7 @@ export function useCurveStaging(
   const commit = useCallback(
     (label = "curve edit") => {
       if (!batchOpenRef.current) return;
+      flushSync();
       engineStore.endBatch(label);
       mirrorNativeBatch(nativeContentRouter.batchEnd(), "batch end");
       batchOpenRef.current = false;
@@ -214,6 +245,11 @@ export function useCurveStaging(
   );
 
   const revert = useCallback(() => {
+    if (rafRef.current != null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    pendingTrackRef.current = null;
     if (!batchOpenRef.current) {
       stagedRef.current = null;
       setStaged(null);
@@ -240,6 +276,11 @@ export function useCurveStaging(
   // Abort batch on unmount
   useEffect(() => {
     return () => {
+      if (rafRef.current != null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      pendingTrackRef.current = null;
       if (batchOpenRef.current) {
         engineStore.cancelBatch(batchBeforeRef.current ?? undefined);
         mirrorNativeBatch(nativeContentRouter.batchCancel(true), "batch cancel");

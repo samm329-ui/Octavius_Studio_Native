@@ -832,24 +832,21 @@ mod tests {
     }
 
     // ═══════════════════════════════════════════════════════════════════════
-    // Easing parity lock (ledger §6 / hard rule §1.15)
+    // Easing authority (single source — hard rule §1.15)
     // ═══════════════════════════════════════════════════════════════════════
     //
-    // Two Rust tables implement the same 36-preset catalog:
-    //   • `ner_evaluation::easing_catalog::evaluate_preset`  — pixel-side authority
-    //   • `evaluate_preset_progress` (this file)             — editor-state mirror
-    //
-    // TS authority: `apps/editor-ui/src/features/editor/curves/curve-evaluator.ts`
-    // (`evaluatePreset`) driven by the `EASING_PRESETS` list in `easing-catalog.ts`.
-    //
-    // The tests below are the only thing preventing silent drift between the two
-    // Rust copies. They are intentionally exhaustive rather than sampled: a
-    // one-line change to either table that alters *any* point on *any* curve
-    // fails here. `ner-evaluation` is a dev-dependency (see Cargo.toml) so the
-    // production dependency direction stays one-way.
+    // `ner_curves::easing::evaluate_preset` is THE Rust easing authority, used by
+    // the production keyframe sampler (`ner_curves::sampler`) and the audio
+    // parameter automation. The TypeScript twin
+    // (`apps/editor-ui/src/features/editor/curves/easing.generated.ts`) is
+    // parity-locked against BOTH implementations via the committed fixture
+    // `rust/export/tests/fixtures/easing-golden.json`; drift in either side fails its
+    // suite. The historical test-only duplicate `ner_evaluation::easing_catalog`
+    // was removed on 2026-11-13.
 
-    /// The 36 ids in `curves/easing-catalog.ts::EASING_PRESETS` (24 observed +
-    /// 12 inferred/proposed), in catalog order.
+    /// The 39 ids in `curves/easing-catalog.ts::EASING_PRESETS` — 36 pickable
+    /// presets as of Phase 2 (2026-11-13: `circIn`, `circInOut` and
+    /// `elasticInOut` were promoted from "evaluator-only" to the catalog).
     const CATALOG_PRESET_IDS: &[&str] = &[
         // ── 24 source-observed ──
         "quadOut",
@@ -889,127 +886,114 @@ mod tests {
         "overshoot",
         "circOut",
         "spring",
+        // ── 3 promoted 2026-11-13 ──
+        "circIn",
+        "circInOut",
+        "elasticInOut",
     ];
 
-    /// Direction variants the *evaluator* implements but the catalog does not
-    /// currently expose as pickable presets (`circIn`/`circInOut` come from the
-    /// `circ` direction switch, `elasticInOut` from the `elastic` switch in
-    /// `curve-evaluator.ts`). They are reachable ids and must evaluate, but they
-    /// are NOT catalog entries — kept separate so the distinction stays explicit.
-    const EVALUATOR_ONLY_PRESET_IDS: &[&str] = &["circIn", "circInOut", "elasticInOut"];
-
-    /// Tolerance for cross-table comparison.
-    ///
-    /// Both tables implement the same closed-form formulas, so differences come
-    /// only from libm ulp-level noise (e.g. `t*t` vs `t.powf(2.0)`,
-    /// `Math.pow`-equivalent ordering). 1e-10 is ~6 orders of magnitude below
-    /// anything a timeline UI or a rendered frame could observe, yet still
-    /// tight enough that any real formula change fails loudly. It is deliberately
-    /// not 0.0 so the test does not become flaky across MSVC/glibc libm builds.
-    const PARITY_EPS: f64 = 1e-10;
-
-    fn evaluate_preset_progress(id: &str, u: f64) -> f64 {
-        ner_evaluation::easing_catalog::evaluate_preset(id, None, u)
-    }
-
+    /// Golden-fixture agreement: the committed fixture was generated from the
+    /// Rust authority and is consumed by the TypeScript parity suite. If either
+    /// side drifts, this (or the TS test) fails — it is not circular: the
+    /// fixture is committed and reviewed like any other lock.
     #[test]
-    fn catalog_is_exactly_the_ts_catalog_plus_evaluator_only_variants() {
-        // 36 catalog entries is the number asserted by the TS comment
-        // ("36 presets — 24 observed + 12 provisional"). If someone adds a
-        // preset to the catalog, this count changes and forces the mirror
-        // tables to be revisited.
-        assert_eq!(CATALOG_PRESET_IDS.len(), 36, "catalog must be 36 presets");
-        assert_eq!(EVALUATOR_ONLY_PRESET_IDS.len(), 3);
-
-        for id in CATALOG_PRESET_IDS.iter().chain(EVALUATOR_ONLY_PRESET_IDS) {
-            assert!(
-                ner_evaluation::easing_catalog::is_known_preset_id(id),
-                "{id} is evaluatable but not recognised by is_known_preset_id"
-            );
-        }
-        // No duplicates, and the two lists are disjoint.
-        let mut all: Vec<&str> = CATALOG_PRESET_IDS
+    fn golden_fixture_matches_the_rust_authority() {
+        const RAW: &str = include_str!("../../../../export/tests/fixtures/easing-golden.json");
+        let fixture: serde_json::Value =
+            serde_json::from_str(RAW).expect("easing-golden.json must be valid JSON");
+        let grid: Vec<f64> = fixture["grid"]
+            .as_array()
+            .expect("grid array")
             .iter()
-            .chain(EVALUATOR_ONLY_PRESET_IDS)
-            .copied()
+            .map(|v| v.as_f64().expect("grid float"))
             .collect();
-        let before = all.len();
-        all.sort_unstable();
-        all.dedup();
-        assert_eq!(before, all.len(), "preset id lists must not overlap");
-        assert!(!ner_evaluation::easing_catalog::is_known_preset_id(
-            "definitely-not-a-preset"
-        ));
-    }
-
-    /// The lock: every preset, every sampled u, both Rust implementations must
-    /// agree with each other. Defaults only (no param overrides), because
-    /// `evaluate_preset_progress` deliberately carries no param surface — the
-    /// param-aware path is `ner_evaluation` and is exercised in that crate.
-    #[test]
-    fn core_mirror_matches_pixel_authority_across_full_grid() {
-        // Dense interior grid + exact endpoints + out-of-range clamps.
-        let samples: Vec<f64> = (0..=1000)
-            .map(|i| i as f64 / 1000.0)
-            .chain([
-                -1.0,
-                -0.001,
-                0.0,
-                1.0,
-                1.001,
-                2.0,
-                1e-9,
-                1.0 - 1e-9,
-                f64::NAN,
-                f64::INFINITY,
-            ])
-            .collect();
-
-        for id in CATALOG_PRESET_IDS.iter().chain(EVALUATOR_ONLY_PRESET_IDS) {
-            for &u in &samples {
-                let mirror = evaluate_preset_progress(id, u);
-                let authority = ner_evaluation::easing_catalog::evaluate_preset(id, None, u);
-
-                // NaN input must not poison either side (TS `clamp01` on NaN
-                // yields NaN → `t <= 0` false, `t >= 1` false, so both tables
-                // fall through to the formula; assert both agree, whatever it is).
-                if u.is_nan() {
-                    assert_eq!(
-                        mirror.is_nan(),
-                        authority.is_nan(),
-                        "{id} NaN handling diverged: mirror={mirror} authority={authority}"
-                    );
-                    continue;
-                }
-
+        for entry in fixture["presets"].as_array().expect("presets array") {
+            let id = entry["id"].as_str().expect("preset id");
+            let params: Option<std::collections::HashMap<String, f64>> = entry["params"]
+                .as_object()
+                .map(|_| {
+                    entry["params"]
+                        .as_object()
+                        .unwrap()
+                        .iter()
+                        .map(|(k, v)| (k.clone(), v.as_f64().unwrap()))
+                        .collect()
+                });
+            let expected: Vec<f64> = entry["values"]
+                .as_array()
+                .expect("values array")
+                .iter()
+                .map(|v| v.as_f64().expect("value float"))
+                .collect();
+            assert_eq!(grid.len(), expected.len(), "grid/values length mismatch for {id}");
+            for (u, want) in grid.iter().zip(expected.iter()) {
+                let got = ner_curves::easing::evaluate_preset(id, params.as_ref(), *u);
                 assert!(
-                    mirror.is_finite() && authority.is_finite(),
-                    "{id}@u={u} produced a non-finite value: mirror={mirror} authority={authority}"
-                );
-                assert!(
-                    (mirror - authority).abs() <= PARITY_EPS,
-                    "easing drift on '{id}' at u={u}: mirror={mirror} authority={authority} \
-                     (delta={}) — update BOTH tables",
-                    (mirror - authority).abs()
+                    (got - want).abs() <= 1e-10,
+                    "golden drift on '{id}' at u={u}: got={got} fixture={want} — regenerate the fixture ONLY when formulas intentionally change"
                 );
             }
         }
     }
 
-    /// Endpoint contract is shared: exactly 0 at u<=0 and exactly 1 at u>=1 for
-    /// every preset, in both implementations. This mirrors the TS guards at
-    /// `curve-evaluator.ts:143-145`.
+    /// Endpoint contract: exactly 0 at u<=0 and exactly 1 at u>=1 for EVERY
+    /// preset, with default and non-default params — enforced by construction
+    /// in ner_curves (clamped input + explicit guards).
     #[test]
-    fn both_tables_are_endpoint_exact() {
-        for id in CATALOG_PRESET_IDS.iter().chain(EVALUATOR_ONLY_PRESET_IDS) {
+    fn authority_is_endpoint_exact_for_all_presets() {
+        for id in CATALOG_PRESET_IDS {
             for &(u, expected) in &[(0.0f64, 0.0f64), (1.0, 1.0), (-5.0, 0.0), (5.0, 1.0)] {
-                assert_eq!(evaluate_preset_progress(id, u), expected, "mirror {id}@{u}");
                 assert_eq!(
-                    ner_evaluation::easing_catalog::evaluate_preset(id, None, u),
+                    ner_curves::easing::evaluate_preset(id, None, u),
                     expected,
-                    "authority {id}@{u}"
+                    "{id}@{u}"
                 );
             }
+            // Non-default physics params must also land exactly.
+            let alt: std::collections::HashMap<String, f64> = match *id {
+                "backIn" | "backOut" | "backInOut" => {
+                    [("amount".to_string(), 2.5)].into_iter().collect()
+                }
+                "overshoot" => [("amount".to_string(), 2.0)].into_iter().collect(),
+                "elastic" | "elasticIn" | "elasticOut" | "elasticInOut" => [
+                    ("amplitude".to_string(), 2.0),
+                    ("frequency".to_string(), 4.0),
+                    ("damping".to_string(), 4.0),
+                ]
+                .into_iter()
+                .collect(),
+                "spring" => [
+                    ("stiffness".to_string(), 320.0),
+                    ("dampingRatio".to_string(), 0.6),
+                    ("mass".to_string(), 2.0),
+                ]
+                .into_iter()
+                .collect(),
+                _ => continue,
+            };
+            for &(u, expected) in &[(0.0f64, 0.0f64), (1.0, 1.0)] {
+                assert_eq!(
+                    ner_curves::easing::evaluate_preset(id, Some(&alt), u),
+                    expected,
+                    "{id} params@{u}"
+                );
+            }
+        }
+    }
+
+    /// Non-finite input must not panic and must not produce ±inf: +inf clamps
+    /// to exactly 1, -inf to exactly 0; NaN may resolve to NaN or any finite
+    /// value (f64::max silently drops NaN, so exact NaN-propagation is not a
+    /// contract) — callers sanitize before interpolation.
+    #[test]
+    fn authority_survives_non_finite_input() {
+        for id in CATALOG_PRESET_IDS {
+            let plus_inf = ner_curves::easing::evaluate_preset(id, None, f64::INFINITY);
+            assert_eq!(plus_inf, 1.0, "{id} +inf must clamp to 1");
+            let minus_inf = ner_curves::easing::evaluate_preset(id, None, f64::NEG_INFINITY);
+            assert_eq!(minus_inf, 0.0, "{id} -inf must clamp to 0");
+            let nan = ner_curves::easing::evaluate_preset(id, None, f64::NAN);
+            assert!(!nan.is_infinite(), "{id} NaN must not produce inf (got {nan})");
         }
     }
 
@@ -1024,11 +1008,11 @@ mod tests {
     /// by design and would false-positive.
     #[test]
     fn no_preset_silently_falls_through_to_linear() {
-        for id in CATALOG_PRESET_IDS.iter().chain(EVALUATOR_ONLY_PRESET_IDS) {
+        for id in CATALOG_PRESET_IDS {
             let deviation = (1..100)
                 .map(|i| {
                     let u = i as f64 / 100.0;
-                    (evaluate_preset_progress(id, u) - u).abs()
+                    (ner_curves::easing::evaluate_preset(id, None, u) - u).abs()
                 })
                 .fold(0.0_f64, f64::max);
 

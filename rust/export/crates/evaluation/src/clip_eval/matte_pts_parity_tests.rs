@@ -112,6 +112,8 @@ fn project(clips: Vec<Clip>) -> ProjectState {
             muted: false,
             hidden: false,
             clip_ids: clips.iter().map(|c| c.id.clone()).collect(),
+            solo: false,
+            effects: vec![],
         }],
         clips,
         transitions: vec![],

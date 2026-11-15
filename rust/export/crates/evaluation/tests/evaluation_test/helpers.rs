@@ -155,6 +155,8 @@ pub fn minimal_video_project(clip: Clip) -> ner_snapshot::ProjectState {
             muted: false,
             hidden: false,
             clip_ids: vec![],
+            solo: false,
+            effects: vec![],
         }],
         clips: vec![clip],
         transitions: vec![],
