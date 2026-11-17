@@ -15,7 +15,7 @@
 
 import React, { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
-import { ChevronRight, GripVertical, Plus } from "lucide-react";
+import { ChevronRight, GripVertical, X } from "lucide-react";
 import {
   useEngineDispatch,
 } from "../../engine/engine-provider";
@@ -47,9 +47,9 @@ const SCOPE_LABEL = {
 type ChainScope = keyof typeof SCOPE_LABEL;
 
 const SCOPE_TONE: Record<ChainScope, string> = {
-  CLIP: "text-muted-foreground/70",
+  CLIP: "text-[#A9ACB9]",
   RANGE: "text-[#7DD3FC]/85",
-  TRACK: "text-violet-300/85",
+  TRACK: "text-[#C4B5FD]/85",
 };
 
 type Row = {
@@ -146,21 +146,29 @@ export function EffectChainList({
     }
   };
 
+  const orderedRowIds = (): string[] =>
+    sections.flatMap((s) => s.rows.map((r) => r.id));
+
+  const selectAfterRemoval = (row: Row) => {
+    const rows = orderedRowIds();
+    const idx = rows.indexOf(row.id);
+    const next = idx >= 0 ? rows[idx + 1] ?? rows[idx - 1] ?? null : rows[0] ?? null;
+    store.setSelectedRackEffectId(next);
+  };
+
   const removeRow = (row: Row) => {
+    selectAfterRemoval(row);
     if (row.scope === "CLIP" && contextClip) {
       dispatch(removeEffect(contextClip.id, row.id));
-      if (audioState.selectedRackEffectId === row.id) store.setSelectedRackEffectId(null);
       return;
     }
     if (row.scope === "RANGE" && contextClip) {
       const attId = row.id.replace(/^range:/, "");
       removeRangeEffect((cmd) => dispatch(cmd), contextClip, attId);
-      if (audioState.selectedRackEffectId === row.id) store.setSelectedRackEffectId(null);
       return;
     }
     if (row.scope === "TRACK" && trackId) {
       removeTrackEffect(trackId, row.id);
-      if (audioState.selectedRackEffectId === row.id) store.setSelectedRackEffectId(null);
     }
   };
 
@@ -212,13 +220,13 @@ export function EffectChainList({
 
   if (total === 0) {
     return (
-      <div className="flex items-center gap-2 px-2 py-2 text-[8px] text-muted-foreground/70 border-b border-white/5">
-        <span className="text-muted-foreground/45">0 effects</span>
+      <div className="flex items-center gap-2 px-3 py-2 text-[9px] text-[#858A99] border-b border-[#20222D]">
+        <span className="text-[#5C606E]">0 effects</span>
         <span className="truncate">Insert one from the browser — Clip, Range or Track scope.</span>
         <button
           type="button"
           onClick={() => store.setBrowserTab("effects")}
-          className="ml-auto flex-none h-5 px-1.5 rounded-sm border border-[#A78BFA]/40 bg-[#A78BFA]/15 text-[7px] font-bold uppercase tracking-wider text-[#C4B5FD] hover:bg-[#A78BFA]/25"
+          className="ml-auto flex-none h-6 px-2 rounded-md border border-[rgba(167,139,250,0.35)] bg-[rgba(167,139,250,0.14)] text-[9px] font-medium text-[#C4B5FD] hover:bg-[rgba(167,139,250,0.22)]"
         >
           Add
         </button>
@@ -227,13 +235,13 @@ export function EffectChainList({
   }
 
   return (
-    <div className="flex-none border-b border-white/5 select-none" role="list" aria-label="Effect chain, in DSP order">
+    <div className="flex-none border-b border-[#20222D] select-none" role="list" aria-label="Effect chain, in DSP order">
       {sections.map(({ scope, rows }) => (
         <div key={scope}>
-          <div className="flex items-center gap-1.5 h-4 px-2 bg-white/[0.03] text-[6px] font-black uppercase tracking-[0.22em] text-muted-foreground/55">
+          <div className="flex items-center gap-1.5 h-5 px-3 bg-white/[0.02] text-[8px] font-medium text-[#5C606E]">
             <span className={SCOPE_TONE[scope]}>{SCOPE_LABEL[scope]}</span>
             <span className="font-mono tabular-nums">{rows.length}</span>
-            <span className="font-normal normal-case tracking-normal text-muted-foreground/35 ml-auto">DSP order</span>
+            <span className="font-normal text-[#383C4A] ml-auto">DSP order</span>
           </div>
           {rows.map((row) => {
             const selected = audioState.selectedRackEffectId === row.id;
@@ -269,33 +277,35 @@ export function EffectChainList({
                   if (targetIndex < 0) return;
                   moveRowTo(scope, payload.id, targetIndex);
                 }}
-                onClick={() => store.setSelectedRackEffectId(selected ? null : row.id)}
+                onClick={() => store.setSelectedRackEffectId(row.id)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    store.setSelectedRackEffectId(selected ? null : row.id);
+                    store.setSelectedRackEffectId(row.id);
                   }
                 }}
                 title={row.description ? `${row.description}\nDrag to reorder` : "Drag to reorder"}
                 tabIndex={0}
                 className={cn(
-                  "group flex items-center gap-1 h-[30px] pl-1.5 pr-1 border-b border-white/4 cursor-pointer outline-none transition-colors",
-                  selected
-                    ? "bg-[#2A1A44] ring-1 ring-inset ring-[#A78BFA]/50"
+                  "group relative flex items-center gap-1 h-8 pl-2 pr-1 border-b border-[#1F212C] cursor-pointer outline-none transition-colors",
+                  selected ? "bg-[rgba(167,139,250,0.12)]"
                     : dropTarget === key
-                      ? "bg-violet-400/10"
-                      : "hover:bg-white/[0.04]",
+                      ? "bg-[rgba(167,139,250,0.07)]"
+                      : "hover:bg-white/[0.03]",
                   !row.enabled && "opacity-55",
                 )}
               >
-                <span className="w-5 flex-none text-[7px] font-mono tabular-nums text-muted-foreground/50">
+                {selected && (
+                  <span aria-hidden className="absolute left-0 top-0 bottom-0 w-[2px] bg-[#A78BFA]" />
+                )}
+                <span className="w-5 flex-none text-[8px] font-mono text-[#5C606E]">
                   {String(row.order).padStart(2, "0")}
                 </span>
-                <GripVertical className="w-3.5 h-3.5 flex-none text-muted-foreground/30 group-hover:text-muted-foreground/60" aria-hidden />
-                <span className="flex-1 min-w-0 text-[9px] font-medium text-foreground/90 truncate">
+                <GripVertical className="w-3.5 h-3.5 flex-none text-[#383C4A] group-hover:text-[#5C606E]" aria-hidden />
+                <span className="flex-1 min-w-0 text-[10px] font-medium text-[#E7E8EF] truncate">
                   {row.name}
                   {row.windowLabel && (
-                    <span className="ml-1 text-[6.5px] font-mono text-[#7DD3FC]/80">{row.windowLabel}</span>
+                    <span className="ml-1 text-[8px] font-mono text-[#7DD3FC]/80">{row.windowLabel}</span>
                   )}
                 </span>
                 <button
@@ -307,10 +317,8 @@ export function EffectChainList({
                   title={row.enabled ? "Bypass" : "Enable"}
                   aria-pressed={!row.enabled}
                   className={cn(
-                    "flex-none h-4 px-1 rounded-sm border text-[6px] font-bold uppercase tracking-wider",
-                    row.enabled
-                      ? "border-violet-400/40 text-violet-300"
-                      : "border-amber-400/30 text-amber-400/85",
+                    "flex-none h-5 min-w-[30px] px-1.5 rounded-md border text-[8px] font-medium transition-colors",
+                    row.enabled ? "border-[rgba(167,139,250,0.4)] text-[#A78BFA]" : "border-[#292C37] text-[#5C606E]",
                   )}
                 >
                   {row.enabled ? "On" : "Off"}
@@ -322,11 +330,11 @@ export function EffectChainList({
                     removeRow(row);
                   }}
                   title="Remove from chain"
-                  className="flex-none w-4 h-4 rounded-sm text-muted-foreground/45 hover:text-red-400 hover:bg-white/5 flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100"
+                  className="flex-none w-4 h-4 rounded-sm text-[#5C606E] hover:text-[#F06C72] hover:bg-white/[0.04] flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100"
                 >
-                  <span aria-hidden className="text-[9px]">✕</span>
+                  <X className="w-3 h-3" />
                 </button>
-                <ChevronRight className="w-3 h-3 flex-none text-muted-foreground/35" aria-hidden />
+                <ChevronRight className="w-3 h-3 flex-none text-[#383C4A]" aria-hidden />
               </div>
             );
           })}

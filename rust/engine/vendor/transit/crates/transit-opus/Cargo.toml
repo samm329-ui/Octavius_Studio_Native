@@ -1,0 +1,34 @@
+[package]
+name = "transit-opus"
+description = "transit's Opus codec: the reference libopus 1.6.1 built from vendored source with cc, behind a safe encoder and decoder (#238, ADR 0048)"
+version = "0.7.2"
+edition = "2024"
+rust-version = "1.90"
+repository = "https://github.com/transit-audio/transit"
+# transit's own code is MIT OR Apache-2.0; the vendored C under vendor/ is BSD-3-Clause (LICENSE-THIRD-PARTY).
+license = "(MIT OR Apache-2.0) AND BSD-3-Clause"
+publish = false
+build = "build.rs"
+links = "transit_opus"
+
+[dependencies]
+thiserror = "2"
+[build-dependencies]
+cc = "1"
+
+# Mirrors `[workspace.lints]`, except that `unsafe` is allowed for the FFI module only (src/ffi.rs):
+# the crate root carries `#![deny(unsafe_code)]` (deny, not forbid, so the one `#[allow(unsafe_code)]`
+# on `mod ffi` can take effect), and `cargo xtask layers` checks that allow is the only one (ADR 0048,
+# ADR 0013 amendment 2026-11-08).
+[lints.rust]
+unsafe_code = "allow"
+unsafe_op_in_unsafe_fn = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+too_many_arguments = "allow"
+type_complexity = "allow"
+undocumented_unsafe_blocks = "deny"
+missing_safety_doc = "deny"

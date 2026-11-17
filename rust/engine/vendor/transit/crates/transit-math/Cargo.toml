@@ -1,0 +1,30 @@
+[package]
+name = "transit-math"
+description = "transit's portable math seam: the transcendental functions every rendered crate calls, backed by the exactly pinned pure-Rust libm so a render is bit-identical on every platform, the exact gain conversions, and the one FFT for rendered code (ADR 0055)"
+version = "0.7.2"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.90"
+repository = "https://github.com/transit-audio/transit"
+publish = false
+
+[dependencies]
+# The only dependency, pinned exactly in the workspace (ADR 0055, 2.1). Its default feature `arch`
+# stays on (the workspace entry does not change it): it selects exactly rounded hardware instructions for
+# `sqrt`, `fma` and (AArch64) `rint` only, which no v1 transcendental function here calls apart from
+# `pow`'s exact `sqrt` case.
+libm = "=0.2.16"
+[dev-dependencies]
+# Tests and examples only, never linked into a rendered build (the layer check skips dev-dependencies):
+# rustfft for the FFT's comparison and bench (display code keeps it; rendered code may not, ADR 0055 2.7),
+# transit-rt's counting allocator for the FFT's no-allocation test (this crate stays free of unsafe).
+rustfft = "6"
+transit-rt = { path = "../transit-rt", features = ["testing"] }
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+too_many_arguments = "allow"
+type_complexity = "allow"

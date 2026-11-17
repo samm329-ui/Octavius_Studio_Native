@@ -295,13 +295,13 @@ test("the preview-raster record observes the same fact the painter paints on", (
 		"the record classifies the frame through the extracted pure function",
 	);
 
-	// The overlay itself must stay a pure painter: its single runtime edge is
-	// the mirror, which `native-preview-overlay-contract` enforces. Re-asserting
-	// it here documents WHY the record lives in the surface and not the painter.
-	const overlay = read("src/features/editor/player/native-preview-overlay.tsx");
+	// The canvas stays a pure painter: the record lives in the surface, which
+	// owns the mirror subscription and the renderer-agnostic classifier. The
+	// canvas must not couple to the diagnostics bus at all.
+	const canvas = read("src/features/editor/player/webgpu-preview-canvas.tsx");
 	assert.ok(
-		!overlay.includes("recordExecution"),
-		"the overlay stays a pure painter — no diagnostic coupling",
+		!canvas.includes("recordExecution"),
+		"the canvas stays a pure painter — no diagnostic coupling",
 	);
 });
 

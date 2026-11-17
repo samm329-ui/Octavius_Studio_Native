@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+﻿use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
@@ -143,15 +143,15 @@ fn import_copies_into_project_storage_and_stays_resolvable() {
 
     let stored = project_ingest_source(&app, &source).expect("ingest must copy");
     assert_ne!(
-        stored, source,
+        stored.path, source,
         "the stored copy must not be the picked file"
     );
     assert!(
-        stored.starts_with(app.media.assets_dir()),
+        stored.path.starts_with(app.media.assets_dir()),
         "the stored copy must live under the project assets dir"
     );
     let result = import_stored_media(&app, &stored).expect("import must register");
-    assert_eq!(result.path, stored.to_string_lossy());
+    assert_eq!(result.path, stored.path.to_string_lossy());
     assert!(result.size_bytes > 0, "a real file is never 0 bytes");
 
     let resolved = octavius_media::resolve_media_source(&result.path, &app.media.assets_dir());
@@ -197,7 +197,7 @@ fn blob_upload_session_stages_chunks_and_finishes_into_storage() {
     assert_eq!(total, png_bytes.len() as u64);
     let (stored, original_name) = blob_upload_finish(&app, &id).expect("finish");
     assert!(
-        stored.starts_with(app.media.assets_dir()),
+        stored.path.starts_with(app.media.assets_dir()),
         "finished bytes must land in project storage"
     );
     assert_eq!(
@@ -210,7 +210,7 @@ fn blob_upload_session_stages_chunks_and_finishes_into_storage() {
     );
     let result =
         import_stored_media_as(&app, &stored, Some(&original_name)).expect("register");
-    assert_eq!(result.path, stored.to_string_lossy());
+    assert_eq!(result.path, stored.path.to_string_lossy());
     assert_eq!(
         result.name, "migrated.png",
         "the media library must display the original name, not the hash name"
@@ -259,21 +259,22 @@ fn blob_finish_never_exposes_the_part_staging_path() {
     blob_upload_chunk(&app, &id, b"video-bytes").expect("chunk");
     let (stored, original_name) = blob_upload_finish(&app, &id).expect("finish");
     assert_eq!(
-        stored.extension().and_then(|s| s.to_str()),
+        stored.path.extension().and_then(|s| s.to_str()),
         Some("mp4"),
         "the finalized path keeps the ORIGINAL extension, never .part"
     );
     assert!(
         !stored
+            .path
             .to_string_lossy()
             .ends_with(".part"),
         "no consumer may ever see a staging path: {}",
-        stored.display()
+        stored.path.display()
     );
     assert_eq!(original_name, "Holiday Clip.mp4");
     assert!(!staged.exists(), "finish must delete the staging file");
     assert!(
-        stored.is_file(),
+        stored.path.is_file(),
         "the finalized path must be a real file the asset protocol can serve"
     );
 }
@@ -304,6 +305,9 @@ fn preview_readback_serves_the_tapped_frame_or_fails_loudly() {
         width: 2,
         height: 2,
         rgba: vec![9u8; 2 * 2 * 4],
+        texture: None,
+        before_texture: None,
+        device_generation: None,
         encoded_png: None,
         skipped_sources: vec![],
     };

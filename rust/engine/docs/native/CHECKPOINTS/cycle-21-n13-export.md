@@ -34,7 +34,7 @@ ports are contract-level:
 ## 3. Native implementation (one behavior, one authority)
 
 Playback:
-- `crates/octavius-playback/src/export_chain.rs` (3 tests) —
+- `rust/engine/crates/octavius-playback/src/export_chain.rs` (3 tests) —
   `ExportConfig { output, fps, width?, height? }` (canvas defaults to
   `scene_canvas`, min 2px); frame loop `0..total_frames` at
   `t = i*1000/fps` through `render_monitor_with_providers` with RGBA

@@ -457,6 +457,45 @@
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
   }
 
+  /* === DAW FADER (mixer) — wide track, rectangular cap === */
+  [data-slot="slider"].daw-fader [data-slot="slider-track"] {
+    width: 12px;
+    border-radius: 2px;
+    background: #101116;
+    box-shadow:
+      inset 0 0 0 1px #292C37,
+      inset 0 0 6px rgba(0, 0, 0, 0.6);
+  }
+  [data-slot="slider"].daw-fader [data-slot="slider-range"] {
+    background: #A78BFA;
+    opacity: 0.85;
+    border-radius: 2px;
+  }
+  [data-slot="slider"].daw-fader [data-slot="slider-thumb"] {
+    width: 24px;
+    height: 14px;
+    border-radius: 3px;
+    background: linear-gradient(180deg, #3A3E4C 0%, #262A35 55%, #1E222C 100%);
+    border: 1px solid #454A5A;
+    box-shadow:
+      0 2px 4px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  [data-slot="slider"].daw-fader [data-slot="slider-thumb"]:hover {
+    background: linear-gradient(180deg, #454A5A 0%, #2E323F 55%, #242834 100%);
+  }
+  [data-slot="slider"].daw-fader [data-slot="slider-thumb"]::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    top: 50%;
+    height: 2px;
+    transform: translateY(-50%);
+    border-radius: 1px;
+    background: #C9CBD4;
+  }
+
   /* === SCROLLBAR === */
   ::-webkit-scrollbar {
     width: 10px;

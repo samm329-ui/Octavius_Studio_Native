@@ -11,8 +11,11 @@
  * previous version of the editor never read that flag, so the user's only
  * symptom of an overloaded engine was permanent silence with zero feedback.
  *
- * This notice surfaces the two states that matter:
- *   • starved   — the transport auto-paused after an underrun burst; offers
+ * This notice surfaces the three states that matter:
+ *   - device    - the output device could not be opened, or cpal reported a
+ *                 stream error (disconnected or unplugged); audio is silent
+ *                 and the session cannot fix that on its own.
+ *   - starved   - the transport auto-paused after an underrun burst; offers
  *                 a one-click resume through the same play intent the
  *                 transport bar uses.
  *   • rerender  — Lane B is re-rendering a clip's rack right now; audio
@@ -29,7 +32,8 @@ import { driveNativeTransport } from "../player/native-transport-driver";
 const POLL_MS = 750;
 
 export const SessionHealthNotice: React.FC = () => {
-	const [reason, setReason] = React.useState<"starved" | "rerender" | null>(null);
+	const [reason, setReason] = React.useState<"starved" | "rerender" | "device" | null>(null);
+	const [deviceMessage, setDeviceMessage] = React.useState<string | null>(null);
 	const [underruns, setUnderruns] = React.useState(0);
 	const [resuming, setResuming] = React.useState(false);
 
@@ -39,13 +43,23 @@ export const SessionHealthNotice: React.FC = () => {
 			try {
 				const stats = await nativeAudioTransport.sessionStats();
 				if (cancelled || !stats) return;
-				if (stats.underrunAutopaused) {
+				if (stats.deviceStatus === 2 || stats.deviceStatus === 3) {
+					// A dead device makes silence indistinguishable from a quiet
+					// mix — surface it, never render it as healthy.
+					setReason("device");
+					setDeviceMessage(
+						stats.deviceStatus === 2
+							? "No audio output device is available. Audio is silent until a device appears and the session is restarted."
+							: "The audio output device reported a stream error (disconnected or unplugged). Restart the session after reconnecting.",
+					);
+				} else if (stats.underrunAutopaused) {
 					setReason("starved");
 					setUnderruns(stats.underruns ?? 0);
 				} else if ((stats.rerendersInFlight ?? 0) > 0) {
 					setReason("rerender");
 				} else {
 					setReason(null);
+					setDeviceMessage(null);
 				}
 			} catch {
 				/* off-shell / transient IPC failure: hold last known state */
@@ -71,7 +85,11 @@ export const SessionHealthNotice: React.FC = () => {
 				aria-hidden
 				className="inline-block h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-amber-400"
 			/>
-			{reason === "starved" ? (
+			{reason === "device" ? (
+				<span>
+					<b className="font-semibold">Audio device problem.</b> {deviceMessage}
+				</span>
+			) : reason === "starved" ? (
 				<span>
 					<b className="font-semibold">Audio stopped.</b> The mix couldn&rsquo;t keep up ({underruns}{" "}
 					underrun{underruns === 1 ? "" : "s"} — effects too heavy to re-render).

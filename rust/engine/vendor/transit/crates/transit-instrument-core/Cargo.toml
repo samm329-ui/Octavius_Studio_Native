@@ -1,0 +1,29 @@
+[package]
+name = "transit-instrument-core"
+description = "transit's shared instrument primitives: the per-voice shaper (filter, two LFOs, envelopes), the 16-row modulation matrix, the state-variable filter, the LFO and the ADSR used by the built-in instruments (ADR 0041)"
+version = "0.7.2"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.90"
+repository = "https://github.com/transit-audio/transit"
+publish = false
+
+[features]
+default = ["std"]
+# The desktop arithmetic: the inherent float methods. Off, the crate is `no_std` and `libm` supplies
+# them (ADR 0037 Tier B; CI checks that configuration for thumbv7em-none-eabihf).
+std = []
+# Test seams (state fingerprints for dsp's `Plugin::fingerprint`, issue #210); never enabled by the app.
+testing = []
+
+[dependencies]
+# The float functions of the no-default (`no_std`) configuration only; unused with `std`.
+libm = "=0.2.16"
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+too_many_arguments = "allow"
+type_complexity = "allow"

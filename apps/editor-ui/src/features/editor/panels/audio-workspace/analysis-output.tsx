@@ -38,18 +38,18 @@ function OutBar({ peakDb, rmsDb, label }: { peakDb: number | null; rmsDb: number
         <div
           className={cn(
             "absolute bottom-0 left-0 right-0",
-            hot ? "bg-red-500" : peak > 0.83 ? "bg-amber-400" : "bg-emerald-400/80",
+            hot ? "bg-[#F06C72]" : peak > 0.83 ? "bg-amber-400" : "bg-[#55D6A0]/80",
           )}
           style={{ height: `${Math.max(0, Math.min(100, rms * 100))}%` }}
         />
         {peak > 0.004 && (
           <div
-            className={cn("absolute left-0 right-0 h-[2px]", hot ? "bg-red-400" : "bg-white/55")}
+            className={cn("absolute left-0 right-0 h-[2px]", hot ? "bg-[#F06C72]" : "bg-white/55")}
             style={{ bottom: `calc(${Math.min(100, peak * 100)}% - 1px)` }}
           />
         )}
       </div>
-      <span className="text-[7px] font-mono text-muted-foreground/60">{label}</span>
+      <span className="text-[8px] font-mono text-[#858A99]">{label}</span>
     </div>
   );
 }
@@ -82,8 +82,8 @@ export function OutputModule({ clip }: { clip: Clip | null }) {
   const offline = useOfflineAnalysis(nativePath);
 
   const stat = (label: string, value: string, accent = false) => (
-    <div className="flex items-baseline justify-between gap-1 border-b border-white/5 pb-0.5 last:border-b-0">
-      <span className="text-[6px] uppercase tracking-widest text-muted-foreground/60 whitespace-nowrap">
+    <div className="flex items-baseline justify-between gap-1 border-b border-[#20222D] pb-0.5 last:border-b-0">
+      <span className="text-[8px] text-[#858A99] whitespace-nowrap">
         {label}
       </span>
       <span className={cn("text-[8px] font-mono tabular-nums text-right", accent ? "text-[#C4B5FD]" : "text-foreground/85")}>
@@ -127,7 +127,7 @@ export function OutputModule({ clip }: { clip: Clip | null }) {
           )}
         </div>
       </div>
-      <div className="flex-none h-5 flex items-center justify-between gap-1 px-2 border-t border-white/5 text-[6px] text-muted-foreground/55">
+      <div className="flex-none h-5 flex items-center justify-between gap-1 px-2 border-t border-[#20222D] text-[8px] text-[#858A99]">
         <span className="truncate" title="Meters: post-master mix. LUFS/TP/Corr/Width: full-file measurement of the selected clip.">
           meters: post-master · LUFS: file
         </span>

@@ -45,8 +45,8 @@ export function ProjectInspector() {
   };
 
   const row = (label: string, value: React.ReactNode, hint?: string) => (
-    <div className="flex items-baseline justify-between gap-2 border-b border-white/5 pb-1 last:border-b-0">
-      <span className="text-[7px] uppercase tracking-widest text-muted-foreground/60" title={hint}>
+    <div className="flex items-baseline justify-between gap-2 border-b border-[#20222D] pb-1 last:border-b-0">
+      <span className="text-[8px] text-[#858A99]" title={hint}>
         {label}
       </span>
       <span className="text-[9px] font-mono text-foreground/85 text-right">{value}</span>
@@ -55,10 +55,10 @@ export function ProjectInspector() {
 
   return (
     <div className="p-2 space-y-2 text-[10px]">
-      <div className="bg-[#0F1116] border border-white/5 rounded p-2 space-y-1.5">
-        <div className="flex items-center gap-1.5 pb-1 border-b border-white/5">
+      <div className="bg-[#1B1E28] border border-[#20222D] rounded p-2 space-y-1.5">
+        <div className="flex items-center gap-1.5 pb-1 border-b border-[#20222D]">
           <Volume2 className="w-3.5 h-3.5 text-[#A78BFA]" aria-hidden />
-          <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#A78BFA]">
+          <span className="text-[8px] font-bold text-[#A78BFA]">
             Audio Session
           </span>
         </div>
@@ -78,9 +78,9 @@ export function ProjectInspector() {
       </div>
 
       {/* Master output — same binding as the mixer's M1 strip */}
-      <div className="bg-[#0F1116] border border-white/5 rounded p-2">
+      <div className="bg-[#1B1E28] border border-[#20222D] rounded p-2">
         <div className="flex items-center justify-between">
-          <span className="text-[8px] uppercase tracking-widest text-muted-foreground/60">
+          <span className="text-[8px] text-[#858A99]">
             Master output
           </span>
           <button
@@ -88,7 +88,7 @@ export function ProjectInspector() {
             onClick={resetMaster}
             disabled={Math.abs(masterDb) < 0.05}
             title="Reset master to unity gain (0.0 dB)"
-            className="flex items-center gap-1 h-4 px-1.5 rounded-sm border border-white/10 text-[7px] font-semibold text-muted-foreground/70 hover:text-foreground disabled:opacity-30"
+            className="flex items-center gap-1 h-4 px-1.5 rounded-sm border border-[#292C37] text-[8px] font-semibold text-[#858A99] hover:text-foreground disabled:opacity-30"
           >
             <RotateCcw className="w-2.5 h-2.5" />
             Reset
@@ -101,17 +101,17 @@ export function ProjectInspector() {
           )}
         >
           {masterDb >= 0 ? "+" : ""}
-          {masterDb.toFixed(1)} <span className="text-[9px] text-muted-foreground/60">dB</span>
+          {masterDb.toFixed(1)} <span className="text-[9px] text-[#858A99]">dB</span>
         </p>
-        <p className="mt-1 text-[7px] text-muted-foreground/55 leading-snug">
+        <p className="mt-1 text-[8px] text-[#858A99] leading-snug">
           Bound to the persisted project master volume — playback and export apply it identically.
           The fader itself lives on the M1 strip in the mixer.
         </p>
       </div>
 
-      <div className="flex items-start gap-1.5 rounded border border-white/5 bg-white/[0.02] px-2 py-1.5">
-        <Info className="w-3 h-3 text-muted-foreground/50 mt-0.5 shrink-0" aria-hidden />
-        <p className="text-[7.5px] text-muted-foreground/65 leading-snug">
+      <div className="flex items-start gap-1.5 rounded border border-[#20222D] bg-white/[0.02] px-2 py-1.5">
+        <Info className="w-3 h-3 text-[#5C606E] mt-0.5 shrink-0" aria-hidden />
+        <p className="text-[7.5px] text-[#858A99]/65 leading-snug">
           Loudness measurement (whole-file) and the live spectrum live in the Analysis dock —
           open it from the Utility bar below the insert chain.
         </p>

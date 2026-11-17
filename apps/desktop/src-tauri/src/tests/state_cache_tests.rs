@@ -277,7 +277,7 @@ fn cached_frame_rgba_serves_pixels_and_fallback_encodes_once() {
     assert_eq!(8 * 8 * 4, cached.rgba.len());
     assert!(app.frame_cache.lock().get_encoded(key).is_none());
 
-    let first = preview_sink::encode_png_for_cache(
+    let first = crate::commands::preview::encode_png_for_cache(
         &app.frame_cache,
         key,
         &cached.rgba,
@@ -288,7 +288,7 @@ fn cached_frame_rgba_serves_pixels_and_fallback_encodes_once() {
     assert!(!first.is_empty());
     assert_eq!(Some(&first[..]), app.frame_cache.lock().get_encoded(key));
     for _ in 0..3 {
-        let again = preview_sink::encode_png_for_cache(
+        let again = crate::commands::preview::encode_png_for_cache(
             &app.frame_cache,
             key,
             &cached.rgba,

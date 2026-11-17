@@ -38,8 +38,8 @@
   release; solo ⇒ 100).
 
 ## Files
-apps/desktop/src/main.rs (rewritten), crates/octavius-app/src/shell_bindings.rs
-(RegionPx absolute + 6 tests), crates/octavius-core/src/history.rs
+apps/desktop/src/main.rs (rewritten), rust/engine/crates/octavius-app/src/shell_bindings.rs
+(RegionPx absolute + 6 tests), rust/engine/crates/octavius-core/src/history.rs
 (redo_depth), ui/{main,navbar,timeline,toolbars,theme}.slint.
 
 ## Tests: 33 green · video-editor/ frozen (git 0) · capture pair in verify/

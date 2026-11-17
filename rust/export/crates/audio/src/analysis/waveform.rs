@@ -49,6 +49,7 @@ impl PeakBucket {
 /// One resolution of the envelope. `frames_per_bucket` is uniform across the
 /// level (the last bucket may be shorter), which is what makes merging exact.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct WaveformLevel {
     /// Buckets requested (the level never returns more than this).
     pub bucket_count: usize,

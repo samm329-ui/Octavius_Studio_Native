@@ -84,9 +84,19 @@ pub(crate) const PRESENT_SLACK_US: f64 = 16_000.0;
 pub(crate) const MAX_LEAD_FRAMES: u64 = 4;
 
 /// Compute the playhead time that corresponds to a given quantized frame
-/// index at `fps`. Inverse of [`preview_pipeline::PreviewFrameKey::at_time`].
+/// index at `fps`. Retained for test compatibility; see
+/// [`compute_time_for_frame_rate`] for the authoritative path.
 pub(crate) fn compute_time_for_frame(frame_index: u64, fps: f64) -> f64 {
     (frame_index as f64) * 1000.0 / fps
+}
+
+/// Compute the playhead time of a frame index from the EXACT rational rate —
+/// the authoritative mapping used by the render/scheduler path.
+pub(crate) fn compute_time_for_frame_rate(
+    frame_index: u64,
+    rate: octavius_core::time::FrameRate,
+) -> f64 {
+    rate.time_ms_of_frame(frame_index)
 }
 
 

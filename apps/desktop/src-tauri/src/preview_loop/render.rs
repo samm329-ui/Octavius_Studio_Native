@@ -1,4 +1,4 @@
-use crate::*;
+﻿use crate::*;
 use std::sync::atomic::Ordering;
 use super::types::*;
 use super::governor::*;
@@ -79,6 +79,10 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle) {
     // tails behind transitions) are decoded by the warmer thread, off this
     // loop entirely.
     render_ctx.set_warm_sink(app.state::<AppState>().warm_requests.clone());
+    // The live worker must carry CPU pixels: the frame stream (WebGPU canvas)
+    // consumes RGBA8 directly, so zero-readback GPU-only frames would have
+    // nothing to deliver. Cost is one readback per Half-quality frame.
+    render_ctx.set_readback_enabled(true);
     // Native playback fast path (Fix 1): one compiled plan per (snapshot
     // revision, raster size) for simple single-video scenes. Anything the
     // plan refuses falls through to the generic path below with zero
@@ -316,10 +320,14 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle) {
             Some((idx, at)) if idx == desired.frame_index => at.elapsed().as_micros() as u64,
             _ => 0,
         };
-        let fps = {
+        // The EXACT rational rate is the transport's frame grid; the f64
+        // projection exists only for the cache-key / legacy compatibility
+        // paths that clamp f64. Never quantize a frame with the f64.
+        let rate = {
             let s = state.store.lock();
-            select_fps(&s.project).clamp(1.0, 120.0)
+            octavius_core::selectors::select_frame_rate(&s.project)
         };
+        let fps = rate.as_f64().clamp(1.0, 120.0);
         // Canvas geometry + timeline duration in ONE store hold (fps above is
         // a second hold ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â keep it to these two statements).
         let (canvas_w, canvas_h, duration_ms) = {
@@ -365,7 +373,7 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle) {
         state
             .preview_raster_scale_milli
             .store((raster_scale * 1000.0).round() as u32, Ordering::Release);
-        let budget = preview_pipeline::frame_deadline(fps);
+        let budget = preview_pipeline::frame_deadline_rate(rate);
         let cancel = state.preview_cancel_flag();
         next_tick = loop_t0 + budget;
         // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ Latency lead (A/V sync) ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
@@ -392,12 +400,16 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle) {
         // `leaded_target_index` owns the tail rule. Both are unit-tested in
         // `preview_pipeline` so the worker's math is provable without a
         // render loop.
-        let lead_frames =
-            preview_pipeline::lead_frames_for(lead_us, fps, lead_collapsed, MAX_LEAD_FRAMES);
+        let lead_frames = preview_pipeline::lead_frames_for(
+            lead_us,
+            rate,
+            lead_collapsed,
+            MAX_LEAD_FRAMES,
+        );
         let target_index = preview_pipeline::leaded_target_index(
             desired.frame_index,
             lead_frames,
-            fps,
+            rate,
             duration_ms,
         );
         // The TARGET (not `desired`) is the frame identity every artifact
@@ -409,7 +421,7 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle) {
             width: cfg.width,
             height: cfg.height,
         };
-        let time_ms = compute_time_for_frame(target.frame_index, fps);
+        let time_ms = compute_time_for_frame_rate(target.frame_index, rate);
         // Correlated identity for this iteration, stamped BEFORE any cache,
         // fast-path, or generic branch so every outcome below carries the same
         // (frame, sequence, generation, revision) quadruple.
@@ -494,6 +506,9 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle) {
                     // Cache hits serve RGBA so the live sink never needs a
                     // PNG. The PNG fallback encodes (once per key) downstream.
                     rgba: cached.rgba,
+                    texture: None,
+                    before_texture: None,
+                    device_generation: None,
                     encoded_png: None,
                     // Same shared computation as every other delivery path.
                     // A lock-free read of the current snapshot only — never a
@@ -1132,6 +1147,7 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle) {
         // the ring publish). The still path reports raster vs delivered for
         // the same reason: a small monitor can hide a canvas-sized raster.
         let (pub_w, pub_h) = (rendered.width, rendered.height);
+        let pub_is_gpu = rendered.texture.is_some();
         preview_diag::diag().render_outcome("completed", frame_total_us, diag_corr);
         match state.preview_delivery.publish(rendered, control) {
             Ok(descriptor) => {
@@ -1157,6 +1173,9 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle) {
                     ),
                 );
                 trace_counter(state.inner(), "render-loop.published");
+                if pub_is_gpu {
+                    state.perf.increment("render-loop.gpu-frame-published");
+                }
                 consecutive_issues = 0;
                 hold_streak = 0;
                 // ONE correlated line per second: the frame was PRODUCED and
@@ -1295,7 +1314,7 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle) {
             let sensitive_us = timing.resolution_sensitive_us();
             let sensitive_over_budget = sensitive_us > budget_us.saturating_mul(8) / 10;
             let sensitive_under_budget = sensitive_us < budget_us.saturating_mul(5) / 10;
-            if preview_pipeline::deadline_exceeded(loop_t0, fps) {
+            if preview_pipeline::deadline_exceeded_rate(loop_t0, rate) {
                 trace_counter(state.inner(), "render-loop.overrun");
                 tracing::debug!(
                     target: "native_preview",

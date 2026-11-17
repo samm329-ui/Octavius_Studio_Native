@@ -41,6 +41,7 @@ import { parseMediaDragPayload } from "@/components/shared/media-drop-contract";
 import { beginPointerMediaDrag, pointerMediaDragSession } from "../drag/pointer-media-drag";
 import EffectsTab from "./effects-tab";
 import { preferredMediaSrc } from "../bridge/native-asset-url";
+import { isNativeShell } from "../bridge/native-event-bridge";
 import { RecordScreenDialog } from "../recordly/ui/record-screen-dialog";
 
 const ADD_VIDEO = "ADD_VIDEO";
@@ -753,6 +754,31 @@ const ProjectPanel: React.FC = () => {
     []
   );
 
+  const handleImportClick = useCallback(async () => {
+    if (isNativeShell()) {
+      try {
+        const { nativeMediaClient } = await import(
+          "@/features/editor/bridge/native-media-client"
+        );
+        const pickedPath = await nativeMediaClient.pickMedia();
+        if (pickedPath) {
+          const fileName = pickedPath.split(/[/\\]/).pop() || "media";
+          await handleFileUpload([
+            { path: pickedPath, name: fileName } as unknown as File,
+          ]);
+          return;
+        }
+        return;
+      } catch (err) {
+        console.warn(
+          "[project-panel] Native file pick failed, falling back to browser picker:",
+          err
+        );
+      }
+    }
+    fileInputRef.current?.click();
+  }, []);
+
   const handleAddToTimeline = useCallback(async (file: UploadedFile) => {
     // Guaranteed feedback: import toast inside the try, show a loading toast
     // immediately so the button never looks dead while extraction resolves.
@@ -975,7 +1001,7 @@ const ProjectPanel: React.FC = () => {
               />
             </div>
             <button
-              onClick={() => fileInputRef.current?.click()}
+              onClick={handleImportClick}
               className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-medium bg-[#202027] text-foreground border border-[#34343E] hover:border-[#3F3F4B] hover:bg-[#292932] transition-[background-color,border-color,color] whitespace-nowrap"
               title="Import media"
             >
@@ -1010,7 +1036,7 @@ const ProjectPanel: React.FC = () => {
                   Videos, images and audio — or drag files anywhere in this panel.
                 </p>
                 <button
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={handleImportClick}
                   className="mt-1 h-7 px-3 rounded-md text-[11px] font-medium bg-[#A78BFA] text-[#1B1430] hover:bg-[#B4A0FB] transition-colors"
                 >
                   Import media

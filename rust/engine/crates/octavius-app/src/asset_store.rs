@@ -202,12 +202,38 @@ pub fn ingest_media_file_as(
         file_name
     };
     let dest = stored_destination(base_dir, project_id, project_name, file_name, &hash)?;
-    if !dest.exists() {
+    let source_len = fs::metadata(source).map(|m| m.len()).unwrap_or(0);
+    let need_copy = match fs::metadata(&dest) {
+        // Identical bytes already stored at the content-addressed name.
+        // Trusting it blindly is what turned an interrupted `fs::copy` into a
+        // permanently-truncated asset, so the fast path requires the size to
+        // match the SOURCE — anything else is re-staged, never registered.
+        Ok(meta) if meta.len() == source_len => false,
+        Ok(_) => {
+            let _ = fs::remove_file(&dest);
+            true
+        }
+        Err(_) => true,
+    };
+    if need_copy {
         fs::copy(source, &dest).map_err(|e| AssetStoreError::Copy {
             from: source.to_string_lossy().into_owned(),
             to: dest.to_string_lossy().into_owned(),
             error: e.to_string(),
         })?;
+        let copied_len = fs::metadata(&dest).map(|m| m.len()).unwrap_or(0);
+        if copied_len != source_len {
+            // The staged copy is short: delete it so the next import cannot
+            // dedupe onto a corrupt asset, and say so.
+            let _ = fs::remove_file(&dest);
+            return Err(AssetStoreError::Copy {
+                from: source.to_string_lossy().into_owned(),
+                to: dest.to_string_lossy().into_owned(),
+                error: format!(
+                    "staged copy is {copied_len} bytes, source is {source_len} bytes — refusing to register a truncated asset"
+                ),
+            });
+        }
     }
     stored_asset_of(&dest, hash, file_name)
 }
@@ -265,6 +291,33 @@ mod tests {
             .starts_with(base.join("project-proj-1").join("assets")));
         assert_eq!(first.path.extension().and_then(|s| s.to_str()), Some("mp4"));
         assert_eq!(std::fs::read(&first.path).unwrap(), b"same-bytes");
+    }
+
+    #[test]
+    fn ingest_restages_a_truncated_staged_copy() {
+        // Regression: an interrupted `fs::copy` from an earlier ingest left a
+        // short file at the content-addressed destination. The old
+        // existence-only check then "deduped" onto the corrupt copy forever
+        // and the truncated bytes would be registered as the asset. The
+        // ingest must detect the size mismatch, delete the short file and
+        // re-stage from the source instead of trusting it.
+        let base = scratch("truncated");
+        let src = base.join("source.bin");
+        let data = vec![0x5eu8; 100_000];
+        std::fs::write(&src, &data).unwrap();
+        let hash = octavius_media::media_hash::sha256_of_file(&src).unwrap();
+        let dir = base.join("project-proj-1").join("assets");
+        std::fs::create_dir_all(&dir).unwrap();
+        let dest = dir.join(format!("{}.bin", &hash[..16]));
+        std::fs::write(&dest, &data[..50_000]).unwrap(); // truncated staged copy
+
+        let stored = ingest_media_file(&base, "proj-1", "P", &src).expect("ingest must restage");
+        assert_eq!(
+            std::fs::read(&stored.path).unwrap().len(),
+            data.len(),
+            "the truncated staged copy must have been re-staged from the source"
+        );
+        assert_eq!(std::fs::read(&stored.path).unwrap(), data);
     }
 
     #[test]

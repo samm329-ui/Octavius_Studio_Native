@@ -18,6 +18,7 @@ use crate::dsp::fft;
 
 /// Magnitude spectrum in dBFS, one entry per bin `0..=fft_size/2`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Spectrum {
     pub fft_size: usize,
     pub bin_count: usize,

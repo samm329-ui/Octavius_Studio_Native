@@ -65,7 +65,7 @@
 
 use std::collections::HashMap;
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU32, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU32, AtomicU8, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use serde::Serialize;
 
@@ -171,6 +171,11 @@ struct SharedIo {
     /// Per-block live-path latency in frames (sum over live clips of their
     /// live rack latency Ã¢â‚¬â€ Reverb PART, Limiter lookahead, FFT stages, Ã¢â‚¬Â¦).
     live_latency_frames: AtomicU64,
+    /// Device lifecycle as reported by the audio thread / cpal error callback:
+    /// 0 = no device open yet, 1 = stream open, 2 = open failed,
+    /// 3 = stream error reported by cpal. Read by the control thread for
+    /// observability; nothing blocks on it.
+    device_status: AtomicU8,
     /// Stage E: prepared structural rack replacements adopted by the worker
     /// (reset never; monotonic per session).
     swaps_adopted: AtomicU64,
@@ -292,6 +297,7 @@ impl SharedIo {
             plan: Mutex::new(None),
             plan_ready: AtomicBool::new(false),
             live_latency_frames: AtomicU64::new(0),
+            device_status: AtomicU8::new(0),
             alc_max_latency_frames: AtomicU64::new(0),
             swaps_adopted: AtomicU64::new(0),
             last_swap_frame: AtomicU64::new(u64::MAX),
@@ -725,6 +731,11 @@ pub struct StreamStats {
     pub active_effects: usize,
     /// HUD: whether the transport was auto-paused due to an underrun burst.
     pub underrun_autopaused: bool,
+    /// Device lifecycle reported by the audio thread / cpal error callback:
+    /// 0 = no device open yet, 1 = stream open, 2 = open failed,
+    /// 3 = stream error. Lets the UI distinguish silent-ambient playback from
+    /// an actually failed device instead of hanging on silence.
+    pub device_status: u8,
 }
 
 /// Transport commands to the dedicated audio thread that owns the `!Send` cpal
@@ -1567,8 +1578,12 @@ impl AudioSession {
             let shared = self.shared.clone();
             std::thread::spawn(move || {
                 let stream = match cpal_impl::build_output_stream(&shared) {
-                    Ok(s) => s,
+                    Ok(s) => {
+                        shared.device_status.store(1, Ordering::Release);
+                        s
+                    }
                     Err(e) => {
+                        shared.device_status.store(2, Ordering::Release);
                         eprintln!("octavius audio session: device unavailable ({e})");
                         return;
                     }
@@ -2076,6 +2091,7 @@ impl AudioSession {
             active_clips: active_c,
             active_effects: active_fx,
             underrun_autopaused: self.shared.underrun_autopause.load(Ordering::Relaxed),
+            device_status: self.shared.device_status.load(Ordering::Relaxed),
         }
     }
 
@@ -2630,21 +2646,25 @@ mod cpal_impl {
         };
         let sample_format = supported.sample_format();
         let stream_config: cpal::StreamConfig = supported.into();
-        let err_fn = |e: cpal::StreamError| {
-            eprintln!("octavius audio session stream error: {e}");
-        };
 
         macro_rules! output_stream {
             ($ty:ty) => {{
                 let mut fixed_config = stream_config.clone();
                 fixed_config.buffer_size = cpal::BufferSize::Fixed(512);
                 let shared_clone = shared.clone();
+                let mk_err_fn = |s: &Arc<SharedIo>| {
+                    let s = s.clone();
+                    move |e: cpal::StreamError| {
+                        s.device_status.store(3, Ordering::Relaxed);
+                        eprintln!("octavius audio session stream error: {e}");
+                    }
+                };
                 device.build_output_stream(
                     &fixed_config,
                     move |data: &mut [$ty], _info: &cpal::OutputCallbackInfo| {
                         write_samples(&shared_clone, device_channels, data)
                     },
-                    err_fn,
+                    mk_err_fn(shared),
                     None,
                 )
                 .or_else(|_| {
@@ -2654,7 +2674,7 @@ mod cpal_impl {
                         move |data: &mut [$ty], _info: &cpal::OutputCallbackInfo| {
                             write_samples(&shared_clone2, device_channels, data)
                         },
-                        err_fn,
+                        mk_err_fn(shared),
                         None,
                     )
                 })

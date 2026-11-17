@@ -6,7 +6,7 @@ time-scale.ts, clip-time.ts, track-select.ts, transition-context/instance/overla
 render-graph-ir.ts, silence-*.ts, ripple-delete/* (7), adjustment-effects.ts,
 lumetri-types.ts, mappers.ts, presentation-clip.ts, preview-cache-middleware.ts,
 texture-state-machine.ts, engine-hooks.ts, engine-provider.tsx, adapters.
-Destination: `crates/octavius-core` (+ `octavius-app::timeline` metrics only).
+Destination: `rust/engine/crates/octavius-core` (+ `octavius-app::timeline` metrics only).
 
 Seeded (extend to all 85): add/move/split/delete, linked move, trim head/tail,
 effect apply/remove/update/toggle, transitions in/out, selection/playhead/zoom/

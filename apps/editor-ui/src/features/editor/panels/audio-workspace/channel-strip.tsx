@@ -67,7 +67,7 @@ export function ChannelStrip() {
 
   if (!track) {
     return (
-      <div className="p-3 text-[10px] text-muted-foreground text-center">
+      <div className="p-3 text-[10px] text-[#858A99] text-center">
         No audio track in this project.
       </div>
     );
@@ -97,7 +97,7 @@ export function ChannelStrip() {
     <div className="p-2 space-y-2 text-[10px]">
       {/* Track identity */}
       <div className="flex items-center gap-1.5">
-        <div className="w-8 h-7 rounded bg-[#A78BFA]/15 border border-[#A78BFA]/30 flex items-center justify-center text-[10px] font-black tabular-nums text-[#A78BFA]">
+        <div className="w-8 h-7 rounded bg-[#A78BFA]/15 border border-[#A78BFA]/30 flex items-center justify-center text-[10px] font-semibold tabular-nums text-[#A78BFA]">
           {stripLabel}
         </div>
         <div className="flex-1 min-w-0">
@@ -111,7 +111,7 @@ export function ChannelStrip() {
                 if (e.key === "Enter") commitName();
                 if (e.key === "Escape") setNameEditing(false);
               }}
-              className="w-full bg-[#171920] border border-[#A78BFA]/40 rounded px-1.5 py-0.5 text-[10px] focus:outline-none"
+              className="w-full bg-[#1B1E28] border border-[#A78BFA]/40 rounded px-1.5 py-0.5 text-[10px] focus:outline-none"
             />
           ) : (
             <button
@@ -126,7 +126,7 @@ export function ChannelStrip() {
               {track.name || "Audio Track"}
             </button>
           )}
-          <div className="text-[8px] text-muted-foreground/70">
+          <div className="text-[8px] text-[#858A99]">
             {(track.format ?? "stereo").toUpperCase()} · {trackAudioClips.length} clip{trackAudioClips.length === 1 ? "" : "s"}
           </div>
         </div>
@@ -138,8 +138,8 @@ export function ChannelStrip() {
           className={cn(
             "w-7 h-7 rounded flex items-center justify-center border transition-colors",
             track.muted
-              ? "bg-amber-400/15 text-amber-400 border-amber-400/40"
-              : "text-muted-foreground border-transparent hover:bg-white/5",
+              ? "bg-[rgba(233,180,91,0.15)] text-[#E9B45B] border-[rgba(233,180,91,0.4)]"
+              : "text-[#858A99] border-transparent hover:bg-white/[0.04]",
           )}
         >
           {track.muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
@@ -153,7 +153,7 @@ export function ChannelStrip() {
             "w-7 h-7 rounded flex items-center justify-center border text-[10px] font-bold transition-colors",
             track.solo
               ? "bg-[#A78BFA]/15 text-[#A78BFA] border-[#A78BFA]/40"
-              : "text-muted-foreground border-transparent hover:bg-white/5",
+              : "text-[#858A99] border-transparent hover:bg-white/[0.04]",
           )}
         >
           S
@@ -167,7 +167,7 @@ export function ChannelStrip() {
             "w-7 h-7 rounded flex items-center justify-center border transition-colors",
             track.locked
               ? "bg-[#A78BFA]/15 text-[#A78BFA] border-[#A78BFA]/40"
-              : "text-muted-foreground border-transparent hover:bg-white/5",
+              : "text-[#858A99] border-transparent hover:bg-white/[0.04]",
           )}
         >
           {track.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
@@ -175,9 +175,9 @@ export function ChannelStrip() {
       </div>
 
       {/* Gain + Pan — track-chain slots (post-mix, pre-bus) */}
-      <div className="flex gap-2 bg-[#0F1116] border border-white/5 rounded p-2">
+      <div className="flex gap-2 bg-[#1B1E28] border border-[#20222D] rounded p-2">
         <div className="flex flex-col items-center gap-1 flex-none">
-          <span className="text-[7px] uppercase tracking-widest text-muted-foreground/60">Gain</span>
+          <span className="text-[8px] text-[#858A99]">Gain</span>
           <Slider
             orientation="vertical"
             min={-24}
@@ -198,8 +198,8 @@ export function ChannelStrip() {
             {gainDb >= 0 ? "+" : ""}{gainDb.toFixed(1)} dB
           </span>
         </div>
-        <div className="flex flex-col items-center justify-center gap-1 flex-1 border-l border-white/5 pl-2">
-          <span className="text-[7px] uppercase tracking-widest text-muted-foreground/60">Pan</span>
+        <div className="flex flex-col items-center justify-center gap-1 flex-1 border-l border-[#20222D] pl-2">
+          <span className="text-[8px] text-[#858A99]">Pan</span>
           <ProfessionalRotaryControl
             label="Pan"
             value={pan}
@@ -219,21 +219,21 @@ export function ChannelStrip() {
           <button
             type="button"
             onClick={() => setPan(0)}
-            className="text-[7.5px] text-muted-foreground/60 hover:text-foreground"
+            className="text-[7.5px] text-[#858A99] hover:text-foreground"
           >
             Center
           </button>
         </div>
       </div>
-      <p className="text-[7px] text-muted-foreground/55 leading-snug">
+      <p className="text-[8px] text-[#858A99] leading-snug">
         Gain and pan write the track&rsquo;s insert chain (post-mix, pre-bus) — one undo entry per
         gesture, export-parity. Clips keep their own volume and pan automation, composing on top.
       </p>
 
       {/* Aux sends — explicitly unsupported; solo is built */}
-      <div className="flex items-start gap-1.5 rounded border border-white/5 bg-white/[0.02] px-2 py-1.5">
-        <AlertCircle className="w-3 h-3 text-muted-foreground/50 mt-0.5 shrink-0" />
-        <p className="text-[7.5px] text-muted-foreground/65 leading-snug">
+      <div className="flex items-start gap-1.5 rounded border border-[#20222D] bg-white/[0.02] px-2 py-1.5">
+        <AlertCircle className="w-3 h-3 text-[#5C606E] mt-0.5 shrink-0" />
+        <p className="text-[7.5px] text-[#858A99]/65 leading-snug">
           Solo is built — a native track flag honored in playback and export (mute always wins).
           Aux sends, sub-mixes and bus routing are not part of this build — the engine mixes a
           single additive stereo bus; those need a track-level mixer model in the native plan.
@@ -242,7 +242,7 @@ export function ChannelStrip() {
 
       {/* Routing summary */}
       <div>
-        <div className="text-[7px] uppercase tracking-widest text-muted-foreground/60 mb-1">Routing</div>
+        <div className="text-[8px] text-[#858A99] mb-1">Routing</div>
         <div className="space-y-0.5">
           {trackAudioClips.slice(0, 6).map((c) => (
             <div key={c.id} className="flex items-center justify-between gap-2 py-0.5 px-1.5 rounded bg-white/[0.03]">
@@ -253,7 +253,7 @@ export function ChannelStrip() {
             </div>
           ))}
           {trackAudioClips.length > 6 && (
-            <p className="text-[7.5px] text-muted-foreground/55 px-1">+ {trackAudioClips.length - 6} more clips</p>
+            <p className="text-[7.5px] text-[#858A99] px-1">+ {trackAudioClips.length - 6} more clips</p>
           )}
         </div>
       </div>

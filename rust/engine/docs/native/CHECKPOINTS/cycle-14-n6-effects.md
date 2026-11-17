@@ -13,7 +13,7 @@ same clip pass the transition pass wraps).
   essential/lights/motion/tools + distort + stylize → `isEffectDisabled`).
 - Evidence: `docs/native/EFFECT_INVENTORY.json` +
   `tools/migration/extract-effect-inventory.cjs` (re-runnable generator →
-  `crates/octavius-core/src/effects_registry.rs`, source-exact).
+  `rust/engine/crates/octavius-core/src/effects_registry.rs`, source-exact).
 - `engine/engine-core.ts` — `APPLY_EFFECT` (append, id-guard dedupe),
   `REMOVE_EFFECT`, `UPDATE_EFFECT` (deep merge), `TOGGLE_EFFECT` (already
   reducer-closed in N3.6; registry/params evidence added here).

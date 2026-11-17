@@ -108,6 +108,12 @@ export interface NativeMediaClient {
 	probeMedia(path: string): Promise<NativeProbeResult | null>;
 	/** Transactional library import (one native undo entry). */
 	importMedia(path: string): Promise<NativeImportResult | null>;
+	/**
+	 * Stop the in-flight heavy media import. Cooperative: the ingest
+	 * stages fail fast at their next checkpoint ("import cancelled") and
+	 * nothing is registered into the project.
+	 */
+	cancelImport(): Promise<void>;
 	/** List native library rows. */
 	getMedia(): Promise<NativeMediaRow[] | null>;
 	/** Thumbnail PNG path for an imported asset. */
@@ -116,6 +122,12 @@ export interface NativeMediaClient {
 		timeMs: number,
 		outDir: string,
 	): Promise<string | null>;
+	/** Extract audio natively from video via ffmpeg into project storage. */
+	extractAudio(
+		path: string,
+		inMs?: number,
+		outMs?: number,
+	): Promise<NativeImportResult | null>;
 	/** Point the shell at project-owned asset storage (once per boot). */
 	assetsInit(): Promise<string | null>;
 	/** Begin a blob-migration upload; returns the session id. */
@@ -153,6 +165,9 @@ export function createNativeMediaClient(
 		importMedia: (path: string) =>
 			settle(invoke<NativeImportResult>("octavius_import_media", { path })),
 
+		cancelImport: () =>
+			settle(invoke<void>("octavius_cancel_import")).then(() => undefined),
+
 		getMedia: () => settle(invoke<NativeMediaRow[]>("octavius_get_media")),
 
 		// `asset_id`/`time_ms`/`out_dir` on Rust; camelCase from JS.
@@ -162,6 +177,15 @@ export function createNativeMediaClient(
 					assetId,
 					timeMs,
 					outDir,
+				}),
+			),
+
+		extractAudio: (path: string, inMs?: number, outMs?: number) =>
+			settle(
+				invoke<NativeImportResult>("octavius_extract_audio", {
+					path,
+					inMs,
+					outMs,
 				}),
 			),
 

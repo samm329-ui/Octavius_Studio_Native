@@ -23,10 +23,13 @@ import {
   Layers,
   X,
   Magnet,
+  Bookmark,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useEngineSelector } from "../../engine";
-import { selectActiveClip, selectSelection, selectAllClips } from "../../engine/selectors";
+import { useEngineDispatch, useEnginePlayhead, useEngineSelector } from "../../engine";
+import { selectActiveClip, selectSelection, selectAllClips, selectFps } from "../../engine/selectors";
+import { setFps, setMarkIn, setMarkOut } from "../../engine/commands";
+import { engineStore, nanoid } from "../../engine/engine-core";
 import { useAudioEditor } from "./audio-editor-store";
 import {
   getRangeContext,
@@ -72,10 +75,10 @@ function ToolButton({
       title={title}
       aria-pressed={active}
       className={cn(
-        "w-7 h-7 rounded flex items-center justify-center border transition-colors",
+        "w-8 h-8 rounded-md flex items-center justify-center transition-colors outline-none focus-visible:ring-1 focus-visible:ring-[#A78BFA]/60",
         active
-          ? "bg-[#A78BFA]/20 text-[#A78BFA] border-[#A78BFA]/40"
-          : "text-muted-foreground hover:text-foreground border-transparent hover:bg-white/5",
+          ? "bg-[rgba(167,139,250,0.16)] text-[#A78BFA]"
+          : "text-[#858A99] hover:text-[#E7E8EF] hover:bg-white/[0.04]",
       )}
     >
       {children}
@@ -100,7 +103,7 @@ function OpButton({
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className="h-6 px-1.5 rounded text-[9px] font-semibold uppercase tracking-wide text-foreground/80 hover:text-foreground hover:bg-white/5 border border-transparent hover:border-white/10 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+      className="h-7 px-2 rounded-md text-[10px] font-medium text-[#A9ACB9] hover:text-[#E7E8EF] hover:bg-white/[0.04] disabled:opacity-30 disabled:pointer-events-none transition-colors whitespace-nowrap outline-none focus-visible:ring-1 focus-visible:ring-[#A78BFA]/60"
     >
       {children}
     </button>
@@ -109,6 +112,11 @@ function OpButton({
 
 export function AudioEditorToolbar() {
   const { state, store } = useAudioEditor();
+  const dispatch = useEngineDispatch();
+  const playhead = useEnginePlayhead();
+  const fps = useEngineSelector(selectFps) || 30;
+  const markIn = useEngineSelector((s: any) => s.ui?.markIn ?? null);
+  const markOut = useEngineSelector((s: any) => s.ui?.markOut ?? null);
   const activeClip = useEngineSelector(selectActiveClip);
   const selection = useEngineSelector(selectSelection);
   const allClips = useEngineSelector(selectAllClips);
@@ -148,13 +156,32 @@ export function AudioEditorToolbar() {
     applyEffectToRange("normalize", params);
   }, []);
 
-  const spectralHint =
-    state.spectralSelection != null
-      ? ` · ${Math.round(state.spectralSelection.lowHz)}–${Math.round(state.spectralSelection.highHz)} Hz`
-      : "";
+  const addMarker = useCallback(() => {
+    dispatch({
+      type: "ADD_MARKER",
+      payload: {
+        marker: {
+          id: nanoid(),
+          timeMs: engineStore.getState().ui?.playheadTime ?? 0,
+          label: `Marker ${Date.now()}`,
+          color: "color4",
+          type: "sequence",
+        },
+      },
+    });
+  }, [dispatch]);
+
+  // Toggle semantics identical to the main timeline header: set is a
+  // toggle-off (restore "unset"), unset is a set at the playhead.
+  const toggleMarkIn = useCallback(() => {
+    dispatch(setMarkIn(markIn != null ? null : playhead));
+  }, [dispatch, markIn, playhead]);
+  const toggleMarkOut = useCallback(() => {
+    dispatch(setMarkOut(markOut != null ? null : playhead));
+  }, [dispatch, markOut, playhead]);
 
   return (
-    <div className="h-9 flex-none flex items-center gap-1.5 px-2 border-b border-border/40 bg-[#0E1015] select-none overflow-x-auto scrollbar-none">
+    <div className="h-10 flex-none flex items-center gap-1.5 px-2 border-b border-[#20222D] bg-[#151720] select-none overflow-x-auto scrollbar-none">
       {/* Tools */}
       <div className="flex items-center gap-0.5 flex-none">
         <ToolButton active={state.tool === "select"} onClick={() => store.setTool("select")} title="Select — drag on a clip to select a time range (V)">
@@ -178,7 +205,7 @@ export function AudioEditorToolbar() {
         </ToolButton>
       </div>
 
-      <div className="w-px h-5 bg-white/8 flex-none" />
+      <div className="w-px h-4 bg-[#20222D] flex-none mx-0.5" />
 
       {/* View modes */}
       <div className="flex items-center gap-0.5 flex-none" title="Clip view mode">
@@ -193,7 +220,7 @@ export function AudioEditorToolbar() {
         </ToolButton>
       </div>
 
-      <div className="w-px h-5 bg-white/8 flex-none" />
+      <div className="w-px h-4 bg-[#20222D] flex-none mx-0.5" />
 
       {/* Editing operations */}
       <div className="flex items-center gap-0.5 flex-none">
@@ -211,12 +238,63 @@ export function AudioEditorToolbar() {
         <OpButton onClick={() => loopRange()} disabled={!rangeActive} title="Loop the selected range for audition">Loop</OpButton>
       </div>
 
+      <div className="w-px h-4 bg-[#20222D] flex-none mx-0.5" />
+
+      {/* Markers + frame grid (preserved from the main timeline header) */}
+      <div className="flex items-center gap-0.5 flex-none">
+        <button
+          type="button"
+          onClick={addMarker}
+          title="Add marker at the playhead"
+          className="h-7 w-7 rounded flex items-center justify-center text-[#858A99] hover:text-foreground hover:bg-white/5"
+        >
+          <Bookmark className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={toggleMarkIn}
+          title={markIn != null ? "Clear mark-in" : "Mark in at the playhead"}
+          className={cn(
+            "h-7 w-6 rounded flex items-center justify-center font-mono text-[13px] border transition-colors",
+            markIn != null
+              ? "text-[#A78BFA] border-transparent bg-[rgba(167,139,250,0.16)]"
+              : "text-[#858A99] hover:text-foreground border-transparent hover:bg-white/5",
+          )}
+        >
+          [
+        </button>
+        <button
+          type="button"
+          onClick={toggleMarkOut}
+          title={markOut != null ? "Clear mark-out" : "Mark out at the playhead"}
+          className={cn(
+            "h-7 w-6 rounded flex items-center justify-center font-mono text-[13px] border transition-colors",
+            markOut != null
+              ? "text-[#A78BFA] border-transparent bg-[rgba(167,139,250,0.16)]"
+              : "text-[#858A99] hover:text-foreground border-transparent hover:bg-white/5",
+          )}
+        >
+          ]
+        </button>
+        <select
+          value={fps}
+          onChange={(e) => dispatch(setFps(Number(e.target.value)))}
+          title="Frame grid — timecode resolution and frame snapping"
+          aria-label="Frame grid"
+          className="ml-0.5 h-7 bg-[#1B1E28] border border-[#292C37] rounded-md px-1.5 font-mono text-[10px] text-[#E7E8EF] focus:outline-none focus:border-[#A78BFA]/50 tabular-nums"
+        >
+          {[24, 25, 30, 50, 60].map((f) => (
+            <option key={f} value={f}>{f} fps</option>
+          ))}
+        </select>
+      </div>
+
       <div className="flex-1 min-w-3" />
 
       {/* Selection readout */}
       {rangeActive && ctx ? (
-        <div className="flex items-center gap-1.5 flex-none h-7 px-2 rounded bg-[#A78BFA]/8 border border-[#A78BFA]/25">
-          <span className="text-[8px] font-bold uppercase tracking-wider text-[#A78BFA]">Range</span>
+        <div className="flex items-center gap-1.5 flex-none h-7 px-2 rounded-md bg-[rgba(167,139,250,0.08)] border border-[rgba(167,139,250,0.25)]">
+          <span className="text-[9px] font-medium text-[#A78BFA]">Range</span>
           <input
             ref={inputRef}
             type="number"
@@ -227,7 +305,7 @@ export function AudioEditorToolbar() {
             className="w-14 bg-transparent border-b border-[#A78BFA]/40 text-[10px] font-mono text-[#C4B5FD] focus:outline-none text-right"
             aria-label="Selection start (seconds)"
           />
-          <span className="text-[9px] text-muted-foreground">→</span>
+          <span className="text-[9px] text-[#858A99]">→</span>
           <input
             type="number"
             step={0.001}
@@ -245,7 +323,7 @@ export function AudioEditorToolbar() {
               {Math.round(state.spectralSelection.lowHz)}–{Math.round(state.spectralSelection.highHz)} Hz
             </span>
           )}
-          <span className="text-[8px] text-muted-foreground/70 max-w-[120px] truncate hidden xl:inline" title={ctx.clip.name}>
+          <span className="text-[8px] text-[#858A99] max-w-[120px] truncate hidden xl:inline" title={ctx.clip.name}>
             {ctx.clip.name}
           </span>
           <button
@@ -255,16 +333,12 @@ export function AudioEditorToolbar() {
               forceTick((v) => v + 1);
             }}
             title="Clear selection (Esc)"
-            className="w-5 h-5 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/5"
+            className="w-5 h-5 rounded flex items-center justify-center text-[#858A99] hover:text-foreground hover:bg-white/5"
           >
             <X className="w-3 h-3" />
           </button>
         </div>
-      ) : (
-        <span className="text-[9px] text-muted-foreground/60 whitespace-nowrap hidden md:block">
-          Drag on a clip to select a range{spectralHint} · double-click a clip to select it all
-        </span>
-      )}
+      ) : null}
     </div>
   );
 }

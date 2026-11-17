@@ -1,6 +1,7 @@
 //! Domain module: project.rs
 
 use crate::*;
+use octavius_core::model::Project;
 
 /// Reset the managed store to a fresh empty project (the same constructor the
 /// Slint shell used) and return the serialized project so the UI can hydrate.
@@ -20,6 +21,7 @@ pub(crate) fn octavius_new_project(
                 .as_str(),
         );
         store.replace_project(fresh.project);
+        log_project_asset_drift(&store.project);
         revision_and_changed(&store)
     };
     *state.current_project_path.lock() = None;
@@ -93,6 +95,7 @@ pub(crate) fn octavius_project_load(
     let (revision, changed) = {
         let mut store = state.store.lock();
         store.replace_project(project);
+        log_project_asset_drift(&store.project);
         revision_and_changed(&store)
     };
 
@@ -143,6 +146,7 @@ pub(crate) fn octavius_project_hydrate(
     let (revision, changed) = {
         let mut store = state.store.lock();
         store.replace_project(project);
+        log_project_asset_drift(&store.project);
         revision_and_changed(&store)
     };
     *state.vcs_engine.lock() = None;
@@ -160,6 +164,98 @@ pub(crate) fn octavius_project_hydrate(
     state.kick_gpu_warm();
     let store = state.store.lock();
     serde_json::to_value(&store.project).map_err(|e| format!("{e:#}"))
+}
+
+/// Project identity is stable from here (or, on File Open, restored from
+/// disk). Surface any asset identity drift LOUDLY: clips or registered
+/// assets whose stored path names a `project-<other>` assets directory
+/// cannot be resolved under this project's scope, and every consumer
+/// (waveform, mixer, preview) would refuse them with a misleading
+/// error. Names both ids; does not repair anything.
+pub(crate) fn log_project_asset_drift(project: &Project) {
+    let foreign = collect_project_asset_drift(project);
+    if foreign.is_empty() {
+        return;
+    }
+    tracing::error!(
+        target: "native_preview",
+        project_id = project.id.as_str(),
+        foreign = ?foreign,
+        "[PROJECT] asset identity drift: this project references media registered under a DIFFERENT project identity; cross-project resolution is refused by policy"
+    );
+}
+
+/// Collect the foreign project identities referenced by a project's media,
+/// deduplicated, in first-seen order. Pure so the drift check is testable.
+pub(crate) fn collect_project_asset_drift(project: &Project) -> Vec<String> {
+    // Walk every string leaf in clip details + media asset rows. The
+    // identity marker is the literal `project-<id>` path component the
+    // asset store writes at ingest time. Asset-protocol URLs carry the
+    // path percent-encoded (`project-<id>%5Cassets%5C…`), so the text is
+    // percent-decoded before the marker is located.
+    fn collect_strings<'a>(value: &'a serde_json::Value, out: &mut Vec<&'a str>) {
+        match value {
+            serde_json::Value::String(s) => out.push(s.as_str()),
+            serde_json::Value::Array(items) => {
+                for item in items {
+                    collect_strings(item, out);
+                }
+            }
+            serde_json::Value::Object(map) => {
+                for (_, v) in map {
+                    collect_strings(v, out);
+                }
+            }
+            _ => {}
+        }
+    }
+    fn percent_decode(text: &str) -> String {
+        let bytes = text.as_bytes();
+        let mut out = Vec::with_capacity(bytes.len());
+        let mut i = 0;
+        while i < bytes.len() {
+            if bytes[i] == b'%' && i + 2 <= bytes.len().saturating_sub(1) {
+                let hex = std::str::from_utf8(&bytes[i + 1..i + 3]).unwrap_or("");
+                if let Ok(byte) = u8::from_str_radix(hex, 16) {
+                    out.push(byte);
+                    i += 3;
+                    continue;
+                }
+            }
+            out.push(bytes[i]);
+            i += 1;
+        }
+        String::from_utf8_lossy(&out).into_owned()
+    }
+    fn marker_of(text: &str) -> Option<String> {
+        let decoded = percent_decode(text);
+        let start = decoded.find("project-")?;
+        let decoded_id = &decoded[start + "project-".len()..];
+        let end = decoded_id.find(['/', '\\']).unwrap_or(decoded_id.len());
+        Some(decoded_id[..end].to_string())
+    }
+    let mut foreign: Vec<String> = Vec::new();
+    for clip in project.clips.values() {
+        let mut strings = Vec::new();
+        collect_strings(&clip.details, &mut strings);
+        for text in strings {
+            if let Some(id) = marker_of(text) {
+                if id != project.id && !foreign.iter().any(|f| *f == id) {
+                    foreign.push(id);
+                }
+            }
+        }
+    }
+    for asset in &project.media_assets {
+        for text in [&asset.native_path, &asset.source_url].into_iter().flatten() {
+            if let Some(id) = marker_of(text) {
+                if id != project.id && !foreign.iter().any(|f| *f == id) {
+                    foreign.push(id);
+                }
+            }
+        }
+    }
+    foreign
 }
 
 /// Return the entire current project (for UI hydration / diff / persistence UI).

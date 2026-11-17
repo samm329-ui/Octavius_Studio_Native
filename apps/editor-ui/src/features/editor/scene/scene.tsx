@@ -19,6 +19,7 @@ import {
 import { useEngineSelector } from "../engine/engine-provider";
 import { selectCanvasSize, selectClipCount } from "../engine/selectors";
 import useZoom from "../hooks/use-zoom";
+import type { DisplayMode } from "../player/preview-geometry";
 import {
 	MonitorCompareProvider,
 	type MonitorCompareSide,
@@ -71,11 +72,18 @@ const Scene = forwardRef<SceneRef, SceneProps>((props, ref) => {
 	const canvasSize = useEngineSelector(selectCanvasSize);
 	const engineClipCount = useEngineSelector(selectClipCount);
 
+	// Monitor-wide display mode — owned here, pushed to the native presenter
+	// by the surface, and reflected by the Fit/Fill/Actual chips in the
+	// transport strip.
+	const [displayMode, setDisplayMode] = useState<DisplayMode>("fit");
+
 	// Fit is measured against the VIDEO AREA only — the transport strip below
 	// is a fixed-height control zone and must not overlap the fitted video.
 	const { zoom, handlePinch, recalculateZoom } = useZoom(
 		videoAreaRef as React.RefObject<HTMLDivElement>,
 		canvasSize,
+		displayMode,
+		(next) => setDisplayMode(next),
 	);
 
 	useImperativeHandle(ref, () => ({ recalculateZoom }));
@@ -144,6 +152,7 @@ const Scene = forwardRef<SceneRef, SceneProps>((props, ref) => {
 							canvasWidth={canvasSize.width}
 							canvasHeight={canvasSize.height}
 							zoom={zoom}
+							displayMode={displayMode}
 						/>
 						<PreviewDrawingOverlay
 							containerRef={
@@ -185,7 +194,12 @@ const Scene = forwardRef<SceneRef, SceneProps>((props, ref) => {
 			</div>
 			{/* Integrated monitor controls (spec §6-22) — compact strip, not a panel */}
 			{showChrome && (
-				<PreviewTransport gridMode={gridMode} onCycleGrid={cycleGrid} />
+				<PreviewTransport
+					gridMode={gridMode}
+					onCycleGrid={cycleGrid}
+					displayMode={displayMode}
+					onDisplayModeChange={setDisplayMode}
+				/>
 			)}
 			</div>
 		</MonitorCompareProvider>

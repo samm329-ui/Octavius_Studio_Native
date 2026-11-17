@@ -229,14 +229,14 @@ export function ProfessionalRotaryControl({
         format={formatValue}
       />
       <span
-        className="text-[8px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80 text-center leading-tight max-w-[88px] truncate"
+        className="text-[9px] font-medium text-[#A9ACB9] text-center leading-tight max-w-[88px] truncate"
         title={label}
       >
         {label}
       </span>
       {menu && (
         <div
-          className="fixed z-50 min-w-[168px] rounded-md border border-white/10 bg-[#171920] shadow-2xl py-1 text-[10.5px]"
+          className="fixed z-50 min-w-[168px] rounded-md border border-[#292C37] bg-[#1B1E28] shadow-2xl py-1 text-[10.5px]"
           style={{ left: Math.min(menu.x, window.innerWidth - 180), top: Math.min(menu.y, window.innerHeight - 170) }}
           onPointerDown={(e) => e.stopPropagation()}
         >

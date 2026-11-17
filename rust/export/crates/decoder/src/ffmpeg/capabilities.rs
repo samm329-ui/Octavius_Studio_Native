@@ -129,7 +129,9 @@ fn run_list_tool(
     ffmpeg: &std::path::Path,
     arg: &[&str],
 ) -> Result<std::collections::HashSet<String>, CapabilityError> {
-    let output = std::process::Command::new(ffmpeg)
+    let mut list_cmd = std::process::Command::new(ffmpeg);
+    super::no_window::no_window(&mut list_cmd);
+    let output = list_cmd
         .args(arg)
         .output()
         .map_err(|source| CapabilityError::ProbeFailed {

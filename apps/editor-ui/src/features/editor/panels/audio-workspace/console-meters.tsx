@@ -23,23 +23,23 @@ function BigMeter({ peakDb, rmsDb, label }: { peakDb: number | null; rmsDb: numb
   const hot = peak > 0.97;
   return (
     <div className="flex flex-col items-center gap-1 h-full min-h-0">
-      <div className="relative flex-1 min-h-0 w-10 rounded-[4px] bg-[#07080B] border border-white/10 overflow-hidden">
+      <div className="relative flex-1 min-h-0 w-10 rounded-[4px] bg-[#0D0E14] border border-[#20222D] overflow-hidden">
         <div
           className={cn(
             "absolute bottom-0 left-0 right-0",
-            hot ? "bg-red-500" : peak > 0.83 ? "bg-amber-400" : "bg-emerald-400/80",
+            hot ? "bg-[#F06C72]" : peak > 0.83 ? "bg-[#E9B45B]" : "bg-[#55D6A0]",
           )}
           style={{ height: `${Math.max(0, Math.min(100, rms * 100))}%` }}
         />
         {peak > 0.004 && (
           <div
-            className={cn("absolute left-0 right-0 h-[2px]", hot ? "bg-red-400" : "bg-white/60")}
+            className={cn("absolute left-0 right-0 h-[2px]", hot ? "bg-[#F06C72]" : "bg-[#E7E8EF]/60")}
             style={{ bottom: `calc(${Math.min(100, peak * 100)}% - 1px)` }}
           />
         )}
       </div>
-      <span className="text-[9px] font-mono font-bold text-foreground/80">{label}</span>
-      <span className="text-[6.5px] font-mono text-muted-foreground/55 tabular-nums">
+      <span className="text-[10px] font-mono font-medium text-[#E7E8EF]">{label}</span>
+      <span className="text-[8px] font-mono text-[#858A99]">
         {peakDb == null || !Number.isFinite(peakDb) ? "−∞" : peakDb.toFixed(1)}
       </span>
     </div>
@@ -83,13 +83,13 @@ export function ConsoleMeters() {
   const block = (title: string, subtitle: string, peakL: number | null, peakR: number | null, rmsL: number | null, rmsR: number | null, accent?: boolean) => (
     <div className={cn(
       "flex-1 min-h-0 flex flex-col items-center rounded-[8px] border p-2 gap-2",
-      accent ? "border-[#A78BFA]/30 bg-[#131019]" : "border-white/8 bg-[#101218]",
+      accent ? "bg-[#1A1B26] border-[rgba(167,139,250,0.3)]" : "border-[#20222D] bg-[#181922]",
     )}>
       <div className="flex-none flex items-baseline gap-2">
-        <span className={cn("text-[10px] font-black tracking-[0.18em]", accent ? "text-[#C4B5FD]" : "text-foreground/85")}>
+        <span className={cn("text-[11px] font-semibold", accent ? "text-[#C4B5FD]" : "text-[#E7E8EF]")}>
           {title}
         </span>
-        <span className="text-[6.5px] uppercase tracking-widest text-muted-foreground/55 truncate max-w-[120px]" title={subtitle}>
+        <span className="text-[9px] text-[#858A99] truncate max-w-[140px]" title={subtitle}>
           {subtitle}
         </span>
       </div>
@@ -101,16 +101,16 @@ export function ConsoleMeters() {
   );
 
   return (
-    <div className="h-full min-h-0 flex flex-col bg-[#0C0E14] select-none">
+    <div className="h-full min-h-0 flex flex-col bg-[#151720] select-none">
       <div className="flex-1 min-h-0 flex gap-2 p-2 overflow-x-auto custom-scrollbar">
         {block(label, track?.name ?? "no track", tap?.leftPeakDb ?? null, tap?.rightPeakDb ?? null, tap?.leftRmsDb ?? null, tap?.rightRmsDb ?? null)}
         {block("M1", "MASTER · post-master", master?.leftPeakDb ?? null, master?.rightPeakDb ?? null, master?.leftRmsDb ?? null, master?.rightRmsDb ?? null, true)}
       </div>
-      <div className="flex-none h-6 flex items-center gap-3 px-3 border-t border-white/5 text-[7px] text-muted-foreground/60">
-        <span className="uppercase tracking-widest">Post-chain · live tap</span>
+      <div className="flex-none h-6 flex items-center gap-3 px-3 border-t border-[#20222D] text-[9px] text-[#858A99]">
+        <span className="">Post-chain · live tap</span>
         {compSlot && (
-          <span className="font-mono tabular-nums">
-            COMP GR <b className={cn(grDb != null && grDb < -0.5 ? "text-amber-400" : "text-foreground/70")}>{grDb == null ? "0.0" : grDb.toFixed(1)} dB</b>
+          <span className="font-mono">
+            COMP GR <b className={cn(grDb != null && grDb < -0.5 ? "text-[#E9B45B]" : "text-[#A9ACB9]")}>{grDb == null ? "0.0" : grDb.toFixed(1)} dB</b>
           </span>
         )}
         <span className="ml-auto font-mono">{Object.keys(state.clips).length} clips in project</span>

@@ -8,7 +8,7 @@ Destination: `ui/theme.slint` + `ui/primitives.slint` + icon vectors.
 - [x] Token contract extracted EXACT from globals.css (button.tsx cva sizes,
       input/checkbox/switch/slider/tabs/tooltip/dialog/notice geometry, z 9999
       < 10070, breakpoints 1024/768, volume 0–200 unity-tick) →
-      `crates/octavius-app/src/ui_tokens.rs` (21 tests) + mirrored in
+      `rust/engine/crates/octavius-app/src/ui_tokens.rs` (21 tests) + mirrored in
       `ui/primitives.slint`; MainWindow embeds an invisible kit self-test row
       instantiating every primitive (compile+layout gate, tree-shake safe).
 - [x] Slint primitives implemented with TS geometry: AppButton (6 variants ×
@@ -35,7 +35,7 @@ Destination: `ui/theme.slint` + `ui/primitives.slint` + icon vectors.
       Volume1/VolumeX/AudioWaveform 14px), navbar custom undo/redo + editor logo,
       Edit Pill Pencil. Tests compare TS/Lucide path data and rasterize them.
 - [x] **N2-COLORPICKER utils**: all 13 `color-picker/utils/*` + `helpers.ts`
-      ported TS-exact to `crates/octavius-app/src/colorpicker.rs` — hex↔rgba
+      ported TS-exact to `rust/engine/crates/octavius-app/src/colorpicker.rs` — hex↔rgba
       (3/6-digit, pad, NaN), rgbaToArray (transparent/short-hex/rgb runs),
       isValidHex/Rgba, getHexAlpha defaults, checkFormat (rgb|hsl|hex8 rule),
       getAlphaValue/onlyDigits(3-then-strip)/onlyLatins(7), validGradient

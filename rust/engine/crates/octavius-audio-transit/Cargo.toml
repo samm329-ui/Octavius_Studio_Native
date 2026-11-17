@@ -1,0 +1,23 @@
+# Octavius own code, licensed MIT (see the repository LICENSE / rust/export workspace notice).
+# This crate adapts the Octavius project model onto the vendored Transit session/engine and
+# renders offline. It is NOT a bridge, a server or a second application: it is a library linked
+# into the Octavius native application (the Tauri shell), which calls it in-process.
+
+[package]
+name = "octavius-audio-transit"
+description = "Octavius <-> Transit integration adapter: build a Transit session from an Octavius project and render offline through the Transit engine."
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+repository = "https://github.com/transit-audio/transit"
+
+[dependencies]
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+log = "0.4"
+transit-engine = { path = "../../vendor/transit/crates/transit-engine" }
+transit-model = { path = "../../vendor/transit/crates/transit-model" }
+transit-time = { path = "../../vendor/transit/crates/transit-time" }
+transit-audio-io = { path = "../../vendor/transit/crates/transit-audio-io" }
+transit-dsp = { path = "../../vendor/transit/crates/transit-dsp" }

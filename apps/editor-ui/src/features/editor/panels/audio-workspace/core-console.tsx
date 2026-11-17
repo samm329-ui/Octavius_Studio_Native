@@ -39,6 +39,7 @@ import { ConsoleMeters } from "./console-meters";
 import { EffectRack } from "./effect-rack";
 import { AutomationDock } from "./automation-dock";
 import { AnalysisDock } from "./analysis-dock";
+import { WS_PANEL } from "./ws-theme";
 
 const CONSOLE_TABS: Array<{ id: AudioConsoleTab; label: string; icon: React.ReactNode }> = [
   { id: "console", label: "Channel Console", icon: <LayoutGrid className="w-3 h-3" /> },
@@ -103,39 +104,44 @@ export function CoreConsole() {
 
   return (
     <div
-      className="h-full w-full bg-[#10111C] border border-[#292A3B] rounded-[10px] flex flex-col min-h-0 overflow-hidden select-none"
+      className={`h-full w-full ${WS_PANEL} flex flex-col min-h-0 overflow-hidden select-none`}
       role="region"
       aria-label="Channel console"
     >
       {/* ── Console bar ─────────────────────────────────────────────── */}
-      <div className="h-9 flex-none flex items-center gap-1 px-2 border-b border-[#292A3B] bg-[#141522]">
-        <div className="flex items-center gap-0.5 min-w-0 overflow-x-auto scrollbar-none" role="tablist" aria-label="Console tabs">
-          {CONSOLE_TABS.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => store.setConsoleTab(t.id)}
-              className={cn(
-                "h-6 px-2 rounded flex items-center gap-1.5 text-[8.5px] font-semibold transition-colors whitespace-nowrap flex-none",
-                tab === t.id
-                  ? "bg-[#351456] border border-[#9C4CE4] text-[#F4EAFF]"
-                  : "text-muted-foreground/70 hover:text-foreground border border-transparent",
-              )}
-            >
-              {t.icon}
-              <span className="hidden sm:inline">{t.label}</span>
-            </button>
-          ))}
+      <div className="h-10 flex-none flex items-stretch gap-1 px-2 border-b border-[#20222D] bg-[#151720]">
+        <div className="flex items-stretch min-w-0 overflow-x-auto scrollbar-none" role="tablist" aria-label="Console tabs">
+          {CONSOLE_TABS.map((t) => {
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={active}
+                onClick={() => store.setConsoleTab(t.id)}
+                className={cn(
+                  "relative h-full px-3 flex items-center gap-1.5 text-[11px] font-medium transition-colors whitespace-nowrap flex-none outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#A78BFA]/60",
+                  active ? "text-[#E7E8EF]" : "text-[#858A99] hover:text-[#C9CBD4]",
+                )}
+              >
+                {t.icon}
+                <span className="hidden sm:inline">{t.label}</span>
+                {active && (
+                  <span aria-hidden className="absolute left-2 right-2 bottom-0 h-[2px] rounded-t-full bg-[#A78BFA]" />
+                )}
+              </button>
+            );
+          })}
         </div>
         <div className="flex-1" />
+        <div className="flex items-center gap-1.5">
         {/* Channel selector — pins the workspace track */}
         <div className="relative flex-none">
           <select
             aria-label="Selected channel"
             value={trackId ?? ""}
             onChange={(e) => store.setSelectedTrackId(e.target.value || null)}
-            className="appearance-none h-6 max-w-[132px] sm:max-w-[168px] bg-[#171827] border border-[#38394D] rounded pl-2 pr-5 text-[8.5px] font-medium text-foreground/90 focus:outline-none focus:border-[#A78BFA]/50 cursor-pointer"
+            className="appearance-none h-7 max-w-[132px] sm:max-w-[168px] bg-[#1B1E28] border border-[#292C37] rounded-md pl-2.5 pr-6 text-[10px] font-medium text-[#E7E8EF] focus:outline-none focus:border-[#A78BFA]/50 cursor-pointer"
             title="Channel the console operates on"
           >
             {!trackId && <option value="">No audio track</option>}
@@ -145,7 +151,7 @@ export function CoreConsole() {
               </option>
             ))}
           </select>
-          <ChevronDown className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground/70" />
+          <ChevronDown className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 w-3 h-3 text-[#858A99]" />
         </div>
         {/* Presets — for the rack-selected effect, real registry presets */}
         <div className="relative flex-none">
@@ -162,7 +168,7 @@ export function CoreConsole() {
               }
               void applyPreset(dispatch, selectedPresetTarget, v);
             }}
-            className="appearance-none h-6 max-w-[120px] sm:max-w-[150px] bg-[#171827] border border-[#38394D] rounded pl-2 pr-5 text-[8.5px] font-medium text-foreground/90 focus:outline-none focus:border-[#A78BFA]/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="appearance-none h-7 max-w-[120px] sm:max-w-[150px] bg-[#1B1E28] border border-[#292C37] rounded-md pl-2.5 pr-6 text-[10px] font-medium text-[#E7E8EF] focus:outline-none focus:border-[#A78BFA]/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             title={
               !selectedPresetTarget
                 ? "Select an effect in the insert chain to apply its presets"
@@ -176,7 +182,8 @@ export function CoreConsole() {
               <option key={p.id} value={p.id}>{p.name}</option>
             ))}
           </select>
-          <ChevronDown className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground/70" />
+          <ChevronDown className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 w-3 h-3 text-[#858A99]" />
+        </div>
         </div>
       </div>
 

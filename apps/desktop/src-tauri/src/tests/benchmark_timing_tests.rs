@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+﻿use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
@@ -209,6 +209,9 @@ fn measure_native_preview_stage_timings_over_10s() {
                 width: rendered.width,
                 height: rendered.height,
                 rgba: Vec::new(),
+                texture: None,
+                before_texture: None,
+                device_generation: None,
                 encoded_png: Some(png),
                 skipped_sources: Vec::new(),
             },
@@ -746,6 +749,9 @@ fn measure_production_preview_pipeline_at_640x360() {
                                     width: cached.width,
                                     height: cached.height,
                                     rgba: cached.rgba,
+                                    texture: None,
+                                    before_texture: None,
+                                    device_generation: None,
                                     encoded_png: None,
                                     skipped_sources: r_media.unresolved_sources(),
                                 },
@@ -796,6 +802,9 @@ fn measure_production_preview_pipeline_at_640x360() {
                             width: body.width,
                             height: body.height,
                             rgba: body.rgba,
+                            texture: None,
+                            before_texture: None,
+                            device_generation: None,
                             encoded_png: None,
                             skipped_sources: r_media.unresolved_sources(),
                         },

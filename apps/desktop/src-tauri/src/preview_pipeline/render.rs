@@ -1,4 +1,4 @@
-use super::*;
+﻿use super::*;
 
 // ---------------------------------------------------------------------------
 // Rendered-frame construction
@@ -206,6 +206,9 @@ pub fn render_frame_cancellable(
             width: rendered.width,
             height: rendered.height,
             rgba: rendered.rgba,
+            texture: rendered.texture,
+            before_texture: rendered.before_texture,
+            device_generation: rendered.device_generation,
             encoded_png: None,
             skipped_sources,
         },
@@ -393,6 +396,9 @@ pub fn render_frame_fast(
                     width: out_w,
                     height: out_h,
                     rgba,
+                    texture: None,
+                    before_texture: None,
+                    device_generation: None,
                     encoded_png: None,
                     skipped_sources: collect_skipped(snapshot, time_ms),
                 },

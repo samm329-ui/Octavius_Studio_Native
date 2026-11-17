@@ -459,7 +459,13 @@ pub fn run_reproducer_and_log(trigger: &str) {
         &launch_id,
         format!("trigger={trigger} probe={} port={port}", probe.display()),
     );
-    let mut child = match std::process::Command::new(&probe)
+    let mut probe_cmd = std::process::Command::new(&probe);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        probe_cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let mut child = match probe_cmd
         .arg("--exe")
         .arg(&exe)
         .arg("--profile")

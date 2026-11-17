@@ -17,8 +17,8 @@ export type AudioToolId = "select" | "split" | "move" | "envelope";
 export type AudioViewMode = "waveform" | "spectrogram" | "combined";
 /** Console bar content tabs (reference console toolbar). */
 export type AudioConsoleTab = "console" | "insert" | "automation" | "analysis" | "meters";
-/** Analysis panel tabs — "viz" shows all five modules; others focus one. */
-export type AudioAnalysisTab = "viz" | "waveform" | "spectrogram" | "spectrum" | "analyzer3d" | "loudness";
+/** Analysis panel tabs — one large instrument, or a two-up split. */
+export type AudioAnalysisTab = "split" | "waveform" | "spectrogram" | "spectrum" | "analyzer3d" | "loudness" | "output";
 export type AudioApplyScope = "clip" | "range" | "track";
 export type AudioBrowserTab = "media" | "effects" | "presets" | "tools" | "favorites";
 
@@ -47,7 +47,7 @@ export interface AudioEditorState {
   /** "range:<id>" selects a range-effect attachment; plain ids select clip or
    *  track-chain effects (disambiguated by the inspector against both lists). */
   consoleTab: AudioConsoleTab;
-  /** Bottom-right analysis panel: all five modules, or one focused. */
+  /** Bottom-right analysis panel: one focused module, or a two-up split. */
   analysisTab: AudioAnalysisTab;
   /** Which browser tab is showing — owned here so rack/empty states can
    *  route the user to the Effects library with one action. */
@@ -69,7 +69,7 @@ const DEFAULT_STATE: AudioEditorState = {
   spectralSelection: null,
   selectedRackEffectId: null,
   consoleTab: "console",
-  analysisTab: "viz",
+  analysisTab: "spectrum",
   browserTab: "media",
   favorites: [],
   applyScope: "clip",
@@ -199,6 +199,16 @@ export function useAudioEditorViewMode(): AudioViewMode {
     audioEditorStore.subscribe,
     () => audioEditorStore.getState().viewMode,
     () => audioEditorStore.getState().viewMode,
+  );
+}
+
+/** Selective subscription: the unified snap flag (range-select gesture +
+ *  clip/track dragging). The Audio Workspace has ONE snap authority. */
+export function useAudioEditorSnapEnabled(): boolean {
+  return useSyncExternalStore(
+    audioEditorStore.subscribe,
+    () => audioEditorStore.getState().snapEnabled,
+    () => audioEditorStore.getState().snapEnabled,
   );
 }
 

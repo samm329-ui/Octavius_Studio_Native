@@ -1,0 +1,28 @@
+[package]
+name = "transit-midi-io"
+description = "transit MIDI device transport: midir-backed port enumeration, hot-plug polling, and a preallocated lock-free input ring with arrival timestamps"
+version = "0.7.2"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.90"
+repository = "https://github.com/transit-audio/transit"
+[dependencies]
+log = "0.4"
+midir = "=0.10.4"
+rtrb = "=0.4.0"
+thiserror = "2"
+[features]
+# Exposes the in-process fake backend (`transit_midi_io::fake`) so other crates' tests can drive ports without hardware.
+fake = []
+
+[dev-dependencies]
+# Dev-only: the counting global allocator for the push-path allocation test (xtask allows dev edges).
+transit-rt = { path = "../transit-rt", features = ["testing"] }
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+too_many_arguments = "allow"
+type_complexity = "allow"

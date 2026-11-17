@@ -59,6 +59,7 @@ fn hydrate_and_broadcast(
     let (revision, changed) = {
         let mut store = state.store.lock();
         store.replace_project(project);
+        crate::commands::project::log_project_asset_drift(&store.project);
         revision_and_changed(&store)
     };
     state.invalidate_render_caches();

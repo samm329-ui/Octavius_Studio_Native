@@ -39,7 +39,7 @@ export function SpectrumBars({
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = "#07080B";
+    ctx.fillStyle = "#0D0E14";
     ctx.fillRect(0, 0, w, h);
 
     if (!values || values.length === 0) {
@@ -109,7 +109,7 @@ export function LiveTrace({
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = "#07080B";
+    ctx.fillStyle = "#0D0E14";
     ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = "rgba(255,255,255,0.08)";
     ctx.beginPath();
@@ -142,9 +142,9 @@ export function Badge({ live }: { live: boolean }) {
   return (
     <span
       className={cn(
-        "px-1 rounded-sm text-[6.5px] font-bold uppercase tracking-widest border",
+        "px-1 rounded-sm text-[8px] font-bold border",
         live
-          ? "text-violet-300 border-violet-400/40 bg-violet-400/10"
+          ? "text-[#C4B5FD] border-[rgba(167,139,250,0.4)] bg-[rgba(167,139,250,0.1)]"
           : "text-[#7DD3FC] border-[#7DD3FC]/30 bg-[#7DD3FC]/10",
       )}
     >

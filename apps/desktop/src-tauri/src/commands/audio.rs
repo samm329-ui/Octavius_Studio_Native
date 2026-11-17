@@ -73,7 +73,7 @@ pub(crate) async fn octavius_audio_load(state: State<'_, AppState>, assets_dir: 
 /// the src round trip, then the stored file NAME inside THIS project's assets
 /// directory (project-scoped). The report is what makes "renders but is silent"
 /// attributable per clip instead of a silent zero-length mix.
-fn resolve_project_media(
+pub(crate) fn resolve_project_media(
     state: &AppState,
     assets_dir: &str,
 ) -> Result<(octavius_core::model::Project, PathBuf, Vec<AudioSourceReport>), String> {

@@ -23,7 +23,7 @@
 - [x] **N3 Engine core** — CLOSED. Ported ALL reducer cases + command factories +
   selectors + history from `engine/engine-core.ts` / `commands.ts` /
   `selectors.ts` / `keyframe-engine.ts` / `snap-engine.ts` / `trim-logic.ts`.
-  Modularized into clean submodules under `crates/octavius-core/src/reducer/`
+  Modularized into clean submodules under `rust/engine/crates/octavius-core/src/reducer/`
   with $\le 400$ lines limit. Every TS command variant verified, 0 compiler
   warnings, and 55+ tests passing cleanly.
 - [x] **N4 Timeline** — `timeline/*` rulers/lanes/snap/drag/razor/ripple/
@@ -176,7 +176,7 @@ First dependency-safe TTR conversion chunk:
 Chunk 001 — silence type contracts
   src/features/editor/engine/silence-types.ts
     ↓ ttr + minimal serde/Rust adaptation
-  crates/octavius-core/src/silence_types.rs
+  rust/engine/crates/octavius-core/src/silence_types.rs
 ```
 
 Chunk 001 status: `TTR_LOWERED`, `CARGO_CHECK_PASS`, `UNIT_TESTED`,

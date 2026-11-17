@@ -50,6 +50,9 @@ import {
 } from "../engine/selectors";
 import ScaleControl from "./scale-control";
 import GuidesPopover from "./guides/GuidesPopover";
+import DisplayModeControl from "./display-mode-control";
+import PreviewQualityControl from "./preview-quality-control";
+import type { DisplayMode } from "../player/preview-geometry";
 import { notePreviewTransport } from "../player/preview-transport-proof";
 import {
 	beginNativeSeek,
@@ -70,7 +73,11 @@ const TEXT_SECONDARY = "var(--pc-text-secondary)";
 const PreviewTransport: React.FC<{
 	gridMode?: unknown;
 	onCycleGrid?: () => void;
-}> = () => {
+	/** Active monitor display mode (Fit / Fill / Actual pixels). */
+	displayMode?: DisplayMode;
+	/** Called when the user picks a display mode. */
+	onDisplayModeChange?: (next: DisplayMode) => void;
+}> = ({ displayMode = "fit", onDisplayModeChange }) => {
 	const dispatch = useEngineDispatch();
 	// LIVE playhead: opt IN to playhead notifications (~10Hz store writes).
 	const playheadMs = useEngineSelector((s) => s.ui?.playheadTime ?? 0, {
@@ -337,7 +344,12 @@ const PreviewTransport: React.FC<{
 
 					<div className="flex-1" />
 
-					{/* Guides + clip-scale utility (VIEW zone) */}
+					{/* VIEW zone: display mode, guides, clip-scale */}
+					<DisplayModeControl
+						mode={displayMode}
+						onChange={onDisplayModeChange ?? (() => {})}
+					/>
+					<PreviewQualityControl />
 					<GuidesPopover />
 					<ScaleControl />
 				</div>

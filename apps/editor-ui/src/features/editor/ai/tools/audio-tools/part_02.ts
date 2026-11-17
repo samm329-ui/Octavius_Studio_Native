@@ -30,6 +30,13 @@ import {
 	resolveTrackStrict,
 } from "../resolve";
 import { dispatchEditorCommand, dispatchEditorCommands } from "@/features/editor/bridge/dispatch-facade";
+import { nativeAudioAnalysisClient } from "@/features/editor/bridge/native-audio-analysis-client";
+import { nativeAudioTransport } from "@/features/editor/bridge/native-audio-transport";
+
+/** Absolute-path check for Windows and POSIX references stored in clip details. */
+function isAbsolutePath(p: string): boolean {
+	return /^([A-Za-z]:[\\/]|\\\\|\/)/.test(p.trim());
+}
 
 
 export function buildAudioTools() {
@@ -396,6 +403,109 @@ export function buildAudioTools() {
 					duckedVolumePercent,
 					rampMs,
 					note: "Volume keyframes applied — the music dips under each speech span and eases back between them.",
+				};
+			},
+		}),
+
+		get_audio_analysis: tool({
+			description:
+				"Measure a clip's stored audio asset natively: BS.1770 loudness (momentary/short-term/integrated/LRA), true peak dBTP, stereo correlation/width/balance, clipping and silence regions. Use before any loudness question or before applying loudness-normalize. Read-only.",
+			inputSchema: zodSchema(
+				z.object({
+					clipId: z.string().optional(),
+					stereo: z.boolean().optional(),
+					detection: z.boolean().optional(),
+				}),
+			),
+			needsApproval: requiresApproval("get_audio_analysis"),
+			execute: async ({ clipId, stereo, detection }) => {
+				const r = resolveClipStrict(clipId);
+				if (r.status === "ambiguous") return resolutionError(r, "clips");
+				if (!r.match) return { ok: false, error: "Clip not found." };
+				if (!isAudioClip(r.match))
+					return {
+						ok: false,
+						error: `Clip type "${r.match.type}" has no audio.`,
+					};
+				const d = r.match.details as Record<string, unknown> | undefined;
+				const nativePath =
+					typeof d?.nativePath === "string"
+						? d.nativePath
+						: typeof d?.src === "string" && isAbsolutePath(d.src)
+							? d.src
+							: null;
+				if (!nativePath)
+					return {
+						ok: false,
+						error:
+							"Clip has no stored native media path — nothing to analyse. Re-import through the shell so nativePath is recorded.",
+					};
+				const report = await nativeAudioAnalysisClient.analyze(nativePath, {
+					waveformBuckets: 0,
+					waveformLevels: 0,
+					spectrumFftSize: 0,
+					loudness: true,
+					truePeak: true,
+					stereo: stereo ?? false,
+					detection: detection ?? false,
+				});
+				if (!report)
+					return {
+						ok: false,
+						error: "Native audio analysis unavailable (off-shell).",
+					};
+				return {
+					ok: true,
+					clipId: r.match.id,
+					sampleRate: report.sampleRate,
+					channels: report.channelCount,
+					durationSecs: report.durationSecs,
+					loudness: report.loudness
+						? {
+								momentaryLufs: report.loudness.momentaryLufs,
+								shortTermLufs: report.loudness.shortTermLufs,
+								integratedLufs: report.loudness.integratedLufs,
+								loudnessRangeLu: report.loudness.loudnessRangeLu,
+							}
+						: null,
+					truePeakDbtp: report.truePeak?.peakDbtp ?? null,
+					stereo: report.stereo
+						? {
+								correlation: report.stereo.correlation,
+								width: report.stereo.width,
+								balance: report.stereo.balance,
+							}
+						: null,
+					detection: report.detection
+						? {
+								clippingRegions: report.detection.clipping.length,
+								silenceRegions: report.detection.silence.length,
+							}
+						: null,
+				};
+			},
+		}),
+
+		get_audio_session_health: tool({
+			description:
+				"Read the live audio session's engine health: device status (0 = no device open yet, 1 = stream open, 2 = open failed, 3 = stream error), underruns, auto-pause, Lane B re-renders in flight, active effects. Use when audio is silent or before claiming playback works. Read-only.",
+			inputSchema: zodSchema(z.object({})),
+			needsApproval: requiresApproval("get_audio_session_health"),
+			execute: async () => {
+				const stats = await nativeAudioTransport.sessionStats();
+				if (!stats)
+					return {
+						ok: false,
+						error:
+							"Native audio session unavailable (off-shell, or the session is not created yet — play once or open the audio workspace).",
+					};
+				return {
+					ok: true,
+					deviceStatus: stats.deviceStatus ?? null,
+					underruns: stats.underruns ?? null,
+					underrunAutopaused: stats.underrunAutopaused ?? null,
+					rerendersInFlight: stats.rerendersInFlight ?? null,
+					activeEffects: stats.activeEffects ?? null,
 				};
 			},
 		}),

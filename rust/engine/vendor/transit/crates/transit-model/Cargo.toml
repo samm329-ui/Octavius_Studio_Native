@@ -1,0 +1,28 @@
+[package]
+name = "transit-model"
+description = "transit session document: tracks, playlists, clips, mixer, routing, automation, markers"
+version = "0.7.2"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.90"
+repository = "https://github.com/transit-audio/transit"
+[dependencies]
+transit-time = { path = "../transit-time" }
+# The clip fade kernel's sin and exp2 (ADR 0058 decision 13), through the portable seam (ADR 0055).
+transit-math = { path = "../transit-math" }
+transit-audio-io = { path = "../transit-audio-io" }
+transit-midi = { path = "../transit-midi" }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+thiserror = "2"
+log = "0.4"
+[dev-dependencies]
+transit-test-support = { path = "../transit-test-support" }
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+too_many_arguments = "allow"
+type_complexity = "allow"

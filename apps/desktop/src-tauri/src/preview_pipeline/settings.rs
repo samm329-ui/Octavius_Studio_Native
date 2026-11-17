@@ -186,17 +186,26 @@ pub fn contain_size(
     })
 }
 
-/// Frame budget for a nominal playback rate: 33.3 ms at 30 fps, 16.7 ms at 60
-/// fps. The renderer may finish slower, but this is the deadline playback uses
-/// to decide whether it missed its presentation window.
-pub(crate) fn frame_deadline(fps: f64) -> Duration {
-    Duration::from_secs_f64(1.0 / fps.clamp(1.0, 120.0))
+/// Frame budget for the exact rational rate: 33.3 ms at 30 fps (1001/24000 s
+/// at 23.976). The renderer may finish slower, but this is the deadline
+/// playback uses to decide whether it missed its presentation window.
+pub(crate) fn frame_deadline_rate(rate: octavius_core::time::FrameRate) -> Duration {
+    Duration::from_nanos(rate.frame_duration_ns().max(1_000_000))
 }
 
-/// True when rendering started at `start` has already missed `fps`’s frame
+/// Frame budget from a floating-point rate — kept for existing callers and
+/// tests; clamps out-of-range rates to [1, 120] as the historical behavior,
+/// then delegates to the rational computation.
+pub(crate) fn frame_deadline(fps: f64) -> Duration {
+    // A malformed 0/NaN fps gets the documented minimum, never infinity.
+    let clamped = if fps.is_finite() { fps.clamp(1.0, 120.0) } else { 1.0 };
+    frame_deadline_rate(octavius_core::time::FrameRate::from_f64(clamped))
+}
+
+/// True when rendering started at `start` has already missed `rate`'s frame
 /// budget.
-pub(crate) fn deadline_exceeded(start: Instant, fps: f64) -> bool {
-    start.elapsed() >= frame_deadline(fps)
+pub(crate) fn deadline_exceeded_rate(start: Instant, rate: octavius_core::time::FrameRate) -> bool {
+    start.elapsed() >= frame_deadline_rate(rate)
 }
 
 /// How many frames the render target leads the scheduler's desired frame by
@@ -217,11 +226,19 @@ pub(crate) fn deadline_exceeded(start: Instant, fps: f64) -> bool {
 ///   asking for them guarantees a permanent hold (frozen picture) instead of a
 ///   stutter. The lead re-arms only once a leaded target is actually served.
 ///   Trailing audio by a frame or two is strictly better than freezing.
-pub(crate) fn lead_frames_for(lead_us: f64, fps: f64, collapsed: bool, max_frames: u64) -> u64 {
+pub(crate) fn lead_frames_for(
+    lead_us: f64,
+    rate: octavius_core::time::FrameRate,
+    collapsed: bool,
+    max_frames: u64,
+) -> u64 {
     if collapsed || lead_us <= 0.0 {
         return 0;
     }
-    let frame_ms = 1000.0 / fps.max(1e-6);
+    let frame_ms = rate.frame_duration_ns() as f64 / 1_000_000.0;
+    if frame_ms <= 0.0 {
+        return 0;
+    }
     let whole = (lead_us / (frame_ms * 1000.0)).floor().max(0.0) as u64;
     // The cap belongs HERE, not in the worker: a leaded target more than
     // `max_frames` ahead is never right (it would be a different shot), and
@@ -236,15 +253,15 @@ pub(crate) fn lead_frames_for(lead_us: f64, fps: f64, collapsed: bool, max_frame
 pub(crate) fn leaded_target_index(
     desired_index: u64,
     lead_frames: u64,
-    fps: f64,
+    rate: octavius_core::time::FrameRate,
     duration_ms: f64,
 ) -> u64 {
     let target = desired_index.saturating_add(lead_frames);
     if lead_frames == 0 {
         return desired_index;
     }
-    let frame_ms = 1000.0 / fps.max(1e-6);
-    if frame_ms > 0.0 && crate::compute_time_for_frame(target, fps) + frame_ms > duration_ms {
+    let frame_ms = rate.frame_duration_ns() as f64 / 1_000_000.0;
+    if frame_ms > 0.0 && rate.time_ms_of_frame(target) + frame_ms > duration_ms {
         desired_index
     } else {
         target

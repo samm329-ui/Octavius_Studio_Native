@@ -1,0 +1,52 @@
+[package]
+name = "transit-engine"
+description = "transit command engine: commands, undo, editing operations, import/export, bounce, parity catalog"
+version = "0.7.2"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.90"
+repository = "https://github.com/transit-audio/transit"
+[features]
+# Recording from inputs (record-arm, takes, count-in, destructive/trackpunch modes, input
+# monitoring). OFF by default: the Octavius integration compiles none of it. Upstream Transit
+# ships these commands unconditionally. Build with `--features recording` to restore upstream
+# behavior. Output playback has no dependency on this feature.
+default = []
+recording = []
+
+[dependencies]
+transit-time = { path = "../transit-time" }
+transit-audio-io = { path = "../transit-audio-io" }
+transit-midi = { path = "../transit-midi" }
+transit-dsp = { path = "../transit-dsp" }
+transit-clap-host = { path = "../transit-clap-host" }
+transit-vst3-host = { path = "../transit-vst3-host" }
+transit-au-host = { path = "../transit-au-host" }
+transit-plugin-host = { path = "../transit-plugin-host" }
+transit-model = { path = "../transit-model" }
+transit-mix = { path = "../transit-mix" }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+thiserror = "2"
+log = "0.4"
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+# zip's deflate needs a flate2 backend: the pure-Rust one (DAWproject import, #261).
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+roxmltree = "0.20"
+craft-docpath = { path = "../craft-docpath" }
+# Ending the process without exit handlers after an unclean shutdown (issue #104).
+transit-rt = { path = "../transit-rt" }
+[dev-dependencies]
+transit-test-support = { path = "../transit-test-support" }
+proptest = "1"
+transit-rt = { path = "../transit-rt", features = ["testing"] }
+# The Cross Modulator's keyed test renders the C++ oracle (dev-only, ADR 0033).
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+too_many_arguments = "allow"
+type_complexity = "allow"

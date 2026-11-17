@@ -87,8 +87,12 @@ impl Pcm {
 
 /// Which measurements to produce. Sections are opt-in; the defaults are the
 /// cheap ones (levels + waveform) so a first paint stays fast.
+///
+/// Wire format is camelCase (matches every TS consumer of
+/// `octavius_audio_analyze` — the Tauri shell maps the command's own
+/// arguments, but NOT nested structs, which go through plain serde).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 pub struct AnalysisOptions {
     /// Waveform columns in the finest level (0 = skip waveforms).
     pub waveform_buckets: usize,
@@ -139,6 +143,7 @@ impl AnalysisOptions {
 
 /// Sample-peak and RMS levels, per channel and combined.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Levels {
     /// Loudest sample across all channels, dBFS (`-inf` for silence).
     pub peak_db: f64,
@@ -198,7 +203,10 @@ impl Levels {
 
 /// The full analysis payload. Optional sections are `None` when not requested
 /// or not applicable (e.g. stereo on a mono source).
+///
+/// Wire format is camelCase, matching the TS `AudioAnalysisReport`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AnalysisReport {
     pub analysis_version: u32,
     pub sample_rate: u32,
@@ -329,6 +337,54 @@ mod tests {
                 (2.0 * std::f64::consts::PI * hz * t).sin() as f32 * amp as f32
             })
             .collect()
+    }
+
+    /// The wire contract consumed by `octavius_audio_analyze`'s TS client
+    /// (`native-audio-analysis-client.ts`) is camelCase in both directions:
+    /// camelCase options in, camelCase report out. The Tauri shell maps the
+    /// command's own arguments, but NOT nested structs, which go through
+    /// plain serde — this test pins that so the drawer never reads `undefined`.
+    #[test]
+    fn wire_format_is_camel_case_both_ways() {
+        let opts_json = r#"{
+            "waveformBuckets": 1024,
+            "waveformLevels": 1,
+            "spectrumFftSize": 4096,
+            "spectrumPositionSec": null,
+            "loudness": true,
+            "truePeak": true,
+            "stereo": true,
+            "detection": false,
+            "detect": {
+                "clipThresholdDb": -0.3,
+                "clipMinDurationSec": 0.003,
+                "silenceThresholdDb": -45.0,
+                "silenceMinDurationMs": 500.0,
+                "maxRegions": 4096
+            }
+        }"#;
+        let opts: AnalysisOptions = serde_json::from_str(opts_json).expect("camelCase options deserialize");
+        assert_eq!(4096, opts.spectrum_fft_size);
+        assert_eq!(1024, opts.waveform_buckets);
+        assert!(opts.loudness && opts.true_peak && opts.stereo);
+
+        let r = analyze(&pcm_fixture(), &AnalysisOptions::full());
+        let out = serde_json::to_value(&r).expect("report serializes");
+        assert_eq!(1, out["analysisVersion"].as_u64().expect("analysisVersion"));
+        assert!(out["sampleRate"].is_u64());
+        assert!(out["durationSecs"].is_f64());
+        assert!(out["levels"]["peakDb"].is_number() || out["levels"]["peakDb"].is_null());
+        assert!(out["loudness"]["loudnessRangeLu"].is_number());
+        assert!(out["spectrum"]["binHz"].is_f64());
+        assert_eq!(2048, out["spectrum"]["fftSize"].as_u64().unwrap());
+        assert_eq!(1025, out["spectrum"]["binCount"].as_u64().unwrap());
+        assert!(out["spectrum"]["zeroPadded"].is_boolean());
+        assert!(out["waveform"][0]["bucketCount"].is_u64());
+    }
+
+    fn pcm_fixture() -> Pcm {
+        let data = sine(SR as usize, 1000.0, 0.5);
+        Pcm::new(SR, vec![data.clone(), data])
     }
 
     #[test]

@@ -437,6 +437,29 @@ impl AudioMixer {
             }
             self.mix_stereo(&mut all_l, &mut all_r, &l, &r, 0.0);
         }
+
+        // Clips on a track_id with no matching ExportTrack entry in the snapshot
+        // (e.g. legacy/partial snapshots and fixtures with empty `tracks`) still
+        // carry audio. Dropping that buffer renders pure silence — a silent
+        // data-loss regression introduced with the track-scope boundary. These
+        // clips get no insert chain (there is no track to read one from) and
+        // mix straight to the master, in deterministic track-id order.
+        if !per_track.is_empty() {
+            let mut orphan_ids: Vec<String> = per_track.keys().cloned().collect();
+            orphan_ids.sort();
+            for track_id in orphan_ids {
+                if let Some((l, r)) = per_track.remove(&track_id) {
+                    if l.is_empty() {
+                        continue;
+                    }
+                    warn!(
+                        "Audio clip(s) reference track '{track_id}' which has no matching \
+                         ExportTrack; mixing without a track insert chain"
+                    );
+                    self.mix_stereo(&mut all_l, &mut all_r, &l, &r, 0.0);
+                }
+            }
+        }
         tail_seconds += track_tail_seconds;
 
         // Tail padding: the max tail across all clips' racks so reverb/delay

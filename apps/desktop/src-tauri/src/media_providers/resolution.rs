@@ -330,13 +330,24 @@ pub(crate) fn repair_reported_recently(project_id: &str, clip_id: &str, asset_id
 ///    containment-checked, because the resolver happily answers for an
 ///    absolute path outside the project.
 ///
-/// Both answers must canonicalise INSIDE the assets dir. A file outside it is
-/// not this project's file, and the cross-project refusal stands.
+/// Both answers must canonicalise INSIDE this project's assets dir. A file
+/// outside it is not this project's file — no matter what its basename is,
+/// and no matter which project id is embedded in the path it is stored at.
+/// Cross-project substitution is never performed: two different projects may
+/// lawfully hold different files with the same basename, so "look up the same
+/// name over there" is not a repair, it is a swap. A mismatch is reported,
+/// not silently absorbed.
 fn project_owned_fallback_path(clip: &Clip, assets_dir: &Path) -> Option<PathBuf> {
     if let Some(native_path) = clip_native_path(clip) {
         if let Ok(path) = octavius_media::contain_native_asset(native_path, assets_dir) {
             return Some(path);
         }
+        tracing::warn!(
+            target: "native_preview",
+            clip_id = clip.id.as_str(),
+            path = native_path,
+            "native path names a file outside the active project's assets dir; cross-project substitution is not performed"
+        );
     }
     let src = clip
         .details

@@ -86,7 +86,9 @@ fn load_with_ffmpeg(path: &Path) -> Result<image::DynamicImage> {
     let hard_cap = expected.saturating_mul(4).max(1 << 20);
     let expect_bytes = expected.min(hard_cap);
 
-    let mut child = StdCommand::new(&ffmpeg)
+    let mut img_cmd = StdCommand::new(&ffmpeg);
+    crate::ffmpeg::no_window::no_window(&mut img_cmd);
+    let mut child = img_cmd
         .arg("-hide_banner")
         .arg("-loglevel")
         .arg("error")
@@ -156,7 +158,9 @@ fn load_with_ffmpeg(path: &Path) -> Result<image::DynamicImage> {
 /// still resolves.
 fn probe_image_dimensions(path: &Path) -> Result<(u32, u32)> {
     let ffprobe = find_ffprobe()?;
-    let output = StdCommand::new(&ffprobe)
+    let mut cmd = StdCommand::new(&ffprobe);
+    crate::ffmpeg::no_window::no_window(&mut cmd);
+    let output = cmd
         .arg("-v")
         .arg("error")
         .arg("-print_format")

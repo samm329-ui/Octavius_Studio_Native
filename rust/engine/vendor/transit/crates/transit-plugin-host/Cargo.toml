@@ -1,0 +1,32 @@
+[package]
+name = "transit-plugin-host"
+description = "transit plug-in host thread (ADR 0018): owns hosted plug-in instances (creation, state, editors, destruction) on a thread of their own, so the UI only sends requests and polls results"
+version = "0.7.2"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.90"
+repository = "https://github.com/transit-audio/transit"
+[dependencies]
+transit-dsp = { path = "../transit-dsp" }
+transit-clap-host = { path = "../transit-clap-host" }
+transit-vst3-host = { path = "../transit-vst3-host" }
+transit-rt = { path = "../transit-rt" }
+log = "0.4"
+[features]
+# Test seams (`act_as_modal_dialog`); never enabled by the app.
+testing = []
+
+[dev-dependencies]
+transit-rt = { path = "../transit-rt", features = ["testing"] }
+transit-plugin-host = { path = ".", features = ["testing"] }
+# The fixture plug-ins' scan stays in their folders (tests/presets.rs).
+transit-clap-host = { path = "../transit-clap-host", features = ["test-hooks"] }
+transit-vst3-host = { path = "../transit-vst3-host", features = ["test-hooks"] }
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+too_many_arguments = "allow"
+type_complexity = "allow"

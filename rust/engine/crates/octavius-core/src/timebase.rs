@@ -59,9 +59,10 @@ pub enum TimebaseError {
 
 /// Derives exact rational FrameRate from floating-point FPS presets (§C3).
 pub fn derive_timebase_from_fps(fps: f64) -> Result<crate::time::FrameRate, TimebaseError> {
-    const PRESETS: [(f64, i64, i64); 10] = [
+    const PRESETS: [(f64, i64, i64); 12] = [
         (24.0, 24, 1),
         (25.0, 25, 1),
+        (25.5, 51, 2),
         (30.0, 30, 1),
         (48.0, 48, 1),
         (50.0, 50, 1),
@@ -70,6 +71,7 @@ pub fn derive_timebase_from_fps(fps: f64) -> Result<crate::time::FrameRate, Time
         (23.976, 24000, 1001),
         (29.97, 30000, 1001),
         (59.94, 60000, 1001),
+        (23.98, 24000, 1001),
     ];
 
     for &(preset_fps, num, den) in &PRESETS {

@@ -1,0 +1,841 @@
+{
+  "generated": "2026-11-15",
+  "sourceOfTruth": "TRANSIT_INTEGRATION.md + rust/export/crates/audio/src/rack",
+  "schema": "octavius-dsp-compat-1",
+  "effects": [
+    {
+      "id": "amplify-gain",
+      "name": "Amplify / Gain",
+      "pr": 1,
+      "cls": "A",
+      "transit": null,
+      "stage": "Gain",
+      "file": "rack/dynamics.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.gainDb / leftGainDb / rightGainDb (128-frame block)",
+      "tests": [
+        "rack_pipeline_test",
+        "rack_shelf_stability_test",
+        "rack_latency_test",
+        "processor adapter tests"
+      ],
+      "note": "Keep. Gain stage; channel link selects linked/unlinked. TS `implementation: native-webaudio` (worklet for preview is Web Audio), native Rust is authoritative."
+    },
+    {
+      "id": "normalize",
+      "name": "Normalize (Peak)",
+      "pr": 1,
+      "cls": "A",
+      "transit": null,
+      "stage": "Normalize",
+      "file": "rack/dynamics.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "static -- measurement-driven (__measuredPeakDb / __measuredPeakL / __measuredPeakR); not an animated control",
+      "tests": [
+        "rack_pipeline_test",
+        "rack_shelf_stability_test",
+        "rack_block_parity_test"
+      ],
+      "note": "Keep. Peak normalization; measurement injected by the analysis path. Not automatable (by design: gains are computed at insertion from measured peaks). Adapter accepts __-measurement refresh at runtime."
+    },
+    {
+      "id": "loudness-normalize",
+      "name": "Loudness Normalize (LUFS)",
+      "pr": 1,
+      "cls": "A",
+      "transit": null,
+      "stage": "LoudnessNormalize",
+      "file": "rack/modulation_and_filters.rs",
+      "latency": 240,
+      "tail": "150 ms",
+      "comp": 240,
+      "auto": "static -- measurement-driven (__measuredLufs); target/ceiling static",
+      "tests": [
+        "processor adapter tests"
+      ],
+      "note": "Keep. K-weighting is a 48 kHz mirrored implementation (TS parity). Streaming brickwall at the ceiling. Measurement injected; LUFS normalization never runs in the Web Audio preview (wasm impl there) -- native is authoritative."
+    },
+    {
+      "id": "bass-treble",
+      "name": "Bass & Treble",
+      "pr": 1,
+      "cls": "A",
+      "transit": "EQ1",
+      "stage": "EqCascade (shelf pair)",
+      "file": "rack/dynamics.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native (Freq per block; shelf gain is construction-static -- see Decisions D-2)",
+      "tests": [
+        "rack_pipeline_test"
+      ],
+      "note": "Keep. Two RBJ shelves (120 Hz / 8 kHz). Transit EQ1/EQ7 are peaking-band parametrics -- not shelf-equivalents at the same defaults; no replacement warranted."
+    },
+    {
+      "id": "parametric-eq",
+      "name": "Parametric EQ",
+      "pr": 1,
+      "cls": "A",
+      "transit": "EQ7",
+      "stage": "EqCascade (7 bands + HPF)",
+      "file": "rack/dynamics.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{band*Freq|Gain|Q} (128-frame block)",
+      "tests": [
+        "rack_block_parity_test",
+        "rack_shelf_stability_test",
+        "processor adapter tests"
+      ],
+      "note": "Keep -- preview and export share the cascade. Transit EQ7 is a 7-band parametric with a different parameter lattice (dB FS, frequency/Q per band) -- could host later, but Octavius topology (HPF + shelf/4 peaking/shelf, Gain-in-dB, Q) is already frozen by presets. No replacement."
+    },
+    {
+      "id": "graphic-eq",
+      "name": "Graphic EQ (31 Band)",
+      "pr": 1,
+      "cls": "A",
+      "transit": "EQ7",
+      "stage": "GraphicEq",
+      "file": "rack/dynamics.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{b0..b30, masterGainDb}",
+      "tests": [
+        "rack_pipeline_test",
+        "rack_shelf_stability_test",
+        "rack_block_parity_test",
+        "processor adapter tests"
+      ],
+      "note": "Keep. Constant-Q third-octave 31-band + master gain (ISO 20 Hz-20 kHz). No Transit 31-band device exists; EQ7 is parametric. Distinct capability retained."
+    },
+    {
+      "id": "compressor",
+      "name": "Compressor",
+      "pr": 1,
+      "cls": "A",
+      "transit": "Compressor/Limiter",
+      "stage": "Compressor",
+      "file": "rack/dynamics.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{thresholdDb, ratio, attackMs, releaseMs, kneeDb, makeupGainDb, inputGainDb, mix}",
+      "tests": [
+        "rack_pipeline_test",
+        "rack_shelf_stability_test",
+        "rack_block_parity_test",
+        "processor adapter tests",
+        "rack_latency_test"
+      ],
+      "note": "Keep. Feed-forward log-domain compressor (TS frozen math, A-8). Transit Compressor/Limiter is a brickwall-leaning device with different detector/knee semantics; Octavius semantics are preset- and preview-frozen. No replacement."
+    },
+    {
+      "id": "limiter",
+      "name": "Limiter",
+      "pr": 1,
+      "cls": "A",
+      "transit": "Compressor/Limiter",
+      "stage": "Limiter (streaming for live)",
+      "file": "rack/dynamics.rs",
+      "latency": 240,
+      "tail": "releaseMs",
+      "comp": 0,
+      "auto": "native effect.{id}.{ceilingDb, thresholdDb, releaseMs, lookaheadMs, outputGainDb}",
+      "tests": [
+        "rack_pipeline_test",
+        "rack_shelf_stability_test",
+        "rack_latency_test",
+        "rack_block_parity_test",
+        "processor adapter tests"
+      ],
+      "note": "Keep. Whole-buffer (export, 0 compensation) vs streaming true-lookahead variant (live). Adapter forces the streaming variant; Gate 3 wiring decides device graph identity. Transit limiter is lookahead-based with different overshoot envelopes -- no replacement."
+    },
+    {
+      "id": "noise-gate",
+      "name": "Noise Gate",
+      "pr": 1,
+      "cls": "A",
+      "transit": "Expander/Gate",
+      "stage": "GateExpander (Gate)",
+      "file": "rack/dynamics.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{thresholdDb, attackMs, holdMs, releaseMs, rangeDb, hysteresisDb}",
+      "tests": [
+        "effect_benchmark",
+        "processor adapter tests"
+      ],
+      "note": "Keep. Hysteresis open/close, hold timer, floor from rangeDb. Transit Expander/Gate exists with similar intent; Octavius curve and preset values stay."
+    },
+    {
+      "id": "expander",
+      "name": "Expander",
+      "pr": 1,
+      "cls": "A",
+      "transit": "Expander/Gate",
+      "stage": "GateExpander (Expander)",
+      "file": "rack/dynamics.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{thresholdDb, ratio, attackMs, releaseMs, rangeDb, kneeDb}",
+      "tests": [
+        "effect_benchmark",
+        "processor adapter tests"
+      ],
+      "note": "Keep. Downward expansion, gain = (env/T)^(ratio-1) floored by rangeDb. (Note: kneeDb is registered in the registry but not consumed by the current native stage -- D-8.)"
+    },
+    {
+      "id": "gate-expander",
+      "name": "Gate / Expander (native alias)",
+      "pr": 1,
+      "cls": "A",
+      "transit": "Expander/Gate",
+      "stage": "GateExpander",
+      "file": "rack/dynamics.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native, same as noise-gate/expander; topology from `mode`",
+      "tests": [
+        "effect_benchmark",
+        "processor adapter tests"
+      ],
+      "note": "Native-only alias accepted by the rack (`is_supported_kind`); no TS registry def. Adapter treats `mode` as construction-captured. Gap: should be retired or unified with noise-gate/expander at cutover (D-9)."
+    },
+    {
+      "id": "de-esser",
+      "name": "De-Esser",
+      "pr": 1,
+      "cls": "A",
+      "transit": null,
+      "stage": "DeEsser",
+      "file": "rack/restoration.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{freqHz, reductionDb, thresholdDb}",
+      "tests": [
+        "rack_shelf_stability_test",
+        "rack_block_parity_test",
+        "processor adapter tests"
+      ],
+      "note": "Keep. Split-band dynamic attenuation; detector re-biases on freqHz changes. No Transit equivalent (Transit has only macro dynamics)."
+    },
+    {
+      "id": "multiband-compressor",
+      "name": "Multiband Compressor",
+      "pr": 2,
+      "cls": "A",
+      "transit": null,
+      "stage": "MultibandCompressor",
+      "file": "rack/multiband_compressor.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{lowThresholdDb, lowRatio, ..., mix, outputGainDb} + crossover*",
+      "tests": [
+        "effect_benchmark",
+        "processor adapter tests"
+      ],
+      "note": "Keep. 3-band, Linkwitz-Riley crossovers, building blocks verified in adopted Filmcraft Chain. No Transit equivalent."
+    },
+    {
+      "id": "tube-compressor",
+      "name": "Tube Compressor",
+      "pr": 2,
+      "cls": "A",
+      "transit": "Compressor/Limiter",
+      "stage": "TubeCompressor",
+      "file": "rack/dynamics.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{thresholdDb, ratio, attackMs, releaseMs, outputDb}",
+      "tests": [
+        "effect_benchmark",
+        "processor adapter tests"
+      ],
+      "note": "Keep. Feed-forward with tube-style program-dependent curve. Transit has no saturating compressor path."
+    },
+    {
+      "id": "de-hum",
+      "name": "De-Hum",
+      "pr": 2,
+      "cls": "A",
+      "transit": null,
+      "stage": "DeHum",
+      "file": "rack/restoration.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native static topology (baseFreq/harmonics/notchQ); reductionDb animated",
+      "tests": [
+        "effect_benchmark",
+        "rack_shelf_stability_test"
+      ],
+      "note": "Keep. 60/50 Hz + harmonics notch chain. Adapter rebuilds on topology writes (upstream quirk: notches frozen at build -- D-4)."
+    },
+    {
+      "id": "noise-reduction",
+      "name": "Spectral Noise Reduction",
+      "pr": 2,
+      "cls": "A",
+      "transit": null,
+      "stage": "NoiseReduction",
+      "file": "rack/restoration.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{amountDb, sensitivity, freqSmoothing, temporalSmoothing}",
+      "tests": [
+        "effect_benchmark"
+      ],
+      "note": "Keep. Spectral gating, FFT hop 512 / N 1024. No Transit equivalent. Heavy (~30x RT offline) -- export-tier effect; realtime behavior unverified by Gate 4."
+    },
+    {
+      "id": "speech-focus",
+      "name": "Speech Focus",
+      "pr": 2,
+      "cls": "A",
+      "transit": null,
+      "stage": "SpeechFocus",
+      "file": "rack/restoration.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native (amount, clarity, backgroundSuppression)",
+      "tests": [
+        "effect_benchmark"
+      ],
+      "note": "Keep. HPF + low-mid cut + presence lift + soft-knee compressor composite. No Transit equivalent."
+    },
+    {
+      "id": "scientific-filter",
+      "name": "Scientific Filter",
+      "pr": 2,
+      "cls": "A",
+      "transit": "Filter",
+      "stage": "ScientificFilter",
+      "file": "rack/scientific_filter.rs",
+      "latency": 1,
+      "tail": "0",
+      "comp": 1,
+      "auto": "native effect.{id}.{family, mode, order, cutoffHz, rippleDb, gainDb}",
+      "tests": [
+        "effect_benchmark",
+        "rack_shelf_stability_test"
+      ],
+      "note": "Keep. High-order IIR (Butterworth/Bessel/Cheby I/II/Elliptic) via cascaded biquads; topology at ctor. Transit Filter is a 2-pole LP/HP/BP/notch -- lower order; kept Octavius."
+    },
+    {
+      "id": "standalone-filter",
+      "name": "Standalone Filter",
+      "pr": 2,
+      "cls": "C",
+      "transit": "Filter",
+      "stage": "StandaloneFilter",
+      "file": "rack/standalone_filter.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{cutoffHz, q, gainDb, mix}; `mode` is a numeric choice read per-block",
+      "tests": [
+        "effect_benchmark"
+      ],
+      "note": "Keep + document. Two 1-biquad (12/24 dB oct slope via cascade) with mode = LP/HP/BP/notch -- the native path compares choices as NUMBERS (0..3). TS preview compares strings. Pre-existing semantic gap documented as D-3 (native falls through to lowpass for non-numeric choice storage); adapter encodes choices as indices, closing the gap in the wrapped path."
+    },
+    {
+      "id": "notch-filter",
+      "name": "Notch Filter",
+      "pr": 2,
+      "cls": "A",
+      "transit": "Filter",
+      "stage": "NotchFilter (adopted)",
+      "file": "rack/adopted/notch_filter.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{n1..n6 freq/gain/on, width}",
+      "tests": [
+        "adopted_effects_test",
+        "effect_benchmark"
+      ],
+      "note": "Keep (adopted Filmcraft). 6 parametric notches. Adapter rebuilds on any write (adopted ctor captures all params)."
+    },
+    {
+      "id": "stereo-tools",
+      "name": "Stereo Tools",
+      "pr": 2,
+      "cls": "A",
+      "transit": null,
+      "stage": "StereoTools",
+      "file": "rack/modulation_and_filters.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{pan, widthPct, swapChannels, monoFold, invertPhaseL/R}",
+      "tests": [
+        "adopted_effects_test (mastering widener), effect_benchmark"
+      ],
+      "note": "Keep. Mid/side width, pan, channel ops. No Transit equivalent."
+    },
+    {
+      "id": "channel-mixer",
+      "name": "Channel Mixer",
+      "pr": 2,
+      "cls": "A",
+      "transit": null,
+      "stage": "ChannelMixer",
+      "file": "rack/modulation_and_filters.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{leftFromLeftPct, leftFromRightPct, rightFromLeftPct, rightFromRightPct, invertLeft, invertRight}",
+      "tests": [
+        "effect_benchmark"
+      ],
+      "note": "Keep. 2x2 crossfeed matrix + polartity. No Transit equivalent."
+    },
+    {
+      "id": "reverb",
+      "name": "Reverb",
+      "pr": 2,
+      "cls": "A",
+      "transit": "Room Reverb, Plate Reverb",
+      "stage": "Reverb / ReverbLive",
+      "file": "rack/time_effects.rs",
+      "latency": 0,
+      "tail": "roomSize-dependent",
+      "comp": 0,
+      "auto": "native effect.{id}.{roomSize, decaySec, preDelayMs, damping, wetPct, dryPct}",
+      "tests": [
+        "rack_pipeline_test",
+        "rack_latency_test",
+        "effect_benchmark",
+        "rack_shelf_stability_test"
+      ],
+      "note": "Keep. Room-size parameterized FDN-like (cinematic + plate). Transit room/plate reverbs are FDN variants with different character -- the Web Audio/preview-locked Octavius sound stays; Transit adoptable later via A/B (D-5). Heavy offline: 1.5x RT."
+    },
+    {
+      "id": "delay",
+      "name": "Delay / Echo",
+      "pr": 2,
+      "cls": "A",
+      "transit": null,
+      "stage": "Delay",
+      "file": "rack/modulation_and_filters.rs",
+      "latency": 0,
+      "tail": "feedback-dependent",
+      "comp": 0,
+      "auto": "native effect.{id}.{timeMs, feedbackPct, pingPong, lowCutHz, highCutHz, wetPct, dryPct}",
+      "tests": [
+        "effect_benchmark"
+      ],
+      "note": "Keep. Tempo-agnostic ms delay, feedback with LP/HP damping, ping-pong. No Transit equivalent."
+    },
+    {
+      "id": "audio-saturation",
+      "name": "Saturation",
+      "pr": 2,
+      "cls": "A",
+      "transit": "Saturator",
+      "stage": "Saturation",
+      "file": "rack/modulation_and_filters.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{drive, toneHz, bias, mixPct, outputGainDb}; mode is construction-captured",
+      "tests": [
+        "effect_benchmark"
+      ],
+      "note": "Keep. Soft-clip/tube/tape/overdrive waveshapers. Transit Saturator is also harmonic soft-clip; Octavius modes are preset-frozen. No replacement."
+    },
+    {
+      "id": "de-click",
+      "name": "De-Click",
+      "pr": 2,
+      "cls": "A",
+      "transit": null,
+      "stage": "DeClick",
+      "file": "rack/restoration.rs",
+      "latency": 504,
+      "tail": "0",
+      "comp": 504,
+      "auto": "native effect.{id}.{thresholdDb, mix}; maxClickMs static (construction)",
+      "tests": [
+        "effect_benchmark"
+      ],
+      "note": "Keep. AR-predictor click repair; Lookahead-class latency (maxClickMs.48 kHz + 264). Compensation constant = latency (direct path shifted). No Transit equivalent."
+    },
+    {
+      "id": "dereverb",
+      "name": "De-Reverb",
+      "pr": 2,
+      "cls": "A",
+      "transit": null,
+      "stage": "DeReverb",
+      "file": "rack/dereverb.rs",
+      "latency": 1024,
+      "tail": "0",
+      "comp": 1024,
+      "auto": "native effect.{id}.{reductionDb, rt60, mix}",
+      "tests": [
+        "effect_benchmark"
+      ],
+      "note": "Keep. Spectral subtraction FFT (N 1024). Heavy offline (18x RT, 1024-frame algorithmic latency); not realtime RT-certified by Gate 4. No Transit equivalent."
+    },
+    {
+      "id": "chorus",
+      "name": "Chorus",
+      "pr": 3,
+      "cls": "A",
+      "transit": null,
+      "stage": "Chorus",
+      "file": "rack/modulation_and_filters.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{rateHz, waveform, spreadMs}",
+      "tests": [
+        "effect_benchmark",
+        "rack_shelf_stability_test"
+      ],
+      "note": "Keep. LFO-swept modulated delay. No Transit equivalent (Transit macro-modulator is an AWG/MIDI-shaping device -- different domain)."
+    },
+    {
+      "id": "flanger",
+      "name": "Flanger",
+      "pr": 3,
+      "cls": "A",
+      "transit": null,
+      "stage": "Flanger",
+      "file": "rack/modulation_and_filters.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{rateHz, phaseDeg, feedbackPct, waveform}",
+      "tests": [
+        "effect_benchmark"
+      ],
+      "note": "Keep. LFO + feedback. No Transit equivalent."
+    },
+    {
+      "id": "phaser",
+      "name": "Phaser",
+      "pr": 3,
+      "cls": "A",
+      "transit": null,
+      "stage": "Phaser",
+      "file": "rack/modulation_and_filters.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{stages, centerHz, spread, rateHz, depthPct, feedbackPct}",
+      "tests": [
+        "effect_benchmark"
+      ],
+      "note": "Keep. Allpass cascade. No Transit equivalent."
+    },
+    {
+      "id": "multitap-delay",
+      "name": "Multitap Delay",
+      "pr": 3,
+      "cls": "A",
+      "transit": null,
+      "stage": "MultitapDelay",
+      "file": "rack/modulation_and_filters.rs",
+      "latency": 0,
+      "tail": "feedback-dependent",
+      "comp": 0,
+      "auto": "native effect.{id}.{delay{1..4}Ms, feedback{1..4}, level{1..4}Db, mixPct}",
+      "tests": [
+        "effect_benchmark"
+      ],
+      "note": "Keep. 4-tap with per-tap feedback/level. No Transit equivalent."
+    },
+    {
+      "id": "analog-delay",
+      "name": "Analog Delay",
+      "pr": 3,
+      "cls": "A",
+      "transit": null,
+      "stage": "AnalogDelay",
+      "file": "rack/modulation_and_filters.rs",
+      "latency": 0,
+      "tail": "feedback-dependent",
+      "comp": 0,
+      "auto": "native effect.{id}.{delayMs, feedbackPct, trashPct, spreadPct, wetPct, dryPct}",
+      "tests": [
+        "effect_benchmark"
+      ],
+      "note": "Keep. Mode = tape / tape-tube / analog; trash and spread LFO. No Transit equivalent."
+    },
+    {
+      "id": "pitch-shift",
+      "name": "Pitch Shift",
+      "pr": 3,
+      "cls": "D",
+      "transit": null,
+      "stage": "PitchShift",
+      "file": "rack/modulation_and_filters.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{semitones, cents, preserveFormants, quality}",
+      "tests": [
+        "pitch_shift_unity",
+        "effect_benchmark"
+      ],
+      "note": "Keep but honest D-class classification for live gates: quality is correct at unity (regression-locked); musical material parity between preview (worklet) and offline WASM is NOT verified by Gate 4 and **time-stretch / clipTransform path remains WASM** (not a chain insert). This is a genuine DSP capability gap in the native export path -- preview implements the WASM pitch-shift; native is a time-domain implementation with unity-pitch proof only. Do not market live pitch-shift without Gate 5 evidence."
+    },
+    {
+      "id": "time-stretch",
+      "name": "Time Stretch",
+      "pr": 3,
+      "cls": "D",
+      "transit": "TimeStretcher",
+      "stage": "(not in the 44; WASM clip transform)",
+      "file": "n/a (TS clipTransform)",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "n/a (clip transform, not an insert)",
+      "tests": [
+        "n/a native"
+      ],
+      "note": "Documented exclusion from the chainable registry: WASM/wasm SIMD, runs as a clip transform, not an insert effect. Transit Time Stretcher exists as an insert but the Octavius UX contract is clip-based. No action this Gate (D-10)."
+    },
+    {
+      "id": "fft-filter",
+      "name": "FFT Filter",
+      "pr": 3,
+      "cls": "A",
+      "transit": null,
+      "stage": "FftFilter",
+      "file": "rack/fft_filter.rs",
+      "latency": 1024,
+      "tail": "0",
+      "comp": 512,
+      "auto": "native effect.{id}.{lowGainDb, midGainDb, highGainDb, mix}",
+      "tests": [
+        "effect_benchmark"
+      ],
+      "note": "Keep. STFT 3-band shelf. Keep -- implemented state-of-the-art enough offline; not RT-certified at 1x in Gate 4 measurements (whole-buffer only, 22xRT offline)."
+    },
+    {
+      "id": "simple-eq",
+      "name": "Simple EQ",
+      "pr": 3,
+      "cls": "A",
+      "transit": null,
+      "stage": "SimpleEq (adopted)",
+      "file": "rack/adopted/simple_eq.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{low, low_freq, mid, mid_q, high, high_freq, output}",
+      "tests": [
+        "adopted_effects_test"
+      ],
+      "note": "Keep (adopted Filmcraft). 3-band + output trim. Adapter rebuilds on any write (adopted ctor)."
+    },
+    {
+      "id": "distortion",
+      "name": "Filmcraft Distortion",
+      "pr": 3,
+      "cls": "A",
+      "transit": "Saturator",
+      "stage": "Distortion (adopted)",
+      "file": "rack/adopted/distortion.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{drive, curve, symmetry, tone, output, mix}",
+      "tests": [
+        "adopted_effects_test"
+      ],
+      "note": "Keep (adopted Filmcraft). Curve x symmetry matrix, biasing. Retains Octavius character; Transit Saturator not substituted."
+    },
+    {
+      "id": "dynamics-rack",
+      "name": "Dynamics Rack",
+      "pr": 3,
+      "cls": "A",
+      "transit": "Compressor/Limiter + Expander/Gate",
+      "stage": "DynamicsRack (adopted)",
+      "file": "rack/adopted/dynamics_rack.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{gate_*, exp_*, comp_*, lim_*, soft_clip, output}",
+      "tests": [
+        "adopted_effects_test"
+      ],
+      "note": "Keep (adopted Filmcraft). All-in-one dynamics strip; kept from Filmcraft adoption -- no duplication makes sense against existing single stages (that is exactly the retained capability)."
+    },
+    {
+      "id": "vocal-enhancer",
+      "name": "Vocal Enhancer",
+      "pr": 3,
+      "cls": "A",
+      "transit": null,
+      "stage": "VocalEnhancer (adopted)",
+      "file": "rack/adopted/vocal_enhancer.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{mode}",
+      "tests": [
+        "adopted_effects_test"
+      ],
+      "note": "Keep (adopted Filmcraft). Mode-selected vocal chain."
+    },
+    {
+      "id": "binauralizer",
+      "name": "Binauralizer",
+      "pr": 3,
+      "cls": "A",
+      "transit": null,
+      "stage": "Binauralizer (adopted)",
+      "file": "rack/adopted/binauralizer.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{angle, head_size, mix}",
+      "tests": [
+        "adopted_effects_test"
+      ],
+      "note": "Keep (adopted Filmcraft). HRTF-ish synthetic binaural field. No Transit equivalent."
+    },
+    {
+      "id": "ambisonics-panner",
+      "name": "Ambisonics Panner",
+      "pr": 3,
+      "cls": "A",
+      "transit": null,
+      "stage": "AmbisonicsPanner (adopted)",
+      "file": "rack/adopted/ambisonics_panner.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{pan, tilt, roll}",
+      "tests": [
+        "adopted_effects_test"
+      ],
+      "note": "Keep (adopted Filmcraft). Panner only -- feeding stereo, NOT a full ambisonics rendering pipeline. Surround/ambisonics plugin I/O is mono->stereo internally today; true multichannel needs Gate 5+ host support."
+    },
+    {
+      "id": "guitar-suite",
+      "name": "Guitar Suite",
+      "pr": 3,
+      "cls": "A",
+      "transit": null,
+      "stage": "GuitarSuite (adopted)",
+      "file": "rack/adopted/guitar_suite.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{compressor, distortion, dist_type, amp, filter, filter_freq, filter_res, mix, output}",
+      "tests": [
+        "adopted_effects_test",
+        "rack_shelf_stability_test"
+      ],
+      "note": "Keep. Chain: compressor -> distortion -> amp -> filter. No Transit equivalent."
+    },
+    {
+      "id": "mastering",
+      "name": "Mastering",
+      "pr": 3,
+      "cls": "A",
+      "transit": null,
+      "stage": "Mastering (adopted)",
+      "file": "rack/adopted/mastering.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{eq_low, eq_mid, eq_mid_freq, eq_high, reverb, exciter, exciter_mode, widener, loudness, output}",
+      "tests": [
+        "adopted_effects_test",
+        "rack_shelf_stability_test"
+      ],
+      "note": "Keep. One-shot mastering chain; kept."
+    },
+    {
+      "id": "surround-reverb",
+      "name": "Surround Reverb",
+      "pr": 3,
+      "cls": "A",
+      "transit": "Room Reverb",
+      "stage": "SurroundReverb (adopted)",
+      "file": "rack/adopted/surround_reverb.rs",
+      "latency": 0,
+      "tail": "roomSize-dependent",
+      "comp": 0,
+      "auto": "native effect.{id}.{room_size, decay, predelay, damping, early, low_cut, high_cut, width, dry, wet}",
+      "tests": [
+        "adopted_effects_test"
+      ],
+      "note": "Keep. Despite the name it is a stereo FDN with wide decorrelation today; not 5.1-in/5.1-out processing. True surround I/O blocked on host multichannel layout support (Gate 5+). Marketing must not claim multichannel yet."
+    },
+    {
+      "id": "channel-volume",
+      "name": "Channel Volume",
+      "pr": 3,
+      "cls": "A",
+      "transit": "Gain/Trim",
+      "stage": "ChannelVolume (adopted)",
+      "file": "rack/adopted/channel_volume.rs",
+      "latency": 0,
+      "tail": "0",
+      "comp": 0,
+      "auto": "native effect.{id}.{left, right}",
+      "tests": [
+        "adopted_effects_test"
+      ],
+      "note": "Keep. Per-channel gain. Transit Gain/Trim is an overall gain knob -- not channel-pair semantics."
+    },
+    {
+      "id": "loudness-meter",
+      "name": "Loudness Meter (analysis)",
+      "pr": 3,
+      "cls": "A",
+      "transit": null,
+      "stage": "(analysis; not chain effect)",
+      "file": "analysis/loudness.rs",
+      "latency": 0,
+      "tail": "n/a",
+      "comp": 0,
+      "auto": "n/a",
+      "tests": [
+        "analysis_pipeline_test"
+      ],
+      "note": "Analysis only; cannot be inserted in a chain (excluded by isAudioEffectChainable and AUDIO_EFFECT_REMOVED_KINDS). Not a DSP processor."
+    },
+    {
+      "id": "spectrum-analyzer",
+      "name": "Spectrum Analyzer (analysis)",
+      "pr": 3,
+      "cls": "A",
+      "transit": null,
+      "stage": "(analysis; not chain effect)",
+      "file": "analysis/spectrum.rs",
+      "latency": 0,
+      "tail": "n/a",
+      "comp": 0,
+      "auto": "n/a",
+      "tests": [
+        "analysis_pipeline_test"
+      ],
+      "note": "Analysis only; not chain-insertable."
+    }
+  ]
+}

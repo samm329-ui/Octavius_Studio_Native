@@ -1,0 +1,39 @@
+[package]
+name = "transit-mix"
+description = "transit mix engine: renders a session's tracks, plugins, sends, busses and automation to audio"
+version = "0.7.2"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.90"
+repository = "https://github.com/transit-audio/transit"
+[dependencies]
+transit-time = { path = "../transit-time" }
+transit-audio-io = { path = "../transit-audio-io" }
+transit-midi = { path = "../transit-midi" }
+transit-dsp = { path = "../transit-dsp" }
+transit-clap-host = { path = "../transit-clap-host" }
+transit-vst3-host = { path = "../transit-vst3-host" }
+transit-au-host = { path = "../transit-au-host" }
+transit-model = { path = "../transit-model" }
+transit-rt = { path = "../transit-rt" }
+log = "0.4"
+rayon = "1"
+[features]
+# Test seams (state fingerprints, muted serial blocks, the deterministic deadline; issue #210);
+# never enabled by the app.
+testing = ["transit-dsp/testing", "transit-rt/testing"]
+
+[dev-dependencies]
+transit-test-support = { path = "../transit-test-support" }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+transit-rt = { path = "../transit-rt", features = ["testing"] }
+transit-mix = { path = ".", features = ["testing"] }
+transit-clap-host = { path = "../transit-clap-host", features = ["test-hooks"] }
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+too_many_arguments = "allow"
+type_complexity = "allow"

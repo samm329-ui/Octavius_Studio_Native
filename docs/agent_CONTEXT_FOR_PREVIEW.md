@@ -4,7 +4,7 @@ The user asked for manual-testing support: detailed, always-visible terminal/dev
 Repo layout (Windows, D:\Octavius_Studio_Native)
 - apps/editor-ui/ — React UI. Preview player in src/features/editor/player/, panels in src/features/editor/panels/, dispatch in src/features/editor/bridge/, tests in tests/. Runner: node --import tsx --test <file> from apps/editor-ui. Typecheck: npx tsc --noEmit. Tabs for indentation, file-scoped // @ts-nocheck headers on test files.
 - apps/desktop/src-tauri/ — Tauri shell (own workspace, package octavius-tauri-shell). Key file src/lib.rs (~11k lines, pre-existing rustfmt drift everywhere — only keep your own lines fmt-clean). Tests: cargo test --lib <filter> from that dir.
-- rust/engine/ — workspace incl. crates/octavius-core (reducer). rust/export/ — workspace incl. evaluation, renderer, preflight, audio, tests.
+- rust/engine/ — workspace incl. rust/engine/crates/octavius-core (reducer). rust/export/ — workspace incl. evaluation, renderer, preflight, audio, tests.
 - Git: working tree has staged baseline work + unstaged logging work; untracked files listed below. Never commit unless asked.
 Ground rules learned this session
 - Async cancellation here is cooperative polling (cancel flags / gen-rev checks), not real task abort. Never claim real cancellation exists.

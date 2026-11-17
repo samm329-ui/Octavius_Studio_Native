@@ -60,16 +60,35 @@ impl StreamingVideoProvider {
     /// the legacy, consumer-less window.
     pub(crate) fn spawn_stream(&self, seek_ms: f64, consumer: &str) -> Result<Stream> {
         let ffmpeg = find_ffmpeg()?;
+        let (stream_w, stream_h) = crate::preview_stream_dimensions(self.width, self.height);
         let seek_sec = (seek_ms / 1000.0).max(0.0);
         let mut cmd = StdCommand::new(&ffmpeg);
+        crate::ffmpeg::no_window::no_window(&mut cmd);
         cmd.arg("-hide_banner")
             .arg("-loglevel")
-            .arg("error")
-            .arg("-ss")
+            .arg("error");
+
+        // Software decode, always. An NVDEC session costs 300 ms–1.5 s to
+        // build per spawned child (measured prime_us up to 1,524,785 µs and
+        // the 500 ms–2 s PAUSED-still fetches in the 2026-11-17 capture),
+        // which makes every seek/reposition pay it again. Software decode
+        // produces the SAME pixel bytes as the single-frame fallback path
+        // (the oracle contract the optional hardware path comments in this
+        // file already worry about), and costs ~10–15 ms per 720x1280 frame
+        // across the worker threads — far below the NVDEC session cost on a
+        // seek-heavy interactive path.
+        cmd.arg("-threads").arg("0");
+
+        cmd.arg("-ss")
             .arg(format!("{seek_sec:.6}"))
             .arg("-i")
-            .arg(&self.path)
-            .arg("-f")
+            .arg(&self.path);
+
+        if stream_w != self.width || stream_h != self.height {
+            cmd.arg("-vf").arg(format!("scale={stream_w}:{stream_h}"));
+        }
+
+        cmd.arg("-f")
             .arg("rawvideo")
             .arg("-pix_fmt")
             .arg("rgba")
@@ -101,10 +120,10 @@ impl StreamingVideoProvider {
             first_pts_ms: seek_ms,
             served_count: Mutex::new(0),
             frame_duration_ms,
-            width: self.width,
-            height: self.height,
+            width: stream_w,
+            height: stream_h,
         });
-        let frame_bytes = (self.width * self.height * 4) as usize;
+        let frame_bytes = (stream_w * stream_h * 4) as usize;
         let reader_shared = Arc::clone(&shared);
         let reader = std::thread::Builder::new()
             .name("ffmpeg-stream-reader".into())

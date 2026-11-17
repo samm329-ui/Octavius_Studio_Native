@@ -20,10 +20,10 @@ ported; JSX/browser objects were not.
 
 ## Rust files changed
 
-- `video-editor-native/crates/octavius-core/src/reducer.rs`
-- `video-editor-native/crates/octavius-core/src/commands.rs`
-- `video-editor-native/crates/octavius-core/src/model.rs` (empty-project sequence duration `0.0` -> `10_000.0` to match TS `createEmptyProject`)
-- `video-editor-native/crates/octavius-core/src/selectors.rs` (tests now create the required track)
+- `video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs`
+- `video-editor-native/rust/engine/crates/octavius-core/src/commands.rs`
+- `video-editor-native/rust/engine/crates/octavius-core/src/model.rs` (empty-project sequence duration `0.0` -> `10_000.0` to match TS `createEmptyProject`)
+- `video-editor-native/rust/engine/crates/octavius-core/src/selectors.rs` (tests now create the required track)
 
 ## Commands completed (implementation + command-level tests)
 

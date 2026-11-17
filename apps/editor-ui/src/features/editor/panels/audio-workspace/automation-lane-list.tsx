@@ -30,10 +30,10 @@ export function AutomationLaneList({
   onRemove: (property: string) => void;
 }) {
   return (
-    <div className="w-[210px] flex-none border-r border-border/30 bg-[#0F1116] flex flex-col overflow-y-auto custom-scrollbar">
+    <div className="w-[210px] flex-none border-r border-[#1F212C] bg-[#1B1E28] flex flex-col overflow-y-auto custom-scrollbar">
       {lanes.length === 0 ? (
-        <div className="p-2 text-[9px] text-muted-foreground/80 space-y-1">
-          <p className="font-medium text-muted-foreground">No lanes yet</p>
+        <div className="p-2 text-[9px] text-[#A9ACB9] space-y-1">
+          <p className="font-medium text-[#858A99]">No lanes yet</p>
           <p>Use + Lane, or the ◇ stopwatch on any range slider in the rack.</p>
         </div>
       ) : (
@@ -42,16 +42,16 @@ export function AutomationLaneList({
             key={lane.id}
             onClick={() => onSelect(lane.id)}
             className={cn(
-              "flex items-center gap-1.5 px-2 py-1 text-left border-b border-white/5 transition-colors",
+              "flex items-center gap-1.5 px-2 py-1 text-left border-b border-[#20222D] transition-colors",
               selectedLaneId === lane.id
                 ? "bg-[#A78BFA]/12 text-foreground border-l-2 border-l-[#A78BFA]"
-                : "text-muted-foreground hover:bg-white/5",
+                : "text-[#858A99] hover:bg-white/5",
             )}
           >
             <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: lane.color }} />
             <span className="flex-1 min-w-0">
               <span className="block truncate text-[9px] font-medium">{lane.label}</span>
-              <span className="block text-[7.5px] font-mono text-muted-foreground/60">
+              <span className="block text-[7.5px] font-mono text-[#858A99]">
                 {lane.value.toFixed(2)} · {lane.count} pt{lane.count === 1 ? "" : "s"}
               </span>
             </span>
@@ -69,7 +69,7 @@ export function AutomationLaneList({
                   onRemove(lane.property);
                 }
               }}
-              className="p-1 rounded text-muted-foreground/50 hover:text-red-400 hover:bg-white/5"
+              className="p-1 rounded text-[#5C606E] hover:text-[#F06C72] hover:bg-white/5"
             >
               <Trash2 className="w-3 h-3" />
             </span>
@@ -92,9 +92,9 @@ export function LaneSearchPopup({
   onPick: (property: string) => void;
 }) {
   return (
-    <div className="absolute right-0 top-full z-40 mt-1 w-72 rounded-md border border-white/10 bg-[#171920] shadow-2xl overflow-hidden">
-      <div className="flex items-center gap-1.5 px-2 py-1.5 border-b border-white/5">
-        <svg viewBox="0 0 24 24" className="w-3 h-3 text-muted-foreground" fill="none" stroke="currentColor" strokeWidth="2">
+    <div className="absolute right-0 top-full z-40 mt-1 w-72 rounded-md border border-[#292C37] bg-[#1B1E28] shadow-2xl overflow-hidden">
+      <div className="flex items-center gap-1.5 px-2 py-1.5 border-b border-[#20222D]">
+        <svg viewBox="0 0 24 24" className="w-3 h-3 text-[#858A99]" fill="none" stroke="currentColor" strokeWidth="2">
           <circle cx="11" cy="11" r="7" />
           <path d="m21 21-4.3-4.3" />
         </svg>
@@ -103,12 +103,12 @@ export function LaneSearchPopup({
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
           placeholder="Search parameters..."
-          className="flex-1 bg-transparent text-[10px] focus:outline-none placeholder:text-muted-foreground/50"
+          className="flex-1 bg-transparent text-[10px] focus:outline-none placeholder:text-[#5C606E]"
         />
       </div>
       <div className="max-h-56 overflow-y-auto py-1">
         {candidates.length === 0 ? (
-          <p className="px-3 py-2 text-[9px] text-muted-foreground/60">
+          <p className="px-3 py-2 text-[9px] text-[#858A99]">
             No automatable parameters match — everything available is already lane-bound.
           </p>
         ) : (
@@ -118,7 +118,7 @@ export function LaneSearchPopup({
               onClick={() => onPick(cand.property)}
               className="w-full text-left px-3 py-1 hover:bg-[#A78BFA]/15 flex items-baseline gap-2"
             >
-              <span className="text-[7px] uppercase tracking-wider text-[#A78BFA]/70 w-8 flex-none">
+              <span className="text-[8px] text-[#A78BFA]/70 w-8 flex-none">
                 {cand.group}
               </span>
               <span className="text-[9.5px] text-foreground/90 truncate">{cand.label}</span>

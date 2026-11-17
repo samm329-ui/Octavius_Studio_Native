@@ -773,36 +773,98 @@ export async function addVideoWithAudioExtraction(
   const videoClipId = result.clipId ?? null;
 
   void (async () => {
-    let extracted: { url: string; file: File };
-    try {
-      const extraction = extractAudioOnly(sourceUrl, sourceRange.sourceInMs / 1000, sourceRange.sourceOutMs / 1000);
-      // Watchdog: if metadata never loads / decode hangs, don't spin forever.
-      const timeoutMs = 25000;
-      extracted = await Promise.race([
-        extraction,
-        new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error("Audio extraction timed out")), timeoutMs)),
-      ]);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      console.warn(msg.includes("timed out") ? "[audio-split] Audio extraction timed out" : "[audio-split] Audio extraction failed", "— video clip stays audible", err);
-      return;
+    let extractedAudioUrl: string | undefined;
+    let extractedAudioNativePath: string | undefined;
+    let extractedAudioAssetId: string | undefined;
+    let adoptedDisplayName: string | undefined;
+    let adoptedDurationSec: number | undefined;
+    let adoptedSizeBytes: number | undefined;
+
+    const nativeSourcePath =
+      upload.nativePath ||
+      upload.filePath ||
+      (sourceUrl.startsWith("http://asset.localhost") ? sourceUrl : undefined);
+
+    if (isNativeShell() && nativeSourcePath) {
+      try {
+        const { nativeMediaClient } = await import(
+          "@/features/editor/bridge/native-media-client"
+        );
+        const nativeImport = await nativeMediaClient.extractAudio(
+          nativeSourcePath,
+          sourceRange.sourceInMs,
+          sourceRange.sourceOutMs
+        );
+        if (nativeImport && nativeImport.path && nativeImport.id) {
+          extractedAudioUrl = nativeFileUrl(nativeImport.path);
+          extractedAudioNativePath = nativeImport.path;
+          extractedAudioAssetId = nativeImport.id;
+          adoptedDisplayName =
+            nativeImport.source_name ||
+            nativeImport.name ||
+            `${upload.fileName} (Audio).wav`;
+          adoptedDurationSec =
+            typeof nativeImport.duration_ms === "number"
+              ? nativeImport.duration_ms / 1000
+              : sourceDurationSec;
+          adoptedSizeBytes = nativeImport.size_bytes ?? 0;
+        }
+      } catch (nativeErr) {
+        console.warn(
+          "[audio-split] Native audio extraction failed; falling back to web audio decode",
+          nativeErr
+        );
+      }
     }
-    // The extraction re-encodes audio into FRESH bytes. They must go through the
-    // same project-owned native storage as every other import, and the companion
-    // clip points at that stored file via BOTH the asset URL (`details.src`) AND
-    // the absolute stored path (`details.nativePath`, preferred by
-    // `octavius_media::resolve_clip_media`). On failure the video clip stays as
-    // placed (audible) — never mute a video whose companion failed to ingest.
-    let adopted: Awaited<ReturnType<typeof adoptExtractedAudioUrl>>;
-    try {
-      adopted = await adoptExtractedAudioUrl(extracted);
-    } catch (err) {
-      console.error("[audio-split] native ingest of extracted audio failed; video clip stays audible", err);
-      return;
+
+    if (!extractedAudioAssetId) {
+      let extracted: { url: string; file: File };
+      try {
+        const extraction = extractAudioOnly(
+          sourceUrl,
+          sourceRange.sourceInMs / 1000,
+          sourceRange.sourceOutMs / 1000
+        );
+        // Watchdog: if metadata never loads / decode hangs, don't spin forever.
+        const timeoutMs = 25000;
+        extracted = await Promise.race([
+          extraction,
+          new Promise<never>((_, reject) =>
+            window.setTimeout(
+              () => reject(new Error("Audio extraction timed out")),
+              timeoutMs
+            )
+          ),
+        ]);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.warn(
+          msg.includes("timed out")
+            ? "[audio-split] Audio extraction timed out"
+            : "[audio-split] Audio extraction failed",
+          "— video clip stays audible",
+          err
+        );
+        return;
+      }
+      let adopted: Awaited<ReturnType<typeof adoptExtractedAudioUrl>>;
+      try {
+        adopted = await adoptExtractedAudioUrl(extracted);
+      } catch (err) {
+        console.error(
+          "[audio-split] native ingest of extracted audio failed; video clip stays audible",
+          err
+        );
+        return;
+      }
+      extractedAudioUrl = adopted.url;
+      extractedAudioNativePath = adopted.nativePath;
+      extractedAudioAssetId = adopted.assetId;
+      adoptedDisplayName = adopted.displayName;
+      adoptedDurationSec = adopted.durationSec ?? sourceDurationSec;
+      adoptedSizeBytes = adopted.sizeBytes ?? 0;
     }
-    const extractedAudioUrl = adopted.url;
-    const extractedAudioNativePath = adopted.nativePath;
-    const extractedAudioAssetId = adopted.assetId;
+
     // Re-fetch state: the user may have deleted the video clip (or the whole
     // lane) while the extraction was running — a companion for a dead clip
     // must never land.
@@ -827,21 +889,23 @@ export async function addVideoWithAudioExtraction(
 
     // Mirror the natively registered wav asset into the TS store so the media
     // library, persistence and reopen resolve the same identity the Rust reducer
-    // already holds (import_stored_media_as registered it under adopted.assetId).
+    // already holds (import_stored_media_as registered it under extractedAudioAssetId).
+    const finalDisplayName = adoptedDisplayName || `${upload.fileName} (Audio).wav`;
+    const finalDurationSec = adoptedDurationSec ?? sourceDurationSec;
     const wavAsset: MediaAsset = {
       id: extractedAudioAssetId,
-      name: adopted.displayName,
+      name: finalDisplayName,
       kind: "audio",
-      duration: adopted.durationSec ?? sourceDurationSec,
+      duration: finalDurationSec,
       nativePath: extractedAudioNativePath,
     };
     void dispatchEditorCommand(addMediaAssetCmd(wavAsset));
     void dispatchEditorCommand(
       addUploadCmd({
         id: extractedAudioAssetId,
-        fileName: adopted.displayName,
+        fileName: finalDisplayName,
         filePath: extractedAudioNativePath,
-        fileSize: adopted.sizeBytes ?? 0,
+        fileSize: adoptedSizeBytes ?? 0,
         contentType: "audio/wav",
         type: "audio",
         objectUrl: extractedAudioUrl,
@@ -849,7 +913,7 @@ export async function addVideoWithAudioExtraction(
         status: "completed",
         progress: 100,
         createdAt: Date.now(),
-        duration: adopted.durationSec ?? sourceDurationSec,
+        duration: finalDurationSec,
       } as UploadedFile),
     );
 
@@ -1061,13 +1125,32 @@ export async function handleFileUpload(files: File[]): Promise<UploadReport> {
           type: file.type,
           lastModified: file.lastModified,
           isNativeShell: isNativeShell(),
+          directPath: (file as any).path || (file as any).nativePath,
         });
-        // Off-shell this throws with an actionable message rather than
-        // silently falling back to a browser import, which no longer exists.
-        const { streamFileToNativeStorage } = await import(
-          "@/features/editor/bridge/native-ingest"
-        );
-        const imported = await streamFileToNativeStorage(file, file.name);
+
+        const directPath = (file as any).path || (file as any).nativePath;
+        let imported: import("@/features/editor/bridge/native-media-client").NativeImportResult | null = null;
+
+        // FAST PATH: In Tauri desktop mode, if the file has an on-disk path,
+        // import directly via the native backend. Bypasses 1MB chunking and Base64 IPC entirely!
+        if (isNativeShell() && typeof directPath === "string" && directPath.length > 0) {
+          try {
+            const { nativeMediaClient } = await import(
+              "@/features/editor/bridge/native-media-client"
+            );
+            imported = await nativeMediaClient.importMedia(directPath);
+          } catch (e) {
+            console.warn("[handleFileUpload] Direct native import failed, trying fallback stream", e);
+          }
+        }
+
+        // FALLBACK: Off-shell or where direct filesystem path is unavailable, stream chunks.
+        if (!imported) {
+          const { streamFileToNativeStorage } = await import(
+            "@/features/editor/bridge/native-ingest"
+          );
+          imported = await streamFileToNativeStorage(file, file.name);
+        }
 
         // The native import is what registers the media row in the
         // authoritative store, so its id is the one identity both stores agree

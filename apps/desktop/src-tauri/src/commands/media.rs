@@ -1,13 +1,37 @@
 //! Domain module: media.rs
 
 use crate::*;
+use std::sync::atomic::Ordering;
 
 /// Native file probe via the EXISTING `octavius-media` pipeline (ffprobe
 /// resolver + SHA-256 hashing). Stateless by design ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â probing never mutates
 /// the project, so it does not need [`AppState`]. Browser `probeMetaData`
 /// equivalent. Now reports fps/sample_rate/channels and a unified kind.
 #[tauri::command]
-pub(crate) fn octavius_probe_media(path: String) -> ProbeResult {
+pub(crate) async fn octavius_probe_media(path: String) -> ProbeResult {
+    // Hashing a large file plus ffprobe both block — keep them off the
+    // WebView2 UI thread that invokes this.
+    tauri::async_runtime::spawn_blocking(move || probe_media_blocking(path))
+        .await
+        .unwrap_or_else(|e| ProbeResult {
+            path: String::new(),
+            kind: "other".to_string(),
+            duration_ms: None,
+            width: None,
+            height: None,
+            fps: None,
+            sample_rate: None,
+            channels: None,
+            rotation_deg: None,
+            vfr: false,
+            hash: None,
+            size_bytes: 0,
+            mime: "application/octet-stream".to_string(),
+            error: Some(format!("probe worker failed: {e}")),
+        })
+}
+
+pub(crate) fn probe_media_blocking(path: String) -> ProbeResult {
     let p = PathBuf::from(&path);
     let ext = p
         .extension()
@@ -100,6 +124,20 @@ pub(crate) fn octavius_assets_init(app: tauri::AppHandle, state: State<'_, AppSt
     eprintln!("[media-debug] assets base: {}", base.display());
     let dir = state.sync_project_assets()?;
     eprintln!("[media-debug] project assets dir: {}", dir.display());
+    // If hydration never landed this directory names the placeholder seed,
+    // which means media is about to be stored under a project identity that
+    // the editor will never again see — stale assets, broken waveforms, and
+    // a "missing media" report hours later. Fail loudly, not eventually.
+    if dir
+        .components()
+        .any(|c| c.as_os_str().to_string_lossy() == "project-unhydrated-native-placeholder")
+    {
+        tracing::error!(
+            target: "native_preview",
+            dir = %dir.display(),
+            "[PROJECT] assets storage points at the unhydrated placeholder seed; the editor project was never pushed into the native store"
+        );
+    }
     // [media-debug] effective-scope verdict (terminal): expand the RUNNING
     // build's own loaded scope through Tauri's resolver and report whether
     // THIS project dir is servable — no guessing from the config file.
@@ -155,11 +193,19 @@ pub(crate) fn octavius_assets_init(app: tauri::AppHandle, state: State<'_, AppSt
     Ok(dir.to_string_lossy().into_owned())
 }
 
-/// Copy an on-disk source into the active project's asset storage and
-/// return the stored copy's path. Pure state logic (no Tauri wrapper) so the
-/// import and migration commands share it ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â and so unit tests can drive it
-/// without a Tauri `State` (ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§10.1 convention).
-pub(crate) fn project_ingest_source(state: &AppState, source: &Path) -> Result<PathBuf, String> {
+/// Copy an on-disk source into the active project's asset storage. Pure
+/// state logic (no Tauri wrapper) so the import and migration commands
+/// share it and so unit tests can drive it without a Tauri `State`
+/// (section 10.1 convention). Returns the full stored record: the hash the
+/// ingest computed IS the stored copy's hash (byte-identical), so callers
+/// thread it through instead of hashing the stored copy a second time.
+pub(crate) fn project_ingest_source(
+    state: &AppState,
+    source: &Path,
+) -> Result<octavius_app::asset_store::StoredAsset, String> {
+    if state.import_cancel.load(Ordering::Acquire) {
+        return Err("import cancelled before ingest".to_string());
+    }
     let (id, name, base) = {
         let store = state.store.lock();
         (
@@ -168,16 +214,21 @@ pub(crate) fn project_ingest_source(state: &AppState, source: &Path) -> Result<P
             state.assets_base.lock().clone(),
         )
     };
-    octavius_app::asset_store::ingest_media_file(&base, &id, &name, source)
-        .map(|stored| stored.path)
-        .map_err(|error| error.to_string())
+    let stored = octavius_app::asset_store::ingest_media_file(&base, &id, &name, source)
+        .map_err(|error| error.to_string())?;
+    if state.import_cancel.load(Ordering::Acquire) {
+        return Err("import cancelled during ingest".to_string());
+    }
+    Ok(stored)
 }
 
 /// Probe + register an already-stored file through the normal import path
 /// and project the IPC result. Shared by file import and blob finish: both
 /// end with the identical transactional `ADD_MEDIA_ASSET`.
-#[allow(dead_code)]
-pub(crate) fn import_stored_media(state: &AppState, stored: &Path) -> Result<ImportResult, String> {
+pub(crate) fn import_stored_media(
+    state: &AppState,
+    stored: &octavius_app::asset_store::StoredAsset,
+) -> Result<ImportResult, String> {
     import_stored_media_as(state, stored, None)
 }
 
@@ -188,26 +239,52 @@ pub(crate) fn import_stored_media(state: &AppState, stored: &Path) -> Result<Imp
 /// `<hash16>.<ext>`. Without this the Project panel would list every import as
 /// `a1b2c3d4e5f67890.mp4` instead of the file the user actually picked. The
 /// stored *path* still hashes; only the name the UI renders changes.
+///
+/// The heavy half (probe; the hash came free with the ingest and the file is
+/// byte-identical, so it is never recomputed) runs BEFORE the store lock is
+/// taken: the `parking_lot` store mutex is held for the reducer dispatch
+/// only, never across a subprocess or a file read. The hash/probe/copy are
+/// likewise never on the WebView2 UI thread — the import commands run under
+/// `tauri::async_runtime::spawn_blocking`.
 pub(crate) fn import_stored_media_as(
     state: &AppState,
-    stored: &Path,
+    stored: &octavius_app::asset_store::StoredAsset,
     original_name: Option<&str>,
 ) -> Result<ImportResult, String> {
     let ext = stored
+        .path
         .extension()
         .and_then(|s| s.to_str())
         .unwrap_or("")
         .to_ascii_lowercase();
-    let mut store = state.store.lock();
-    let imported = if let Some(name) = original_name {
-        import_media_file_as(&mut store, stored, Some(name))
-    } else {
-        import_media_file(&mut store, stored)
-    }
-    .map_err(|e| format!("{e:#}"))?;
-    drop(store);
+    // Heavy, store-free: probe with the ingest hash (a failed probe
+    // registers NOTHING — transactional).
+    let prepared = {
+        let cancel = || state.import_cancel.load(Ordering::Acquire);
+        octavius_app::media_ops::prepare_import_with_provenance(
+            &stored.path,
+            None,
+            Some(stored.hash.clone()),
+            Some(&cancel),
+        )
+        .map_err(|e| format!("{e:#}"))?
+    };
+    // Cheap: reducer dispatch (+ display-name rename) under the lock.
+    let imported = {
+        let mut store = state.store.lock();
+        octavius_app::media_ops::commit_import_as(&mut store, prepared, original_name)
+            .map_err(|e| format!("{e:#}"))?
+    };
     state.invalidate_render_caches();
-    state.sync_project_assets()?;
+    // The asset IS registered at this point; a sync failure must not fail
+    // the import (the native store and the UI would diverge — the UI would
+    // drop the row that natively exists). Sync is retried on the next
+    // project mutation; log and succeed.
+    if let Err(error) = state.sync_project_assets() {
+        tracing::warn!(target: "native_preview",
+            error = %error,
+            "project asset sync failed AFTER import registration — asset is registered, sync will retry on the next mutation");
+    }
     Ok(ImportResult {
         id: imported.id,
         name: imported.name,
@@ -232,14 +309,38 @@ pub(crate) fn import_stored_media_as(
 /// probed + registered through the existing `media_ops` path. The returned
 /// `path` names the stored copy, which is what the timeline clip's
 /// `details.src` must carry so the native resolver can decode it.
+/// Runs on the async runtime (`spawn_blocking`), never on the WebView2 UI
+/// thread: a 200 MB source used to freeze the window for the whole copy +
+/// double-hash + probe (multi-second `Not Responding`). The store mutex is
+/// now held only for the reducer dispatch.
 #[tauri::command]
-pub(crate) fn octavius_import_media(state: State<'_, AppState>, path: String) -> Result<ImportResult, String> {
+pub(crate) async fn octavius_import_media(
+    app: tauri::AppHandle,
+    path: String,
+) -> Result<ImportResult, String> {
     let original_name = Path::new(&path)
         .file_name()
         .and_then(|s| s.to_str())
         .map(str::to_string);
-    let stored = project_ingest_source(&state, Path::new(&path))?;
-    import_stored_media_as(&state, &stored, original_name.as_deref())
+    tauri::async_runtime::spawn_blocking(move || -> Result<ImportResult, String> {
+        let state = app.state::<AppState>();
+        let _slot = state.import_slot.lock();
+        state.import_cancel.store(false, Ordering::Release);
+        let stored = project_ingest_source(&state, Path::new(&path))?;
+        import_stored_media_as(&state, &stored, original_name.as_deref())
+    })
+    .await
+    .map_err(|e| format!("import worker failed: {e}"))?
+}
+
+/// Cancel the in-flight heavy media import (or thumbnail/audio-extract).
+/// The cancellation is cooperative: stages that are already running (a
+/// single `fs::copy`, one ffprobe wait iteration) finish their step, and
+/// the pipeline fails fast at the next checkpoint with
+/// "import cancelled". Nothing is registered into the project.
+#[tauri::command]
+pub(crate) fn octavius_cancel_import(state: State<'_, AppState>) {
+    state.import_cancel.store(true, Ordering::Release);
 }
 
 /// Begin a blob/OPFS migration upload: stage `file_name`'s bytes in a temp
@@ -342,7 +443,10 @@ pub(crate) fn octavius_ingest_blob_abort(state: State<'_, AppState>, upload_id: 
 /// Finish a migration upload: move the staged bytes into project-owned
 /// storage and register them through the normal import path (testable half
 /// of `octavius_ingest_blob_finish`).
-pub(crate) fn blob_upload_finish(state: &AppState, upload_id: &str) -> Result<(PathBuf, String), String> {
+pub(crate) fn blob_upload_finish(
+    state: &AppState,
+    upload_id: &str,
+) -> Result<(octavius_app::asset_store::StoredAsset, String), String> {
     let upload = state
         .blob_uploads
         .lock()
@@ -383,7 +487,7 @@ pub(crate) fn blob_upload_finish(state: &AppState, upload_id: &str) -> Result<(P
         stored.path.display()
     );
     let _ = std::fs::remove_file(&upload.tmp_path);
-    Ok((stored.path, upload.file_name))
+    Ok((stored, upload.file_name))
 }
 
 /// Finish a blob/OPFS migration upload: move the staged bytes into
@@ -391,21 +495,27 @@ pub(crate) fn blob_upload_finish(state: &AppState, upload_id: &str) -> Result<(P
 /// path, and delete the staging file. The returned `ImportResult.path` is
 /// the stored copy ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â the caller rewrites the clip's `details.src` to it, so
 /// a `blob:` reference becomes a Rust-resolvable file in one transaction.
+/// Runs on the async runtime (`spawn_blocking`): the staged 200 MB temp file
+/// is hashed, copied and probed there — never on the WebView2 UI thread.
 #[tauri::command]
-pub(crate) fn octavius_ingest_blob_finish(
-    state: State<'_, AppState>,
+pub(crate) async fn octavius_ingest_blob_finish(
+    app: tauri::AppHandle,
     upload_id: String,
 ) -> Result<ImportResult, String> {
-    // `import_stored_media` registers the stored copy, so `result.path`
-    // already names the project-owned file the caller must write into
-    // `details.src`.
-    let (stored, original_name) = blob_upload_finish(&state, &upload_id)?;
-    // [media-debug] import diagnosis (terminal): staged bytes -> stored file.
-    eprintln!(
-        "[media-debug] ingest finish upload={upload_id} original={original_name:?} stored={}",
-        stored.display()
-    );
-    let result = import_stored_media_as(&state, &stored, Some(&original_name))?;
+    tauri::async_runtime::spawn_blocking(move || -> Result<ImportResult, String> {
+        let state = app.state::<AppState>();
+        let _slot = state.import_slot.lock();
+        state.import_cancel.store(false, Ordering::Release);
+        // `import_stored_media` registers the stored copy, so `result.path`
+        // already names the project-owned file the caller must write into
+        // `details.src`.
+        let (stored, original_name) = blob_upload_finish(&state, &upload_id)?;
+        // [media-debug] import diagnosis (terminal): staged bytes -> stored file.
+        eprintln!(
+            "[media-debug] ingest finish upload={upload_id} original={original_name:?} stored={}",
+            stored.path.display()
+        );
+        let result = import_stored_media_as(&state, &stored, Some(&original_name))?;
     // [media-debug] import diagnosis (terminal): the full probe + identity the
     // webview turns into library rows, drag payloads and clip sources.
     eprintln!(
@@ -424,34 +534,246 @@ pub(crate) fn octavius_ingest_blob_finish(
         result.size_bytes,
         result.mime,
     );
-    Ok(result)
+        Ok(result)
+    })
+    .await
+    .map_err(|e| format!("import worker failed: {e}"))?
 }
 
 /// Extract a single-frame thumbnail PNG for an already-imported asset.
 /// Looks the asset up by id in the managed store (native_path), seeks, dumps
 /// via `media_thumb` (ffmpeg resolver now canonical ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â divergence #5 closed).
+/// The store lock is taken ONLY to resolve the asset's native path and is
+/// released before ffmpeg spawns; the extraction runs under
+/// `spawn_blocking`, and the child is bounded by a hard wall-clock budget.
+/// The previous implementation held the global store mutex across ffmpeg
+/// with no timeout.
 #[tauri::command]
-pub(crate) fn octavius_extract_thumbnail(
-    state: State<'_, AppState>,
+pub(crate) async fn octavius_extract_thumbnail(
+    app: tauri::AppHandle,
     asset_id: String,
     time_ms: f64,
     out_dir: String,
 ) -> Result<String, String> {
-    let store = state.store.lock();
-    let asset = store
-        .project
-        .media_assets
-        .iter()
-        .find(|a| a.id == asset_id)
-        .ok_or_else(|| format!("asset '{asset_id}' not found"))?;
-    let src = asset
-        .native_path
-        .as_ref()
-        .ok_or_else(|| format!("asset '{asset_id}' has no native path"))?;
+    let src = {
+        let state = app.state::<AppState>();
+        let store = state.store.lock();
+        let asset = store
+            .project
+            .media_assets
+            .iter()
+            .find(|a| a.id == asset_id)
+            .ok_or_else(|| format!("asset '{asset_id}' not found"))?;
+        asset
+            .native_path
+            .clone()
+            .ok_or_else(|| format!("asset '{asset_id}' has no native path"))?
+    };
     let out_png = Path::new(&out_dir).join(format!("{asset_id}_{time_ms:.0}.png"));
-    octavius_media::media_thumb::extract_thumbnail(Path::new(src), time_ms, &out_png)
-        .map_err(|e| format!("{e:#}"))?;
-    Ok(out_png.to_string_lossy().into_owned())
+    tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
+        let state = app.state::<AppState>();
+        let _slot = state.import_slot.lock();
+        octavius_media::media_thumb::extract_thumbnail(Path::new(&src), time_ms, &out_png)
+            .map_err(|e| format!("{e:#}"))?;
+        Ok(out_png.to_string_lossy().into_owned())
+    })
+    .await
+    .map_err(|e| format!("thumbnail worker failed: {e}"))?
+}
+
+/// Extract audio from a media file natively via FFmpeg demuxing/decoding into a WAV file,
+/// ingest it into project-owned asset storage, probe it, and register it in the project.
+#[tauri::command]
+pub(crate) async fn octavius_extract_audio(
+    app: tauri::AppHandle,
+    path: String,
+    in_ms: Option<f64>,
+    out_ms: Option<f64>,
+) -> Result<ImportResult, String> {
+  tauri::async_runtime::spawn_blocking(move || -> Result<ImportResult, String> {
+    let state = app.state::<AppState>();
+    let _slot = state.import_slot.lock();
+    state.import_cancel.store(false, Ordering::Release);
+    let assets_base = state.assets_base.lock().clone();
+    let src_path = if Path::new(&path).is_file() {
+        PathBuf::from(&path)
+    } else {
+        octavius_media::resolve_media_source(&path, &assets_base)
+            .ok_or_else(|| format!("source media file not found or unresolvable: {path}"))?
+    };
+
+    let (source_size, mtime_ns) = match std::fs::metadata(&src_path) {
+        Ok(m) => {
+            let size = m.len();
+            let mtime = m
+                .modified()
+                .ok()
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|d| d.as_nanos() as u64)
+                .unwrap_or(0);
+            (size, mtime)
+        }
+        Err(e) => return Err(format!("cannot read source media at {}: {e:#}", src_path.display())),
+    };
+
+    let canonical_source = src_path
+        .canonicalize()
+        .map(|p| p.to_string_lossy().to_string())
+        .unwrap_or_else(|_| src_path.to_string_lossy().to_string());
+
+    let stem = src_path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("audio");
+
+    let in_tag = in_ms
+        .filter(|v| *v > 0.0)
+        .map(|v| format!("_{:.0}", v))
+        .unwrap_or_default();
+    let out_tag = out_ms
+        .filter(|v| *v > 0.0)
+        .map(|v| format!("_{:.0}", v))
+        .unwrap_or_default();
+    let display_name = format!("{stem}{in_tag}{out_tag} (Audio).wav");
+
+    // DEDUPLICATION: If an extracted audio asset with matching exact source fingerprint
+    // (canonical path, file size, modification timestamp) and extraction parameters
+    // (in_ms, out_ms, audio format) already exists, reuse it directly without running FFmpeg.
+    {
+        let store = state.store.lock();
+        if let Some(existing) = store.project.media_assets.iter().find(|a| {
+            if a.kind != "audio" {
+                return false;
+            }
+            let is_on_disk = a.native_path
+                .as_ref()
+                .map(|p| Path::new(p).exists())
+                .unwrap_or(false);
+            if !is_on_disk {
+                return false;
+            }
+            if let Some(probe) = &a.probe {
+                if let Some(ef) = probe.get("extracted_from") {
+                    let path_match = ef.get("source_path").and_then(|v| v.as_str()) == Some(&canonical_source);
+                    let size_match = ef.get("source_size").and_then(|v| v.as_u64()) == Some(source_size);
+                    let mtime_match = ef.get("source_mtime_ns").and_then(|v| v.as_u64()) == Some(mtime_ns);
+                    let in_match = ef.get("in_ms").and_then(|v| v.as_f64()) == in_ms;
+                    let out_match = ef.get("out_ms").and_then(|v| v.as_f64()) == out_ms;
+                    return path_match && size_match && mtime_match && in_match && out_match;
+                }
+            }
+            false
+        }) {
+            let path_str = existing.native_path.clone().unwrap_or_default();
+            let size_bytes = std::fs::metadata(&path_str).map(|m| m.len()).unwrap_or(0);
+            tracing::info!(
+                target: "native_media",
+                "audio extraction deduplicated: reusing asset {} ({})",
+                existing.id,
+                path_str
+            );
+            return Ok(ImportResult {
+                id: existing.id.clone(),
+                name: existing.name.clone(),
+                source_name: existing.name.clone(),
+                kind: "audio".to_string(),
+                duration_ms: existing.duration,
+                width: None,
+                height: None,
+                fps: None,
+                rotation_deg: None,
+                vfr: false,
+                path: path_str,
+                size_bytes,
+                mime: "audio/wav".to_string(),
+            });
+        }
+    }
+
+    let ffmpeg = ner_decoder::find_ffmpeg().map_err(|e| format!("{e:#}"))?;
+    let tmp_dir = std::env::temp_dir().join("octavius-audio-extract");
+    std::fs::create_dir_all(&tmp_dir)
+        .map_err(|e| format!("failed to create temp dir {}: {e:#}", tmp_dir.display()))?;
+
+    let tmp_wav = tmp_dir.join(format!("{}.wav", uuid::Uuid::new_v4()));
+
+    let mut cmd = std::process::Command::new(&ffmpeg);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    cmd.arg("-hide_banner")
+        .arg("-loglevel")
+        .arg("error")
+        .arg("-y");
+
+    let has_in = in_ms.map(|v| v > 0.0).unwrap_or(false);
+    let has_out = out_ms.map(|v| v > 0.0).unwrap_or(false);
+
+    if has_in {
+        let in_sec = in_ms.unwrap_or(0.0) / 1000.0;
+        cmd.arg("-ss").arg(format!("{in_sec:.3}"));
+    }
+    if has_out {
+        let out_sec = out_ms.unwrap_or(0.0) / 1000.0;
+        cmd.arg("-to").arg(format!("{out_sec:.3}"));
+    }
+
+    cmd.arg("-i")
+        .arg(&src_path)
+        .arg("-vn")
+        .arg("-c:a")
+        .arg("pcm_s16le")
+        .arg("-ar")
+        .arg("48000")
+        .arg("-ac")
+        .arg("2")
+        .arg(&tmp_wav);
+
+    let status = cmd
+        .status()
+        .map_err(|e| format!("failed to spawn ffmpeg ({ffmpeg}): {e:#}"))?;
+
+    if !status.success() {
+        let _ = std::fs::remove_file(&tmp_wav);
+        return Err(format!("ffmpeg audio extraction failed with exit code: {:?}", status.code()));
+    }
+
+    if state.import_cancel.load(Ordering::Acquire) {
+        let _ = std::fs::remove_file(&tmp_wav);
+        return Err("import cancelled before audio registration".to_string());
+    }
+
+    let stored = project_ingest_source(&state, &tmp_wav);
+    let _ = std::fs::remove_file(&tmp_wav);
+    let stored_asset = stored?;
+
+    let result = import_stored_media_as(&state, &stored_asset, Some(&display_name))?;
+
+    // Tag the created asset with its exact provenance fingerprint for collision-proof deduplication
+    {
+        let mut store = state.store.lock();
+        if let Some(asset) = store.project.media_assets.iter_mut().find(|a| a.id == result.id) {
+            asset.probe = Some(serde_json::json!({
+                "extracted_from": {
+                    "source_path": canonical_source,
+                    "source_size": source_size,
+                    "source_mtime_ns": mtime_ns,
+                    "in_ms": in_ms,
+                    "out_ms": out_ms,
+                    "format": "pcm_s16le",
+                    "sample_rate": 48000,
+                    "channels": 2
+                }
+            }));
+        }
+    }
+
+    Ok(result)
+  })
+    .await
+    .map_err(|e| format!("audio-extract worker failed: {e}"))?
 }
 
 /// Commit one external media drop onto the timeline.

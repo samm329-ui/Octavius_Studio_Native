@@ -64,6 +64,9 @@ export interface AudioFxCardProps {
 	presentation?: FxCardPresentation;
 	/** Knob size for the rotary presentation. */
 	rotarySize?: RotarySize;
+	/** Hide the stopwatch entirely (range-FX scope — the engine does not
+	 *  honor range-effect automation lanes). Default true. */
+	automation?: boolean;
 }
 
 export const AudioFxCard: React.FC<AudioFxCardProps> = ({
@@ -84,6 +87,7 @@ export const AudioFxCard: React.FC<AudioFxCardProps> = ({
 	onCopy,
 	presentation = "sliders",
 	rotarySize = "compact",
+	automation = true,
 }) => {
 	const [collapsed, setCollapsed] = useState(false);
 	const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -111,6 +115,7 @@ export const AudioFxCard: React.FC<AudioFxCardProps> = ({
 			presentation={presentation}
 			rotarySize={rotarySize}
 			kf={kf}
+			automation={automation}
 			onParamChange={onParamChange}
 			onGestureBegin={onGestureBegin}
 			onGestureEnd={onGestureEnd}
@@ -149,11 +154,11 @@ export const AudioFxCard: React.FC<AudioFxCardProps> = ({
 						{/* Graph — full width, 8px above and below (spec §21). */}
 						{hasAudioEffectGraph(def.kind) && (
 							<div
-								className="sticky z-[5] -mx-1 px-1 py-0.5 border-b border-white/5"
+								className="sticky z-[5] -mx-1 px-1 py-0.5 border-b border-[#20222D]"
 								style={{ top: 0, background: FX.surface.card, marginBottom: 4 }}
 							>
 								<div className="flex items-center justify-between px-0.5 pb-0.5">
-									<span className="text-[8px] uppercase tracking-wider" style={{ color: FX.text.meta }}>
+									<span className="text-[8px]" style={{ color: FX.text.meta }}>
 										{graphOpen ? "Graph" : "Graph (hidden)"}
 									</span>
 									<button

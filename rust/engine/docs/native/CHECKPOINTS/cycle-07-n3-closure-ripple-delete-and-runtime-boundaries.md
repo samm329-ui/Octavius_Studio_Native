@@ -35,10 +35,10 @@ N3 closure — `RIPPLE_DELETE` command contract and runtime-ref boundary audit
 
 ## Native Files
 
-- `crates/octavius-core/src/commands.rs`
-- `crates/octavius-core/src/reducer.rs`
-- `crates/octavius-core/src/ripple_delete.rs`
-- `crates/octavius-core/src/lib.rs`
+- `rust/engine/crates/octavius-core/src/commands.rs`
+- `rust/engine/crates/octavius-core/src/reducer.rs`
+- `rust/engine/crates/octavius-core/src/ripple_delete.rs`
+- `rust/engine/crates/octavius-core/src/lib.rs`
 - `docs/native/COMMAND_INVENTORY.json`
 - `docs/native/COMMAND_PARITY_MATRIX.md`
 - `docs/native/RUNTIME_REF_BOUNDARIES.md`

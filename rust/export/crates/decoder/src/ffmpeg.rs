@@ -12,6 +12,7 @@
 
 pub mod capabilities;
 pub mod diagnostics;
+pub(crate) mod no_window;
 pub mod resolver;
 pub mod version;
 
@@ -218,10 +219,13 @@ fn validated_runtime() -> Result<&'static crate::ffmpeg::version::ValidatedBuild
 
 pub(crate) async fn probe_video(path: &Path) -> Result<VideoInfo> {
     let ffmpeg = find_ffmpeg()?;
-    let output = Command::new(&ffmpeg)
-        .arg("-i")
-        .arg(path)
-        .arg("-hide_banner")
+    let mut cmd = Command::new(&ffmpeg);
+    cmd.arg("-i").arg(path).arg("-hide_banner");
+    #[cfg(windows)]
+    {
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let output = cmd
         .output()
         .await
         .context("Failed to run ffmpeg")?;
@@ -241,6 +245,7 @@ pub(crate) fn probe_video_sync_with_timeout(path: &Path, timeout: Duration) -> R
     }
     let ffmpeg = find_ffmpeg()?;
     let mut cmd = StdCommand::new(&ffmpeg);
+    no_window::no_window(&mut cmd);
     cmd.arg("-i").arg(path).arg("-hide_banner");
     let output = run_ffmpeg_bounded(
         &mut cmd,
@@ -265,6 +270,7 @@ pub(crate) fn probe_last_video_pts(
     let ffprobe = find_ffprobe().ok()?;
     let start_sec = (duration_ms / 1000.0 - 2.0).max(0.0);
     let mut cmd = StdCommand::new(&ffprobe);
+    no_window::no_window(&mut cmd);
     cmd.arg("-v")
         .arg("error")
         .arg("-read_intervals")

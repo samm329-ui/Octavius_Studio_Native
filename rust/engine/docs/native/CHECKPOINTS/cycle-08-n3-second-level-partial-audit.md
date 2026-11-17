@@ -28,11 +28,11 @@ N3 second-level PARTIAL audit and behavioral dependency mapping
 
 ## Native Files
 
-- `crates/octavius-core/src/commands.rs`
-- `crates/octavius-core/src/reducer.rs`
-- `crates/octavius-core/src/ripple_delete.rs`
-- `crates/octavius-core/src/history.rs`
-- `crates/octavius-core/src/model.rs`
+- `rust/engine/crates/octavius-core/src/commands.rs`
+- `rust/engine/crates/octavius-core/src/reducer.rs`
+- `rust/engine/crates/octavius-core/src/ripple_delete.rs`
+- `rust/engine/crates/octavius-core/src/history.rs`
+- `rust/engine/crates/octavius-core/src/model.rs`
 - `apps/desktop/src/main.rs`
 - `apps/desktop/src/lib.rs`
 - `apps/desktop/tests/render.rs`

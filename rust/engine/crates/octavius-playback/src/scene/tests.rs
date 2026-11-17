@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
-use ner_renderer::{fonts::build_font_store, fonts::used_families_for, FontStore};
+use ner_renderer::{fonts::build_font_store, fonts::used_families_for, FontStore, RenderedFrame};
 use octavius_core::model::*;
 
 /// The warm queue is produced once per rendered clip and drained by a
@@ -1314,4 +1314,98 @@ fn backend_changed_reports_only_flips() {
     assert!(ctx.backend_changed(PreviewBackend::Gpu));
     assert!(!ctx.backend_changed(PreviewBackend::Gpu));
     assert!(ctx.backend_changed(PreviewBackend::Cpu));
+}
+
+#[test]
+fn test_regression_gpu_backed_frame_with_empty_rgba_buffer() {
+    let cancel = Arc::new(AtomicBool::new(false));
+    let gpu_frame = RenderedFrame {
+        width: 1920,
+        height: 1080,
+        rgba: Vec::new(),
+        texture: None,
+        before_texture: None,
+        device_generation: None,
+    };
+    let scaled = scale_rgba_to(&gpu_frame.rgba, 1920, 1080, 960, 540, &cancel);
+    assert!(scaled.is_none(), "scale_rgba_to on empty buffer must return None safely without panic");
+
+    let res = scale_rgba_cancellable(&gpu_frame.rgba, 1920, 1080, 960, 540, &cancel);
+    assert!(res.is_err(), "scale_rgba_cancellable on empty buffer must bail with error, never panic");
+}
+
+#[test]
+fn test_regression_cpu_backed_frame_with_valid_rgba_bytes() {
+    let cancel = Arc::new(AtomicBool::new(false));
+    let sw = 4;
+    let sh = 4;
+    let dw = 2;
+    let dh = 2;
+    let src: Vec<u8> = (0..(sw * sh * 4)).map(|i| (i % 256) as u8).collect();
+    let res = scale_rgba_cancellable(&src, sw, sh, dw, dh, &cancel)
+        .expect("valid CPU buffer must scale successfully")
+        .expect("not cancelled");
+    assert_eq!(res.width, dw);
+    assert_eq!(res.height, dh);
+    assert_eq!(res.rgba.len(), (dw * dh * 4) as usize);
+}
+
+#[test]
+fn test_regression_empty_or_missing_frame_result() {
+    let cancel = Arc::new(AtomicBool::new(false));
+    let res = scale_rgba_cancellable(&[], 0, 0, 0, 0, &cancel)
+        .expect("zero dimensions must succeed with empty frame")
+        .expect("not cancelled");
+    assert_eq!(res.width, 0);
+    assert_eq!(res.height, 0);
+    assert_eq!(res.rgba.len(), 0);
+
+    let res2 = scale_rgba_to(&[], 0, 0, 0, 0, &cancel);
+    assert!(res2.is_some());
+    assert_eq!(res2.unwrap().len(), 0);
+}
+
+#[test]
+fn test_regression_invalid_dimensions_and_insufficient_cpu_buffer_length() {
+    let cancel = Arc::new(AtomicBool::new(false));
+    let insufficient_src = vec![0u8; 10];
+    let res = scale_rgba_cancellable(&insufficient_src, 100, 100, 50, 50, &cancel);
+    assert!(res.is_err(), "insufficient length must bail with error, never panic");
+
+    let scaled = scale_rgba_to(&insufficient_src, 100, 100, 50, 50, &cancel);
+    assert!(scaled.is_none(), "scale_rgba_to on insufficient src must return None, never panic");
+
+    let blank = scale_rgba(&insufficient_src, 100, 100, 50, 50);
+    assert_eq!(blank.width, 50);
+    assert_eq!(blank.height, 50);
+    assert_eq!(blank.rgba.len(), 50 * 50 * 4);
+}
+
+#[test]
+fn test_regression_preview_and_scrub_rendering_paths_gpu_contract() {
+    let mut ctx = PreviewRenderContext::new();
+    assert!(!ctx.is_readback_enabled());
+
+    let p = project_with_clip();
+    let state = project_to_state(&p);
+    let cancel = Arc::new(AtomicBool::new(false));
+    let providers = HashMap::new();
+    let used = used_families_for(&state.clips);
+    let font_store = Arc::new(build_font_store(&state.fonts, &used, &font_cache_dir()));
+
+    let res = ctx.render_preview_cancellable_with_state(
+        &state,
+        30.0,
+        0.0,
+        96,
+        54,
+        &providers,
+        &font_store,
+        &cancel,
+        1.0,
+    );
+    assert!(res.is_ok(), "scrub/preview render must not panic even when dimensions differ");
+    let (rendered, _stages) = res.unwrap().expect("frame rendered");
+    assert!(rendered.width > 0);
+    assert!(rendered.height > 0);
 }

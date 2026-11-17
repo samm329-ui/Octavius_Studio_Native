@@ -1,0 +1,21 @@
+[package]
+name = "craft-docpath"
+description = "Decide whether a file path or file URL stored in a document refers to a local file."
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.90"
+repository = "https://github.com/storytold/craft-libs"
+
+# Vendored from the pinned upstream revision 82a24b006eefa036b43c09a67fb9a3fbd17ffe63
+# (https://github.com/storytold/craft-libs). The upstream file inherited these fields from the
+# craft-libs workspace; they are pinned here so this copy builds standalone. No other changes.
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+too_many_arguments = "allow"
+type_complexity = "allow"

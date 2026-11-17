@@ -18,6 +18,7 @@ use serde::{Deserialize, Serialize};
 
 /// One detected region on the timeline.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Region {
     pub start_sec: f64,
     pub end_sec: f64,
@@ -27,6 +28,7 @@ pub struct Region {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DetectionReport {
     pub clipping: Vec<Region>,
     pub silence: Vec<Region>,
@@ -172,7 +174,7 @@ pub fn silence_regions(
 
 /// Both detectors, with the caps applied.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 pub struct DetectOptions {
     pub clip_threshold_db: f64,
     pub clip_min_duration_sec: f64,

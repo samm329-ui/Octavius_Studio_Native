@@ -21,7 +21,7 @@
       "clamps": 38
     },
     "count_notes": {
-      "font_rows": "991 TS (video-editor/src/features/editor/data/fonts.ts FONTS) == 991 native (crates/octavius-core/src/fonts_registry.rs FONT_ROWS); ids compared element-by-element, order identical.",
+      "font_rows": "991 TS (video-editor/src/features/editor/data/fonts.ts FONTS) == 991 native (rust/engine/crates/octavius-core/src/fonts_registry.rs FONT_ROWS); ids compared element-by-element, order identical.",
       "font_families": "187 unique family strings in fonts.ts == 187 FontFamilyDef entries in fonts_registry.rs; family sets identical, no TS-only or RS-only family.",
       "font_defs": "124 FONT_DEFINITIONS in font-definitions.ts == 124 FontDefinitionEntry in fonts_registry.rs; ids identical in order.",
       "caption_templates": "30 templates in caption-templates.ts == 30 CAPTION_TEMPLATE_IDS/CAPTION_TEMPLATES_JSON; ids, names, categories identical in order; per-template field key-sets identical (0 mismatches).",
@@ -38,7 +38,7 @@
     {
       "node": "N8",
       "source_file": "video-editor/src/features/editor/data/fonts.ts:17 (export const FONTS = [ ... ])",
-      "native_file": "video-editor-native/crates/octavius-core/src/fonts_registry.rs (FONT_ROWS)",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/fonts_registry.rs (FONT_ROWS)",
       "feature": "Font catalog rows (991)",
       "source_behavior": "FONTS array holds 991 face rows, each {id, family, fullName, postScriptName, preview, style, url, category, createdAt, updatedAt, userId}; DEFAULT_FONT is a separate object with id font_UwdNKSyVq2iiMiuHSRRsUIOu (Roboto Bold).",
       "native_behavior": "FONT_ROWS is a 991-entry generated array of FontDefEntry {id, family, full_name, post_script_name, preview, style, url, category}; DEFAULT_FONT is a separate const.",
@@ -55,7 +55,7 @@
     {
       "node": "N8",
       "source_file": "video-editor/src/features/editor/data/fonts.ts (distinct family values across FONTS)",
-      "native_file": "video-editor-native/crates/octavius-core/src/fonts_registry.rs (FONT_FAMILIES)",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/fonts_registry.rs (FONT_FAMILIES)",
       "feature": "Font families (187)",
       "source_behavior": "187 distinct family strings across the 991 rows.",
       "native_behavior": "FONT_FAMILIES: 187 FontFamilyDef entries, each {family, category, faces}. 1178 face rows total (family x face), consistent with 991 catalog rows plus UI-only faces.",
@@ -72,7 +72,7 @@
     {
       "node": "N8",
       "source_file": "video-editor/src/features/editor/data/font-definitions.ts (FONT_DEFINITIONS, FONT_CATEGORIES)",
-      "native_file": "video-editor-native/crates/octavius-core/src/fonts_registry.rs (FONT_DEFINITIONS, FONT_CATEGORIES)",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/fonts_registry.rs (FONT_DEFINITIONS, FONT_CATEGORIES)",
       "feature": "UI font definitions (124) and categories (15)",
       "source_behavior": "FONT_DEFINITIONS: 124 UI taxonomy entries; FONT_CATEGORIES: 15 entries.",
       "native_behavior": "FONT_DEFINITIONS: 124 FontDefinitionEntry; FONT_CATEGORIES: 15 FontCategoryDef.",
@@ -89,7 +89,7 @@
     {
       "node": "N8",
       "source_file": "video-editor/src/features/editor/data/caption-templates.ts:14-411 (export const templates)",
-      "native_file": "video-editor-native/crates/octavius-core/src/caption_templates_registry.rs (CAPTION_TEMPLATE_IDS, CAPTION_TEMPLATES_JSON)",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/caption_templates_registry.rs (CAPTION_TEMPLATE_IDS, CAPTION_TEMPLATES_JSON)",
       "feature": "Caption templates (30)",
       "source_behavior": "30 CaptionTemplate objects with typography/colors/effects/wordBehavior/animation (and optional layout); DEFAULT_TEMPLATE_ID = 'clean-motion'; 8 ordered categories; 11 AnimationEntry values; 12 WordBehaviorMode values.",
       "native_behavior": "30 ids + 30 byte-serialized JSON payloads (r##\"...\"##), plus CAPTION_ANIMATION_ENTRIES (11), CAPTION_WORD_BEHAVIOR_MODES (12), CAPTION_TEMPLATE_CATEGORY_ORDER (8), DEFAULT_CAPTION_TEMPLATE_ID.",
@@ -106,7 +106,7 @@
     {
       "node": "N8",
       "source_file": "video-editor/src/features/editor/panels/animation-gallery-panel.tsx:21-34 (export const ANIMATIONS)",
-      "native_file": "video-editor-native/crates/octavius-core/src/text_animations_registry.rs (TEXT_GALLERY_ANIMATION_KEYS, TEXT_GALLERY_ANIMATIONS)",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/text_animations_registry.rs (TEXT_GALLERY_ANIMATION_KEYS, TEXT_GALLERY_ANIMATIONS)",
       "feature": "Text gallery animations (12)",
       "source_behavior": "12 AnimKind entries with key/label/category/keyframe/defaultDurationMs/defaultStaggerMs (+ optional direction/loop): slideUp, slideDown, slideLeft, slideRight, popUp, popDown, zoomIn, zoomOut, typewriter, spin, flip, rotation.",
       "native_behavior": "Same 12 keys in the same order, plus per-entry label/category/keyframe/duration/stagger/direction/loop as a 8-tuple.",
@@ -123,7 +123,7 @@
     {
       "node": "N8",
       "source_file": "video-editor/src/features/editor/player/animated/presets.ts:5-70 (export type PresetName)",
-      "native_file": "video-editor-native/crates/octavius-core/src/text_animations_registry.rs (TEXT_PRESET_NAMES)",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/text_animations_registry.rs (TEXT_PRESET_NAMES)",
       "feature": "Legacy animation preset names (61)",
       "source_behavior": "PresetName union with 61 members (2 further members commented out: thursdayIn, risingStrongAnimationIn).",
       "native_behavior": "TEXT_PRESET_NAMES: 61 string literals.",
@@ -225,7 +225,7 @@
     {
       "node": "N8",
       "source_file": "video-editor/src/features/editor/data/caption-template-types.ts:25 (| \"travellingPill\")",
-      "native_file": "video-editor-native/crates/octavius-core/src/caption_templates_registry.rs (CAPTION_WORD_BEHAVIOR_MODES includes \"travellingPill\"); no runtime arm anywhere",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/caption_templates_registry.rs (CAPTION_WORD_BEHAVIOR_MODES includes \"travellingPill\"); no runtime arm anywhere",
       "feature": "travellingPill word behavior",
       "source_behavior": "Declared in the WordBehaviorMode union only. grep over the whole frozen TS src finds exactly ONE occurrence (the type union line); no template uses it and no renderer implements it.",
       "native_behavior": "Present in the generated taxonomy array; no renderer arm exists (grep over native-export-runtime crates returns zero hits).",
@@ -258,8 +258,8 @@
     },
     {
       "node": "N8",
-      "source_file": "video-editor-native/crates/octavius-playback/src/text_chain.rs:233-252 (text_registry_is_source_exact)",
-      "native_file": "video-editor-native/crates/octavius-playback/src/text_chain.rs:235-243",
+      "source_file": "video-editor-native/rust/engine/crates/octavius-playback/src/text_chain.rs:233-252 (text_registry_is_source_exact)",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/text_chain.rs:235-243",
       "feature": "Test judgement: what the N8 registry test actually proves",
       "source_behavior": "n/a",
       "native_behavior": "`assert_eq!(HashMap::from_iter(FONT_FAMILIES.iter().map(|f| (f.family, f.faces.len()))).len(), FONT_FAMILIES.len())` — a tautology unless two families share a name; it never mentions 187. `assert_eq!(CAPTION_TEMPLATE_IDS.len(), CAPTION_TEMPLATE_COUNT)` compares two constants emitted by the same generator. Only `FONT_ROWS.len()==991` and `TEXT_GALLERY_ANIMATION_KEYS.len()==12` are meaningful numeric checks.",
@@ -276,7 +276,7 @@
     {
       "node": "N9",
       "source_file": "video-editor/src/features/editor/engine/lumetri-types.ts:14-29 (LumetriColorParams)",
-      "native_file": "video-editor-native/crates/octavius-core/src/lumetri_registry.rs:8-17 (LUMETRI_MODULES) + native-export-runtime/crates/renderer/src/lumetri.rs",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/lumetri_registry.rs:8-17 (LUMETRI_MODULES) + native-export-runtime/crates/renderer/src/lumetri.rs",
       "feature": "Lumetri module set (7)",
       "source_behavior": "7 modules: mask, basicCorrection, creative, curves, colorWheelsAndMatch, hslSecondary, vignette.",
       "native_behavior": "Same 7 module keys, same order. Each has a runtime arm in the single grading implementation apply_lumetri_full (renderer/src/lumetri.rs:276-689), reached from renderer/src/lib.rs:1514 (`\"lumetri-color\" => lumetri::apply_lumetri_full(...)`).",
@@ -548,7 +548,7 @@
     {
       "node": "N9",
       "source_file": "video-editor/src/features/editor/engine/lumetri-types.ts:415-499 (clampLumetriParams — 56 clamped values)",
-      "native_file": "video-editor-native/crates/octavius-core/src/lumetri.rs:133-146,323 + lumetri_registry.rs:22 (LUMETRI_CLAMPS_JSON, 38 entries) + crates/octavius-app/src/color_ops.rs:62",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/lumetri.rs:133-146,323 + lumetri_registry.rs:22 (LUMETRI_CLAMPS_JSON, 38 entries) + rust/engine/crates/octavius-app/src/color_ops.rs:62",
       "feature": "Clamp surface: 18 paths are unclamped natively and get wrong UI slider ranges",
       "source_behavior": "clampLumetriParams clamps 56 numeric values: 38 scalar assignments PLUS six object-literal assignments that each clamp three channels — creative.shadowTint.{r,g,b}, creative.highlightTint.{r,g,b}, colorWheelsAndMatch.shadows.{r,g,b}, colorWheelsAndMatch.midtones.{r,g,b}, colorWheelsAndMatch.highlights.{r,g,b}, hslSecondary.correction.color.{r,g,b} — all to (-100,100).",
       "native_behavior": "LUMETRI_CLAMPS_JSON has only the 38 scalar paths. clamp_params (lumetri.rs:133-146) iterates that list only, so the 18 per-channel paths are never clamped on write (color_ops.rs:62 calls it on every control write). Worse, collect_controls falls back to `(default_min.min(0.0), default_min.max(200.0))` when a path has no clamp entry (lumetri.rs:323); with a default of 0 that yields (0.0, 200.0) instead of (-100.0, 100.0), and ui/main.slint:1037-1038 binds the slider `minimum: n.minimum; maximum: n.maximum;` directly from that list.",
@@ -565,7 +565,7 @@
     {
       "node": "N9",
       "source_file": "video-editor/src/features/editor/panels/video-scopes/compute-scopes.ts:9-10,123-199",
-      "native_file": "video-editor-native/crates/octavius-core/src/scopes.rs:8-120",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/scopes.rs:8-120",
       "feature": "Scopes: buffer sizes, Rec.709 luma, Rec.709 YUV, bin mapping",
       "source_behavior": "CAPTURE_WIDTH=320. waveform/rgbParade: 320*256 Uint16 (320 columns x 256 brightness bins). histogram: 4 x 256 Uint32 (R,G,B,Luma). vectorscopeU/V: 8192 Float32 each. Y = 0.2126Rn+0.7152Gn+0.0722Bn (Rec.709, NOT 601). lumaBin = min(255, round((Y*100)*2.55)). col = min(round(px*colScale), 319) with colScale = 320/width. Parade columns: colR = min(round(px*colScale/3),319), colG = +320/3, colB = +2*320/3. Histogram luma bin = min(255, round(Y*255)). vsStep = max(1, floor(pixelCount/8192)); U = 0.492*(Bn-Y), V = 0.877*(Rn-Y).",
       "native_behavior": "scopes.rs declares CAPTURE_WIDTH=320 and ScopeData with waveform 320*256 u16, rgb_parade [3 x 320*256 u16], histogram [4 x 256 u32], vectorscope_u/v 8192 f32. compute_scopes_from_captured (:71-120) computes Y with 0.2126/0.7152/0.0722 (:90), luma_bin = (y*100*2.55).round().max(0).min(255) (:91), col = (px*col_scale).round().min(319) (:92), the same parade column thirds (:95-99), histogram r/g/b raw and luma (y*255).round().min(255) (:106-111), vs_step = (pixel_count/8192).max(1) with U = 0.492*(bn-y) and V = 0.877*(rn-y) (:112-116).",
@@ -582,7 +582,7 @@
     {
       "node": "N9",
       "source_file": "video-editor/src/features/editor/panels/video-scopes/compute-scopes.ts:108-110 (offscreenCtx.drawImage -> browser smoothing)",
-      "native_file": "video-editor-native/crates/octavius-core/src/scopes.rs:54-67 (nearest-neighbour capture scaling)",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/scopes.rs:54-67 (nearest-neighbour capture scaling)",
       "feature": "Scope capture resampling filter",
       "source_behavior": "The frame is downscaled to 320px wide with canvas drawImage, which uses the browser's default imageSmoothingEnabled=true (bilinear/area-ish), producing interpolated source pixels before binning.",
       "native_behavior": "capture_scaled_rgba uses point sampling: sy = y*height/out_h, sx = x*width/320 with integer division (no interpolation). When the source is already 320 wide the function returns the buffer untouched.",
@@ -599,7 +599,7 @@
     {
       "node": "N9",
       "source_file": "video-editor/src/features/editor/panels/video-scopes/compute-scopes.ts:168,176-178 (Uint16Array ++ wraps mod 65536)",
-      "native_file": "video-editor-native/crates/octavius-core/src/scopes.rs:93-105,122-124 (saturating_add_u16)",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/scopes.rs:93-105,122-124 (saturating_add_u16)",
       "feature": "Waveform/parade accumulation overflow semantics",
       "source_behavior": "`scope.waveform[col*256+lumaBin]++` on a Uint16Array wraps modulo 65536.",
       "native_behavior": "saturating_add_u16 pins at 65535.",
@@ -747,16 +747,16 @@
   "silent_failures": [
     {"file": "native-export-runtime/crates/renderer/src/lumetri.rs:186", "kind": "missing_guard", "text": "pts[(count - 1) * 2 + 1].clamp(0.0, 255.0)", "impact": "hs_hue omits the two `return 128.0` neutral guards of interpolateHueCurveFixed (gpu-video-wrapper.tsx:924-925), so hueVsSat/hueVsHue return the last control point's y for pixel hues below the first point (or above the last), changing saturation by up to ±43.75%% where TS leaves it untouched. See F-N9-05.", "severity": "high"},
     {"file": "native-export-runtime/crates/renderer/src/lumetri.rs:223-224", "kind": "signed_width_no_abs_no_clamp", "text": "let h_width = h_mx - h_mn; let h_feather = (h_width * 0.02).max(0.005);", "impact": "Wrapped hue selectors get the 0.005 feather floor instead of 2%% of the true window width, and the TS full-range clamp (if hWidth > 0.999 -> 1.0) is absent. Measured mask difference 0.9618 (TS) vs 0.5830 (native) for hue 349.2 deg with hueRange 350..10. See F-N9-06.", "severity": "high"},
-    {"file": "video-editor-native/crates/octavius-core/src/lumetri.rs:133-146", "kind": "incomplete_clamp_table", "text": "let clamps = parse_array(LUMETRI_CLAMPS_JSON); for c in clamps { ... }", "impact": "clamp_params only enforces the 38 scalar clamps; the 18 per-channel clamps in TS clampLumetriParams (shadowTint/highlightTint/wheels/correction.color x r,g,b) are never applied, and collect_controls' fallback at :323 gives those 18 UI sliders a (0,200) range instead of (-100,100). color_ops.rs:62 calls clamp_params on every control write. See F-N9-11.", "severity": "high"},
-    {"file": "video-editor-native/crates/octavius-core/src/lumetri.rs:323", "kind": "hardcoded_fallback_range", "text": ".unwrap_or_else(|| (default_min.min(0.0), default_min.max(200.0)))", "impact": "Any numeric Lumetri path without a clamp entry silently inherits the range (min(default,0), max(default,200)) instead of failing loudly; for all 18 unlisted paths (default 0) this yields (0,200) and is bound straight to the Slint slider at ui/main.slint:1037-1038. See F-N9-11.", "severity": "high"},
+    {"file": "video-editor-native/rust/engine/crates/octavius-core/src/lumetri.rs:133-146", "kind": "incomplete_clamp_table", "text": "let clamps = parse_array(LUMETRI_CLAMPS_JSON); for c in clamps { ... }", "impact": "clamp_params only enforces the 38 scalar clamps; the 18 per-channel clamps in TS clampLumetriParams (shadowTint/highlightTint/wheels/correction.color x r,g,b) are never applied, and collect_controls' fallback at :323 gives those 18 UI sliders a (0,200) range instead of (-100,100). color_ops.rs:62 calls clamp_params on every control write. See F-N9-11.", "severity": "high"},
+    {"file": "video-editor-native/rust/engine/crates/octavius-core/src/lumetri.rs:323", "kind": "hardcoded_fallback_range", "text": ".unwrap_or_else(|| (default_min.min(0.0), default_min.max(200.0)))", "impact": "Any numeric Lumetri path without a clamp entry silently inherits the range (min(default,0), max(default,200)) instead of failing loudly; for all 18 unlisted paths (default 0) this yields (0,200) and is bound straight to the Slint slider at ui/main.slint:1037-1038. See F-N9-11.", "severity": "high"},
     {"file": "native-export-runtime/crates/evaluation/src/effect_eval.rs:184-257", "kind": "unused_params", "text": "hslSecondary flattening reads selector/refine/correction but never correction.showMask or correction.colorOrGray", "impact": "Two persisted, user-visible Lumetri controls have no runtime effect; the TS renderer replaces the whole frame with a mask plate when showMask is set. See F-N9-08.", "severity": "medium"},
     {"file": "native-export-runtime/crates/renderer/src/lumetri.rs (whole file) / crates/evaluation/src/types.rs:318-501", "kind": "state_only", "text": "No reference to inputLut anywhere in crates/evaluation, crates/renderer or crates/effects (verified by grep); no .cube/LUT asset exists in the runtime repo (verified by find)", "impact": "10 of the 12 Input LUT options are real pixel transforms in the frozen TS app and complete no-ops natively. See F-N9-09.", "severity": "high"},
     {"file": "native-export-runtime/crates/evaluation/src/typography/animation/gallery.rs:330-333", "kind": "degraded_fallback", "text": "Mode::FlipEntry | Mode::Flip => GalleryStyle { opacity: Some(ease_out(vt)), ..Default::default() }", "impact": "'flip' is one of the 12 shipped gallery animations; natively it renders as a plain fade with no rotation. Declared in the capability registry (parity_verified: false) but absent from the cycle-16 checkpoint and from the desktop test. See F-N8-04.", "severity": "medium"},
     {"file": "video-editor/src/features/editor/render/gpu-video-wrapper.tsx:2773", "kind": "frozen_source_bug", "text": "\"red-log3g10\": 8,   // option value is \"red-log3g\" (lumetri-types.ts:306)", "impact": "The RED Log3G option silently resolves to None in the frozen TS app (`lutMap[...] || 0`), so the option does nothing in the spec the port is measured against. The native port cannot 'fix' this without diverging from the spec.", "severity": "low"},
     {"file": "video-editor/src/features/editor/panels/components/lumetri-color-panel.tsx:29-38", "kind": "dead_import", "text": "import { createThreePointKernel, insertKernel, validatePoints } from \"@/lib/curves/monotone-cubic\"; import { normalizeUIPoints, denormalizeToUI } from \"@/lib/curves/curve-lut\";", "impact": "Each imported identifier appears exactly once in the file (the import). Together with the never-called createLUTTexture/generateCurveTextureData exports in gpu-video-wrapper.tsx and the orphaned curve-engine.ts, this makes 1066 lines of curve machinery unreachable — a reader could mistake PCHIP for the curve contract. See F-N8-13.", "severity": "low"},
-    {"file": "video-editor-native/crates/octavius-playback/src/text_chain.rs:236-243", "kind": "tautological_assert", "text": "assert_eq!(HashMap::<_, _>::from_iter(FONT_FAMILIES.iter().map(|f| (f.family, f.faces.len()))).len(), FONT_FAMILIES.len());", "impact": "The assertion can only fail on duplicate family names; it never checks the value 187, and `CAPTION_TEMPLATE_IDS.len() == CAPTION_TEMPLATE_COUNT` compares two constants emitted by the same generator. The test's name (text_registry_is_source_exact) overstates what it proves. See F-N8-12.", "severity": "low"},
+    {"file": "video-editor-native/rust/engine/crates/octavius-playback/src/text_chain.rs:236-243", "kind": "tautological_assert", "text": "assert_eq!(HashMap::<_, _>::from_iter(FONT_FAMILIES.iter().map(|f| (f.family, f.faces.len()))).len(), FONT_FAMILIES.len());", "impact": "The assertion can only fail on duplicate family names; it never checks the value 187, and `CAPTION_TEMPLATE_IDS.len() == CAPTION_TEMPLATE_COUNT` compares two constants emitted by the same generator. The test's name (text_registry_is_source_exact) overstates what it proves. See F-N8-12.", "severity": "low"},
     {"file": "native-export-runtime/crates/evaluation/src/text_renderer.rs:408-411", "kind": "silent_fallback", "text": "warn_once_fallback_family(family, weight, style); Some(fallback_font())", "impact": "Any family whose TTF could not be downloaded renders as bundled Inter with only a tracing warning; there is no system-font stack as in the browser. Output stays readable, so the substitution is easy to miss. Documented in cycle-16 section 5. See F-N8-08.", "severity": "low"},
-    {"file": "video-editor-native/crates/octavius-core/src/scopes.rs:54-67", "kind": "resampling_mismatch", "text": "let sy = (y as u64 * height as u64 / out_h.max(1) as u64)...; let sx = (x as u64 * width as u64 / CAPTURE_WIDTH as u64)...;", "impact": "Point sampling vs the browser's smoothed drawImage (compute-scopes.ts:110) yields different scope clouds for any source wider than 320px. See F-N9-13.", "severity": "low"},
+    {"file": "video-editor-native/rust/engine/crates/octavius-core/src/scopes.rs:54-67", "kind": "resampling_mismatch", "text": "let sy = (y as u64 * height as u64 / out_h.max(1) as u64)...; let sx = (x as u64 * width as u64 / CAPTURE_WIDTH as u64)...;", "impact": "Point sampling vs the browser's smoothed drawImage (compute-scopes.ts:110) yields different scope clouds for any source wider than 320px. See F-N9-13.", "severity": "low"},
     {"file": "video-editor-native/docs/native/CHECKPOINTS/cycle-17-n9-color.md:section 4", "kind": "doc_understatement", "text": "Lumetri inputLut/look/colorSpace option lists are state-only: the runtime ships no LUT/look assets and no LUT-application pass", "impact": "Accurate for look and colorSpace (state-only in the frozen app too) but misleading for inputLut, which IS a real pixel transform in the frozen spec. Also, section 2 claims 'clamp_params (all 38 clamps enforced on every write)' while 18 further TS clamps are missing. See F-N9-09 and F-N9-11.", "severity": "medium"},
     {"file": "video-editor-native/docs/native/CHECKPOINTS/cycle-16-n8-text.md:section 3", "kind": "doc_understatement", "text": "12 animation gallery actions", "impact": "Does not disclose that 'flip' resolves to a degraded fade-only fallback with parity_verified: false (gallery.rs:119-122,153-164). See F-N8-04.", "severity": "low"}
   ]

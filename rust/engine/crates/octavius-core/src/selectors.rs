@@ -173,6 +173,25 @@ pub fn select_fps(project: &Project) -> f64 {
         .unwrap_or(30.0)
 }
 
+/// The root sequence's EXACT rate — the rational timebase is the preview
+/// pipeline's authoritative frame clock.
+///
+/// Derivation order: the sequence's persisted `timebase` (the only exact
+/// record), then the preset derivation from the persisted `fps` float, then
+/// a normalized rational approximation, and only as a last resort FPS_24
+/// (never silently inventing a different rate than 24/1 — the model's own
+/// default).
+pub fn select_frame_rate(project: &Project) -> crate::time::FrameRate {
+    let Some(seq) = project.sequences.get(&project.root_sequence_id) else {
+        return crate::time::FrameRate::FPS_24;
+    };
+    // Persisted timebase (or the preset derivation from the persisted float)
+    // wins. Only if that fails — e.g. an exotic rate the presets do not name —
+    // approximate rationally from the float itself. Never invent 24.
+    seq.timebase()
+        .unwrap_or_else(|_| crate::time::FrameRate::from_f64(seq.fps))
+}
+
 /// Root sequence canvas size.
 ///
 /// Mirrors [`select_fps`]: the root sequence is the program monitor's frame of

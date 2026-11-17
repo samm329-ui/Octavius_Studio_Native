@@ -160,6 +160,8 @@ pub fn run() {
         octavius_project_hydrate,
         octavius_assets_init,
         octavius_import_media,
+        octavius_cancel_import,
+        octavius_extract_audio,
         octavius_ingest_blob_start,
         octavius_ingest_blob_chunk,
         octavius_ingest_blob_abort,
@@ -196,6 +198,9 @@ pub fn run() {
         octavius_evaluate_scene,
         octavius_evaluate_scene_at_playhead,
         octavius_render_frame,
+        octavius_preview_attach_stream,
+        octavius_preview_detach_stream,
+        octavius_preview_stream_status,
         octavius_preview_render_set_enabled,
         octavius_preview_render_generate,
         octavius_preview_render_cancel,
@@ -236,6 +241,9 @@ pub fn run() {
         octavius_audio_diagnose,
         octavius_audio_waveform_bytes,
         octavius_audio_analyze,
+    octavius_transit_bounce_check,
+        octavius_transit_live_devices,
+        octavius_transit_live_session_info,
         octavius_preview_perf_snapshot,
         octavius_preview_perf_export,
         octavius_preview_perf_reset,
@@ -347,8 +355,11 @@ octavius_browser_window_minimize,
     ]);
     probe.stage(Stage::HandlerRegistered);
     let probe_window = probe.clone();
-    let builder = builder.on_window_event(move |_, event| {
+    let builder = builder.on_window_event(move |_window, event| {
         use tauri::WindowEvent;
+        if let WindowEvent::CloseRequested { .. } = event {
+            ner_gpu::mark_shutdown();
+        }
         let shown = matches!(
             event,
             WindowEvent::Resized(_) | WindowEvent::Moved(_) | WindowEvent::Focused(true)

@@ -22,6 +22,7 @@ import {
   toggleTrackEffect,
 } from "../../engine/audio-track-ops";
 import { useTrackTap } from "./use-track-tap";
+import { ModuleHeader } from "./ws-module-header";
 
 export function ConsoleLimiter({ trackId }: { trackId: string | null }) {
   const state = useEngineSelector((s) => s);
@@ -67,63 +68,56 @@ export function ConsoleLimiter({ trackId }: { trackId: string | null }) {
 
   if (!trackId || !track) {
     return (
-      <div className="min-w-0 h-full border-r border-white/5 flex flex-col items-center justify-center text-center p-2">
-        <p className="text-[9px] text-muted-foreground/60">Select a track.</p>
+      <div className="min-w-0 h-full border-r border-[#20222D] flex flex-col items-center justify-center text-center p-2">
+        <p className="text-[10px] text-[#858A99]">Select a track.</p>
       </div>
     );
   }
 
   return (
-    <div className="min-w-0 h-full flex flex-col border-r border-white/5 bg-[#0F1116]">
+    <div className="min-w-0 h-full flex flex-col border-r border-[#20222D] bg-[#151720]">
       {/* ── Header: power · name · GR meter (top) ───────────────────── */}
-      <div className="h-9 flex-none flex items-center gap-1.5 px-2 border-b border-white/5">
-        <button
-          type="button"
-          onClick={toggle}
-          title={enabled ? "Bypass limiter" : "Enable limiter"}
-          aria-pressed={enabled}
-          className={cn(
-            "text-[13px] leading-none",
-            enabled ? "text-[#C06CFF]" : "text-muted-foreground/40",
-          )}
-        >
-          ◉
-        </button>
-        <span className="text-[10px] font-bold text-foreground/90 truncate">Limiter</span>
-        <div className="ml-auto flex-none flex items-center gap-1" title={`Gain reduction ${grMag.toFixed(1)} dB`}>
-          <span className="text-[6.5px] uppercase tracking-wider text-muted-foreground/60">GR</span>
-          <div className="w-12 h-2 rounded-sm bg-white/5 overflow-hidden">
+      <ModuleHeader
+        title="Limiter"
+        enabled={enabled}
+        onToggle={toggle}
+        onToggleTitle={{ on: "Enable limiter", off: "Bypass limiter" }}
+      >
+        <div className="flex-none flex items-center gap-1" title={`Gain reduction ${grMag.toFixed(1)} dB`}>
+          <span className="text-[8px] font-medium text-[#858A99]">GR</span>
+          <div className="w-9 h-1.5 rounded-sm bg-[#1B1E28] overflow-hidden">
             <div
               className={cn(
                 "h-full transition-[width] duration-75",
-                grMag > 0.5 ? "bg-amber-400" : "bg-emerald-400/70",
+                grMag > 0.5 ? "bg-[#E9B45B]" : "bg-[#55D6A0]",
               )}
               style={{ width: `${grPct}%` }}
             />
           </div>
-          <span className="text-[7px] font-mono text-foreground/75 w-7 text-right tabular-nums">
+          <span className="text-[9px] font-mono text-[#E7E8EF] w-6 text-right" style={{ fontVariantNumeric: "tabular-nums" }}>
             {grMag.toFixed(1)}
           </span>
         </div>
-      </div>
+      </ModuleHeader>
 
       {/* ── Body: peak/clip readout, then fixed 2×2 grid + full-width Out Gain ── */}
       <div className="flex-1 min-h-0 flex flex-col p-1.5 gap-1.5 overflow-y-auto custom-scrollbar">
         {/* Output peak + ceiling clip lamp */}
-        <div className="flex-none flex items-center justify-between gap-2 rounded border border-white/8 bg-[#121419] px-1.5 py-1">
-          <span className="text-[6px] uppercase tracking-widest text-muted-foreground/55">Peak</span>
+        <div className="flex-none flex items-center justify-between gap-2 rounded-md border border-[#20222D] bg-[#1B1E28] px-2 py-1.5">
+          <span className="text-[8px] font-medium text-[#858A99]">Peak</span>
           <span
             className={cn(
-              "text-[9px] font-mono tabular-nums",
-              clipping ? "text-red-400" : "text-foreground/80",
+              "text-[10px] font-mono",
+              clipping ? "text-[#F06C72]" : "text-[#E7E8EF]",
             )}
+            style={{ fontVariantNumeric: "tabular-nums" }}
           >
             {peakMax == null || !Number.isFinite(peakMax) ? "−∞" : peakMax.toFixed(1)} dBFS
           </span>
           <div
             className={cn(
-              "flex-none h-3.5 px-1.5 rounded-sm flex items-center justify-center text-[6px] font-black uppercase tracking-[0.2em]",
-              clipping ? "bg-red-500/85 text-black" : "bg-white/[0.04] text-muted-foreground/40",
+              "flex-none h-4 px-2 rounded-sm flex items-center justify-center text-[8px] font-semibold",
+              clipping ? "bg-[#F06C72] text-[#1A0D0F]" : "bg-[#23252F] text-[#5C606E]",
             )}
             role="status"
             aria-label={clipping ? "Output clipping" : "No output clipping"}
@@ -165,7 +159,7 @@ export function ConsoleLimiter({ trackId }: { trackId: string | null }) {
         </div>
 
         {/* Full-width Out Gain */}
-        <div className="flex-none flex justify-center border-t border-white/5 pt-1.5">
+        <div className="flex-none flex justify-center border-t border-[#20222D] pt-1.5">
           <ProfessionalRotaryControl
             label="Out Gain" value={outputGainDb} defaultValue={0}
             min={-12} max={6} step={0.1} unit="dB" size="compact" bipolar

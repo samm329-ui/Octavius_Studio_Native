@@ -36,6 +36,10 @@ interface FxParamRowRendererProps {
   presentation: FxCardPresentation;
   rotarySize?: RotarySize;
   kf: ReturnType<typeof useEffectParamKeyframes>;
+  /** Hide the stopwatch entirely — for scopes whose automation lanes the
+   *  engine does not honor (currently: clip FX and track FX animate; range
+   *  FX does not, so range cards must not show a fake record button). */
+  automation?: boolean;
   onParamChange: (key: string, value: number | string | boolean) => void;
   onGestureBegin?: () => void;
   onGestureEnd?: () => void;
@@ -48,12 +52,13 @@ export const FxParamRowRenderer: React.FC<FxParamRowRendererProps> = ({
   presentation,
   rotarySize = "compact",
   kf,
+  automation = true,
   onParamChange,
   onGestureBegin,
   onGestureEnd,
 }) => {
   const value = params[ctrl.key] ?? ctrl.default;
-  const animatable = ctrl.type === "range" && isControlAnimatable(ctrl);
+  const animatable = automation && ctrl.type === "range" && isControlAnimatable(ctrl);
   const animated = animatable ? kf.isAnimated(ctrl.key) : false;
   const shownValue = animated
     ? kf.displayValue(

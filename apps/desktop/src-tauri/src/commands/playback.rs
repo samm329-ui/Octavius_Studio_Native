@@ -108,9 +108,15 @@ pub(crate) fn content_upper_ms(state: &AppState) -> f64 {
     select_duration(&state.store.lock().project)
 }
 
-/// Root sequence fps ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â the frame-step denominator.
+/// Root sequence fps — the frame-step denominator (derived from the exact rational rate).
 pub(crate) fn content_fps(state: &AppState) -> f64 {
-    select_fps(&state.store.lock().project)
+    content_frame_rate(state).as_f64()
+}
+
+/// The root sequence's exact rational frame rate — the timebase every frame
+/// computation in the native preview path resolves against.
+pub(crate) fn content_frame_rate(state: &AppState) -> octavius_core::time::FrameRate {
+    octavius_core::selectors::select_frame_rate(&state.store.lock().project)
 }
 
 /// Play. Restarts from 0 when parked at/past the end (TS play-after-end).

@@ -35,7 +35,7 @@ export function AudioParameterMeter({
     <div className="flex flex-col gap-0.5 min-w-[150px]">
       {(label || text) && (
         <div className="flex items-center justify-between gap-2 px-0.5">
-          <span className="text-[8px] uppercase tracking-[0.14em] text-muted-foreground/70">
+          <span className="text-[8px] text-[#858A99]">
             {label}
           </span>
           <span className="text-[9px] font-mono text-[#D6D6DE]" style={{ fontVariantNumeric: "tabular-nums" }}>

@@ -157,6 +157,54 @@ fn static_rate_factor(details: &HashMap<String, serde_json::Value>) -> Option<f6
     (effective == 1.0).then_some(1.0)
 }
 
+/// Masks reach the evaluator through `details.masks` (canonicalized to
+/// `{ masks: [...] }` at the snapshot boundary) and effect-level masks through
+/// the effect params — the latter are already disqualified by the non-empty
+/// clip `effects` check. A non-empty clip-mask array is pixel-affecting state
+/// this path cannot honour, so it refuses. A present-but-unparseable bag is
+/// refused too: guessing is not an option on the safety-contract path.
+fn has_live_clip_masks(details: &std::collections::HashMap<String, serde_json::Value>) -> bool {
+    let Some(masks) = details.get("masks") else {
+        return false;
+    };
+    match masks.get("masks").and_then(|v| v.as_array()) {
+        Some(arr) => !arr.is_empty(),
+        None => true,
+    }
+}
+
+/// Matte-backed masks resolve through a frame provider; the fast path presents
+/// decoded source pixels and has no access to it.
+fn has_mask_assets(details: &std::collections::HashMap<String, serde_json::Value>) -> bool {
+    details.get("maskAssets").is_some()
+}
+
+/// Crops are canonicalized to fractions (`cropTop` etc.) at the snapshot
+/// boundary; an all-zero crop is identity and stays eligible.
+fn has_nonzero_crop(details: &std::collections::HashMap<String, serde_json::Value>) -> bool {
+    ["cropTop", "cropRight", "cropBottom", "cropLeft"]
+        .iter()
+        .any(|k| {
+            details
+                .get(*k)
+                .and_then(|v| v.as_f64())
+                .is_some_and(|v| v.abs() > f64::EPSILON)
+        })
+        // Legacy `crop` object — the snapshot boundary converts it, so its
+        // presence means a shape this check did not model: refuse.
+        || details.get("crop").is_some()
+}
+
+/// Blend mode normalizes to `normal` (case-insensitively here; the evaluator
+/// is case-sensitive but warns and falls back to Normal for anything
+/// unrecognized — i.e. an unknown value still paints as Normal).
+fn has_non_normal_blend(details: &std::collections::HashMap<String, serde_json::Value>) -> bool {
+    details
+        .get("blendMode")
+        .and_then(|v| v.as_str())
+        .is_some_and(|s| !s.trim().eq_ignore_ascii_case("normal"))
+}
+
 /// Compile the fast-path plan for a snapshot state, or refuse (`None`).
 ///
 /// Refusal is the safe default — anything not exactly "one plain fullscreen
@@ -171,21 +219,29 @@ pub fn compile_fast_plan(
     if !state.transitions.is_empty() || state.global_grading.enabled {
         return None;
     }
+    // An adjustment-layer clip paints nothing directly, but its effects apply
+    // to EVERYTHING below it (the evaluator/compositor run them against the
+    // accumulated composite). This path presents raw decoded pixels, so any
+    // adjustment clip in the project silently drops that whole class of
+    // effects — refuse whenever one exists, even if it is not visible right
+    // now (visibility is time-dependent; the plan is not).
+    if state
+        .clips
+        .iter()
+        .any(|c| matches!(c.clip_type, SnapshotClipType::Adjustment))
+    {
+        return None;
+    }
     let canvas_w = state.width.max(1);
     let canvas_h = state.height.max(1);
-    // Pixel clips only: audio never paints. More than one Video/Image/Text/
-    // Caption/Shape/ColorMatte/Merged/MotionGraphic/Illustration/Overlay clip
-    // in the whole project means composition — refuse even if only one is
-    // visible right now (visibility is time-dependent; the plan is not).
+    // Pixel clips only: audio never paints. Adjustment clips were already
+    // refused above; anything else painting here means composition — refuse
+    // even if only one is visible right now (visibility is time-dependent;
+    // the plan is not).
     let pixel_clips: Vec<_> = state
         .clips
         .iter()
-        .filter(|c| {
-            !matches!(
-                c.clip_type,
-                SnapshotClipType::Audio | SnapshotClipType::Adjustment
-            )
-        })
+        .filter(|c| !matches!(c.clip_type, SnapshotClipType::Audio))
         .collect();
     if pixel_clips.len() != 1 {
         return None;
@@ -195,6 +251,17 @@ pub fn compile_fast_plan(
         return None;
     }
     if !clip.effects.is_empty() || !clip.keyframe_ids.is_empty() {
+        return None;
+    }
+    // Static clip masks / matte-backed masks / static crops / non-normal
+    // blend modes are all pixel-affecting state the evaluator honours and
+    // this path cannot: an unmasked, uncropped, normal-mask blend is the
+    // only eligible shape.
+    if has_live_clip_masks(&clip.details)
+        || has_mask_assets(&clip.details)
+        || has_nonzero_crop(&clip.details)
+        || has_non_normal_blend(&clip.details)
+    {
         return None;
     }
     // A hidden video track paints nothing; the generic path owns that.
@@ -447,6 +514,83 @@ mod tests {
             vec![video_clip("v1", "t1"), audio_clip("a1", "t2")],
             vec![track("t1", false), track("t2", false)],
         );
+        assert!(compile_fast_plan(&state, 360, 640).is_some());
+    }
+
+    #[test]
+    fn adjustment_clip_companions_refuse() {
+        let mut adjustment = video_clip("adj1", "t2");
+        adjustment.clip_type = SnapshotClipType::Adjustment;
+        let state = state_with(
+            vec![video_clip("v1", "t1"), adjustment],
+            vec![track("t1", false), track("t2", false)],
+        );
+        // The adjustment clip applies its effects to everything below it —
+        // including the fullscreen video — so this path cannot honor the scene.
+        assert!(compile_fast_plan(&state, 360, 640).is_none());
+    }
+
+    #[test]
+    fn static_clip_masks_refuse() {
+        let mut masked = video_clip("v1", "t1");
+        masked.details.insert(
+            "masks".to_string(),
+            serde_json::json!({ "masks": [{ "maskType": "ellipse", "x": 0.5, "y": 0.5 }] }),
+        );
+        let state = state_with(vec![masked], vec![track("t1", false)]);
+        assert!(compile_fast_plan(&state, 360, 640).is_none());
+
+        // An empty mask array paints nothing — identity stays eligible.
+        let mut empty = video_clip("v1", "t1");
+        empty.details.insert(
+            "masks".to_string(),
+            serde_json::json!({ "masks": [] }),
+        );
+        let state = state_with(vec![empty], vec![track("t1", false)]);
+        assert!(compile_fast_plan(&state, 360, 640).is_some());
+    }
+
+    #[test]
+    fn matte_backed_masks_refuse() {
+        let mut masked = video_clip("v1", "t1");
+        masked.details.insert(
+            "maskAssets".to_string(),
+            serde_json::json!([{ "id": "matte1", "src": "matte.png" }]),
+        );
+        let state = state_with(vec![masked], vec![track("t1", false)]);
+        assert!(compile_fast_plan(&state, 360, 640).is_none());
+    }
+
+    #[test]
+    fn nonzero_crop_refuses_and_zero_crop_stays_eligible() {
+        let mut cropped = video_clip("v1", "t1");
+        cropped.details.insert("cropLeft".to_string(), serde_json::Value::from(0.25));
+        let state = state_with(vec![cropped], vec![track("t1", false)]);
+        assert!(compile_fast_plan(&state, 360, 640).is_none());
+
+        let mut zero = video_clip("v1", "t1");
+        zero.details.insert("cropTop".to_string(), serde_json::Value::from(0.0));
+        zero.details.insert("cropBottom".to_string(), serde_json::Value::from(0.0));
+        let state = state_with(vec![zero], vec![track("t1", false)]);
+        assert!(compile_fast_plan(&state, 360, 640).is_some());
+    }
+
+    #[test]
+    fn non_normal_blend_mode_refuses() {
+        let mut blended = video_clip("v1", "t1");
+        blended.details.insert(
+            "blendMode".to_string(),
+            serde_json::Value::String("screen".to_string()),
+        );
+        let state = state_with(vec![blended], vec![track("t1", false)]);
+        assert!(compile_fast_plan(&state, 360, 640).is_none());
+
+        let mut normal = video_clip("v1", "t1");
+        normal.details.insert(
+            "blendMode".to_string(),
+            serde_json::Value::String("normal".to_string()),
+        );
+        let state = state_with(vec![normal], vec![track("t1", false)]);
         assert!(compile_fast_plan(&state, 360, 640).is_some());
     }
 

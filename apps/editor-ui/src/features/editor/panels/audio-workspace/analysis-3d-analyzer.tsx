@@ -94,7 +94,7 @@ export function Analyzer3DModule({ clipId }: { clipId: string | null }) {
         setDecodeState("error");
         return;
       }
-      matrixRef.current = computeLogStft(decoded.mono, decoded.sampleRate, 44, 88);
+      matrixRef.current = computeLogStft(decoded.mono, decoded.sampleRate, 48, 120);
       setDecodeState("ready");
     });
     return () => {
@@ -212,7 +212,8 @@ export function Analyzer3DModule({ clipId }: { clipId: string | null }) {
       const dSpan = Math.max(1e-6, dMax - dMin);
       for (const cell of cells) {
         const fog = (cell.d - dMin) / dSpan;
-        ctx.fillStyle = colorForDb(cell.avgDb, cell.avgY, fog);
+        const fill = colorForDb(cell.avgDb, cell.avgY, fog);
+        ctx.fillStyle = fill;
         ctx.beginPath();
         ctx.moveTo(sx[cell.i00], sy[cell.i00]);
         ctx.lineTo(sx[cell.i10], sy[cell.i10]);
@@ -220,6 +221,12 @@ export function Analyzer3DModule({ clipId }: { clipId: string | null }) {
         ctx.lineTo(sx[cell.i01], sy[cell.i01]);
         ctx.closePath();
         ctx.fill();
+        // Stroke the same path in the fill color — kills the hairline seams
+        // between quads on high-DPR displays without changing the shading.
+        ctx.strokeStyle = fill;
+        ctx.lineWidth = 0.75;
+        ctx.stroke();
+        ctx.lineWidth = 1;
       }
       // Wireframe crest lines (sparse, for legibility)
       ctx.strokeStyle = "rgba(255,255,255,0.10)";
@@ -300,7 +307,7 @@ export function Analyzer3DModule({ clipId }: { clipId: string | null }) {
           onPointerCancel={onPointerUp}
         />
       </div>
-      <div className="flex-none h-5 flex items-center justify-between gap-2 px-2 border-t border-white/5 text-[6.5px] text-muted-foreground/55">
+      <div className="flex-none h-5 flex items-center justify-between gap-2 px-2 border-t border-[#20222D] text-[8px] text-[#858A99]">
         <span className="truncate" title={clip?.name}>
           {clip?.name ?? "no clip"} · offline STFT surface
         </span>

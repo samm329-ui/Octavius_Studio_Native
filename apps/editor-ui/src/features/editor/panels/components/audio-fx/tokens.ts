@@ -16,16 +16,16 @@
 export const FX = {
 	/** Surfaces — never pure black; the graph sits deeper than the card. */
 	surface: {
-		card: "#121419",
-		cardElevated: "#15171D",
-		graph: "#090B0F",
-		input: "#171920",
-		meterBg: "#111319",
+		card: "#151720",
+		cardElevated: "#1B1E28",
+		graph: "#0D0E14",
+		input: "#1B1E28",
+		meterBg: "#14151D",
 	},
 	border: {
-		card: "rgba(255,255,255,0.07)",
-		secondary: "rgba(255,255,255,0.045)",
-		field: "rgba(255,255,255,0.06)",
+		card: "rgba(231,232,239,0.07)",
+		secondary: "rgba(231,232,239,0.045)",
+		field: "rgba(231,232,239,0.06)",
 	},
 	/** Primary accent family (violet). */
 	accent: {
@@ -39,17 +39,21 @@ export const FX = {
 	/** Signal colors — graphs only, muted. Hierarchy: curve > target > grid. */
 	signal: {
 		/** DRY / input tap. */
-		input: "rgba(133,128,147,0.70)",
+		input: "rgba(133,138,153,0.70)",
 		/** WET / output tap. */
-		output: "rgba(180,148,255,0.95)",
+		output: "rgba(167,139,250,0.95)",
 		/** Subdued waveform trace. */
-		waveform: "rgba(154,139,184,0.80)",
+		waveform: "rgba(154,150,184,0.85)",
 		/** Reference lines / harmonic ticks (dashed annotations). */
-		reference: "rgba(184,166,217,0.60)",
-		/** Peak / clipping only. */
-		warning: "#D97878",
+		reference: "rgba(184,182,217,0.60)",
+		/** Peak warning (amber). */
+		warning: "#E9B45B",
 		/** Neutral measurement. */
-		neutral: "#8E8A96",
+		neutral: "#858A99",
+		/** Clipping (red). */
+		clipping: "#F06C72",
+		/** Active signal (green). */
+		active: "#55D6A0",
 		/** Measured-provenance tag (M). */
 		measured: "rgba(110,190,180,0.90)",
 		/** DSP-detector telemetry tag ([DSP]). */
@@ -58,13 +62,13 @@ export const FX = {
 	/** Restrained EQ band differentiation (low saturation, no neon). */
 	eqBands: ["#A58CFF", "#8FA7D9", "#9BAE8B", "#B99E77", "#A98FAE"],
 	text: {
-		primary: "#F2F1F5", // effect name
-		label: "#B4B1BB", // parameter label
-		meta: "#777480", // secondary metadata
-		value: "#E7E4EC", // numeric values (stronger than labels)
-		axis: "#7F7C87", // graph axis labels
-		group: "#706D78", // subgroup headers
-		disabled: "#5F5C66",
+		primary: "#E7E8EF", // effect name
+		label: "#A9ACB9", // parameter label
+		meta: "#858A99", // secondary metadata
+		value: "#EDEEF3", // numeric values (stronger than labels)
+		axis: "#767B89", // graph axis labels
+		group: "#6F7480", // subgroup headers
+		disabled: "#565B68",
 	},
 	/** Spacing system — 4px base (spec §55). */
 	space: {
@@ -106,4 +110,4 @@ export const FX_GRAPH = {
 
 /** Shared canvas className — uniform graph frame (bg, 1px hairline, 6px radius). */
 export const FX_GRAPH_CANVAS_CLASS =
-	"w-full block rounded-[6px] bg-[#090B0F] ring-1 ring-white/[0.045]";
+	"w-full block rounded-[6px] bg-[#0D0E14] ring-1 ring-white/[0.045]";

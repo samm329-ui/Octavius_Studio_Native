@@ -1,0 +1,437 @@
+//! Automation lanes and modes.
+
+use transit_time::Samples;
+
+/// Automation modes (per track).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize)]
+pub enum AutomationMode {
+    Off,
+    #[default]
+    Read,
+    Touch,
+    Latch,
+    TouchLatch,
+    Write,
+    Trim,
+}
+
+impl AutomationMode {
+    pub const ALL: [AutomationMode; 7] = [
+        AutomationMode::Off,
+        AutomationMode::Read,
+        AutomationMode::Touch,
+        AutomationMode::Latch,
+        AutomationMode::TouchLatch,
+        AutomationMode::Write,
+        AutomationMode::Trim,
+    ];
+    pub fn label(self) -> &'static str {
+        match self {
+            AutomationMode::Off => "off",
+            AutomationMode::Read => "read",
+            AutomationMode::Touch => "touch",
+            AutomationMode::Latch => "latch",
+            AutomationMode::TouchLatch => "touch/latch",
+            AutomationMode::Write => "write",
+            AutomationMode::Trim => "trim",
+        }
+    }
+    pub fn from_id(s: &str) -> Option<AutomationMode> {
+        let s = s.to_ascii_lowercase();
+        AutomationMode::ALL.into_iter().find(|m| m.label() == s || m.label().replace('/', "_") == s || format!("{m:?}").to_ascii_lowercase() == s)
+    }
+    pub fn reads(self) -> bool {
+        !matches!(self, AutomationMode::Off)
+    }
+}
+
+/// Which parameter an automation lane controls.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
+pub enum AutoParam {
+    /// Fader level, dB.
+    Volume,
+    /// Pan, -1..1 (index = which panner of a stereo track: 0 left, 1 right).
+    Pan(u8),
+    /// Mute (0/1).
+    Mute,
+    /// Send level, dB.
+    SendLevel(u8),
+    SendPan(u8),
+    SendMute(u8),
+    /// Insert slot + parameter id. `u8::MAX` is the track trim lane, [`AutoParam::INSTRUMENT_SLOT`]
+    /// (254) the track's instrument, [`crate::MACRO_SLOT`] (253) a rack's macro (`param` is
+    /// `macro1` to `macro8`, ADR 0034) and 240..=247 ([`crate::MIDI_EFFECT_SLOT`] + index) the
+    /// track's MIDI effects. All are plain slots, so a build that predates them reads the lane
+    /// and ignores it (no insert has that slot).
+    Plugin {
+        slot: u8,
+        param: String,
+    },
+}
+
+impl AutoParam {
+    /// The `Plugin` slot of a track's instrument.
+    pub const INSTRUMENT_SLOT: u8 = u8::MAX - 1;
+
+    pub fn label(&self) -> String {
+        match self {
+            AutoParam::Volume => "volume".into(),
+            AutoParam::Pan(0) => "pan".into(),
+            AutoParam::Pan(i) => format!("pan {}", i + 1),
+            AutoParam::Mute => "mute".into(),
+            AutoParam::SendLevel(i) => format!("send {} level", slot_letter(*i)),
+            AutoParam::SendPan(i) => format!("send {} pan", slot_letter(*i)),
+            AutoParam::SendMute(i) => format!("send {} mute", slot_letter(*i)),
+            AutoParam::Plugin { slot, param } if *slot == Self::INSTRUMENT_SLOT => format!("instrument {param}"),
+            AutoParam::Plugin { slot, param } if *slot == crate::MACRO_SLOT => {
+                crate::macro_index(param).map_or_else(|| format!("macro {param}"), |i| format!("macro {}", i + 1))
+            }
+            AutoParam::Plugin { slot, param } if Self::midi_effect_index(*slot).is_some() => {
+                format!("MIDI effect {} {param}", Self::midi_effect_index(*slot).map_or(0, |i| i + 1))
+            }
+            AutoParam::Plugin { slot, param } => format!("insert {} {param}", slot_letter(*slot)),
+        }
+    }
+    /// Parse ids like `volume`, `pan`, `pan2`, `mute`, `send_a_level`, `plugin:a:threshold`,
+    /// `plugin:instrument:cutoff`, `plugin:midi1:semitones` (the first MIDI effect).
+    pub fn parse(s: &str) -> Option<AutoParam> {
+        let orig = s.trim();
+        let s = orig.to_ascii_lowercase();
+        match s.as_str() {
+            "volume" | "vol" => return Some(AutoParam::Volume),
+            "pan" | "pan1" => return Some(AutoParam::Pan(0)),
+            "pan2" => return Some(AutoParam::Pan(1)),
+            "mute" => return Some(AutoParam::Mute),
+            _ => {}
+        }
+        if let Some(rest) = s.strip_prefix("send_") {
+            let mut it = rest.splitn(2, '_');
+            let slot = letter_slot(it.next()?)?;
+            return match it.next()? {
+                "level" => Some(AutoParam::SendLevel(slot)),
+                "pan" => Some(AutoParam::SendPan(slot)),
+                "mute" => Some(AutoParam::SendMute(slot)),
+                _ => None,
+            };
+        }
+        if s.starts_with("plugin:") {
+            // The prefix and slot are case-insensitive; the parameter id keeps its case.
+            let (slot, param) = orig["plugin:".len()..].split_once(':')?;
+            let midi = slot.get(..4).filter(|p| p.eq_ignore_ascii_case("midi")).and_then(|_| slot.get(4..)?.parse::<usize>().ok());
+            let slot = if slot.eq_ignore_ascii_case("instrument") {
+                Self::INSTRUMENT_SLOT
+            } else if let Some(n) = midi {
+                // `midi1` is the first MIDI effect.
+                Self::midi_effect_slot(n.checked_sub(1)?)?
+            } else {
+                letter_slot(slot)?
+            };
+            return Some(AutoParam::Plugin { slot, param: param.to_string() });
+        }
+        None
+    }
+    /// Value range and default.
+    pub fn range(&self) -> (f32, f32, f32) {
+        match self {
+            AutoParam::Volume | AutoParam::SendLevel(_) => (-144.0, 12.0, 0.0),
+            AutoParam::Pan(_) | AutoParam::SendPan(_) => (-1.0, 1.0, 0.0),
+            AutoParam::Mute | AutoParam::SendMute(_) => (0.0, 1.0, 0.0),
+            AutoParam::Plugin { .. } => (f32::MIN, f32::MAX, 0.0),
+        }
+    }
+
+    /// The track trim lane: a mixer lane despite its plug-in encoding (`Plugin { slot: 255, param:
+    /// "trim" }`, read through the mixer's reader).
+    pub fn is_trim_lane(&self) -> bool {
+        matches!(self, AutoParam::Plugin { slot: u8::MAX, param } if param == "trim")
+    }
+
+    /// The mixer gain lanes of ADR 0058 decision 2: Volume (a VCA's Volume lane included), the trim
+    /// lane, Pan, Mute, SendLevel, SendPan and SendMute. These (and clip gain envelopes) are read by
+    /// the gain-lane evaluator ([`AutomationLane::gain_value_at`]) from slice G1 on; every other lane is
+    /// a device-parameter lane and keeps today's evaluator.
+    pub fn is_mixer_gain(&self) -> bool {
+        matches!(
+            self,
+            AutoParam::Volume | AutoParam::Pan(_) | AutoParam::Mute | AutoParam::SendLevel(_) | AutoParam::SendPan(_) | AutoParam::SendMute(_)
+        ) || self.is_trim_lane()
+    }
+
+    /// Lanes that step between breakpoints instead of ramping (Mute, SendMute).
+    pub fn steps(&self) -> bool {
+        matches!(self, AutoParam::Mute | AutoParam::SendMute(_))
+    }
+}
+
+pub fn slot_letter(i: u8) -> char {
+    char::from(b'A'.saturating_add(i.min(25)))
+}
+
+fn letter_slot(s: &str) -> Option<u8> {
+    let c = s.chars().next()?.to_ascii_uppercase();
+    if s.len() == 1 && c.is_ascii_uppercase() { Some(c as u8 - b'A') } else { s.parse().ok() }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct AutomationPoint {
+    pub at: Samples,
+    pub value: f32,
+}
+
+/// A breakpoint automation lane. Points are kept sorted by time.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct AutomationLane {
+    pub param: AutoParam,
+    pub points: Vec<AutomationPoint>,
+    #[serde(default)]
+    pub enabled: bool,
+}
+
+impl AutomationLane {
+    pub fn new(param: AutoParam) -> Self {
+        AutomationLane { param, points: Vec::new(), enabled: true }
+    }
+
+    /// Value at `at` (linear interpolation; `default` when empty).
+    pub fn value_at(&self, at: Samples, default: f32) -> f32 {
+        let pts = &self.points;
+        let Some(first) = pts.first() else { return default };
+        if at <= first.at {
+            return first.value;
+        }
+        let idx = pts.partition_point(|p| p.at <= at);
+        match (pts.get(idx.wrapping_sub(1)), pts.get(idx)) {
+            (Some(a), Some(b)) if b.at > a.at => {
+                // Mute-like lanes step instead of ramping.
+                if matches!(self.param, AutoParam::Mute | AutoParam::SendMute(_)) {
+                    return a.value;
+                }
+                a.value + (b.value - a.value) * ((at - a.at) as f32 / (b.at - a.at) as f32)
+            }
+            (Some(a), _) => a.value,
+            _ => default,
+        }
+    }
+
+    /// The value of a mixer gain lane at `at` by the gain-lane evaluator (ADR 0058, decision 2), in
+    /// `f64`: a group of breakpoints sharing a time gives its first value at its time and its last
+    /// value after it, `f64` interpolation, a step for Mute and SendMute; `default` (widened) when the
+    /// lane has no points. Meant for [`AutoParam::is_mixer_gain`] lanes; not yet called by the mixer
+    /// (slice G1 switches its readers).
+    pub fn gain_value_at(&self, at: Samples, default: f32) -> f64 {
+        crate::gain_lane::gain_value_at(&self.points, at, self.param.steps()).unwrap_or(f64::from(default))
+    }
+
+    /// Insert or replace a breakpoint.
+    pub fn set_point(&mut self, at: Samples, value: f32) {
+        let (lo, hi, _) = self.param.range();
+        let value = if value.is_nan() { 0.0 } else { value.clamp(lo, hi) };
+        match self.points.binary_search_by(|p| p.at.cmp(&at)) {
+            Ok(i) => {
+                if let Some(p) = self.points.get_mut(i) {
+                    p.value = value;
+                }
+            }
+            Err(i) => self.points.insert(i, AutomationPoint { at, value }),
+        }
+    }
+
+    /// Remove points in `[start, end)`.
+    pub fn clear_range(&mut self, start: Samples, end: Samples) -> usize {
+        let before = self.points.len();
+        self.points.retain(|p| p.at < start || p.at >= end);
+        before - self.points.len()
+    }
+
+    /// Write a constant value over a range, keeping the surrounding curve intact with anchor points.
+    pub fn write_range(&mut self, start: Samples, end: Samples, value: f32, default: f32) {
+        if end <= start {
+            return;
+        }
+        let before = self.value_at(start.saturating_sub(1), default);
+        let after = self.value_at(end, default);
+        self.clear_range(start, end.saturating_add(1));
+        if start > 0 {
+            self.set_point(start - 1, before);
+        }
+        self.set_point(start, value);
+        self.set_point(end, value);
+        self.set_point(end.saturating_add(1), after);
+    }
+
+    /// Thin: remove points whose removal changes the curve by less than `tolerance`.
+    pub fn thin(&mut self, tolerance: f32) -> usize {
+        if self.points.len() < 3 || tolerance.is_nan() {
+            return 0;
+        }
+        let tolerance = f64::from(tolerance);
+        let mut keep = vec![true; self.points.len()];
+        let mut last = 0usize;
+        // Slopes from the last kept point that keep every point removed since then within `tolerance`.
+        let (mut lo, mut hi) = (f64::NEG_INFINITY, f64::INFINITY);
+        for i in 1..self.points.len() - 1 {
+            let (Some(a), Some(b), Some(c)) = (self.points.get(last), self.points.get(i), self.points.get(i + 1)) else { continue };
+            let dt = b.at.saturating_sub(a.at) as f64;
+            let rise = f64::from(b.value) - f64::from(a.value);
+            lo = lo.max((rise - tolerance) / dt);
+            hi = hi.min((rise + tolerance) / dt);
+            let slope = (f64::from(c.value) - f64::from(a.value)) / c.at.saturating_sub(a.at) as f64;
+            if (lo..=hi).contains(&slope) {
+                if let Some(k) = keep.get_mut(i) {
+                    *k = false;
+                }
+            } else {
+                last = i;
+                (lo, hi) = (f64::NEG_INFINITY, f64::INFINITY);
+            }
+        }
+        let before = self.points.len();
+        let mut it = keep.iter();
+        self.points.retain(|_| it.next().copied().unwrap_or(true));
+        before - self.points.len()
+    }
+
+    /// Shift points at or after `from` by `delta` (Shuffle edits, Insert Time).
+    pub fn shift_from(&mut self, from: Samples, delta: Samples) {
+        for p in &mut self.points {
+            if p.at >= from {
+                p.at = p.at.saturating_add(delta).max(0);
+            }
+        }
+        self.points.sort_by_key(|p| p.at);
+        self.points.dedup_by_key(|p| p.at);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn plugin_ids_keep_their_case_and_lowercase_ids_still_parse() {
+        let p = AutoParam::parse("plugin:B:CutoffHz").unwrap();
+        assert_eq!(p, AutoParam::Plugin { slot: 1, param: "CutoffHz".into() });
+        assert_eq!(
+            AutoParam::parse("Plugin:Instrument:Mixed_Case").unwrap(),
+            AutoParam::Plugin { slot: AutoParam::INSTRUMENT_SLOT, param: "Mixed_Case".into() }
+        );
+        assert_eq!(AutoParam::parse("plugin:a:mid_gain").unwrap(), AutoParam::Plugin { slot: 0, param: "mid_gain".into() });
+        assert_eq!(AutoParam::parse("VOLUME"), Some(AutoParam::Volume));
+    }
+
+    #[test]
+    fn midi_effect_lanes_parse_and_label_by_their_place_in_the_chain() {
+        let first = AutoParam::parse("plugin:MIDI1:semitones").unwrap();
+        assert_eq!(first, AutoParam::Plugin { slot: crate::MIDI_EFFECT_SLOT, param: "semitones".into() });
+        assert_eq!(first.label(), "MIDI effect 1 semitones");
+        let last = AutoParam::parse(&format!("plugin:midi{}:scale", crate::MAX_MIDI_EFFECTS)).unwrap();
+        assert_eq!(last.label(), format!("MIDI effect {} scale", crate::MAX_MIDI_EFFECTS));
+        for bad in ["plugin:midi0:x", "plugin:midi9:x", "plugin:midi:x", "plugin:midix:x"] {
+            assert_eq!(AutoParam::parse(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn interpolation_and_steps() {
+        let mut l = AutomationLane::new(AutoParam::Volume);
+        assert_eq!(l.value_at(10, -3.0), -3.0);
+        l.set_point(0, 0.0);
+        l.set_point(100, -10.0);
+        assert!((l.value_at(50, 0.0) + 5.0).abs() < 1e-6);
+        assert_eq!(l.value_at(1000, 0.0), -10.0);
+        let mut m = AutomationLane::new(AutoParam::Mute);
+        m.set_point(0, 0.0);
+        m.set_point(100, 1.0);
+        assert_eq!(m.value_at(99, 0.0), 0.0);
+        assert_eq!(m.value_at(100, 0.0), 1.0);
+    }
+
+    #[test]
+    fn write_range_preserves_outside() {
+        let mut l = AutomationLane::new(AutoParam::Volume);
+        l.set_point(0, 0.0);
+        l.set_point(1000, 0.0);
+        l.write_range(200, 400, -20.0, 0.0);
+        assert_eq!(l.value_at(100, 0.0), 0.0);
+        assert_eq!(l.value_at(300, 0.0), -20.0);
+        assert_eq!(l.value_at(600, 0.0), 0.0);
+    }
+
+    #[test]
+    fn thin_removes_collinear() {
+        let mut l = AutomationLane::new(AutoParam::Volume);
+        for i in 0..=10 {
+            l.set_point(i * 10, -(i as f32));
+        }
+        assert_eq!(l.thin(0.01), 9);
+        assert_eq!(l.points.len(), 2);
+    }
+
+    #[test]
+    fn thin_keeps_removed_points_within_tolerance() {
+        for direction in [1.0, -1.0] {
+            let mut lane = AutomationLane::new(AutoParam::Volume);
+            for (at, value) in [(0, 0.0), (100, 0.0), (200, 0.0), (300, 0.12), (400, 0.26)] {
+                lane.set_point(at, value * direction);
+            }
+            let original = lane.points.clone();
+            let tolerance = 0.1;
+            assert!(lane.thin(tolerance) > 0);
+            for point in original {
+                let error = (lane.value_at(point.at, 0.0) - point.value).abs();
+                assert!(error <= tolerance, "at {}: error {error} exceeds {tolerance}", point.at);
+            }
+        }
+    }
+
+    #[test]
+    fn param_ids() {
+        assert_eq!(AutoParam::parse("send_b_level"), Some(AutoParam::SendLevel(1)));
+        assert_eq!(AutoParam::parse("plugin:a:threshold"), Some(AutoParam::Plugin { slot: 0, param: "threshold".into() }));
+        assert_eq!(
+            AutoParam::parse("plugin:instrument:cutoff"),
+            Some(AutoParam::Plugin { slot: AutoParam::INSTRUMENT_SLOT, param: "cutoff".into() })
+        );
+        assert_eq!(AutoParam::parse("nope"), None);
+        assert_eq!(AutomationMode::from_id("touch/latch"), Some(AutomationMode::TouchLatch));
+    }
+
+    /// The instrument's lane is a plain `Plugin` lane on a reserved slot, so no new variant is
+    /// written: a build without the constant reads the lane and ignores it (no insert has the slot).
+    #[test]
+    fn an_instrument_lane_keeps_the_plugin_lane_shape_and_old_lanes_load() {
+        let mut l = AutomationLane::new(AutoParam::Plugin { slot: AutoParam::INSTRUMENT_SLOT, param: "cutoff".into() });
+        l.set_point(10, 500.0);
+        let json = serde_json::to_value(&l).unwrap();
+        assert_eq!(json["param"], serde_json::json!({"Plugin": {"slot": 254, "param": "cutoff"}}));
+        // The previous build's shape: the same `Plugin { slot, param }`; unknown fields are not denied.
+        let old: AutomationLane = serde_json::from_value(serde_json::json!({
+            "param": {"Plugin": {"slot": 254, "param": "cutoff", "future": 1}}, "points": [{"at": 10, "value": 500.0}], "future": true
+        }))
+        .unwrap();
+        assert_eq!(old.param, l.param);
+        // A lane saved before the instrument existed loads unchanged.
+        let prior: AutomationLane =
+            serde_json::from_value(serde_json::json!({"param": {"Plugin": {"slot": 0, "param": "gain"}}, "points": []})).unwrap();
+        assert_eq!(prior.param, AutoParam::Plugin { slot: 0, param: "gain".into() });
+        assert_eq!(l.param.label(), "instrument cutoff");
+    }
+
+    #[test]
+    fn a_rack_macro_lane_reads_macro_n() {
+        let lane = |p: &str| AutoParam::Plugin { slot: crate::MACRO_SLOT, param: p.into() };
+        assert_eq!(lane("macro1").label(), "macro 1");
+        assert_eq!(lane("macro8").label(), "macro 8");
+        assert_eq!(lane("odd").label(), "macro odd");
+        assert_eq!(AutoParam::Plugin { slot: 0, param: "macro1".into() }.label(), "insert A macro1", "an insert's parameter stays one");
+    }
+
+    #[test]
+    fn set_point_clamps_nan() {
+        let mut l = AutomationLane::new(AutoParam::Pan(0));
+        l.set_point(0, f32::NAN);
+        l.set_point(1, 5.0);
+        assert_eq!(l.points[0].value, 0.0);
+        assert_eq!(l.points[1].value, 1.0);
+    }
+}

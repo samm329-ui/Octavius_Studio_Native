@@ -22,7 +22,7 @@
     {
       "node": "N6",
       "source_file": "video-editor/src/features/editor/data/video-effects.ts:1687-1697 (VIDEO_EFFECTS array), :1678-1685 (DISABLED_EFFECT_CATEGORIES)",
-      "native_file": "video-editor-native/crates/octavius-core/src/effects_registry.rs:3242-3289 (VIDEO_EFFECTS array), :12-3239 (CTL_/DEF_ blocks)",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/effects_registry.rs:3242-3289 (VIDEO_EFFECTS array), :12-3239 (CTL_/DEF_ blocks)",
       "feature": "Effect registry transcription (id, kind, name, category, description, disabled-category flag, controls, order)",
       "source_behavior": "46 definitions in VIDEO_EFFECTS; disabled categories = {film-impact-essential, film-impact-lights, film-impact-motion, film-impact-tools, distort, stylize}; DISABLED_EFFECT_KINDS derived from VIDEO_EFFECTS.filter(category in DISABLED_EFFECT_CATEGORIES) => 28 disabled kinds, 18 applicable.",
       "native_behavior": "46 definitions; per-def `disabled_category: bool` mirrors the category gate; same array order; VIDEO_EFFECTS: &[&VideoEffectDef] with 46 entries.",
@@ -243,7 +243,7 @@
     {
       "node": "N6",
       "source_file": "video-editor/src/features/editor/panels/effects-tab.tsx:254 (`if (isEffectDisabled(effect.kind)) return;`), data/video-effects.ts:1701-1707 (DISABLED_EFFECT_KINDS derived from categories)",
-      "native_file": "crates/octavius-core/src/effects.rs is_effect_disabled + effects_registry.rs disabled_category; apps/desktop/src/lib.rs effects panel apply gate",
+      "native_file": "rust/engine/crates/octavius-core/src/effects.rs is_effect_disabled + effects_registry.rs disabled_category; apps/desktop/src/lib.rs effects panel apply gate",
       "feature": "Disabled-category gate location (panel vs reducer/engine)",
       "source_behavior": "Gate lives in the panel only: the reducer still applies disabled kinds so old projects keep rendering ('the gate lives in the panel, never the reducer').",
       "native_behavior": "Identical: the panel refuses to apply, the engine evaluates and renders the kind normally. effect_chain.rs:188-212 asserts the panel gate (fi-blur-fx, lens-distortion, posterize disabled; gaussian-blur not).",
@@ -260,7 +260,7 @@
     {
       "node": "N7",
       "source_file": "video-editor/src/features/editor/data/video-transitions.ts:617-635 (VIDEO_TRANSITIONS, 67 entries), :600-611 (DISABLED_TRANSITION_CATEGORIES + DISABLED_TRANSITION_KINDS)",
-      "native_file": "video-editor-native/crates/octavius-core/src/transitions_registry.rs:3186-3254 (VIDEO_TRANSITIONS array), 67 CTL_ arrays + 67 T_ statics",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/transitions_registry.rs:3186-3254 (VIDEO_TRANSITIONS array), 67 CTL_ arrays + 67 T_ statics",
       "feature": "Transition registry transcription (id, kind, name, category, defaultDuration, hasDirection, disabled, controls, order)",
       "source_behavior": "67 entries (6 dissolve + 8 FI animation + 5 distortions + 6 essentials + 3 smart-tools + 12 transformers + 6 wave/wipe-transformers + 5 VR + 4 iris + 2 page-peel + 5 slide + 10 wipe + 1 zoom). Disabled categories = {film-impact-smart-tools, film-impact-transformers} => 15 disabled kinds, 52 applicable.",
       "native_behavior": "67 entries in the same order; 52 disabled:false + 15 disabled:true. Canonical aliases preserved (t-cross-dissolve -> kind 'fade', t-iris-round -> kind 'circle').",
@@ -277,7 +277,7 @@
     {
       "node": "N7",
       "source_file": "video-editor/src/features/editor/ai/tools/transition-tools.ts:27 (\"104 kinds, the real registry\") and :45 (\"kind must be one of the 104 from list_transitions\")",
-      "native_file": "video-editor-native/crates/octavius-core/src/transitions.rs:11-15 (records the stale 104 prose and asserts the code enumerates VIDEO_TRANSITIONS.filter(!disabled) = 52), docs/native/CHECKPOINTS/cycle-15-n7-transitions.md:20-22",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/transitions.rs:11-15 (records the stale 104 prose and asserts the code enumerates VIDEO_TRANSITIONS.filter(!disabled) = 52), docs/native/CHECKPOINTS/cycle-15-n7-transitions.md:20-22",
       "feature": "The '104 kinds' prose claim and its correct handling",
       "source_behavior": "transition-tools.ts:27 and :45 contain the literal string '104 kinds' in the tool descriptions. The list_transitions tool body enumerates VIDEO_TRANSITIONS filtered by isTransitionDisabled (data/video-transitions.ts), which is 67 - 15 = 52. There is no 104-entry registry anywhere: data/transitions.ts is a separate legacy 15-entry thumbnail list (kind + direction variants) and is not an evaluation registry.",
       "native_behavior": "Native deliberately ignores the prose and mirrors the code: enabled_transitions() returns 52. The claim 'correctly ignored' is accurate.",
@@ -345,7 +345,7 @@
     {
       "node": "N7",
       "source_file": "video-editor/src/features/editor/render/export/types.ts:187 (reverse: boolean), render/export/snapshot.ts:186 (reverse: t.reverse), render/native-export-adapter.ts:519 (reverse: t.reverse written into the native snapshot), render/render-graph.ts:256 (direction: transition.reverse ? 'reverse' : 'forward' fed to the renderer)",
-      "native_file": "crates/octavius-core/src/model.rs:293 (pub reverse: bool), crates/octavius-core/src/reducer.rs:1091 (stored from the command), crates/octavius-playback/src/scene.rs:414-436 (SnapshotTransition built WITHOUT reverse), native-export-runtime/crates/snapshot/src/project_state.rs:94-111 (ner_snapshot::Transition has no reverse field)",
+      "native_file": "rust/engine/crates/octavius-core/src/model.rs:293 (pub reverse: bool), rust/engine/crates/octavius-core/src/reducer.rs:1091 (stored from the command), rust/engine/crates/octavius-playback/src/scene.rs:414-436 (SnapshotTransition built WITHOUT reverse), native-export-runtime/crates/snapshot/src/project_state.rs:94-111 (ner_snapshot::Transition has no reverse field)",
       "feature": "Transition `reverse` parameter",
       "source_behavior": "reverse is part of the frozen export contract and is consumed by the renderer as a direction flag (render-graph.ts:256).",
       "native_behavior": "reverse is parsed, stored in the model, and undo-tracked, but the bridge never copies it into SnapshotTransition and the runtime struct has no field for it - so the value written by the TS adapter is discarded on deserialization and can never influence pixels.",
@@ -379,7 +379,7 @@
     {
       "node": "N7",
       "source_file": "video-editor/src/features/editor/panels/transition-panel.tsx:478-484 (TransitionPlace auto/start/end/between), :560-580 (effectivePlacement = incoming ? BETWEEN : OUT; last clip => OUT), engine/transition-overlap.ts:246-253 (edge IN/OUT window inside the clip's own display range)",
-      "native_file": "crates/octavius-app/src/transition_ops.rs:24-48 (place cycle + labels), :57-133 (resolve_transition_pair with the playhead-distance Auto rule and effective_placement), :155-165 (duplicate pair+placement rejection); native-export-runtime/crates/evaluation/src/transition_eval.rs:213-270 (edge IN/OUT against opaque black), :417-446 (edge placement stamping)",
+      "native_file": "rust/engine/crates/octavius-app/src/transition_ops.rs:24-48 (place cycle + labels), :57-133 (resolve_transition_pair with the playhead-distance Auto rule and effective_placement), :155-165 (duplicate pair+placement rejection); native-export-runtime/crates/evaluation/src/transition_eval.rs:213-270 (edge IN/OUT against opaque black), :417-446 (edge placement stamping)",
       "feature": "start / end / between / auto placement semantics and edge transitions",
       "source_behavior": "BETWEEN needs a second clip on the same track; OUT when there is no next clip; edge windows sit entirely inside the clip's display range and blend against BLACK; Auto picks the junction by playhead distance to the clip start vs end.",
       "native_behavior": "Same rules: effective_placement = incoming ? BETWEEN : OUT; Auto compares |playhead - display.from| vs |display.to - playhead|; IN/OUT windows are [display.from, +d) and [display.to - d, display.to) blended against an opaque black buffer (renderer/lib.rs:1991-2000), with a window-inclusive boundary check so the first/last frame renders correctly.",
@@ -396,7 +396,7 @@
     {
       "node": "N7",
       "source_file": "video-editor/src/features/editor/player/transitions/transition-series.tsx + timeline.tsx:2267-2366 (bridge geometry, click-select, edge-handle resize with left +dx / right -dx and a 100ms floor)",
-      "native_file": "crates/octavius-app/src/timeline_view.rs project_bridges; apps/desktop/src/lib.rs bridge_resize / bridge_resize_move / bridge_resize_end; apps/desktop/tests/transitions_panel.rs:246-287",
+      "native_file": "rust/engine/crates/octavius-app/src/timeline_view.rs project_bridges; apps/desktop/src/lib.rs bridge_resize / bridge_resize_move / bridge_resize_end; apps/desktop/tests/transitions_panel.rs:246-287",
       "feature": "Transition UI wiring: bridge geometry, selection, handle drag",
       "source_behavior": "Bridge drawn at the alignment-derived anchor from the OUTGOING clip's display.to; left handle drag adds +dx, right handle drag subtracts dx; duration floored at 100ms; clicking a bridge selects the TRANSITION id.",
       "native_behavior": "Same: 8px visual floor, 20%..80% lane band, kind-first-two-words + X.Xs label, click -> set_selection([t.id]), per-move dispatch of the new duration.",
@@ -541,7 +541,7 @@
       "severity": "low"
     },
     {
-      "file": "video-editor-native/crates/octavius-playback/src/scene.rs:414-436",
+      "file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:414-436",
       "kind": "state-only-parameter",
       "text": "SnapshotTransition { id, kind, outgoing_clip_id, incoming_clip_id, duration_ms, easing, params, resolved_controls, alignment, placement }  // no `reverse`",
       "impact": "Transition.reverse is stored and undo-tracked but never bridged; ner_snapshot::Transition (snapshot/src/project_state.rs:94-111) has no field for it, so the value TS writes (native-export-adapter.ts:519) is dropped on deserialization.",
@@ -555,7 +555,7 @@
       "severity": "medium"
     },
     {
-      "file": "video-editor-native/crates/octavius-playback/src/transition_chain.rs:181-184",
+      "file": "video-editor-native/rust/engine/crates/octavius-playback/src/transition_chain.rs:181-184",
       "kind": "tolerance-masks-defect",
       "text": "assert!((ep - 0.156).abs() < 0.03, \"ease-in-out(0.25) lags linear: {ep}\")",
       "impact": "Native ease-in-out(0.25) is ~0.1291 (cubic-bezier) while the assertion target 0.156 is the TS smoothstep value; the 0.03 tolerance (vs a 0.027 gap) makes the test pass and hides the divergence.",

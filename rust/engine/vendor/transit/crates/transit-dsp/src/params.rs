@@ -1,0 +1,161 @@
+//! Parameter storage and const constructors for static parameter tables.
+
+use crate::{ParamInfo, Taper, Unit};
+
+/// A continuous parameter.
+pub(crate) const fn p(id: &'static str, name: &'static str, min: f32, max: f32, default: f32, unit: Unit, taper: Taper) -> ParamInfo {
+    ParamInfo { id, name, min, max, default, unit, taper, choices: &[], group: "", note_labels: None }
+}
+
+/// A linear-taper parameter.
+pub(crate) const fn lin(id: &'static str, name: &'static str, min: f32, max: f32, default: f32, unit: Unit) -> ParamInfo {
+    p(id, name, min, max, default, unit, Taper::Linear)
+}
+
+/// A log-taper parameter (frequencies, times, ratios).
+pub(crate) const fn log(id: &'static str, name: &'static str, min: f32, max: f32, default: f32, unit: Unit) -> ParamInfo {
+    p(id, name, min, max, default, unit, Taper::Log)
+}
+
+/// An on/off switch.
+pub(crate) const fn toggle(id: &'static str, name: &'static str, default_on: bool) -> ParamInfo {
+    ParamInfo {
+        id,
+        name,
+        min: 0.0,
+        max: 1.0,
+        default: if default_on { 1.0 } else { 0.0 },
+        unit: Unit::Toggle,
+        taper: Taper::Linear,
+        choices: &[],
+        group: "",
+        note_labels: None,
+    }
+}
+
+/// A list choice; the value is the index.
+pub(crate) const fn choice(id: &'static str, name: &'static str, choices: &'static [&'static str], default: usize) -> ParamInfo {
+    let max = if choices.is_empty() { 0.0 } else { (choices.len() - 1) as f32 };
+    ParamInfo { id, name, min: 0.0, max, default: default as f32, unit: Unit::Choice, taper: Taper::Linear, choices, group: "", note_labels: None }
+}
+
+/// A choice of notes or octaves (ADR 0051): `choices` are the fixed C3 = 60 names, and `labels`
+/// lets the UI name each entry in its Middle C setting.
+pub(crate) const fn note_choice(
+    id: &'static str,
+    name: &'static str,
+    choices: &'static [&'static str],
+    default: usize,
+    labels: crate::NoteLabels,
+) -> ParamInfo {
+    ParamInfo { note_labels: Some(labels), ..choice(id, name, choices, default) }
+}
+
+/// Current values for a plugin's parameter table (allocated once at construction).
+#[derive(Debug, Clone)]
+pub(crate) struct Params {
+    info: &'static [ParamInfo],
+    values: Vec<f32>,
+    /// Parameter indices sorted by ID, built once off the audio thread.
+    by_id: Vec<usize>,
+}
+
+impl Params {
+    pub(crate) fn new(info: &'static [ParamInfo]) -> Self {
+        let mut by_id: Vec<usize> = (0..info.len()).collect();
+        by_id.sort_by_key(|&i| info.get(i).map(|p| p.id));
+        Self { info, values: info.iter().map(|p| p.default).collect(), by_id }
+    }
+
+    fn index(&self, id: &str) -> Option<usize> {
+        let at = self.by_id.partition_point(|&i| self.info.get(i).is_some_and(|p| p.id < id));
+        self.by_id.get(at).copied().filter(|&i| self.info.get(i).is_some_and(|p| p.id == id))
+    }
+
+    /// Clamps and stores; returns the parameter index, or `None` for an unknown id.
+    pub(crate) fn set(&mut self, id: &str, value: f32) -> Option<usize> {
+        let idx = self.index(id)?;
+        let info = self.info.get(idx)?;
+        let slot = self.values.get_mut(idx)?;
+        *slot = info.clamp(value);
+        Some(idx)
+    }
+
+    pub(crate) fn get(&self, id: &str) -> Option<f32> {
+        let idx = self.index(id)?;
+        self.values.get(idx).copied()
+    }
+
+    /// Value by index (0.0 if out of range, which only a table/index mismatch could cause).
+    #[inline]
+    pub(crate) fn v(&self, idx: usize) -> f32 {
+        self.values.get(idx).copied().unwrap_or(0.0)
+    }
+
+    #[inline]
+    pub(crate) fn on(&self, idx: usize) -> bool {
+        on(self.v(idx))
+    }
+
+    #[inline]
+    pub(crate) fn choice(&self, idx: usize) -> usize {
+        choice_index(self.v(idx))
+    }
+}
+
+/// A toggle's value read as on (the reading of [`Params::on`], for values kept outside a
+/// [`Params`] table).
+#[inline]
+pub(crate) fn on(v: f32) -> bool {
+    v >= 0.5
+}
+
+/// A choice's value read as its index (the reading of [`Params::choice`], for values kept outside
+/// a [`Params`] table).
+#[inline]
+pub(crate) fn choice_index(v: f32) -> usize {
+    if v.is_finite() && v > 0.0 { v.round() as usize } else { 0 }
+}
+
+/// Implements `info`, `set_param` and `param` for a plugin struct with a `p: Params` field and an
+/// `update(&mut self)` method that pushes new values to smoothers/coefficients.
+macro_rules! param_plumbing {
+    ($info:expr) => {
+        fn info(&self) -> &'static $crate::PluginInfo {
+            &$info
+        }
+        fn set_param(&mut self, id: &str, value: f32) -> bool {
+            if self.p.set(id, value).is_some() {
+                self.update();
+                true
+            } else {
+                false
+            }
+        }
+        fn param(&self, id: &str) -> Option<f32> {
+            self.p.get(id)
+        }
+    };
+}
+pub(crate) use param_plumbing;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lookup_preserves_parameter_order_clamping_and_unknown_ids() {
+        for info in crate::plugins() {
+            let mut params = Params::new(info.params);
+            for (i, param) in info.params.iter().enumerate() {
+                assert_eq!(params.get(param.id), Some(param.default));
+                assert_eq!(params.set(param.id, param.max + 1.0), Some(i));
+                assert_eq!(params.get(param.id), Some(param.max));
+                assert_eq!(params.set(param.id, f32::NAN), Some(i));
+                assert_eq!(params.v(i), param.default);
+            }
+            assert_eq!(params.set("unknown", 1.0), None);
+            assert_eq!(params.get("unknown"), None);
+        }
+    }
+}

@@ -172,6 +172,7 @@ fn frames_at(seconds: f64, sample_rate: f64) -> usize {
 /// A loudness measurement set. Non-finite values (`-inf` for digital silence)
 /// cross the wire as JSON `null`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Loudness {
     /// Last 400 ms (or the whole file when shorter).
     pub momentary_lufs: f64,
@@ -330,6 +331,7 @@ fn percentile(sorted: &[f64], p: f64) -> f64 {
 
 /// True peak in dBTP plus per-channel values.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct TruePeak {
     pub peak_dbtp: f64,
     pub channel_dbtp: Vec<f64>,

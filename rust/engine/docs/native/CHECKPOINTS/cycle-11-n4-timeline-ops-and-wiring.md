@@ -18,14 +18,14 @@ import rule). Dialect cannot lower ES exports at all → minimal semantic
 ports with source-derived tests. Recorded in `timeline_ops.rs` header.
 
 ## What was implemented
-- `crates/octavius-app/src/timeline_ops.rs` (+20 tests): SnapEngine port
+- `rust/engine/crates/octavius-app/src/timeline_ops.rs` (+20 tests): SnapEngine port
   (magnetic/lock/hysteresis/collision/legacy), tool-id parse (cut/slip
   rejected), link-aware select + shift-toggle + clear, frame-snapped razor,
   split-at-playhead with fallback + bound-guard evidence, partitioned
   delete, snap-aware move fan-out, frame-quantized trim, TS-exact
   copy/paste/cut, clone/link/unlink/unmerge, markers + ±0.5 seek, zoom
   steps, marks-or-selection ripple with plan guards, lane layout math.
-- `crates/octavius-app/src/timeline_view.rs` (+3 tests): lane rows, clip
+- `rust/engine/crates/octavius-app/src/timeline_view.rs` (+3 tests): lane rows, clip
   blocks, playhead x, tool ids through `TimelineMetrics`.
 - `apps/desktop/src/lib.rs`: `TimelineController` (store + snap + press
   state), `apply_timeline`, `refresh`, `bind_timeline` (now also owns

@@ -1,0 +1,33 @@
+# Octavius own code, licensed MIT.
+# Canonical processor contract and Octavius <-> Transit DSP adapter.
+# See docs/audio-processor-compatibility/processor-contract.md at the repository root.
+
+[package]
+name = "octavius-plugins"
+description = "Canonical processor contract for the Octavius application: wraps ner-audio stages behind the Transit plugin contract; one parameter state, stable processor identity, realtime and offline compatible."
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+transit-dsp = { path = "../../vendor/transit/crates/transit-dsp" }
+transit-time = { path = "../../vendor/transit/crates/transit-time" }
+ner-audio = { path = "../../../export/crates/audio" }
+ner-protocol = { path = "../../../export/crates/protocol" }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+anyhow = { version = "1" }
+log = "0.4"
+
+[dev-dependencies]
+ner-audio = { path = "../../../export/crates/audio" }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+too_many_arguments = "allow"
+type_complexity = "allow"

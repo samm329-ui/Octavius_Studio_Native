@@ -25,7 +25,7 @@ Authority:
 | Vectorscope | `compute-scopes.ts` | 8192 Float32, `U=0.492(B-Y)`, `V=0.877(R-Y)` |
 
 Generator (source-exact, re-runnable):
-- `tools/migration/extract-lumetri-inventory.cjs` → `docs/native/LUMETRI_INVENTORY.json` → generated `crates/octavius-core/src/lumetri_registry.rs`
+- `tools/migration/extract-lumetri-inventory.cjs` → `docs/native/LUMETRI_INVENTORY.json` → generated `rust/engine/crates/octavius-core/src/lumetri_registry.rs`
 
 Parity tests assert native registry == source JSON for module count/order,
 LUT/look/space option counts, and all 38 clamp min/max/default entries. The
@@ -34,28 +34,28 @@ modules, which fail the strict TTR dialect on `ExportNamedDeclaration`).
 
 ## 2. Native implementation (one behavior, one authority)
 
-- `crates/octavius-core/src/lumetri.rs` — `defaults()`, `translate_path`
+- `rust/engine/crates/octavius-core/src/lumetri.rs` — `defaults()`, `translate_path`
   (grading-bridge PATH_MAP port), `deep_get`, `set_nested_patch`, `flatten`,
   `clamp_params` (all 38 clamps enforced on every write), `module_reset_patch`,
   RGB/hue curve point get/patch, `RGB_CURVE_CHANNELS=4`,
   `HUE_CURVE_CHANNELS=5`, `LumetriControl` numeric/bool control lists with
   `label_for_path`. 8 unit tests.
-- `crates/octavius-core/src/scopes.rs` — `CAPTURE_WIDTH=320`, `ScopeData`
+- `rust/engine/crates/octavius-core/src/scopes.rs` — `CAPTURE_WIDTH=320`, `ScopeData`
   (`320×256` waveform, parade, `4×256` histogram, 8192-float vectorscope),
   `compute_scopes` captures `320×180` and grades in Rec.709 with the source
   `U/V` coefficients. 6 unit tests.
-- `crates/octavius-playback/src/color_chain.rs` — 9 pixel tests on a
+- `rust/engine/crates/octavius-playback/src/color_chain.rs` — 9 pixel tests on a
   4-quadrant color chart proving each control family changes rendered bytes:
   exposure, contrast, temperature, saturation, highlights/shadows/whites/
   blacks (each distinct), creative (vibrance/faded/sharpen/tints), color
   wheels, vignette, RGB master + hueVsSat curves, HSL key, and scope
   peak/histogram/vectorscope totals. No RGB-curves→brightness simplification:
   curves evaluate through the runtime Lumetri path.
-- `crates/octavius-app/src/color_ops.rs` — `selected_clip_id`, `effect_for`,
+- `rust/engine/crates/octavius-app/src/color_ops.rs` — `selected_clip_id`, `effect_for`,
   `ensure_effect` (`apply_effect lumetri-color` with source defaults),
   `update_path` (`translate_path` + `apply_deep_set` + full `clamp_params`),
   `update_curve`, `reset_all`/`reset_module`. 3 tests.
-- `crates/octavius-playback/src/scene.rs` — `render_monitor` extended plus
+- `rust/engine/crates/octavius-playback/src/scene.rs` — `render_monitor` extended plus
   `render_monitor_with_providers(&HashMap<String,Arc<dyn FrameProvider>>)`
   so N12 media frames flow through the same graded monitor path.
 - `ui/main.slint` — `ColorControlEntry`/`ColorCurvePointEntry`, color target

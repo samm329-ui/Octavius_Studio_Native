@@ -41,6 +41,8 @@ export interface TrackHeadersProps {
   scrollLeft?: number;
   tracks: Track[];
   segmentHeights?: Record<string, number>;
+  /** Fallback lane height when the group has no explicit height (audio mode passes 64). */
+  defaultLaneHeight?: number;
   /** Cumulative delta from drag start (px, positive = taller). */
   onSegmentResize?: (group: string, deltaY: number) => void;
   /** Called once at drag start so the parent can reset its delta bookkeeping. */

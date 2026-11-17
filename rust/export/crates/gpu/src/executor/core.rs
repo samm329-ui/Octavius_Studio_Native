@@ -165,18 +165,22 @@ impl RenderGraphExecutor {
         self.node_timings
     }
 
-    pub fn execute(
+    /// Execute the render graph completely on the GPU and return the final composited texture.
+    ///
+    /// This bypasses CPU readback entirely, enabling zero-copy GPU presentation.
+    pub fn execute_to_textures(
         &mut self,
         graph: &RenderGraph,
         frame_providers: &HashMap<String, Arc<dyn FrameProvider>>,
         frame_idx: u64,
         _exec_idx: usize,
-    ) -> Result<Vec<u8>> {
-        // SUBSYSTEM PROBE: GPU ENTER (frame 0 only)
-        if frame_idx == 0 {
+    ) -> Result<(Arc<wgpu::Texture>, Option<Arc<wgpu::Texture>>)> {
+        // SUBSYSTEM PROBE: GPU ENTER (opt-in diagnostic only)
+        let stage_readback_enabled = std::env::var("OCTAVIUS_STAGE_READBACK").is_ok();
+        if frame_idx == 0 && stage_readback_enabled {
             tracing::info!("[DIAG] frame=0 GPU ENTER");
         }
-        self.debug_first_frame = frame_idx == 0;
+        self.debug_first_frame = frame_idx == 0 && stage_readback_enabled;
         // A new execution owns a new failure record: last frame's holds must
         // not leak into this frame's fail-loudly verdict. Same for the
         // per-kind node timings below.
@@ -244,14 +248,95 @@ impl RenderGraphExecutor {
 
         let output_texture = outputs
             .get(graph.output_node.as_str())
-            .context("Output node produced no texture")?;
+            .context("Output node produced no texture")?
+            .clone();
+
+        // Identify before_texture (for Compare View):
+        // If there is a GlobalGrading or Adjustment or EffectStack before Output,
+        // the input to that node represents the ungraded / pre-effect composite.
+        let mut before_texture = None;
+        if let Some(RenderNode::Output { input, .. }) = node_map.get(graph.output_node.as_str()) {
+            if let Some(target_node) = node_map.get(input.node_id.as_str()) {
+                let pre_node_id = match target_node {
+                    RenderNode::GlobalGrading { input: prev, .. } => Some(prev.node_id.as_str()),
+                    RenderNode::Adjustment { input: prev, .. } => Some(prev.node_id.as_str()),
+                    RenderNode::EffectStack { input: prev, .. } => Some(prev.node_id.as_str()),
+                    _ => None,
+                };
+                if let Some(prev_id) = pre_node_id {
+                    before_texture = outputs.get(prev_id).cloned();
+                }
+            }
+        }
+
+        self.node_timings.pipeline_builds = self.pipeline_builds.get();
+
+        {
+            let perf = ner_protocol::perf::perf();
+            if self.node_timings.pipeline_builds > 0 {
+                perf.pipelines_built(self.node_timings.pipeline_builds as u64);
+            }
+            if self.live_underruns > 0 {
+                perf.live_underruns(self.live_underruns as u64);
+            }
+        }
+
+        Ok((output_texture, before_texture))
+    }
+
+    /// This bypasses CPU readback entirely, enabling zero-copy GPU presentation.
+    pub fn execute_to_texture(
+        &mut self,
+        graph: &RenderGraph,
+        frame_providers: &HashMap<String, Arc<dyn FrameProvider>>,
+        frame_idx: u64,
+        exec_idx: usize,
+    ) -> Result<Arc<wgpu::Texture>> {
+        self.execute_to_textures(graph, frame_providers, frame_idx, exec_idx).map(|(tex, _)| tex)
+    }
+
+    pub fn execute_with_textures(
+        &mut self,
+        graph: &RenderGraph,
+        frame_providers: &HashMap<String, Arc<dyn FrameProvider>>,
+        frame_idx: u64,
+        exec_idx: usize,
+        readback: bool,
+    ) -> Result<(Option<Vec<u8>>, Arc<wgpu::Texture>, Option<Arc<wgpu::Texture>>)> {
+        let (output_texture, before_texture) =
+            self.execute_to_textures(graph, frame_providers, frame_idx, exec_idx)?;
+
+        let rgba = if readback {
+            let t_readback = std::time::Instant::now();
+            let data = self.readback_texture(
+                &output_texture,
+                graph.frame_width,
+                graph.frame_height,
+                frame_idx,
+            )?;
+            self.node_timings.readback_us += t_readback.elapsed().as_micros() as u64;
+            Some(data)
+        } else {
+            None
+        };
+        Ok((rgba, output_texture, before_texture))
+    }
+
+    pub fn execute(
+        &mut self,
+        graph: &RenderGraph,
+        frame_providers: &HashMap<String, Arc<dyn FrameProvider>>,
+        frame_idx: u64,
+        exec_idx: usize,
+    ) -> Result<Vec<u8>> {
+        let output_texture = self.execute_to_texture(graph, frame_providers, frame_idx, exec_idx)?;
 
         // Presentation span: GPU→CPU readback of the composited frame. Timed
         // explicitly because it is the one cost every GPU frame pays that no
         // graph node owns — without this it hides inside the frame total.
         let t_readback = std::time::Instant::now();
         let rgba = self.readback_texture(
-            output_texture,
+            &output_texture,
             graph.frame_width,
             graph.frame_height,
             frame_idx,

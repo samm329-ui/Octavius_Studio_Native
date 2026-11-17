@@ -54,14 +54,14 @@ export function AutomationLaneEditor({
             <Diamond className="w-2.5 h-2.5" /> Point
           </button>
           <div
-            className="flex items-center rounded border border-white/10 overflow-hidden"
+            className="flex items-center rounded border border-[#292C37] overflow-hidden"
             title="Interpolation for all points in this lane"
           >
             {(["linear", "bezier", "hold"] as const).map((interp) => (
               <button
                 key={interp}
                 onClick={() => onSetInterpolation(interp)}
-                className="px-1.5 py-0.5 text-[8px] uppercase tracking-wider text-muted-foreground hover:text-foreground hover:bg-white/5"
+                className="px-1.5 py-0.5 text-[8px] text-[#858A99] hover:text-foreground hover:bg-white/5"
               >
                 {interp}
               </button>
@@ -70,7 +70,7 @@ export function AutomationLaneEditor({
           <button
             onClick={() => clipId && kfStore.copyKeyframes(clipId, property as never)}
             title="Copy keyframes"
-            className="w-5 h-5 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/5"
+            className="w-5 h-5 rounded flex items-center justify-center text-[#858A99] hover:text-foreground hover:bg-white/5"
           >
             <Copy className="w-3 h-3" />
           </button>
@@ -80,7 +80,7 @@ export function AutomationLaneEditor({
               kfStore.pasteKeyframes(clipId, property as never, Math.max(0, playheadLocal))
             }
             title="Paste keyframes at the playhead"
-            className="w-5 h-5 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/5"
+            className="w-5 h-5 rounded flex items-center justify-center text-[#858A99] hover:text-foreground hover:bg-white/5"
           >
             <ClipboardPaste className="w-3 h-3" />
           </button>
@@ -98,7 +98,7 @@ export function AutomationLaneEditor({
         height={96}
         fps={fps}
       />
-      <p className="px-1 pt-1 text-[7.5px] text-muted-foreground/55 leading-snug">
+      <p className="px-1 pt-1 text-[7.5px] text-[#858A99] leading-snug">
         Double-click the lane to add a point · drag points to move · double-click a point to remove it ·
         the rack's rotary controls follow the evaluated lane during playback.
       </p>

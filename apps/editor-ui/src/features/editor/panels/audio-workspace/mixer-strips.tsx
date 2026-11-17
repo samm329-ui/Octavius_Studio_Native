@@ -9,11 +9,12 @@
  *   (the track chain's stereo-tools pan) · stereo peak/RMS meters (per-track
  *   post-chain tap) · a large vertical fader (the track chain's
  *   amplify-gain slot) · dB footer.
- *   MASTER — pinned to the right edge, full height: persisted
- *   project.masterVolume fader + post-master mix meters.
+ *   MASTER — directly after the last channel strip, separated by a clear
+ *   divider: persisted project.masterVolume fader + post-master mix meters.
  *
- * Dock chrome: title bar with track count, drag-to-resize top edge
- * (120–340 px, persisted), collapse to title bar. Expanded by default.
+ * Channel strips are a fixed 84px; Master is 96px; neither stretches. The
+ * mixer region in the bottom band is sized to content (capped, scrolling)
+ * by the workspace — never a stretched channel across dead space.
  * Selecting any strip (or its Mute/Solo) pins it as the workspace's track
  * context — console, rack, inspector and strips all highlight the same A#.
  *
@@ -66,7 +67,7 @@ function MeterBar({ peakDb, rmsDb }: { peakDb: number | null; rmsDb: number | nu
   const warm = peak > 0.83;
   return (
     <div
-      className="relative flex-1 min-w-0 h-full rounded-[3px] bg-white/5 overflow-hidden"
+      className="relative flex-1 min-w-0 h-full rounded-[3px] bg-[#1B1E28] overflow-hidden"
       role="meter"
       aria-valuemin={-60}
       aria-valuemax={0}
@@ -75,8 +76,8 @@ function MeterBar({ peakDb, rmsDb }: { peakDb: number | null; rmsDb: number | nu
       {/* RMS body */}
       <div
         className={cn(
-          "absolute bottom-0 left-0 right-0 rounded-[3px]",
-          hot ? "bg-red-500" : warm ? "bg-amber-400" : "bg-emerald-400/80",
+          "absolute bottom-0 left-0 right-0 rounded-[3px] transition-[height] duration-75",
+          hot ? "bg-[#F06C72]" : warm ? "bg-[#E9B45B]" : "bg-[#55D6A0]",
         )}
         style={{ height: `${Math.max(0, Math.min(100, rms * 100))}%` }}
       />
@@ -85,7 +86,7 @@ function MeterBar({ peakDb, rmsDb }: { peakDb: number | null; rmsDb: number | nu
         <div
           className={cn(
             "absolute left-0 right-0 h-[2px]",
-            hot ? "bg-red-400" : "bg-white/55",
+            hot ? "bg-[#F06C72]" : "bg-[#E7E8EF]/55",
           )}
           style={{ bottom: `calc(${Math.min(100, peak * 100)}% - 1px)` }}
         />
@@ -94,12 +95,37 @@ function MeterBar({ peakDb, rmsDb }: { peakDb: number | null; rmsDb: number | nu
   );
 }
 
+/** Reference scale for fader meters: 0 / −6 / −12 / −24 dBFS + floor. */
+function FaderScale() {
+  const marks: Array<{ db: number; label: string }> = [
+    { db: 0, label: "0" },
+    { db: -6, label: "−6" },
+    { db: -12, label: "−12" },
+    { db: -24, label: "−24" },
+    { db: -60, label: "−∞" },
+  ];
+  return (
+    <div className="relative w-4 flex-none h-full select-none" aria-hidden>
+      {marks.map(({ db, label }) => {
+        const top = (1 - meterDbToUnit(db)) * 100;
+        return (
+          <span
+            key={db}
+            className="absolute right-0 text-[8px] font-mono text-[#5C606E] leading-none"
+            style={{ top: `${top}%`, transform: "translateY(-50%)", fontVariantNumeric: "tabular-nums" }}
+          >
+            {label}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 function InsertDots({ chain }: { chain: NonNullable<Track["appliedEffects"]> }) {
   if (chain.length === 0) {
     return (
-      <span className="text-[6px] uppercase tracking-wider text-muted-foreground/35 leading-none">
-        no inserts
-      </span>
+      <span className="text-[8px] text-[#5C606E] leading-none">No inserts</span>
     );
   }
   const names = chain
@@ -111,15 +137,15 @@ function InsertDots({ chain }: { chain: NonNullable<Track["appliedEffects"]> }) 
         <span
           key={e.id ?? i}
           className={cn(
-            "w-1.5 h-1.5 rounded-full border",
+            "flex-none w-1.5 h-1.5 rounded-full border",
             e.enabled === false
-              ? "border-white/20 bg-transparent"
-              : "border-violet-400/70 bg-violet-400/80",
+              ? "border-[#383C4A] bg-transparent"
+              : "border-[#A78BFA]/70 bg-[#A78BFA]/80",
           )}
         />
       ))}
       {chain.length > 10 && (
-        <span className="text-[6px] font-mono text-muted-foreground/50">+{chain.length - 10}</span>
+        <span className="text-[8px] font-mono text-[#5C606E]">+{chain.length - 10}</span>
       )}
     </div>
   );
@@ -170,28 +196,32 @@ function TrackStrip({
         }
       }}
       className={cn(
-        "flex-none w-[84px] h-full flex flex-col border-r border-white/5 bg-[#101218] outline-none transition-colors cursor-pointer px-1.5 py-1.5 gap-1",
+        "relative flex-none w-[94px] h-full flex flex-col border-r border-[#20222D] outline-none transition-colors duration-150 cursor-pointer px-2 py-2 gap-1.5",
         selected
-          ? "bg-[#16131F] ring-1 ring-inset ring-[#A78BFA]/55"
-          : "hover:bg-[#131520]",
+          ? "bg-[#1A1B26]"
+          : "bg-transparent hover:bg-white/[0.02]",
       )}
       aria-label={`Select track ${track.name}`}
       aria-pressed={selected}
     >
+      {/* Selected — 2px accent edge, not a glow */}
+      {selected && (
+        <span aria-hidden className="absolute left-0 top-0 bottom-0 w-[2px] bg-[#A78BFA]" />
+      )}
       {/* Identity */}
       <div className="flex-none flex items-baseline gap-1.5 min-w-0">
         <span
           className={cn(
-            "flex-none text-[11px] font-black tracking-wide tabular-nums",
-            selected ? "text-[#C4B5FD]" : "text-foreground/85",
+            "flex-none text-[12px] font-semibold tabular-nums",
+            selected ? "text-[#C4B5FD]" : "text-[#E7E8EF]",
           )}
         >
           {label}
         </span>
-        <span className="flex-1 min-w-0 text-[8px] font-semibold text-foreground/75 truncate" title={track.name}>
+        <span className="flex-1 min-w-0 text-[10px] font-medium text-[#A9ACB9] truncate" title={track.name}>
           {track.name || "Audio"}
         </span>
-        <span className="flex-none text-[6px] uppercase text-muted-foreground/45">
+        <span className="flex-none text-[8px] font-mono text-[#5C606E]">
           {(track.format ?? "stereo").slice(0, 2).toUpperCase()}
         </span>
       </div>
@@ -209,10 +239,10 @@ function TrackStrip({
             title={track.muted ? "Unmute" : "Mute"}
             aria-pressed={!!track.muted}
             className={cn(
-              "w-5 h-5 rounded-sm flex items-center justify-center transition-colors",
+              "w-6 h-6 rounded-md flex items-center justify-center transition-colors outline-none focus-visible:ring-1 focus-visible:ring-[#A78BFA]/60",
               track.muted
-                ? "bg-amber-400/25 text-amber-400"
-                : "text-muted-foreground/55 hover:text-foreground hover:bg-white/5",
+                ? "bg-[rgba(233,180,91,0.18)] text-[#E9B45B]"
+                : "text-[#858A99] hover:text-[#E7E8EF] hover:bg-white/[0.04]",
             )}
           >
             {track.muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
@@ -226,10 +256,10 @@ function TrackStrip({
             title={track.solo ? "Unsolo" : "Solo"}
             aria-pressed={!!track.solo}
             className={cn(
-              "w-5 h-5 rounded-sm text-[9px] font-black transition-colors",
+              "w-6 h-6 rounded-md text-[10px] font-semibold transition-colors outline-none focus-visible:ring-1 focus-visible:ring-[#A78BFA]/60",
               track.solo
-                ? "bg-[#A78BFA]/30 text-[#C4B5FD]"
-                : "text-muted-foreground/55 hover:text-[#C4B5FD] hover:bg-white/5",
+                ? "bg-[rgba(167,139,250,0.2)] text-[#C4B5FD]"
+                : "text-[#858A99] hover:text-[#C4B5FD] hover:bg-white/[0.04]",
             )}
           >
             S
@@ -243,7 +273,7 @@ function TrackStrip({
         title={`Pan ${pan === 0 ? "center" : pan < 0 ? `L${-pan}` : `R${pan}`}`}
       >
         <ProfessionalRotaryControl
-          label="PAN"
+          label="Pan"
           value={pan}
           defaultValue={0}
           min={-100}
@@ -260,12 +290,13 @@ function TrackStrip({
         />
       </div>
 
-      {/* Meter pair + fader */}
+      {/* Meter pair + scale + fader */}
       <div className="flex-1 min-h-0 flex items-stretch gap-1 px-0.5">
-        <div className="flex-none w-[26px] flex items-stretch gap-[3px]">
+        <div className="flex-none w-[24px] flex items-stretch gap-[3px]">
           <MeterBar peakDb={tap?.leftPeakDb ?? null} rmsDb={tap?.leftRmsDb ?? null} />
           <MeterBar peakDb={tap?.rightPeakDb ?? null} rmsDb={tap?.rightRmsDb ?? null} />
         </div>
+        <FaderScale />
         <Slider
           orientation="vertical"
           min={-24}
@@ -280,12 +311,12 @@ function TrackStrip({
           }}
           onValueCommit={() => endEffectDrag("Track fader")}
           onDoubleClick={() => setGain(0)}
-          className="flex-1 min-w-0"
+          className="flex-1 min-w-0 daw-fader"
         />
       </div>
 
       {/* dB footer */}
-      <div className="flex-none text-center text-[8px] font-mono text-foreground/85 tabular-nums leading-none">
+      <div className="flex-none text-center text-[10px] font-mono text-[#E7E8EF] leading-none" style={{ fontVariantNumeric: "tabular-nums" }}>
         {gainDb >= 0 ? "+" : ""}
         {gainDb.toFixed(1)} dB
       </div>
@@ -330,34 +361,30 @@ function MasterStrip() {
 
   return (
     <div
-      className="flex-none w-[128px] h-full flex flex-col items-stretch border-l border-[#A78BFA]/30 bg-[#131019] px-2 py-1.5 gap-1"
+      className="flex-none w-[104px] h-full flex flex-col items-stretch bg-[#181922] px-2 py-2 gap-1.5"
       role="region"
       aria-label="Master output"
     >
       <div className="flex-none flex items-baseline gap-1.5">
-        <span className="text-[11px] font-black tracking-[0.14em] text-[#C4B5FD] tabular-nums">
-          M1
-        </span>
-        <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#A78BFA]/85">
-          Master
-        </span>
+        <span className="text-[12px] font-semibold text-[#E7E8EF] tabular-nums">Master</span>
         <span className="flex-1" />
-        <Sigma className="w-3.5 h-3.5 text-[#A78BFA]/70" aria-hidden />
+        <Sigma className="w-3.5 h-3.5 text-[#858A99]" aria-hidden />
       </div>
-      <div className="flex-none text-[6px] uppercase tracking-[0.22em] text-muted-foreground/50">
-        Stereo Out · Post-Fader
+      <div className="flex-none text-[8px] font-medium text-[#858A99]">
+        Stereo out · post-fader
       </div>
       <div className="flex-none" aria-hidden />
 
       {/* Spacer keeps master visually aligned with strips' pan row */}
       <div className="flex-none h-[34px]" aria-hidden />
 
-      {/* Meters + fader */}
-      <div className="flex-1 min-h-0 flex items-stretch gap-1.5">
-        <div className="flex-none w-[30px] flex items-stretch gap-[3px]">
+      {/* Meters + scale + fader */}
+      <div className="flex-1 min-h-0 flex items-stretch gap-1 px-0.5">
+        <div className="flex-none w-[26px] flex items-stretch gap-[3px]">
           <MeterBar peakDb={meter?.leftPeakDb ?? null} rmsDb={meter?.leftRmsDb ?? null} />
           <MeterBar peakDb={meter?.rightPeakDb ?? null} rmsDb={meter?.rightRmsDb ?? null} />
         </div>
+        <FaderScale />
         <Slider
           orientation="vertical"
           min={-24}
@@ -372,15 +399,15 @@ function MasterStrip() {
           }}
           onValueCommit={() => endEffectDrag("Master fader")}
           onDoubleClick={() => setDb(0)}
-          className="flex-1 min-w-0"
+          className="flex-1 min-w-0 daw-fader"
         />
       </div>
 
-      <div className="flex-none text-center text-[9px] font-mono text-[#C4B5FD] tabular-nums leading-none">
+      <div className="flex-none text-center text-[10px] font-mono text-[#E7E8EF] leading-none" style={{ fontVariantNumeric: "tabular-nums" }}>
         {masterDb >= 0 ? "+" : ""}
         {masterDb.toFixed(1)} dB
       </div>
-      <div className="flex-none text-center text-[6px] uppercase tracking-[0.22em] text-muted-foreground/45 leading-none">
+      <div className="flex-none text-center text-[8px] font-medium text-[#858A99] leading-none">
         Output
       </div>
     </div>
@@ -393,24 +420,28 @@ export function MixerStrips() {
 
   return (
     <section
-      className="h-full min-h-0 flex items-stretch bg-[#10111C] border border-[#292A3B] rounded-[10px] overflow-hidden select-none"
+      className="h-full min-h-0 flex items-stretch bg-[#151720] border border-[#1F212C] rounded-lg overflow-hidden select-none"
       role="region"
       aria-label="Mixer"
     >
       {audioTracks.length === 0 ? (
         <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-1 text-center">
-          <p className="text-[10px] text-muted-foreground/60">No audio tracks</p>
-          <p className="text-[8px] text-muted-foreground/45">Add an audio track to the timeline to mix.</p>
+          <p className="text-[10px] text-[#A9ACB9]">No audio tracks</p>
+          <p className="text-[9px] text-[#858A99]">Add an audio track to the timeline to mix.</p>
         </div>
       ) : (
-        <>
-          <div className="flex-1 min-w-0 flex items-stretch overflow-x-auto overflow-y-hidden custom-scrollbar">
-            {audioTracks.map((t, i) => (
-              <TrackStrip key={t.id} track={t} index={i} selected={resolvedId === t.id} />
-            ))}
-          </div>
+        <div className="flex-1 min-w-0 flex items-stretch overflow-x-auto overflow-y-hidden custom-scrollbar">
+          {audioTracks.map((t, i) => (
+            <TrackStrip key={t.id} track={t} index={i} selected={resolvedId === t.id} />
+          ))}
+          {/* Clear separator before Master */}
+          <div
+            className="flex-none w-px self-stretch my-2 mx-1.5 bg-[#20222D]"
+            aria-hidden
+          />
           <MasterStrip />
-        </>
+          <div className="flex-none w-1 h-full" aria-hidden />
+        </div>
       )}
     </section>
   );

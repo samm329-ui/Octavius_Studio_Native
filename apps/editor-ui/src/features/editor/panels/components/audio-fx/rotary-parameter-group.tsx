@@ -17,10 +17,10 @@ export function RotaryParameterGroup({
   right?: React.ReactNode;
 }) {
   return (
-    <section className="border-t border-white/5 first:border-t-0 pt-2 first:pt-0">
+    <section className="border-t border-[#20222D] first:border-t-0 pt-2 first:pt-0">
       {(title || right) && (
         <div className="flex items-center justify-between px-1 pb-1.5">
-          <h4 className="text-[8.5px] font-bold uppercase tracking-[0.18em] text-[#A78BFA]/90">
+          <h4 className="text-[8.5px] font-bold text-[#A78BFA]/90">
             {title}
           </h4>
           {right && <div className="flex items-center gap-1">{right}</div>}

@@ -2,7 +2,7 @@
 
 /**
  * inspector-meter-footer.tsx — the inspector's always-visible post-rack meter
- * strip. LIVE tap, 120 ms poll, calm styling (no glow).
+ * strip. LIVE tap, 120 ms poll. Flat segmented fill, no glow.
  */
 
 import React, { useEffect, useState } from "react";
@@ -33,24 +33,26 @@ export function MeterFooter({ clipId }: { clipId: string | null }) {
   }, [clipId]);
 
   const h = (v: number) => ((v + 60) / 60) * 100;
+  const color = (v: number) =>
+    v > -1 ? "#F06C72" : v > -9 ? "#E9B45B" : "#55D6A0";
 
   return (
-    <div className="flex-none border-t border-border/40 bg-[#0C0E14] px-2 py-1.5 select-none">
-      <div className="flex items-center justify-between text-[7px] uppercase tracking-widest text-muted-foreground/60">
-        <span>Post-rack output</span>
-        <span className="font-mono text-[6.5px]">LIVE TAP</span>
+    <div className="flex-none border-t border-[#20222D] bg-[#14151D] px-3 py-2 select-none">
+      <div className="flex items-center justify-between">
+        <span className="text-[8px] font-medium text-[#858A99]">Post-rack output</span>
+        <span className="text-[8px] font-mono text-[#5C606E]">LIVE TAP</span>
       </div>
-      <div className="flex items-center gap-1.5 mt-1">
+      <div className="flex items-center gap-1.5 mt-1.5">
         {([["L", db.left], ["R", db.right]] as const).map(([label, v]) => (
           <React.Fragment key={label}>
-            <span className="text-[7px] text-muted-foreground/50 w-2">{label}</span>
-            <div className="h-1.5 flex-1 rounded-full bg-[#07080B] overflow-hidden">
+            <span className="text-[8px] font-mono text-[#5C606E] w-2">{label}</span>
+            <div className="h-1.5 flex-1 rounded-sm bg-[#1B1E28] overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-[#22C55E] via-[#EAB308] to-[#EF4444] transition-[width] duration-100"
-                style={{ width: `${h(v)}%` }}
+                className="h-full transition-[width] duration-100"
+                style={{ width: `${h(v)}%`, background: color(v) }}
               />
             </div>
-            <span className="text-[6.5px] font-mono text-foreground/70 w-7 text-right">
+            <span className="text-[8px] font-mono text-[#A9ACB9] w-6 text-right" style={{ fontVariantNumeric: "tabular-nums" }}>
               {v <= -59.5 ? "-∞" : v.toFixed(0)}
             </span>
           </React.Fragment>

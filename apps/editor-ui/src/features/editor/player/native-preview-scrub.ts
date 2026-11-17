@@ -499,6 +499,9 @@ export function createNativePreviewScrubber(
 	};
 }
 
+let lastErrorLoggedAt = 0;
+let lastErrorMessage = "";
+
 /**
  * The production scrubber. Every dependency is the real one, so outside the
  * Tauri shell `isEnabled()` is false and this is inert.
@@ -514,7 +517,13 @@ export const nativePreviewScrubber: NativePreviewScrubber =
 		isPlaying: () => getNativeTransport()?.playing ?? false,
 		retryStream: retryNativePreviewStream,
 		onError: (err) => {
-			console.error("[octavius] native preview scrub failed; the monitor keeps its last frame", err);
+			const msg = err instanceof Error ? err.message : String(err);
+			const now = performance.now();
+			if (now - lastErrorLoggedAt >= 1000 || msg !== lastErrorMessage) {
+				lastErrorLoggedAt = now;
+				lastErrorMessage = msg;
+				console.error("[octavius] native preview scrub failed; the monitor keeps its last frame", err);
+			}
 		},
 		cancelInFlight: cancelInFlightNativePreviewRender,
 		outputSize: getNativePreviewDisplaySize,

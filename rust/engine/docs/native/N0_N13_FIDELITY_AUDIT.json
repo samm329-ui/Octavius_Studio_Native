@@ -348,7 +348,7 @@
      "clamps": 38
     },
     "count_notes": {
-     "font_rows": "991 TS (video-editor/src/features/editor/data/fonts.ts FONTS) == 991 native (crates/octavius-core/src/fonts_registry.rs FONT_ROWS); ids compared element-by-element, order identical.",
+     "font_rows": "991 TS (video-editor/src/features/editor/data/fonts.ts FONTS) == 991 native (rust/engine/crates/octavius-core/src/fonts_registry.rs FONT_ROWS); ids compared element-by-element, order identical.",
      "font_families": "187 unique family strings in fonts.ts == 187 FontFamilyDef entries in fonts_registry.rs; family sets identical, no TS-only or RS-only family.",
      "font_defs": "124 FONT_DEFINITIONS in font-definitions.ts == 124 FontDefinitionEntry in fonts_registry.rs; ids identical in order.",
      "caption_templates": "30 templates in caption-templates.ts == 30 CAPTION_TEMPLATE_IDS/CAPTION_TEMPLATES_JSON; ids, names, categories identical in order; per-template field key-sets identical (0 mismatches).",
@@ -387,7 +387,7 @@
  ],
  "silent_failures": [
   {
-   "file": "video-editor-native/crates/octavius-core/src/reducer.rs:1534-1550",
+   "file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:1534-1550",
    "kind": "other",
    "text": "for (key, slot) in [(\"showMenuItem\", &mut ui.show_menu_item as *mut bool), ...] { if let Some(v) = patch.get(key).and_then(|v| v.as_bool()) { unsafe { *slot = v; } } }",
    "impact": "Raw-pointer writes through &mut borrows inside apply_layout_patch (SET_LAYOUT). Functionally correct today but bypasses the borrow checker; any future reordering of the array silently aliases two mutable pointers to the same field.",
@@ -395,7 +395,7 @@
    "source": "n3.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-core/src/ripple_delete.rs:1063",
+   "file": "video-editor-native/rust/engine/crates/octavius-core/src/ripple_delete.rs:1063",
    "kind": "ignored_param",
    "text": "let _ = new_clips_map;",
    "impact": "plan_transitions accepts newClipsMap (split-created clips) and discards it. TS also does not read the parameter in its body, so behavior matches, but the dead parameter hides the fact that split-created clips never get transition handles computed.",
@@ -403,7 +403,7 @@
    "source": "n3.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-core/src/model.rs:571-629",
+   "file": "video-editor-native/rust/engine/crates/octavius-core/src/model.rs:571-629",
    "kind": "other",
    "text": "serde_json::from_value(serde_json::Value::Object(Default::default())).unwrap_or_else(|_| { UiState { ... zoom: 1.0, crop_area: [0.0,0.0,100.0,100.0], crop_size: CropSize{width:1920,height:1080}, ... } })",
    "impact": "The unwrap_or_else fallback closure is dead code (deserializing an empty object always succeeds via the per-field serde defaults). It is also misleading: the values a reader assumes are the defaults (zoom 1.0, crop_area [0,0,100,100]) come from the serde `default = \"...\"` functions, not this closure.",
@@ -411,7 +411,7 @@
    "source": "n3.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-core/src/reducer.rs:140-142",
+   "file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:140-142",
    "kind": "other",
    "text": "if clip.applied_effects.is_empty() && clip.details.get(\"appliedEffects\").is_none() { clip.applied_effects = Vec::new(); }",
    "impact": "ADD_CLIP no-op branch: assigning an already-empty Vec. Dead code that reads as a meaningful defaulting step; TS's `clip.appliedEffects ?? []` default is already handled by `#[serde(default)]` on Clip.applied_effects.",
@@ -419,7 +419,7 @@
    "source": "n3.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-core/src/reducer.rs:326-328",
+   "file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:326-328",
    "kind": "other",
    "text": "if !outgoing.details.is_object() { outgoing.details = Value::Object(Map::new()); }",
    "impact": "REMOVE_TRANSITION: unreachable guard \u2014 it runs only inside `if outgoing.details.get(\"transition\").is_some()`, which already implies an object.",
@@ -427,7 +427,7 @@
    "source": "n3.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-core/src/reducer.rs:1517-1527",
+   "file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:1517-1527",
    "kind": "hardcoded",
    "text": "fn refresh_sequence_duration(project: &mut Project) { let max_end = ...; seq.duration = max_end; }",
    "impact": "Silently rewrites the sequence duration on every DELETE_CLIP. TS never does this. Also forces seq.duration to 0.0 when the last clip is deleted, which then feeds clamp_playhead_to_content and select_duration_ms.",
@@ -435,7 +435,7 @@
    "source": "n3.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-core/src/reducer.rs:155",
+   "file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:155",
    "kind": "other",
    "text": "project.timeline_markers.clear();",
    "impact": "CLEAR_ALL clears the live timeline marker list; TS clears the dead `markers` Record instead. Silent user data loss on Clear All.",
@@ -443,7 +443,7 @@
    "source": "n3.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-core/src/reducer.rs:409-414",
+   "file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:409-414",
    "kind": "other",
    "text": "EditorCommand::SetFps { fps } => { if let Some(seq) = project.sequences.get_mut(...) { seq.fps = fps; } true }",
    "impact": "Reports a state change (and pushes an undo entry) when the root sequence is missing; TS returns the unchanged state.",
@@ -451,7 +451,7 @@
    "source": "n3.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-core/src/ripple_delete.rs:460-466",
+   "file": "video-editor-native/rust/engine/crates/octavius-core/src/ripple_delete.rs:460-466",
    "kind": "other",
    "text": "match apply_ripple_delete_plan(project, &plan) { Some(next) => { *project = next; true } None => false }",
    "impact": "apply_ripple_delete_plan returns Some(state.clone()) for a STALE plan (baseline mismatch) and for `!has_work && regions.is_empty()`. Both are assigned and reported as `true`, so a no-op ripple delete pushes an undo entry and wakes subscribers where TS returns the identical state reference.",
@@ -459,7 +459,7 @@
    "source": "n3.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-core/src/ripple_delete.rs:1006-1009",
+   "file": "video-editor-native/rust/engine/crates/octavius-core/src/ripple_delete.rs:1006-1009",
    "kind": "other",
    "text": "tracks.sort_by(|a, b| a.order.cmp(&b.order).then_with(|| a.id.cmp(&b.id)));",
    "impact": "resolve_scope iterates tracks in (order,id) order while TS uses JS object insertion order, changing the order of `deletes`/`creates`/`effectiveTrackIds` and therefore the resulting selection array order.",
@@ -467,7 +467,7 @@
    "source": "n3.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-core/src/ripple_delete.rs:604-612",
+   "file": "video-editor-native/rust/engine/crates/octavius-core/src/ripple_delete.rs:604-612",
    "kind": "other",
    "text": "new_ids.sort_by(|a, b| ...display.from... .then_with(|| a.cmp(b)));",
    "impact": "Adds an id tie-break to the rebuilt track clipIds sort. TS's Array.sort is stable, so clips with equal display.from keep insertion order; natively they are re-ordered by id.",
@@ -499,7 +499,7 @@
    "source": "n3.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-app/src/persistence_ops.rs:59-71",
+   "file": "video-editor-native/rust/engine/crates/octavius-app/src/persistence_ops.rs:59-71",
    "kind": "other",
    "text": "pub fn load_project_from_file(path: &Path) -> Result<(Project, ProjectFile)> { ... if parsed.schema_version != SCHEMA_VERSION { bail!(...) } Ok((parsed.project.clone(), parsed)) }",
    "impact": "The native load path performs no migrateAudioSaturationKinds and no clamp_playhead_to_content, so LOAD_PROJECT's reducer contract (`=> false`) is not compensated anywhere.",
@@ -507,7 +507,7 @@
    "source": "n3.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-core/src/ripple_delete.rs:1063",
+   "file": "video-editor-native/rust/engine/crates/octavius-core/src/ripple_delete.rs:1063",
    "kind": "ignored_param",
    "text": "fn plan_transitions(..., new_clips_map: &HashMap<String, Clip>, ...) { let _ = new_clips_map; ... }",
    "impact": "The post-split clip map is accepted then discarded. Any transition decision in the spec that depends on the post-split clip set (e.g. re-anchoring a transition to a split half) is silently not implemented. Delete-only ripple cases still work; split+transition cases are unproven.",
@@ -515,7 +515,7 @@
    "source": "n4.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-core/src/time.rs:18",
+   "file": "video-editor-native/rust/engine/crates/octavius-core/src/time.rs:18",
    "kind": "stub",
    "text": "pub fn ms_to_frames(ms: f64, fps: f64) -> f64 { ms / 1000.0 * fps }",
    "impact": "Misnamed as a port of TS msToFrame but omits the Math.round, and has no non-test caller. Any future code that adopts it will silently produce fractional frames where the spec produces integers.",
@@ -523,7 +523,7 @@
    "source": "n4.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-core/src/time.rs:1",
+   "file": "video-editor-native/rust/engine/crates/octavius-core/src/time.rs:1",
    "kind": "stub",
    "text": "time.rs contains only frames_to_ms / ms_to_frames / clamp_time, with the header claiming it is the 'port of clip-time.ts + time-scale.ts'.",
    "impact": "The header asserts a port that does not exist: pxToMs, msToPx, msToFrame (rounded), frameToMs, pxToFrame, frameToPx, zoomToPixelsPerMs, msToDisplayTime, secondsToDisplayTime, getTimelineTimeMs and getClipLocalTimeMs are all absent. A reader trusting the header would assume coverage that is not there.",
@@ -531,7 +531,7 @@
    "source": "n4.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:388",
+   "file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:388",
    "kind": "stub",
    "text": "pub fn snap(...) \u2014 ~45 lines ported from SnapEngine.snap/snapRange (the spec's own dead 'Legacy snap (kept for backward compat)' methods).",
    "impact": "Unreachable on both sides (`grep '\\.snap('` across crates/ and apps/ returns nothing). Dead code that a future reader may mistake for the live snap path, and it is the only consumer of get_snap_points, which makes get_snap_points look alive.",
@@ -539,7 +539,7 @@
    "source": "n4.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:797",
+   "file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:797",
    "kind": "other",
    "text": "pub fn clone_selected(store, clip_id) -> bool",
    "impact": "Defined, never called (the only reference is the definition itself). The spec wires clone via header.tsx. Cloning a clip is unreachable in the native UI.",
@@ -547,7 +547,7 @@
    "source": "n4.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:804",
+   "file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:804",
    "kind": "other",
    "text": "pub fn link_selection(store) -> bool",
    "impact": "Defined, never called. The spec exposes link via timeline group/ungroup and Ctrl+L. Linking A/V in the native UI is unreachable.",
@@ -555,7 +555,7 @@
    "source": "n4.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:812",
+   "file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:812",
    "kind": "other",
    "text": "pub fn unlink_selection(store) -> bool",
    "impact": "Defined, never called. Unlinking is unreachable in the native UI.",
@@ -563,7 +563,7 @@
    "source": "n4.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:820",
+   "file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:820",
    "kind": "other",
    "text": "pub fn unmerge_selected(store, clip_id) -> bool",
    "impact": "Defined, never called. Unmerging is unreachable in the native UI.",
@@ -571,7 +571,7 @@
    "source": "n4.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:868",
+   "file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:868",
    "kind": "other",
    "text": "pub fn remove_marker_by_id(store, id) -> bool \u2014 referenced only from its own unit tests (timeline_ops.rs:1764/1765).",
    "impact": "Deleting a marker has no UI path natively, so markers can be added and navigated but never removed.",
@@ -579,7 +579,7 @@
    "source": "n4.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:971",
+   "file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:971",
    "kind": "other",
    "text": "pub fn ripple_from_marks_or_selection(store) -> bool \u2014 referenced only from its own unit tests (timeline_ops.rs:1781/1784).",
    "impact": "The Shift+Delete ripple-delete entry point (the spec's timeline.tsx:244 handler) is not wired to any Slint callback or key. The ripple ENGINE is complete and tested, but a user cannot invoke it. This is the sharpest gap in the N4 area, because the closure doc describes ripple delete as complete.",
@@ -611,7 +611,7 @@
    "source": "n4.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:1009",
+   "file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:1009",
    "kind": "misleading_comment",
    "text": "/// Render order + group of every track, mirroring `getTrackGroups` walk: subtitle \u2192 text \u2192 video \u2192 audio; video lanes run highest-order first.",
    "impact": "The comment claims the TS reversal ('highest-order first') that the body does not implement \u2014 the sort at timeline_ops.rs:1023 is plain ascending. A reader trusting the doc comment will conclude the lane stack is faithful when it is mirrored for every non-audio group.",
@@ -619,7 +619,7 @@
    "source": "n4.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:1042",
+   "file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:1042",
    "kind": "catch_all",
    "text": "fn group_of(track: &Track) -> TrackGroup { match track.track_type { Audio => Audio, Caption => Subtitle, Text => Text, _ => Video } }",
    "impact": "The `_ =>` arm silently classifies any unrecognised or future TrackType as Video, so a new track kind would appear as a video lane rather than failing loudly. The TS equivalent (timeline.tsx:156) has the same video fallback, so the behaviour matches today, but the Rust arm also absorbs enum variants the TS string comparison would never see.",
@@ -635,7 +635,7 @@
    "source": "n4.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-playback/src/scene.rs:398",
+   "file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:398",
    "kind": "hardcoded default",
    "text": "merged_clip_data: Vec::new(),",
    "impact": "Merged clips lose all child layers; the monitor and export render only the base clip. is_merged is still true, so the runtime takes the merged branch with an empty child list (clip_eval.rs:362).",
@@ -643,7 +643,7 @@
    "source": "n5.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-playback/src/scene.rs:431",
+   "file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:431",
    "kind": "silent default",
    "text": "resolved_controls: t.params.clone(),",
    "impact": "Transition shader defaults (TS resolveParameters) are never merged; the runtime silently falls back to raw params when resolved_controls is empty.",
@@ -651,7 +651,7 @@
    "source": "n5.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-playback/src/frame_cache.rs:1-41",
+   "file": "video-editor-native/rust/engine/crates/octavius-playback/src/frame_cache.rs:1-41",
    "kind": "dead code",
    "text": "pub mod frame_cache; (lib.rs:20) is the only reference in the workspace",
    "impact": "CacheTier/FrameCache/tier_at/invalidate_from are unreachable; the preview-cache subsystem they port has no native behaviour, so the TS cached-playback path (and its mark loop) is silently absent.",
@@ -659,7 +659,7 @@
    "source": "n5.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-playback/src/engine.rs:31-33",
+   "file": "video-editor-native/rust/engine/crates/octavius-playback/src/engine.rs:31-33",
    "kind": "unreachable state",
    "text": "pub loop_enabled: bool, pub loop_in_ms: f64, pub loop_out_ms: f64,",
    "impact": "Loop fields are never set by any caller; mark in/out playback looping silently never happens.",
@@ -723,7 +723,7 @@
    "source": "n5.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-playback/src/scene.rs:18-19",
+   "file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:18-19",
    "kind": "doc/impl mismatch",
    "text": "//! ... duration `seq ?? 0`, track order sorted by `order`, transitions + keyframesByClip + fonts pass-through.",
    "impact": "The bridge docstring states duration `seq ?? 0` while scene.rs:338 uses computed_duration_ms (natural end first); the claim in the file's own header contradicts the implementation, masking the total_frames/duration divergence.",
@@ -795,7 +795,7 @@
    "source": "n6_n7.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-playback/src/scene.rs:414-436",
+   "file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:414-436",
    "kind": "state-only-parameter",
    "text": "SnapshotTransition { id, kind, outgoing_clip_id, incoming_clip_id, duration_ms, easing, params, resolved_controls, alignment, placement }  // no `reverse`",
    "impact": "Transition.reverse is stored and undo-tracked but never bridged; ner_snapshot::Transition (snapshot/src/project_state.rs:94-111) has no field for it, so the value TS writes (native-export-adapter.ts:519) is dropped on deserialization.",
@@ -811,7 +811,7 @@
    "source": "n6_n7.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-playback/src/transition_chain.rs:181-184",
+   "file": "video-editor-native/rust/engine/crates/octavius-playback/src/transition_chain.rs:181-184",
    "kind": "tolerance-masks-defect",
    "text": "assert!((ep - 0.156).abs() < 0.03, \"ease-in-out(0.25) lags linear: {ep}\")",
    "impact": "Native ease-in-out(0.25) is ~0.1291 (cubic-bezier) while the assertion target 0.156 is the TS smoothstep value; the 0.03 tolerance (vs a 0.027 gap) makes the test pass and hides the divergence.",
@@ -859,7 +859,7 @@
    "source": "n8_n9.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-core/src/lumetri.rs:133-146",
+   "file": "video-editor-native/rust/engine/crates/octavius-core/src/lumetri.rs:133-146",
    "kind": "incomplete_clamp_table",
    "text": "let clamps = parse_array(LUMETRI_CLAMPS_JSON); for c in clamps { ... }",
    "impact": "clamp_params only enforces the 38 scalar clamps; the 18 per-channel clamps in TS clampLumetriParams (shadowTint/highlightTint/wheels/correction.color x r,g,b) are never applied, and collect_controls' fallback at :323 gives those 18 UI sliders a (0,200) range instead of (-100,100). color_ops.rs:62 calls clamp_params on every control write. See F-N9-11.",
@@ -867,7 +867,7 @@
    "source": "n8_n9.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-core/src/lumetri.rs:323",
+   "file": "video-editor-native/rust/engine/crates/octavius-core/src/lumetri.rs:323",
    "kind": "hardcoded_fallback_range",
    "text": ".unwrap_or_else(|| (default_min.min(0.0), default_min.max(200.0)))",
    "impact": "Any numeric Lumetri path without a clamp entry silently inherits the range (min(default,0), max(default,200)) instead of failing loudly; for all 18 unlisted paths (default 0) this yields (0,200) and is bound straight to the Slint slider at ui/main.slint:1037-1038. See F-N9-11.",
@@ -915,7 +915,7 @@
    "source": "n8_n9.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-playback/src/text_chain.rs:236-243",
+   "file": "video-editor-native/rust/engine/crates/octavius-playback/src/text_chain.rs:236-243",
    "kind": "tautological_assert",
    "text": "assert_eq!(HashMap::<_, _>::from_iter(FONT_FAMILIES.iter().map(|f| (f.family, f.faces.len()))).len(), FONT_FAMILIES.len());",
    "impact": "The assertion can only fail on duplicate family names; it never checks the value 187, and `CAPTION_TEMPLATE_IDS.len() == CAPTION_TEMPLATE_COUNT` compares two constants emitted by the same generator. The test's name (text_registry_is_source_exact) overstates what it proves. See F-N8-12.",
@@ -931,7 +931,7 @@
    "source": "n8_n9.json"
   },
   {
-   "file": "video-editor-native/crates/octavius-core/src/scopes.rs:54-67",
+   "file": "video-editor-native/rust/engine/crates/octavius-core/src/scopes.rs:54-67",
    "kind": "resampling_mismatch",
    "text": "let sy = (y as u64 * height as u64 / out_h.max(1) as u64)...; let sx = (x as u64 * width as u64 / CAPTURE_WIDTH as u64)...;",
    "impact": "Point sampling vs the browser's smoothed drawImage (compute-scopes.ts:110) yields different scope clouds for any source wider than 320px. See F-N9-13.",
@@ -987,7 +987,7 @@
    "source": "lead"
   },
   {
-   "file": "crates/octavius-app/src/persistence_ops.rs:6-12",
+   "file": "rust/engine/crates/octavius-app/src/persistence_ops.rs:6-12",
    "kind": "fabricated_citation",
    "text": "docstring cites engine/persistence/* and loader.ts as the TS authority; neither exists in the frozen repo",
    "impact": "the persistence envelope was invented rather than ported, breaking JSON interchange",
@@ -995,7 +995,7 @@
    "source": "lead"
   },
   {
-   "file": "crates/octavius-playback/src/frame_cache.rs",
+   "file": "rust/engine/crates/octavius-playback/src/frame_cache.rs",
    "kind": "dead_code",
    "text": "frame_cache is referenced only by its own pub mod in lib.rs:20 and is never instantiated",
    "impact": "no frame caching; the monitor re-evaluates and rebuilds the font store every frame",
@@ -1003,7 +1003,7 @@
    "source": "n5"
   },
   {
-   "file": "crates/octavius-playback/src/scene.rs:398",
+   "file": "rust/engine/crates/octavius-playback/src/scene.rs:398",
    "kind": "hardcoded",
    "text": "merged_clip_data: Vec::new() is hardcoded while TS populates it and the runtime walks it",
    "impact": "merged clips lose every child layer",
@@ -1015,12 +1015,12 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1222",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:71",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:71",
    "feature": "LOAD_PROJECT",
    "source_behavior": "migrateAudioSaturationKinds(project) then clampPlayheadToContent(project, rawPlayhead); returns project (same ref) when clamp is a no-op.",
    "native_behavior": "`EditorCommand::LoadProject(_) => false, // full replace handled by loader` \u2014 the reducer never touches the payload.",
    "mathematical_equivalence": "NOT_EQUIVALENT",
-   "runtime_equivalence": "The native load path (crates/octavius-app/src/persistence_ops.rs:59 load_project_from_file) deserializes ProjectFile and returns it. No call to clamp_playhead_to_content exists anywhere outside reducer.rs:360 and ripple_delete.rs:697, and no migrate_audio_saturation_kinds equivalent exists in any crate.",
+   "runtime_equivalence": "The native load path (rust/engine/crates/octavius-app/src/persistence_ops.rs:59 load_project_from_file) deserializes ProjectFile and returns it. No call to clamp_playhead_to_content exists anywhere outside reducer.rs:360 and ripple_delete.rs:697, and no migrate_audio_saturation_kinds equivalent exists in any crate.",
    "ui_wiring": "Loader is wired in the desktop shell (persistence_ops.rs), but the two TS load-time transforms are absent.",
    "visual_verification": "Opening a legacy project with kind==\"saturation\" + audio-shaped params leaves the colliding video/audio effect kind in place; playhead is not clamped to content on open.",
    "test_evidence": "No native test asserts load-time migration or load-time playhead clamp.",
@@ -1032,7 +1032,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1234",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:72",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:72",
    "feature": "ADD_TRACK",
    "source_behavior": "`const seq = state.sequences[state.rootSequenceId]; if (!seq) return state;` then inserts track and appends track.id to seq.trackIds (duplicates the id if re-added).",
    "native_behavior": "`let Some(seq) = project.sequences.get_mut(...) else { return false };` then `seq.track_ids.push(track.id.clone()); project.tracks.insert(...); true`.",
@@ -1049,7 +1049,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1248",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:80",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:80",
    "feature": "REMOVE_TRACK",
    "source_behavior": "Deletes track, deletes clips named in track.clipIds, filters trackId out of seq.trackIds. Throws if root sequence is missing (unguarded `seq.trackIds`).",
    "native_behavior": "`let Some(track) = project.tracks.remove(&trackId) else { return false }`, removes each clip, retains trackIds without the id. Guards the missing-sequence case.",
@@ -1066,7 +1066,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1268",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:92",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:92",
    "feature": "UPDATE_TRACK",
    "source_behavior": "`const { trackId, ...patch } = command.payload; ... { ...track, ...patch }` \u2014 every key present in the payload object is applied, including explicit nulls.",
    "native_behavior": "Per-field `if let Some(v) = ...` assignment for locked/muted/hidden/name/order/pairedTrackId.",
@@ -1083,7 +1083,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1275",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:125",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:125",
    "feature": "INSERT_TRACK_ABOVE",
    "source_behavior": "newOrder = source.order - 1; name = prefix+newOrder; insert at indexOf(source) (slice(0,-1) fallback when not found).",
    "native_behavior": "`insert_track_at(project, &sourceTrackId, -1)` -> new_order = src.order + (-1), name = prefix+new_order, insert_index = position or len-1.",
@@ -1100,7 +1100,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1324",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:128",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:128",
    "feature": "INSERT_TRACK_BELOW",
    "source_behavior": "newOrder = source.order + 1; insertIndex = sourceIndex + 1 (0 when source absent).",
    "native_behavior": "`insert_track_at(project, &sourceTrackId, 1)` -> new_order = src.order + 1, insert_index = position+1 or 0.",
@@ -1117,7 +1117,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1374",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:1810",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:1810",
    "feature": "CLONE_CLIP_TO_NEW_LANE",
    "source_behavior": "maxNum = highest numeric suffix among tracks whose name startsWith(prefix); new lane name = prefix+(maxNum+1); order = source.order -/+ 1; insert above/below; clone carries a new id, name+' (copy)', same display; keyframes cloned; selection = [cloneId].",
    "native_behavior": "clone_clip_into_lane() computes the same prefix/max-number/order/insert-index, clones the clip, clones keyframes via clone_keyframe_value, sets selection = vec![clone_id].",
@@ -1134,7 +1134,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1452",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:134",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:134",
    "feature": "ADD_CLIP",
    "source_behavior": "`const tid = trackId ?? clip.trackId; const track = state.tracks[tid]; if (!tid || !track) return state;` then `{...clip, appliedEffects: clip.appliedEffects ?? [], trackId: tid}` and `track.clipIds: [...track.clipIds, newClip.id]`.",
    "native_behavior": "`let tid = trackId.unwrap_or_else(|| clip.track_id.clone()); let Some(t) = project.tracks.get_mut(&tid) else { return false };` then sets track_id and `t.clip_ids.push(id)`.",
@@ -1151,7 +1151,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1469",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:149",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:149",
    "feature": "DELETE_CLIP",
    "source_behavior": "Expands clipIds to linked groups, removes clips, prunes track.clipIds, deletes transitions touching the ids, drops keyframesByClip entries, filters ui.selection. Does NOT touch seq.duration.",
    "native_behavior": "delete_clips_linked -> get_linked_clip_ids, removes keyframes, remove_clip_everywhere (removes clip, prunes every track's clip_ids, prunes selection, removes touching transitions) and then calls refresh_sequence_duration(project).",
@@ -1168,7 +1168,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1518",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:150",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:150",
    "feature": "CLEAR_ALL",
    "source_behavior": "`clips:{}, tracks:{}, sequences:{}, transitions:{}, markers:{}, ui:{...selection:[], playheadTime:0, isPlaying:false}`. Note it clears the legacy `markers` Record and leaves `timelineMarkers` (the live marker list) INTACT.",
    "native_behavior": "`clips.clear(); tracks.clear(); sequences.clear(); transitions.clear(); timeline_markers.clear(); ui.selection.clear(); ui.playhead_time=0.0; ui.is_playing=false;` \u2014 clears the LIVE marker list and leaves the legacy `markers` map intact.",
@@ -1185,7 +1185,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1536",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:1818",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:1818",
    "feature": "SPLIT_CLIP",
    "source_behavior": "Rejects split points outside (from,to); splits the whole link group; left/right halves get fresh group ids when the group is multi-member; trim is linear (trim.from + delta); names '(1)'/'(2)'; track clipIds = filter(c.id) then append first,second; keyframes partitioned at localSplit; selection = both halves in group order.",
    "native_behavior": "split_clip() performs the same guard, group expansion, left/right group ids, linear trim, (1)/(2) names, `retain(id != c.id)` then push(first), push(second), partition_keyframe_value at delta, and the same selection push order.",
@@ -1202,7 +1202,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1641",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:1814",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:1814",
    "feature": "CLONE_CLIP",
    "source_behavior": "Creates a new lane BELOW the source (insertIndex = sourceIndex + 1, order = source.order + 1), names the lane prefix+(maxNum+1), clones the clip as name+' (copy)' with identical display, clones keyframes, selects the clone.",
    "native_behavior": "`clone_clip` delegates to `clone_clip_into_lane(project, clip_id, \"below\")` \u2014 identical formulas.",
@@ -1219,7 +1219,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1719",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:166",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:166",
    "feature": "LINK_CLIPS",
    "source_behavior": "`if (clipIds.length < 2) return state;` then a single nanoid() groupId applied to every existing clip in clipIds.",
    "native_behavior": "`if clipIds.len() < 2 { return false; }` then `format!(\"link-{}\", uuid::Uuid::new_v4())` applied to every existing clip.",
@@ -1236,7 +1236,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1734",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:178",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:178",
    "feature": "UNLINK_CLIPS",
    "source_behavior": "Sets `linkGroupId: undefined` on every named clip that has a group.",
    "native_behavior": "Sets `c.link_group_id = None` for every named clip (unconditionally, which is equivalent).",
@@ -1253,7 +1253,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1747",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:1901",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:1901",
    "feature": "MERGE_CLIPS",
    "source_behavior": "Requires exactly 2 clips, same track, same type, exact adjacency, no effects on video/audio; flattens existing merges; builds mergedClip with ONLY {id,type,trackId,name,display,trim,transform,details,appliedEffects:[],effectIds:[],keyframeIds:[],isMerged:true,mergedClipData,label:'merged'}. assetId / metadata / linkGroupId / rotoscope* / sourceFps / sourceDuration / insertionIn / insertionOut are left UNDEFINED.",
    "native_behavior": "merge_clips() applies the same guards and flattening, but copies `asset_id`, `metadata`, `link_group_id`, `is_rotoscope_subject`, `rotoscope_source_track_id`, `rotoscope_matte_set_id`, `rotoscope_matte_version`, `rotoscope_matte_quality`, `source_fps`, `source_duration`, `insertion_in`, `insertion_out` from `first`.",
@@ -1270,7 +1270,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1823",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:899",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:899",
    "feature": "UNMERGE_CLIP",
    "source_behavior": "Requires isMerged && mergedClipData && no appliedEffects; restores children shallow-copied, splices childIds at the index of the first child, selection = childIds.",
    "native_behavior": "Same guards plus an extra `Some(children) if !children.is_empty()` guard; inserts each child at insert_idx+offset; selection = child ids.",
@@ -1287,7 +1287,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1866",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:2019",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:2019",
    "feature": "MOVE_CLIP",
    "source_behavior": "Validates target track group via getTrackGroup(target) + validateClipMoveToTrack; preserves duration; sets display {from:newStart, to:newStart+dur}; on track change moves the id from old.clipIds to new.clipIds; does NOT shift linked siblings.",
    "native_behavior": "move_clip() validates `validate_clip_move_to_track(&src.clip_type, &target.group)`; same duration preservation; same clipIds move; same no-linked-fan-out.",
@@ -1304,7 +1304,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1905",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:1416",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:1416",
    "feature": "UPDATE_CLIP",
    "source_behavior": "Merges name/appliedEffects/display/trim/transform/details; `newDetails = details ? {...clip.details, ...details} : clip.details` then `if (newDetails && 'appliedEffects' in newDetails) delete newDetails.appliedEffects` \u2014 when `details` is absent this MUTATES the live clip.details in place.",
    "native_behavior": "update_clip() applies the same per-field merges; the `obj.remove(\"appliedEffects\")` runs only inside `if let Some(d) = details`.",
@@ -1321,7 +1321,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1933",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:212",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:212",
    "feature": "TRIM_CLIP",
    "source_behavior": "`{...clip, display, trim: trim ?? clip.trim}` \u2014 display is replaced absolutely (not merged).",
    "native_behavior": "`c.display = display; if let Some(t) = trim { c.trim = t }`.",
@@ -1338,7 +1338,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1947",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:226",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:226",
    "feature": "TRIM_CLIP_EDGE",
    "source_behavior": "Calls computeTrimEdge(state.clips, state.transitions, payload); returns state when `Object.keys(nextClips).length === 0 && removedTransitionIds.length === 0`; otherwise merges nextClips and nextTransitions and deletes removedTransitionIds.",
    "native_behavior": "Calls compute_trim_edge(...); returns false on the same empty condition; otherwise inserts next_clips, next_transitions and removes removed ids.",
@@ -1355,7 +1355,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1962",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:249",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:249",
    "feature": "APPLY_EFFECT",
    "source_behavior": "Duplicate effect.id -> return state; otherwise append to appliedEffects. Does not touch effectIds.",
    "native_behavior": "Duplicate -> return false; otherwise push. Does not touch effect_ids.",
@@ -1372,7 +1372,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1981",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:259",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:259",
    "feature": "REMOVE_EFFECT",
    "source_behavior": "`appliedEffects.filter(e => e.id !== effectId)` \u2014 always returns a new state object, even when nothing matched.",
    "native_behavior": "`c.applied_effects.retain(|e| e.id != effectId); true`.",
@@ -1389,7 +1389,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1998",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:266",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:266",
    "feature": "UPDATE_EFFECT",
    "source_behavior": "deepMerge(e.params || {}, params) with array-replacement at the top and nested-object recursion; always returns a new state object even when no effect matches the id.",
    "native_behavior": "`e.params = deep_merge_value(&e.params, &params)` with the same array-replacement + recursion rules; returns FALSE when no effect matches the id.",
@@ -1406,7 +1406,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2031",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:282",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:282",
    "feature": "TOGGLE_EFFECT",
    "source_behavior": "Maps appliedEffects, setting enabled on the matching id; always returns a new state object.",
    "native_behavior": "Sets `e.enabled` on the matching id; returns false when no effect matches.",
@@ -1423,7 +1423,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2051",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:298",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:298",
    "feature": "APPLY_TRANSITION",
    "source_behavior": "Same-track guard, existing (outgoing,incoming,placement) dedupe, overlap rejection via transitionIntervalMs, handle computation, clampTransitionDuration, `effective <= 0` rejection, nanoid id, handles{warning: durationMs > effective}, defaults easing 'ease-in-out' / params {} / reverse false / placement inferred.",
    "native_behavior": "apply_transition() reproduces every step in the same order, with the extra `incoming_clip_id.filter(|s| !s.is_empty())` normalization.",
@@ -1440,7 +1440,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2166",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:320",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:320",
    "feature": "REMOVE_TRANSITION",
    "source_behavior": "Deletes the transition and, when the outgoing clip has details.transition, sets it to undefined (JSON-omitted).",
    "native_behavior": "Removes the transition and `obj.remove(\"transition\")` from the outgoing clip's details.",
@@ -1457,7 +1457,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2192",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:336",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:336",
    "feature": "UPDATE_TRANSITION",
    "source_behavior": "`{...existing, ...changes}` shallow merge; unknown extra keys survive; a partial `handles` object REPLACES the handles object wholesale and is kept as-is.",
    "native_behavior": "shallow_merge_value then `serde_json::from_value(merged)` into Transition \u2014 the update is applied only if the result deserializes; a partial `handles` patch fails deserialization and the whole update is dropped (returns false).",
@@ -1474,7 +1474,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2209",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:355",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:355",
    "feature": "SET_SELECTION",
    "source_behavior": "`selection: command.payload.clipIds` (same array reference stored).",
    "native_behavior": "`project.ui.selection = clipIds; true`.",
@@ -1491,7 +1491,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2212",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:359",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:359",
    "feature": "SET_PLAYHEAD",
    "source_behavior": "clampPlayheadToContent(state, timeMs): max(0, min(min(seq.duration ?? 10000, naturalEnd), t)); free movement when clips are empty or naturalEnd === 0.",
    "native_behavior": "clamp_playhead_to_content(project, time_ms): identical branch structure and formula.",
@@ -1508,7 +1508,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2222",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:363",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:363",
    "feature": "SET_PLAYING",
    "source_behavior": "`isPlaying: command.payload.playing`.",
    "native_behavior": "`project.ui.is_playing = playing`.",
@@ -1525,7 +1525,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2228",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:371",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:371",
    "feature": "SET_MARK_IN",
    "source_behavior": "`t == null ? null : Math.max(0, t)`.",
    "native_behavior": "`timeMs.map(|t| t.max(0.0))`.",
@@ -1542,7 +1542,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2234",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:375",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:375",
    "feature": "SET_MARK_OUT",
    "source_behavior": "`t == null ? null : Math.max(0, t)`.",
    "native_behavior": "`timeMs.map(|t| t.max(0.0))`.",
@@ -1559,7 +1559,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2240",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:379",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:379",
    "feature": "CLEAR_MARKS",
    "source_behavior": "markIn = null, markOut = null.",
    "native_behavior": "mark_in = None, mark_out = None.",
@@ -1576,7 +1576,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2244",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:367",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:367",
    "feature": "SET_PLAYBACK_RATE",
    "source_behavior": "`Math.max(0.1, Math.min(4, rate))` \u2014 NaN propagates to NaN.",
    "native_behavior": "`rate.max(0.1).min(4.0)` \u2014 Rust f64::max returns the non-NaN operand, so NaN becomes 0.1.",
@@ -1593,7 +1593,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2249",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:384",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:384",
    "feature": "SET_ZOOM",
    "source_behavior": "`Math.max(0.00005, zoom)` \u2014 no upper bound; NaN propagates.",
    "native_behavior": "`zoom.max(0.00005)` \u2014 no upper bound; NaN becomes 0.00005.",
@@ -1610,7 +1610,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2252",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:388",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:388",
    "feature": "SET_SCROLL",
    "source_behavior": "`scrollX: payload.scrollX ?? state.ui.scrollX` (undefined keeps the old value; negative values preserved).",
    "native_behavior": "`if let Some(x) = scrollX { project.ui.scroll_x = x }` (None keeps the old value).",
@@ -1627,7 +1627,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2262",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:397",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:397",
    "feature": "SET_TOOL",
    "source_behavior": "`activeTool: payload.tool`.",
    "native_behavior": "`project.ui.active_tool = tool`.",
@@ -1644,7 +1644,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2266",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:401",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:401",
    "feature": "SET_CANVAS",
    "source_behavior": "`canvas: { width: payload.width, height: payload.height }` \u2014 arbitrary JS numbers (fractional, negative, huge) are stored verbatim; returns state if the root sequence is missing.",
    "native_behavior": "`SetCanvas { width: u32, height: u32 }` \u2014 fractional or negative widths fail serde deserialization of the whole command; returns false if the root sequence is missing.",
@@ -1661,7 +1661,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2281",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:409",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:409",
    "feature": "SET_FPS",
    "source_behavior": "`const seq = state.sequences[state.rootSequenceId]; if (!seq) return state;` then sets fps.",
    "native_behavior": "`if let Some(seq) = project.sequences.get_mut(...) { seq.fps = fps; } true` \u2014 returns TRUE even when the root sequence is absent.",
@@ -1678,7 +1678,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2297",
-   "native_file": "video-editor-native/crates/octavius-core/src/history.rs:1",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/history.rs:1",
    "feature": "UNDO",
    "source_behavior": "Reducer case returns `state` unchanged; the store owns undo. EngineStore.undo() pops the last entry and restores the FULL pre-dispatch snapshot (`this.state = entry.before`); MAX_HISTORY = 10 (engine-core.ts:923, 1070).",
    "native_behavior": "Reducer arm `EditorCommand::Undo | EditorCommand::Redo => false`; octavius_core::History::undo pops a serialized snapshot and restores it; MAX_DEPTH = 120.",
@@ -1695,7 +1695,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2298",
-   "native_file": "video-editor-native/crates/octavius-core/src/history.rs:72",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/history.rs:72",
    "feature": "REDO",
    "source_behavior": "Reducer case returns state; EngineStore.redo() shifts the future stack, re-runs the reducer for the recorded command, and pushes a new past entry (capped at 10).",
    "native_behavior": "History::redo pops the future snapshot, pushes the current snapshot onto past, restores. Undo/redo both clear via History::push (future.clear()).",
@@ -1712,7 +1712,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2302",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:415",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:415",
    "feature": "SET_CLIP_LABEL",
    "source_behavior": "`label: label || undefined` \u2014 empty string becomes undefined (key dropped in JSON).",
    "native_behavior": "`c.label = label.filter(|s| !s.is_empty())` \u2014 empty string becomes None.",
@@ -1729,7 +1729,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2316",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:422",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:422",
    "feature": "SET_LAYOUT",
    "source_behavior": "Merges 12 layout fields with `payload.X ?? state.ui.X` (explicit null keeps the old value).",
    "native_behavior": "apply_layout_patch reads 12 fields with `.as_str()` / `.as_bool()` and only writes when the JSON type matches; a null/absent field keeps the old value.",
@@ -1746,7 +1746,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2339",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:759",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:759",
    "feature": "SET_GUIDES",
    "source_behavior": "Deep-merges guides: visible, composition{}, aspectRatio{}, safeZone{ + visibleKinds{}}, customOverlay{}.",
    "native_behavior": "Operates on project.ui.guides as serde_json::Value with merge_partial_object for composition/aspectRatio/customOverlay and a dedicated visibleKinds sub-merge for safeZone.",
@@ -1763,7 +1763,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2365",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:438",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:438",
    "feature": "SET_ROTOSCOPE_PANEL_OPEN",
    "source_behavior": "ui.rotoscopePanelOpen = open.",
    "native_behavior": "ui.rotoscope_panel_open = open.",
@@ -1780,7 +1780,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2368",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:478",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:478",
    "feature": "SET_AUDIO_GRAPH_PANEL_OPEN",
    "source_behavior": "ui.audioGraphPanelOpen = open.",
    "native_behavior": "ui.audio_graph_panel_open = open.",
@@ -1797,7 +1797,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2371",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:482",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:482",
    "feature": "SET_AUDIO_GRAPH_PANEL_POSITION",
    "source_behavior": "ui.audioGraphPanelPosition = {x,y}.",
    "native_behavior": "ui.audio_graph_panel_position = Some(Position{x,y}).",
@@ -1814,7 +1814,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2374",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:442",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:442",
    "feature": "SET_ROTOSCOPE_PANEL_POSITION",
    "source_behavior": "ui.rotoscopePanelPosition = {x,y}.",
    "native_behavior": "ui.rotoscope_panel_position = Some(Position{x,y}).",
@@ -1831,7 +1831,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2377",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:446",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:446",
    "feature": "SET_TEXT_BEHIND_ROTOSCOPE",
    "source_behavior": "ui.sendTextBehindRotoscopeSubject = enabled.",
    "native_behavior": "ui.send_text_behind_rotoscope_subject = enabled.",
@@ -1848,7 +1848,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2380",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:450",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:450",
    "feature": "SET_CLIP_ROTOSCOPE_FLAGS",
    "source_behavior": "Uses `\"key\" in patch` presence tests; each present key is assigned `patch.key ?? undefined`.",
    "native_behavior": "Uses Option<Value> per key; `isRotoscopeSubject` -> as_bool().unwrap_or(false); the three id fields -> as_str(); rotoscopeMatteVersion -> as_u64().",
@@ -1865,7 +1865,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2394",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:426",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:426",
    "feature": "SET_GLOBAL_GRADING",
    "source_behavior": "`current = state.globalGrading ?? {enabled:true, params:{}}`; `enabled: enabled !== undefined ? enabled : current.enabled`; `params: params ? deepMerge(current.params ?? {}, params) : current.params`.",
    "native_behavior": "`if let Some(v) = enabled { ...enabled = v }`; `if let Some(p) = params { if !p.is_null() { params = deep_merge_value(...) } }`.",
@@ -1882,7 +1882,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2419",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:486",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:486",
    "feature": "SET_CROP_TARGET",
    "source_behavior": "ui.cropTarget = target (string | null).",
    "native_behavior": "ui.crop_target = target (Option<String>).",
@@ -1899,7 +1899,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2422",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:490",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:490",
    "feature": "SET_CROP_AREA",
    "source_behavior": "ui.cropArea = area (number[] of any length).",
    "native_behavior": "ui.crop_area = area ([f64; 4]) \u2014 an array of length != 4 fails deserialization.",
@@ -1916,7 +1916,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2425",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:494",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:494",
    "feature": "SET_CROP_SRC",
    "source_behavior": "ui.cropSrc = src.",
    "native_behavior": "ui.crop_src = src.",
@@ -1933,7 +1933,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2428",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:498",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:498",
    "feature": "SET_CROP_ELEMENT",
    "source_behavior": "ui.cropElement = element (string | null).",
    "native_behavior": "ui.crop_element = element (Option<String>).",
@@ -1950,7 +1950,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2431",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:502",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:502",
    "feature": "SET_CROP_STATE",
    "source_behavior": "Per-field `payload.fileLoading ?? state.ui.cropFileLoading`, step, scale, size.",
    "native_behavior": "Per-field `if let Some(v) = fileLoading { ... }` for the same four fields.",
@@ -1967,7 +1967,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2445",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:522",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:522",
    "feature": "CLEAR_CROP",
    "source_behavior": "target null, area [0,0,0,0], src '', element null, fileLoading false, step 0, scale 1, size {0,0}.",
    "native_behavior": "Identical literal reset: crop_target None, crop_area [0.0;4], crop_src \"\", crop_element None, crop_file_loading false, crop_step 0, crop_scale 1.0, crop_size {0,0}.",
@@ -1984,7 +1984,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2462",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:536",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:536",
    "feature": "SET_EXPORT_STATE",
    "source_behavior": "Per-field `??` merge; exportOutput uses `!== undefined` so an explicit null clears it; elapsed/estimated/total/current frames are plain JS numbers.",
    "native_behavior": "Per-field `if let Some(v)`; export_output maps null -> None; the four frame/ms fields are cast `v as u64` (truncating, saturating to 0 for negatives).",
@@ -2001,7 +2001,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2485",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:588",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:588",
    "feature": "SET_FOLDER_STATE",
    "source_behavior": "Per-field `??` merge of valueFolder and folderVideos.",
    "native_behavior": "Per-field `if let Some(v)` for valueFolder and folderVideos.",
@@ -2018,7 +2018,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2498",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:600",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:600",
    "feature": "ADD_UPLOAD",
    "source_behavior": "`[upload, ...(state.uploads ?? [])]` \u2014 PREPEND.",
    "native_behavior": "`project.uploads.insert(0, upload)` \u2014 PREPEND.",
@@ -2035,7 +2035,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2501",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:604",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:604",
    "feature": "UPDATE_UPLOAD",
    "source_behavior": "`uploads.map(u => u.id === id ? {...u, ...patch} : u)` \u2014 always returns a new state object.",
    "native_behavior": "shallow_merge_value over the serialized UploadedFile then re-deserialize; always returns true.",
@@ -2052,7 +2052,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2509",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:614",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:614",
    "feature": "REMOVE_UPLOAD",
    "source_behavior": "`uploads.filter(u => u.id !== id)` \u2014 always returns a new state object, even when nothing matched.",
    "native_behavior": "`retain(...)` then `before != project.uploads.len()` \u2014 returns FALSE when the id was not present.",
@@ -2069,7 +2069,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2512",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:619",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:619",
    "feature": "CLEAR_UPLOADS",
    "source_behavior": "uploads [], folders [], mediaAssets [].",
    "native_behavior": "uploads.clear(), folders.clear(), media_assets.clear().",
@@ -2086,7 +2086,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2515",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:625",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:625",
    "feature": "ADD_FOLDER",
    "source_behavior": "`[...(state.folders ?? []), folder]` \u2014 APPEND.",
    "native_behavior": "`project.folders.push(folder)` \u2014 APPEND.",
@@ -2103,7 +2103,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2518",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:629",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:629",
    "feature": "REMOVE_FOLDER",
    "source_behavior": "Filters the folder out and maps uploads with folderId === id to folderId undefined.",
    "native_behavior": "`retain(f.id != id)` and sets `u.folder_id = None` for uploads whose folder_id == id.",
@@ -2120,7 +2120,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2527",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:638",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:638",
    "feature": "RENAME_FOLDER",
    "source_behavior": "Maps folders, renaming the matching id.",
    "native_behavior": "Finds and renames the matching folder.",
@@ -2137,7 +2137,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2535",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:644",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:644",
    "feature": "MOVE_FILE_TO_FOLDER",
    "source_behavior": "Maps uploads, setting folderId on the matching file id (folderId may be null).",
    "native_behavior": "Finds the upload and sets `u.folder_id = folderId` (Option).",
@@ -2154,7 +2154,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2543",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:650",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:650",
    "feature": "ADD_MEDIA_ASSET",
    "source_behavior": "`[asset, ...(state.mediaAssets ?? [])]` \u2014 PREPEND.",
    "native_behavior": "`project.media_assets.insert(0, asset)` \u2014 PREPEND.",
@@ -2171,7 +2171,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2546",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:654",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:654",
    "feature": "SET_UPLOAD_MODAL",
    "source_behavior": "showUploadModal = show.",
    "native_behavior": "show_upload_modal = show.",
@@ -2188,7 +2188,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2550",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:658",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:658",
    "feature": "SET_FONTS",
    "source_behavior": "fonts = payload.fonts (replace).",
    "native_behavior": "project.fonts = fonts (replace).",
@@ -2205,7 +2205,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2554",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:662",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:662",
    "feature": "SET_KEYFRAME_TRACK",
    "source_behavior": "Creates/extends keyframesByClip[clipId][property] = track.",
    "native_behavior": "entry(clipId).or_insert(Object) then obj.insert(property, track).",
@@ -2222,7 +2222,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2568",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:679",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:679",
    "feature": "REMOVE_KEYFRAME_TRACK",
    "source_behavior": "`if (!clipKeyframes) return state;` then removes the property key (returns a new state object even if the property was absent).",
    "native_behavior": "Returns false when the clip entry is missing OR is not an object; otherwise removes the key and returns true.",
@@ -2239,7 +2239,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2582",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:688",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:688",
    "feature": "CLEAR_KEYFRAMES_FOR_CLIP",
    "source_behavior": "`const {[clipId]: _, ...rest} = state.keyframesByClip` \u2014 always returns a new state object.",
    "native_behavior": "`project.keyframes_by_clip.remove(&clipId).is_some()` \u2014 returns false when the clip had no keyframes.",
@@ -2290,7 +2290,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2595",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:691",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:691",
    "feature": "SET_BACKGROUND",
    "source_behavior": "background = payload.background.",
    "native_behavior": "project.background = background.",
@@ -2307,7 +2307,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2598",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:695",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:695",
    "feature": "SET_VIEW_TIMELINE",
    "source_behavior": "viewTimeline = visible.",
    "native_behavior": "view_timeline = visible.",
@@ -2324,7 +2324,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2602",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:699",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:699",
    "feature": "ADD_MARKER",
    "source_behavior": "`[...(state.timelineMarkers ?? []), marker]` \u2014 APPEND.",
    "native_behavior": "`project.timeline_markers.push(marker)` \u2014 APPEND.",
@@ -2341,7 +2341,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2605",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:703",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:703",
    "feature": "REMOVE_MARKER",
    "source_behavior": "`timelineMarkers.filter(m => m.id !== id)` \u2014 always returns a new state object.",
    "native_behavior": "`retain(...)` then `before != len` \u2014 returns false when the id was absent.",
@@ -2358,7 +2358,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2608",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:708",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:708",
    "feature": "UPDATE_MARKER",
    "source_behavior": "`timelineMarkers.map(m => m.id === id ? {...m, ...updates} : m)` \u2014 shallow merge, always a new state object.",
    "native_behavior": "Serializes the marker, overlays the patch keys, re-deserializes into TimelineMarker (unknown keys dropped), always returns true.",
@@ -2375,7 +2375,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2618",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:727",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:727",
    "feature": "MOVE_MARKER",
    "source_behavior": "Maps markers, setting timeMs on the matching id.",
    "native_behavior": "Finds the marker and sets time_ms.",
@@ -2392,7 +2392,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2628",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:733",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:733",
    "feature": "CLEAR_MARKERS",
    "source_behavior": "timelineMarkers = [].",
    "native_behavior": "timeline_markers.clear().",
@@ -2409,7 +2409,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2632",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:737",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:737",
    "feature": "APPLY_SEGMENT_CACHE",
    "source_behavior": "For each existing clip id: details = {...details, previewCacheId: cacheId, segmentHash: compositionHash}.",
    "native_behavior": "set_clip_detail(c, \"previewCacheId\", String) and set_clip_detail(c, \"segmentHash\", String) for each existing clip.",
@@ -2426,7 +2426,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2650",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:750",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:750",
    "feature": "INVALIDATE_SEGMENT_CACHE",
    "source_behavior": "For each existing clip id: details = {...details, previewCacheId: null, segmentHash: null}.",
    "native_behavior": "set_clip_detail(c, \"previewCacheId\", Value::Null) and segmentHash = Null.",
@@ -2443,7 +2443,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2668",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:799",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:799",
    "feature": "RIPPLE_DELETE",
    "source_behavior": "planRippleDelete -> invalid plan returns state; hasChange list = deletes/updates/creates/moves/transitionRemovedIds/transitionUpdated/markerDeltas/playheadTo/selectionTo; no change returns state; otherwise applyRippleDeletePlan (which itself re-checks staleness and returns the SAME state reference when stale).",
    "native_behavior": "apply_ripple_delete -> `if !plan.valid || !ripple_plan_has_change(&plan, project) { return false }` then apply_ripple_delete_plan; a stale plan (baseline mismatch) returns Some(state.clone()) which the caller assigns and reports as TRUE.",
@@ -2460,7 +2460,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1060",
-   "native_file": "video-editor-native/crates/octavius-app/src/dispatch.rs:57",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/dispatch.rs:57",
    "feature": "HISTORY_STORE",
    "source_behavior": "EngineStore.dispatch: reducer -> `if (next === this.state) return;` -> push {before, command} when not batching and not SET_EXPORT_STATE/SET_SELECTION/SET_PLAYHEAD -> cap past at MAX_HISTORY=10 by shift() -> future=[] -> assign state -> notify listeners -> perf telemetry.",
    "native_behavior": "Store::dispatch: is_undoable -> clone project as `before` -> reduce -> return false if unchanged -> push when batch_depth == 0 -> History::push caps at 120 and clears future. dispatch_transient skips history entirely.",
@@ -2477,7 +2477,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1091",
-   "native_file": "video-editor-native/crates/octavius-app/src/dispatch.rs:85",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/dispatch.rs:85",
    "feature": "HISTORY_BATCH",
    "source_behavior": "beginBatch snapshots state at depth 0; endBatch at depth 0 pushes ONE entry (command = synthetic LOAD_PROJECT with the post state) and clears future; cancelBatch(depth->0, optional restore) rolls state back and notifies.",
    "native_behavior": "begin_batch clones the project at depth 0; end_batch pushes one History entry when before != project; cancel_batch(restore: bool) resets depth and restores the cloned snapshot (no listener notify step).",
@@ -2494,7 +2494,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/selectors.ts:54",
-   "native_file": "video-editor-native/crates/octavius-core/src/selectors.rs:13",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/selectors.rs:13",
    "feature": "select_all_clips",
    "source_behavior": "`Object.values(clips).filter(c => !!c && c.display?.from != null && c.type !== 'transition').sort((a,b) => a.display.from - b.display.from)` \u2014 EXCLUDES transition clips and SORTS by display.from.",
    "native_behavior": "`project.clips.values().collect()` \u2014 no filter, no sort (HashMap iteration order).",
@@ -2511,7 +2511,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/selectors.ts:67",
-   "native_file": "video-editor-native/crates/octavius-core/src/selectors.rs:54",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/selectors.rs:54",
    "feature": "select_active_clip",
    "source_behavior": "Returns null unless EXACTLY ONE clip is selected (`if (selection.length !== 1) return null`).",
    "native_behavior": "Returns the FIRST selected clip whenever the selection is non-empty.",
@@ -2528,7 +2528,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/selectors.ts:218",
-   "native_file": "video-editor-native/crates/octavius-core/src/selectors.rs:18",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/selectors.rs:18",
    "feature": "select_ordered_tracks",
    "source_behavior": "Maps seq.trackIds through tracks, then sorts by GROUP_ORDER {video:0, audio:1, text:2, subtitle:3} and then by `order` \u2014 i.e. VIDEO first, then AUDIO, then TEXT, then SUBTITLE.",
    "native_behavior": "Collects project.tracks.values() and `sort_by_key(|t| t.order)` \u2014 no group ordering, and it does not consult the root sequence's trackIds at all.",
@@ -2545,7 +2545,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/selectors.ts:206",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:1011",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:1011",
    "feature": "select_ordered_tracks (app lane order)",
    "source_behavior": "GROUP_ORDER = { video: 0, audio: 1, text: 2, subtitle: 3 } (engine-core/selectors.ts:206-211) -> sorted ascending => VIDEO, AUDIO, TEXT, SUBTITLE.",
    "native_behavior": "ordered_lanes group_rank = { Subtitle: 0, Text: 1, Video: 2, Audio: 3 } (timeline_ops.rs:1017-1022) -> SUBTITLE, TEXT, VIDEO, AUDIO.",
@@ -2562,7 +2562,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/selectors.ts:323",
-   "native_file": "video-editor-native/crates/octavius-core/src/selectors.rs:35",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/selectors.rs:35",
    "feature": "select_duration / selectNaturalEndMs",
    "source_behavior": "TS has TWO distinct selectors: selectDuration returns `seq?.duration ?? 10000`; selectNaturalEndMs returns `Math.round(max(display.to))` or 0 when there are no clips.",
    "native_behavior": "octavius_core::selectors::select_duration returns `max(display.to)` WITHOUT Math.round \u2014 i.e. it implements the selectNaturalEndMs math under the selectDuration name. The real selectDuration exists as octavius_playback::scene::select_duration_ms (scene.rs:107) and natural_end_ms (scene.rs:114) does apply .round().",
@@ -2579,7 +2579,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/selectors.ts:73",
-   "native_file": "video-editor-native/crates/octavius-core/src/selectors.rs:74",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/selectors.rs:74",
    "feature": "select_clip_at_playhead",
    "source_behavior": "Iterates clips in object (insertion) order, SKIPS type === 'transition', returns the FIRST clip with from <= t < to.",
    "native_behavior": "Filters from <= t < to (transition clips included), sorts by display.from, returns the LAST hit.",
@@ -2596,7 +2596,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/selectors.ts:194",
-   "native_file": "video-editor-native/crates/octavius-core/src/selectors.rs:63",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/selectors.rs:63",
    "feature": "select_track_clips",
    "source_behavior": "Reads track.clipIds (the authoritative lane array), maps to clips, filters nulls, sorts by display.from.",
    "native_behavior": "Scans project.clips.values() filtering by `c.track_id == track_id`, then sorts by display.from.",
@@ -2613,7 +2613,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/selectors.ts:114",
-   "native_file": "video-editor-native/crates/octavius-core/src/selectors.rs:88",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/selectors.rs:88",
    "feature": "select_audible_volume_targets",
    "source_behavior": "Only redirects `clip.type === 'video'`; requires a companion with the SAME linkGroupId, `type === 'audio'`, AND `details.audioSourceType === 'extracted'`; returns ALL such companions; dedupes via a `seen` Set.",
    "native_behavior": "Redirects `matches!(clip_type, Video | Audio)`; finds ONE companion with the same link_group_id and ClipType::Audio; no audioSourceType check; dedupes only via `continue`.",
@@ -2630,7 +2630,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/selectors.ts:54-760",
-   "native_file": "video-editor-native/crates/octavius-core/src/selectors.rs:1-127",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/selectors.rs:1-127",
    "feature": "selectors_absent",
    "source_behavior": "selectors.ts exports ~73 selectors (clips, tracks, sequence, UI, derived, transitions, equality helpers, layout/crop/download/folder, uploads/folders/mediaAssets/fonts, keyframes, refs, background, markers, lumetri, rotoscope, audio graph, monitored audio).",
    "native_behavior": "octavius-core/src/selectors.rs exports 10 functions: select_all_clips, select_ordered_tracks, select_selection, select_playhead_time, select_duration, select_selected_clips, select_active_clip, select_track_clips, select_clip_at_playhead, select_audible_volume_targets.",
@@ -2647,7 +2647,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:35",
-   "native_file": "video-editor-native/crates/octavius-core/src/model.rs:778",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/model.rs:778",
    "feature": "model_Project",
    "source_behavior": "Project has 22 fields including ui, uploads, folders, mediaAssets, showUploadModal, fonts, keyframesByClip, playerRef, sceneMoveableRef, background, viewTimeline, timelineMarkers, globalGrading.",
    "native_behavior": "Project has the same 20 serializable fields with #[serde(rename_all = \"camelCase\")]; playerRef/sceneMoveableRef are deliberately absent (model.rs:774-776).",
@@ -2664,7 +2664,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:189",
-   "native_file": "video-editor-native/crates/octavius-core/src/model.rs:101",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/model.rs:101",
    "feature": "model_Clip",
    "source_behavior": "Clip has 26 fields (id, type, trackId, assetId?, name, display, trim, transform, details, appliedEffects, effectIds, keyframeIds, metadata?, isRotoscopeSubject?, rotoscopeSourceTrackId?, rotoscopeMatteSetId?, rotoscopeMatteVersion?, rotoscopeMatteQuality?, linkGroupId?, sourceFps?, sourceDuration?, insertionIn?, insertionOut?, label?, isMerged?, mergedClipData?).",
    "native_behavior": "Clip has the same 26 fields, `#[serde(rename = \"type\")] clip_type`, `#[serde(rename_all = \"camelCase\")]` on the struct.",
@@ -2681,7 +2681,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:339",
-   "native_file": "video-editor-native/crates/octavius-core/src/model.rs:430",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/model.rs:430",
    "feature": "model_UiState",
    "source_behavior": "UIState has ~48 fields (selection, activeTrackId?, playheadTime, isPlaying, playbackRate, markIn, markOut, zoom, scrollX, scrollY, timelineVisible, 10 layout fields, 8 crop fields, 12 export fields, 2 folder fields, activeTool, showVideoScopes, workspace, 4 rotoscope fields, 3 audio-graph fields, guides).",
    "native_behavior": "UiState has all 48 fields, same camelCase names, per-field serde defaults. `guides` is kept as raw serde_json::Value (model.rs:541).",
@@ -2698,7 +2698,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:484",
-   "native_file": "video-editor-native/crates/octavius-core/src/model.rs:826",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/model.rs:826",
    "feature": "model_create_empty_project_defaults",
    "source_behavior": "createEmptyProject seeds: name 'Untitled Project'; one sequence named 'Main' with canvas 1080x1920 (PORTRAIT), duration 10000, fps 30, trackIds [V1,A1]; TWO tracks V1 (video, order 0) and A1 (audio, order 1) mutually paired via pairedTrackId; ui.zoom 0.1; ui.cropArea [0,0,0,0]; ui.cropSize {0,0}; ui.guides a full object with visible:true; project.background {type:'color', value:'transparent'}; globalGrading {enabled:false, params:{}}.",
    "native_behavior": "create_empty_project seeds: name = caller argument; sequence named 'Sequence 1' with canvas 1920x1080 (LANDSCAPE), track_ids EMPTY; ZERO tracks; ui = UiState::default() where zoom resolves to default_zoom()=1.0, crop_area to [0,0,100,100], crop_size to {1920,1080}, guides to Value::Null; background {type:'color', value:'#000000'}; global_grading Default {enabled:false, params:Null}.",
@@ -2715,7 +2715,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:614",
-   "native_file": "video-editor-native/crates/octavius-core/src/model.rs:251",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/model.rs:251",
    "feature": "model_Background_default",
    "source_behavior": "Project.background is created as { type: 'color', value: 'transparent' }; Sequence.background as { type: 'color', value: '#000000' }.",
    "native_behavior": "Both are created as { type: 'color', value: '#000000' }. Background derives Default (empty strings) which is only reachable through serde defaults on a missing key.",
@@ -2732,7 +2732,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1",
-   "native_file": "video-editor-native/crates/octavius-core/src/model.rs:1",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/model.rs:1",
    "feature": "model_optional_null_serialization",
    "source_behavior": "TS omits undefined-valued keys from JSON.stringify output (e.g. `linkGroupId: undefined`, `label: undefined`, `mergedClipData` absent).",
    "native_behavior": "model.rs contains ZERO `skip_serializing_if` attributes, so every Option<T> field serializes as an explicit `null`.",
@@ -2749,7 +2749,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/commands.ts:31-922",
-   "native_file": "video-editor-native/crates/octavius-core/src/commands.rs:82-421",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/commands.rs:82-421",
    "feature": "FACTORY_COUNT",
    "source_behavior": "commands.ts exports 115 top-level functions; 113 of them are declared `): EditorCommand {` (the 2 exceptions are registerPlayerSeek and seekPlayer, which return void). All 113 are command factories.",
    "native_behavior": "commands.rs defines 83 EditorCommand variants and 83 factory functions.",
@@ -2766,7 +2766,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/commands.ts:89-240",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:193",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:193",
    "feature": "FACTORY_NORMALIZERS",
    "source_behavior": "setOpacity(clipId, value) normalizes UI 0-100 to 0-1 with `Math.max(0, Math.min(1, value / 100))` before emitting UPDATE_CLIP transform.opacity.",
    "native_behavior": "No setOpacity factory exists in commands.rs; UPDATE_CLIP transform.opacity is applied verbatim.",
@@ -2783,7 +2783,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1",
-   "native_file": "video-editor-native/crates/octavius-core/src/commands.rs:82",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/commands.rs:82",
    "feature": "INVENTORY_COUNT_CLAIM",
    "source_behavior": "Session notes and docs/native/COMMAND_PARITY_MATRIX.md:9-19 assert: ts_type_commands 85, ts_reducer_cases 85, ts_edit_mutation_commands 27, ts_factories 98, ts_factory_command_emissions 98, rust_command_variants 83, rust_reducer_cases 83.",
    "native_behavior": "Measured from source: `grep -c '^\\s*case \"' engine-core.ts` = 85 (85 unique names, no duplicate cases); `grep -c '): EditorCommand {' commands.ts` = 113 exported factories (115 exported functions minus registerPlayerSeek/seekPlayer); commands.rs has 83 `#[serde(rename)]`-tagged enum variants; reducer.rs has 82 match-arm lines inside `reduce` covering all 83 variants (the `Undo | EditorCommand::Redo` arm covers two variants).",
@@ -2800,7 +2800,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/time-scale.ts:24",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline.rs:35",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline.rs:35",
    "feature": "TIME: msToPx / pxToMs",
    "source_behavior": "msToPx(ms,ppm)=ms*ppm; pxToMs(px,ppm)= ppm>0 ? px/ppm : 0 (explicit zero guard).",
    "native_behavior": "TimelineMetrics::ms_to_screen_x(t) = t*px_per_ms - scroll_x; screen_x_to_ms(x) = (x+scroll_x)/px_per_ms. No zero guard on the divisor.",
@@ -2817,7 +2817,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/time-scale.ts:73",
-   "native_file": "video-editor-native/crates/octavius-core/src/time.rs:18",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/time.rs:18",
    "feature": "TIME: msToFrame",
    "source_behavior": "export const msToFrame = (ms, fps=DEFAULT_FPS) => Math.round((ms/1000)*fps);  \u2014 ROUNDS to nearest frame.",
    "native_behavior": "pub fn ms_to_frames(ms, fps) -> f64 { ms / 1000.0 * fps }  \u2014 does NOT round; returns a fractional frame. Also: no callers outside time.rs's own #[cfg(test)] module.",
@@ -2834,7 +2834,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/time-scale.ts:82",
-   "native_file": "video-editor-native/crates/octavius-core/src/time.rs:11",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/time.rs:11",
    "feature": "TIME: frameToMs",
    "source_behavior": "export const frameToMs = (frame, fps=DEFAULT_FPS) => (frame/fps)*1000;  \u2014 no fps<=0 guard (yields Infinity/NaN).",
    "native_behavior": "pub fn frames_to_ms(frames, fps) -> f64 { if fps <= 0.0 { return 0.0; } frames / fps * 1000.0 }",
@@ -2851,7 +2851,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/time-scale.ts:100",
-   "native_file": "video-editor-native/crates/octavius-core/src/time.rs:1",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/time.rs:1",
    "feature": "TIME: pxToFrame / frameToPx / pxToMs-compose",
    "source_behavior": "pxToFrame(px,ppm,fps) = msToFrame(pxToMs(px,ppm), fps); frameToPx(frame,fps,ppm) = msToPx(frameToMs(frame,fps), ppm). Both inherit the Math.round in msToFrame.",
    "native_behavior": "No equivalent function exists in any crate (grep for px_to_frame / frame_to_px returns 0 matches).",
@@ -2868,7 +2868,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/time-scale.ts:155",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline.rs:43",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline.rs:43",
    "feature": "TIME: msToDisplayTime vs format_timecode",
    "source_behavior": "MM:SS.FF \u2014 minutes=floor(s/60), seconds=floor(s%60), frame=Math.round((s%1)*fps) padded to 2; separator '.', frame-only tail.",
    "native_behavior": "MM:SS:mmm|F:N \u2014 minutes/seconds floor, millis=floor(ms%1000), frame=floor((ms%1000)/1000*fps); separators ':' and '|F:', frame NOT padded.",
@@ -2885,7 +2885,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/time-scale.ts:139",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline.rs:13",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline.rs:13",
    "feature": "TIME: zoomToPixelsPerMs",
    "source_behavior": "export const zoomToPixelsPerMs = (zoom) => zoom / 10;",
    "native_behavior": "pub const BASE_PX_PER_MS: f64 = 0.1;  px_per_ms() = BASE_PX_PER_MS * self.zoom;",
@@ -2902,7 +2902,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/time-scale.ts:14",
-   "native_file": "video-editor-native/crates/octavius-core/src/time.rs:1",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/time.rs:1",
    "feature": "TIME: secondsToPx / pxToSeconds",
    "source_behavior": "secondsToPx(s,ppm) = s*1000*ppm; pxToSeconds(px,ppm) = ppm>0 ? px/ppm/1000 : 0.",
    "native_behavior": "No named equivalent; callers multiply by 1000 inline before using TimelineMetrics.",
@@ -2919,7 +2919,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/time-scale.ts:52",
-   "native_file": "video-editor-native/crates/octavius-core/src/time.rs:1",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/time.rs:1",
    "feature": "TIME: sourceFrameToMs / msToSourceFrame / conformFrame (mixed-FPS conform)",
    "source_behavior": "sourceFrameToMs / msToSourceFrame convert between source-media frames and ms; conformFrame remaps a frame across differing source vs sequence fps.",
    "native_behavior": "No equivalent in octavius-core or octavius-app (grep: 0 matches for conform_frame, source_frame_to_ms, ms_to_source_frame).",
@@ -2936,7 +2936,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/clip-time.ts:1",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:1",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:1",
    "feature": "TIME: getTimelineTimeMs / getClipLocalTimeMs",
    "source_behavior": "getTimelineTimeMs() = (frame/fps)*1000; getClipLocalTimeMs(timelineMs, clipStartMs) = Math.max(0, timelineMs - clipStartMs).",
    "native_behavior": "No named port. Reducers compute clip-local time inline where required.",
@@ -2953,7 +2953,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/time-scale.ts:10",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:708",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:708",
    "feature": "TIME: DEFAULT_FPS / select_fps fallback",
    "source_behavior": "export const DEFAULT_FPS = 30; used 21x across the spec (selectFps default 30, timeline.tsx `|| 30`).",
    "native_behavior": "select_fps(&project) with the call sites further guarding `.max(1.0)` (timeline_ops.rs:708) \u2014 the .max(1.0) has no TS counterpart.",
@@ -2970,7 +2970,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/subsystems/snap-engine.ts:22",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:51",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:51",
    "feature": "SNAP: threshold constants",
    "source_behavior": "MAGNETIC_THRESHOLD_PX=20, LOCK_THRESHOLD_PX=2, UNLOCK_THRESHOLD_PX=6, SNAP_THRESHOLD_PX=8 (all px).",
    "native_behavior": "MAGNETIC_THRESHOLD_PX=20.0, LOCK_THRESHOLD_PX=2.0, UNLOCK_THRESHOLD_PX=6.0, SNAP_THRESHOLD_PX=8.0 (timeline_ops.rs:51-57).",
@@ -2987,7 +2987,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/subsystems/snap-engine.ts:114",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:136",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:136",
    "feature": "SNAP: getSnapPoints",
    "source_behavior": "Playhead (if snapToPlayhead) then, if snapToClips, every clip's display.from ('clip-start') and display.to ('clip-end') except the excluded clip. No marker or origin points.",
    "native_behavior": "Same: pushes Playhead when snap_to_playhead, then ClipStart/ClipEnd for every non-excluded clip (timeline_ops.rs:136-166). No marker/origin points.",
@@ -3004,7 +3004,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/subsystems/snap-engine.ts:151",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:170",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:170",
    "feature": "SNAP: clampToCollision",
    "source_behavior": "For each same-track neighbor that would overlap: pushRight=c.display.to, pushLeft=c.display.from-clipDurationMs; if Math.abs(pos-pushRight) <= Math.abs(pos-pushLeft) then pos=Math.max(pos,pushRight) else pos=Math.min(pos,pushLeft). Return Math.max(0, pos).",
    "native_behavior": "Identical, including the `<=` tie-break toward push-right and the final pos.max(0.0) (timeline_ops.rs:170-193).",
@@ -3021,7 +3021,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/subsystems/snap-engine.ts:215",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:197",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:197",
    "feature": "SNAP: magneticSnap steps 1-5 (nearest boundary, hysteresis, hard lock, quadratic pull, final clamp)",
    "source_behavior": "Nearest boundary over (2 moving edges x 2 boundaries per neighbour) with strict `<` tie-break, then playhead if snapToPlayhead; magneticThreshold=20/ppm, lock=2/ppm, unlock=6/ppm; if nearestDist>magnetic -> hysteresis-maintain or clear-lock + collision clamp; if locked and dist>unlock -> clear; if nearestDist<=lock -> hard lock; else quadratic pull force=(1-t)^2, t=nearestDist/magnetic; final clampToCollision.",
    "native_behavior": "Same five steps, same thresholds, same strict `<` in the nearest search, same `<=` for lock and `<=` for unlock, same quadratic (1-t)^2 pull, same final clamp (timeline_ops.rs:197-390).",
@@ -3038,7 +3038,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/subsystems/snap-engine.ts:380",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:388",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:388",
    "feature": "SNAP: legacy snap() / snapRange() (grid fallback)",
    "source_behavior": "SnapEngine.snap(position, pixelsPerMs, exclude): threshold=SNAP_THRESHOLD_PX/pixelsPerMs; first snap point within threshold wins; else if snapToGrid, gridMs=frameMs*5 and Math.round(position/gridMs)*gridMs within threshold. `snapRange` variant for a from/to pair. These methods carry the comment 'Legacy snap (kept for backward compat)' and have ZERO callers in the spec.",
    "native_behavior": "Port exists (timeline_ops.rs:388-430) with the same threshold, same `grid = frame_ms * 5.0`, same Math.round-equivalent `(position/grid).round()*grid`, plus the same first-match-wins loop. It also has ZERO callers (`grep '\\.snap('` across crates/ and apps/ returns nothing).",
@@ -3055,7 +3055,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/snap-engine.ts:1",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:1",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:1",
    "feature": "SNAP: is the second spec snap engine dead code?",
    "source_behavior": "engine/snap-engine.ts exports buildSnapPoints / findSnap / getSnapThresholdMs / getSnapIndicator with priority playhead>marker>origin>clip and getSnapThresholdMs=Math.max(50, pixelRadius*msPerPixel).",
    "native_behavior": "No port of any of these names (grep for get_snap_threshold|snap_indicator|build_snap_points|find_snap across crates/ and apps/ returns 0 matches).",
@@ -3072,7 +3072,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/subsystems/snap-engine.ts:126",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:620",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:620",
    "feature": "SNAP/COLLISION: neighbour iteration order (HashMap vs insertion order)",
    "source_behavior": "`for (const clip of Object.values(state.clips))` and `Object.values(state.clips).filter(...)` \u2014 JS object property order is insertion order (integer-like keys aside), so the neighbour sequence is deterministic and reproducible across runs.",
    "native_behavior": "`let clips: Vec<Clip> = store.project.clips.values().cloned().collect();` where `pub clips: HashMap<String, Clip>` (model.rs:789) uses std::collections::HashMap with the default RandomState hasher (model.rs:23). Iteration order is randomised per process and can differ between two runs of the same binary.",
@@ -3089,7 +3089,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/trim-logic.ts:8",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:950",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:950",
    "feature": "TRIM: hard/soft bounds and MIN_CLIP_MS",
    "source_behavior": "MIN_CLIP_MS=100; hardBoundsMs(clip) clamps the trim window to the media handle range; softBoundsMs adds the ripple/collision limits; clampTrim applies them.",
    "native_behavior": "hard_bounds_ms / soft_bounds_ms / clamp_trim_value (reducer.rs:950-979) with the same MIN_CLIP_MS=100 floor and the same handle clamping; compute_trim_edge (reducer.rs:1170-1399) mirrors the TS structure.",
@@ -3106,7 +3106,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/timeline/timeline.tsx:709",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:710",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:710",
    "feature": "TRIM: drag delta frame quantisation (Math.round vs f64::round)",
    "source_behavior": "const frameMs = 1000 / fps; const deltaMs = Math.round(rawDelta / frameMs) * frameMs;",
    "native_behavior": "let frame_ms = 1000.0 / fps; let delta = (raw_delta_ms / frame_ms).round() * frame_ms;",
@@ -3123,7 +3123,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/trim-logic.ts:150",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:1170",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:1170",
    "feature": "TRIM: linked fan-out, ripple shift, transition shrink",
    "source_behavior": "computeTrimEdge: anchorLeft = (edge==='right'); trim the named clip, then fan out over the link group, apply the ripple shift to downstream clips, and shrink any transition whose handle no longer fits.",
    "native_behavior": "compute_trim_edge reproduces the anchor rule, the link-group fan-out, the ripple shift and the transition shrink via available_outgoing_handle/available_incoming_handle (reducer.rs:1102-1111) and clamp_transition_duration (1113-1160).",
@@ -3140,7 +3140,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/ripple-delete/plan.ts:245",
-   "native_file": "video-editor-native/crates/octavius-core/src/ripple_delete.rs:308",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/ripple_delete.rs:308",
    "feature": "RIPPLE DELETE: emptyRange flag",
    "source_behavior": "const hasContentChange = deletes.length>0 || updates.size>0 || creates.length>0; if (hasContentChange) emptyRange=false; else if (moves.size>0) emptyRange=true; else emptyRange=true;  \u2014 both else-branches set true, so the expression reduces to emptyRange = !hasContentChange.",
    "native_behavior": "empty_range = deletes.is_empty() && updates.is_empty() && creates.is_empty();",
@@ -3157,7 +3157,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/ripple-delete/plan.ts:1",
-   "native_file": "video-editor-native/crates/octavius-core/src/ripple_delete.rs:823",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/ripple_delete.rs:823",
    "feature": "RIPPLE DELETE: frame rounding helper js_round",
    "source_behavior": "The planner snaps times to the frame grid with JS Math.round (half-up toward +Infinity).",
    "native_behavior": "fn js_round(value: f64) -> f64 { if value.is_nan() || value.is_infinite() { return value; } (value + 0.5).floor() }",
@@ -3174,7 +3174,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/transition-overlap.ts:1",
-   "native_file": "video-editor-native/crates/octavius-core/src/ripple_delete.rs:1178",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/ripple_delete.rs:1178",
    "feature": "RIPPLE DELETE: transition playback-rate floor (the `|| 1` clause)",
    "source_behavior": "The transition-overlap math uses Math.max(0.0625, rate || 1) \u2014 a falsy rate (0 or NaN) becomes 1 BEFORE the floor is applied, so a zero rate yields 1.0.",
    "native_behavior": "transition_playback_rate uses `.max(0.0625)` only (ripple_delete.rs:1178) \u2014 a zero rate yields 0.0625, not 1.0.",
@@ -3191,7 +3191,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/ripple-delete/plan.ts:1",
-   "native_file": "video-editor-native/crates/octavius-core/src/ripple_delete.rs:1063",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/ripple_delete.rs:1063",
    "feature": "RIPPLE DELETE: plan_transitions ignores its new_clips_map parameter",
    "source_behavior": "The spec's transition planner is handed the post-split clip map and uses it to decide which transitions survive / get re-anchored.",
    "native_behavior": "fn plan_transitions(..., new_clips_map: &HashMap<String, Clip>, ...) opens with `let _ = new_clips_map;` \u2014 the parameter is accepted and immediately discarded.",
@@ -3208,7 +3208,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/ripple-delete/scope.ts:1",
-   "native_file": "video-editor-native/crates/octavius-core/src/ripple_delete.rs:1",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/ripple_delete.rs:1",
    "feature": "RIPPLE DELETE: scope resolution + linked-sync implicit tracks + retained segments",
    "source_behavior": "resolveScope picks all-unlocked or selected-tracks; linked relationships add implicit tracks to the affected set; getRetainedSegments rebuilds each affected track's clip list from the normalized intervals.",
    "native_behavior": "resolve_scope / get_retained_segments / normalize_intervals reproduce these, and re_link_split_groups + partition_keyframe_tracks handle the split-group and keyframe cases.",
@@ -3225,7 +3225,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/ripple-delete/ui-state.ts:1",
-   "native_file": "video-editor-native/crates/octavius-core/src/ripple_delete.rs:1",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/ripple_delete.rs:1",
    "feature": "RIPPLE DELETE: playhead/marker deltas and selection remap",
    "source_behavior": "After a ripple, the playhead and every marker to the right of the deleted region shift left by the removed duration; the selection is remapped onto the surviving/new clip ids.",
    "native_behavior": "apply_ripple_delete_plan applies the same playhead/marker deltas and rebuilds the selection from the plan.",
@@ -3242,7 +3242,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:698",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:1401",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:1401",
    "feature": "LINKED A/V: getLinkedClipIds",
    "source_behavior": "If the clip is missing OR has no linkGroupId, return [clipId] (the clip itself); otherwise return every clip sharing the groupId.",
    "native_behavior": "get_linked_clip_ids: missing clip -> vec![clip_id]; no group -> vec![clip.id]; else every clip whose link_group_id == group.",
@@ -3259,7 +3259,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1469",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:149",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:149",
    "feature": "LINKED A/V: DELETE_CLIP fan-out + orphan cleanup",
    "source_behavior": "DELETE_CLIP expands the requested ids through getLinkedClipIds, deletes the union, removes the ids from each track's clipIds, deletes transitions touching any doomed clip, drops keyframesByClip entries for the doomed clips, and filters the selection.",
    "native_behavior": "EditorCommand::DeleteClip -> delete_clips_linked (reducer.rs:884) builds the doomed set via get_linked_clip_ids, then for each id removes keyframes_by_clip and calls remove_clip_everywhere, which removes the clip, retains track clip_ids, retains the selection, and deletes transitions whose outgoing/incoming id matches (reducer.rs:1492-1515).",
@@ -3276,7 +3276,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1719",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:166",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:166",
    "feature": "LINKED A/V: LINK_CLIPS / UNLINK_CLIPS",
    "source_behavior": "LINK_CLIPS: if clipIds.length < 2 return state unchanged; else groupId = nanoid() assigned to every named clip. UNLINK_CLIPS: set linkGroupId = undefined on each named clip.",
    "native_behavior": "LinkClips: if clip_ids.len() < 2 return false (no change); else group = format!(\"link-{}\", Uuid::new_v4()) assigned to each. UnlinkClips: link_group_id = None on each.",
@@ -3293,7 +3293,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:2019",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:2019",
    "feature": "LINKED A/V: MOVE_CLIP does NOT fan out (by design)",
    "source_behavior": "The MOVE_CLIP reducer moves only the named clip; link fan-out happens in the drag layer (timeline.tsx:1343-1354 shifts each linked sibling by the dragged clip's applied delta).",
    "native_behavior": "move_clip (reducer.rs:2019-2064) moves only the named clip, with a comment stating the spec's MOVE_CLIP moves only the named clip; the fan-out lives in commit_move_full (timeline_ops.rs:601-660) which shifts every id from linked_clip_ids by the applied delta.",
@@ -3310,7 +3310,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:1818",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:1818",
    "feature": "LINKED A/V: SPLIT_CLIP link-group split + keyframe partition",
    "source_behavior": "Splitting a clip also splits its linked siblings at the same time, and partitions keyframe tracks so each half keeps the keyframes on its side (interpolating at the cut).",
    "native_behavior": "split_clip (reducer.rs:1818-1899) splits the link group and partitions keyframe tracks via partition_keyframe_value (reducer.rs:1612+).",
@@ -3327,7 +3327,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/timeline/timeline.tsx:1099",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:525",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:525",
    "feature": "SPLIT/RAZOR: frame-snapped cut point",
    "source_behavior": "const frame = Math.round((cursorMs/1000)*fps); const frameMs = (frame/fps)*1000; reject if frameMs < clip.display.from || frameMs >= clip.display.to; then splitClip(clipId, frameMs).",
    "native_behavior": "razor_split_at (timeline_ops.rs:525) frame-snaps the cursor, applies the same half-open [from, to) containment test, then dispatches SplitClip.",
@@ -3344,7 +3344,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/timeline/timeline.tsx:1",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:539",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:539",
    "feature": "SPLIT/RAZOR: split-at-playhead target selection",
    "source_behavior": "If there is a selection, split selection[0] at the playhead; else find the clip under the playhead (selectClipAtPlayhead) and split that.",
    "native_behavior": "split_at_playhead (timeline_ops.rs:539) resolves the target the same way \u2014 selection first, else the clip at the playhead \u2014 then dispatches SplitClip.",
@@ -3361,7 +3361,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/timeline/timeline.tsx:1",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:440",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:440",
    "feature": "SPLIT/RAZOR: 'C' key double-duty (split when razor active, else select razor)",
    "source_behavior": "editing-toolbar.tsx:191-197 \u2014 pressing 'c' calls doSplitAtPlayhead() when the active tool is already razor, otherwise sets the tool to razor.",
    "native_behavior": "parse_tool_id (timeline_ops.rs:440) maps a tool id to ActiveTool; there is no native branch that makes a second 'c' press split at the playhead.",
@@ -3378,7 +3378,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/timeline/timeline.tsx:1315",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:621",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:621",
    "feature": "DRAG: runDragFlush commit (absolute-from-origin, snap, linked fan-out)",
    "source_behavior": "newStart = Math.max(0, dragStartTime + deltaTime) computed from the press origin each flush (so repeated move events are idempotent), then magneticSnap, then fan out over the link group.",
    "native_behavior": "commit_move_full: raw = (origin_from_ms + delta_ms).max(0.0), then magnetic_snap (timeline_ops.rs:621), then delta = new_start - clip.display.from and a fan-out over linked_clip_ids sorted (timeline_ops.rs:634-660).",
@@ -3395,7 +3395,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/timeline/timeline.tsx:1",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:601",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:601",
    "feature": "DRAG: per-step history granularity",
    "source_behavior": "The spec wraps a whole drag in a single undo batch (begin/end batch around the flush), so one Ctrl+Z reverts the entire drag.",
    "native_behavior": "commit_move_full dispatches a MOVE_CLIP per clip per flush step; the Rust comment at the drag-commit header notes that the committed end state is history-clean 'in one entry per clip' and the store has no batch API.",
@@ -3412,7 +3412,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2250",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline.rs:25",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline.rs:25",
    "feature": "ZOOM: clamp range (metrics authority vs SET_ZOOM)",
    "source_behavior": "SET_ZOOM clamps only the floor: Math.max(0.00005, zoom) \u2014 no upper bound. The zoom UI control clamps the STEP to ZOOM_MIN=0.01 / ZOOM_MAX=1 (header.tsx:867-884).",
    "native_behavior": "SetZoom clamps the floor identically (`zoom.max(0.00005)`, reducer.rs:385) \u2014 good. BUT TimelineMetrics::new re-clamps to zoom.clamp(0.1, 32.0) (timeline.rs:25), and zoom_step clamps the step to .clamp(0.1, 32.0) (timeline_ops.rs:959).",
@@ -3429,7 +3429,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:525",
-   "native_file": "video-editor-native/crates/octavius-core/src/model.rs:580",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/model.rs:580",
    "feature": "ZOOM: default zoom value",
    "source_behavior": "Initial engine state sets zoom: 0.1 (engine-core.ts:525); the ruler also falls back to 0.1 (`state.ui?.zoom ?? 0.1`, ruler.tsx:48/57; timeline.tsx:804).",
    "native_behavior": "UiState::default() sets zoom: 1.0 (model.rs:580), and default_zoom() (the serde default for legacy files) also returns 1.0 (model.rs:547).",
@@ -3446,7 +3446,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/timeline/header.tsx:879",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:959",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:959",
    "feature": "ZOOM: in/out step ratio",
    "source_behavior": "Zoom out: Math.max(ZOOM_MIN, zoom*0.75). Zoom in: Math.min(ZOOM_MAX, zoom*1.5).",
    "native_behavior": "let next = if zoom_in { z * 1.5 } else { z * 0.75 }.clamp(0.1, 32.0);",
@@ -3463,7 +3463,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/timeline/timeline.tsx:1",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:848",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:848",
    "feature": "MARKERS: next/previous seek with +/-0.5ms guards",
    "source_behavior": "Seek to the next marker strictly greater than playhead+0.5ms, or the previous marker strictly less than playhead-0.5ms.",
    "native_behavior": "marker_seek (timeline_ops.rs:848): sorts marker times, then find(|m| *m > t + 0.5) for next, and rev().find(|m| *m < t - 0.5) for previous.",
@@ -3480,7 +3480,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/timeline/timeline.tsx:1",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:832",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:832",
    "feature": "MARKERS: add at playhead / move / pin hit-test",
    "source_behavior": "Add a marker at the playhead; marker pin drag commits max(0, startTime + dx/pxPerMs) with a 3px drag threshold at the emitter; a pin within 5px captures the pointer so the ruler does not seek.",
    "native_behavior": "add_marker_at_playhead (832), move_marker_to (877) commits time_ms.max(0.0), marker_pin_at (889) picks the nearest pin within 5.0 px. The 3px threshold is enforced at the Slint emitter (on_marker_* in lib.rs).",
@@ -3497,7 +3497,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/timeline/timeline.tsx:531",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:755",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:755",
    "feature": "CLIPBOARD: paste offset, id refresh, link strip, selection",
    "source_behavior": "minFrom = Math.min(...buffered.map(c=>c.display.from)); for each: newFrom = Math.max(0, src.display.from + offset) with offset = playhead - minFrom; deep-clone, new id, linkGroupId = undefined; dispatch addClip on the SAME source track; then setSelection(newIds). All inside beginBatch/endBatch.",
    "native_behavior": "paste_at_playhead (timeline_ops.rs:755): min_from via fold(INFINITY, f64::min); offset = playhead - min_from; from = (src.display.from + offset).max(0.0); to = from + src.duration_ms(); src.clone(); clip.id = uuid; clip.link_group_id = None; dispatch add_clip(clip, Some(src.track_id)); then set_selection(new_ids).",
@@ -3514,7 +3514,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/timeline/timeline.tsx:559",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:786",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:786",
    "feature": "CLIPBOARD: cut = copy + transition-aware delete",
    "source_behavior": "handleCut copies the selection (or the context-menu clip) to the clipboard, then dispatches DELETE_CLIP with those ids (which the reducer fans out over link groups).",
    "native_behavior": "cut_selection (timeline_ops.rs:786) calls copy_selection and, if anything was copied, delete_selection \u2014 which splits the selection into clip ids and transition ids, dispatching delete_clips (link-aware) and remove_transition per transition.",
@@ -3531,7 +3531,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/timeline/timeline.tsx:906",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:489",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:489",
    "feature": "SELECTION: click, shift-toggle over the link group, clear",
    "source_behavior": "handleClipClick (timeline.tsx:952-964): with shift/ctrl/meta held it toggles ONE clip \u2014 `if (currentSelection.includes(clipId)) dispatch(setSelection(currentSelection.filter(id => id !== clipId)))` (timeline.tsx:954-955) \u2014 otherwise it adds the clip's whole link group to the selection; with no modifier it REPLACES the selection with the link group (`dispatch(setSelection(linkedIds))`, timeline.tsx:962-963).",
    "native_behavior": "select_clip(store, clip_id, additive) (timeline_ops.rs:489-508): non-additive -> set_selection(whole link group) (matches TS plain click). Additive -> if ALL group members are already selected it removes the WHOLE GROUP (`sel.retain(|id| !group.contains(id))`, timeline_ops.rs:498-499), else it pushes every missing group member. The only caller, on_clip_clicked (lib.rs:288-290), always passes additive=false; ui/timeline.slint:396 emits `root.clip-clicked(b.id)` with no modifier, and the callback is declared `clip-clicked(string)` (timeline.slint:88, main.slint:329).",
@@ -3548,7 +3548,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/timeline/timeline.tsx:1",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:1293",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:1293",
    "feature": "TRACK: lock / mute / hide toggles",
    "source_behavior": "UPDATE_TRACK sets locked / muted / hidden (and name/order/pairedTrackId); locked tracks are excluded from ripple scope.",
    "native_behavior": "toggle_track_lock / toggle_track_mute / toggle_track_hide (timeline_ops.rs:1293/1301/1309) dispatch UpdateTrack patches; resolve_scope excludes locked tracks.",
@@ -3565,7 +3565,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/timeline/scroll-sync.ts:1",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_view.rs:1",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_view.rs:1",
    "feature": "SCROLL: ruler/lanes/headers share scrollLeft",
    "source_behavior": "scroll-sync.ts keeps the ruler, lanes, track headers and playhead on one shared scrollLeft; scroll_x is part of ui state and is NOT undoable.",
    "native_behavior": "TimelineMetrics::new clamps scroll_x to >= 0 and subtracts it in ms_to_screen_x; scroll_x is applied uniformly by timeline_view.rs. The N4 header notes the TTR extractor failed on scroll-sync.ts with `Unsupported ExportNamedDeclaration`, so this file was NOT machine-translated.",
@@ -3599,7 +3599,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/engine/selectors.ts:323",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:1517",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:1517",
    "feature": "DURATION AUTHORITY: stored selector vs recomputed field",
    "source_behavior": "selectDuration(p) returns the STORED seq.duration (default 10000 when there is no root sequence). The DELETE_CLIP reducer does not recompute it.",
    "native_behavior": "refresh_sequence_duration (reducer.rs:1517) recomputes seq.duration = max over every clip's display.to (0.0 when there are no clips), and it is called from remove_clip_everywhere.",
@@ -3616,7 +3616,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/timeline/timeline.tsx:150",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:1011",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:1011",
    "feature": "LANE ORDER: vertical render order of the lane stack",
    "source_behavior": "getTrackGroups buckets tracks by group then emits groups in the fixed order [subtitle,text,video,audio]. For every group EXCEPT audio it REVERSES the bucket: `const tracks = group === 'audio' ? groupTracks : [...groupTracks].reverse();` (timeline.tsx:167), with the comment 'Visual tracks (video/text/subtitle) grow upward: reverse so V2 renders above V1' (timeline.tsx:166). Within the video group the last track of selectOrderedTracks is therefore drawn topmost.",
    "native_behavior": "ordered_lanes collects (id, group) and sorts by (group_rank, order) ASCENDING \u2014 `group_rank(&a.1).cmp(&group_rank(&b.1)).then_with(|| order_a.cmp(&order_b))` (timeline_ops.rs:1023-1032) \u2014 with NO reverse for the non-audio groups. project_timeline consumes the result to assign lane y (timeline_view.rs:252-268) and lane_at_y hit-tests the same list.",
@@ -3633,7 +3633,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/timeline/ruler.tsx:16",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_view.rs:227",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_view.rs:227",
    "feature": "RULER: tick cadence and label text",
    "source_behavior": "Tick spacing is chosen from a fixed nice-number LADDER in SECONDS \u2014 `[0.01,0.02,0.05,0.1,0.25,0.5,1,2,5,10,15,30,60]` (ruler.tsx:25) \u2014 by scanning the ladder until the interval is wide enough (ruler.tsx:28-31,116), and each label is formatRulerLabel(seconds) which renders MM:SS (ruler.tsx:16,155).",
    "native_behavior": "project_ruler derives the spacing from FRAMES: `let mut step = (1000.0/fps)*5.0; while step*px_per_ms < 70.0 && step < 60000.0 { step *= 2.0 }` (timeline_view.rs:231-234), and every tick is labelled with format_timecode(t,fps) = 'MM:SS:mmm|F:N' (timeline_view.rs:242).",
@@ -3650,7 +3650,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/timeline/timeline.tsx:773",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:957",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:957",
    "feature": "ZOOM: what stays fixed while zooming (viewport anchor)",
    "source_behavior": "A useEffect on [zoom] (timeline.tsx:773-789) computes the time at the CENTRE of the viewport under the previous scale \u2014 `const anchorMs = (tlRef.scrollLeft + tlRef.clientWidth/2)/prevPpm` \u2014 then rewrites scrollLeft so that time stays centred: `const newScrollLeft = Math.max(0, anchorMs*newPpm - tlRef.clientWidth/2)`, pushing it through timelineScrollSync.set().",
    "native_behavior": "zoom_step (timeline_ops.rs:957-960) computes `let next = if zoom_in { z*1.5 } else { z*0.75 }.clamp(0.1,32.0)` and dispatches set_zoom(next) only. store.project.ui.scroll_x is untouched and TimelineMetrics::new (timeline.rs:25) merely clamps it. No anchor recomputation exists anywhere in the zoom path.",
@@ -3667,7 +3667,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/timeline/timeline.tsx:1315",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:621",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:621",
    "feature": "SNAP: which lane's neighbours are used when a drag crosses lanes",
    "source_behavior": "The drag snapshot `clip` is captured at drag start, so magneticSnap is called with `clip.trackId` \u2014 the ORIGIN lane (timeline.tsx:1315-1317) \u2014 for the whole gesture; the lane change is applied separately via `dispatch(moveClip(dragClipId, clip.display.from, detectedTrackId))` (timeline.tsx:1292).",
    "native_behavior": "commit_move_full computes `let track_id = target_track_id.unwrap_or(clip.track_id.clone())` (timeline_ops.rs:612) and passes `&track_id` into magnetic_snap (timeline_ops.rs:621-629), so once the pointer enters another lane the neighbour search and the collision clamp run against the DESTINATION lane's clips.",
@@ -3684,7 +3684,7 @@
   {
    "node": "N4",
    "source_file": "video-editor/src/features/editor/timeline/timeline.tsx:682",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:696",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:696",
    "feature": "TRIM: origin-anchored recomputation and Shift = full recovery",
    "source_behavior": "startClipTrimDrag captures `const origTrim = { from: clip.trim.from, to: clip.trim.to }` (timeline.tsx:682) and every flush recomputes the absolute target from that origin \u2014 right edge `{from: origTrim.from, to: origTrim.to + deltaMs}`, left edge `{from: origTrim.from + deltaMs, to: origTrim.to}` (timeline.tsx:712-713) \u2014 so repeated move events are idempotent. The Shift modifier selects a full (hard-bounds) recovery (timeline.slint:405 comment 'shift = full recovery').",
    "native_behavior": "commit_trim takes `origin_trim: TimeRange` and builds new_trim the same way per edge (timeline_ops.rs:711-720), then maps `full_recovery` to TrimRecovery::Full / Soft (timeline_ops.rs:721-725), which selects hard_bounds_ms vs soft_bounds_ms in the reducer (reducer.rs:1186).",
@@ -3718,7 +3718,7 @@
   {
    "node": "N5",
    "source_file": "video-editor/src/features/editor/player/player.tsx:832-860",
-   "native_file": "video-editor-native/crates/octavius-playback/src/engine.rs:60-72",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/engine.rs:60-72",
    "feature": "Playback clock (per-frame advance)",
    "source_behavior": "The live clock is Remotion's own rAF frame clock: player.tsx:840 `const frame = (ref as any).getCurrentFrame?.();` then player.tsx:846 `const ms = (frame / safeFps) * 1000;` pushed via pushPlayheadStore. Remotion advances by wall clock (node_modules/@remotion/player/dist/cjs/use-playback.js:63 `const time = performance.now() - startedTime;` and calculate-next-frame.js:6 `const framesToAdvance = op((time * playbackSpeed) / (1000 / fps)) - framesAdvanced;`), so the store playhead is always frame-quantised (an exact multiple of 1000/fps). media-playhead.ts:29-127 can additionally substitute a media-authoritative (continuous, non-quantised) value when an active <video> is decoded and not mid-seek.",
    "native_behavior": "engine.rs:64 `let mut t = self.transport.playhead_ms + dt_ms * self.transport.playback_rate;` with dt_ms measured from Instant::elapsed in main.rs:129. The clock is continuous (never frame-quantised) and is mirrored to the store every 33ms tick (lib.rs:926-934).",
@@ -3735,7 +3735,7 @@
   {
    "node": "N5",
    "source_file": "video-editor/src/features/editor/player/player.tsx:1783-1797",
-   "native_file": "video-editor-native/crates/octavius-playback/src/engine.rs:113-126",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/engine.rs:113-126",
    "feature": "End-of-content pause value / last frame",
    "source_behavior": "player.tsx:1787 `durationInFrames={safeDurationInFrames}` (= max(1, round(safeDuration/1000*fps)), player.tsx:321) and player.tsx:1795 `loop={false}`. Remotion's ended frame is `actualLastFrame = durationInFrames - 1` (use-playback.js:64); when the next frame would fall outside and loop is false, calculate-next-frame.js:10 sets hasEnded and use-playback.js:78-86 refuses to apply the out-of-range frame (`(!hasEnded || moveToBeginningWhenEnded)`), stops and pauses. So playback pauses with getCurrentFrame() === durationInFrames-1, i.e. playhead ms = (durationInFrames-1)/fps*1000. For a 2000 ms project at 30 fps: durationInFrames=60, final frame=59, final playhead = 1966.666... ms (player.tsx:828 finalizePlayhead pushes exactly that).",
    "native_behavior": "engine.rs:118-124 clamps to the content bound: `self.transport.playhead_ms = upper_ms.max(0.0); self.transport.playing = false;` so for the same project the playhead is set to exactly 2000.0 ms. lib.rs:926-934 mirrors that into the store.",
@@ -3769,7 +3769,7 @@
   {
    "node": "N5",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:654-668",
-   "native_file": "video-editor-native/crates/octavius-playback/src/engine.rs:95-98",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/engine.rs:95-98",
    "feature": "Seek clamping range",
    "source_behavior": "clampPlayheadToContent: empty timeline -> `Math.max(0, timeMs)` (free); otherwise `Math.max(0, Math.min(Math.min(seqDuration, naturalEnd), timeMs))`. preview-transport.tsx:91 pre-clamps to `Math.max(0, Math.min(totalMs, ms))` and dispatches setPlayhead(t) + seekPlayer(floor(t/1000*fps)).",
    "native_behavior": "engine.rs:95-98 `self.transport.playhead_ms = time_ms.max(0.0).min(upper_ms.max(0.0));` and the store write goes through octavius_core::reducer (SetPlayhead -> clamp_playhead_to_content, reducer.rs:50-66).",
@@ -3803,7 +3803,7 @@
   {
    "node": "N5",
    "source_file": "video-editor/src/features/editor/scene/preview-transport.tsx:129-137",
-   "native_file": "video-editor-native/crates/octavius-playback/src/engine.rs:102-108",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/engine.rs:102-108",
    "feature": "Frame step formula",
    "source_behavior": "preview-transport.tsx:131-134: `const frame = Math.round((playheadMs / 1000) * safeFps); const next = Math.max(0, frame + dir); dispatch(setPlayhead((next / safeFps) * 1000)); seekPlayer(next);` - the step snaps to the nearest frame index first, then adds one frame, then converts back with frame/fps*1000. There is no explicit upper clamp (Remotion clamps the seek target to durationInFrames-1). Header/other step callers use the same snap-then-step shape (header.tsx:508-509, 521-522).",
    "native_behavior": "engine.rs:102-108 `let step = 1000.0 / fps.max(1e-6); self.seek(self.transport.playhead_ms + direction as f64 * step, upper_ms)` - an additive offset on the continuous clock, then a clamp to upper_ms.",
@@ -3820,7 +3820,7 @@
   {
    "node": "N5",
    "source_file": "video-editor/node_modules/@remotion/player/dist/cjs/calculate-next-frame.js:10-26",
-   "native_file": "video-editor-native/crates/octavius-playback/src/engine.rs:76-81",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/engine.rs:76-81",
    "feature": "Play pressed at the content end",
    "source_behavior": "With loop={false} and moveToBeginningWhenEnded defaulting false, pressing Play while parked on the last frame makes Remotion's next callback compute nextFrame = last+1 -> isNextFrameOutside -> hasEnded, and use-playback.js:78-86 skips the frame update and pauses. The frame therefore stays at the last frame; nothing replays. (ui.isPlaying in the store stays true because nothing dispatches setPlaying(false) - a TS quirk, not a restart.)",
    "native_behavior": "engine.rs:76-81 `if self.transport.playhead_ms >= upper_ms { self.transport.playhead_ms = 0.0; } self.transport.playing = true;` - play-after-end restarts from 0.",
@@ -3854,7 +3854,7 @@
   {
    "node": "N5",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2244-2247",
-   "native_file": "video-editor-native/crates/octavius-playback/src/engine.rs:18-23",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/engine.rs:18-23",
    "feature": "Timeline playback rate",
    "source_behavior": "SET_PLAYBACK_RATE clamps `Math.max(0.1, Math.min(4, rate))` into ui.playbackRate. The only producer is the AI tool set_timeline_playback_rate (ai/tools/sequence-tools.ts:66-77, zod min 0.1 max 4) via commands.ts:910-912; the value is consumed by the live player through `ref.setPlaybackRate(playbackRate)` (player.tsx:786-788) and by the cached <video> (player.tsx:1888). Note the clip-level rate is a different parameter (commands.ts:222-224 setPlaybackRate(clipId, rate) -> details.playbackRate).",
    "native_behavior": "engine.rs:18-23 clamp_playback_rate mirrors the reducer clamp (NaN -> 1.0), octavius_core::reducer.rs:367-368 `project.ui.playback_rate = rate.max(0.1).min(4.0)` is the same rule, and the clock consumes it (engine.rs:64 dt_ms * playback_rate; lib.rs:894-895/945-948 re-clamp before use).",
@@ -3874,12 +3874,12 @@
    "native_file": "video-editor-native/apps/desktop/src/lib.rs:2916-2925",
    "feature": "SET_PLAYER_REF consumers / keyframe timestamp domain",
    "source_behavior": "getTimelineTimeMs() (clip-time.ts:22-33) reads `state.playerRef?.getCurrentFrame?.()` and returns `(frame / fps) * 1000`; getClipLocalTimeMs (clip-time.ts:39-44) returns `Math.max(0, getTimelineTimeMs() - clip.display.from)` and is documented as 'the only valid timestamp domain for keyframes'. Every keyframe insert path uses it: panels/components/effect-keyframe-control.tsx:178, 213, 241; panels/components/transform-section.tsx:58; panels/effect-controls-panel.tsx:213. The evaluator reads the same domain: native-export-runtime/crates/evaluation/src/clip_eval.rs:130-134 `clip_time_ms = ctx.time_ms - clip.display.from + clip.trim.from`.",
-   "native_behavior": "The native keyframe path takes the timeline playhead verbatim: ui/main.slint:651 `clicked => { root.keyframe-add(root.keyframe-clip-id, root.keyframe-property, root.playhead-ms); }`, where playhead-ms is the store playhead in timeline ms (lib.rs:89). on_keyframe_add (lib.rs:2916-2925) passes it straight into keyframe_ops::add_builtin_keyframe (crates/octavius-app/src/keyframe_ops.rs:51-101), which stores `time: time_ms` with no clip-local conversion; apply_keyframe_panel (lib.rs:2873-2892) projects the raw stored time back. There is no getTimelineTimeMs/getClipLocalTimeMs equivalent anywhere in the native tree (grep for clip_local/display.from in octavius-app and apps/desktop returns only timeline_ops geometry uses).",
+   "native_behavior": "The native keyframe path takes the timeline playhead verbatim: ui/main.slint:651 `clicked => { root.keyframe-add(root.keyframe-clip-id, root.keyframe-property, root.playhead-ms); }`, where playhead-ms is the store playhead in timeline ms (lib.rs:89). on_keyframe_add (lib.rs:2916-2925) passes it straight into keyframe_ops::add_builtin_keyframe (rust/engine/crates/octavius-app/src/keyframe_ops.rs:51-101), which stores `time: time_ms` with no clip-local conversion; apply_keyframe_panel (lib.rs:2873-2892) projects the raw stored time back. There is no getTimelineTimeMs/getClipLocalTimeMs equivalent anywhere in the native tree (grep for clip_local/display.from in octavius-app and apps/desktop returns only timeline_ops geometry uses).",
    "mathematical_equivalence": "NOT_EQUIVALENT",
    "runtime_equivalence": "Concrete: clip with display.from = 1000 ms, playhead at 1500 ms. TS stores keyframe time 500 (and Remotion frame quantisation gives 1500 - 1000 = 500 at fps 30). Native stores 1500. The runtime then reads the keyframe at clip_time_ms = 1500, i.e. timeline t = 1500 + 1000 - trim.from = 2500 ms: the keyframe takes effect 1000 ms late and the panel lane shows a time the evaluator never matches. For a clip at display.from = 0 with trim.from = 0 the two coincide, which is why the existing tests pass.",
    "ui_wiring": "ui/main.slint:651 -> on_keyframe_add -> keyframe_ops -> SET_KEYFRAME_TRACK; the panel projection (apply_keyframe_panel) re-displays the same wrong value.",
    "visual_verification": "Keyframe placed with the playhead inside a clip that does not start at 0 has no effect at the placement point in the native monitor; the animated property jumps at a later timeline position.",
-   "test_evidence": "crates/octavius-app/src/keyframe_ops.rs:250-260 adds keyframes at 0.0 and 500.0 on a clip fixture whose display.from is not asserted; no test covers a non-zero display.from or compares against getClipLocalTimeMs.",
+   "test_evidence": "rust/engine/crates/octavius-app/src/keyframe_ops.rs:250-260 adds keyframes at 0.0 and 500.0 on a clip fixture whose display.from is not asserted; no test covers a non-zero display.from or compares against getClipLocalTimeMs.",
    "status": "FUNCTIONAL_DISCREPANCY",
    "discrepancy": "The native keyframe timestamp domain is timeline ms; TS (and the runtime evaluator) use clip-local ms (timeline - display.from [+ trim.from]). This is the concrete failure of the 'RESOLVED_BY_NATIVE_ARCHITECTURE' claim for the getTimelineTimeMs consumer.",
    "severity": "BLOCKER",
@@ -3888,7 +3888,7 @@
   {
    "node": "N5",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2589-2590",
-   "native_file": "video-editor-native/crates/octavius-playback/src/scene.rs:335-533",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:335-533",
    "feature": "SET_PLAYER_REF - remaining consumers",
    "source_behavior": "SET_PLAYER_REF stores the Remotion PlayerRef (engine-core.ts:2589-2590); commands.ts:845-851 setPlayerRef, registered from player.tsx:484-499. Live consumers of the ref/frame: timeline/header.tsx:71-72 + 484-497 (timecode / event listeners), timeline/playhead.tsx:77 (seekTo), timeline/decibel-meter.tsx:64 (N10 meter), editor.tsx:1346 (VerticalTimelineMeter), hooks/use-player-engine-sync.ts (dead: mounted with enabled=false at editor.tsx:1411), hooks/use-timeline-events.ts:63-86 (frameupdate -> livePlayheadRef), hooks/use-keyframe-playback.ts:113-116, panels/effect-controls-panel.tsx:894-928, panels/color-workspace/transport.tsx:49-72 + mini-timeline.tsx:116-121, menu-item/captions.tsx:258-259, ai/runtime/frame-capture.ts:52 (inspect_frame), scene/interactions.tsx:131-137 (player 'seeked' event), render/preview-cache/* and render/export-v2/* (their own local refs).",
    "native_behavior": "No SET_PLAYER_REF command exists (cycle-13 checkpoint lines 64-69: 'superseded by native controller ownership'). The controller clock replaces it: push_monitor reads engine.transport.playhead_ms (lib.rs:968-986), the UI reads store playhead (lib.rs:89), the meter/keyframe/color paths read the store or the engine clock, and the frame-capture AI tool has no native counterpart.",
@@ -3905,7 +3905,7 @@
   {
    "node": "N5",
    "source_file": "video-editor/src/features/editor/render/export/snapshot.ts:126",
-   "native_file": "video-editor-native/crates/octavius-playback/src/scene.rs:398",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:398",
    "feature": "project_to_state: merged_clip_data",
    "source_behavior": "TS populates merged children: engine-core.ts:1792-1793 (MERGE_CLIPS) `isMerged: true, mergedClipData: allOriginals.map(deepCopy)`, and the renderer walks them (player/composition.tsx:460-471, render/export/frame-renderer.tsx:235-245). The snapshot writer preserves them (snapshot.ts:125-126 `isMerged: c.isMerged, mergedClipData: c.mergedClipData?.map(child => ({...}))`).",
    "native_behavior": "scene.rs:397-398 `is_merged: c.is_merged, merged_clip_data: Vec::new(),` - hardcoded empty even though the native model carries the data (octavius-core/src/model.rs:138-140 `is_merged: bool, merged_clip_data: Option<Vec<Clip>>`) and merge_clips populates it (reducer.rs:1982-1983). ner-evaluation then produces `merged_clip_data: Some(vec![])` for every merged clip (native-export-runtime/crates/evaluation/src/clip_eval.rs:362-363) and the renderer iterates zero children (native-export-runtime/crates/renderer/src/lib.rs:1276-1290).",
@@ -3922,7 +3922,7 @@
   {
    "node": "N5",
    "source_file": "video-editor/src/features/editor/render/export/snapshot.ts:62-66",
-   "native_file": "video-editor-native/crates/octavius-playback/src/scene.rs:338",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:338",
    "feature": "project_to_state: duration_ms / total_frames",
    "source_behavior": "Two TS authorities disagree with each other: the live input returns `seq?.duration ?? 0` (render/shared/evaluation-input.ts:116-119) while the export snapshot writes `durationMs: rootSeq.duration` (snapshot.ts:433) and computes the frame range from marks/natural end: `endMs = markOut ?? (naturalEndMs > 0 ? naturalEndMs : rootSeq.duration)`, `startFrame = floor(startMs/1000*fps)`, `endFrame = ceil(endMs/1000*fps)`, `totalFrames = max(0, endFrame - startFrame)` (snapshot.ts:62-66). totalFrames drives the native export frame loop (native-export-runtime/crates/runtime/src/job.rs:283, bake_job.rs:161-211).",
    "native_behavior": "scene.rs:338 `let duration_ms = computed_duration_ms(project);` (natural end first) and scene.rs:531 `total_frames: ((duration_ms.max(0.0) / 1000.0) * fps).round().max(1.0) as u64`. markIn/markOut are never read anywhere in project_to_state. The module docstring at scene.rs:18-19 claims duration `seq ?? 0`, which the code does not do.",
@@ -3939,10 +3939,10 @@
   {
    "node": "N5",
    "source_file": "video-editor/src/features/editor/render/export/snapshot.ts:185",
-   "native_file": "video-editor-native/crates/octavius-playback/src/scene.rs:431",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:431",
    "feature": "project_to_state: transition resolved_controls",
    "source_behavior": "snapshot.ts:185 `resolvedControls: resolveParameters(t.kind, t.params)` where transitions/pipeline.ts:87-100 merges the transition shader's `defaultUniforms` with the caller params. The reducer stores raw params only (engine-core.ts:2148 `params: params ?? {}`).",
-   "native_behavior": "scene.rs:431 `resolved_controls: t.params.clone()` - a straight copy. The runtime uses resolved_controls whenever it is non-empty (native-export-runtime/crates/evaluation/src/transition_eval.rs:433-436, 482-485), otherwise falls back to params. The native apply path pre-seeds params with the registry control defaults (crates/octavius-app/src/transition_ops.rs:138-153 default_transition_params, called from lib.rs:1879), so params is usually already default-complete - but the defaults come from `octavius_core::transitions` control definitions, not from the shader `defaultUniforms` set that TS merges.",
+   "native_behavior": "scene.rs:431 `resolved_controls: t.params.clone()` - a straight copy. The runtime uses resolved_controls whenever it is non-empty (native-export-runtime/crates/evaluation/src/transition_eval.rs:433-436, 482-485), otherwise falls back to params. The native apply path pre-seeds params with the registry control defaults (rust/engine/crates/octavius-app/src/transition_ops.rs:138-153 default_transition_params, called from lib.rs:1879), so params is usually already default-complete - but the defaults come from `octavius_core::transitions` control definitions, not from the shader `defaultUniforms` set that TS merges.",
    "mathematical_equivalence": "NOT_EQUIVALENT",
    "runtime_equivalence": "Structurally different sources of defaults. I did not diff the native transition registry control defaults against the TS shader defaultUniforms sets, so exact key/value parity is not established; for transitions applied through the native panel the values are likely identical.",
    "ui_wiring": "bind_transitions (lib.rs:1848-1895) -> apply_transition(default_transition_params(kind)) -> project_to_state.",
@@ -3956,7 +3956,7 @@
   {
    "node": "N5",
    "source_file": "video-editor/src/features/editor/render/shared/evaluation-input.ts:121-124",
-   "native_file": "video-editor-native/crates/octavius-playback/src/scene.rs:346",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:346",
    "feature": "project_to_state: track order",
    "source_behavior": "LiveEvaluationInput.getTrackOrder returns the index in the order-sorted array (`new Map(tracks.map((t, i) => [t.id, i]))`), whereas the export snapshot writer emits the raw value `order: t.order` (snapshot.ts:79).",
    "native_behavior": "scene.rs:346 `order: t.order.max(0) as u32` with tracks sorted by order (scene.rs:352), matching the export snapshot contract that the runtime consumes (native-export-runtime/crates/evaluation/src/clip_eval.rs:126 reads `t.order` directly).",
@@ -3973,7 +3973,7 @@
   {
    "node": "N5",
    "source_file": "video-editor/src/features/editor/engine/preview-cache-middleware.ts:28-84",
-   "native_file": "video-editor-native/crates/octavius-playback/src/frame_cache.rs:1-41",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/frame_cache.rs:1-41",
    "feature": "Frame cache / preview cache",
    "source_behavior": "installPreviewCacheMiddleware (editor.tsx bootstrap) subscribes to the engine store, short-circuits a NO_OP_ACTIONS set (preview-cache-middleware.ts:28-55, including SET_PLAYHEAD/SET_PLAYING/SET_PLAYBACK_RATE/SET_PLAYER_REF), and forwards every other (prev, next, action) to previewCache.invalidateOnEngineChange, which drives the real green/yellow/red segment cache used by the cached playback path (player.tsx showCachedLayer, use-cached-playhead-advance, the mark-in/out loop, the cached <video>/<audio> elements).",
    "native_behavior": "frame_cache.rs defines CacheTier/FrameCache with tier_at/invalidate_from, but the module is only declared (lib.rs:20) and never instantiated or consulted anywhere in the workspace (grep for FrameCache/CacheTier/tier_at/invalidate_from over all .rs files returns only lib.rs:20). There is no cache tier projection, no invalidation middleware, and no cached playback path.",
@@ -4007,7 +4007,7 @@
   {
    "node": "N5",
    "source_file": "video-editor/src/features/editor/player/player.tsx:1787-1791",
-   "native_file": "video-editor-native/crates/octavius-playback/src/scene.rs:80-81",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:80-81",
    "feature": "Monitor raster resolution",
    "source_behavior": "The program monitor renders the composition at the sequence canvas size (compositionWidth/Height = safeWidth/safeHeight, player.tsx:1788-1789) and CSS-scales it to the panel.",
    "native_behavior": "render_monitor renders at the canvas size internally then box-downsamples to MONITOR_W=480 x MONITOR_H=270 (scene.rs:80-81, 695-698 scale_rgba nearest-neighbour) for every push_monitor call (lib.rs:969-974).",
@@ -4024,7 +4024,7 @@
   {
    "node": "N5",
    "source_file": "video-editor/src/features/editor/player/composition.tsx:1-120",
-   "native_file": "video-editor-native/crates/octavius-playback/src/scene.rs:655-663",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:655-663",
    "feature": "Media frames in the program monitor",
    "source_behavior": "The TS monitor shows decoded video/image pixels through the composition's media elements and the preview-cache <video> overlay.",
    "native_behavior": "render_monitor (scene.rs:655-663) passes an EMPTY provider map (`HashMap::new()`), so every media-backed clip is skipped by the runtime and rasterises as transparent (documented at scene.rs:44-46 and checkpoint lines 70-73). push_monitor always calls this provider-less entry point (lib.rs:969).",
@@ -4047,7 +4047,7 @@
    "native_behavior": "The native source monitor is a stub: `if (source-monitor || project-panel) && source-monitor: Rectangle { ... Text { text: \"Source\"; ... } }` (ui/main.slint:512-520) - a titled empty panel with no player, scrubber, marks, stepping, mute or extraction. lib.rs:69 only forwards the visibility boolean.",
    "mathematical_equivalence": "N/A",
    "runtime_equivalence": "The entire source-monitor feature is absent. The checkpoint (lines 77-79) classifies this as 'panel chrome polish is N14', which understates a missing functional player.",
-   "ui_wiring": "Only PanelVisibility::source_monitor (crates/octavius-app/src/app_state.rs:22,36) is wired.",
+   "ui_wiring": "Only PanelVisibility::source_monitor (rust/engine/crates/octavius-app/src/app_state.rs:22,36) is wired.",
    "visual_verification": "The native panel shows the word 'Source' and nothing else; TS shows a video preview with transport and mark controls.",
    "test_evidence": "No native test references the source monitor beyond the panel-visibility matrix.",
    "status": "FUNCTIONAL_DISCREPANCY",
@@ -4075,10 +4075,10 @@
   {
    "node": "N5",
    "source_file": "video-editor/src/features/editor/hooks/use-cached-playhead-advance.ts:179-199",
-   "native_file": "video-editor-native/crates/octavius-playback/src/engine.rs:65-70",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/engine.rs:65-70",
    "feature": "Mark in/out playback loop",
    "source_behavior": "The cached playback path loops between the marks: when the engine time reaches markOut it seeks the video to markIn and keeps playing ('MARK OUT HIT - looping to markIn'), reading ui.markIn/markOut live each tick. The live Remotion path has loop={false} and no mark looping.",
-   "native_behavior": "TransportState carries loop_enabled/loop_in_ms/loop_out_ms (engine.rs:31-33) and advance() wraps at loop_out (engine.rs:65-70), but no production code ever sets those fields - grep over the workspace finds them only in engine.rs (defaults + the unit test loop_clamps_like_ts_mark_in_out at engine.rs:186). ui.mark_in/mark_out are never read by the playback path (grep of apps/desktop/src/lib.rs and crates/octavius-playback/src finds only the mark toggle commands).",
+   "native_behavior": "TransportState carries loop_enabled/loop_in_ms/loop_out_ms (engine.rs:31-33) and advance() wraps at loop_out (engine.rs:65-70), but no production code ever sets those fields - grep over the workspace finds them only in engine.rs (defaults + the unit test loop_clamps_like_ts_mark_in_out at engine.rs:186). ui.mark_in/mark_out are never read by the playback path (grep of apps/desktop/src/lib.rs and rust/engine/crates/octavius-playback/src finds only the mark toggle commands).",
    "mathematical_equivalence": "N/A",
    "runtime_equivalence": "Native never loops. TS loops only on the cached path (which native does not have), so the live-path behaviour coincides; the mark-loop feature is simply missing.",
    "ui_wiring": "Mark in/out buttons exist (lib.rs:1538-1556) but only set ui.mark_in/mark_out.",
@@ -4109,7 +4109,7 @@
   {
    "node": "N5",
    "source_file": "video-editor/src/features/editor/engine/texture-state-machine.ts:1-40",
-   "native_file": "video-editor-native/crates/octavius-playback/src/scene.rs:29-46",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:29-46",
    "feature": "Texture readiness state machine / render-graph IR / live compositor ref",
    "source_behavior": "TS models decode readiness for offscreen video textures (texture-state-machine.ts: idle->loaded->seeking->ready with an fps-dependent seek threshold of (1000/fps)/2 and drift tracking) and derives render order/cycles for transitions (engine/render-graph-ir.ts: 3-state DFS topological sort over clip/transition/output nodes). The compositor reads livePlayheadRef every frame (live-playhead.ts:22-46).",
    "native_behavior": "None of these have a native counterpart: decode readiness belongs to the reused runtime's decoder/provider layer (N12), render ordering is derived inside ner-evaluation (cycle-13 checkpoint lines 54-60 explicitly declines to port filter-active-clips/graph math), and there is no separate per-frame live ref (the engine clock is the single value, lib.rs:940-957).",
@@ -4126,7 +4126,7 @@
   {
    "node": "N6",
    "source_file": "video-editor/src/features/editor/data/video-effects.ts:1687-1697 (VIDEO_EFFECTS array), :1678-1685 (DISABLED_EFFECT_CATEGORIES)",
-   "native_file": "video-editor-native/crates/octavius-core/src/effects_registry.rs:3242-3289 (VIDEO_EFFECTS array), :12-3239 (CTL_/DEF_ blocks)",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/effects_registry.rs:3242-3289 (VIDEO_EFFECTS array), :12-3239 (CTL_/DEF_ blocks)",
    "feature": "Effect registry transcription (id, kind, name, category, description, disabled-category flag, controls, order)",
    "source_behavior": "46 definitions in VIDEO_EFFECTS; disabled categories = {film-impact-essential, film-impact-lights, film-impact-motion, film-impact-tools, distort, stylize}; DISABLED_EFFECT_KINDS derived from VIDEO_EFFECTS.filter(category in DISABLED_EFFECT_CATEGORIES) => 28 disabled kinds, 18 applicable.",
    "native_behavior": "46 definitions; per-def `disabled_category: bool` mirrors the category gate; same array order; VIDEO_EFFECTS: &[&VideoEffectDef] with 46 entries.",
@@ -4347,7 +4347,7 @@
   {
    "node": "N6",
    "source_file": "video-editor/src/features/editor/panels/effects-tab.tsx:254 (`if (isEffectDisabled(effect.kind)) return;`), data/video-effects.ts:1701-1707 (DISABLED_EFFECT_KINDS derived from categories)",
-   "native_file": "crates/octavius-core/src/effects.rs is_effect_disabled + effects_registry.rs disabled_category; apps/desktop/src/lib.rs effects panel apply gate",
+   "native_file": "rust/engine/crates/octavius-core/src/effects.rs is_effect_disabled + effects_registry.rs disabled_category; apps/desktop/src/lib.rs effects panel apply gate",
    "feature": "Disabled-category gate location (panel vs reducer/engine)",
    "source_behavior": "Gate lives in the panel only: the reducer still applies disabled kinds so old projects keep rendering ('the gate lives in the panel, never the reducer').",
    "native_behavior": "Identical: the panel refuses to apply, the engine evaluates and renders the kind normally. effect_chain.rs:188-212 asserts the panel gate (fi-blur-fx, lens-distortion, posterize disabled; gaussian-blur not).",
@@ -4364,7 +4364,7 @@
   {
    "node": "N7",
    "source_file": "video-editor/src/features/editor/data/video-transitions.ts:617-635 (VIDEO_TRANSITIONS, 67 entries), :600-611 (DISABLED_TRANSITION_CATEGORIES + DISABLED_TRANSITION_KINDS)",
-   "native_file": "video-editor-native/crates/octavius-core/src/transitions_registry.rs:3186-3254 (VIDEO_TRANSITIONS array), 67 CTL_ arrays + 67 T_ statics",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/transitions_registry.rs:3186-3254 (VIDEO_TRANSITIONS array), 67 CTL_ arrays + 67 T_ statics",
    "feature": "Transition registry transcription (id, kind, name, category, defaultDuration, hasDirection, disabled, controls, order)",
    "source_behavior": "67 entries (6 dissolve + 8 FI animation + 5 distortions + 6 essentials + 3 smart-tools + 12 transformers + 6 wave/wipe-transformers + 5 VR + 4 iris + 2 page-peel + 5 slide + 10 wipe + 1 zoom). Disabled categories = {film-impact-smart-tools, film-impact-transformers} => 15 disabled kinds, 52 applicable.",
    "native_behavior": "67 entries in the same order; 52 disabled:false + 15 disabled:true. Canonical aliases preserved (t-cross-dissolve -> kind 'fade', t-iris-round -> kind 'circle').",
@@ -4381,7 +4381,7 @@
   {
    "node": "N7",
    "source_file": "video-editor/src/features/editor/ai/tools/transition-tools.ts:27 (\"104 kinds, the real registry\") and :45 (\"kind must be one of the 104 from list_transitions\")",
-   "native_file": "video-editor-native/crates/octavius-core/src/transitions.rs:11-15 (records the stale 104 prose and asserts the code enumerates VIDEO_TRANSITIONS.filter(!disabled) = 52), docs/native/CHECKPOINTS/cycle-15-n7-transitions.md:20-22",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/transitions.rs:11-15 (records the stale 104 prose and asserts the code enumerates VIDEO_TRANSITIONS.filter(!disabled) = 52), docs/native/CHECKPOINTS/cycle-15-n7-transitions.md:20-22",
    "feature": "The '104 kinds' prose claim and its correct handling",
    "source_behavior": "transition-tools.ts:27 and :45 contain the literal string '104 kinds' in the tool descriptions. The list_transitions tool body enumerates VIDEO_TRANSITIONS filtered by isTransitionDisabled (data/video-transitions.ts), which is 67 - 15 = 52. There is no 104-entry registry anywhere: data/transitions.ts is a separate legacy 15-entry thumbnail list (kind + direction variants) and is not an evaluation registry.",
    "native_behavior": "Native deliberately ignores the prose and mirrors the code: enabled_transitions() returns 52. The claim 'correctly ignored' is accurate.",
@@ -4449,7 +4449,7 @@
   {
    "node": "N7",
    "source_file": "video-editor/src/features/editor/render/export/types.ts:187 (reverse: boolean), render/export/snapshot.ts:186 (reverse: t.reverse), render/native-export-adapter.ts:519 (reverse: t.reverse written into the native snapshot), render/render-graph.ts:256 (direction: transition.reverse ? 'reverse' : 'forward' fed to the renderer)",
-   "native_file": "crates/octavius-core/src/model.rs:293 (pub reverse: bool), crates/octavius-core/src/reducer.rs:1091 (stored from the command), crates/octavius-playback/src/scene.rs:414-436 (SnapshotTransition built WITHOUT reverse), native-export-runtime/crates/snapshot/src/project_state.rs:94-111 (ner_snapshot::Transition has no reverse field)",
+   "native_file": "rust/engine/crates/octavius-core/src/model.rs:293 (pub reverse: bool), rust/engine/crates/octavius-core/src/reducer.rs:1091 (stored from the command), rust/engine/crates/octavius-playback/src/scene.rs:414-436 (SnapshotTransition built WITHOUT reverse), native-export-runtime/crates/snapshot/src/project_state.rs:94-111 (ner_snapshot::Transition has no reverse field)",
    "feature": "Transition `reverse` parameter",
    "source_behavior": "reverse is part of the frozen export contract and is consumed by the renderer as a direction flag (render-graph.ts:256).",
    "native_behavior": "reverse is parsed, stored in the model, and undo-tracked, but the bridge never copies it into SnapshotTransition and the runtime struct has no field for it - so the value written by the TS adapter is discarded on deserialization and can never influence pixels.",
@@ -4483,7 +4483,7 @@
   {
    "node": "N7",
    "source_file": "video-editor/src/features/editor/panels/transition-panel.tsx:478-484 (TransitionPlace auto/start/end/between), :560-580 (effectivePlacement = incoming ? BETWEEN : OUT; last clip => OUT), engine/transition-overlap.ts:246-253 (edge IN/OUT window inside the clip's own display range)",
-   "native_file": "crates/octavius-app/src/transition_ops.rs:24-48 (place cycle + labels), :57-133 (resolve_transition_pair with the playhead-distance Auto rule and effective_placement), :155-165 (duplicate pair+placement rejection); native-export-runtime/crates/evaluation/src/transition_eval.rs:213-270 (edge IN/OUT against opaque black), :417-446 (edge placement stamping)",
+   "native_file": "rust/engine/crates/octavius-app/src/transition_ops.rs:24-48 (place cycle + labels), :57-133 (resolve_transition_pair with the playhead-distance Auto rule and effective_placement), :155-165 (duplicate pair+placement rejection); native-export-runtime/crates/evaluation/src/transition_eval.rs:213-270 (edge IN/OUT against opaque black), :417-446 (edge placement stamping)",
    "feature": "start / end / between / auto placement semantics and edge transitions",
    "source_behavior": "BETWEEN needs a second clip on the same track; OUT when there is no next clip; edge windows sit entirely inside the clip's display range and blend against BLACK; Auto picks the junction by playhead distance to the clip start vs end.",
    "native_behavior": "Same rules: effective_placement = incoming ? BETWEEN : OUT; Auto compares |playhead - display.from| vs |display.to - playhead|; IN/OUT windows are [display.from, +d) and [display.to - d, display.to) blended against an opaque black buffer (renderer/lib.rs:1991-2000), with a window-inclusive boundary check so the first/last frame renders correctly.",
@@ -4500,7 +4500,7 @@
   {
    "node": "N7",
    "source_file": "video-editor/src/features/editor/player/transitions/transition-series.tsx + timeline.tsx:2267-2366 (bridge geometry, click-select, edge-handle resize with left +dx / right -dx and a 100ms floor)",
-   "native_file": "crates/octavius-app/src/timeline_view.rs project_bridges; apps/desktop/src/lib.rs bridge_resize / bridge_resize_move / bridge_resize_end; apps/desktop/tests/transitions_panel.rs:246-287",
+   "native_file": "rust/engine/crates/octavius-app/src/timeline_view.rs project_bridges; apps/desktop/src/lib.rs bridge_resize / bridge_resize_move / bridge_resize_end; apps/desktop/tests/transitions_panel.rs:246-287",
    "feature": "Transition UI wiring: bridge geometry, selection, handle drag",
    "source_behavior": "Bridge drawn at the alignment-derived anchor from the OUTGOING clip's display.to; left handle drag adds +dx, right handle drag subtracts dx; duration floored at 100ms; clicking a bridge selects the TRANSITION id.",
    "native_behavior": "Same: 8px visual floor, 20%..80% lane band, kind-first-two-words + X.Xs label, click -> set_selection([t.id]), per-move dispatch of the new duration.",
@@ -4568,7 +4568,7 @@
   {
    "node": "N8",
    "source_file": "video-editor/src/features/editor/data/fonts.ts:17 (export const FONTS = [ ... ])",
-   "native_file": "video-editor-native/crates/octavius-core/src/fonts_registry.rs (FONT_ROWS)",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/fonts_registry.rs (FONT_ROWS)",
    "feature": "Font catalog rows (991)",
    "source_behavior": "FONTS array holds 991 face rows, each {id, family, fullName, postScriptName, preview, style, url, category, createdAt, updatedAt, userId}; DEFAULT_FONT is a separate object with id font_UwdNKSyVq2iiMiuHSRRsUIOu (Roboto Bold).",
    "native_behavior": "FONT_ROWS is a 991-entry generated array of FontDefEntry {id, family, full_name, post_script_name, preview, style, url, category}; DEFAULT_FONT is a separate const.",
@@ -4585,7 +4585,7 @@
   {
    "node": "N8",
    "source_file": "video-editor/src/features/editor/data/fonts.ts (distinct family values across FONTS)",
-   "native_file": "video-editor-native/crates/octavius-core/src/fonts_registry.rs (FONT_FAMILIES)",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/fonts_registry.rs (FONT_FAMILIES)",
    "feature": "Font families (187)",
    "source_behavior": "187 distinct family strings across the 991 rows.",
    "native_behavior": "FONT_FAMILIES: 187 FontFamilyDef entries, each {family, category, faces}. 1178 face rows total (family x face), consistent with 991 catalog rows plus UI-only faces.",
@@ -4602,7 +4602,7 @@
   {
    "node": "N8",
    "source_file": "video-editor/src/features/editor/data/font-definitions.ts (FONT_DEFINITIONS, FONT_CATEGORIES)",
-   "native_file": "video-editor-native/crates/octavius-core/src/fonts_registry.rs (FONT_DEFINITIONS, FONT_CATEGORIES)",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/fonts_registry.rs (FONT_DEFINITIONS, FONT_CATEGORIES)",
    "feature": "UI font definitions (124) and categories (15)",
    "source_behavior": "FONT_DEFINITIONS: 124 UI taxonomy entries; FONT_CATEGORIES: 15 entries.",
    "native_behavior": "FONT_DEFINITIONS: 124 FontDefinitionEntry; FONT_CATEGORIES: 15 FontCategoryDef.",
@@ -4619,7 +4619,7 @@
   {
    "node": "N8",
    "source_file": "video-editor/src/features/editor/data/caption-templates.ts:14-411 (export const templates)",
-   "native_file": "video-editor-native/crates/octavius-core/src/caption_templates_registry.rs (CAPTION_TEMPLATE_IDS, CAPTION_TEMPLATES_JSON)",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/caption_templates_registry.rs (CAPTION_TEMPLATE_IDS, CAPTION_TEMPLATES_JSON)",
    "feature": "Caption templates (30)",
    "source_behavior": "30 CaptionTemplate objects with typography/colors/effects/wordBehavior/animation (and optional layout); DEFAULT_TEMPLATE_ID = 'clean-motion'; 8 ordered categories; 11 AnimationEntry values; 12 WordBehaviorMode values.",
    "native_behavior": "30 ids + 30 byte-serialized JSON payloads (r##\"...\"##), plus CAPTION_ANIMATION_ENTRIES (11), CAPTION_WORD_BEHAVIOR_MODES (12), CAPTION_TEMPLATE_CATEGORY_ORDER (8), DEFAULT_CAPTION_TEMPLATE_ID.",
@@ -4636,7 +4636,7 @@
   {
    "node": "N8",
    "source_file": "video-editor/src/features/editor/panels/animation-gallery-panel.tsx:21-34 (export const ANIMATIONS)",
-   "native_file": "video-editor-native/crates/octavius-core/src/text_animations_registry.rs (TEXT_GALLERY_ANIMATION_KEYS, TEXT_GALLERY_ANIMATIONS)",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/text_animations_registry.rs (TEXT_GALLERY_ANIMATION_KEYS, TEXT_GALLERY_ANIMATIONS)",
    "feature": "Text gallery animations (12)",
    "source_behavior": "12 AnimKind entries with key/label/category/keyframe/defaultDurationMs/defaultStaggerMs (+ optional direction/loop): slideUp, slideDown, slideLeft, slideRight, popUp, popDown, zoomIn, zoomOut, typewriter, spin, flip, rotation.",
    "native_behavior": "Same 12 keys in the same order, plus per-entry label/category/keyframe/duration/stagger/direction/loop as a 8-tuple.",
@@ -4653,7 +4653,7 @@
   {
    "node": "N8",
    "source_file": "video-editor/src/features/editor/player/animated/presets.ts:5-70 (export type PresetName)",
-   "native_file": "video-editor-native/crates/octavius-core/src/text_animations_registry.rs (TEXT_PRESET_NAMES)",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/text_animations_registry.rs (TEXT_PRESET_NAMES)",
    "feature": "Legacy animation preset names (61)",
    "source_behavior": "PresetName union with 61 members (2 further members commented out: thursdayIn, risingStrongAnimationIn).",
    "native_behavior": "TEXT_PRESET_NAMES: 61 string literals.",
@@ -4755,7 +4755,7 @@
   {
    "node": "N8",
    "source_file": "video-editor/src/features/editor/data/caption-template-types.ts:25 (| \"travellingPill\")",
-   "native_file": "video-editor-native/crates/octavius-core/src/caption_templates_registry.rs (CAPTION_WORD_BEHAVIOR_MODES includes \"travellingPill\"); no runtime arm anywhere",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/caption_templates_registry.rs (CAPTION_WORD_BEHAVIOR_MODES includes \"travellingPill\"); no runtime arm anywhere",
    "feature": "travellingPill word behavior",
    "source_behavior": "Declared in the WordBehaviorMode union only. grep over the whole frozen TS src finds exactly ONE occurrence (the type union line); no template uses it and no renderer implements it.",
    "native_behavior": "Present in the generated taxonomy array; no renderer arm exists (grep over native-export-runtime crates returns zero hits).",
@@ -4788,8 +4788,8 @@
   },
   {
    "node": "N8",
-   "source_file": "video-editor-native/crates/octavius-playback/src/text_chain.rs:233-252 (text_registry_is_source_exact)",
-   "native_file": "video-editor-native/crates/octavius-playback/src/text_chain.rs:235-243",
+   "source_file": "video-editor-native/rust/engine/crates/octavius-playback/src/text_chain.rs:233-252 (text_registry_is_source_exact)",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/text_chain.rs:235-243",
    "feature": "Test judgement: what the N8 registry test actually proves",
    "source_behavior": "n/a",
    "native_behavior": "`assert_eq!(HashMap::from_iter(FONT_FAMILIES.iter().map(|f| (f.family, f.faces.len()))).len(), FONT_FAMILIES.len())` \u2014 a tautology unless two families share a name; it never mentions 187. `assert_eq!(CAPTION_TEMPLATE_IDS.len(), CAPTION_TEMPLATE_COUNT)` compares two constants emitted by the same generator. Only `FONT_ROWS.len()==991` and `TEXT_GALLERY_ANIMATION_KEYS.len()==12` are meaningful numeric checks.",
@@ -4806,7 +4806,7 @@
   {
    "node": "N9",
    "source_file": "video-editor/src/features/editor/engine/lumetri-types.ts:14-29 (LumetriColorParams)",
-   "native_file": "video-editor-native/crates/octavius-core/src/lumetri_registry.rs:8-17 (LUMETRI_MODULES) + native-export-runtime/crates/renderer/src/lumetri.rs",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/lumetri_registry.rs:8-17 (LUMETRI_MODULES) + native-export-runtime/crates/renderer/src/lumetri.rs",
    "feature": "Lumetri module set (7)",
    "source_behavior": "7 modules: mask, basicCorrection, creative, curves, colorWheelsAndMatch, hslSecondary, vignette.",
    "native_behavior": "Same 7 module keys, same order. Each has a runtime arm in the single grading implementation apply_lumetri_full (renderer/src/lumetri.rs:276-689), reached from renderer/src/lib.rs:1514 (`\"lumetri-color\" => lumetri::apply_lumetri_full(...)`).",
@@ -5078,7 +5078,7 @@
   {
    "node": "N9",
    "source_file": "video-editor/src/features/editor/engine/lumetri-types.ts:415-499 (clampLumetriParams \u2014 56 clamped values)",
-   "native_file": "video-editor-native/crates/octavius-core/src/lumetri.rs:133-146,323 + lumetri_registry.rs:22 (LUMETRI_CLAMPS_JSON, 38 entries) + crates/octavius-app/src/color_ops.rs:62",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/lumetri.rs:133-146,323 + lumetri_registry.rs:22 (LUMETRI_CLAMPS_JSON, 38 entries) + rust/engine/crates/octavius-app/src/color_ops.rs:62",
    "feature": "Clamp surface: 18 paths are unclamped natively and get wrong UI slider ranges",
    "source_behavior": "clampLumetriParams clamps 56 numeric values: 38 scalar assignments PLUS six object-literal assignments that each clamp three channels \u2014 creative.shadowTint.{r,g,b}, creative.highlightTint.{r,g,b}, colorWheelsAndMatch.shadows.{r,g,b}, colorWheelsAndMatch.midtones.{r,g,b}, colorWheelsAndMatch.highlights.{r,g,b}, hslSecondary.correction.color.{r,g,b} \u2014 all to (-100,100).",
    "native_behavior": "LUMETRI_CLAMPS_JSON has only the 38 scalar paths. clamp_params (lumetri.rs:133-146) iterates that list only, so the 18 per-channel paths are never clamped on write (color_ops.rs:62 calls it on every control write). Worse, collect_controls falls back to `(default_min.min(0.0), default_min.max(200.0))` when a path has no clamp entry (lumetri.rs:323); with a default of 0 that yields (0.0, 200.0) instead of (-100.0, 100.0), and ui/main.slint:1037-1038 binds the slider `minimum: n.minimum; maximum: n.maximum;` directly from that list.",
@@ -5095,7 +5095,7 @@
   {
    "node": "N9",
    "source_file": "video-editor/src/features/editor/panels/video-scopes/compute-scopes.ts:9-10,123-199",
-   "native_file": "video-editor-native/crates/octavius-core/src/scopes.rs:8-120",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/scopes.rs:8-120",
    "feature": "Scopes: buffer sizes, Rec.709 luma, Rec.709 YUV, bin mapping",
    "source_behavior": "CAPTURE_WIDTH=320. waveform/rgbParade: 320*256 Uint16 (320 columns x 256 brightness bins). histogram: 4 x 256 Uint32 (R,G,B,Luma). vectorscopeU/V: 8192 Float32 each. Y = 0.2126Rn+0.7152Gn+0.0722Bn (Rec.709, NOT 601). lumaBin = min(255, round((Y*100)*2.55)). col = min(round(px*colScale), 319) with colScale = 320/width. Parade columns: colR = min(round(px*colScale/3),319), colG = +320/3, colB = +2*320/3. Histogram luma bin = min(255, round(Y*255)). vsStep = max(1, floor(pixelCount/8192)); U = 0.492*(Bn-Y), V = 0.877*(Rn-Y).",
    "native_behavior": "scopes.rs declares CAPTURE_WIDTH=320 and ScopeData with waveform 320*256 u16, rgb_parade [3 x 320*256 u16], histogram [4 x 256 u32], vectorscope_u/v 8192 f32. compute_scopes_from_captured (:71-120) computes Y with 0.2126/0.7152/0.0722 (:90), luma_bin = (y*100*2.55).round().max(0).min(255) (:91), col = (px*col_scale).round().min(319) (:92), the same parade column thirds (:95-99), histogram r/g/b raw and luma (y*255).round().min(255) (:106-111), vs_step = (pixel_count/8192).max(1) with U = 0.492*(bn-y) and V = 0.877*(rn-y) (:112-116).",
@@ -5112,7 +5112,7 @@
   {
    "node": "N9",
    "source_file": "video-editor/src/features/editor/panels/video-scopes/compute-scopes.ts:108-110 (offscreenCtx.drawImage -> browser smoothing)",
-   "native_file": "video-editor-native/crates/octavius-core/src/scopes.rs:54-67 (nearest-neighbour capture scaling)",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/scopes.rs:54-67 (nearest-neighbour capture scaling)",
    "feature": "Scope capture resampling filter",
    "source_behavior": "The frame is downscaled to 320px wide with canvas drawImage, which uses the browser's default imageSmoothingEnabled=true (bilinear/area-ish), producing interpolated source pixels before binning.",
    "native_behavior": "capture_scaled_rgba uses point sampling: sy = y*height/out_h, sx = x*width/320 with integer division (no interpolation). When the source is already 320 wide the function returns the buffer untouched.",
@@ -5129,7 +5129,7 @@
   {
    "node": "N9",
    "source_file": "video-editor/src/features/editor/panels/video-scopes/compute-scopes.ts:168,176-178 (Uint16Array ++ wraps mod 65536)",
-   "native_file": "video-editor-native/crates/octavius-core/src/scopes.rs:93-105,122-124 (saturating_add_u16)",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/scopes.rs:93-105,122-124 (saturating_add_u16)",
    "feature": "Waveform/parade accumulation overflow semantics",
    "source_behavior": "`scope.waveform[col*256+lumaBin]++` on a Uint16Array wraps modulo 65536.",
    "native_behavior": "saturating_add_u16 pins at 65535.",
@@ -5282,7 +5282,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:1518-1533 (CLEAR_ALL)",
-   "native_file": "video-editor-native/crates/octavius-core/src/reducer.rs:150-160",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:150-160",
    "feature": "CLEAR_ALL marker field selection",
    "source_behavior": "CLEAR_ALL sets `markers: {}` (engine-core.ts:1525). `markers` is a legacy `Record<string, unknown>` that no marker command ever reads or writes; the live store is `timelineMarkers` (engine-core.ts:65, written at :2603/:2606/:2612/:2622, cleared at :2629). Consequence: in the frozen editor, Clear All leaves timeline markers on the timeline.",
    "native_behavior": "reducer.rs:155 clears `project.timeline_markers` - i.e. the live field - and leaves the legacy `markers` map untouched. The reducer test at reducer.rs:3959-3967 enshrines this.",
@@ -5290,7 +5290,7 @@
    "runtime_equivalence": "Divergent: identical command produces different surviving state.",
    "ui_wiring": "Store::dispatch(ClearAll) reachable from the menu layer (N14).",
    "visual_verification": "Markers disappear natively after Clear All; they persist in the web editor.",
-   "test_evidence": "crates/octavius-core/src/reducer.rs:3959 asserts timeline_markers.is_empty() - the test locks in the divergence rather than detecting it.",
+   "test_evidence": "rust/engine/crates/octavius-core/src/reducer.rs:3959 asserts timeline_markers.is_empty() - the test locks in the divergence rather than detecting it.",
    "status": "FUNCTIONAL_DISCREPANCY",
    "discrepancy": "The native reducer clears the opposite marker field from the frozen source, so Clear All deletes user markers that the web editor preserves.",
    "severity": "MEDIUM",
@@ -5299,15 +5299,15 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/engine/engine-core.ts:484-613 (createEmptyProject)",
-   "native_file": "video-editor-native/crates/octavius-core/src/model.rs:826-871 (create_empty_project) and :580 (UiState default zoom)",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/model.rs:826-871 (create_empty_project) and :580 (UiState default zoom)",
    "feature": "Cold-open project defaults",
    "source_behavior": "createEmptyProject seeds: sequence name 'Main', canvas 1080x1920 (portrait), duration 10000, fps 30, trackIds [V1, A1] with mutually paired pairedTrackId, ui.zoom 0.1, project background {type:'color', value:'transparent'}.",
    "native_behavior": "create_empty_project seeds: sequence name 'Sequence 1', canvas 1920x1080 (landscape), trackIds empty (zero tracks), background '#000000'. UiState::default() seeds zoom 1.0 (10x TS), crop_area [0,0,100,100] (TS [0,0,0,0]), crop_size 1920x1080 (TS {0,0}), guides Null (TS a full 4-section guides object).",
    "mathematical_equivalence": "NOT_EQUIVALENT - zoom default differs by exactly 10x; canvas aspect is rotated.",
    "runtime_equivalence": "Divergent: the export canvas, monitor aspect and timeline scale all derive from these defaults.",
-   "ui_wiring": "Store::new (crates/octavius-app/src/dispatch.rs:42) calls create_empty_project for the real application bootstrap, so this is the live cold-open state.",
+   "ui_wiring": "Store::new (rust/engine/crates/octavius-app/src/dispatch.rs:42) calls create_empty_project for the real application bootstrap, so this is the live cold-open state.",
    "visual_verification": "Consistent with the native workspace screenshot showing an empty timeline with no V1/A1 rows and a landscape preview, versus the web workspace showing V1 and A1 lanes.",
-   "test_evidence": "crates/octavius-core/src/model.rs:882 test asserts the native shape, so the suite is green on the divergent values. crates/octavius-playback/src/keyframe_chain.rs:300 contains a comment acknowledging the 1920x1080 default.",
+   "test_evidence": "rust/engine/crates/octavius-core/src/model.rs:882 test asserts the native shape, so the suite is green on the divergent values. rust/engine/crates/octavius-playback/src/keyframe_chain.rs:300 contains a comment acknowledging the 1920x1080 default.",
    "status": "FUNCTIONAL_DISCREPANCY",
    "discrepancy": "The doc comment above create_empty_project says 'Mirrors TS createEmptyProject() defaults' but the values do not mirror TS. A cold-opened native project is landscape with zero tracks at 10x the web timeline zoom, and its sequence is named differently.",
    "severity": "HIGH",
@@ -5316,7 +5316,7 @@
   {
    "node": "N3",
    "source_file": "video-editor/src/features/editor/timeline/timeline.tsx:151-171 (getTrackGroups)",
-   "native_file": "video-editor-native/crates/octavius-app/src/timeline_ops.rs:1011-1030 (ordered_lanes)",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:1011-1030 (ordered_lanes)",
    "feature": "Intra-group lane render order",
    "source_behavior": "getTrackGroups walks groups in the fixed order ['subtitle','text','video','audio'] and, for every group except audio, REVERSES the slice so that the higher-order track renders above (`const tracks = group === 'audio' ? groupTracks : [...groupTracks].reverse()`).",
    "native_behavior": "ordered_lanes ranks groups subtitle(0) text(1) video(2) audio(3) - the same visual group order - but sorts within a group by `order` ASCENDING with no reverse. Its doc comment claims 'video lanes run highest-order first', which the code does not do.",
@@ -5324,7 +5324,7 @@
    "runtime_equivalence": "lane_layout_ids (timeline_view.rs:102) derives lane y positions from the same vector, and pointer hit-testing (timeline_view.rs:201) reuses it, so the mirrored order also flips which lane a click lands in.",
    "ui_wiring": "project_timeline / project_ruler / hit-test all consume ordered_lanes.",
    "visual_verification": "Not observable in the single-track screenshots supplied; requires a two-video-track project.",
-   "test_evidence": "crates/octavius-app/src/timeline_view.rs:372 projection_orders_groups_and_offsets_lanes asserts video-before-audio group order only; no test covers intra-group order with 2+ tracks.",
+   "test_evidence": "rust/engine/crates/octavius-app/src/timeline_view.rs:372 projection_orders_groups_and_offsets_lanes asserts video-before-audio group order only; no test covers intra-group order with 2+ tracks.",
    "status": "FUNCTIONAL_DISCREPANCY",
    "discrepancy": "With two video (or text/subtitle) tracks the native lane stack is vertically mirrored relative to the web editor, and lane hit-testing is mirrored with it. NOTE: an earlier delegated finding claimed the whole group order was inverted versus TS GROUP_ORDER (selectors.ts:210). That claim is WRONG - GROUP_ORDER drives selectOrderedTracks, not the visible lane stack; the visible order comes from getTrackGroups, whose group order the native code matches. Only the intra-group reverse is missing.",
    "severity": "MEDIUM",
@@ -5333,7 +5333,7 @@
   {
    "node": "N10",
    "source_file": "video-editor/src/features/editor/render/shared/features/audio-feature.ts:15-20 (details.volume is percent 0-200, gain = rawVolume/100)",
-   "native_file": "video-editor-native/crates/octavius-playback/src/audio_export.rs:341 (track_default writes volume_percent_to_linear) vs native-export-runtime/crates/audio/src/rack.rs:1362-1368 (apply_volume heuristic: >1.0 means percent)",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/audio_export.rs:341 (track_default writes volume_percent_to_linear) vs native-export-runtime/crates/audio/src/rack.rs:1362-1368 (apply_volume heuristic: >1.0 means percent)",
    "feature": "Audio volume unit contract on the keyframed/automation path",
    "source_behavior": "TS stores `details.volume` as percent 0-200 (100 = unity) and divides by 100 at the single shared conversion site. There is one unit, one conversion.",
    "native_behavior": "Two different units are written into the same snapshot: `details.volume` keeps the raw percent (audio_export.rs:61-62 defaults it to 100), while the keyframe-track `default_value` for 'volume' is written LINEAR as percent/100 (audio_export.rs:341 -> octavius-core/src/audio.rs volume_percent_to_linear). The runtime then applies the '>1.0 means percent' heuristic to BOTH paths.",
@@ -5341,7 +5341,7 @@
    "runtime_equivalence": "Divergent for those inputs only; percent >=2 and <=100 behave correctly on the static path.",
    "ui_wiring": "Volume slider is bound in the audio panel; the keyframe lane can add volume keyframes.",
    "visual_verification": "Meter/waveform will show near-silence for a >100% keyframed clip.",
-   "test_evidence": "crates/octavius-playback/src/audio_chain.rs:380 render_project_honors_volume_percent_at_unity exercises the OTHER mix path (render_project_audio) which does its own conversion, so it does not cover the snapshot/AudioMixer export path. No test covers keyframed volume.",
+   "test_evidence": "rust/engine/crates/octavius-playback/src/audio_chain.rs:380 render_project_honors_volume_percent_at_unity exercises the OTHER mix path (render_project_audio) which does its own conversion, so it does not cover the snapshot/AudioMixer export path. No test covers keyframed volume.",
    "status": "FUNCTIONAL_DISCREPANCY",
    "discrepancy": "Two incompatible unit conventions for the same parameter in one snapshot, resolved by a runtime heuristic that misreads the linear keyframe default whenever it exceeds 1.0.",
    "severity": "MEDIUM",
@@ -5350,12 +5350,12 @@
   {
    "node": "N10",
    "source_file": "video-editor/src/features/editor/data/audio-effects.ts",
-   "native_file": "video-editor-native/crates/octavius-core/src/audio_registry.rs (generated) + crates/octavius-playback/src/audio_export.rs:154 (applied_effects passed through)",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/audio_registry.rs (generated) + rust/engine/crates/octavius-playback/src/audio_export.rs:154 (applied_effects passed through)",
    "feature": "Audio effect evaluation path",
    "source_behavior": "24 audio effects across 8 categories, applied through a Web Audio chain built per clip.",
    "native_behavior": "Registry is generated source-exact from the TS array and `applied_effects` IS forwarded into the ExportSnapshot (audio_export.rs:154-155), where the frozen runtime builds the rack (native-export-runtime/crates/audio/src/lib.rs:160). So the effect path is real, not state-only.",
    "mathematical_equivalence": "EQUIVALENT at the registry layer; evaluation delegated to the frozen runtime.",
-   "runtime_equivalence": "Real mixer exercised by crates/octavius-playback/src/audio_chain.rs against a synthesised WAV fixture.",
+   "runtime_equivalence": "Real mixer exercised by rust/engine/crates/octavius-playback/src/audio_chain.rs against a synthesised WAV fixture.",
    "ui_wiring": "Audio panel exposes applied-effect list, volume, mute, fades.",
    "visual_verification": "Meters/waveform peaks are fed from the mixed PCM.",
    "test_evidence": "octavius-playback 60 tests incl. render_project_honors_volume_percent_at_unity; apps/desktop/tests/audio_panel.rs 1 test.",
@@ -5367,7 +5367,7 @@
   {
    "node": "N11",
    "source_file": "video-editor/src/features/editor/engine/clip-time.ts:22-44 (getTimelineTimeMs / getClipLocalTimeMs) consumed by panels/components/effect-keyframe-control.tsx:178,213,241 and transform-section.tsx",
-   "native_file": "video-editor-native/ui/main.slint:651 -> apps/desktop/src/lib.rs:2916-2925 -> crates/octavius-app/src/keyframe_ops.rs:51-101",
+   "native_file": "video-editor-native/ui/main.slint:651 -> apps/desktop/src/lib.rs:2916-2925 -> rust/engine/crates/octavius-app/src/keyframe_ops.rs:51-101",
    "feature": "Keyframe timestamp domain (clip-local vs timeline)",
    "source_behavior": "Every keyframe creation site calls getClipLocalTimeMs(clipId) = max(0, getTimelineTimeMs() - clip.display.from). Keyframe times are therefore CLIP-LOCAL milliseconds.",
    "native_behavior": "main.slint:651 emits `root.keyframe-add(root.keyframe-clip-id, root.keyframe-property, root.playhead-ms)` - the raw TIMELINE playhead. add_builtin_keyframe stores that value verbatim into `Keyframe.time`. No clip-local conversion exists anywhere on the path (grep for display.from near the keyframe bindings returns nothing).",
@@ -5391,7 +5391,7 @@
    "mathematical_equivalence": "EQUIVALENT - re-derived term by term; only difference is that the native evaluator short-circuits t<=0 to 0 and t>=1 to 1, which is a no-op for all formulas present.",
    "runtime_equivalence": "Reached through clip_eval via segment_progress_snapshot.",
    "ui_wiring": "Curve editor UI is an N15 seam; the state contract is closed.",
-   "visual_verification": "crates/octavius-playback/src/keyframe_chain.rs pixel-contract tests.",
+   "visual_verification": "rust/engine/crates/octavius-playback/src/keyframe_chain.rs pixel-contract tests.",
    "test_evidence": "octavius-playback keyframe_chain (4 tests) + easing_catalog preset_endpoints test.",
    "status": "VERIFIED_EQUIVALENT",
    "discrepancy": "One narrow divergence: for interpolation='bezier' TS resolves the incoming handle as `k1.inHandle ?? k0.handles?.in ?? [0.58,1]` (keyframe-engine.ts:284) whereas the native uses `b.in_handle.unwrap_or([0.58,1])` with no `k0.handles.in` fallback. Divergent only when k1.inHandle is absent while k0.handles.in is present.",
@@ -5401,7 +5401,7 @@
   {
    "node": "N11",
    "source_file": "video-editor/src/features/editor/render/mask-geometry.ts:22 (SEGMENTS_PER_CURVE = 32)",
-   "native_file": "video-editor-native/crates/octavius-core/src/masks.rs:25",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-core/src/masks.rs:25",
    "feature": "Mask curve flattening",
    "source_behavior": "SEGMENTS_PER_CURVE = 32; custom polygons are normalised then flattened with that many segments per curve.",
    "native_behavior": "SEGMENTS_PER_CURVE: usize = 32, used at masks.rs:78 in the same flatten call.",
@@ -5418,7 +5418,7 @@
   {
    "node": "N12",
    "source_file": "video-editor/src/features/editor/media/detect/extension.ts:19-72 (45 extension hints) + media/kinds.ts:9 (MediaKind = video|audio|image) + media/detect/magic-bytes.ts (225 lines)",
-   "native_file": "video-editor-native/crates/octavius-media/src/registry.rs:8-33",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-media/src/registry.rs:8-33",
    "feature": "Media kind detection surface",
    "source_behavior": "45 extension hints mapping to MediaContainerId + MediaKind ('video'|'audio'|'image'), plus a 225-line magic-byte container detector that is documented as authoritative over the extension hint.",
    "native_behavior": "AssetKind::from_extension covers 16 extensions (4 video, 5 audio, 7 image) and invents two variants TS does not have (Caption for srt/vtt/ass, and Other as the fallback). There is no container identification and no magic-byte detection anywhere in octavius-media.",
@@ -5435,7 +5435,7 @@
   {
    "node": "N12",
    "source_file": "video-editor/src/features/editor/editor.tsx:217-228 (PROJECT_STORAGE_KEY = 'acs_project_v1'; localStorage.setItem(key, JSON.stringify(project)))",
-   "native_file": "video-editor-native/crates/octavius-app/src/persistence_ops.rs:20-70",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-app/src/persistence_ops.rs:20-70",
    "feature": "Project persistence format",
    "source_behavior": "The frozen editor persists the BARE project object under key 'acs_project_v1' - no wrapper, no schemaVersion. On load it validates the presence of `clips`, `tracks` and `sequences`, resolves rootSequenceId, and repairs/migrates. No TS code rejects a schema version.",
    "native_behavior": "save_project_to_file writes `{ schemaVersion: 1, octave_version, project }`; load_project_from_file hard-fails when schemaVersion != 1. The module docstring justifies this by citing 'engine/persistence/*' and a 'loader.ts' as the TS authority, and claims 'TS does the same in loader.ts'.",
@@ -5455,7 +5455,7 @@
    "native_file": "video-editor-native/apps/desktop/src/main.rs:50",
    "feature": "Media registry reachability in the shipped binary",
    "source_behavior": "The web editor's project panel drives import -> probe -> thumbnail -> asset registration.",
-   "native_behavior": "main.rs:50 reads `let _registry = AssetRegistry::new();` - the registry is constructed, bound to an underscore name and never used again. No other line in apps/desktop or crates/octavius-app references AssetRegistry, probe or thumbnail.",
+   "native_behavior": "main.rs:50 reads `let _registry = AssetRegistry::new();` - the registry is constructed, bound to an underscore name and never used again. No other line in apps/desktop or rust/engine/crates/octavius-app references AssetRegistry, probe or thumbnail.",
    "mathematical_equivalence": "N/A",
    "runtime_equivalence": "The whole octavius-media pipeline (hash, probe, thumbnail, registry) is dead code in the running application and is only exercised by unit tests.",
    "ui_wiring": "No callback, no binding, no panel content.",
@@ -5486,7 +5486,7 @@
   {
    "node": "N13",
    "source_file": "video-editor/src/features/editor/render/export/snapshot.ts + native-export-adapter.ts (preview and export share the same evaluation)",
-   "native_file": "video-editor-native/crates/octavius-playback/src/export_chain.rs:92-144 (export uses render_monitor_with_providers)",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/export_chain.rs:92-144 (export uses render_monitor_with_providers)",
    "feature": "Preview/export parity by construction",
    "source_behavior": "The web editor's preview and export both consume the same evaluated scene.",
    "native_behavior": "export_project_to_mp4 renders every frame through render_monitor_with_providers, the same entry the on-screen monitor uses, then mixes audio via the N10 snapshot and muxes. Frame time is t = i*1000/fps with RGBA normalised to the encoder contract; ExportSummary reports frame_count/audio_sample_count/width/height/fps.",
@@ -5520,7 +5520,7 @@
   {
    "node": "CROSS",
    "source_file": "video-editor/src/features/editor/render/transition-shaders.ts:2258 (TRANSITION_SHADERS)",
-   "native_file": "video-editor-native/crates/octavius-playback/src/scene.rs + native-export-runtime/crates/evaluation/src/types.rs:2153 (CPU_IMPLEMENTED_TRANSITION_KINDS) + renderer/src/lib.rs:2907 (fallback) + apps/desktop/src/lib.rs:969",
+   "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs + native-export-runtime/crates/evaluation/src/types.rs:2153 (CPU_IMPLEMENTED_TRANSITION_KINDS) + renderer/src/lib.rs:2907 (fallback) + apps/desktop/src/lib.rs:969",
    "feature": "GPU renderer reachability",
    "source_behavior": "The web editor renders transitions through WGSL/GLSL shaders; TRANSITION_SHADERS covers the full catalogue including every fi-* and vr-* kind.",
    "native_behavior": "ner-gpu is NOT a dependency of any native crate (grep for ner-gpu / ner_gpu across crates/*/Cargo.toml and all .rs returns nothing), so the desktop monitor and exporter use only the CPU ner-renderer path. That path has dedicated implementations for 32 kinds; anything else falls through to `_ =>` cross-dissolve in apply_transition_pixel (renderer/src/lib.rs:2907) with only a rate-limited log line.",

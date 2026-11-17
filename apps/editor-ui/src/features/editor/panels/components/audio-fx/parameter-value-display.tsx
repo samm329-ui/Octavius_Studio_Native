@@ -82,7 +82,7 @@ export function ParameterValueDisplay({
         onReset();
       }}
       title="Click to type an exact value · double-click to reset"
-      className="px-1 py-0.5 rounded text-[10px] font-mono text-[#D6D6DE] hover:text-white hover:bg-white/5 border border-transparent hover:border-white/10 min-w-[52px] text-center"
+      className="px-1 py-0.5 rounded text-[11px] font-mono text-[#EDEEF3] hover:text-white hover:bg-white/5 border border-transparent min-w-[52px] text-center"
       style={{ fontVariantNumeric: "tabular-nums" }}
     >
       {format ? format(value) : defaultFormatValue(value, unit)}

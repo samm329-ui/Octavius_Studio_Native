@@ -15,7 +15,7 @@
 //! When probing fails the import is reported as a failure; the asset is never
 //! inserted with invented metadata (NO-FAKE-PARITY).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use octavius_core::commands::add_media_asset;
@@ -124,7 +124,39 @@ pub fn import_media_file_as(
     path: &Path,
     original_name: Option<&str>,
 ) -> Result<ImportedAsset> {
-    let imported = import_media_file_with_provenance(store, path, None)?;
+    import_media_file_as_prehashed(store, path, original_name, None, None)
+}
+
+/// [`import_media_file_as`] that accepts a caller-precomputed content hash
+/// (the desktop ingest hashes the source to content-address the stored
+/// copy; the stored copy is byte-identical, so re-hashing would double that
+/// cost) and an optional cancellation check honored between the heavy
+/// stages.
+pub fn import_media_file_as_prehashed(
+    store: &mut Store,
+    path: &Path,
+    original_name: Option<&str>,
+    precomputed_hash: Option<String>,
+    cancel: Option<&dyn Fn() -> bool>,
+) -> Result<ImportedAsset> {
+    let prepared = prepare_import_with_provenance(path, None, precomputed_hash, cancel)?;
+    commit_import_as(store, prepared, original_name)
+}
+
+/// Commit and keep the user's original filename as the display name.
+/// The reducer's `AddMediaAsset` is prepend-only, so re-adding would
+/// duplicate the row — instead the store replaces the name in place through
+/// the same update path the UI uses, keeping the id (and every clip pointing
+/// at it) untouched.
+///
+/// Call with the `Store` lock held; commit is the only heavy step and it is
+/// reducer work, never I/O.
+pub fn commit_import_as(
+    store: &mut Store,
+    prepared: PreparedMediaImport,
+    original_name: Option<&str>,
+) -> Result<ImportedAsset> {
+    let imported = commit_import(store, prepared)?;
     let Some(original) = original_name
         .map(str::trim)
         .filter(|name| !name.is_empty())
@@ -146,11 +178,43 @@ pub fn import_media_file_as(
     })
 }
 
-pub fn import_media_file_with_provenance(
-    store: &mut Store,
+/// Import-free half of the heavy pipeline, in one value: everything required
+/// to register the asset once the caller holds the store lock.
+///
+/// Split out so the interactive-critical `Store` mutex is held for exactly
+/// the reducer dispatch — never across hashing, copying or ffprobe.
+pub struct PreparedMediaImport {
+    pub id: String,
+    pub name: String,
+    pub kind: String,
+    pub duration_ms: Option<f64>,
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+    pub fps: Option<f64>,
+    pub rotation_deg: Option<f64>,
+    pub vfr: bool,
+    pub hash: String,
+    pub size_bytes: u64,
+    pub path: PathBuf,
+    pub provenance: Option<AssetProvenance>,
+}
+
+/// Heavy, store-free half of the import: validate, hash (or accept a
+/// caller-precomputed hash — the desktop ingest hashes the source to
+/// content-address the stored copy, and the copy is byte-identical so
+/// hashing it again would double that cost on the hot path) and probe.
+/// Nothing here touches the `Store`.
+///
+/// `precomputed_hash`, when present, is used verbatim; it must be the
+/// SHA-256 of the bytes at `path` (the caller is responsible for that
+/// correspondence — the desktop ingest supplies the hash it computed over
+/// the identical source bytes).
+pub fn prepare_import_with_provenance(
     path: &Path,
     provenance: Option<AssetProvenance>,
-) -> Result<ImportedAsset> {
+    precomputed_hash: Option<String>,
+    cancel: Option<&dyn Fn() -> bool>,
+) -> Result<PreparedMediaImport> {
     if !path.is_file() {
         anyhow::bail!("import failed: '{}' is not a file", path.display());
     }
@@ -163,29 +227,74 @@ pub fn import_media_file_with_provenance(
         .to_string();
     let id = uuid::Uuid::new_v4().to_string();
 
-    // Real probe. `probe_to_record` shells out to ffprobe for audio/video and
-    // reads image headers directly; it never invents numbers.
-    let hash = octavius_media::media_hash::sha256_of_file(path)
-        .with_context(|| format!("hash '{}'", path.display()))?;
-    let record = octavius_media::media_probe::probe_to_record(path, &id, &hash)
+    if cancel.is_some_and(|c| c()) {
+        anyhow::bail!("import cancelled for {}", path.display());
+    }
+
+    let hash = match precomputed_hash {
+        Some(hash) if !hash.trim().is_empty() => hash,
+        _ => octavius_media::media_hash::sha256_of_file(path)
+            .with_context(|| format!("hash '{}'", path.display()))?,
+    };
+    if cancel.is_some_and(|c| c()) {
+        anyhow::bail!("import cancelled for {}", path.display());
+    }
+
+    // Failures here bail BEFORE anything is registered (transactional).
+    // A still image takes the header-parser path; video/audio shell out to
+    // ffprobe with a hard wall-clock budget.
+    let record = octavius_media::media_probe::probe_to_record_with_cancel(path, &id, &hash, cancel)
         .with_context(|| format!("probe '{}'", path.display()))?;
+
+    Ok(PreparedMediaImport {
+        id,
+        name,
+        kind: kind.to_string(),
+        duration_ms: record.duration_ms,
+        width: record.width,
+        height: record.height,
+        fps: record.fps,
+        rotation_deg: record.rotation_deg,
+        vfr: record.vfr,
+        hash,
+        size_bytes: file_size_bytes(path),
+        path: path.to_path_buf(),
+        provenance,
+    })
+}
+
+/// Commit half of the import: build the `MediaAsset` and dispatch it through
+/// the normal reducer path. Call it with the `Store` lock held; do no other
+/// work inside the lock.
+pub fn commit_import(store: &mut Store, prepared: PreparedMediaImport) -> Result<ImportedAsset> {
+    let PreparedMediaImport {
+        id,
+        name,
+        kind,
+        duration_ms,
+        width,
+        height,
+        fps,
+        rotation_deg,
+        vfr,
+        hash,
+        size_bytes,
+        path,
+        provenance,
+    } = prepared;
 
     let asset = MediaAsset {
         id: id.clone(),
         name: name.clone(),
         kind: kind.to_string(),
-        duration: record.duration_ms,
-        width: record.width,
-        height: record.height,
-        // Real probe value. It used to be hardcoded `None`, which made the UI
-        // fall back to 30fps and mis-time every clip it created from this asset.
-        fps: record.fps,
+        duration: duration_ms,
+        width,
+        height,
+        fps,
         probe: None,
         persist_status: None,
         asset_ref: Some(id.clone()),
         decode_strategy: None,
-        // The native editor addresses media by filesystem path (plan §N12:
-        // "N12 replaces object URLs with FS paths + rfd").
         native_path: Some(path.to_string_lossy().into_owned()),
         source_url: provenance
             .as_ref()
@@ -202,17 +311,26 @@ pub fn import_media_file_with_provenance(
         name: name.clone(),
         source_name: name,
         renamed: false,
-        kind: kind.to_string(),
-        duration_ms: record.duration_ms,
-        width: record.width,
-        height: record.height,
-        fps: record.fps,
-        rotation_deg: record.rotation_deg,
-        vfr: record.vfr,
-        size_bytes: file_size_bytes(path),
+        kind,
+        duration_ms,
+        width,
+        height,
+        fps,
+        rotation_deg,
+        vfr,
+        size_bytes,
         path: path.to_string_lossy().into_owned(),
         hash,
     })
+}
+
+pub fn import_media_file_with_provenance(
+    store: &mut Store,
+    path: &Path,
+    provenance: Option<AssetProvenance>,
+) -> Result<ImportedAsset> {
+    let prepared = prepare_import_with_provenance(path, provenance, None, None)?;
+    commit_import(store, prepared)
 }
 
 /// Rename an already-inserted media asset in place, without changing its id.
@@ -470,6 +588,25 @@ mod tests {
         // Honest unknown rather than a guess, which is what lets the content
         // sniffers run.
         assert_eq!(mime_for_extension("xyz"), "application/octet-stream");
+    }
+
+    #[test]
+    fn prepare_import_honours_a_pre_cancelled_token() {
+        // A cancel before any work starts must bail before hashing, probing
+        // or touching the store — the error names the cancellation, never a
+        // spurious probe failure.
+        let dir = std::env::temp_dir().join(format!("octavius-import-cancel-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("clip.png");
+        write_png(&file, 2, 2);
+
+        match prepare_import_with_provenance(&file, None, None, Some(&|| true)) {
+            Ok(_) => panic!("a pre-cancelled import must not proceed"),
+            Err(err) => assert!(
+                format!("{err:#}").contains("cancelled"),
+                "the refusal must name the cancellation, got: {err:#}"
+            ),
+        }
     }
 
     #[test]

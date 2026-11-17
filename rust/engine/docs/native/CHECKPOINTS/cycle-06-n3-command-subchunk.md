@@ -14,8 +14,8 @@ N3.1 — command contract and state/reducer behavior subchunk
 
 ## Native Files
 
-- `crates/octavius-core/src/commands.rs`
-- `crates/octavius-core/src/reducer.rs`
+- `rust/engine/crates/octavius-core/src/commands.rs`
+- `rust/engine/crates/octavius-core/src/reducer.rs`
 - `docs/native/COMMAND_INVENTORY.json`
 - `docs/native/COMMAND_PARITY_MATRIX.md`
 - `docs/native/MIGRATION_AUDIT.md`

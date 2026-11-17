@@ -1,4 +1,4 @@
-﻿# Phase 3 — Items 9 (Captions), 10 (Text), 11 (Color Grading) — Consolidated Independent Audit
+# Phase 3 — Items 9 (Captions), 10 (Text), 11 (Color Grading) — Consolidated Independent Audit
 
 **Date:** 2026-11-09 · **Auditor:** independent (did not implement Items 9/10/11) · **Scope:** Items 9, 10, 11 only (Items 6/7/8 accepted earlier; Items 12–16 out of scope). **Role of this document:** surface findings; it does **not** declare Items 9/10/11 accepted — acceptance remains the user's call.
 **Git state at audit:** HEAD `189f806e` (`feat(editor): mount Audio tab in the right sidebar`), nothing staged, nothing committed, nothing pushed. Working tree carries the entire uncommitted Phase 3 tree.

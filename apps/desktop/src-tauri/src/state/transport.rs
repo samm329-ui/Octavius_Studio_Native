@@ -84,7 +84,7 @@ impl AppState {
         self.bump_preview_generation();
         let generation = self.preview_generation.load(Ordering::Acquire);
         let revision = self.preview_snapshot.revision();
-        let fps = content_fps(self);
+        let fps = crate::commands::content_frame_rate(self);
         {
             let cfg = *self.preview.lock();
             publish_desired_preview_frame(self, start_ms, fps);
@@ -92,7 +92,7 @@ impl AppState {
             tracing::debug!(
                 target: "native_preview",
                 start_ms = start_ms,
-                frame = preview_pipeline::PreviewFrameKey::at_time(start_ms, fps, cfg.width, cfg.height)
+                frame = preview_pipeline::PreviewFrameKey::at_time_rate(start_ms, fps, cfg.width, cfg.height)
                     .frame_index,
                 width = cfg.width,
                 height = cfg.height,
@@ -373,11 +373,11 @@ impl AppState {
     /// left stale audio running behind the frozen frame).
     pub(crate) fn transport_step_frame(&self, direction: i32) -> TransportState {
         let upper = content_upper_ms(self);
-        let fps = content_fps(self);
+        let fps = crate::commands::content_frame_rate(self);
         let was_playing = self.playback.lock().transport.playing;
         let t = {
             let mut pb = self.playback.lock();
-            pb.step_frame(direction, fps, upper);
+            pb.step_frame(direction, fps.as_f64(), upper);
             pb.transport
         };
         {

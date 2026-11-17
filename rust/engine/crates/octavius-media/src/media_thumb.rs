@@ -2,10 +2,18 @@
 //! `media/thumbs/thumbnail-extractor.ts` (uses `<canvas>` + `HTMLVideoElement`
 //! in the browser; native writes a PNG via the same seek time).
 
+use std::io::Read;
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
+
+/// Hard wall-clock budget for one thumbnail extraction. A stalled ffmpeg
+/// must fail with an actionable timeout instead of blocking its caller
+/// forever (the thumbnail command holds no lock, but the caller still waits
+/// on this child).
+pub const THUMBNAIL_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Seek to `time_ms` and dump a single PNG frame to `out_png`.
 pub fn extract_thumbnail(src: &Path, time_ms: f64, out_png: &Path) -> Result<()> {
@@ -17,7 +25,13 @@ pub fn extract_thumbnail(src: &Path, time_ms: f64, out_png: &Path) -> Result<()>
         }
     }
     let secs = time_ms.max(0.0) / 1000.0;
-    let status = Command::new(&ffmpeg)
+    let mut thumb_cmd = Command::new(&ffmpeg);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        thumb_cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let mut child = thumb_cmd
         .arg("-hide_banner")
         .arg("-loglevel")
         .arg("error")
@@ -31,14 +45,55 @@ pub fn extract_thumbnail(src: &Path, time_ms: f64, out_png: &Path) -> Result<()>
         .arg("-pix_fmt")
         .arg("rgba")
         .arg(out_png)
-        .status()
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
         .with_context(|| format!("failed to spawn ffmpeg ({ffmpeg})"))?;
+
+    // Drain stderr on a helper thread so a chatty child cannot fill the pipe.
+    let stderr = child.stderr.take();
+    let err_drain = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        if let Some(mut h) = stderr {
+            let _ = h.read_to_end(&mut buf);
+        }
+        buf
+    });
+
+    let started = Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => {
+                if started.elapsed() >= THUMBNAIL_TIMEOUT {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    let _ = err_drain.join();
+                    anyhow::bail!(
+                        "ffmpeg thumbnail timed out after {}s for {}",
+                        THUMBNAIL_TIMEOUT.as_secs(),
+                        src.display()
+                    );
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = err_drain.join();
+                return Err(error)
+                    .with_context(|| format!("failed to wait for ffmpeg on {}", src.display()));
+            }
+        }
+    };
+    let stderr_bytes = err_drain.join().unwrap_or_default();
     if !status.success() {
         anyhow::bail!(
-            "ffmpeg exit {:?} for {} → {}",
-            status.code(),
+            "ffmpeg exit {} for {} → {}: {}",
+            status,
             src.display(),
-            out_png.display()
+            out_png.display(),
+            String::from_utf8_lossy(&stderr_bytes)
         );
     }
     Ok(())

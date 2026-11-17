@@ -7,7 +7,7 @@ pub struct PlaybackPreroll {
     pub(crate) generation: u64,
     pub(crate) revision: u64,
     pub(crate) time_ms: f64,
-    pub(crate) fps: f64,
+    pub(crate) fps: octavius_core::time::FrameRate,
     pub(crate) started: std::time::Instant,
 }
 
@@ -15,7 +15,7 @@ impl PlaybackPreroll {
     /// How far a published frame's timestamp may sit from the start playhead
     /// and still count as "the frame this play starts on" — one frame cell.
     pub(crate) fn frame_window_ms(&self) -> f64 {
-        1000.0 / self.fps.max(1e-6)
+        1000.0 / self.fps.as_f64().max(1e-6)
     }
 }
 
@@ -96,6 +96,15 @@ pub struct AppState {
     /// In-flight blob/OPFS migration uploads (upload id ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ temp file +
     /// byte count). Drained by `octavius_ingest_blob_finish/abort`.
     pub blob_uploads: Mutex<HashMap<String, BlobUpload>>,
+    /// Bounds concurrent HEAVY media jobs (file import, blob ingest finish,
+    /// audio extraction) to one at a time. Background import work must never
+    /// flood the CPU against an interactive preview render; the frontend
+    /// already serializes picks, so a cap of one costs nothing interactive
+    /// and makes the bound explicit instead of incidental. Taken as the
+    /// OUTERMOST lock in those commands (never held while waiting on the
+    /// store mutex at a different nesting order — the slot is always
+    /// acquired first).
+    pub import_slot: Mutex<()>,
     /// Newest-frame-wins preview scheduler (Phase 3 of the preview pipeline
     /// refactor). The playback clock publishes the desired `PreviewFrameKey`
     /// here atomically; the render worker compares its in-flight render against
@@ -118,10 +127,13 @@ pub struct AppState {
     /// `octavius_preview_readback` instead of re-rendering. Internally
     /// locked, so no outer lock is needed.
     pub preview_tap: LastFrameTap,
-    /// Presentation backend. The delivery worker takes the newest ring frame
-    /// and hands it to this selector: WebView2 shared buffers on Windows,
-    /// PNG/base64 only as the compatibility fallback.
-    pub preview_sink: Mutex<PreviewSinkSelector>,
+    /// Span latency in microseconds, exponentially smoothed
+    /// (`(7·prev + new) / 8`). Updated by the delivery worker after each
+    /// frame handed to the frontend stream; read by the render worker as one
+    /// input to the latency lead (A/V sync): pixels paint after they render
+    /// AND cross the IPC channel, so the render target is led by the measured
+    /// pipeline delay.
+    pub preview_sink_us_ema: AtomicU64,
     /// Cached immutable render state (Phase 2). Holds `Arc<Project>` plus the
     /// cached media provider map and font store. Rebuilt only when the
     /// render-relevant slices of the project change; served to the renderer
@@ -145,17 +157,14 @@ pub struct AppState {
     /// the frame-rate governor steps down (perpetual cache miss ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ PNG
     /// re-encoded every frame).
     pub preview_raster_scale_milli: AtomicU32,
-    /// Delivery-sink latency in microseconds, exponentially smoothed
-    /// (`(7ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â·prev + new) / 8`). Updated by the delivery worker after each
-    /// successful `present`; read by the render worker as one input to the
-    /// latency lead (A/V sync): pixels paint after they render AND post, so
-    /// the render target is led by the measured pipeline delay.
-    pub preview_sink_us_ema: AtomicU64,
-    /// Cooperative cancellation for the current preview generation. Every
-    /// explicit transition replaces this flag after cancelling the previous
-    /// one, so evaluation, rasterization, scaling, and PNG encoding can stop at
-    /// the next stage boundary instead of finishing superseded pixels.
     pub(crate) preview_cancel: Mutex<Arc<AtomicBool>>,
+    /// Heavy media-import cancellation. Set by `octavius_cancel_import`;
+    /// checked between the ingest stages (hash → copy → probe → dispatch).
+    /// Cleared at the start of every heavy import command. A cancelled
+    /// import leaves the staged/stored copy on disk unregistered (deleting
+    /// it would race a concurrent import of the same content-addressed
+    /// bytes), and nothing is ever registered into the project.
+    pub import_cancel: AtomicBool,
     /// Active mask-tracking runs by request id. `octavius_track_mask_cancel`
     /// (Stop, or a superseding request for the same mask) flips the flag; the
     /// tracker stops at the next frame boundary and keeps partial keyframes.
@@ -181,6 +190,7 @@ pub struct AppState {
     /// without an adapter. Stills clone from it without ever paying cold
     /// acquisition; holders only lock to clone-or-store the handle.
     pub(crate) shared_gpu_device: octavius_playback::scene::SharedGpuDevice,
+    pub(crate) frame_stream: crate::frame_stream::FrameStream,
     /// Idle waker for the preview workers (freeze fix). The playback clock
     /// and the render worker park on this instead of waking every 8/33 ms
     /// while there is nothing to do (preview disabled or transport paused).
@@ -292,8 +302,16 @@ impl AppState {
         };
         let frame_cache = FrameCache::with_byte_budget(cache_capacity, cache_budget);
 
+        // Seed the store, then REPLACE the random seed id with the loud
+        // sentinel. If hydration (or any command that replaces project
+        // identity) never lands, every media path derived from the seed
+        // carries the sentinel and the corruption is visible instead of a
+        // perfectly plausible uuid pointing at the wrong assets directory.
+        let mut seed = Store::new("Untitled video");
+        seed.project.id = "unhydrated-native-placeholder".to_string();
+
         Self {
-            store: Mutex::new(Store::new("Untitled video")),
+            store: Mutex::new(seed),
             playback: Mutex::new(PlaybackEngine::new()),
             playback_preroll: Mutex::new(None),
             preview: Mutex::new(PreviewConfig::default()),
@@ -313,16 +331,17 @@ impl AppState {
                     .unwrap_or_else(|| std::env::temp_dir().join("octavius_projects")),
             ),
             blob_uploads: Mutex::new(HashMap::new()),
+            import_slot: Mutex::new(()),
             preview_scheduler: FrameScheduler::new(),
             preview_desired_stamp: Mutex::new(None),
             preview_delivery: PreviewRing::new(),
             preview_tap: LastFrameTap::new(),
-            preview_sink: Mutex::new(PreviewSinkSelector::default()),
             preview_snapshot: SnapshotCache::new(),
             preview_generation: AtomicU64::new(0),
             preview_raster_scale_milli: AtomicU32::new(1000),
             preview_sink_us_ema: AtomicU64::new(0),
             preview_cancel: Mutex::new(Arc::new(AtomicBool::new(false))),
+            import_cancel: AtomicBool::new(false),
             mask_track_cancels: Mutex::new(std::collections::HashMap::new()),
             preview_matte: Mutex::new(crate::state::preview_matte::PreviewMatteSlot::default()),
             // Paused stills reuse the process-wide warm device when one exists
@@ -331,11 +350,14 @@ impl AppState {
             // verdict is preserved on both backends (see the shared
             // fetch-failure contract).
             shared_gpu_device: shared_gpu_device.clone(),
-            paused_preview_context: Mutex::new(
-                octavius_playback::scene::PreviewRenderContext::new_paused_preview(
-                    shared_gpu_device,
-                ),
-            ),
+            paused_preview_context: Mutex::new({
+                let mut ctx =
+                    octavius_playback::scene::PreviewRenderContext::new_paused_preview(
+                        shared_gpu_device,
+                    );
+                ctx.set_readback_enabled(true);
+                ctx
+            }),
             preview_waker: PreviewWaker::new(),
             browser: Mutex::new(browser::runtime::BrowserRuntimeManager::new()),
             browser_host: browser::host::BrowserHost::new(),
@@ -348,6 +370,7 @@ impl AppState {
             last_recovery_save: Mutex::new(None),
             recovery_first_dirty: Mutex::new(None),
             recovery_session: Mutex::new(None),
+            frame_stream: crate::frame_stream::FrameStream::new(),
         }
     }
 

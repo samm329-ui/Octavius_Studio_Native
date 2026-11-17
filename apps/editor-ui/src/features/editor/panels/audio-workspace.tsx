@@ -6,15 +6,16 @@
  * Reconstruction to the supplied reference geometry (1672 × 941 reference,
  * proportional CSS Grid, no absolute positioning):
  *
- *   Rail │  [214px library]  [minmax(600px,1fr) timeline/console]  [286px inspector]
- *        │   rows: 255px timeline · 345px console · minmax(250px,1fr) bottom
+ *   Rail │  [180px library]  [minmax(600px,1fr) timeline/console]  [268–300px inspector]
+ *        │   rows: ~205px timeline · 285px console · minmax(215px,1fr) bottom
  *        │
  *        │   library   — rows 1/3 (NOT into the bottom band)
- *        │   timeline  — row 1 (transport + toolbar + ruler + tracks)
- *        │   console   — row 2 (console bar + EQ · Dynamics · Limiter · Stereo · Out)
- *        │   inspector — rows 1/3 (effect chain + detail, meter footer)
+ *        │   timeline  — row 1 (ROW 1 transport strip · ROW 2 editing toolbar ·
+ *        │               ROW 3 ruler · ROW 4 track lanes, min 64px)
+ *        │   console   — row 2 (console bar + EQ · Dynamics · Limiter · Stereo)
+ *        │   inspector — rows 1/3 (chain list + selected-effect card, footer meter)
  *        │   bottom    — cols 1/4, row 3, full width under drawer/console/inspector
- *        │               38% mixer · 62% analysis (5 fixed modules)
+ *        │               mixer width = content width (capped) · analysis fills rest
  *
  * One project state, one effect registry, one keyframe system, one native
  * DSP. Workspace UI state lives in audio-editor-store. Panel minimums win
@@ -38,16 +39,20 @@ import {
   useAudioEditor,
   audioEditorStore,
 } from "./audio-workspace/audio-editor-store";
-import { useEngineSelector } from "../engine/engine-provider";
-import { selectSelection } from "../engine/selectors";
+import { useOrderedAudioTracks } from "./audio-workspace/use-workspace-track";
+import { WS_PANEL } from "./audio-workspace/ws-theme";
+import { useEngineSelector, useEngineDispatch } from "../engine/engine-provider";
+import { selectSelection, selectDuration, selectNaturalEndMs } from "../engine/selectors";
+import { engineStore } from "../engine/engine-core";
+import { setZoom } from "../engine/commands";
+import { fitZoom } from "../engine/time-scale";
 import { installRangeEffectReconciler } from "../bridge/audio-range-effect-reconciler";
 import {
   getRangeContext,
   deleteRange,
 } from "../engine/audio-range-ops";
 
-const PANEL =
-  "bg-[#10111C] border border-[#292A3B] rounded-[10px] overflow-hidden min-h-0 min-w-0";
+const PANEL = `${WS_PANEL} flex flex-col`;
 
 export default function AudioWorkspace({
   sceneRef,
@@ -55,12 +60,28 @@ export default function AudioWorkspace({
   sceneRef?: React.RefObject<SceneRef | null>;
 }) {
   const { store } = useAudioEditor();
+  const dispatch = useEngineDispatch();
+  const audioTracks = useOrderedAudioTracks();
+  // Mixer region sized to content: 94px per channel strip + clear divider +
+  // 104px Master (capped, then it scrolls). Small track counts let the
+  // Analysis region grow; many tracks cap the mixer. Never stretched.
+  const mixerWidth = Math.min(940, Math.max(240, audioTracks.length * 96 + 140));
   const selection = useEngineSelector(selectSelection);
   const selectionKey = selection.join(",");
 
   // Undo/redo coherence for range effects (hydration replays included).
   useEffect(() => {
     installRangeEffectReconciler();
+  }, []);
+
+  // Initial workspace entry: fit the project to the timeline viewport.
+  // Editing afterwards preserves the user's zoom (nothing re-fits).
+  useEffect(() => {
+    const s = engineStore.getState();
+    const end = selectNaturalEndMs(s);
+    const dur = selectDuration(s);
+    dispatch(setZoom(fitZoom(Math.max(end, dur, 10000))));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Single selection context: any timeline selection change supersedes the
@@ -103,16 +124,16 @@ export default function AudioWorkspace({
   }, [store]);
 
   return (
-    <div className="flex-1 min-h-0 flex w-full bg-[#090A12] text-foreground overflow-auto">
+    <div className="flex-1 min-h-0 flex w-full bg-[#101116] text-[#E7E8EF] overflow-auto antialiased">
       {/* ── FAR-LEFT NAV RAIL (application-wide) ──────────────────────── */}
       <NavRail />
 
-      {/* ── WORKSPACE GRID (reference geometry) ───────────────────────── */}
+      {/* ── WORKSPACE GRID ─────────────────────────────────────────────── */}
       <div
-        className="grid gap-[5px] p-[5px] flex-1 min-h-0 min-w-[1260px] h-full"
+        className="grid gap-2 p-2 flex-1 min-h-0 min-w-[1260px] h-full"
         style={{
-          gridTemplateColumns: "200px minmax(0, 1fr) 248px",
-          gridTemplateRows: "minmax(180px, 0.27fr) minmax(300px, 0.365fr) minmax(220px, 1fr)",
+          gridTemplateColumns: "188px minmax(0, 1fr) clamp(268px, 19vw, 296px)",
+          gridTemplateRows: "minmax(205px, 0.28fr) minmax(280px, 0.365fr) minmax(215px, 1fr)",
         }}
       >
         {/* LEFT RESOURCE DRAWER — rows 1/3, never into the bottom band */}
@@ -122,7 +143,7 @@ export default function AudioWorkspace({
 
         {/* ROW 1 — TIMELINE (transport · toolbar · ruler · tracks) */}
         <div
-          className={`${PANEL} flex flex-col`}
+          className={PANEL}
           style={{ gridRow: "1", gridColumn: "2" }}
         >
           <AudioTransportStrip />
@@ -145,13 +166,13 @@ export default function AudioWorkspace({
           <AudioInspector />
         </div>
 
-        {/* ROW 3 — BOTTOM WORKSPACE, FULL WIDTH (mixer 38% · analysis 62%) */}
+        {/* ROW 3 — BOTTOM WORKSPACE, FULL WIDTH (mixer sized to content · analysis fills the rest) */}
         <div
-          className="grid gap-[6px] min-h-0 min-w-0"
+          className="grid gap-2 min-h-0 min-w-0"
           style={{
             gridRow: "3",
             gridColumn: "1 / 4",
-            gridTemplateColumns: "minmax(480px, 38fr) minmax(0, 62fr)",
+            gridTemplateColumns: `${mixerWidth}px minmax(0, 1fr)`,
           }}
         >
           <MixerStrips />

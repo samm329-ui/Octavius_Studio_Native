@@ -88,9 +88,9 @@ export function AnalysisDock({ defaultTab = "monitoring" }: { defaultTab?: Analy
   ];
 
   return (
-    <div className="h-full flex flex-col min-h-0 bg-[#0C0E14]">
+    <div className="h-full flex flex-col min-h-0 bg-[#101116]">
       {/* Tab bar */}
-      <div className="h-7 flex-none flex items-center justify-between px-2 border-b border-border/30 bg-[#0E1015] gap-2">
+      <div className="h-7 flex-none flex items-center justify-between px-2 border-b border-[#1F212C] bg-[#14151D] gap-2">
         <div className="flex items-center gap-0.5">
           {tabs.map((t) => (
             <button
@@ -99,8 +99,8 @@ export function AnalysisDock({ defaultTab = "monitoring" }: { defaultTab?: Analy
               className={cn(
                 "h-5 px-2 rounded flex items-center gap-1 text-[9px] font-medium transition-colors",
                 tab === t.id
-                  ? "bg-[#A78BFA]/20 text-[#A78BFA]"
-                  : "text-muted-foreground hover:text-foreground",
+                  ? "bg-[rgba(167,139,250,0.16)] text-[#C4B5FD]"
+                  : "text-[#858A99] hover:text-foreground",
               )}
             >
               {t.icon}
@@ -120,24 +120,24 @@ export function AnalysisDock({ defaultTab = "monitoring" }: { defaultTab?: Analy
           >
             {/* Peak / RMS */}
             <ResizablePanel id="an-peak" order={1} defaultSize={26} minSize={16} className="min-w-[150px]">
-            <div className="h-full bg-[#090B0F] border border-white/8 rounded p-1.5 flex flex-col items-center min-h-0">
-              <div className="text-[7px] uppercase tracking-widest text-muted-foreground/60 w-full text-center flex items-center justify-between">
+            <div className="h-full bg-[#090B0F] border border-[#23252F] rounded p-1.5 flex flex-col items-center min-h-0">
+              <div className="text-[8px] text-[#858A99] w-full text-center flex items-center justify-between">
                 <span>Peak · RMS</span>
                 <span className="font-mono text-[#A78BFA]/70">{fmt(live.rmsDb, 0)} rms</span>
               </div>
               <div className="flex items-center gap-1.5 flex-1 py-1 min-h-0">
-                <div className="flex flex-col justify-between text-[6.5px] text-white/30 h-full text-right pr-0.5 font-mono">
+                <div className="flex flex-col justify-between text-[8px] text-white/30 h-full text-right pr-0.5 font-mono">
                   <span>0</span><span>-6</span><span>-12</span><span>-18</span><span>-24</span><span>-36</span><span>-48</span><span>-60</span>
                 </div>
                 {[live.leftDb, live.rightDb].map((db, i) => (
-                  <div key={i} className="w-3 h-full bg-[#07080B] rounded-sm border border-white/10 overflow-hidden flex flex-col justify-end">
+                  <div key={i} className="w-3 h-full bg-[#0D0E14] rounded-sm border border-[#292C37] overflow-hidden flex flex-col justify-end">
                     <div
                       className="w-full bg-gradient-to-t from-[#22C55E] via-[#EAB308] to-[#EF4444] transition-[height] duration-75"
                       style={{ height: `${dbToHeight(db)}%` }}
                     />
                   </div>
                 ))}
-                <div className="flex flex-col justify-between text-[6.5px] text-white/40 h-full pl-0.5 font-mono">
+                <div className="flex flex-col justify-between text-[8px] text-white/40 h-full pl-0.5 font-mono">
                   <span>L</span><span>R</span>
                 </div>
               </div>
@@ -148,67 +148,67 @@ export function AnalysisDock({ defaultTab = "monitoring" }: { defaultTab?: Analy
 
             {/* Stereo field — correlation / width / balance (all live tap) */}
             <ResizablePanel id="an-stereo" order={2} defaultSize={34} minSize={20} className="min-w-[170px]">
-            <div className="h-full bg-[#090B0F] border border-white/8 rounded p-1.5 flex flex-col gap-1 min-h-0">
-              <div className="flex items-center justify-between text-[7px] uppercase tracking-widest text-muted-foreground/60">
+            <div className="h-full bg-[#090B0F] border border-[#23252F] rounded p-1.5 flex flex-col gap-1 min-h-0">
+              <div className="flex items-center justify-between text-[8px] text-[#858A99]">
                 <span>Stereo Field</span>
                 <span className="text-[#C084FC] normal-case tracking-normal">live tap</span>
               </div>
               {/* Correlation */}
               <div>
-                <div className="flex items-center justify-between text-[6.5px] text-muted-foreground/60 mb-0.5">
+                <div className="flex items-center justify-between text-[8px] text-[#858A99] mb-0.5">
                   <span>Correlation</span>
                   <span className="font-mono text-[#C084FC]">
                     {live.correlation !== null ? `${live.correlation >= 0 ? "+" : ""}${live.correlation.toFixed(2)}` : "—"}
                   </span>
                 </div>
-                <div className="relative h-3.5 bg-[#07080A] border border-white/10 rounded overflow-hidden">
+                <div className="relative h-3.5 bg-[#07080A] border border-[#292C37] rounded overflow-hidden">
                   <div className="absolute inset-y-0 left-1/2 w-px bg-white/15" />
                   {corrPct !== null && (
                     <div
                       className={cn(
                         "absolute top-[3px] bottom-[3px] w-2 rounded-sm transition-[left] duration-75",
-                        live.correlation !== null && live.correlation < -0.15 ? "bg-red-400" : live.correlation !== null && live.correlation < 0.15 ? "bg-amber-400" : "bg-emerald-400/80",
+                        live.correlation !== null && live.correlation < -0.15 ? "bg-[#F06C72]" : live.correlation !== null && live.correlation < 0.15 ? "bg-amber-400" : "bg-[#55D6A0]/80",
                       )}
                       style={{ left: `calc(${corrPct}% - 4px)` }}
                     />
                   )}
                 </div>
-                <div className="flex justify-between text-[6px] text-white/25 font-mono mt-0.5"><span>-1</span><span>0</span><span>+1</span></div>
+                <div className="flex justify-between text-[8px] text-white/25 font-mono mt-0.5"><span>-1</span><span>0</span><span>+1</span></div>
               </div>
               {/* Width */}
               <div>
-                <div className="flex items-center justify-between text-[6.5px] text-muted-foreground/60 mb-0.5">
+                <div className="flex items-center justify-between text-[8px] text-[#858A99] mb-0.5">
                   <span>Width</span>
                   <span className="font-mono text-[#C084FC]">{live.stereoWidth !== null ? live.stereoWidth.toFixed(2) : "—"}</span>
                 </div>
-                <div className="relative h-3.5 bg-[#07080A] border border-white/10 rounded overflow-hidden">
+                <div className="relative h-3.5 bg-[#07080A] border border-[#292C37] rounded overflow-hidden">
                   {liveWidthPct !== null && (
-                    <div className="absolute inset-y-[3px] left-[3px] rounded-sm bg-gradient-to-r from-emerald-400/80 via-amber-400/80 to-red-400/80 transition-[width] duration-75" style={{ width: `calc(${liveWidthPct}% - 6px)` }} />
+                    <div className="absolute inset-y-[3px] left-[3px] rounded-sm bg-gradient-to-r from-[#55D6A0]/80 via-[#E9B45B]/80 to-[#F06C72]/80 transition-[width] duration-75" style={{ width: `calc(${liveWidthPct}% - 6px)` }} />
                   )}
                   <div className="absolute inset-y-0 left-1/2 w-px bg-white/20" title="0.5 = hard-panned extreme" />
                 </div>
-                <div className="flex justify-between text-[6px] text-white/25 font-mono mt-0.5"><span>0 mono</span><span>0.5</span><span>1 anti</span></div>
+                <div className="flex justify-between text-[8px] text-white/25 font-mono mt-0.5"><span>0 mono</span><span>0.5</span><span>1 anti</span></div>
               </div>
               {/* Balance (live, RMS-derived) */}
               <div>
-                <div className="flex items-center justify-between text-[6.5px] text-muted-foreground/60 mb-0.5">
+                <div className="flex items-center justify-between text-[8px] text-[#858A99] mb-0.5">
                   <span>Balance</span>
                   <span className="font-mono text-[#C084FC]">{liveBalance !== null ? (liveBalance >= 0 ? `R${Math.abs(liveBalance).toFixed(2)}` : `L${Math.abs(liveBalance).toFixed(2)}`) : "—"}</span>
                 </div>
-                <div className="relative h-3.5 bg-[#07080A] border border-white/10 rounded overflow-hidden">
+                <div className="relative h-3.5 bg-[#07080A] border border-[#292C37] rounded overflow-hidden">
                   <div className="absolute inset-y-0 left-1/2 w-px bg-white/15" />
                   {liveBalance !== null && (
                     <div
-                      className="absolute top-[3px] bottom-[3px] rounded-sm bg-[#A855F7] transition-all duration-75"
+                      className="absolute top-[3px] bottom-[3px] rounded-sm bg-[#A855F7] transition-[width,left,right] duration-75"
                       style={liveBalance >= 0
                         ? { left: "50%", width: `${Math.min(50, liveBalance * 50)}%` }
                         : { right: "50%", width: `${Math.min(50, -liveBalance * 50)}%` }}
                     />
                   )}
                 </div>
-                <div className="flex justify-between text-[6px] text-white/25 font-mono mt-0.5"><span>L</span><span>C</span><span>R</span></div>
+                <div className="flex justify-between text-[8px] text-white/25 font-mono mt-0.5"><span>L</span><span>C</span><span>R</span></div>
               </div>
-              <div className="mt-auto border-t border-white/5 pt-1 text-[7.5px] text-muted-foreground/70 space-y-0.5">
+              <div className="mt-auto border-t border-[#20222D] pt-1 text-[7.5px] text-[#858A99] space-y-0.5">
                 <div className="flex justify-between"><span>Correlation (file)</span><span className="font-mono text-foreground/80">{fmt(offline.report?.correlation, 2)}</span></div>
                 <div className="flex justify-between"><span>Width (file)</span><span className="font-mono text-foreground/80">{fmt(offline.report?.width, 2)}</span></div>
                 <div className="flex justify-between"><span>Balance (file)</span><span className="font-mono text-foreground/80">{fmt(offline.report?.balance, 2)}</span></div>
@@ -220,10 +220,10 @@ export function AnalysisDock({ defaultTab = "monitoring" }: { defaultTab?: Analy
 
             {/* Vectorscope + phase */}
             <ResizablePanel id="an-scopes" order={3} defaultSize={40} minSize={24} className="min-w-[190px]">
-            <div className="h-full bg-[#090B0F] border border-white/8 rounded p-1 flex flex-col items-center min-h-0">
-              <div className="text-[7px] uppercase tracking-widest text-muted-foreground/60 w-full flex items-center justify-between">
+            <div className="h-full bg-[#090B0F] border border-[#23252F] rounded p-1 flex flex-col items-center min-h-0">
+              <div className="text-[8px] text-[#858A99] w-full flex items-center justify-between">
                 <span>Vectorscope · Phase</span>
-                <span className="text-emerald-400/80 normal-case tracking-normal">● live tap</span>
+                <span className="text-[#55D6A0]/80 normal-case tracking-normal">● live tap</span>
               </div>
               <div className="flex-1 min-h-0 w-full flex items-center justify-center gap-1">
                 {clipId ? (
@@ -232,7 +232,7 @@ export function AnalysisDock({ defaultTab = "monitoring" }: { defaultTab?: Analy
                     <PhaseScopeGraph clipId={clipId} height={120} />
                   </>
                 ) : (
-                  <span className="text-[9px] text-muted-foreground/50">Select an audio clip</span>
+                  <span className="text-[9px] text-[#5C606E]">Select an audio clip</span>
                 )}
               </div>
             </div>
@@ -241,19 +241,19 @@ export function AnalysisDock({ defaultTab = "monitoring" }: { defaultTab?: Analy
         )}
 
         {tab === "spectral" && (
-          <div className="h-full flex flex-col min-h-0 bg-[#090B0F] border border-white/8 rounded p-1.5 gap-1">
+          <div className="h-full flex flex-col min-h-0 bg-[#090B0F] border border-[#23252F] rounded p-1.5 gap-1">
             <div className="flex items-center justify-between flex-none">
-              <span className="text-[7px] uppercase tracking-widest text-muted-foreground/60">Spectrum · FFT 4096 @ playhead</span>
+              <span className="text-[8px] text-[#858A99]">Spectrum · FFT 4096 @ playhead</span>
               <div className="flex items-center gap-1">
                 {(["live", "offline"] as const).map((m) => (
                   <button
                     key={m}
                     onClick={() => setSpectrumMode(m)}
                     className={cn(
-                      "h-5 px-2 rounded text-[8px] font-semibold uppercase tracking-wider border",
+                      "h-5 px-2 rounded text-[8px] font-semibold border",
                       spectrumMode === m
-                        ? "bg-[#A78BFA]/20 text-[#A78BFA] border-[#A78BFA]/40"
-                        : "text-muted-foreground border-transparent hover:bg-white/5",
+                        ? "bg-[rgba(167,139,250,0.16)] text-[#C4B5FD] border-[rgba(167,139,250,0.35)]"
+                        : "text-[#858A99] border-transparent hover:bg-white/5",
                     )}
                   >
                     {m}
@@ -265,10 +265,10 @@ export function AnalysisDock({ defaultTab = "monitoring" }: { defaultTab?: Analy
               {spectrumMode === "live" ? (
                 <SpectrumBars values={live.spectrum} binHz={live.spectrumBinHz} placeholder={clipId ? "LIVE TAP · WAITING FOR PLAYBACK" : "NO CLIP SELECTED"} />
               ) : (
-                <SpectrumBars values={offline.report?.spectrum?.magnitudeDb ?? null} binHz={offline.report?.spectrum?.binHz ?? null} placeholder={offline.busy ? "MEASURING…" : offline.error ?? "NO OFFLINE SPECTRUM"} />
+                <SpectrumBars values={offline.report?.spectrum?.magnitudeDb ?? null} binHz={offline.report?.spectrum?.binHz ?? null} placeholder={offline.busy ? "MEASURING…" : offline.error ?? (nativePath ? "NO SPECTRUM DATA" : "NO NATIVE ASSET")} />
               )}
             </div>
-            <p className="text-[7px] text-muted-foreground/55 flex-none">
+            <p className="text-[8px] text-[#858A99] flex-none">
               {spectrumMode === "live"
                 ? "Post-rack magnitude at the session cursor. Log-frequency axis, −90…−25 dB."
                 : `File measurement at the playhead (${fmt((playhead / 1000) || 0, 2, "s")}s). Runs through the same native analyzer as Loudness.`}
@@ -278,13 +278,13 @@ export function AnalysisDock({ defaultTab = "monitoring" }: { defaultTab?: Analy
 
         {tab === "loudness" && (
           <div className="h-full flex min-h-0 gap-1.5">
-            <div className="flex-1 bg-[#090B0F] border border-white/8 rounded p-2 flex flex-col min-w-0">
+            <div className="flex-1 bg-[#090B0F] border border-[#23252F] rounded p-2 flex flex-col min-w-0">
               <div className="flex items-center justify-between">
-                <span className="text-[8px] uppercase tracking-widest text-muted-foreground/60">Integrated Loudness · BS.1770</span>
+                <span className="text-[8px] text-[#858A99]">Integrated Loudness · BS.1770</span>
                 <button
                   onClick={() => void offline.measure()}
                   disabled={offline.busy || !nativePath}
-                  className="h-5 px-2 rounded text-[8px] font-semibold uppercase tracking-wider border border-[#A78BFA]/30 text-[#A78BFA] hover:bg-[#A78BFA]/15 disabled:opacity-30"
+                  className="h-5 px-2 rounded text-[8px] font-semibold border border-[#A78BFA]/30 text-[#A78BFA] hover:bg-[#A78BFA]/15 disabled:opacity-30"
                 >
                   {offline.busy ? "Measuring…" : "Re-analyze"}
                 </button>
@@ -296,7 +296,7 @@ export function AnalysisDock({ defaultTab = "monitoring" }: { defaultTab?: Analy
                 <select
                   value={targetIufs}
                   onChange={(e) => setTargetIufs(Number(e.target.value))}
-                  className="h-6 bg-[#171920] border border-white/10 rounded px-1.5 text-[9px] text-foreground focus:outline-none"
+                  className="h-6 bg-[#1B1E28] border border-[#292C37] rounded px-1.5 text-[9px] text-foreground focus:outline-none"
                   aria-label="Loudness target"
                 >
                   {LOUDNESS_TARGETS.map((t) => (
@@ -306,13 +306,13 @@ export function AnalysisDock({ defaultTab = "monitoring" }: { defaultTab?: Analy
                 {offline.report?.integratedLufs != null && (
                   <span className={cn(
                     "ml-2 text-[9px] font-mono",
-                    Math.abs(offline.report.integratedLufs - targetIufs) <= 0.5 ? "text-emerald-400" : "text-amber-400",
+                    Math.abs(offline.report.integratedLufs - targetIufs) <= 0.5 ? "text-[#55D6A0]" : "text-[#E9B45B]",
                   )}>
                     {offline.report.integratedLufs - targetIufs >= 0 ? "+" : ""}{(offline.report.integratedLufs - targetIufs).toFixed(1)} vs target
                   </span>
                 )}
               </div>
-              <div className="grid grid-cols-3 gap-x-3 gap-y-1.5 text-[9px] text-muted-foreground/80 border-t border-white/5 pt-1.5 mt-2">
+              <div className="grid grid-cols-3 gap-x-3 gap-y-1.5 text-[9px] text-[#A9ACB9] border-t border-[#20222D] pt-1.5 mt-2">
                 <div className="flex justify-between gap-1"><span>Short-term</span><span className="text-foreground font-mono">{fmt(offline.report?.shortTermLufs, 1)}</span></div>
                 <div className="flex justify-between gap-1"><span>Momentary</span><span className="text-foreground font-mono">{fmt(offline.report?.momentaryLufs, 1)}</span></div>
                 <div className="flex justify-between gap-1"><span>True peak</span><span className="text-foreground font-mono">{fmt(offline.report?.truePeakDbtp, 1, " dBTP")}</span></div>
@@ -321,25 +321,25 @@ export function AnalysisDock({ defaultTab = "monitoring" }: { defaultTab?: Analy
                 <div className="flex justify-between gap-1"><span>Sample rate</span><span className="text-foreground font-mono">{fmt(offline.report?.sampleRate, 0, " Hz")}</span></div>
               </div>
               {offline.error && (
-                <p className="mt-1.5 text-[8px] text-amber-400/90">{offline.error}</p>
+                <p className="mt-1.5 text-[8px] text-[#E9B45B]">{offline.error}</p>
               )}
             </div>
-            <div className="w-40 flex-none bg-[#090B0F] border border-white/8 rounded p-2 hidden lg:flex flex-col text-[8px] text-muted-foreground/70 leading-snug">
-              <p className="text-[7px] uppercase tracking-widest text-muted-foreground/60 mb-1">Reading the numbers</p>
+            <div className="w-40 flex-none bg-[#090B0F] border border-[#23252F] rounded p-2 hidden lg:flex flex-col text-[8px] text-[#858A99] leading-snug">
+              <p className="text-[8px] text-[#858A99] mb-1">Reading the numbers</p>
               <p>Integrated is the gated whole-file loudness programs ship against.</p>
               <p className="mt-1">True peak catches inter-sample overs lossy codecs will clip.</p>
               <p className="mt-1">LRA &gt; 8 LU suggests mixed program dynamics.</p>
-              <p className="mt-1 text-muted-foreground/45">Measurements are file-wide (selected clip source). Analysis of a subrange re-runs after Trim.</p>
+              <p className="mt-1 text-[#5C606E]">Measurements are file-wide (selected clip source). Analysis of a subrange re-runs after Trim.</p>
             </div>
           </div>
         )}
 
         {tab === "waveform" && (
           <div className="h-full flex flex-col min-h-0 gap-1">
-            <div className="flex-1 min-h-0 bg-[#090B0F] border border-white/8 rounded overflow-hidden relative">
+            <div className="flex-1 min-h-0 bg-[#090B0F] border border-[#23252F] rounded overflow-hidden relative">
               <LiveTrace wave={live.wave} hasSignal={live.hasSignal} />
             </div>
-            <p className="text-[7px] text-muted-foreground/55 flex-none px-0.5">
+            <p className="text-[8px] text-[#858A99] flex-none px-0.5">
               Live post-rack trace at the session cursor (SessionTap). Read-only monitoring.
             </p>
           </div>

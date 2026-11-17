@@ -44,26 +44,26 @@ are ported verbatim:
 ## 3. Native implementation (one behavior, one authority)
 
 Core (state + canonical model):
-- `crates/octavius-core/src/keyframes.rs` (5 tests) — `Keyframe`, `KeyframeTrack`,
+- `rust/engine/crates/octavius-core/src/keyframes.rs` (5 tests) — `Keyframe`, `KeyframeTrack`,
   `add_keyframe`, `update_keyframe`, `move_keyframe`, `set_interpolation`,
   `set_handle`, `set_preset`, plus `canonical_keyframe_tracks` (scale rules
   for percent→fraction + legacy alias `positionX→x`, `positionY→y`,
   `rotation→rotate`).
-- `crates/octavius-core/src/masks.rs` (13 tests) — `canonicalize_mask` for
+- `rust/engine/crates/octavius-core/src/masks.rs` (13 tests) — `canonicalize_mask` for
   oval/rectangle/custom + pre-pass for `enabled === undefined` (already
   canonical), `SEGMENTS_PER_CURVE = 32` cubic flatten, `flatten_mask_points`
   with `closed`-aware curve handling, `canonicalize_clip_masks`,
   `canonicalize_effect_masks` (legacy `cdlMasks` migrated to `effectMasks`).
 
 App ops:
-- `crates/octavius-app/src/keyframe_ops.rs` (3 tests) —
+- `rust/engine/crates/octavius-app/src/keyframe_ops.rs` (3 tests) —
   `add_builtin_keyframe` (read-modify-write like TS `addKeyframe`: same-time
   replace OR monotonic-insert + sort), `move_keyframe_in_track` (preserves
   monotonic sort), `clear_property_track`, `clear_clip_keyframes`,
   `read_track`, `keyframe_count`.
 
 Playback (one bridge + one pixel contract):
-- `crates/octavius-playback/src/keyframe_chain.rs` (4 tests) — proves:
+- `rust/engine/crates/octavius-playback/src/keyframe_chain.rs` (4 tests) — proves:
   - Effect-property keyframes (`effect.<id>.param`) reach `ProjectState.keyframe_tracks`
     and drive **real pixel changes** through the runtime
     `ner_evaluation::effect_eval` path (between-frame byte inequality).

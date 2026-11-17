@@ -7,7 +7,7 @@ CROSS | HIGH | FUNCTIONAL_DISCREPANCY | Test-suite truthfulness
 ---
 CROSS | HIGH | FUNCTIONAL_DISCREPANCY | GPU renderer reachability
   src: video-editor/src/features/editor/render/transition-shaders.ts:2258 (TRANSITION_SHADERS)
-  nat: video-editor-native/crates/octavius-playback/src/scene.rs + native-export-runtime/crates/evaluation/src/types.rs:2153 (CPU_IMPLEMENTED_TRANSITION_KINDS) + renderer/src/lib.rs:2907 (fallback) + apps/desktop/src/lib.rs:969
+  nat: video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs + native-export-runtime/crates/evaluation/src/types.rs:2153 (CPU_IMPLEMENTED_TRANSITION_KINDS) + renderer/src/lib.rs:2907 (fallback) + apps/desktop/src/lib.rs:969
   fix: Either link the GPU renderer into the desktop app for these kinds, or port the 24 missing CPU implementations, or surface the degradation in the transition picker and the preflight report. Log-only silence is not acceptable for a shipped editor.
 ---
 CROSS | HIGH | FUNCTIONAL_DISCREPANCY | Transition easing mathematics
@@ -22,17 +22,17 @@ N1 | HIGH | FUNCTIONAL_DISCREPANCY | Left-column panels: Source monitor + Projec
 ---
 N10 | MEDIUM | FUNCTIONAL_DISCREPANCY | Audio volume unit contract on the keyframed/automation path
   src: video-editor/src/features/editor/render/shared/features/audio-feature.ts:15-20 (details.volume is percent 0-200, gain = rawVolume/100)
-  nat: video-editor-native/crates/octavius-playback/src/audio_export.rs:341 (track_default writes volume_percent_to_linear) vs native-export-runtime/crates/audio/src/rack.rs:1362-1368 (apply_volume heuristic: >1.0 means percent)
+  nat: video-editor-native/rust/engine/crates/octavius-playback/src/audio_export.rs:341 (track_default writes volume_percent_to_linear) vs native-export-runtime/crates/audio/src/rack.rs:1362-1368 (apply_volume heuristic: >1.0 means percent)
   fix: Pick one unit for the whole snapshot. Either write percent into the keyframe default_value as well, or write linear into both and set OCTAVIUS-style explicit units. Add a test asserting 200% keyframed volume yields ~2x amplitude.
 ---
 N11 | BLOCKER | FUNCTIONAL_DISCREPANCY | Keyframe timestamp domain (clip-local vs timeline)
   src: video-editor/src/features/editor/engine/clip-time.ts:22-44 (getTimelineTimeMs / getClipLocalTimeMs) consumed by panels/components/effect-keyframe-control.tsx:178,213,241 and transform-section.tsx
-  nat: video-editor-native/ui/main.slint:651 -> apps/desktop/src/lib.rs:2916-2925 -> crates/octavius-app/src/keyframe_ops.rs:51-101
+  nat: video-editor-native/ui/main.slint:651 -> apps/desktop/src/lib.rs:2916-2925 -> rust/engine/crates/octavius-app/src/keyframe_ops.rs:51-101
   fix: Convert at the boundary: pass `max(0, playhead_ms - clip.display.from)` into keyframe-add (mirroring clip-time.ts:39-44), or perform the conversion inside add_builtin_keyframe. Add a test that adds a keyframe to a clip with display.from > 0 and asserts the stored time.
 ---
 N12 | HIGH | FUNCTIONAL_DISCREPANCY | Project persistence format
   src: video-editor/src/features/editor/editor.tsx:217-228 (PROJECT_STORAGE_KEY = 'acs_project_v1'; localStorage.setItem(key, JSON.stringify(project)))
-  nat: video-editor-native/crates/octavius-app/src/persistence_ops.rs:20-70
+  nat: video-editor-native/rust/engine/crates/octavius-app/src/persistence_ops.rs:20-70
   fix: Either persist the bare Project exactly as editor.tsx does (recommended, since JSON identity is an explicit campaign goal), or make the loader accept both shapes. Remove the fabricated citations.
 ---
 N12 | HIGH | FUNCTIONAL_DISCREPANCY | Media registry reachability in the shipped binary
@@ -42,7 +42,7 @@ N12 | HIGH | FUNCTIONAL_DISCREPANCY | Media registry reachability in the shipped
 ---
 N12 | MEDIUM | FUNCTIONAL_DISCREPANCY | Media kind detection surface
   src: video-editor/src/features/editor/media/detect/extension.ts:19-72 (45 extension hints) + media/kinds.ts:9 (MediaKind = video|audio|image) + media/detect/magic-bytes.ts (225 lines)
-  nat: video-editor-native/crates/octavius-media/src/registry.rs:8-33
+  nat: video-editor-native/rust/engine/crates/octavius-media/src/registry.rs:8-33
   fix: Port the full EXTENSION_HINTS table and the MediaContainerId union, and either port magic-bytes.ts or record its absence as an explicit boundary. Drop the Caption/Other variants or justify them.
 ---
 N13 | HIGH | BLOCKED | Export self-containment and reproducibility
@@ -52,147 +52,147 @@ N13 | HIGH | BLOCKED | Export self-containment and reproducibility
 ---
 N3 | HIGH | FUNCTIONAL_DISCREPANCY | LOAD_PROJECT
   src: video-editor/src/features/editor/engine/engine-core.ts:1222
-  nat: video-editor-native/crates/octavius-core/src/reducer.rs:71
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:71
   fix: Add a native load_project transform that runs the audio-saturation kind migration and applies clamp_playhead_to_content before the project enters the store.
 ---
 N3 | HIGH | FUNCTIONAL_DISCREPANCY | CLEAR_ALL
   src: video-editor/src/features/editor/engine/engine-core.ts:1518
-  nat: video-editor-native/crates/octavius-core/src/reducer.rs:150
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:150
   fix: Replace `project.timeline_markers.clear()` with `project.markers.clear()` to match TS, and update the reducer.rs:3959 assertion.
 ---
 N3 | HIGH | FUNCTIONAL_DISCREPANCY | select_ordered_tracks (app lane order)
   src: video-editor/src/features/editor/engine/selectors.ts:206
-  nat: video-editor-native/crates/octavius-app/src/timeline_ops.rs:1011
+  nat: video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:1011
   fix: Align group_rank with TS GROUP_ORDER {video:0, audio:1, text:2, subtitle:3}, or record an explicit product decision if the native order is intentional.
 ---
 N3 | HIGH | FUNCTIONAL_DISCREPANCY | selectors_absent
   src: video-editor/src/features/editor/engine/selectors.ts:54-760
-  nat: video-editor-native/crates/octavius-core/src/selectors.rs:1-127
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/selectors.rs:1-127
   fix: Either port the remaining selectors (at minimum the ones with non-trivial math: isSelfAudioMuted, selectClipsAtPlayhead, selectNaturalEndMs rounding, selectTimelineGroups, selectPairedAudioTrack, transition-at-time) or record an explicit decision that native panels own those derivations.
 ---
 N3 | HIGH | FUNCTIONAL_DISCREPANCY | model_create_empty_project_defaults
   src: video-editor/src/features/editor/engine/engine-core.ts:484
-  nat: video-editor-native/crates/octavius-core/src/model.rs:826
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/model.rs:826
   fix: Mirror TS createEmptyProject exactly: 1080x1920 canvas, 'Main' sequence, seed V1/A1 with mutual pairedTrackId and trackIds, zoom 0.1, cropArea [0,0,0,0], cropSize {0,0}, full guides object, project background 'transparent'.
 ---
 N3 | HIGH | FUNCTIONAL_DISCREPANCY | Cold-open project defaults
   src: video-editor/src/features/editor/engine/engine-core.ts:484-613 (createEmptyProject)
-  nat: video-editor-native/crates/octavius-core/src/model.rs:826-871 (create_empty_project) and :580 (UiState default zoom)
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/model.rs:826-871 (create_empty_project) and :580 (UiState default zoom)
   fix: Restore the TS defaults (name 'Main', 1080x1920, V1+A1 paired, zoom 0.1, transparent project background, full guides object) or record each changed default as a documented intentional divergence with a rationale.
 ---
 N3 | MEDIUM | FUNCTIONAL_DISCREPANCY | DELETE_CLIP
   src: video-editor/src/features/editor/engine/engine-core.ts:1469
-  nat: video-editor-native/crates/octavius-core/src/reducer.rs:149
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:149
   fix: Remove the refresh_sequence_duration call from remove_clip_everywhere, or prove and document the divergence as an intentional native upgrade.
 ---
 N3 | MEDIUM | FUNCTIONAL_DISCREPANCY | MERGE_CLIPS
   src: video-editor/src/features/editor/engine/engine-core.ts:1747
-  nat: video-editor-native/crates/octavius-core/src/reducer.rs:1901
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:1901
   fix: Construct the merged clip with only the TS field set (drop asset_id, metadata, link_group_id, rotoscope_*, source_fps, source_duration, insertion_in, insertion_out).
 ---
 N3 | MEDIUM | FUNCTIONAL_DISCREPANCY | SET_CANVAS
   src: video-editor/src/features/editor/engine/engine-core.ts:2266
-  nat: video-editor-native/crates/octavius-core/src/reducer.rs:401
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:401
   fix: Change SetCanvas width/height to f64 (or add a validation error path) so odd canvas sizes are not silently dropped.
 ---
 N3 | MEDIUM | FUNCTIONAL_DISCREPANCY | RIPPLE_DELETE
   src: video-editor/src/features/editor/engine/engine-core.ts:2668
-  nat: video-editor-native/crates/octavius-core/src/reducer.rs:799
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:799
   fix: Return false from apply_ripple_delete when apply_ripple_delete_plan returns an unchanged state (compare before/after or thread a Changed flag), and drop the id tie-break so equal-start clips keep insertion order.
 ---
 N3 | MEDIUM | FUNCTIONAL_DISCREPANCY | select_all_clips
   src: video-editor/src/features/editor/engine/selectors.ts:54
-  nat: video-editor-native/crates/octavius-core/src/selectors.rs:13
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/selectors.rs:13
   fix: Filter out ClipType::Transition and sort by display.from (with a stable tie-break) to match TS.
 ---
 N3 | MEDIUM | FUNCTIONAL_DISCREPANCY | select_active_clip
   src: video-editor/src/features/editor/engine/selectors.ts:67
-  nat: video-editor-native/crates/octavius-core/src/selectors.rs:54
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/selectors.rs:54
   fix: Add `if project.ui.selection.len() != 1 { return None }`.
 ---
 N3 | MEDIUM | FUNCTIONAL_DISCREPANCY | select_ordered_tracks
   src: video-editor/src/features/editor/engine/selectors.ts:218
-  nat: video-editor-native/crates/octavius-core/src/selectors.rs:18
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/selectors.rs:18
   fix: Sort by (group_rank, order) using the TS ranks {video:0, audio:1, text:2, subtitle:3} and restrict the set to seq.trackIds.
 ---
 N3 | MEDIUM | FUNCTIONAL_DISCREPANCY | select_duration / selectNaturalEndMs
   src: video-editor/src/features/editor/engine/selectors.ts:323
-  nat: video-editor-native/crates/octavius-core/src/selectors.rs:35
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/selectors.rs:35
   fix: Rename octavius_core::selectors::select_duration to select_natural_end_ms (and round it), and have select_duration return the root sequence duration as TS does.
 ---
 N3 | MEDIUM | FUNCTIONAL_DISCREPANCY | select_audible_volume_targets
   src: video-editor/src/features/editor/engine/selectors.ts:114
-  nat: video-editor-native/crates/octavius-core/src/selectors.rs:88
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/selectors.rs:88
   fix: Restrict to ClipType::Video, require details.audioSourceType == "extracted", and emit every matching companion (with the TS dedupe).
 ---
 N3 | MEDIUM | FUNCTIONAL_DISCREPANCY | model_Background_default
   src: video-editor/src/features/editor/engine/engine-core.ts:614
-  nat: video-editor-native/crates/octavius-core/src/model.rs:251
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/model.rs:251
   fix: Set project.background.value to "transparent" at creation to match TS.
 ---
 N3 | MEDIUM | FUNCTIONAL_DISCREPANCY | model_optional_null_serialization
   src: video-editor/src/features/editor/engine/engine-core.ts:1
-  nat: video-editor-native/crates/octavius-core/src/model.rs:1
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/model.rs:1
   fix: Add skip_serializing_if = "Option::is_none" to the optional fields if TS/native project files must be interchangeable.
 ---
 N3 | MEDIUM | FUNCTIONAL_DISCREPANCY | FACTORY_NORMALIZERS
   src: video-editor/src/features/editor/engine/commands.ts:89-240
-  nat: video-editor-native/crates/octavius-core/src/reducer.rs:193
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:193
   fix: Port setOpacity (divide by 100 and clamp to [0,1]) and keep setOpacityRaw for engine-unit callers, so the UI boundary stays normalized.
 ---
 N3 | MEDIUM | FUNCTIONAL_DISCREPANCY | CLEAR_ALL marker field selection
   src: video-editor/src/features/editor/engine/engine-core.ts:1518-1533 (CLEAR_ALL)
-  nat: video-editor-native/crates/octavius-core/src/reducer.rs:150-160
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:150-160
   fix: Decide explicitly: either mirror TS exactly (clear only the legacy `markers` map) or keep the native behaviour and record it as a documented intentional divergence. Do not leave it undocumented.
 ---
 N3 | MEDIUM | FUNCTIONAL_DISCREPANCY | Intra-group lane render order
   src: video-editor/src/features/editor/timeline/timeline.tsx:151-171 (getTrackGroups)
-  nat: video-editor-native/crates/octavius-app/src/timeline_ops.rs:1011-1030 (ordered_lanes)
+  nat: video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:1011-1030 (ordered_lanes)
   fix: Reverse the per-group slice for Subtitle/Text/Video (leave Audio ascending) inside ordered_lanes, and add a test asserting V2 sits above V1.
 ---
 N3 | LOW | FUNCTIONAL_DISCREPANCY | UPDATE_TRANSITION
   src: video-editor/src/features/editor/engine/engine-core.ts:2192
-  nat: video-editor-native/crates/octavius-core/src/reducer.rs:336
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:336
   fix: Merge at the Value level and only deserialize when the change is complete, or accept a partial handles patch explicitly.
 ---
 N3 | LOW | FUNCTIONAL_DISCREPANCY | SET_FPS
   src: video-editor/src/features/editor/engine/engine-core.ts:2281
-  nat: video-editor-native/crates/octavius-core/src/reducer.rs:409
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:409
   fix: Return false when the root sequence is missing, matching TS's `return state`.
 ---
 N3 | LOW | FUNCTIONAL_DISCREPANCY | select_clip_at_playhead
   src: video-editor/src/features/editor/engine/selectors.ts:73
-  nat: video-editor-native/crates/octavius-core/src/selectors.rs:74
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/selectors.rs:74
   fix: Exclude ClipType::Transition and return the first insertion-order match, or document the deliberate last-starting choice.
 ---
 N3 | LOW | FUNCTIONAL_DISCREPANCY | select_track_clips
   src: video-editor/src/features/editor/engine/selectors.ts:194
-  nat: video-editor-native/crates/octavius-core/src/selectors.rs:63
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/selectors.rs:63
   fix: Read track.clip_ids and map through the clip map to match TS, or document the native clip-map authority.
 ---
 N3 | LOW | FUNCTIONAL_DISCREPANCY | FACTORY_COUNT
   src: video-editor/src/features/editor/engine/commands.ts:31-922
-  nat: video-editor-native/crates/octavius-core/src/commands.rs:82-421
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/commands.rs:82-421
   fix: Correct the inventory: ts_factories = 113 (grep-verified `): EditorCommand {` count), and record the 30 normalizer factories that map onto shared variants so the factory surface can be diffed per-variant.
 ---
 N4 | HIGH | FUNCTIONAL_DISCREPANCY | SNAP: clampToCollision
   src: video-editor/src/features/editor/engine/subsystems/snap-engine.ts:151
-  nat: video-editor-native/crates/octavius-app/src/timeline_ops.rs:170
+  nat: video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:170
   fix: Sort the neighbour slice by a stable key (e.g. display.from then id) before calling clamp_to_collision, in every call site.
 ---
 N4 | HIGH | FUNCTIONAL_DISCREPANCY | SNAP: magneticSnap steps 1-5 (nearest boundary, hysteresis, hard lock, quadratic pull, final clamp)
   src: video-editor/src/features/editor/engine/subsystems/snap-engine.ts:215
-  nat: video-editor-native/crates/octavius-app/src/timeline_ops.rs:197
+  nat: video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:197
   fix: Same as clampToCollision: establish a stable neighbour order at the call site (timeline_ops.rs:620).
 ---
 N4 | HIGH | FUNCTIONAL_DISCREPANCY | SNAP/COLLISION: neighbour iteration order (HashMap vs insertion order)
   src: video-editor/src/features/editor/engine/subsystems/snap-engine.ts:126
-  nat: video-editor-native/crates/octavius-app/src/timeline_ops.rs:620
+  nat: video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:620
   fix: Introduce a single `ordered_clips(&project) -> Vec<&Clip>` helper that sorts by (display.from, id) and use it at every order-sensitive call site.
 ---
 N4 | HIGH | FUNCTIONAL_DISCREPANCY | ZOOM: default zoom value
   src: video-editor/src/features/editor/engine/engine-core.ts:525
-  nat: video-editor-native/crates/octavius-core/src/model.rs:580
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/model.rs:580
   fix: Set the native default zoom to 0.1 (and update the TimelineMetrics calibration test to 10px per 1000ms at zoom 0.1), or justify the change explicitly.
 ---
 N4 | HIGH | FUNCTIONAL_DISCREPANCY | KEYBOARD: bare-key timeline shortcuts
@@ -202,7 +202,7 @@ N4 | HIGH | FUNCTIONAL_DISCREPANCY | KEYBOARD: bare-key timeline shortcuts
 ---
 N4 | HIGH | VISUAL_DISCREPANCY | LANE ORDER: vertical render order of the lane stack
   src: video-editor/src/features/editor/timeline/timeline.tsx:150
-  nat: video-editor-native/crates/octavius-app/src/timeline_ops.rs:1011
+  nat: video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:1011
   fix: Reverse the per-group slice for Subtitle/Text/Video (leave Audio ascending) inside ordered_lanes, or reverse at the projection site; add a test asserting V2 sits above V1.
 ---
 N4 | HIGH | FUNCTIONAL_DISCREPANCY | WIRING: callbacks declared and forwarded but never emitted
@@ -212,87 +212,87 @@ N4 | HIGH | FUNCTIONAL_DISCREPANCY | WIRING: callbacks declared and forwarded bu
 ---
 N4 | MEDIUM | FUNCTIONAL_DISCREPANCY | TIME: msToFrame
   src: video-editor/src/features/editor/engine/time-scale.ts:73
-  nat: video-editor-native/crates/octavius-core/src/time.rs:18
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/time.rs:18
   fix: Either delete time.rs::ms_to_frames or make it `((ms/1000.0*fps) + 0.5).floor()` (JS-semantics) and route the razor/trim paths through it.
 ---
 N4 | MEDIUM | FUNCTIONAL_DISCREPANCY | TIME: msToDisplayTime vs format_timecode
   src: video-editor/src/features/editor/engine/time-scale.ts:155
-  nat: video-editor-native/crates/octavius-app/src/timeline.rs:43
+  nat: video-editor-native/rust/engine/crates/octavius-app/src/timeline.rs:43
   fix: Match 'MM:SS.FF' with Math.round for the frame field (and decide explicitly whether to reproduce the spec's frame==fps overflow).
 ---
 N4 | MEDIUM | FUNCTIONAL_DISCREPANCY | TIME: sourceFrameToMs / msToSourceFrame / conformFrame (mixed-FPS conform)
   src: video-editor/src/features/editor/engine/time-scale.ts:52
-  nat: video-editor-native/crates/octavius-core/src/time.rs:1
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/time.rs:1
   fix: Port or explicitly reassign to another node with a written boundary note.
 ---
 N4 | MEDIUM | FUNCTIONAL_DISCREPANCY | TRIM: drag delta frame quantisation (Math.round vs f64::round)
   src: video-editor/src/features/editor/timeline/timeline.tsx:709
-  nat: video-editor-native/crates/octavius-app/src/timeline_ops.rs:710
+  nat: video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:710
   fix: Replace `.round()` with the existing js_round() (or `(x + 0.5).floor()`) in commit_trim and in the razor frame computation.
 ---
 N4 | MEDIUM | FUNCTIONAL_DISCREPANCY | RIPPLE DELETE: transition playback-rate floor (the `|| 1` clause)
   src: video-editor/src/features/editor/engine/transition-overlap.ts:1
-  nat: video-editor-native/crates/octavius-core/src/ripple_delete.rs:1178
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/ripple_delete.rs:1178
   fix: Reproduce the guard explicitly: `let rate = if !rate.is_finite() || rate == 0.0 { 1.0 } else { rate }; rate.max(0.0625)`.
 ---
 N4 | MEDIUM | FUNCTIONAL_DISCREPANCY | RIPPLE DELETE: plan_transitions ignores its new_clips_map parameter
   src: video-editor/src/features/editor/engine/ripple-delete/plan.ts:1
-  nat: video-editor-native/crates/octavius-core/src/ripple_delete.rs:1063
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/ripple_delete.rs:1063
   fix: Either use new_clips_map as the spec does, or remove the parameter and document that split+transition interaction is unsupported.
 ---
 N4 | MEDIUM | FUNCTIONAL_DISCREPANCY | DRAG: per-step history granularity
   src: video-editor/src/features/editor/timeline/timeline.tsx:1
-  nat: video-editor-native/crates/octavius-app/src/timeline_ops.rs:601
+  nat: video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:601
   fix: Add a store batch API (begin/end/cancel) and wrap drag and paste, matching engineStore.beginBatch/endBatch.
 ---
 N4 | MEDIUM | FUNCTIONAL_DISCREPANCY | ZOOM: clamp range (metrics authority vs SET_ZOOM)
   src: video-editor/src/features/editor/engine/engine-core.ts:2250
-  nat: video-editor-native/crates/octavius-app/src/timeline.rs:25
+  nat: video-editor-native/rust/engine/crates/octavius-app/src/timeline.rs:25
   fix: Align to the spec's effective range (0.01..1.0) or record an explicit, approved intentional divergence with a rationale in the N4 closure doc.
 ---
 N4 | MEDIUM | FUNCTIONAL_DISCREPANCY | CLIPBOARD: paste offset, id refresh, link strip, selection
   src: video-editor/src/features/editor/timeline/timeline.tsx:531
-  nat: video-editor-native/crates/octavius-app/src/timeline_ops.rs:755
+  nat: video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:755
   fix: Wrap paste in the store batch API (same fix as the drag-history finding).
 ---
 N4 | MEDIUM | FUNCTIONAL_DISCREPANCY | SELECTION: click, shift-toggle over the link group, clear
   src: video-editor/src/features/editor/timeline/timeline.tsx:906
-  nat: video-editor-native/crates/octavius-app/src/timeline_ops.rs:489
+  nat: video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:489
   fix: Emit the modifier from Slint (e.g. `clip-clicked(id, shift)`) and change the additive branch to remove only the clicked clip_id, matching timeline.tsx:954-955.
 ---
 N4 | MEDIUM | FUNCTIONAL_DISCREPANCY | DURATION AUTHORITY: stored selector vs recomputed field
   src: video-editor/src/features/editor/engine/selectors.ts:323
-  nat: video-editor-native/crates/octavius-core/src/reducer.rs:1517
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:1517
   fix: Confirm the spec's duration writers, then either replicate the stored-field model natively or align the recompute rule (including the empty-project value) and document it.
 ---
 N4 | MEDIUM | VISUAL_DISCREPANCY | RULER: tick cadence and label text
   src: video-editor/src/features/editor/timeline/ruler.tsx:16
-  nat: video-editor-native/crates/octavius-app/src/timeline_view.rs:227
+  nat: video-editor-native/rust/engine/crates/octavius-app/src/timeline_view.rs:227
   fix: Port the LADDER selection and formatRulerLabel, or record an approved intentional divergence for the ruler presentation.
 ---
 N4 | MEDIUM | FUNCTIONAL_DISCREPANCY | ZOOM: what stays fixed while zooming (viewport anchor)
   src: video-editor/src/features/editor/timeline/timeline.tsx:773
-  nat: video-editor-native/crates/octavius-app/src/timeline_ops.rs:957
+  nat: video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:957
   fix: After set_zoom, recompute scroll_x from the pre-zoom centre anchor using the client width reported by the Slint layer.
 ---
 N4 | MEDIUM | FUNCTIONAL_DISCREPANCY | SNAP: which lane's neighbours are used when a drag crosses lanes
   src: video-editor/src/features/editor/timeline/timeline.tsx:1315
-  nat: video-editor-native/crates/octavius-app/src/timeline_ops.rs:621
+  nat: video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:621
   fix: Pass the drag-ORIGIN track id to magnetic_snap and apply the lane change as a separate step, matching the TS split.
 ---
 N4 | LOW | FUNCTIONAL_DISCREPANCY | TIME: pxToFrame / frameToPx / pxToMs-compose
   src: video-editor/src/features/editor/engine/time-scale.ts:100
-  nat: video-editor-native/crates/octavius-core/src/time.rs:1
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/time.rs:1
   fix: Add px_to_frame/frame_to_px built on a JS-semantics round, or document them as intentionally dropped.
 ---
 N4 | LOW | FUNCTIONAL_DISCREPANCY | TIME: getTimelineTimeMs / getClipLocalTimeMs
   src: video-editor/src/features/editor/engine/clip-time.ts:1
-  nat: video-editor-native/crates/octavius-core/src/reducer.rs:1
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/reducer.rs:1
   fix: Add clip_local_time_ms(timeline_ms, clip_start_ms) to time.rs and route inline sites through it.
 ---
 N4 | LOW | FUNCTIONAL_DISCREPANCY | SPLIT/RAZOR: 'C' key double-duty (split when razor active, else select razor)
   src: video-editor/src/features/editor/timeline/timeline.tsx:1
-  nat: video-editor-native/crates/octavius-app/src/timeline_ops.rs:440
+  nat: video-editor-native/rust/engine/crates/octavius-app/src/timeline_ops.rs:440
   fix: Add bare-key handling in Slint (see silent_failures) including the razor double-press rule.
 ---
 N5 | BLOCKER | FUNCTIONAL_DISCREPANCY | SET_PLAYER_REF consumers / keyframe timestamp domain
@@ -302,12 +302,12 @@ N5 | BLOCKER | FUNCTIONAL_DISCREPANCY | SET_PLAYER_REF consumers / keyframe time
 ---
 N5 | BLOCKER | FUNCTIONAL_DISCREPANCY | SET_PLAYER_REF - remaining consumers
   src: video-editor/src/features/editor/engine/engine-core.ts:2589-2590
-  nat: video-editor-native/crates/octavius-playback/src/scene.rs:335-533
+  nat: video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:335-533
   fix: Port getTimelineTimeMs/getClipLocalTimeMs semantics (frame-quantised timeline ms + clip-local subtraction) to the native controller/store and route every keyframe timestamp through it.
 ---
 N5 | HIGH | FUNCTIONAL_DISCREPANCY | End-of-content pause value / last frame
   src: video-editor/src/features/editor/player/player.tsx:1783-1797
-  nat: video-editor-native/crates/octavius-playback/src/engine.rs:113-126
+  nat: video-editor-native/rust/engine/crates/octavius-playback/src/engine.rs:113-126
   fix: Clamp the clock/evaluation time to the last valid frame: upper_ms = max(0, duration_ms - 1000/fps) (Remotion actualLastFrame parity), and clamp FrameContext.time_ms to the same value in evaluate_scene/render_monitor.
 ---
 N5 | HIGH | FUNCTIONAL_DISCREPANCY | Playback upper bound (clock clamp source)
@@ -317,12 +317,12 @@ N5 | HIGH | FUNCTIONAL_DISCREPANCY | Playback upper bound (clock clamp source)
 ---
 N5 | HIGH | FUNCTIONAL_DISCREPANCY | project_to_state: merged_clip_data
   src: video-editor/src/features/editor/render/export/snapshot.ts:126
-  nat: video-editor-native/crates/octavius-playback/src/scene.rs:398
+  nat: video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:398
   fix: Map c.merged_clip_data into SnapshotClip::merged_clip_data recursively (mirroring snapshot.ts:126-165 three-level nesting).
 ---
 N5 | HIGH | FUNCTIONAL_DISCREPANCY | Media frames in the program monitor
   src: video-editor/src/features/editor/player/composition.tsx:1-120
-  nat: video-editor-native/crates/octavius-playback/src/scene.rs:655-663
+  nat: video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:655-663
   fix: Wire N12 media providers into push_monitor via render_monitor_with_providers (scene.rs:668) so the monitor shows decoded frames.
 ---
 N5 | HIGH | FUNCTIONAL_DISCREPANCY | Source monitor panel
@@ -337,22 +337,22 @@ N5 | MEDIUM | FUNCTIONAL_DISCREPANCY | Scrub/step pauses playback
 ---
 N5 | MEDIUM | FUNCTIONAL_DISCREPANCY | Frame step formula
   src: video-editor/src/features/editor/scene/preview-transport.tsx:129-137
-  nat: video-editor-native/crates/octavius-playback/src/engine.rs:102-108
+  nat: video-editor-native/rust/engine/crates/octavius-playback/src/engine.rs:102-108
   fix: Implement step as scene.rs frame_index_at + 1 mapped back through time_at_frame: `let next = (frame_index_at(t, fps) as i64 + dir as i64).max(0); time_at_frame(next as u64, fps)`.
 ---
 N5 | MEDIUM | FUNCTIONAL_DISCREPANCY | Play pressed at the content end
   src: video-editor/node_modules/@remotion/player/dist/cjs/calculate-next-frame.js:10-26
-  nat: video-editor-native/crates/octavius-playback/src/engine.rs:76-81
+  nat: video-editor-native/rust/engine/crates/octavius-playback/src/engine.rs:76-81
   fix: Either drop the restart branch in PlaybackEngine::play, or record it as an intentional UX improvement over the TS quirk (TS leaves ui.isPlaying true with a frozen frame).
 ---
 N5 | MEDIUM | FUNCTIONAL_DISCREPANCY | project_to_state: duration_ms / total_frames
   src: video-editor/src/features/editor/render/export/snapshot.ts:62-66
-  nat: video-editor-native/crates/octavius-playback/src/scene.rs:338
+  nat: video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:338
   fix: Split the concepts: keep computed_duration_ms for the clock bound (finding 3) and set ProjectState.duration_ms from seq.duration; derive total_frames from marks + natural end with floor/ceil like snapshot.ts:62-66.
 ---
 N5 | MEDIUM | FUNCTIONAL_DISCREPANCY | Frame cache / preview cache
   src: video-editor/src/features/editor/engine/preview-cache-middleware.ts:28-84
-  nat: video-editor-native/crates/octavius-playback/src/frame_cache.rs:1-41
+  nat: video-editor-native/rust/engine/crates/octavius-playback/src/frame_cache.rs:1-41
   fix: Either wire FrameCache to the store dispatch stream (an invalidation hook) and the monitor path, or delete frame_cache.rs and record the cached-playback path as an explicit out-of-scope divergence.
 ---
 N5 | MEDIUM | VISUAL_DISCREPANCY | Transport strip content
@@ -362,12 +362,12 @@ N5 | MEDIUM | VISUAL_DISCREPANCY | Transport strip content
 ---
 N5 | LOW | VISUAL_DISCREPANCY | Monitor raster resolution
   src: video-editor/src/features/editor/player/player.tsx:1787-1791
-  nat: video-editor-native/crates/octavius-playback/src/scene.rs:80-81
+  nat: video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:80-81
   fix: Render the monitor at the preview panel's logical size (or the canvas size) and let Slint scale, or at least use a bilinear downscale instead of nearest-neighbour.
 ---
 N5 | LOW | FUNCTIONAL_DISCREPANCY | Mark in/out playback loop
   src: video-editor/src/features/editor/hooks/use-cached-playhead-advance.ts:179-199
-  nat: video-editor-native/crates/octavius-playback/src/engine.rs:65-70
+  nat: video-editor-native/rust/engine/crates/octavius-playback/src/engine.rs:65-70
   fix: Wire ui.mark_in/mark_out into TransportState (loop_enabled/loop_in_ms/loop_out_ms) in reconcile/sync_from_store, or remove the unused loop fields.
 ---
 N5 | LOW | FUNCTIONAL_DISCREPANCY | Two sources of truth (engine clock vs store mirror) on scrub
@@ -422,7 +422,7 @@ N7 | HIGH | FUNCTIONAL_DISCREPANCY | Evaluation reality for transitions: which e
 ---
 N7 | MEDIUM | FUNCTIONAL_DISCREPANCY | Transition `reverse` parameter
   src: video-editor/src/features/editor/render/export/types.ts:187 (reverse: boolean), render/export/snapshot.ts:186 (reverse: t.reverse), render/native-export-adapter.ts:519 (reverse: t.reverse written into the native snapshot), render/render-graph.ts:256 (direction: transition.reverse ? 'reverse' : 'forward' fed to the renderer)
-  nat: crates/octavius-core/src/model.rs:293 (pub reverse: bool), crates/octavius-core/src/reducer.rs:1091 (stored from the command), crates/octavius-playback/src/scene.rs:414-436 (SnapshotTransition built WITHOUT reverse), native-export-runtime/crates/snapshot/src/project_state.rs:94-111 (ner_snapshot::Transition has no reverse field)
+  nat: rust/engine/crates/octavius-core/src/model.rs:293 (pub reverse: bool), rust/engine/crates/octavius-core/src/reducer.rs:1091 (stored from the command), rust/engine/crates/octavius-playback/src/scene.rs:414-436 (SnapshotTransition built WITHOUT reverse), native-export-runtime/crates/snapshot/src/project_state.rs:94-111 (ner_snapshot::Transition has no reverse field)
   fix: Add `reverse` to ner_snapshot::Transition, bridge it in scene.rs, and apply it in evaluate_transitions (swap A/B or invert progress), or remove the control and record the divergence.
 ---
 N7 | LOW | FUNCTIONAL_DISCREPANCY | spring easing option
@@ -457,7 +457,7 @@ N9 | HIGH | FUNCTIONAL_DISCREPANCY | Input LUT is pixel-affecting in TS but stat
 ---
 N9 | HIGH | FUNCTIONAL_DISCREPANCY | Clamp surface: 18 paths are unclamped natively and get wrong UI slider ranges
   src: video-editor/src/features/editor/engine/lumetri-types.ts:415-499 (clampLumetriParams — 56 clamped values)
-  nat: video-editor-native/crates/octavius-core/src/lumetri.rs:133-146,323 + lumetri_registry.rs:22 (LUMETRI_CLAMPS_JSON, 38 entries) + crates/octavius-app/src/color_ops.rs:62
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/lumetri.rs:133-146,323 + lumetri_registry.rs:22 (LUMETRI_CLAMPS_JSON, 38 entries) + rust/engine/crates/octavius-app/src/color_ops.rs:62
   fix: Extend extract-lumetri-inventory.cjs to emit the six object-literal clamp groups as 18 additional paths (creative.shadowTint.r/g/b, creative.highlightTint.r/g/b, colorWheelsAndMatch.{shadows,midtones,highlights}.{r,g,b}, hslSecondary.correction.color.{r,g,b}, all -100..100), regenerate lumetri_registry.rs, and add a range assertion for at least one of them.
 ---
 N9 | MEDIUM | FUNCTIONAL_DISCREPANCY | HSL secondary mask preview (Show Mask / Color / Gray / Colored)
@@ -467,5 +467,5 @@ N9 | MEDIUM | FUNCTIONAL_DISCREPANCY | HSL secondary mask preview (Show Mask / C
 ---
 N9 | LOW | VISUAL_DISCREPANCY | Scope capture resampling filter
   src: video-editor/src/features/editor/panels/video-scopes/compute-scopes.ts:108-110 (offscreenCtx.drawImage -> browser smoothing)
-  nat: video-editor-native/crates/octavius-core/src/scopes.rs:54-67 (nearest-neighbour capture scaling)
+  nat: video-editor-native/rust/engine/crates/octavius-core/src/scopes.rs:54-67 (nearest-neighbour capture scaling)
   fix: If bit-parity of scope clouds is required, implement a box/bilinear downscale in capture_scaled_rgba.

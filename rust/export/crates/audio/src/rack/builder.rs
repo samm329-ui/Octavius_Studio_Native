@@ -287,6 +287,20 @@ pub fn build_rack_live(
     build_rack_impl(effects, clip_id, auto_for, true)
 }
 
+/// Mode-code resolution for standalone-filter. Accepts BOTH numeric JSON (the TS numeric-mode  |1|2|3 world) and string values (the TS string-select world); an unparseable/absent value falls back to 0 (lowpass, the incumbent default).
+fn mode_code(params: &std::collections::HashMap<String, serde_json::Value>) -> u8 {
+    match params.get("mode") {
+        Some(serde_json::Value::String(s)) => match s.to_ascii_lowercase().as_str() {
+            "highpass" | "high-pass" | "hpf" => 1,
+            "bandpass" | "band-pass" | "bpf" => 2,
+            "notch" | "bandstop" | "band-stop" | "bsf" => 3,
+            other => other.trim().parse::<u8>().ok().map(|n| n.min(3)).unwrap_or(0),
+        },
+        Some(serde_json::Value::Number(n)) => n.as_f64().map(|f| f.clamp(0.0, 3.0) as u8).unwrap_or(0),
+        _ => 0,
+    }
+}
+
 fn build_rack_impl(
     effects: &[ner_protocol::snapshot::Effect],
     clip_id: &str,
@@ -539,7 +553,10 @@ fn build_rack_impl(
                 &ps(params, "family", "butterworth"),
                 &ps(params, "mode", "lowpass"),
             )),
-            "standalone-filter" => Box::new(StandaloneFilter::new(48000.0)),
+            "standalone-filter" => Box::new(StandaloneFilter::with_mode_code(
+                48000.0,
+                mode_code(params),
+            )),
             "dereverb" => Box::new(DeReverb::new()),
             "fft-filter" => Box::new(FftFilter::new()),
             "channel-volume" => Box::new(crate::rack::adopted::ChannelVolume::new(48000.0, params)),

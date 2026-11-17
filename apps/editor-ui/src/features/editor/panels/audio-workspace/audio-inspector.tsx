@@ -34,7 +34,7 @@ import { ChannelStrip } from "./channel-strip";
 import { ProjectInspector } from "./inspector-project-tab";
 import { useAudioEditor } from "./audio-editor-store";
 import { useWorkspaceTrack, useOrderedAudioTracks } from "./use-workspace-track";
-import { resolveRackTarget } from "./rack-target";
+import { resolveRackTarget, orderedRackRows, nextSelectionAfterRemoval } from "./rack-target";
 import { EffectChainList } from "./effect-chain-list";
 import { MeterFooter } from "./inspector-meter-footer";
 import { EffectInspector, type InspectorEffectTarget } from "./inspector-effect-tab";
@@ -74,8 +74,31 @@ export function AudioInspector() {
     return { kind: "clip", effect: resolved.effect };
   }, [selectedRackId, track, contextClip]);
 
+  // Ordered rows of everything the chain shows (CLIP → RANGE → TRACK, DSP
+  // order) — the single source for selection fallbacks.
+  const rackRows = useMemo(() => orderedRackRows(track, contextClip), [track, contextClip]);
+  const rackRowsKey = rackRows.join("|");
+
+  // Selection lifecycle: with at least one effect in the chain there is
+  // always a valid selection (rule 1). A stale id (deleted effect) resolves
+  // to the first row as a backstop — removal sites select the NEXT row.
+  // Switching context re-resolves the same id against the new scope.
+  useEffect(() => {
+    if (rackRows.length === 0) {
+      if (selectedRackId) store.setSelectedRackEffectId(null);
+      return;
+    }
+    if (!selectedRackId || !rackRows.includes(selectedRackId)) {
+      store.setSelectedRackEffectId(rackRows[0]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rackRowsKey, selectedRackId]);
+
   const handleRemove = () => {
     if (!target) return;
+    const removedId =
+      target.kind === "range" ? `range:${target.effect.id}` : target.effect.id;
+    const next = nextSelectionAfterRemoval(rackRows, removedId);
     if (target.kind === "clip" && contextClip) {
       dispatch(removeEffect(contextClip.id, target.effect.id));
     } else if (target.kind === "range" && contextClip) {
@@ -83,7 +106,7 @@ export function AudioInspector() {
     } else if (target.kind === "track") {
       removeTrackEffect(target.trackId, target.effect.id);
     }
-    store.setSelectedRackEffectId(null);
+    store.setSelectedRackEffectId(next);
   };
 
   const chainTitle = track
@@ -91,9 +114,6 @@ export function AudioInspector() {
     : contextClip?.name
       ? contextClip.name
       : "Audio";
-  const chainSubtitle = track
-    ? "Effect Chain — DSP order"
-    : "Effect Chain";
 
   const tabs: Array<{ id: InspectorTab; label: string; icon: React.ReactNode }> = [
     { id: "effect", label: "Effect", icon: <Zap className="w-3 h-3" /> },
@@ -103,47 +123,51 @@ export function AudioInspector() {
   ];
 
   return (
-    <div className="flex flex-col h-full bg-[#10111C] text-[11px] select-none">
-      {/* Effect-chain header (reference "INSPECTOR" bar) */}
-      <div className="h-10 flex-none flex items-center gap-2 px-2.5 border-b border-[#292A3B] bg-[#141522]">
+    <div className="flex flex-col h-full bg-[#151720] text-[11px] select-none">
+      {/* Effect-chain header */}
+      <div className="h-11 flex-none flex items-center gap-2 px-3 border-b border-[#20222D] bg-[#151720]">
         <div className="min-w-0 flex-1">
-          <div className="text-[9.5px] font-bold text-foreground/90 truncate leading-tight" title={chainTitle}>
-            {chainSubtitle} — {chainTitle}
+          <div className="text-[11px] font-medium text-[#E7E8EF] truncate leading-tight" title={chainTitle}>
+            {track ? `Effect Chain — ${chainTitle}` : contextClip ? `Effect Chain — ${chainTitle}` : "Effect Chain"}
           </div>
-          <div className="text-[6px] text-muted-foreground/55 uppercase tracking-[0.2em] leading-tight">
-            {track ? "TRACK insert chain" : contextClip ? "CLIP chain" : "No audio target"}
+          <div className="text-[8px] text-[#5C606E] leading-tight mt-0.5">
+            {track ? "Track insert chain · DSP order" : contextClip ? "Clip chain · DSP order" : "No audio target selected"}
           </div>
         </div>
         <button
           type="button"
           onClick={() => store.setBrowserTab("effects")}
           title="Add an effect from the browser's Effects tab"
-          className="flex-none h-6 px-2 rounded flex items-center gap-1 border border-[#38394D] bg-[#171827] text-[9px] font-semibold text-foreground/85 hover:border-[#A78BFA]/50 hover:text-white"
+          className="flex-none h-7 px-2.5 rounded-md flex items-center gap-1 bg-[#1B1E28] border border-[#292C37] text-[10px] font-medium text-[#E7E8EF] hover:border-[rgba(167,139,250,0.45)] hover:text-white transition-colors outline-none focus-visible:ring-1 focus-visible:ring-[#A78BFA]/60"
         >
-          <Plus className="w-3 h-3" />
+          <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
           Add
         </button>
       </div>
 
-      {/* Mode tabs — all existing inspector capabilities, compact */}
-      <div className="h-7 flex-none flex items-center gap-0.5 px-1.5 border-b border-white/5 bg-[#0E1015]" role="tablist" aria-label="Inspector modes">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
-            className={cn(
-              "h-5 px-1.5 rounded flex items-center gap-1 text-[7.5px] font-medium transition-colors whitespace-nowrap",
-              tab === t.id
-                ? "bg-[#A78BFA]/20 text-[#A78BFA]"
-                : "text-muted-foreground/70 hover:text-foreground",
-            )}
-          >
-            {t.icon}
-            <span className="hidden min-[420px]:inline">{t.label}</span>
-          </button>
-        ))}
+      {/* Mode tabs — compact, bottom-border active */}
+      <div className="h-9 flex-none flex items-stretch gap-0.5 px-1.5 border-b border-[#20222D] bg-[#14151D]" role="tablist" aria-label="Inspector modes">
+        {tabs.map((t) => {
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(t.id)}
+              className={cn(
+                "relative h-full px-2.5 flex items-center gap-1.5 text-[10px] font-medium transition-colors whitespace-nowrap outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#A78BFA]/60",
+                active ? "text-[#E7E8EF]" : "text-[#858A99] hover:text-[#C9CBD4]",
+              )}
+            >
+              {t.icon}
+              <span className="hidden min-[420px]:inline">{t.label}</span>
+              {active && (
+                <span aria-hidden className="absolute left-2 right-2 bottom-0 h-[2px] rounded-t-full bg-[#A78BFA]" />
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {/* Body */}
@@ -161,18 +185,16 @@ export function AudioInspector() {
                 onRemove={handleRemove}
               />
             ) : (
-              <div className="h-full min-h-[180px] flex flex-col items-center justify-center gap-2 text-center p-4">
-                <Zap className="w-6 h-6 text-[#A78BFA]/35" aria-hidden />
-                <p className="text-[11px] font-semibold text-foreground/85">No effect selected</p>
-                <p className="text-[8.5px] text-muted-foreground/75 max-w-[220px] leading-snug">
-                  Click any row in the chain above to edit it here — parameters,
-                  presets, bypass and automation for the same instance the console
-                  and rack bind.
+              <div className="h-full min-h-[160px] flex flex-col items-start justify-center gap-1.5 p-3 rounded-md border border-[#20222D] bg-[#14151D]">
+                <p className="text-[10px] font-medium text-[#E7E8EF]">No processor selected</p>
+                <p className="text-[9px] text-[#858A99] leading-snug">
+                  Select a row in the chain above to edit parameters, presets, bypass and
+                  automation — the same instance the console and rack bind to.
                 </p>
                 <button
                   type="button"
                   onClick={() => store.setBrowserTab("effects")}
-                  className="mt-0.5 h-6 px-3 rounded border border-[#A78BFA]/40 bg-[#A78BFA]/15 text-[8px] font-bold uppercase tracking-wider text-[#C4B5FD] hover:bg-[#A78BFA]/25"
+                  className="mt-1 h-7 px-3 rounded-md bg-[rgba(167,139,250,0.16)] border border-[rgba(167,139,250,0.35)] text-[10px] font-medium text-[#C4B5FD] hover:bg-[rgba(167,139,250,0.24)] transition-colors"
                 >
                   Add Effect
                 </button>

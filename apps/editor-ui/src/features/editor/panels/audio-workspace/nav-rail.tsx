@@ -6,105 +6,84 @@ import {
   Pencil,
   Palette,
   AudioWaveform,
-  Captions,
   Sparkles,
-  Settings,
-  HelpCircle,
   Maximize2,
+  Sliders,
 } from "lucide-react";
 import { dispatchEditorCommand } from "../../bridge/dispatch-facade";
 import { setWorkspace } from "../../engine/commands";
 import { useEngineSelector } from "../../engine/engine-provider";
+import { audioEditorStore } from "./audio-editor-store";
+
+/** Shared rail button: flat, icon-only, 2px accent edge on the active workspace. */
+function RailButton({
+  active,
+  onClick,
+  title,
+  children,
+}: {
+  active?: boolean;
+  onClick?: () => void;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      aria-pressed={active ?? undefined}
+      aria-label={title}
+      className={cn(
+        "relative w-9 h-9 rounded-md flex items-center justify-center transition-colors duration-150 outline-none focus-visible:ring-1 focus-visible:ring-[#A78BFA]/60",
+        active
+          ? "text-[#A78BFA] bg-[rgba(167,139,250,0.12)]"
+          : "text-[#858A99] hover:text-[#E7E8EF] hover:bg-white/[0.04]",
+      )}
+    >
+      {active && (
+        <span
+          aria-hidden
+          className="absolute left-[-8px] top-1/2 -translate-y-1/2 w-[2px] h-5 rounded-full bg-[#A78BFA]"
+        />
+      )}
+      {children}
+    </button>
+  );
+}
 
 export function NavRail() {
   const workspace = useEngineSelector((s: any) => s.ui?.workspace ?? "edit");
 
+  const openEffectsLibrary = () => {
+    audioEditorStore.setBrowserTab("effects");
+    void dispatchEditorCommand(setWorkspace("audio"));
+  };
+
   return (
-    <div className="w-12 flex-none flex flex-col items-center justify-between py-3 border-r border-border/40 bg-[#0C0E14] select-none z-10">
-      {/* Top Workspace Switching Icons */}
-      <div className="flex flex-col items-center gap-2 w-full">
-        <button
-          onClick={() => void dispatchEditorCommand(setWorkspace("edit"))}
-          title="Edit Workspace"
-          className={cn(
-            "w-9 h-9 rounded-lg flex items-center justify-center transition-colors",
-            workspace === "edit"
-              ? "bg-[#A78BFA]/20 text-[#A78BFA] border border-[#A78BFA]/40 shadow-[0_0_10px_rgba(155,115,255,0.25)]"
-              : "text-muted-foreground hover:text-foreground hover:bg-white/5"
-          )}
-        >
-          <Pencil className="w-4 h-4" />
-        </button>
-
-        <button
-          onClick={() => void dispatchEditorCommand(setWorkspace("agenting"))}
-          title="Agenting Workspace"
-          className={cn(
-            "w-9 h-9 rounded-lg flex items-center justify-center transition-colors",
-            workspace === "agenting"
-              ? "bg-[#A78BFA]/20 text-[#A78BFA] border border-[#A78BFA]/40 shadow-[0_0_10px_rgba(155,115,255,0.25)]"
-              : "text-muted-foreground hover:text-foreground hover:bg-white/5"
-          )}
-        >
-          <Sparkles className="w-4 h-4" />
-        </button>
-
-        <button
-          onClick={() => void dispatchEditorCommand(setWorkspace("color"))}
-          title="Color Workspace"
-          className={cn(
-            "w-9 h-9 rounded-lg flex items-center justify-center transition-colors",
-            workspace === "color"
-              ? "bg-[#A78BFA]/20 text-[#A78BFA] border border-[#A78BFA]/40 shadow-[0_0_10px_rgba(155,115,255,0.25)]"
-              : "text-muted-foreground hover:text-foreground hover:bg-white/5"
-          )}
-        >
-          <Palette className="w-4 h-4" />
-        </button>
-
-        <button
-          onClick={() => void dispatchEditorCommand(setWorkspace("audio"))}
-          title="Audio Workspace"
-          className={cn(
-            "w-9 h-9 rounded-lg flex items-center justify-center transition-colors",
-            workspace === "audio"
-              ? "bg-[#A78BFA]/20 text-[#A78BFA] border border-[#A78BFA]/40 shadow-[0_0_10px_rgba(155,115,255,0.25)]"
-              : "text-muted-foreground hover:text-foreground hover:bg-white/5"
-          )}
-        >
-          <AudioWaveform className="w-4 h-4" />
-        </button>
-
-        <button
-          title="Captions"
-          className="w-9 h-9 rounded-lg flex items-center justify-center text-muted-foreground/60 hover:text-foreground hover:bg-white/5 transition-colors"
-        >
-          <Captions className="w-4 h-4" />
-        </button>
-
-        <button
-          title="Effects"
-          className="w-9 h-9 rounded-lg flex items-center justify-center text-muted-foreground/60 hover:text-foreground hover:bg-white/5 transition-colors"
-        >
-          <Sparkles className="w-4 h-4" />
-        </button>
+    <div className="w-12 flex-none flex flex-col items-center justify-between py-3 border-r border-[#1F212C] bg-[#101116] select-none z-10">
+      {/* Workspace switching */}
+      <div className="flex flex-col items-center gap-1.5 w-full px-1.5">
+        <RailButton active={workspace === "edit"} onClick={() => void dispatchEditorCommand(setWorkspace("edit"))} title="Edit workspace">
+          <Pencil className="w-4 h-4" strokeWidth={1.75} />
+        </RailButton>
+        <RailButton active={workspace === "agenting"} onClick={() => void dispatchEditorCommand(setWorkspace("agenting"))} title="Agenting workspace">
+          <Sparkles className="w-4 h-4" strokeWidth={1.75} />
+        </RailButton>
+        <RailButton active={workspace === "color"} onClick={() => void dispatchEditorCommand(setWorkspace("color"))} title="Color workspace">
+          <Palette className="w-4 h-4" strokeWidth={1.75} />
+        </RailButton>
+        <RailButton active={workspace === "audio"} onClick={() => void dispatchEditorCommand(setWorkspace("audio"))} title="Audio workspace">
+          <AudioWaveform className="w-4 h-4" strokeWidth={1.75} />
+        </RailButton>
+        <RailButton onClick={openEffectsLibrary} title="Audio effects library">
+          <Sliders className="w-4 h-4" strokeWidth={1.75} />
+        </RailButton>
       </div>
 
-      {/* Bottom Global Actions */}
-      <div className="flex flex-col items-center gap-2 w-full">
-        <button
-          title="Audio Settings"
-          className="w-9 h-9 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors"
-        >
-          <Settings className="w-4 h-4" />
-        </button>
-        <button
-          title="Help & Shortcuts"
-          className="w-9 h-9 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors"
-        >
-          <HelpCircle className="w-4 h-4" />
-        </button>
-        <button
+      {/* Global actions */}
+      <div className="flex flex-col items-center gap-1.5 w-full px-1.5">
+        <RailButton
           onClick={() => {
             if (!document.fullscreenElement) {
               document.documentElement.requestFullscreen?.();
@@ -112,11 +91,10 @@ export function NavRail() {
               document.exitFullscreen?.();
             }
           }}
-          title="Toggle Fullscreen"
-          className="w-9 h-9 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors"
+          title="Toggle fullscreen"
         >
-          <Maximize2 className="w-4 h-4" />
-        </button>
+          <Maximize2 className="w-4 h-4" strokeWidth={1.75} />
+        </RailButton>
       </div>
     </div>
   );

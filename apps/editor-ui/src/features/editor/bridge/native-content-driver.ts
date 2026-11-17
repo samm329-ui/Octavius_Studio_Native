@@ -13,7 +13,7 @@
  *    the native store is the authoritative editor state for the desktop path."
  *
  * The native reducer behind it is healthy — 97 `EditorCommand` variants
- * (`crates/octavius-core/src/commands.rs`). What was missing was the *caller*:
+ * (`rust/engine/crates/octavius-core/src/commands.rs`). What was missing was the *caller*:
  * `verify/bridge-wiring-allowlist.json` listed ten read-only/transport
  * surfaces and no content-mutation entry, so every edit the user made reached
  * the TS store and stopped there. The native store then diverged, which is

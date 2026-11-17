@@ -46,21 +46,21 @@ filesystem probes — directly ported):
 ## 3. Native implementation (one behavior, one authority)
 
 Core / media crate:
-- `crates/octavius-media/src/asset_id.rs` — `AssetId(pub String)`.
-- `crates/octavius-media/src/registry.rs` — `AssetKind` enum +
+- `rust/engine/crates/octavius-media/src/asset_id.rs` — `AssetId(pub String)`.
+- `rust/engine/crates/octavius-media/src/registry.rs` — `AssetKind` enum +
   `from_extension`; `AssetRecord` with `path/hash/duration_ms/width/
   height`; `AssetRegistry::new/insert/get/len/is_empty`.
-- `crates/octavius-media/src/media_probe.rs` — `probe_file` (ffprobe JSON),
+- `rust/engine/crates/octavius-media/src/media_probe.rs` — `probe_file` (ffprobe JSON),
   `MediaProbe` struct, `probe_to_record` convenience, `parse_rate` helper
   (handles `a/b` NTSC ratio + `0/0`).
-- `crates/octavius-media/src/media_hash.rs` — `sha256_of_file` + pure
+- `rust/engine/crates/octavius-media/src/media_hash.rs` — `sha256_of_file` + pure
   `Sha256` (FIPS 180-4 verified).
-- `crates/octavius-media/src/media_thumb.rs` — `extract_thumbnail(src,
+- `rust/engine/crates/octavius-media/src/media_thumb.rs` — `extract_thumbnail(src,
   time_ms, out_png)`.
 - 8 unit tests total in `octavius-media` (was 1 mapping-only).
 
 App / persistence:
-- `crates/octavius-app/src/persistence_ops.rs` — `ProjectFile` envelope
+- `rust/engine/crates/octavius-app/src/persistence_ops.rs` — `ProjectFile` envelope
   (`schemaVersion: u32`, `octave_version: Option<String>`,
   `project: Project`); `save_project_to_file(project, path)` writes a
   pretty JSON; `load_project_from_file(path) -> (Project, ProjectFile)`

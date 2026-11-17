@@ -17,6 +17,7 @@ import { ChevronDown, RotateCcw } from "lucide-react";
 import { useEngineSelector } from "../../engine/engine-provider";
 import { Slider } from "@/components/ui/slider";
 import { ProfessionalRotaryControl } from "../components/audio-fx/rotary-control";
+import { ModuleHeader } from "./ws-module-header";
 import { beginEffectDrag, endEffectDrag } from "../../player/effect-drag";
 import {
   ensureTrackSlot,
@@ -50,13 +51,13 @@ function TypeSelect({
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className="appearance-none h-5 w-full bg-[#171920] border border-white/10 rounded pl-1 pr-4 text-[8px] text-foreground/85 focus:outline-none focus:border-[#A78BFA]/50 disabled:opacity-40"
+        className="appearance-none h-5 w-full bg-[#1B1E28] border border-[#292C37] rounded pl-1.5 pr-5 text-[9px] text-[#E7E8EF] focus:outline-none focus:border-[#A78BFA]/50 disabled:opacity-40"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>{o.label}</option>
         ))}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 w-2.5 h-2.5 text-muted-foreground/70" />
+      <ChevronDown className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 w-2.5 h-2.5 text-[#858A99]" />
     </div>
   );
 }
@@ -110,8 +111,8 @@ export function ConsoleEq({ trackId }: { trackId: string | null }) {
 
   if (!trackId || !track) {
     return (
-      <div className="min-w-0 h-full border-r border-white/5 flex flex-col items-center justify-center text-center p-4">
-        <p className="text-[10px] text-muted-foreground/60">Select a track to see its equalizer.</p>
+      <div className="min-w-0 h-full border-r border-[#20222D] flex flex-col items-center justify-center text-center p-4">
+        <p className="text-[10px] text-[#858A99]">Select a track to see its equalizer.</p>
       </div>
     );
   }
@@ -169,53 +170,44 @@ export function ConsoleEq({ trackId }: { trackId: string | null }) {
         onDoubleClick={() => setTrackEffectParam(trackId, ensureTrackSlot(trackId, "graphic-eq").effect.id, key, 0)}
         className="h-full min-h-[72px] w-[10px]"
       />
-      <span className="text-[6px] text-muted-foreground/55 font-mono leading-none">{label}</span>
+      <span className="text-[8px] font-mono text-[#858A99] leading-none">{label}</span>
     </div>
   );
 
   return (
-    <div className="min-w-0 h-full flex flex-col border-r border-white/5 bg-[#0F1116]">
+    <div className="min-w-0 h-full flex flex-col border-r border-[#20222D] bg-[#151720]">
       {/* Module header — power = real slot bypass */}
-      <div className="h-9 flex-none flex items-center gap-1.5 px-2 border-b border-white/5">
-        <button
-          type="button"
-          onClick={view === "parametric" ? toggleEqSlot : toggleGeqSlot}
-          title={(view === "parametric" ? eqEnabled : geqEnabled) ? "Bypass equalizer" : "Enable equalizer"}
-          aria-pressed={view === "parametric" ? eqEnabled : geqEnabled}
-          className={cn(
-            "text-[13px] leading-none",
-            (view === "parametric" ? eqEnabled : geqEnabled)
-              ? "text-[#C06CFF]"
-              : "text-muted-foreground/40",
-          )}
-        >
-          ◉
-        </button>
-        <span className="text-[10px] font-bold text-foreground/90 truncate">
-          {view === "parametric" ? "Parametric EQ" : "Graphic EQ"}
-        </span>
-        <div className="ml-auto flex items-center rounded border border-white/10 overflow-hidden">
+      <ModuleHeader
+        title={view === "parametric" ? "Parametric EQ" : "Graphic EQ"}
+        enabled={view === "parametric" ? eqEnabled : geqEnabled}
+        onToggle={view === "parametric" ? toggleEqSlot : toggleGeqSlot}
+        onToggleTitle={{ on: "Enable equalizer", off: "Bypass equalizer" }}
+      >
+        <div className="flex items-center rounded-md bg-[#1B1E28] border border-[#292C37] p-0.5">
           {(["parametric", "graphic"] as const).map((v) => (
             <button
               key={v}
               type="button"
               onClick={() => setView(v)}
+              aria-pressed={view === v}
               className={cn(
-                "px-1.5 py-0.5 text-[7.5px] font-semibold uppercase tracking-wider",
-                view === v ? "bg-[#A78BFA]/20 text-[#A78BFA]" : "text-muted-foreground/60 hover:text-foreground",
+                "px-2 py-1 rounded text-[9px] font-medium transition-colors",
+                view === v
+                  ? "bg-[rgba(167,139,250,0.18)] text-[#C4B5FD]"
+                  : "text-[#858A99] hover:text-[#E7E8EF]",
               )}
             >
               {v === "parametric" ? "Parametric" : "Graphic"}
             </button>
           ))}
         </div>
-      </div>
+      </ModuleHeader>
 
       <div className="flex-1 min-h-0 overflow-hidden flex flex-col p-2 gap-1.5">
         {view === "parametric" ? (
           <>
-            {/* Response curve — ~56% of the module body */}
-            <div className="flex-none h-[56%] min-h-[88px] rounded border border-white/8 bg-[#0A0B14] overflow-hidden">
+            {/* Response curve — the module's instrument */}
+            <div className="flex-none h-[56%] min-h-[96px] rounded-md border border-[#20222D] bg-[#0D0E14] overflow-hidden">
               <EqResponseCurve
                 bands={curveBands}
                 fill
@@ -231,11 +223,12 @@ export function ConsoleEq({ trackId }: { trackId: string | null }) {
                   key={b.prefix}
                   type="button"
                   onClick={() => setSelectedBand(b.prefix)}
+                  aria-pressed={selectedBand === b.prefix}
                   className={cn(
-                    "h-4 px-1 rounded-sm text-[7px] font-semibold border transition-colors",
+                    "h-5 min-w-[22px] px-1.5 rounded text-[9px] font-medium border transition-colors",
                     selectedBand === b.prefix
-                      ? "border-[#A78BFA]/60 text-[#C4B5FD] bg-[#A78BFA]/15"
-                      : "border-white/10 text-muted-foreground/60 hover:text-foreground",
+                      ? "border-[rgba(167,139,250,0.45)] text-[#C4B5FD] bg-[rgba(167,139,250,0.16)]"
+                      : "border-[#292C37] text-[#858A99] hover:text-[#E7E8EF] hover:border-[#383C4A]",
                   )}
                   title={b.label}
                 >
@@ -247,10 +240,10 @@ export function ConsoleEq({ trackId }: { trackId: string | null }) {
                 onClick={() => selected && setEqParam(`${selected.prefix}Enable`, !selected.enabled)}
                 title={selected?.enabled ? "Bypass band" : "Enable band"}
                 className={cn(
-                  "ml-auto h-4 px-1.5 rounded-sm border text-[7px] font-bold uppercase tracking-wider",
+                  "ml-auto h-5 px-2 rounded border text-[9px] font-medium transition-colors",
                   selected?.enabled
-                    ? "border-violet-400/40 text-violet-300"
-                    : "border-white/15 text-muted-foreground/60",
+                    ? "border-[rgba(167,139,250,0.4)] text-[#A78BFA] bg-[rgba(167,139,250,0.1)]"
+                    : "border-[#292C37] text-[#858A99]",
                 )}
               >
                 {selected?.enabled ? "Band on" : "Band off"}
@@ -258,7 +251,7 @@ export function ConsoleEq({ trackId }: { trackId: string | null }) {
             </div>
             {/* Selected band controls */}
             {selected && (
-              <div className="flex items-center justify-around gap-1 flex-none pt-0.5 border-t border-white/5">
+              <div className="flex items-center justify-around gap-1 flex-none pt-0.5 border-t border-[#20222D]">
                 <ProfessionalRotaryControl
                   label="Freq"
                   value={selected.freq}
@@ -340,12 +333,12 @@ export function ConsoleEq({ trackId }: { trackId: string | null }) {
                 fader(`b${i}`, Number(gParams[`b${i}`] ?? 0), GEQ31_LABELS[i]),
               )}
             </div>
-            <div className="flex-none flex items-center justify-between pt-0.5 border-t border-white/5">
-              <span className="text-[7px] text-muted-foreground/55">31 × ISO ⅓-oct · master {Number(gParams.masterGainDb ?? 0).toFixed(1)} dB</span>
+            <div className="flex-none flex items-center justify-between pt-0.5 border-t border-[#20222D]">
+              <span className="text-[9px] text-[#858A99]">31 × ISO ⅓-oct · master {Number(gParams.masterGainDb ?? 0).toFixed(1)} dB</span>
               <button
                 type="button"
                 onClick={resetGeq}
-                className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[7.5px] font-semibold text-muted-foreground/70 hover:text-foreground hover:bg-white/5"
+                className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-medium text-[#858A99] hover:text-[#E7E8EF] hover:bg-white/[0.04]"
               >
                 <RotateCcw className="w-2.5 h-2.5" /> Reset all
               </button>

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+﻿use std::collections::HashMap;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::time::Instant;
@@ -259,8 +259,19 @@ pub fn render_monitor_with_cached_resources_timed(
     .ok_or_else(|| anyhow::anyhow!("preview render unexpectedly observed cancellation"))
 }
 
-fn scale_rgba(src: &[u8], sw: u32, sh: u32, dw: u32, dh: u32) -> RenderedFrame {
-    let mut out = vec![0u8; (dw * dh * 4) as usize];
+pub(crate) fn scale_rgba(src: &[u8], sw: u32, sh: u32, dw: u32, dh: u32) -> RenderedFrame {
+    let mut out = vec![0u8; (dw as usize).saturating_mul(dh as usize).saturating_mul(4)];
+    let expected_src_len = (sw as usize).saturating_mul(sh as usize).saturating_mul(4);
+    if sw == 0 || sh == 0 || dw == 0 || dh == 0 || src.len() < expected_src_len {
+        return RenderedFrame {
+            width: dw,
+            height: dh,
+            rgba: out,
+            texture: None,
+            before_texture: None,
+            device_generation: None,
+        };
+    }
     for y in 0..dh {
         let sy = ((y as u64 * sh as u64) / dh as u64).min(sh as u64 - 1) as usize;
         for x in 0..dw {
@@ -274,6 +285,9 @@ fn scale_rgba(src: &[u8], sw: u32, sh: u32, dw: u32, dh: u32) -> RenderedFrame {
         width: dw,
         height: dh,
         rgba: out,
+        texture: None,
+        before_texture: None,
+        device_generation: None,
     }
 }
 
@@ -291,6 +305,26 @@ pub(crate) fn scale_rgba_cancellable(
     dh: u32,
     cancel: &Arc<AtomicBool>,
 ) -> anyhow::Result<Option<RenderedFrame>> {
+    if sw == 0 || sh == 0 || dw == 0 || dh == 0 {
+        return Ok(Some(RenderedFrame {
+            width: dw,
+            height: dh,
+            rgba: vec![0u8; (dw as usize).saturating_mul(dh as usize).saturating_mul(4)],
+            texture: None,
+            before_texture: None,
+            device_generation: None,
+        }));
+    }
+    let expected_src_len = (sw as usize).saturating_mul(sh as usize).saturating_mul(4);
+    if src.len() < expected_src_len {
+        anyhow::bail!(
+            "insufficient CPU buffer length: expected {} bytes for {}x{}, got {}",
+            expected_src_len,
+            sw,
+            sh,
+            src.len()
+        );
+    }
     let Some(rgba) = scale_rgba_to(src, sw, sh, dw, dh, cancel) else {
         return Ok(None);
     };
@@ -298,6 +332,9 @@ pub(crate) fn scale_rgba_cancellable(
         width: dw,
         height: dh,
         rgba,
+        texture: None,
+        before_texture: None,
+        device_generation: None,
     }))
 }
 
@@ -318,9 +355,13 @@ pub(crate) fn scale_rgba_to(
     use std::sync::atomic::Ordering;
 
     const ROWS_PER_CHECK: u32 = 16;
-    let mut out = vec![0u8; (dw * dh * 4) as usize];
+    let mut out = vec![0u8; (dw as usize).saturating_mul(dh as usize).saturating_mul(4)];
     if sw == 0 || sh == 0 || dw == 0 || dh == 0 {
         return Some(out);
+    }
+    let expected_src_len = (sw as usize).saturating_mul(sh as usize).saturating_mul(4);
+    if src.len() < expected_src_len {
+        return None;
     }
     for y in 0..dh {
         if y % ROWS_PER_CHECK == 0 && cancel.load(Ordering::Acquire) {

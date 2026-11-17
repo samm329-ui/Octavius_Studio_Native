@@ -43,7 +43,9 @@ pub fn parse_version(output: &str) -> Option<String> {
 
 /// Run `<path> -version` and return the parsed bare version.
 pub fn run_version(path: &Path) -> Result<String, FfmpegMissing> {
-    let output = Command::new(path)
+    let mut cmd = Command::new(path);
+    super::no_window::no_window(&mut cmd);
+    let output = cmd
         .arg("-version")
         .output()
         .map_err(|_source| FfmpegMissing::ToolNotFound {

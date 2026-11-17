@@ -23,6 +23,12 @@ const MAX_PREVIEW_RING_CAPACITY: usize = 8;
 pub enum PreviewPixelSource {
     Rgba,
     EncodedPng,
+    /// GPU-composited frame whose pixels live in the owning device's
+    /// texture, not in CPU memory. `rgba` is empty BY CONTRACT for this
+    /// source; `texture` is REQUIRED and must be `Some`. The delivery lane
+    /// must never copy it, never PNG-encode it, and must present it via
+    /// the device that produced it (see `FrameDescriptor`/`RenderedFrame`).
+    GpuTexture,
 }
 
 /// Control-plane identity for one completed frame.
@@ -298,11 +304,14 @@ impl PreviewRing {
     ) -> Result<FrameDescriptor, PreviewRingError> {
         let pixel_source = if frame.encoded_png.is_some() {
             PreviewPixelSource::EncodedPng
+        } else if frame.texture.is_some() {
+            PreviewPixelSource::GpuTexture
         } else {
             PreviewPixelSource::Rgba
         };
         let stride = match pixel_source {
             PreviewPixelSource::EncodedPng => 0,
+            PreviewPixelSource::GpuTexture => 0,
             PreviewPixelSource::Rgba => {
                 if frame.width == 0 || frame.height == 0 {
                     return Err(PreviewRingError::InvalidDimensions {
@@ -333,6 +342,25 @@ impl PreviewRing {
                     })?
             }
         };
+        // A GpuTexture frame must actually carry its texture (and, when the
+        // producer recorded one, a device generation so the presenter can
+        // refuse an incompatible device). A texture-less "GpuTexture" frame
+        // is not a valid frame at all.
+        if pixel_source == PreviewPixelSource::GpuTexture {
+            if frame.width == 0 || frame.height == 0 {
+                return Err(PreviewRingError::InvalidDimensions {
+                    width: frame.width,
+                    height: frame.height,
+                });
+            }
+            if frame.texture.as_ref().is_none() {
+                return Err(PreviewRingError::InvalidPixels {
+                    width: frame.width,
+                    height: frame.height,
+                    actual: 0,
+                });
+            }
+        }
 
         let descriptor = {
             let mut inner = self.inner.lock();

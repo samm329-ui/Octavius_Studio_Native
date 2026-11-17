@@ -1,5 +1,5 @@
 [workspace]
-resolver = "2"
+resolver = "3"
 members = [
     "crates/octavius-core",
     "crates/octavius-format",
@@ -9,6 +9,16 @@ members = [
     "crates/octavius-playback",
     "crates/octavius-compat",
     "crates/octavius-preview-cache",
+    # Transit system (vendored 0.7.2 snapshot + Octavius-owned integration crates).
+    # The vendored crates live under vendor/ as a self-contained tree: upstream
+    # source stays byte-identical to the pinned snapshot; only the manifests were
+    # inlined to match upstream's pins. See vendor/transit/TRANSIT-ATTRIBUTION.md.
+    "vendor/transit/crates/transit-*",
+    "vendor/transit/crates/craft-docpath",
+    # Octavius-owned integration crates (MIT, not part of the vendored set).
+    "crates/octavius-audio-session",
+    "crates/octavius-audio-transit",
+    "crates/octavius-plugins",
 ]
 # NOTE (2026-09-17): the Slint window shell (`apps/desktop` + `ui/*.slint`,
 # the old "rebuild the UI" road) was retired. The Tauri shell in
@@ -50,7 +60,13 @@ ner-preflight = { path = "../export/crates/preflight" }
 ner-render-graph = { path = "../export/crates/render-graph" }
 ner-forensic = { path = "../export/crates/forensic" }
 ner-curves = { path = "../export/crates/curves" }
-cpal = "0.15"
+cpal = "=0.16.0"
+
+# Vendored cpal fork (reviewed WASAPI lifetime fixes; see vendor/transit/Cargo.toml
+# upstream). The vendored Transit tree references the same fork through this patch
+# table, so engine, vendored transit and the Tauri shell all compile the same cpal.
+[patch.crates-io]
+cpal = { path = "vendor/transit/crates/cpal" }
 
 [profile.release]
 opt-level = 3

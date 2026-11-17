@@ -1,4 +1,4 @@
-﻿# Independent Architectural Audit: Phase 2 Final Closure & Phase 3 Scope Reconciliation
+# Independent Architectural Audit: Phase 2 Final Closure & Phase 3 Scope Reconciliation
 ## Full Lifecycle Validation, Transaction Boundaries, Restore Semantics, and Schema Ownership
 
 - **Target Crate**: `rust/engine/crates/octavius-vcs` (Workspace: `rust/engine`)

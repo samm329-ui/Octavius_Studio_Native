@@ -1,0 +1,31 @@
+# Octavius own code, licensed MIT.
+# Gate 2 — canonical audio-session ownership layer. Not a playback engine, not a DSP home,
+# not a second project format. See docs/audio-session-architecture/*.md at the repository root.
+
+[package]
+name = "octavius-audio-session"
+description = "Canonical audio-session ownership, timebase contracts and project round-trip diagnostics for the Octavius application. Views the existing Project model; never persists, duplicates or mutates it."
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+octavius-core = { path = "../octavius-core" }
+octavius-format = { path = "../octavius-format" }
+octavius-plugins = { path = "../octavius-plugins" }
+transit-dsp = { path = "../../vendor/transit/crates/transit-dsp" }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[dev-dependencies]
+octavius-app = { path = "../octavius-app" }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+too_many_arguments = "allow"
+type_complexity = "allow"

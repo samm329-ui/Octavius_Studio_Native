@@ -109,20 +109,17 @@ export async function captureFrameForScopes(): Promise<ScopesCapture> {
  * The readback tap only exists when the native preview is producing frames. In
  * the browser build — and in the shell whenever the DOM renderer owns the
  * monitor — scopes used to draw nothing at all. The visible preview surface
- * (a `<video>`, the native overlay `<img>`, or the shared program-monitor
- * canvas) is the same picture the user is looking at, so sampling it keeps the
- * scopes truthful without inventing pixels.
+ * (a `<video>` element) is the same picture the user is looking at, so
+ * sampling it keeps the scopes truthful without inventing pixels.
+ *
+ * The WebGPU canvas is deliberately NOT sampled: its backing store is not
+ * readable from a 2D context. Scopes in the native shell read the IPC
+ * readback tap instead.
  */
 function captureFromDomPreview(): ScopesCapture | null {
 	if (typeof document === "undefined") return null;
-	const surfaces: (HTMLVideoElement | HTMLImageElement | HTMLCanvasElement)[] = [
+	const surfaces: HTMLVideoElement[] = [
 		...Array.from(document.querySelectorAll<HTMLVideoElement>("video")),
-		...Array.from(
-			document.querySelectorAll<HTMLImageElement>("img[data-native-preview-overlay]"),
-		),
-		...Array.from(
-			document.querySelectorAll<HTMLCanvasElement>("canvas[data-native-shared-preview]"),
-		),
 	];
 	const source = surfaces.find(isDrawableSurface);
 	if (!source) return null;
@@ -144,18 +141,10 @@ function captureFromDomPreview(): ScopesCapture | null {
 	};
 }
 
-function isDrawableSurface(
-	el: HTMLVideoElement | HTMLImageElement | HTMLCanvasElement,
-): boolean {
+function isDrawableSurface(el: HTMLVideoElement): boolean {
 	const rect = el.getBoundingClientRect();
 	if (rect.width < 2 || rect.height < 2) return false;
-	if (el instanceof HTMLVideoElement) {
-		return el.readyState >= 2 && el.videoWidth > 0;
-	}
-	if (el instanceof HTMLImageElement) {
-		return el.complete && el.naturalWidth > 0;
-	}
-	return el.width > 0 && el.height > 0;
+	return el.readyState >= 2 && el.videoWidth > 0;
 }
 
 /**

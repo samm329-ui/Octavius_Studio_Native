@@ -59,9 +59,11 @@ export const GPU_CAPABLE_EFFECTS = [
   "glow",
 ];
 
-export function isGpuCapable(kind: string): boolean {
+export function supportsEffectMask(kind: string): boolean {
   return GPU_CAPABLE_EFFECTS.includes(kind);
 }
+
+export const isGpuCapable = supportsEffectMask;
 
 export const DISABLED_EFFECT_CATEGORIES = new Set<EffectCategory>([
   "film-impact-essential",

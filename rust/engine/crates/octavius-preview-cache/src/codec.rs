@@ -224,7 +224,13 @@ impl PreviewCodecPolicy {
     /// Probed once at startup so an unsupported codec is a TYPED error at
     /// profile-build time rather than a mystery failure mid-bake.
     pub fn is_available(&self, ffmpeg: &Path) -> bool {
-        let output = std::process::Command::new(ffmpeg)
+        let mut cmd = std::process::Command::new(ffmpeg);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        }
+        let output = cmd
             .args(Self::encoder_list_argv())
             .output();
         let Ok(output) = output else { return false };

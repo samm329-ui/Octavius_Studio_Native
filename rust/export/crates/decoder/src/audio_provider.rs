@@ -137,7 +137,9 @@ pub fn decode_audio_via_ffmpeg(path: &Path) -> Result<DecodedAudio> {
     // count have to come from the container's own header.
     let (sample_rate, channels) = probe_audio_geometry(path)?;
 
-    let mut child = StdCommand::new(&ffmpeg)
+    let mut cmd = StdCommand::new(&ffmpeg);
+    crate::ffmpeg::no_window::no_window(&mut cmd);
+    let mut child = cmd
         .arg("-hide_banner")
         .arg("-loglevel")
         .arg("error")
@@ -213,7 +215,9 @@ pub fn decode_audio_via_ffmpeg(path: &Path) -> Result<DecodedAudio> {
 /// invent a channel count.
 fn probe_audio_geometry(path: &Path) -> Result<(u32, u16)> {
     let ffprobe = find_ffprobe()?;
-    let output = StdCommand::new(&ffprobe)
+    let mut cmd = StdCommand::new(&ffprobe);
+    crate::ffmpeg::no_window::no_window(&mut cmd);
+    let output = cmd
         .arg("-v")
         .arg("error")
         .arg("-print_format")

@@ -10,8 +10,8 @@ Chunk 001 — silence type contracts
 
 ## Native Files
 
-- `crates/octavius-core/src/silence_types.rs` (new)
-- `crates/octavius-core/src/lib.rs` (module registration)
+- `rust/engine/crates/octavius-core/src/silence_types.rs` (new)
+- `rust/engine/crates/octavius-core/src/lib.rs` (module registration)
 - `docs/native/MIGRATION_GRAPH_RAW.json` (new; AST dependency graph)
 - `docs/native/MIGRATION_GRAPH_SUMMARY.md` (new; generated dependency summary)
 - `docs/native/MIGRATION_MANIFEST.csv` (new; machine-readable checklist)
@@ -89,7 +89,7 @@ Results:
 
 Native modules connected:
 
-- `crates/octavius-core/src/silence_types.rs` is registered as
+- `rust/engine/crates/octavius-core/src/silence_types.rs` is registered as
   `octavius_core::silence_types`.
 
 UI actions connected:

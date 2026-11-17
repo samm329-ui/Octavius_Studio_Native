@@ -1,0 +1,18 @@
+[package]
+name = "transit-test-support"
+description = "transit test support: scratch folders that are removed when the test ends (#497). Dev-dependency only."
+version = "0.7.2"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.90"
+repository = "https://github.com/transit-audio/transit"
+publish = false
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+too_many_arguments = "allow"
+type_complexity = "allow"

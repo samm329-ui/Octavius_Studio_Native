@@ -161,7 +161,13 @@ fn spawn_decoder(
     path: &Path,
     codec: &PreviewCodecPolicy,
 ) -> Result<(Child, ChildStdout), PreviewError> {
-    let mut child = Command::new(ffmpeg)
+    let mut cmd = Command::new(ffmpeg);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let mut child = cmd
         .args(codec.decoder_argv(path))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())

@@ -8,7 +8,7 @@ work from complete work.
 
 - Frozen source: `video-editor/src/features/editor/engine/engine-core.ts`
 - Factory source: `video-editor/src/features/editor/engine/commands.ts`
-- Native source: `video-editor-native/crates/octavius-core/src/commands.rs`
+- Native source: `video-editor-native/rust/engine/crates/octavius-core/src/commands.rs`
 - Generated evidence:
   - `COMMAND_INVENTORY.json`
   - `COMMAND_PARITY_MATRIX.md`
@@ -102,7 +102,7 @@ Subchunks from the actual dependency graph:
    - status: BLOCKED_BY_NATIVE_BOUNDARY
 5. **N3.5 — action dispatch/history/invalidation wiring**
     - status: IN_PROGRESS — bridge implemented, first end-to-end path wired
-    - `crates/octavius-app/src/dispatch.rs` `Store`: single dispatch authority
+    - `rust/engine/crates/octavius-app/src/dispatch.rs` `Store`: single dispatch authority
       (`history.push_cmd` honoring `is_undoable`, then `reduce`); undo/redo go
       through the store directly, never as dispatched commands (TS
       `engineStore.undo()`/`redo()` parity)

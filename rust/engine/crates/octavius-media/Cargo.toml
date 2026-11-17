@@ -10,6 +10,7 @@ serde_json.workspace = true
 uuid.workspace = true
 thiserror.workspace = true
 anyhow.workspace = true
+sha2 = "0.10"
 # Canonical tool resolver (`ner_decoder::find_ffprobe`). This crate used to
 # carry its own weaker copy, which silently failed on the same malformed-PATH
 # condition the canonical resolver was hardened against.

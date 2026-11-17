@@ -33,12 +33,12 @@ use crate::*;
 pub(crate) fn publish_desired_preview_frame(
     state: &AppState,
     effective_playhead_ms: f64,
-    fps: f64,
+    fps: octavius_core::time::FrameRate,
 ) -> preview_pipeline::PreviewFrameKey {
     // One lock per statement. `PreviewConfig` is copied out by value, matching
     // `render_worker_main` and `octavius_perf_snapshot`.
     let cfg = *state.preview.lock();
-    let key = preview_pipeline::PreviewFrameKey::at_time(
+    let key = preview_pipeline::PreviewFrameKey::at_time_rate(
         effective_playhead_ms,
         fps,
         cfg.width,
@@ -223,7 +223,7 @@ fn playback_clock_main(app: tauri::AppHandle) {
             next_tick = std::time::Instant::now() + tick_interval;
 
             let upper = content_upper_ms(state.inner());
-            let fps = content_fps(state.inner());
+            let fps = crate::commands::content_frame_rate(state.inner());
 
             // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ 1. Sample the engine (anchor-based, continuous) ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
             let t0 = std::time::Instant::now();
@@ -272,7 +272,7 @@ fn playback_clock_main(app: tauri::AppHandle) {
                 target: "native_preview",
                 playhead_ms = effective_playhead,
                 desired_frame = key.frame_index,
-                fps = fps,
+                fps = fps.as_f64(),
                 "clock.tick",
             );
 

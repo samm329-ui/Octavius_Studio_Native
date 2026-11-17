@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 /**
  * analysis-measure.ts — data hooks for the Analysis dock.

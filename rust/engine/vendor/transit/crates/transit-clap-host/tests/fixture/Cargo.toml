@@ -1,0 +1,30 @@
+# A tiny CLAP plugin used only by transit-clap-host's integration tests. Not part of the
+# SoundCraft workspace (the empty [workspace] table makes it its own root); the test builds it
+# with `cargo build` and loads the resulting library. Never shipped.
+[package]
+name = "clap-fixture"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+clap-sys = "=0.5.0"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = { version = "=0.13.2", default-features = false }
+
+[features]
+# Builds a binary that lists only the requests plug-in (see src/lib.rs).
+requests = []
+# Builds a binary that lists only the events plug-in (F10, see src/lib.rs).
+events = []
+
+# Builds a binary that lists only the sidechain plug-in (ADR 0015 slice c, see src/lib.rs).
+sidechain = []
+
+[workspace]

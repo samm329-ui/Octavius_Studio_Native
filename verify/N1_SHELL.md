@@ -2,7 +2,7 @@
 
 Destination files: video-editor-native/ui/main.slint + navbar.slint +
 toolbars.slint + notices.slint + menubar.slint + timeline.slint +
-crates/octavius-app/app_state.rs + toolbars.rs + shell_bindings.rs +
+rust/engine/crates/octavius-app/app_state.rs + toolbars.rs + shell_bindings.rs +
 apps/desktop (octavius-desktop.exe).
 
 ## Extracted contracts (audited line-by-line 2026-09-15)

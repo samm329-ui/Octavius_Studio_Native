@@ -1,4 +1,4 @@
-﻿# Independent Architectural Audit: Phase 2, Task 5.3
+# Independent Architectural Audit: Phase 2, Task 5.3
 ## End-to-End Lifecycle Validation & Candidate Rejection Integrity
 
 - **Target Crate**: `rust/engine/crates/octavius-vcs`

@@ -7,14 +7,29 @@
 //! - `media/probe/probe-manager.ts` — `probeMetaData` shape.
 //! - `media/probe/mediainfo-mapper.ts` — kind + dimensions + duration.
 
+use std::io::Read;
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
 use serde::Deserialize;
 
 use crate::asset_id::AssetId;
 use crate::registry::{AssetKind, AssetRecord};
+
+/// Hard wall-clock budget for one ffprobe invocation. A stalled probe (a
+/// corrupt file, an anti-virus scan locking the source, a pathological
+/// container) must fail with an actionable timeout instead of parking the
+/// caller forever. Mirrors `ner_decoder::FFMPEG_PROBE_TIMEOUT`, which the
+/// import path never reached because that resolver only feeds the decode
+/// probe.
+pub const FFPROBE_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// True when the probe may be cancelled between wait iterations. The heavy
+/// import honors a user cancellation by failing fast between stages; `None`
+/// means "wait out the budget" (every non-import caller today).
+pub type ProbeCancel<'a> = Option<&'a dyn Fn() -> bool>;
 
 #[derive(Debug, Default, Clone)]
 pub struct MediaProbe {
@@ -45,9 +60,28 @@ pub struct MediaProbe {
 }
 
 /// Run `ffprobe -v error -print_format json -show_format -show_streams <path>`.
+///
+/// Bounded by [`FFPROBE_TIMEOUT`]: the child is spawned with piped stdio
+/// drained on helper threads (a report larger than a pipe buffer cannot
+/// deadlock the wait), and on timeout it is killed and reaped before the
+/// error is returned. Failures name the file and either the exit status or
+/// the timeout.
 pub fn probe_file(path: &Path) -> Result<MediaProbe> {
+    probe_file_with_cancel(path, None)
+}
+
+/// [`probe_file`] that also aborts when `cancel` reports true. Used by the
+/// heavy import path so a user-initiated cancel fails fast between poll
+/// iterations instead of waiting out the whole budget.
+pub fn probe_file_with_cancel(path: &Path, cancel: ProbeCancel<'_>) -> Result<MediaProbe> {
     let ffprobe = find_ffprobe()?;
-    let output = Command::new(&ffprobe)
+    let mut probe_cmd = Command::new(&ffprobe);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        probe_cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let mut child = probe_cmd
         .arg("-v")
         .arg("error")
         .arg("-print_format")
@@ -55,16 +89,79 @@ pub fn probe_file(path: &Path) -> Result<MediaProbe> {
         .arg("-show_format")
         .arg("-show_streams")
         .arg(path)
-        .output()
-        .with_context(|| format!("failed to run {ffprobe} on {}", path.display()))?;
-    if !output.status.success() {
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .with_context(|| format!("failed to spawn {ffprobe} on {}", path.display()))?;
+
+    // Drain both pipes concurrently so a large stream/chapter table cannot
+    // fill a pipe buffer and wedge the child before the timeout fires.
+    let stdout = child.stdout.take();
+    let stderr = child.stderr.take();
+    let out_drain = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        if let Some(mut h) = stdout {
+            let _ = h.read_to_end(&mut buf);
+        }
+        buf
+    });
+    let err_drain = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        if let Some(mut h) = stderr {
+            let _ = h.read_to_end(&mut buf);
+        }
+        buf
+    });
+
+    let started = Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => {
+                if let Some(is_cancelled) = cancel {
+                    if is_cancelled() {
+                        let _ = child.kill();
+                        let _ = child.wait();
+                        let _ = out_drain.join();
+                        let _ = err_drain.join();
+                        anyhow::bail!("ffprobe cancelled for {}", path.display());
+                    }
+                }
+                if started.elapsed() >= FFPROBE_TIMEOUT {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    let _ = out_drain.join();
+                    let _ = err_drain.join();
+                    anyhow::bail!(
+                        "ffprobe timed out after {}s on {}",
+                        FFPROBE_TIMEOUT.as_secs(),
+                        path.display()
+                    );
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = out_drain.join();
+                let _ = err_drain.join();
+                return Err(error).with_context(|| {
+                    format!("failed to wait for {ffprobe} on {}", path.display())
+                });
+            }
+        }
+    };
+    let output_bytes = out_drain.join().unwrap_or_default();
+    let stderr_bytes = err_drain.join().unwrap_or_default();
+    if !status.success() {
         anyhow::bail!(
-            "ffprobe exited with status {}: {}",
-            output.status,
-            String::from_utf8_lossy(&output.stderr)
+            "ffprobe exited with status {} on {}: {}",
+            status,
+            path.display(),
+            String::from_utf8_lossy(&stderr_bytes)
         );
     }
-    let report: FfprobeReport = serde_json::from_slice(&output.stdout)
+    let report: FfprobeReport = serde_json::from_slice(&output_bytes)
         .with_context(|| "ffprobe JSON report was malformed")?;
     Ok(extract_metadata(&report))
 }
@@ -332,9 +429,20 @@ fn parse_int(s: &str) -> Option<u32> {
 /// Probe a file and return a populated `AssetRecord`. Caller supplies the
 /// `hash` from `hashing::sha256_of_file`.
 pub fn probe_to_record(path: &Path, id: &str, hash: &str) -> Result<AssetRecord> {
+    probe_to_record_with_cancel(path, id, hash, None)
+}
+
+/// [`probe_to_record`] that also aborts when `cancel` reports true (import
+/// honoring a user cancellation between wait iterations).
+pub fn probe_to_record_with_cancel(
+    path: &Path,
+    id: &str,
+    hash: &str,
+    cancel: ProbeCancel<'_>,
+) -> Result<AssetRecord> {
     let ext = path.extension().and_then(|s| s.to_str()).unwrap_or("");
     let kind = AssetKind::from_extension(ext);
-    let media = probe_file(path)?;
+    let media = probe_file_with_cancel(path, cancel)?;
     // [media-debug] import diagnosis (terminal): stream inventory at probe
     // time — notably whether an AUDIO stream exists at all. Browser audio
     // extraction decodes the container's audio track; a video-only file fails

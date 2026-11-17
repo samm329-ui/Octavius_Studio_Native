@@ -139,6 +139,21 @@ impl AppState {
         req_id: Option<u64>,
         reason: Option<&str>,
     ) -> Result<RenderedFrameView, String> {
+        self.render_frame_with_app(None, time_ms, width, height, req_id, reason)
+    }
+
+    pub(crate) fn render_frame_with_app(
+        &self,
+        // Kept for API compatibility with callers that hold an AppHandle;
+        // the SharedBuffer handoff it supported is retired (no consumer in
+        // the current UI), so the pre-attach still always goes PNG.
+        _app_handle: Option<&tauri::AppHandle>,
+        time_ms: f64,
+        width: u32,
+        height: u32,
+        req_id: Option<u64>,
+        reason: Option<&str>,
+    ) -> Result<RenderedFrameView, String> {
         let req = ReqLog::new(req_id, reason);
         let (width, height) = if width == 0 || height == 0 {
             let config = self.preview.lock();
@@ -163,9 +178,20 @@ impl AppState {
         // else Full. Logged here so even superseded renders show which path
         // they were on.
         let interactive = matches!(reason, Some("drag"));
+        // Whether this still needs CPU pixels rather than the zero-readback
+        // GPU texture. A GPU-only frame can be presented natively, but it
+        // can never feed the PNG/base64 leg — so any request that will end
+        // in the encoder (a forced PNG, or a frame produced while the
+        // native presenter is unavailable) must ask the renderer for a
+        // full CPU readback. Without it `rgba` comes back empty and the
+        // PNG leg blows up inside the encoder.
+        let force_png = matches!(reason, Some("snapshot") | Some("export"));
+        // Stills always want CPU pixels: the frame stream consumes RGBA and
+        // there is no texture-only presentation backend anymore.
+        let wants_cpu_pixels = true;
         tracing::info!(
             target: "native_preview",
-            "[NATIVE-PREVIEW][RENDER] {} request t={time_ms}ms out={width}x{height} gen={generation} rev={revision} qbase={}",
+            "[NATIVE-PREVIEW][RENDER] {} request t={time_ms}ms out={width}x{height} gen={generation} rev={revision} qbase={} want_cpu={wants_cpu_pixels}",
             req.tag(),
             if interactive { "half" } else { "full" },
         );
@@ -190,8 +216,8 @@ impl AppState {
         // disabled, stale-keyed or size-mismatched mean LIVE, never a best
         // guess: the cache is a second frame source beside the live path.
         let frame_index = {
-            let fps = select_fps(&snapshot.project).clamp(1.0, 1000.0);
-            (time_ms.max(0.0) * fps / 1000.0).floor() as u64
+            octavius_core::selectors::select_frame_rate(&snapshot.project)
+                .frame_at_ms(time_ms.max(0.0))
         };
         if let Some(cached) = preview_render::still::cached_still_for(self, frame_index, width, height) {
             tracing::info!(
@@ -199,6 +225,29 @@ impl AppState {
                 "[NATIVE-PREVIEW][RENDER] {} CACHE t={time_ms}ms out={width}x{height} frame={frame_index} rev={revision}",
                 req.tag(),
             );
+            if !force_png && self.frame_stream.is_attached() {
+                match self
+                    .frame_stream
+                    .send_rgba(cached.width, cached.height, &cached.rgba)
+                {
+                    crate::frame_stream::StreamSend::Sent
+                    | crate::frame_stream::StreamSend::NotAttached => {
+                        return Ok(RenderedFrameView {
+                            width: cached.width,
+                            height: cached.height,
+                            png_base64: String::new(),
+                            skipped_sources: Vec::new(),
+                            revision,
+                        });
+                    }
+                    crate::frame_stream::StreamSend::Dead => {
+                        // Channel is gone; the stream already detached itself.
+                        // Fall through to the PNG leg so this frame still
+                        // reaches a page that can paint it.
+                        tracing::warn!("[FRAME-STREAM] cached still channel dead; using the PNG leg");
+                    }
+                }
+            }
             let png_t0 = std::time::Instant::now();
             let png = encode_rgba_to_png(&cached.rgba, cached.width, cached.height)
                 .map_err(|e| format!("{e:#}"))?;
@@ -239,6 +288,15 @@ impl AppState {
             // (or, with nothing staged, fail loudly the way the mask's
             // `missingMatte` policy says it should).
             paused_ctx.set_matte_provider(self.preview_matte_provider());
+            // GPU-no-readback would be right for the attached zero-copy path,
+            // but this request ends in the encoder or in a failed host:
+            // produce CPU pixels instead of an empty RGBA. Restore the
+            // context's flag afterwards so later attached stills stay
+            // zero-readback.
+            let previous_readback = paused_ctx.is_readback_enabled();
+            if wants_cpu_pixels {
+                paused_ctx.set_readback_enabled(true);
+            }
             // Install this render's flag (fresh when an older transition left
             // the shared one set — see `cancel_flag_for_still`): a later
             // seek/transport aborts this still's waits and one-shot ladder
@@ -247,11 +305,14 @@ impl AppState {
             // Drag ticks never bump, so in-flight drag renders keep their
             // unset flag and still run to completion (soft-supersede).
             Self::install_provider_cancel_flag(&snapshot.providers, Some(cancel.clone()));
-            let output = preview_pipeline::render_frame_cancellable(
-                // PREVIEW_FIX 2.5: paused stills reuse the dedicated paused-preview
-                // context (evaluator/renderer setup survives across requests).
-                // Never the live worker's context — stills must not inherit or
-                // retain worker render state.
+            // Render first, restore the zero-readback flag, THEN decide on
+            // the result — an error here must not strand the context with
+            // readback permanently enabled.
+            // PREVIEW_FIX 2.5: paused stills reuse the dedicated paused-preview
+            // context (evaluator/renderer setup survives across requests).
+            // Never the live worker's context — stills must not inherit or
+            // retain worker render state.
+            let render_result = preview_pipeline::render_frame_cancellable(
                 &mut *paused_ctx,
                 &snapshot,
                 time_ms,
@@ -260,15 +321,7 @@ impl AppState {
                 select_fps(&snapshot.project).clamp(1.0, 120.0),
                 &cancel,
                 raster_scale,
-            )
-            .map_err(|e| {
-                tracing::warn!(
-                    target: "native_preview",
-                    "[NATIVE-PREVIEW][RENDER] {} render FAILED: {e:#}",
-                    req.tag(),
-                );
-                format!("{e:#}")
-            })?;
+            );
             // Drain the frame's primary-fetch failures BEFORE releasing the
             // context: a provider-present fetch failure leaves unwritten
             // (black) pixels for real media, and publishing those as a valid
@@ -277,7 +330,16 @@ impl AppState {
             // the error; the next request recovers. Missing providers
             // (offline media) stay tolerant — the skip list reports them.
             let fetch_failures = paused_ctx.take_fetch_failures();
+            paused_ctx.set_readback_enabled(previous_readback);
             drop(paused_ctx);
+            let output = render_result.map_err(|e| {
+                tracing::warn!(
+                    target: "native_preview",
+                    "[NATIVE-PREVIEW][RENDER] {} render FAILED: {e:#}",
+                    req.tag(),
+                );
+                format!("{e:#}")
+            })?;
             if let Some(detail) = Self::hard_fetch_failure_detail(&fetch_failures) {
                 tracing::warn!(
                     target: "native_preview",
@@ -306,6 +368,43 @@ impl AppState {
             );
             return Err(RENDER_SUPERSEDED_MESSAGE.to_string());
         }
+
+        let skipped = preview_pipeline::collect_skipped(&snapshot, time_ms);
+        let stall_after = Self::stall_snapshot(&snapshot.providers);
+        let stall_detail = Self::stall_delta_detail(&stall_before, &stall_after);
+
+        if !force_png && self.frame_stream.is_attached() {
+            match self
+                .frame_stream
+                .send_rgba(rendered.width, rendered.height, &rendered.rgba)
+            {
+                crate::frame_stream::StreamSend::Sent
+                | crate::frame_stream::StreamSend::NotAttached => {
+                    tracing::info!(
+                        target: "native_preview",
+                        "[NATIVE-PREVIEW][RENDER] {} done streamed frame=#{} {}x{} skipped={} {skipped:?}",
+                        req.tag(),
+                        timing.frame_index(),
+                        rendered.width,
+                        rendered.height,
+                        skipped.len(),
+                    );
+                    return Ok(RenderedFrameView {
+                        width: rendered.width,
+                        height: rendered.height,
+                        png_base64: String::new(),
+                        skipped_sources: skipped,
+                        revision,
+                    });
+                }
+                crate::frame_stream::StreamSend::Dead => {
+                    // Channel is gone; the stream already detached itself.
+                    // Fall through to the PNG leg so this frame still
+                    // reaches a page that can paint it.
+                    tracing::warn!("[FRAME-STREAM] live frame channel dead; using the PNG leg");
+                }
+            }
+        }
         let png_t0 = std::time::Instant::now();
         let png =
             encode_rgba_to_png(&rendered.rgba, rendered.width, rendered.height).map_err(|e| {
@@ -328,9 +427,6 @@ impl AppState {
             );
             return Err(RENDER_SUPERSEDED_MESSAGE.to_string());
         }
-        let skipped = preview_pipeline::collect_skipped(&snapshot, time_ms);
-        let stall_after = Self::stall_snapshot(&snapshot.providers);
-        let stall_detail = Self::stall_delta_detail(&stall_before, &stall_after);
         // Black-frame signal: the evaluator marked non-audio clips visible at
         // this playhead but no clip reached a compositing branch, so the
         // delivered PNG is background (usually black). Correlate with the

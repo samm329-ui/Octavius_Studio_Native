@@ -1,0 +1,63 @@
+[package]
+name = "transit-playback"
+description = "transit audio device I/O: realtime playback and recording through the mix engine"
+version = "0.7.2"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.90"
+repository = "https://github.com/transit-audio/transit"
+[dependencies]
+transit-time = { path = "../transit-time" }
+transit-audio-io = { path = "../transit-audio-io" }
+transit-audio-backend = { path = "../transit-audio-backend" }
+transit-model = { path = "../transit-model" }
+transit-mix = { path = "../transit-mix" }
+transit-dsp = { path = "../transit-dsp" }
+transit-rt = { path = "../transit-rt" }
+transit-plugin-host = { path = "../transit-plugin-host" }
+transit-clap-host = { path = "../transit-clap-host" }
+transit-vst3-host = { path = "../transit-vst3-host" }
+log = "0.4"
+serde = { version = "1", features = ["derive", "rc"] }
+rtrb = "=0.4.0"
+cpal = "=0.16.0"
+triple_buffer = "=9.0.0"
+transit-midi-io = { path = "../transit-midi-io" }
+[target.'cfg(target_os = "windows")'.dependencies]
+# Backend startup owns registration and release; never promote from the data callback.
+cpal = { version = "=0.16.0", features = ["audio_thread_priority"] }
+[target.'cfg(windows)'.dependencies]
+# The native WASAPI backend (ADR 0016): on every Windows build since ADR 0046 (no feature).
+transit-audio-wasapi = { path = "../transit-audio-wasapi" }
+[target.'cfg(all(windows, target_pointer_width = "64"))'.dependencies]
+# The native ASIO backend (draft ADR 0016 amendment): on every 64-bit Windows build since ADR 0046.
+transit-audio-asio = { path = "../transit-audio-asio" }
+[target.'cfg(target_os = "linux")'.dependencies]
+# The native JACK backend (ADR 0021), behind the `native-jack` feature.
+transit-audio-jack = { path = "../transit-audio-jack", optional = true }
+[features]
+# Device-free callback probes used only by dependent crates' tests.
+test-hooks = []
+# The native JACK backend (ADR 0021; JACK 2 or PipeWire's libjack, loaded at run time): the
+# "Native JACK" choice in Audio Devices on the JACK system. Linux only; off by default; without it
+# the JACK system is not listed and `Backend::NativeJack` opens cpal. The build needs no JACK
+# package: transit-audio-jack declares and loads libjack itself (#430).
+native-jack = ["dep:transit-audio-jack", "transit-audio-jack/libjack"]
+
+[dev-dependencies]
+transit-test-support = { path = "../transit-test-support" }
+# The converter's quality test generates and measures tones with the portable math (ADR 0055).
+transit-math = { path = "../transit-math" }
+transit-midi = { path = "../transit-midi" }
+transit-plugin-host = { path = "../transit-plugin-host", features = ["testing"] }
+transit-rt = { path = "../transit-rt", features = ["testing"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+transit-midi-io = { path = "../transit-midi-io", features = ["fake"] }
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+too_many_arguments = "allow"
+type_complexity = "allow"

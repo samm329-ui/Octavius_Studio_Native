@@ -37,11 +37,11 @@ export function SpectrumModule({ clip }: { clip: Clip | null }) {
                 : "NO CLIP SELECTED"
               : offline.busy
                 ? "MEASURING…"
-                : offline.error ?? "NO OFFLINE SPECTRUM"
+                : offline.error ?? (nativePath ? "NO SPECTRUM DATA" : "NO NATIVE ASSET")
           }
         />
       </div>
-      <div className="flex-none h-5 flex items-center gap-1 px-1.5 border-t border-white/5">
+      <div className="flex-none h-5 flex items-center gap-1 px-1.5 border-t border-[#20222D]">
         <div className="flex items-center gap-0.5">
           {(["live", "offline"] as const).map((m) => (
             <button
@@ -49,17 +49,17 @@ export function SpectrumModule({ clip }: { clip: Clip | null }) {
               type="button"
               onClick={() => setMode(m)}
               className={cn(
-                "h-4 px-1.5 rounded-sm text-[6.5px] font-bold uppercase tracking-wider border",
+                "h-4 px-1.5 rounded-sm text-[8px] font-bold border",
                 mode === m
-                  ? "bg-[#A78BFA]/20 text-[#A78BFA] border-[#A78BFA]/40"
-                  : "text-muted-foreground/55 border-transparent hover:bg-white/5",
+                  ? "bg-[rgba(167,139,250,0.16)] text-[#C4B5FD] border-[rgba(167,139,250,0.35)]"
+                  : "text-[#858A99] border-transparent hover:bg-white/5",
               )}
             >
               {m}
             </button>
           ))}
         </div>
-        <span className="ml-auto text-[6px] text-muted-foreground/50 font-mono tabular-nums">
+        <span className="ml-auto text-[8px] text-[#5C606E] font-mono tabular-nums">
           {mode === "live" ? "post-rack tap" : "FFT · file midpoint"} · 20 Hz–20 kHz log
         </span>
       </div>

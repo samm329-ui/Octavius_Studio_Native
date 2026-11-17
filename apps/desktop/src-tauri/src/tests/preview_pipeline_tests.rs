@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+﻿use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
@@ -75,6 +75,9 @@ fn preview_ring_handoff_round_trips_a_frame() {
         width: 16,
         height: 16,
         rgba: vec![0u8; 16 * 16 * 4],
+        texture: None,
+        before_texture: None,
+        device_generation: None,
         encoded_png: None,
         skipped_sources: vec!["missing.mp4".to_string()],
     };
@@ -443,7 +446,7 @@ fn publishing_a_desired_frame_never_parks_on_the_preview_lock() {
     let (tx, rx) = mpsc::channel();
     let worker = Arc::clone(&app);
     std::thread::spawn(move || {
-        let key = publish_desired_preview_frame(&worker, 1_000.0, 30.0);
+        let key = publish_desired_preview_frame(&worker, 1_000.0, octavius_core::time::FrameRate::FPS_30);
         let _ = tx.send((key.frame_index, key.width, key.height));
     });
 

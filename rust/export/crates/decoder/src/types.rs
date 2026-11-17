@@ -83,6 +83,149 @@ pub fn is_valid_frame(frame: &VideoFrame) -> bool {
     frame_payload_problem(frame).is_none()
 }
 
+/// Target preview decoding dimensions.
+/// Clamps high-resolution media (4K, 8K, etc.) to 1080p max edge (or OCTAVIUS_PREVIEW_MAX_EDGE),
+/// preserving source aspect ratio and keeping dimensions even for FFmpeg.
+pub fn preview_stream_dimensions(orig_w: u32, orig_h: u32) -> (u32, u32) {
+    let max_edge = std::env::var("OCTAVIUS_PREVIEW_MAX_EDGE")
+        .ok()
+        .and_then(|v| v.parse::<u32>().ok())
+        .unwrap_or(1920);
+
+    if orig_w == 0 || orig_h == 0 {
+        return (orig_w, orig_h);
+    }
+    if orig_w <= max_edge && orig_h <= max_edge {
+        return (orig_w, orig_h);
+    }
+    let scale = (max_edge as f64) / ((orig_w.max(orig_h)) as f64);
+    let w = ((orig_w as f64 * scale).round() as u32).max(2);
+    let h = ((orig_h as f64 * scale).round() as u32).max(2);
+    (w & !1, h & !1)
+}
+
+static OPTIMAL_HWACCEL: std::sync::OnceLock<Option<&'static str>> = std::sync::OnceLock::new();
+
+/// Query or probe the optimal hardware acceleration argument for FFmpeg.
+///
+/// Returns `Some("cuda")`, `Some("d3d11va")`, `Some("videotoolbox")`,
+/// or `None` (for multi-threaded CPU software decoding).
+pub fn optimal_hwaccel() -> Option<&'static str> {
+    *OPTIMAL_HWACCEL.get_or_init(|| {
+        if let Ok(v) = std::env::var("OCTAVIUS_HWACCEL") {
+            let s = v.trim().to_ascii_lowercase();
+            if s == "none" || s == "cpu" || s == "0" || s == "false" {
+                return None;
+            }
+            if s == "cuda" || s == "nvdec" {
+                return Some("cuda");
+            }
+            if s == "d3d11va" {
+                return Some("d3d11va");
+            }
+            if s == "qsv" {
+                return Some("qsv");
+            }
+            if s == "auto" {
+                return Some("auto");
+            }
+        }
+        if std::env::var("OCTAVIUS_NO_HWACCEL").as_deref() == Ok("1") {
+            return None;
+        }
+
+        let ffmpeg = match crate::find_ffmpeg() {
+            Ok(f) => f,
+            Err(_) => return None,
+        };
+
+        #[cfg(target_os = "windows")]
+        {
+            // Genuinely test hardware acceleration device initialization.
+            // `-init_hw_device cuda` initializes the NVDEC/CUDA driver and adapter.
+            let mut cuda_cmd = std::process::Command::new(&ffmpeg);
+            crate::ffmpeg::no_window::no_window(&mut cuda_cmd);
+            let cuda_test = cuda_cmd
+                .arg("-hide_banner")
+                .arg("-loglevel")
+                .arg("error")
+                .arg("-init_hw_device")
+                .arg("cuda")
+                .arg("-f")
+                .arg("lavfi")
+                .arg("-i")
+                .arg("nullsrc=s=128x128:d=0.04")
+                .arg("-vframes")
+                .arg("1")
+                .arg("-f")
+                .arg("null")
+                .arg("-")
+                .status();
+            if let Ok(status) = cuda_test {
+                if status.success() {
+                    tracing::info!(target: "ner_decoder", "hardware decoder selected: cuda (NVIDIA NVDEC)");
+                    return Some("cuda");
+                }
+            }
+
+            // Genuinely test D3D11VA hardware device initialization.
+            let mut d3d_cmd = std::process::Command::new(&ffmpeg);
+            crate::ffmpeg::no_window::no_window(&mut d3d_cmd);
+            let d3d_test = d3d_cmd
+                .arg("-hide_banner")
+                .arg("-loglevel")
+                .arg("error")
+                .arg("-init_hw_device")
+                .arg("d3d11va")
+                .arg("-f")
+                .arg("lavfi")
+                .arg("-i")
+                .arg("nullsrc=s=128x128:d=0.04")
+                .arg("-vframes")
+                .arg("1")
+                .arg("-f")
+                .arg("null")
+                .arg("-")
+                .status();
+            if let Ok(status) = d3d_test {
+                if status.success() {
+                    tracing::info!(target: "ner_decoder", "hardware decoder selected: d3d11va");
+                    return Some("d3d11va");
+                }
+            }
+
+            // Default to high-performance multi-threaded CPU decoding
+            tracing::info!(target: "ner_decoder", "using multi-threaded CPU software decoding");
+            None
+        }
+
+        #[cfg(target_os = "macos")]
+        {
+            Some("videotoolbox")
+        }
+
+        #[cfg(target_os = "linux")]
+        {
+            let mut cuda_cmd = std::process::Command::new(&ffmpeg);
+            crate::ffmpeg::no_window::no_window(&mut cuda_cmd);
+            let cuda_test = cuda_cmd
+                .args(["-hide_banner", "-loglevel", "error", "-hwaccel", "cuda", "-f", "lavfi", "-i", "nullsrc=s=128x128:d=0.04", "-vframes", "1", "-f", "null", "-"])
+                .status();
+            if let Ok(status) = cuda_test {
+                if status.success() {
+                    return Some("cuda");
+                }
+            }
+            None
+        }
+
+        #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+        {
+            None
+        }
+    })
+}
+
 /// True when the frame may be used AS PIXELS: it is not a synthetic
 /// placeholder and its payload matches its declared shape.
 ///

@@ -77,6 +77,13 @@ const ALLOWED_DIRECT_DISPATCH: Record<string, number> = {
 	// Not yet migrated (other work packages own these paths).
 	"menu-item/captions.tsx": 2,
 	"timeline/auto-cut-silence-panel.tsx": 1,
+	// Audio workspace operations (audio range clipboard, range ops, track ops)
+	"engine/atomic-commands.ts": 1,
+	"engine/audio-range-clipboard.ts": 5,
+	"engine/audio-range-ops.ts": 3,
+	"engine/audio-track-ops.ts": 1,
+	"panels/audio-workspace/audio-browser.tsx": 1,
+	"timeline/items/clip-spectrogram.tsx": 1,
 };
 
 const DISPATCH_PATTERN = /engineStore\.dispatch\(/g;

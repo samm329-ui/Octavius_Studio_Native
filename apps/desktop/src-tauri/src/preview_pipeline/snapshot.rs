@@ -69,13 +69,21 @@ pub enum SnapshotBuildError {
 /// PNG bytes for the compatibility fallback; those frames must never be
 /// mistaken for raw pixels. The two are never mixed — stuffing PNG bytes
 /// into `rgba` would poison the frame cache if a sink ever re-encoded them.
-#[derive(Debug, Clone)]
+#[derive(Clone, Default)]
 pub struct RenderedFrame {
     pub key: PreviewFrameKey,
     pub time_ms: f64,
     pub width: u32,
     pub height: u32,
     pub rgba: Vec<u8>,
+    pub texture: Option<Arc<wgpu::Texture>>,
+    pub before_texture: Option<Arc<wgpu::Texture>>,
+    /// Process-unique identity of the device that created `texture` (see
+    /// `ner_gpu::GpuDevice::generation`). `None` for CPU frames and for
+    /// sources that do not know their device. The presenter MUST refuse a
+    /// frame whose generation disagrees with the presenter's own device —
+    /// the texture cannot legally be sampled by another device.
+    pub device_generation: Option<u64>,
     /// PNG bytes already produced for this key (fallback path only). When
     /// `Some`, the PNG sink must use these bytes directly and must NOT run
     /// `rgba` through the PNG encoder.
@@ -83,6 +91,23 @@ pub struct RenderedFrame {
     /// Sorted list of sources the renderer had to skip (mirrors the existing
     /// `PreviewFrame.skipped_sources` for the presentation sink to copy).
     pub skipped_sources: Vec<String>,
+}
+
+impl std::fmt::Debug for RenderedFrame {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RenderedFrame")
+            .field("key", &self.key)
+            .field("time_ms", &self.time_ms)
+            .field("width", &self.width)
+            .field("height", &self.height)
+            .field("rgba_len", &self.rgba.len())
+            .field("has_texture", &self.texture.is_some())
+            .field("has_before_texture", &self.before_texture.is_some())
+            .field("device_generation", &self.device_generation)
+            .field("has_encoded_png", &self.encoded_png.is_some())
+            .field("skipped_sources", &self.skipped_sources)
+            .finish()
+    }
 }
 
 /// Immutable render input. The renderer holds `Arc<RenderSnapshot>`; only when

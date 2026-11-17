@@ -1,0 +1,25 @@
+[package]
+name = "transit-macro-osc"
+description = "transit's macro oscillator: 24 synthesis engines ported to Rust from Émilie Gillet's MIT firmware, nulled against the C++ oracle (ADR 0033, #195)."
+version = "0.7.2"
+edition = "2024"
+rust-version = "1.90"
+repository = "https://github.com/transit-audio/transit"
+# transit's own changes are MIT OR Apache-2.0; the vendored Rust port and the firmware it derives
+# from are MIT (LICENSE-THIRD-PARTY).
+license = "(MIT OR Apache-2.0) AND MIT"
+publish = false
+
+[dependencies]
+num-traits = "0.2"
+
+[dev-dependencies]
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+too_many_arguments = "allow"
+type_complexity = "allow"

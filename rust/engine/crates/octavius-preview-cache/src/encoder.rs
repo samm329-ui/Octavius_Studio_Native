@@ -37,7 +37,13 @@ impl PreviewSegmentEncoder {
         codec: &PreviewCodecPolicy,
     ) -> Result<Self, PreviewError> {
         let argv = codec.encoder_argv(width, height, fps, output);
-        let mut child = Command::new(ffmpeg)
+        let mut cmd = Command::new(ffmpeg);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        }
+        let mut child = cmd
             .args(&argv)
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
@@ -146,7 +152,13 @@ impl Drop for PreviewSegmentEncoder {
 
 /// Probe an encoded segment with ffprobe.
 pub fn probe_segment(ffprobe: &Path, path: &Path) -> Result<SegmentProbe, PreviewError> {
-    let output = Command::new(ffprobe)
+    let mut cmd = Command::new(ffprobe);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let output = cmd
         .args(PreviewCodecPolicy::probe_argv(path))
         .output()
         .map_err(|e| PreviewError::FfprobeUnavailable(e.to_string()))?;

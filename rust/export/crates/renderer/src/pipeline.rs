@@ -119,6 +119,8 @@ impl SharedGpuDevice {
             *slot = Some(device);
             true
         } else {
+            // The loser's drop would otherwise log as a device loss.
+            device.mark_expected_drop();
             false
         }
     }
@@ -354,6 +356,9 @@ pub struct RenderPipeline {
     /// no shell, so the renderer claims the role and the bake is measured by
     /// the same schema the preview uses.
     perf_producer: bool,
+    /// Whether GPU execution reads back rendered textures to CPU `rgba: Vec<u8>`.
+    /// True by default (for export/encoding). False for direct GPU presentation (native preview).
+    readback_enabled: bool,
 }
 
 impl RenderPipeline {
@@ -400,6 +405,7 @@ impl RenderPipeline {
                         // else claimed the role first (the desktop shell does,
                         // because it owns the queue and delivery stages).
                         perf_producer: ner_protocol::perf::perf().claim_producer(),
+                        readback_enabled: true,
                     };
                 }
                 Ok(None) => {
@@ -429,6 +435,7 @@ impl RenderPipeline {
             // else claimed the role first (the desktop shell does,
             // because it owns the queue and delivery stages).
             perf_producer: ner_protocol::perf::perf().claim_producer(),
+            readback_enabled: true,
         }
     }
 
@@ -475,7 +482,16 @@ impl RenderPipeline {
             // else claimed the role first (the desktop shell does,
             // because it owns the queue and delivery stages).
             perf_producer: ner_protocol::perf::perf().claim_producer(),
+            readback_enabled: true,
         }
+    }
+
+    pub fn set_readback_enabled(&mut self, enabled: bool) {
+        self.readback_enabled = enabled;
+    }
+
+    pub fn is_readback_enabled(&self) -> bool {
+        self.readback_enabled
     }
 
     /// A handle to this pipeline's GPU device, for publishing into a
@@ -494,6 +510,13 @@ impl RenderPipeline {
         self.gpu.as_ref().is_some_and(|gpu| gpu.is_device_lost())
     }
 
+    /// Process-unique identity of this pipeline's device (None when the
+    /// pipeline is CPU-only). Used by the recovery boundary to attribute a
+    /// mid-session loss to a specific device generation.
+    pub fn gpu_device_generation(&self) -> Option<u64> {
+        self.gpu.as_ref().map(|gpu| gpu.device.generation())
+    }
+
     /// Best-effort base-pipeline warm-up: executes one background-only frame
     /// so the GPU composite/output pipelines, shaders, and readback compile
     /// OFF the Play-critical path. Returns the precompile wall time, or
@@ -507,12 +530,30 @@ impl RenderPipeline {
         if self.gpu.is_none() {
             return None;
         }
+        tracing::info!(
+            target: "native_preview",
+            "[WARM] precompile start — background-only frame (not the preview frame); media nodes are not expected here",
+        );
         let t0 = std::time::Instant::now();
         let empty = EvaluatedFrame::default();
         let providers: HashMap<String, Arc<dyn FrameProvider>> = HashMap::new();
         match self.render_frame(&empty, &providers) {
-            Ok(_) => Some(t0.elapsed()),
-            Err(_) => None,
+            Ok(_) => {
+                let elapsed = t0.elapsed();
+                tracing::info!(
+                    target: "native_preview",
+                    elapsed_ms = elapsed.as_millis() as u64,
+                    "[WARM] precompile done (device and base pipelines warm; the SolidColor graph logged above is this precompile, not the user-visible frame)",
+                );
+                Some(elapsed)
+            }
+            Err(e) => {
+                tracing::warn!(
+                    target: "native_preview",
+                    "[WARM] precompile failed: {e:#}",
+                );
+                None
+            }
         }
     }
 
@@ -933,6 +974,7 @@ impl RenderPipeline {
                 .filter(|c| c.visible && !matches!(c.clip_type, ClipType::Audio))
                 .count() as u32;
             {
+                let mut media_inputs = 0u32;
                 let kinds: Vec<&str> = graph
                     .nodes
                     .iter()
@@ -943,12 +985,15 @@ impl RenderPipeline {
                         ner_render_graph::types::RenderNode::EffectStack { .. } => "EffectStack",
                         ner_render_graph::types::RenderNode::Output { .. } => "Output",
                         ner_render_graph::types::RenderNode::Text { .. } => "Text",
-                        ner_render_graph::types::RenderNode::Media { .. } => "Media",
+                        ner_render_graph::types::RenderNode::Media { .. } => {
+                            media_inputs += 1;
+                            "Media"
+                        }
                         _ => "Other",
                     })
                     .collect();
                 tracing::info!(
-                    "[GRAPH_BUILT] nodes={:?} output={}",
+                    "[GRAPH_BUILT] nodes={:?} output={} media_inputs={media_inputs}",
                     kinds,
                     graph.output_node
                 );
@@ -1079,18 +1124,19 @@ impl RenderPipeline {
             }
 
             let t_render = std::time::Instant::now();
-            match gpu.execute(&graph, providers, evaluated.frame_index, 0) {
-                Ok(rgba) => {
+            match gpu.execute_with_textures(&graph, providers, evaluated.frame_index, 0, self.readback_enabled) {
+                Ok((maybe_rgba, output_texture, before_texture)) => {
                     let render_ms = t_render.elapsed().as_millis();
                     if log_timing {
                         tracing::info!(
-                            "[PIPELINE_TIMING] frame={} graph_build_ms={} gpu_execute_ms={} backend=GPU",
-                            frame_idx, graph_build_us / 1000, render_ms,
+                            "[PIPELINE_TIMING] frame={} graph_build_ms={} gpu_execute_ms={} backend=GPU readback={}",
+                            frame_idx, graph_build_us / 1000, render_ms, self.readback_enabled,
                         );
                     }
+                    let rgba = maybe_rgba.unwrap_or_default();
                     if evaluated.frame_index == 0 {
                         tracing::info!(
-                            "[PIPELINE] GPU render OK: frame=0 size={}x{} rgba_bytes={}",
+                            "[PIPELINE] GPU render OK: frame=0 size={}x{} rgba_bytes={} has_tex=true",
                             self.width,
                             self.height,
                             rgba.len()
@@ -1150,6 +1196,9 @@ impl RenderPipeline {
                         width: self.width,
                         height: self.height,
                         rgba,
+                        device_generation: gpu.device.generation().into(),
+                        texture: Some(output_texture),
+                        before_texture,
                     });
                 }
                 Err(e) => {
@@ -1167,16 +1216,18 @@ impl RenderPipeline {
         if let Some(frame) = &result {
             if let Some(f) = ner_forensic::forensic() {
                 if f.should_capture(evaluated.frame_index) {
-                    f.record_rgba(
-                        "gpu_readback",
-                        StageKind::GpuReadback,
-                        evaluated.frame_index,
-                        "",
-                        &frame.rgba,
-                        frame.width,
-                        frame.height,
-                        None,
-                    );
+                    if !frame.rgba.is_empty() {
+                        f.record_rgba(
+                            "gpu_readback",
+                            StageKind::GpuReadback,
+                            evaluated.frame_index,
+                            "",
+                            &frame.rgba,
+                            frame.width,
+                            frame.height,
+                            None,
+                        );
+                    }
                     // CPU reference render of the same evaluated frame
                     if let Ok(cpu_ref) = self.cpu.render_frame(evaluated, providers) {
                         f.record_rgba(
@@ -1195,16 +1246,18 @@ impl RenderPipeline {
             let rendered = result.take().unwrap();
             if let Some(f) = ner_forensic::forensic() {
                 if f.should_capture(evaluated.frame_index) {
-                    f.record_rgba(
-                        "final_frame",
-                        StageKind::FinalFrame,
-                        evaluated.frame_index,
-                        "",
-                        &rendered.rgba,
-                        rendered.width,
-                        rendered.height,
-                        None,
-                    );
+                    if !rendered.rgba.is_empty() {
+                        f.record_rgba(
+                            "final_frame",
+                            StageKind::FinalFrame,
+                            evaluated.frame_index,
+                            "",
+                            &rendered.rgba,
+                            rendered.width,
+                            rendered.height,
+                            None,
+                        );
+                    }
                 }
             }
             return Ok((rendered, gpu_timings, Backend::Gpu));

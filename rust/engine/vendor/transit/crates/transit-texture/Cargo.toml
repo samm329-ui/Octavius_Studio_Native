@@ -1,0 +1,21 @@
+[package]
+name = "transit-texture"
+description = "transit's texture processor (grains, wavetable grains, a multitap delay, four buffer qualities), ported to Rust from Émilie Gillet's MIT firmware and nulled against the C++ oracle (ADR 0033, #241)."
+version = "0.7.2"
+edition = "2024"
+rust-version = "1.90"
+repository = "https://github.com/transit-audio/transit"
+# transit's own code is MIT OR Apache-2.0; the firmware it is ported from is MIT (LICENSE-THIRD-PARTY).
+license = "(MIT OR Apache-2.0) AND MIT"
+publish = false
+
+[dev-dependencies]
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+too_many_arguments = "allow"
+type_complexity = "allow"

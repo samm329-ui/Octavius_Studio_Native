@@ -16,7 +16,7 @@ proven to run inside the same evaluated clip the transition pass wraps.
   `iris-round`→`circle`).
 - Evidence: `docs/native/TRANSITION_INVENTORY.json` +
   `tools/migration/extract-transition-inventory.cjs` →
-  `crates/octavius-core/src/transitions_registry.rs`.
+  `rust/engine/crates/octavius-core/src/transitions_registry.rs`.
 - Note (recorded, not obeyed blindly): the stale "104 kinds" prose in
   `ai/tools/transition-tools.ts` contradicts the code it enumerates
   (`VIDEO_TRANSITIONS.filter(!disabled)` = 52). Registry numbers come from

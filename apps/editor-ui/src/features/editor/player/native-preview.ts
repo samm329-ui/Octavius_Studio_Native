@@ -59,37 +59,54 @@ import {
 } from "../bridge/native-event-bridge";
 import { pvLog } from "../bridge/preview-diag";
 import {
-	type SharedPreviewRate,
-	type SharedPreviewStats,
-	deactivateSharedPreview,
-	getSharedPreviewActive,
-	getSharedPreviewEvidence,
-	getSharedPreviewRate,
-	getSharedPreviewStats,
-	installSharedPreviewBridge,
-	noteSharedPreviewFallback,
-	registerSharedPreviewCanvas,
-	subscribeSharedPreviewChange,
-	uninstallSharedPreviewBridge,
-	unregisterSharedPreviewCanvas,
-} from "./native-preview-shared";
+	getWebGPUPreviewSnapshot,
+} from "./webgpu-preview-state";
+
 import type { NativePlaybackTransport } from "./native-transport";
 
-// Shared-surface reads, re-exported so the overlay keeps its single
-// mirror edge (the overlay contract test pins that shape).
-export {
-	deactivateSharedPreview,
-	getSharedPreviewActive,
-	getSharedPreviewEvidence,
-	getSharedPreviewRate,
-	getSharedPreviewStats,
-	noteSharedPreviewFallback,
-	registerSharedPreviewCanvas,
-	subscribeSharedPreviewChange,
-	unregisterSharedPreviewCanvas,
-	type SharedPreviewRate,
-	type SharedPreviewStats,
+// Phase 5 Retirement: WebGL2 and SharedBuffer bridge are completely retired.
+// Retained typed stubs maintain export contract without any WebGL runtime logic.
+export type SharedPreviewRate = {
+	arrivalsPerSec: number;
+	uploadsPerSec: number;
+	coalescedPerSec: number;
+	presentGapP50: number;
+	presentGapP95: number;
+	presentGapMaxMs: number;
 };
+
+export type SharedPreviewStats = {
+	received: number;
+	presented: number;
+	coalesced: number;
+	errors: number;
+	bridge: boolean;
+};
+
+export const getSharedPreviewActive = (): boolean => false;
+export const getSharedPreviewEvidence = (): null => null;
+export const getSharedPreviewRate = (): SharedPreviewRate => ({
+	arrivalsPerSec: 0,
+	uploadsPerSec: 0,
+	coalescedPerSec: 0,
+	presentGapP50: 0,
+	presentGapP95: 0,
+	presentGapMaxMs: 0,
+});
+export const getSharedPreviewStats = (): SharedPreviewStats => ({
+	received: 0,
+	presented: 0,
+	coalesced: 0,
+	errors: 0,
+	bridge: false,
+});
+export const deactivateSharedPreview = (): void => {};
+export const noteSharedPreviewFallback = (): void => {};
+export const registerSharedPreviewCanvas = (_el: HTMLCanvasElement | null): void => {};
+export const unregisterSharedPreviewCanvas = (_el: HTMLCanvasElement | null): void => {};
+export const subscribeSharedPreviewChange = (_notify: () => void): (() => void) => () => {};
+export const installSharedPreviewBridge = (_onChange?: () => void): (() => void) => () => {};
+export const uninstallSharedPreviewBridge = (): void => {};
 
 /**
  * Build identity for the native-preview fixation line (P1 + playhead-drag +
@@ -372,21 +389,32 @@ export function getVisibleSharedPreviewActive(): boolean {
 /**
  * The program monitor's surface state, for `scene/native-preview-surface`.
  *
- * - `live`: the gate is open and native pixels (shared canvas or PNG) are
- *   on screen — the sole raster, no browser player underneath.
- * - `waiting`: the gate is open but no frame has delivered yet (stream
- *   pending, or the render worker is still on its first frame).
+ * - `live`: the streaming pipeline delivered frames and the canvas is
+ *   painting them.
+ * - `waiting`: gate is open, no frame decoded/painted yet.
+ * - `failed`: WebGPU unavailable, or the stream reported a fault (the
+ *   reason rides on the banner).
  * - `off`: the gate is closed — unreachable while always-on holds (kept as
  *   a diagnostic only; there is no switch anymore).
  * - `no-shell`: outside the Tauri shell the native pipeline cannot run, so
  *   the Next app is a UI development environment with no functional preview.
  */
-export type PreviewSurfaceState = "live" | "waiting" | "off" | "no-shell";
+export type PreviewSurfaceState =
+	| "live"
+	| "waiting"
+	| "off"
+	| "no-shell"
+	| "failed";
 
 export function getPreviewSurfaceState(): PreviewSurfaceState {
 	if (!isNativeShell()) return "no-shell";
 	if (!gateOpen) return "off";
-	if (getSharedPreviewActive() || latest !== null) return "live";
+	const stream = getWebGPUPreviewSnapshot();
+	if (stream.status === "failed") return "failed";
+	if (stream.status === "live") return "live";
+	if (stream.status === "idle") return "waiting";
+	if (stream.framesPresented > 0) return "live";
+	if (latest !== null) return "live";
 	return "waiting";
 }
 

@@ -626,6 +626,9 @@ impl TimelineRenderer {
                 width: self.width,
                 height: self.height,
                 rgba: canvas,
+                texture: None,
+                before_texture: None,
+                device_generation: None,
             },
             timings,
         ))

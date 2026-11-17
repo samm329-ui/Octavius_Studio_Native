@@ -327,7 +327,40 @@ pub struct PreviewReadbackView {
 /// Level 1 is roughly 3-5ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â faster than Level 6 on 640ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â360 RGBA ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â measurable
 /// in the report's "preview lagging" measurement window ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â at the cost of a
 /// modestly larger payload (~10-20 %).
-pub(crate) fn encode_rgba_to_png(rgba: &[u8], w: u32, h: u32) -> anyhow::Result<Vec<u8>> {
+/// Typed failure for the PNG encode boundary. Wraps the downstream `png`
+/// crate error but NEVER lets an empty/short buffer reach it: every caller
+/// of [`encode_rgba_to_png`] passes tightly packed RGBA8, so a mismatch is
+/// a caller bug and is named as one.
+#[derive(Debug)]
+pub(crate) enum EncodePngError {
+    /// `rgba.len() != width * height * 4`. The buffer does not contain a
+    /// frame; do not "fix" it by zero-padding.
+    BufferSize { expected: usize, actual: usize },
+    /// Wrapped error from the downstream encoder.
+    Encoder(png::EncodingError),
+}
+
+impl std::fmt::Display for EncodePngError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::BufferSize { expected, actual } => write!(
+                f,
+                "RGBA buffer size mismatch: expected {expected} bytes (width * height * 4), got {actual}"
+            ),
+            Self::Encoder(e) => write!(f, "png encoder failed: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for EncodePngError {}
+
+impl From<png::EncodingError> for EncodePngError {
+    fn from(e: png::EncodingError) -> Self {
+        Self::Encoder(e)
+    }
+}
+
+pub(crate) fn encode_rgba_to_png(rgba: &[u8], w: u32, h: u32) -> Result<Vec<u8>, EncodePngError> {
     encode_rgba_to_png_with_options(rgba, w, h, PREVIEW_PNG_OPTIONS).map(|(buf, _)| buf)
 }
 
@@ -426,6 +459,7 @@ pub(crate) fn encode_rgba_to_png_timed(
     h: u32,
 ) -> anyhow::Result<(Vec<u8>, PngEncodeTimings)> {
     encode_rgba_to_png_with_options(rgba, w, h, PREVIEW_PNG_OPTIONS)
+        .map_err(|e| anyhow::anyhow!("{e}"))
 }
 
 /// Parameterized PNG encode; `encode_rgba_to_png_timed` pins the production
@@ -436,7 +470,14 @@ pub(crate) fn encode_rgba_to_png_with_options(
     w: u32,
     h: u32,
     options: PngEncodeOptions,
-) -> anyhow::Result<(Vec<u8>, PngEncodeTimings)> {
+) -> Result<(Vec<u8>, PngEncodeTimings), EncodePngError> {
+    let expected = (w as usize)
+        .checked_mul(h as usize)
+        .and_then(|px| px.checked_mul(4))
+        .ok_or(EncodePngError::BufferSize { expected: usize::MAX, actual: rgba.len() })?;
+    if rgba.len() != expected {
+        return Err(EncodePngError::BufferSize { expected, actual: rgba.len() });
+    }
     let mut buf: Vec<u8> = Vec::new();
     let timings = {
         let setup_t0 = std::time::Instant::now();
@@ -502,7 +543,7 @@ pub(crate) async fn octavius_render_frame(
 ) -> Result<RenderedFrameView, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
-        state.render_frame_png(time_ms, width, height, req_id, reason.as_deref())
+        state.render_frame_with_app(Some(&app), time_ms, width, height, req_id, reason.as_deref())
     })
     .await
     .map_err(|e| format!("preview render task failed: {e}"))?
@@ -789,5 +830,22 @@ pub(crate) fn current_preview_key(state: &AppState, cfg: PreviewConfig) -> Frame
     let (raster_w, raster_h) =
         octavius_playback::scene::raster_size(canvas.0, canvas.1, f64::from(scale_milli) / 1000.0);
     FrameKey::at_time(playhead, fps, cfg.width, cfg.height).with_raster(raster_w, raster_h)
+}
+
+/// Encode once per cache key and serve stored bytes afterwards. Pure with
+/// respect to IPC: no emit, so unit tests can pin the encode-once contract.
+pub(crate) fn encode_png_for_cache(
+    cache: &Mutex<FrameCache>,
+    key: FrameKey,
+    rgba: &[u8],
+    width: u32,
+    height: u32,
+) -> anyhow::Result<Vec<u8>> {
+    if let Some(hit) = cache.lock().get_encoded(key) {
+        return Ok(hit.to_vec());
+    }
+    let bytes = encode_rgba_to_png(rgba, width, height)?;
+    cache.lock().set_encoded(key, bytes.clone());
+    Ok(bytes)
 }
 

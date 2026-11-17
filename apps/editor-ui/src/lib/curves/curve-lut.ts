@@ -188,26 +188,6 @@ export function addPickerToCurve(
   return denormalizeToUI(merged);
 }
 
-/**
- * Convert LUT to WebGL uploadable format
- * 
- * @param lut - Float32Array from generateLUT
- * @returns ArrayBuffer suitable for gl.texImage2D
- */
-export function lutToWebGLBuffer(lut: Float32Array): ArrayBuffer {
-  // Ensure we have the right data
-  const output = new Float32Array(lut.length);
-  
-  for (let i = 0; i < lut.length; i++) {
-    // Expand to RGBA (R = gain, G = 0, B = 0, A = 1)
-    output[i * 4 + 0] = lut[i];      // R: gain value
-    output[i * 4 + 1] = 0;         // G: unused
-    output[i * 4 + 2] = 0;         // B: unused
-    output[i * 4 + 3] = 1;         // A: constant
-  }
-  
-  return output.buffer;
-}
 
 /**
  * Create 1D texture data from LUT

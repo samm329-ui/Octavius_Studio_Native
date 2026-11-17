@@ -12,7 +12,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useEngineSelector } from "../../engine/engine-provider";
 import { selectActiveClip, selectSelection, selectAllClips } from "../../engine/selectors";
-import { decodeClipWindow, computeLogStft, fitCanvasToWrapper, type StftMatrix } from "./analysis-stft";
+import { decodeClipWindow, computeLogStft, fitCanvasToWrapper, stftColsForWidth, type StftMatrix } from "./analysis-stft";
 import { isAudioClip } from "./use-workspace-track";
 
 const STOPS: Array<[number, [number, number, number]]> = [
@@ -75,7 +75,9 @@ export function SpectrogramModule({ clipId }: { clipId: string | null }) {
         setDecodeState("error");
         return;
       }
-      matrixRef.current = computeLogStft(decoded.mono, decoded.sampleRate, 64, 160);
+      // One column per ~0.5 CSS px — the time axis scales with the viewport.
+      const cols = stftColsForWidth(wrapRef.current?.clientWidth ?? 320);
+      matrixRef.current = computeLogStft(decoded.mono, decoded.sampleRate, 64, cols);
       setDecodeState("ready");
     });
     return () => {
@@ -114,20 +116,36 @@ export function SpectrogramModule({ clipId }: { clipId: string | null }) {
         if (m.data[i] > peakDb) peakDb = m.data[i];
       }
       const floor = peakDb - 66;
-      const colW = w / m.cols;
-      const rowH = h / m.rows;
+
+      // Paint at native resolution into an offscreen bitmap, then upscale
+      // with smoothing — blocky nearest-neighbor cells disappear and the
+      // log axis stays honest (one column per analysis frame).
+      const off = document.createElement("canvas");
+      off.width = m.cols;
+      off.height = m.rows;
+      const offCtx = off.getContext("2d");
+      if (!offCtx) return;
+      const img = offCtx.createImageData(m.cols, m.rows);
+      const px = img.data;
       for (let row = 0; row < m.rows; row++) {
-        // Row 0 = lowest frequency → bottom of the canvas.
-        const y = h - (row + 1) * rowH;
         for (let col = 0; col < m.cols; col++) {
           const db = m.data[row * m.cols + col];
           const norm = peakDb === -Infinity ? 0 : (db - floor) / (peakDb - floor);
-          const mapped = -95 + Math.max(0, Math.min(1, norm)) * 95; // into the same ramp range
+          const mapped = -95 + Math.max(0, Math.min(1, norm)) * 95;
           const [r, g, b] = dbToColor(mapped);
-          ctx.fillStyle = `rgb(${r},${g},${b})`;
-          ctx.fillRect(Math.floor(col * colW), Math.floor(y), Math.ceil(colW) + 0.5, Math.ceil(rowH) + 0.5);
+          // Row 0 = lowest frequency → bottom of the bitmap.
+          const y = m.rows - 1 - row;
+          const o = (y * m.cols + col) * 4;
+          px[o] = r;
+          px[o + 1] = g;
+          px[o + 2] = b;
+          px[o + 3] = 255;
         }
       }
+      offCtx.putImageData(img, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(off, 0, 0, w, h);
       // Axis labels
       ctx.fillStyle = "rgba(255,255,255,0.38)";
       ctx.font = "8px ui-monospace, monospace";
@@ -147,7 +165,7 @@ export function SpectrogramModule({ clipId }: { clipId: string | null }) {
       <div ref={wrapRef} className="flex-1 min-h-0 relative">
         <canvas ref={canvasRef} className="block w-full h-full" />
       </div>
-      <div className="flex-none h-5 flex items-center justify-between gap-2 px-2 border-t border-white/5 text-[6.5px] text-muted-foreground/55">
+      <div className="flex-none h-5 flex items-center justify-between gap-2 px-2 border-t border-[#20222D] text-[8px] text-[#858A99]">
         <span className="truncate" title={clip?.name}>{clip?.name ?? "no clip"}</span>
         <span className="flex-none font-mono">20 Hz – 16 kHz · log</span>
       </div>

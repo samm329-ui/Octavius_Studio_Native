@@ -44,9 +44,9 @@ pub mod media_search;
 mod preview_perf;
 pub mod preview_pipeline;
 pub mod preview_render;
+pub mod frame_stream;
 mod preview_diag;
 mod preview_scheduler;
-pub mod preview_sink;
 pub mod recording;
 pub mod research;
 mod startup_probe;
@@ -60,7 +60,6 @@ use preview_pipeline::{
     preview_size, FrameControl, FrameScheduler, LastFrameTap, PreviewQuality, PreviewRing,
     PreviewRunState, PreviewSettings, PreviewTiming, PreviewWaker, SequenceGeometry, SnapshotCache,
 };
-use preview_sink::{PreviewSink, PreviewSinkSelector};
 
 // Engine crates ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â reused as-is, never forked.
 use octavius_app::changed_slices;

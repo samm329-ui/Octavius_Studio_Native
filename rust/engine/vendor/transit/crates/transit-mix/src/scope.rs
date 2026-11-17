@@ -1,0 +1,542 @@
+//! Per-insert scope taps: a preallocated ring of the peak of each frame an insert (or an
+//! instrument) produced, and the gain reduction it reported, for the panel of a built-in plug-in.
+//!
+//! The plan compiler makes one [`ScopeTap`] with each fresh insert or instrument instance (it moves
+//! with the instance across plans) and registers it in the [`ScopeHub`] under the track and the
+//! insert's uid. The render writes to a tap only while its `enabled` flag is set, which the UI flips
+//! without a recompile; nothing here allocates or locks on the audio thread. The UI reads through the
+//! hub, which holds weak references, so a retired instance's tap goes away with it.
+//!
+//! The ring is written with relaxed stores and published with a release store of the write index.
+//! A reader may see a block half written; it is a display, so that is accepted.
+
+use crate::sample_tap::SampleTap;
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, Weak};
+use transit_dsp::{PAD_SLOTS, VOICE_SLOTS, VoiceShape};
+use transit_model::TrackId;
+
+/// The hub key of an instrument (an instrument's instance has no insert uid).
+pub const INSTRUMENT_UID: u64 = u64::MAX;
+
+/// Frames the ring holds (a power of two).
+pub const SCOPE_FRAMES: usize = 2048;
+const MASK: usize = SCOPE_FRAMES - 1;
+
+/// The ring of one insert, its enable flag and its gain reduction.
+pub struct ScopeTap {
+    enabled: AtomicBool,
+    /// Peak of the channels per frame, as `f32` bits.
+    buf: Box<[AtomicU32]>,
+    /// Frames written in all (wrapping).
+    write: AtomicUsize,
+    /// The plug-in's gain reduction in dB as of the last block, as `f32` bits.
+    gr: AtomicU32,
+    /// The level the plug-in's detector measured in dB as of the last block
+    /// (`Plugin::detector_level_db`), as `f32` bits; [`NO_LEVEL`] for none since the tap was
+    /// switched on.
+    detector: AtomicU32,
+    /// An instrument's voices as of the last block (`Plugin::voice_activity`).
+    voices: AtomicU32,
+    /// The newest voice's key as of the last block (`Plugin::newest_voice`), [`NO_VOICE`] for none.
+    newest_note: AtomicU32,
+    /// Its Harmonics, Timbre and Morph, as `f32` bits.
+    newest_shape: [AtomicU32; 3],
+    /// A pad instrument's pads as of the last block (`Plugin::pad_activity`, a
+    /// [`transit_dsp::PadWord`] each).
+    pads: Box<[AtomicU32]>,
+    /// A sample instrument's sounding voices as of the last block (`Plugin::voice_positions`, a
+    /// [`transit_dsp::VoicePos`] each, 0 for an empty slot), and how many the render last wrote.
+    positions: Box<[AtomicU64]>,
+    positions_len: AtomicUsize,
+}
+
+/// The newest-voice note a tap holds while no key holds a voice.
+pub const NO_VOICE: u32 = u32::MAX;
+
+/// The detector level a tap holds while none has been published (a NaN's bits).
+const NO_LEVEL: u32 = 0x7FC0_0000;
+
+impl Default for ScopeTap {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ScopeTap {
+    /// A tap, off, with an empty ring.
+    #[must_use]
+    pub fn new() -> Self {
+        ScopeTap {
+            enabled: AtomicBool::new(false),
+            buf: (0..SCOPE_FRAMES).map(|_| AtomicU32::new(0)).collect(),
+            write: AtomicUsize::new(0),
+            gr: AtomicU32::new(0),
+            detector: AtomicU32::new(NO_LEVEL),
+            voices: AtomicU32::new(0),
+            newest_note: AtomicU32::new(NO_VOICE),
+            newest_shape: [AtomicU32::new(0), AtomicU32::new(0), AtomicU32::new(0)],
+            pads: (0..PAD_SLOTS).map(|_| AtomicU32::new(0)).collect(),
+            positions: (0..VOICE_SLOTS).map(|_| AtomicU64::new(0)).collect(),
+            positions_len: AtomicUsize::new(0),
+        }
+    }
+
+    /// Bytes one tap holds (counted in the plan's prepared bytes).
+    pub(crate) const BYTES: usize =
+        (SCOPE_FRAMES + PAD_SLOTS) * size_of::<AtomicU32>() + VOICE_SLOTS * size_of::<AtomicU64>() + size_of::<ScopeTap>();
+
+    /// Whether the render writes to this tap.
+    #[must_use]
+    pub fn enabled(&self) -> bool {
+        self.enabled.load(Ordering::Relaxed)
+    }
+
+    /// Switches the render's writes on or off. Switching on clears the detector level and the voice
+    /// positions, so a panel that opens shows only what the render publishes from then on (the
+    /// positions are cleared while the render still writes nothing, before the flag goes on).
+    pub fn set_enabled(&self, on: bool) {
+        if on && !self.enabled() {
+            for a in self.positions.iter() {
+                a.store(0, Ordering::Relaxed);
+            }
+            self.positions_len.store(0, Ordering::Relaxed);
+        }
+        let was = self.enabled.swap(on, Ordering::Relaxed);
+        if on && !was {
+            self.detector.store(NO_LEVEL, Ordering::Relaxed);
+        }
+    }
+
+    /// The gain reduction in dB the render last stored (positive: reducing).
+    #[must_use]
+    pub fn gain_reduction_db(&self) -> f32 {
+        f32::from_bits(self.gr.load(Ordering::Relaxed))
+    }
+
+    /// The level in dB the plug-in's detector last measured (`Plugin::detector_level_db`); `None`
+    /// when none has been published since the tap was switched on, or the plug-in has no detector.
+    #[must_use]
+    pub fn detector_level_db(&self) -> Option<f32> {
+        let db = f32::from_bits(self.detector.load(Ordering::Relaxed));
+        (!db.is_nan()).then_some(db)
+    }
+
+    /// Audio thread: stores the level the plug-in's detector measured (`None`: it has none). Does
+    /// nothing while disabled.
+    pub fn push_detector(&self, level_db: Option<f32>) {
+        if self.enabled() {
+            self.detector.store(level_db.filter(|d| !d.is_nan()).map_or(NO_LEVEL, f32::to_bits), Ordering::Relaxed);
+        }
+    }
+
+    /// An instrument's voices as the render last stored them (`Plugin::voice_activity`: bit `i`
+    /// sounding, bit `16 + i` held).
+    #[must_use]
+    pub fn voice_activity(&self) -> u32 {
+        self.voices.load(Ordering::Relaxed)
+    }
+
+    /// Audio thread: stores an instrument's voice activity. Does nothing while disabled.
+    pub fn push_voices(&self, activity: u32) {
+        if self.enabled() {
+            self.voices.store(activity, Ordering::Relaxed);
+        }
+    }
+
+    /// An instrument's newest voice as the render last stored it (`Plugin::newest_voice`); `None`
+    /// when no key held a voice. The note is published after the values, so a reader that sees a
+    /// note sees values at least as new as the block before it (a display: a torn block is fine).
+    #[must_use]
+    pub fn newest_voice(&self) -> Option<VoiceShape> {
+        let note = self.newest_note.load(Ordering::Acquire);
+        let note = u8::try_from(note).ok()?;
+        let [h, t, m] = [0, 1, 2].map(|i| self.newest_shape.get(i).map_or(0.0, |a| f32::from_bits(a.load(Ordering::Relaxed))));
+        Some(VoiceShape { note, harmonics: h, timbre: t, morph: m })
+    }
+
+    /// Audio thread: stores an instrument's newest voice. Does nothing while disabled.
+    pub fn push_newest(&self, voice: Option<VoiceShape>) {
+        if !self.enabled() {
+            return;
+        }
+        match voice {
+            Some(v) => {
+                for (a, x) in self.newest_shape.iter().zip([v.harmonics, v.timbre, v.morph]) {
+                    a.store(x.to_bits(), Ordering::Relaxed);
+                }
+                self.newest_note.store(u32::from(v.note), Ordering::Release);
+            }
+            None => self.newest_note.store(NO_VOICE, Ordering::Release),
+        }
+    }
+
+    /// A pad instrument's pads as the render last stored them (`Plugin::pad_activity`: a
+    /// [`transit_dsp::PadWord`] per pad; all zero before the first block or for an instrument
+    /// without pads).
+    #[must_use]
+    pub fn pad_activity(&self) -> [u32; PAD_SLOTS] {
+        core::array::from_fn(|i| self.pads.get(i).map_or(0, |a| a.load(Ordering::Relaxed)))
+    }
+
+    /// Audio thread: stores a pad instrument's pads. Does nothing while disabled.
+    pub fn push_pads(&self, words: &[u32; PAD_SLOTS]) {
+        if !self.enabled() {
+            return;
+        }
+        for (a, w) in self.pads.iter().zip(words) {
+            a.store(*w, Ordering::Relaxed);
+        }
+    }
+
+    /// A sample instrument's sounding voices as the render last stored them
+    /// (`Plugin::voice_positions`): a [`transit_dsp::VoicePos`] word per slot, 0 for an empty one.
+    /// Each slot is one atomic, so a word is never torn; a reader may see slots of two blocks (a
+    /// display: accepted).
+    #[must_use]
+    pub fn voice_positions(&self) -> [u64; VOICE_SLOTS] {
+        core::array::from_fn(|i| self.positions.get(i).map_or(0, |a| a.load(Ordering::Relaxed)))
+    }
+
+    /// Audio thread: stores a sample instrument's sounding voices (at most [`VOICE_SLOTS`]; more
+    /// are left out) and empties the slots the last block filled that this one does not: one
+    /// relaxed store per voice plus one per voice that ended. Does nothing while disabled.
+    pub fn push_positions(&self, words: &[u64]) {
+        if !self.enabled() {
+            return;
+        }
+        let n = words.len().min(VOICE_SLOTS);
+        for (a, w) in self.positions.iter().zip(words) {
+            a.store(*w, Ordering::Relaxed);
+        }
+        // One writer: the render thread.
+        let last = self.positions_len.load(Ordering::Relaxed).min(VOICE_SLOTS);
+        for a in self.positions.iter().take(last).skip(n) {
+            a.store(0, Ordering::Relaxed);
+        }
+        self.positions_len.store(n, Ordering::Relaxed);
+    }
+
+    /// Audio thread: stores the peak of each of the first `frames` frames of `buf`, `gr_db` and
+    /// the detector's level `detector_db`. Does nothing while disabled.
+    pub(crate) fn push(&self, buf: &[Vec<f32>], frames: usize, gr_db: f32, detector_db: Option<f32>) {
+        if !self.enabled() {
+            return;
+        }
+        // One writer: the render thread.
+        let w = self.write.load(Ordering::Relaxed);
+        // A block longer than the ring leaves only its last frames.
+        let first = frames.saturating_sub(SCOPE_FRAMES);
+        for i in first..frames {
+            let mut peak = 0.0f32;
+            for c in buf {
+                if let Some(x) = c.get(i) {
+                    peak = peak.max(x.abs());
+                }
+            }
+            if let Some(cell) = self.buf.get(w.wrapping_add(i) & MASK) {
+                cell.store(peak.to_bits(), Ordering::Relaxed);
+            }
+        }
+        self.gr.store(gr_db.to_bits(), Ordering::Relaxed);
+        self.push_detector(detector_db);
+        self.write.store(w.wrapping_add(frames), Ordering::Release);
+    }
+
+    /// Copies the last `out.len()` frames (at most the ring holds; older ones read 0.0) in time
+    /// order, the newest last. Returns how many frames the ring has ever received, saturated at
+    /// `out.len()`.
+    pub fn read(&self, out: &mut [f32]) -> usize {
+        let end = self.write.load(Ordering::Acquire);
+        let n = out.len().min(SCOPE_FRAMES);
+        let skip = out.len() - n;
+        let start = end.wrapping_sub(n);
+        for (i, o) in out.iter_mut().enumerate() {
+            *o = match i.checked_sub(skip) {
+                Some(k) => self.buf.get(start.wrapping_add(k) & MASK).map_or(0.0, |c| f32::from_bits(c.load(Ordering::Relaxed))),
+                None => 0.0,
+            };
+        }
+        end.min(out.len())
+    }
+}
+
+/// The taps of a compiler's instances, by track and insert uid. Control and UI threads only.
+#[derive(Default)]
+pub struct ScopeHub {
+    taps: Mutex<HashMap<(TrackId, u64), Weak<ScopeTap>>>,
+    /// The sample taps of inserts whose plug-in analyzes its input (the Tuner, #266).
+    samples: Mutex<HashMap<(TrackId, u64), Weak<SampleTap>>>,
+}
+
+impl std::fmt::Debug for ScopeHub {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ScopeHub").finish_non_exhaustive()
+    }
+}
+
+impl ScopeHub {
+    /// Records `tap` for the insert `uid` of `track`; taps of retired instances are dropped.
+    pub fn register(&self, track: TrackId, uid: u64, tap: &Arc<ScopeTap>) {
+        if uid == 0 {
+            return;
+        }
+        if let Ok(mut m) = self.taps.lock() {
+            m.retain(|_, w| w.strong_count() > 0);
+            m.insert((track, uid), Arc::downgrade(tap));
+        }
+    }
+
+    /// The tap of insert `uid` of `track`, if an instance of it is alive.
+    #[must_use]
+    pub fn get(&self, track: TrackId, uid: u64) -> Option<Arc<ScopeTap>> {
+        self.taps.lock().ok()?.get(&(track, uid))?.upgrade()
+    }
+
+    /// Switches the tap of an insert on or off, and its sample tap if it has one; false when it has
+    /// no scope tap.
+    pub fn set_enabled(&self, track: TrackId, uid: u64, on: bool) -> bool {
+        if let Some(s) = self.get_samples(track, uid) {
+            s.set_enabled(on);
+        }
+        self.get(track, uid).map(|t| t.set_enabled(on)).is_some()
+    }
+
+    /// Records the sample tap `tap` for the insert `uid` of `track`; taps of retired instances are dropped.
+    pub fn register_samples(&self, track: TrackId, uid: u64, tap: &Arc<SampleTap>) {
+        if uid == 0 {
+            return;
+        }
+        if let Ok(mut m) = self.samples.lock() {
+            m.retain(|_, w| w.strong_count() > 0);
+            m.insert((track, uid), Arc::downgrade(tap));
+        }
+    }
+
+    /// The sample tap of insert `uid` of `track`, if an instance with one is alive.
+    #[must_use]
+    pub fn get_samples(&self, track: TrackId, uid: u64) -> Option<Arc<SampleTap>> {
+        self.samples.lock().ok()?.get(&(track, uid))?.upgrade()
+    }
+
+    /// Frames the render has written to an insert's sample tap in all (see [`SampleTap::written`]);
+    /// `None` with no tap.
+    #[must_use]
+    pub fn samples_written(&self, track: TrackId, uid: u64) -> Option<usize> {
+        self.get_samples(track, uid).map(|t| t.written())
+    }
+
+    /// Copies the newest settled `out.len()` input frames of an insert's sample tap (see
+    /// [`SampleTap::read`]); 0 with no tap.
+    pub fn samples(&self, track: TrackId, uid: u64, out: &mut [f32]) -> usize {
+        self.get_samples(track, uid).map_or(0, |t| t.read(out))
+    }
+
+    /// Copies the last `out.len()` frames of an insert's tap (see [`ScopeTap::read`]); 0 with no tap.
+    pub fn frames(&self, track: TrackId, uid: u64, out: &mut [f32]) -> usize {
+        self.get(track, uid).map_or(0, |t| t.read(out))
+    }
+
+    /// The insert's last reported gain reduction in dB.
+    #[must_use]
+    pub fn gain_reduction_db(&self, track: TrackId, uid: u64) -> f32 {
+        self.get(track, uid).map_or(0.0, |t| t.gain_reduction_db())
+    }
+
+    /// The insert's last published detector level in dB (see [`ScopeTap::detector_level_db`]);
+    /// `None` with no tap or none published.
+    #[must_use]
+    pub fn detector_level_db(&self, track: TrackId, uid: u64) -> Option<f32> {
+        self.get(track, uid)?.detector_level_db()
+    }
+
+    /// An instrument's last reported voice activity (see [`ScopeTap::voice_activity`]); 0 with no tap.
+    #[must_use]
+    pub fn voice_activity(&self, track: TrackId, uid: u64) -> u32 {
+        self.get(track, uid).map_or(0, |t| t.voice_activity())
+    }
+
+    /// A pad instrument's pads as last reported (see [`ScopeTap::pad_activity`]); `None` with no tap.
+    #[must_use]
+    pub fn pad_activity(&self, track: TrackId, uid: u64) -> Option<[u32; PAD_SLOTS]> {
+        self.get(track, uid).map(|t| t.pad_activity())
+    }
+
+    /// A sample instrument's sounding voices as last reported (see [`ScopeTap::voice_positions`]);
+    /// `None` with no tap.
+    #[must_use]
+    pub fn voice_positions(&self, track: TrackId, uid: u64) -> Option<[u64; VOICE_SLOTS]> {
+        self.get(track, uid).map(|t| t.voice_positions())
+    }
+
+    /// An instrument's newest voice as last reported (see [`ScopeTap::newest_voice`]); `None` with
+    /// no tap or no voice.
+    #[must_use]
+    pub fn newest_voice(&self, track: TrackId, uid: u64) -> Option<VoiceShape> {
+        self.get(track, uid)?.newest_voice()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn block(v: f32, n: usize) -> Vec<Vec<f32>> {
+        vec![vec![v; n], vec![-2.0 * v; n]]
+    }
+
+    #[test]
+    fn disabled_tap_writes_nothing_and_enabled_tap_keeps_the_peak_of_the_channels() {
+        let t = ScopeTap::new();
+        t.push(&block(0.25, 64), 64, 3.0, None);
+        let mut out = [1.0f32; 8];
+        assert_eq!(t.read(&mut out), 0);
+        assert!(out.iter().all(|x| *x == 0.0));
+        t.set_enabled(true);
+        t.push(&block(0.25, 64), 64, 3.0, None);
+        assert_eq!(t.read(&mut out), 8);
+        assert!(out.iter().all(|x| (*x - 0.5).abs() < 1e-6));
+        assert!((t.gain_reduction_db() - 3.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn voice_activity_is_stored_only_while_enabled() {
+        let t = ScopeTap::new();
+        t.push_voices(0b101);
+        assert_eq!(t.voice_activity(), 0);
+        t.set_enabled(true);
+        t.push_voices(0b101 | 1 << 16);
+        assert_eq!(t.voice_activity(), 0b101 | 1 << 16);
+    }
+
+    #[test]
+    fn pad_activity_is_stored_only_while_enabled_and_read_back_through_the_hub() {
+        let t = Arc::new(ScopeTap::new());
+        let mut words = [0u32; PAD_SLOTS];
+        words[5] = transit_dsp::PadWord(0).hit(90).0;
+        t.push_pads(&words);
+        assert_eq!(t.pad_activity(), [0; PAD_SLOTS], "negative control: a disabled tap stores nothing");
+        t.set_enabled(true);
+        t.push_pads(&words);
+        assert_eq!(t.pad_activity(), words);
+        let hub = ScopeHub::default();
+        hub.register(TrackId(4), INSTRUMENT_UID, &t);
+        assert_eq!(hub.pad_activity(TrackId(4), INSTRUMENT_UID), Some(words));
+        assert_eq!(hub.pad_activity(TrackId(5), INSTRUMENT_UID), None, "another track has no tap");
+    }
+
+    #[test]
+    fn voice_positions_are_stored_while_enabled_ended_voices_empty_and_switching_on_clears() {
+        use transit_dsp::VoicePos;
+        let t = Arc::new(ScopeTap::new());
+        let (a, b) = (VoicePos::new(2, 100.0).0, VoicePos::new(5, 7.5).0);
+        t.push_positions(&[a, b]);
+        assert_eq!(t.voice_positions(), [0; VOICE_SLOTS], "negative control: a disabled tap stores nothing");
+        t.set_enabled(true);
+        t.push_positions(&[a, b]);
+        let hub = ScopeHub::default();
+        hub.register(TrackId(4), INSTRUMENT_UID, &t);
+        let got = hub.voice_positions(TrackId(4), INSTRUMENT_UID).unwrap();
+        assert_eq!((got[0], got[1], got[2]), (a, b, 0));
+        // One voice ended: its slot empties.
+        t.push_positions(&[b]);
+        let got = t.voice_positions();
+        assert_eq!((got[0], got[1]), (b, 0));
+        // More words than slots: the first VOICE_SLOTS are kept.
+        let many: Vec<u64> = (0..VOICE_SLOTS as u16 + 3).map(|z| VoicePos::new(z, 1.0).0).collect();
+        t.push_positions(&many);
+        assert!(t.voice_positions().iter().all(|w| *w != 0));
+        // Off and on again: what the render stored before is gone.
+        t.set_enabled(false);
+        t.set_enabled(true);
+        assert_eq!(t.voice_positions(), [0; VOICE_SLOTS], "a panel that opens starts with no playheads");
+        t.push_positions(&[a]);
+        t.set_enabled(true);
+        assert_eq!(t.voice_positions()[0], a, "switching on while on keeps them");
+        assert_eq!(hub.voice_positions(TrackId(5), INSTRUMENT_UID), None, "another track has no tap");
+    }
+
+    #[test]
+    fn the_hub_reads_back_the_newest_voice_the_tap_received() {
+        let hub = ScopeHub::default();
+        let t = Arc::new(ScopeTap::new());
+        hub.register(TrackId(2), INSTRUMENT_UID, &t);
+        let v = VoiceShape { note: 64, harmonics: 0.25, timbre: 0.5, morph: 0.75 };
+        // Negative control: a disabled tap stores nothing.
+        t.push_newest(Some(v));
+        assert_eq!(hub.newest_voice(TrackId(2), INSTRUMENT_UID), None);
+        t.set_enabled(true);
+        t.push_newest(Some(v));
+        assert_eq!(hub.newest_voice(TrackId(2), INSTRUMENT_UID), Some(v));
+        assert_eq!(hub.newest_voice(TrackId(3), INSTRUMENT_UID), None, "another track has no tap");
+        t.push_newest(None);
+        assert_eq!(hub.newest_voice(TrackId(2), INSTRUMENT_UID), None, "no key holds a voice");
+    }
+
+    #[test]
+    fn ring_wraps_and_a_long_block_leaves_its_last_frames() {
+        let t = ScopeTap::new();
+        t.set_enabled(true);
+        let ramp: Vec<f32> = (0..5000).map(|i| i as f32).collect();
+        t.push(&[ramp], 5000, 0.0, None);
+        let mut out = [0.0f32; 4];
+        t.read(&mut out);
+        assert_eq!(out, [4996.0, 4997.0, 4998.0, 4999.0]);
+        let mut big = vec![0.0f32; SCOPE_FRAMES + 10];
+        t.read(&mut big);
+        assert_eq!(big[10 + SCOPE_FRAMES - 1], 4999.0);
+        assert_eq!(big[0], 0.0);
+    }
+
+    #[test]
+    fn enabling_an_insert_switches_its_sample_tap_and_the_hub_forgets_a_dropped_one() {
+        let hub = ScopeHub::default();
+        let scope = Arc::new(ScopeTap::new());
+        let samples = Arc::new(SampleTap::new());
+        hub.register(TrackId(1), 7, &scope);
+        hub.register_samples(TrackId(1), 7, &samples);
+        assert!(hub.set_enabled(TrackId(1), 7, true));
+        assert!(samples.enabled() && scope.enabled());
+        assert!(hub.set_enabled(TrackId(1), 7, false));
+        assert!(!samples.enabled());
+        drop(samples);
+        assert!(hub.get_samples(TrackId(1), 7).is_none());
+        let mut out = [1.0f32; 4];
+        assert_eq!(hub.samples(TrackId(1), 7, &mut out), 0);
+    }
+
+    #[test]
+    fn the_hub_reads_back_the_detector_level_and_switching_on_clears_it() {
+        let hub = ScopeHub::default();
+        let t = Arc::new(ScopeTap::new());
+        hub.register(TrackId(4), 9, &t);
+        assert_eq!(hub.detector_level_db(TrackId(4), 9), None, "nothing published yet");
+        // Negative control: a disabled tap stores nothing.
+        t.push(&block(0.25, 16), 16, 0.0, Some(-12.0));
+        assert_eq!(hub.detector_level_db(TrackId(4), 9), None);
+        assert!(hub.set_enabled(TrackId(4), 9, true));
+        t.push(&block(0.25, 16), 16, 0.0, Some(-12.0));
+        assert_eq!(hub.detector_level_db(TrackId(4), 9), Some(-12.0));
+        // Switching on again while on keeps it; off and on again clears it.
+        assert!(hub.set_enabled(TrackId(4), 9, true));
+        assert_eq!(hub.detector_level_db(TrackId(4), 9), Some(-12.0));
+        assert!(hub.set_enabled(TrackId(4), 9, false));
+        assert!(hub.set_enabled(TrackId(4), 9, true));
+        assert_eq!(hub.detector_level_db(TrackId(4), 9), None, "a panel that opens starts with no level");
+        t.push(&block(0.25, 16), 16, 0.0, None);
+        assert_eq!(hub.detector_level_db(TrackId(4), 9), None, "a plug-in with no detector publishes none");
+    }
+
+    #[test]
+    fn hub_forgets_a_dropped_tap() {
+        let hub = ScopeHub::default();
+        let t = Arc::new(ScopeTap::new());
+        hub.register(TrackId(1), 7, &t);
+        assert!(hub.set_enabled(TrackId(1), 7, true));
+        assert!(t.enabled());
+        drop(t);
+        assert!(hub.get(TrackId(1), 7).is_none());
+        assert!(!hub.set_enabled(TrackId(1), 7, true));
+    }
+}

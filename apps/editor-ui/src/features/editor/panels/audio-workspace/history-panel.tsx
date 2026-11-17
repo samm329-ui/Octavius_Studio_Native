@@ -37,13 +37,13 @@ export function HistoryPanel() {
   return (
     <div className="p-2">
       <div className="flex items-center justify-between">
-        <span className="text-[8px] uppercase tracking-widest text-muted-foreground/60">Recent edits</span>
+        <span className="text-[8px] text-[#858A99]">Recent edits</span>
         <div className="flex items-center gap-1">
           <button
             onClick={() => void performUndo()}
             disabled={!canUndo}
             title="Undo"
-            className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-white/5 disabled:opacity-30"
+            className="p-1 rounded text-[#858A99] hover:text-foreground hover:bg-white/5 disabled:opacity-30"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
@@ -51,7 +51,7 @@ export function HistoryPanel() {
             onClick={() => void performRedo()}
             disabled={!canRedo}
             title="Redo"
-            className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-white/5 disabled:opacity-30"
+            className="p-1 rounded text-[#858A99] hover:text-foreground hover:bg-white/5 disabled:opacity-30"
           >
             <RotateCw className="w-3.5 h-3.5" />
           </button>
@@ -59,7 +59,7 @@ export function HistoryPanel() {
       </div>
       <div className="mt-1 space-y-0.5">
         {recentHistory.length === 0 ? (
-          <p className="text-[9px] text-muted-foreground/60 p-2">No edits recorded yet in this session.</p>
+          <p className="text-[9px] text-[#858A99] p-2">No edits recorded yet in this session.</p>
         ) : (
           recentHistory.map((entry, i) => (
             <div
@@ -67,7 +67,7 @@ export function HistoryPanel() {
               className="px-2 py-1 rounded hover:bg-white/5 text-[9px] text-foreground/85"
             >
               {entry.description ?? prettyHistoryLabel(entry.commandType)}
-              {entry.detail ? <span className="text-muted-foreground/60"> ({entry.detail})</span> : null}
+              {entry.detail ? <span className="text-[#858A99]"> ({entry.detail})</span> : null}
             </div>
           ))
         )}

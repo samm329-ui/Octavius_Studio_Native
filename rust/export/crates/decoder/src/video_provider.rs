@@ -318,7 +318,8 @@ impl VideoProvider {
     ) -> Result<VideoFrame> {
         let attempt_budget = timeout.min(FFMPEG_DECODE_TIMEOUT);
         let ffmpeg = find_ffmpeg()?;
-        let expected = (self.width * self.height * 4) as usize;
+        let (stream_w, stream_h) = preview_stream_dimensions(self.width, self.height);
+        let expected = (stream_w * stream_h * 4) as usize;
         let duration_sec = self.duration_ms / 1000.0;
 
         let frame_duration_ms = if self.fps > 0.0 {
@@ -412,6 +413,7 @@ impl VideoProvider {
         // above): attempts 2-3 decode forward into the same dead tail.
         let offsets = [0.0_f64, 0.5, 2.0];
         let rung_total = if tail_zone { 1 } else { offsets.len() };
+        let mut hw_failed = false;
 
         for (attempt, offset) in offsets.iter().enumerate().take(rung_total) {
             if tail_zone {
@@ -438,44 +440,56 @@ impl VideoProvider {
                 return Err(preview_cancel_error());
             }
             let mut cmd = StdCommand::new(&ffmpeg);
+            crate::ffmpeg::no_window::no_window(&mut cmd);
+            cmd.arg("-hide_banner")
+                .arg("-loglevel")
+                .arg("error");
+
+            // On attempt 0, try optimal hardware acceleration if available.
+            // If attempt 0 fails (e.g. unsupported codec for NVDEC), gracefully fall back
+            // to multi-threaded CPU software decoding on subsequent attempts.
+            let use_hw = if attempt == 0 && !hw_failed {
+                optimal_hwaccel()
+            } else {
+                None
+            };
+
+            if let Some(hw) = use_hw {
+                cmd.arg("-hwaccel").arg(hw);
+            } else {
+                cmd.arg("-threads").arg("0");
+            }
+
             if *offset == 0.0 {
                 // Direct input seek — current approach
-                cmd.arg("-hide_banner")
-                    .arg("-loglevel")
-                    .arg("error")
-                    .arg("-ss")
+                cmd.arg("-ss")
                     .arg(format!("{:.6}", time_sec))
                     .arg("-i")
-                    .arg(&self.path)
-                    .arg("-frames:v")
-                    .arg("1")
-                    .arg("-f")
-                    .arg("rawvideo")
-                    .arg("-pix_fmt")
-                    .arg("rgba")
-                    .arg("-");
+                    .arg(&self.path);
             } else {
                 // Two-stage seek: input seek earlier for keyframe stability,
                 // then output seek forward to the exact requested timestamp.
                 let early_sec = (time_sec - offset).max(0.0);
                 let fwd_sec = time_sec - early_sec;
-                cmd.arg("-hide_banner")
-                    .arg("-loglevel")
-                    .arg("error")
-                    .arg("-ss")
+                cmd.arg("-ss")
                     .arg(format!("{:.6}", early_sec))
                     .arg("-i")
                     .arg(&self.path)
                     .arg("-ss")
-                    .arg(format!("{:.6}", fwd_sec))
-                    .arg("-frames:v")
-                    .arg("1")
-                    .arg("-f")
-                    .arg("rawvideo")
-                    .arg("-pix_fmt")
-                    .arg("rgba")
-                    .arg("-");
+                    .arg(format!("{:.6}", fwd_sec));
             }
+
+            if stream_w != self.width || stream_h != self.height {
+                cmd.arg("-vf").arg(format!("scale={stream_w}:{stream_h}"));
+            }
+
+            cmd.arg("-frames:v")
+                .arg("1")
+                .arg("-f")
+                .arg("rawvideo")
+                .arg("-pix_fmt")
+                .arg("rgba")
+                .arg("-");
             let attempt_t0 = Instant::now();
             let output =
                 run_ffmpeg_bounded(&mut cmd, attempt_budget, "decode", &self.path, &|| {
@@ -485,6 +499,13 @@ impl VideoProvider {
             let attempt_elapsed_us = attempt_t0.elapsed().as_micros() as u64;
 
             if !output.status.success() {
+                if use_hw.is_some() {
+                    hw_failed = true;
+                    warn!(
+                        "[DECODE] Hardware acceleration failed on {}; falling back to CPU software decoding",
+                        self.path.display()
+                    );
+                }
                 let stderr = String::from_utf8_lossy(&output.stderr);
                 warn!(
                     "[DECODE] attempt={}/{} path={} target_ms={:.2} FAILED: {}",
@@ -522,8 +543,8 @@ impl VideoProvider {
                     self.tail_resolves.fetch_add(1, Ordering::Relaxed);
                 }
                 let served = VideoFrame {
-                    width: self.width,
-                    height: self.height,
+                    width: stream_w,
+                    height: stream_h,
                     data: frame_data,
                     pts_ms: target_ms,
                     synthetic: false,
@@ -619,6 +640,7 @@ impl VideoProvider {
                 );
                 let time_sec = retry_ms / 1000.0;
                 let mut cmd = StdCommand::new(&ffmpeg);
+                crate::ffmpeg::no_window::no_window(&mut cmd);
                 cmd.arg("-hide_banner")
                     .arg("-loglevel")
                     .arg("error")
@@ -700,6 +722,7 @@ impl VideoProvider {
                 return Err(preview_cancel_error());
             }
             let mut cmd = StdCommand::new(&ffmpeg);
+            crate::ffmpeg::no_window::no_window(&mut cmd);
             cmd.arg("-hide_banner")
                 .arg("-loglevel")
                 .arg("error")

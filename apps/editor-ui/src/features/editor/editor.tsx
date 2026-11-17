@@ -88,12 +88,12 @@ function EditorShell() {
 				}
 			})();
 			void (async () => {
-				try {
-					const { nativeMediaClient } = await import("./bridge/native-media-client");
-					await nativeMediaClient.assetsInit();
-				} catch (error) {
-					console.error("[editor] native asset storage init failed", error);
-				}
+				// Order is load-bearing: the native store seeds with a placeholder
+				// before hydration. If assets are resolved against the seed before
+				// the real project lands, they are stored under the placeholder
+				// identity and every later consumer (preview, waveform, export)
+				// sees a mismatch it cannot reconcile. Hydrate FIRST, then init
+				// storage, then migrate — never the reverse.
 				try {
 					const p = project as unknown as Record<string, unknown>;
 					const clips = (p?.clips ?? {}) as Record<string, { details?: { masks?: { masks?: Array<Record<string, unknown>> } } }>;
@@ -105,6 +105,12 @@ function EditorShell() {
 					await nativePersistenceClient.hydrateProject(p);
 				} catch (error: unknown) {
 					console.error("[editor] native boot hydrate failed", error);
+				}
+				try {
+					const { nativeMediaClient } = await import("./bridge/native-media-client");
+					await nativeMediaClient.assetsInit();
+				} catch (error) {
+					console.error("[editor] native asset storage init failed", error);
 				}
 				try {
 					const { migrateLegacyMediaToNativeStorage } = await import("./bridge/native-migration");

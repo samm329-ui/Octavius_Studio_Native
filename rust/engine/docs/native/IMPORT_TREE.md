@@ -76,7 +76,7 @@ First TTR-compatible behavioral conversion candidate is:
 ```text
 video-editor/src/features/editor/engine/silence-types.ts
   ↓
-crates/octavius-core/src/silence_types.rs
+rust/engine/crates/octavius-core/src/silence_types.rs
 ```
 
 It is dependency-safe: the TS file has zero imports and zero exported

@@ -335,7 +335,7 @@ impl PreviewRunState {
 /// (time_ms, fps, w, h) tuple matches `FrameKey::at_time` exactly so the
 /// rasterized `FrameCache` can serve a hit even when the render worker has
 /// skipped a duplicate frame.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct PreviewFrameKey {
     pub frame_index: u64,
     pub width: u32,
@@ -350,6 +350,25 @@ impl PreviewFrameKey {
         let frame_index = (time_ms.max(0.0) * fps / 1000.0).floor() as u64;
         Self {
             frame_index,
+            width,
+            height,
+        }
+    }
+
+    /// Exact rational quantization on the sequence's frame grid.
+    ///
+    /// This is the authoritative frame-index computation for the preview
+    /// pipeline: `frame_index = floor(t / frame_duration)` in exact tick
+    /// arithmetic, so 23.976 timelines do not drift and frame boundaries are
+    /// stable at both ends of a seek.
+    pub fn at_time_rate(
+        time_ms: f64,
+        rate: octavius_core::time::FrameRate,
+        width: u32,
+        height: u32,
+    ) -> Self {
+        Self {
+            frame_index: rate.frame_at_ms(time_ms.max(0.0)),
             width,
             height,
         }

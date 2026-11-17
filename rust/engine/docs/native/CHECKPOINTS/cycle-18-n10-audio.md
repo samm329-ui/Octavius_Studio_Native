@@ -59,9 +59,9 @@ Native ports are direct ports of the contract surface:
 ## 3. Native implementation (one behavior, one authority)
 
 Core (state + menu gates, no second engine):
-- `crates/octavius-core/src/audio_registry.rs` — generated source-exact,
+- `rust/engine/crates/octavius-core/src/audio_registry.rs` — generated source-exact,
   `bandControls` expansion explicit (faithful port of `audio-effects.ts:364`).
-- `crates/octavius-core/src/audio.rs` (8 tests):
+- `rust/engine/crates/octavius-core/src/audio.rs` (8 tests):
   - `audio_effect_by_kind`/`by_id`, `is_audio_effect_live`,
     `is_audio_effect_chainable`, `is_audio_effect_kind`,
     `default_audio_params`, `rack_preset_availability`,
@@ -71,7 +71,7 @@ Core (state + menu gates, no second engine):
     matching the TS peak readout `-∞ dB` display).
 
 App ops (mirrors `engine/commands.ts`):
-- `crates/octavius-app/src/audio_ops.rs` (3 tests):
+- `rust/engine/crates/octavius-app/src/audio_ops.rs` (3 tests):
   - `set_track_muted`, `set_clip_volume_percent` (clamped 0–200),
     `set_clip_fade_in_ms`/`set_clip_fade_out_ms` (clamped ≥ 0),
     `is_track_muted`, `read_audio_details`.
@@ -79,14 +79,14 @@ App ops (mirrors `engine/commands.ts`):
     mixer honors `volume > 1 = percent, ≤1 = linear` (verified by test).
 
 Playback (one Project → runtime ExportSnapshot bridge):
-- `crates/octavius-playback/src/audio_export.rs` (6 tests):
+- `rust/engine/crates/octavius-playback/src/audio_export.rs` (6 tests):
   - `project_to_audio_snapshot` writes `ExportSnapshot` with the same
     deterministic clip order (`display.from,id`) as `project_to_state`,
     preserves track `muted`, forwards applied effects and `keyframes_by_clip`
     (`volume` percent vs linear handled by the runtime automation helpers —
     no native duplication), yields `volume/fadeInMs/fadeOutMs` defaults if
     missing, emits required `Effect.id`/`family` shape.
-- `crates/octavius-playback/src/audio_chain.rs`:
+- `rust/engine/crates/octavius-playback/src/audio_chain.rs`:
   - `meter_window(samples: &[f32]) -> Meter { peak_l, peak_r, rms_l, rms_r }`
     — stereo interleaved.
   - `waveform_peaks(samples, buckets)` — peak per bucket (`wave-audio-bars`

@@ -69,6 +69,19 @@ export function WaveformModule({ clipId }: { clipId: string | null }) {
       ctx.fillRect(0, 0, w, h);
       const decoded = dataRef.current;
       const clipNow = clip;
+      // Window-peak normalization: a −30 dBFS clip fills the lane just like
+      // a hot one (transients stay intact). Labeled in the footer.
+      let windowPeak = 0;
+      if (decoded) {
+        for (const ch of decoded.channels) {
+          if (!ch) continue;
+          for (let i = 0; i < ch.length; i++) {
+            const a = Math.abs(ch[i]);
+            if (a > windowPeak) windowPeak = a;
+          }
+        }
+      }
+      const gain = windowPeak > 0.001 ? 1 / windowPeak : 1;
       if (!decoded || !clipNow) {
         ctx.fillStyle = "rgba(255,255,255,0.35)";
         ctx.font = "10px ui-monospace, monospace";
@@ -89,33 +102,30 @@ export function WaveformModule({ clipId }: { clipId: string | null }) {
         ctx.lineTo(w, cy);
         ctx.stroke();
         if (!ch) return;
-        const buckets = Math.floor(w);
+        const buckets = Math.max(1, Math.floor(w * 2)); // 2 buckets per CSS px
         const { min, max } = bucketMinMax(ch, buckets);
+        const pxPerBucket = w / buckets;
+        const half = laneH / 2 - 1;
         // Filled silhouette: max across, min back — a real waveform shape,
         // not sparse dots. Fill + two edge strokes.
         ctx.beginPath();
-        ctx.moveTo(0, cy + max[0] * (laneH / 2 - 1));
-        for (let x = 1; x < buckets; x++) ctx.lineTo(x, cy + max[x] * (laneH / 2 - 1));
-        for (let x = buckets - 1; x >= 0; x--) ctx.lineTo(x, cy + min[x] * (laneH / 2 - 1));
+        ctx.moveTo(0, cy + Math.max(-1, Math.min(1, max[0] * gain)) * half);
+        for (let x = 1; x < buckets; x++) ctx.lineTo(x * pxPerBucket, cy + Math.max(-1, Math.min(1, max[x] * gain)) * half);
+        for (let x = buckets - 1; x >= 0; x--) ctx.lineTo(x * pxPerBucket, cy + Math.max(-1, Math.min(1, min[x] * gain)) * half);
         ctx.closePath();
         ctx.fillStyle = color;
         ctx.fill();
         ctx.strokeStyle = edge;
         ctx.lineWidth = 1;
-        ctx.beginPath();
-        for (let x = 0; x < buckets; x++) {
-          const y = cy + max[x] * (laneH / 2 - 1);
-          if (x === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
+        for (const series of [max, min] as const) {
+          ctx.beginPath();
+          for (let x = 0; x < buckets; x++) {
+            const y = cy + Math.max(-1, Math.min(1, series[x] * gain)) * half;
+            if (x === 0) ctx.moveTo(x * pxPerBucket, y);
+            else ctx.lineTo(x * pxPerBucket, y);
+          }
+          ctx.stroke();
         }
-        ctx.stroke();
-        ctx.beginPath();
-        for (let x = 0; x < buckets; x++) {
-          const y = cy + min[x] * (laneH / 2 - 1);
-          if (x === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
         ctx.fillStyle = "rgba(255,255,255,0.28)";
         ctx.font = "8px ui-monospace, monospace";
         ctx.textAlign = "left";
@@ -162,9 +172,9 @@ export function WaveformModule({ clipId }: { clipId: string | null }) {
       <div ref={wrapRef} className="flex-1 min-h-0 relative">
         <canvas ref={canvasRef} className="block w-full h-full cursor-crosshair" onClick={onClick} />
       </div>
-      <div className="flex-none h-5 flex items-center justify-between gap-2 px-2 border-t border-white/5 text-[6.5px] text-muted-foreground/55">
+      <div className="flex-none h-5 flex items-center justify-between gap-2 px-2 border-t border-[#20222D] text-[8px] text-[#858A99]">
         <span className="truncate" title={clip?.name}>
-          {clip?.name ?? "no clip"} · {decodedNote}
+          {clip?.name ?? "no clip"} · {decodedNote}{decodedNote !== "clip window" ? " · normalized to window peak" : ""}
         </span>
         <span className="flex-none font-mono">click = seek</span>
       </div>

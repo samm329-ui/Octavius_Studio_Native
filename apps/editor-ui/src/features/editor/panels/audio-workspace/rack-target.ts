@@ -22,6 +22,37 @@ export type RackTarget =
   | { kind: "range"; attachment: RangeEffectAttachment; effect: AppliedEffect }
   | { kind: "track"; trackId: string; effect: AppliedEffect };
 
+/**
+ * Flattened DSP-order id list of everything the chain list shows, CLIP →
+ * RANGE → TRACK — the single ordering used for selection fallbacks.
+ */
+export function orderedRackRows(
+  track: Track | null,
+  contextClip: Clip | null,
+): string[] {
+  const ids: string[] = [];
+  const clipChain = (contextClip?.appliedEffects ??
+    ((contextClip?.details as { appliedEffects?: AppliedEffect[] } | undefined)?.appliedEffects ??
+      [])) as AppliedEffect[];
+  for (const e of clipChain) ids.push(e.id);
+  if (contextClip) {
+    for (const att of getClipRangeEffects(contextClip)) ids.push(`range:${att.id}`);
+  }
+  for (const e of (track?.appliedEffects ?? []) as AppliedEffect[]) ids.push(e.id);
+  return ids;
+}
+
+/**
+ * Selection fallback after a removal: prefer the row that followed the
+ * removed one (DSP order), else the one before it, else the first row,
+ * else null (chain is empty).
+ */
+export function nextSelectionAfterRemoval(rows: string[], removedId: string): string | null {
+  const idx = rows.indexOf(removedId);
+  if (idx < 0) return rows[0] ?? null;
+  return rows[idx + 1] ?? rows[idx - 1] ?? null;
+}
+
 export function resolveRackTarget(
   selectedRackEffectId: string | null,
   ctx: { track: Track | null; contextClip: Clip | null },

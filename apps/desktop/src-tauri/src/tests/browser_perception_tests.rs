@@ -578,7 +578,10 @@ fn new_project_serializes_from_engine() {
 
 #[test]
 fn probe_missing_file_reports_error_without_panic() {
-    let r = octavius_probe_media("Z:/definitely/not/here/clip.mp4".to_string());
+    // The command itself is async (`spawn_blocking`); the synchronous heart
+    // of it is what we pin here — the wire contract is exercised by the
+    // command-registration gate instead.
+    let r = probe_media_blocking("Z:/definitely/not/here/clip.mp4".to_string());
     assert!(r.error.is_some());
 }
 

@@ -28,6 +28,7 @@ import {
   compressorTransferDb,
 } from "../components/audio-fx/eq-curves";
 import { useTrackTap } from "./use-track-tap";
+import { ModuleHeader } from "./ws-module-header";
 
 type DynKind =
   | "compressor"
@@ -210,8 +211,8 @@ export function ConsoleDynamics({ trackId }: { trackId: string | null }) {
 
   if (!trackId || !track) {
     return (
-      <div className="min-w-0 h-full border-r border-white/5 flex flex-col items-center justify-center text-center p-4">
-        <p className="text-[10px] text-muted-foreground/60">Select a track to see dynamics.</p>
+      <div className="min-w-0 h-full border-r border-[#20222D] flex flex-col items-center justify-center text-center p-4">
+        <p className="text-[10px] text-[#858A99]">Select a track to see dynamics.</p>
       </div>
     );
   }
@@ -233,91 +234,84 @@ export function ConsoleDynamics({ trackId }: { trackId: string | null }) {
   const setComp = (key: string, value: number) => setParam(key, value); // selected === compressor here
 
   return (
-    <div className="min-w-0 h-full flex flex-col border-r border-white/5 bg-[#0F1116] relative">
-      {/* ── Module header: power · name + selector · GR ──────────────── */}
-      <div className="h-9 flex-none flex items-center gap-1.5 px-2 border-b border-white/5">
-        <button
-          type="button"
-          onClick={toggleSelected}
-          title={enabled ? `Bypass ${DYN_META[selected].label}` : `Enable ${DYN_META[selected].label}`}
-          aria-pressed={enabled}
-          className={cn(
-            "text-[13px] leading-none",
-            enabled ? "text-[#C06CFF]" : "text-muted-foreground/40",
-          )}
-        >
-          ◉
-        </button>
-
-        {/* Processor selector — one at a time, compact */}
-        <div className="relative min-w-0 flex-1">
-          <button
-            type="button"
-            onClick={() => setSelectorOpen((v) => !v)}
-            aria-expanded={selectorOpen}
-            aria-haspopup="listbox"
-            className="flex w-full min-w-0 items-center gap-1 h-6 px-1.5 rounded border border-white/10 bg-[#171920] hover:border-[#A78BFA]/40 transition-colors"
-          >
-            <span className="text-[9.5px] font-bold text-foreground/90 truncate">
-              {DYN_META[selected].label}
-            </span>
-            <ChevronDown className="w-3 h-3 flex-none text-muted-foreground/70" />
-          </button>
-          {selectorOpen && (
-            <div
-              role="listbox"
-              aria-label="Dynamics processor"
-              className="absolute left-0 top-7 z-30 w-44 rounded-md border border-[#38394D] bg-[#141522] shadow-xl shadow-black/50 py-0.5"
+    <div className="min-w-0 h-full flex flex-col border-r border-[#20222D] bg-[#151720] relative">
+      {/* ── Module header: power · processor selector · GR ─────────────── */}
+      <ModuleHeader
+        title={DYN_META[selected].label}
+        enabled={enabled}
+        onToggle={toggleSelected}
+        onToggleTitle={{ on: `Enable ${DYN_META[selected].label}`, off: `Bypass ${DYN_META[selected].label}` }}
+        titleSlot={
+          /* Processor selector — one at a time, compact */
+          <div className="relative min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={() => setSelectorOpen((v) => !v)}
+              aria-expanded={selectorOpen}
+              aria-haspopup="listbox"
+              className="flex w-full min-w-0 items-center gap-1 h-7 px-2 rounded-md bg-[#1B1E28] border border-[#292C37] hover:border-[#383C4A] transition-colors"
             >
-              {DYN_ORDER.map((kind) => (
-                <button
-                  key={kind}
-                  role="option"
-                  aria-selected={selected === kind}
-                  onClick={() => {
-                    setSelected(kind);
-                    setSelectorOpen(false);
-                  }}
-                  className={cn(
-                    "w-full h-6 px-2 flex items-center text-[8.5px] font-medium text-left transition-colors",
-                    selected === kind
-                      ? "bg-[#351456] text-[#F4EAFF]"
-                      : "text-muted-foreground hover:text-foreground hover:bg-white/5",
-                  )}
-                >
-                  {DYN_META[kind].label}
-                  {chain.find((e) => e.kind === kind) && (
-                    <span className="ml-auto w-1.5 h-1.5 rounded-full bg-violet-400/80" title="Instance exists in this chain" />
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
+              <span className="text-[11px] font-medium text-[#E7E8EF] truncate">
+                {DYN_META[selected].label}
+              </span>
+              <ChevronDown className="w-3.5 h-3.5 flex-none text-[#858A99]" />
+            </button>
+            {selectorOpen && (
+              <div
+                role="listbox"
+                aria-label="Dynamics processor"
+                className="absolute left-0 top-8 z-30 w-44 rounded-md border border-[#292C37] bg-[#1B1E28] shadow-xl shadow-black/50 py-1"
+              >
+                {DYN_ORDER.map((kind) => (
+                  <button
+                    key={kind}
+                    role="option"
+                    aria-selected={selected === kind}
+                    onClick={() => {
+                      setSelected(kind);
+                      setSelectorOpen(false);
+                    }}
+                    className={cn(
+                      "w-full h-7 px-2 flex items-center text-[10px] font-medium text-left transition-colors",
+                      selected === kind
+                        ? "bg-[rgba(167,139,250,0.16)] text-[#C4B5FD]"
+                        : "text-[#A9ACB9] hover:text-[#E7E8EF] hover:bg-white/[0.04]",
+                    )}
+                  >
+                    {DYN_META[kind].label}
+                    {chain.find((e) => e.kind === kind) && (
+                      <span className="ml-auto w-1.5 h-1.5 rounded-full bg-[#A78BFA]" title="Instance exists in this chain" />
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        }
+      >
         {/* Gain-reduction meter — real tap telemetry */}
         <div className="flex-none flex items-center gap-1" title={`Gain reduction ${grMag.toFixed(1)} dB`}>
-          <span className="text-[6.5px] uppercase tracking-wider text-muted-foreground/60">GR</span>
-          <div className="w-12 h-2 rounded-sm bg-white/5 overflow-hidden">
+          <span className="text-[8px] font-medium text-[#858A99]">GR</span>
+          <div className="w-12 h-1.5 rounded-sm bg-[#1B1E28] overflow-hidden">
             <div
               className={cn(
                 "h-full transition-[width] duration-75",
-                grMag > 0.5 ? "bg-amber-400" : "bg-emerald-400/70",
+                grMag > 0.5 ? "bg-[#E9B45B]" : "bg-[#55D6A0]",
               )}
               style={{ width: `${grPct}%` }}
             />
           </div>
-          <span className="text-[7px] font-mono text-foreground/75 w-7 text-right tabular-nums">
+          <span className="text-[9px] font-mono text-[#E7E8EF] w-7 text-right" style={{ fontVariantNumeric: "tabular-nums" }}>
             {grMag.toFixed(1)}
           </span>
         </div>
-      </div>
+      </ModuleHeader>
 
       {/* ── Selected processor body ──────────────────────────────────── */}
       {selected === "compressor" ? (
         <div className="flex-1 min-h-0 flex flex-col p-2 gap-1.5 overflow-hidden">
           {/* Transfer curve */}
-          <div className="flex-[1.15] min-h-[64px] rounded border border-white/8 bg-[#0A0B14] overflow-hidden relative">
+          <div className="flex-[1.15] min-h-[64px] rounded-md border border-[#20222D] bg-[#0D0E14] overflow-hidden relative">
             <canvas ref={canvasRef} className="block w-full h-full" />
           </div>
           {/* Primary row */}
@@ -348,7 +342,7 @@ export function ConsoleDynamics({ trackId }: { trackId: string | null }) {
             />
           </div>
           {/* Secondary row */}
-          <div className="flex-none grid grid-cols-4 gap-1 place-items-center border-t border-white/5 pt-1.5">
+          <div className="flex-none grid grid-cols-4 gap-1 place-items-center border-t border-[#20222D] pt-1.5">
             <ProfessionalRotaryControl
               label="Knee" value={kneeDb} defaultValue={6}
               min={0} max={40} step={0.1} unit="dB" size="compact" disabled={!compEnabled}

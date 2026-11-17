@@ -1,11 +1,33 @@
 use ner_evaluation::text_renderer::FontStore;
 use std::sync::{atomic::AtomicBool, Arc};
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct RenderedFrame {
     pub width: u32,
     pub height: u32,
     pub rgba: Vec<u8>,
+    pub texture: Option<Arc<wgpu::Texture>>,
+    pub before_texture: Option<Arc<wgpu::Texture>>,
+    /// Process-unique identity of the device that created `texture`/
+    /// `before_texture` (see `GpuDevice::generation`). `None` for CPU frames
+    /// and for frame sources that do not know their device. A consumer that
+    /// holds a presenter with its own device MUST refuse a frame whose
+    /// generation disagrees with the presenter's — the texture cannot be
+    /// sampled legally by another device.
+    pub device_generation: Option<u64>,
+}
+
+impl std::fmt::Debug for RenderedFrame {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RenderedFrame")
+            .field("width", &self.width)
+            .field("height", &self.height)
+            .field("rgba_len", &self.rgba.len())
+            .field("has_texture", &self.texture.is_some())
+            .field("has_before_texture", &self.before_texture.is_some())
+            .field("device_generation", &self.device_generation)
+            .finish()
+    }
 }
 
 /// PREVIEW_FIX 0.3: checked RGBA8 buffer length. Frame sizes derive from

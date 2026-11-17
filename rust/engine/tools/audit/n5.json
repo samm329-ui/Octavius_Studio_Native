@@ -12,7 +12,7 @@
     {
       "node": "N5",
       "source_file": "video-editor/src/features/editor/player/player.tsx:832-860",
-      "native_file": "video-editor-native/crates/octavius-playback/src/engine.rs:60-72",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/engine.rs:60-72",
       "feature": "Playback clock (per-frame advance)",
       "source_behavior": "The live clock is Remotion's own rAF frame clock: player.tsx:840 `const frame = (ref as any).getCurrentFrame?.();` then player.tsx:846 `const ms = (frame / safeFps) * 1000;` pushed via pushPlayheadStore. Remotion advances by wall clock (node_modules/@remotion/player/dist/cjs/use-playback.js:63 `const time = performance.now() - startedTime;` and calculate-next-frame.js:6 `const framesToAdvance = op((time * playbackSpeed) / (1000 / fps)) - framesAdvanced;`), so the store playhead is always frame-quantised (an exact multiple of 1000/fps). media-playhead.ts:29-127 can additionally substitute a media-authoritative (continuous, non-quantised) value when an active <video> is decoded and not mid-seek.",
       "native_behavior": "engine.rs:64 `let mut t = self.transport.playhead_ms + dt_ms * self.transport.playback_rate;` with dt_ms measured from Instant::elapsed in main.rs:129. The clock is continuous (never frame-quantised) and is mirrored to the store every 33ms tick (lib.rs:926-934).",
@@ -29,7 +29,7 @@
     {
       "node": "N5",
       "source_file": "video-editor/src/features/editor/player/player.tsx:1783-1797",
-      "native_file": "video-editor-native/crates/octavius-playback/src/engine.rs:113-126",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/engine.rs:113-126",
       "feature": "End-of-content pause value / last frame",
       "source_behavior": "player.tsx:1787 `durationInFrames={safeDurationInFrames}` (= max(1, round(safeDuration/1000*fps)), player.tsx:321) and player.tsx:1795 `loop={false}`. Remotion's ended frame is `actualLastFrame = durationInFrames - 1` (use-playback.js:64); when the next frame would fall outside and loop is false, calculate-next-frame.js:10 sets hasEnded and use-playback.js:78-86 refuses to apply the out-of-range frame (`(!hasEnded || moveToBeginningWhenEnded)`), stops and pauses. So playback pauses with getCurrentFrame() === durationInFrames-1, i.e. playhead ms = (durationInFrames-1)/fps*1000. For a 2000 ms project at 30 fps: durationInFrames=60, final frame=59, final playhead = 1966.666... ms (player.tsx:828 finalizePlayhead pushes exactly that).",
       "native_behavior": "engine.rs:118-124 clamps to the content bound: `self.transport.playhead_ms = upper_ms.max(0.0); self.transport.playing = false;` so for the same project the playhead is set to exactly 2000.0 ms. lib.rs:926-934 mirrors that into the store.",
@@ -63,7 +63,7 @@
     {
       "node": "N5",
       "source_file": "video-editor/src/features/editor/engine/engine-core.ts:654-668",
-      "native_file": "video-editor-native/crates/octavius-playback/src/engine.rs:95-98",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/engine.rs:95-98",
       "feature": "Seek clamping range",
       "source_behavior": "clampPlayheadToContent: empty timeline -> `Math.max(0, timeMs)` (free); otherwise `Math.max(0, Math.min(Math.min(seqDuration, naturalEnd), timeMs))`. preview-transport.tsx:91 pre-clamps to `Math.max(0, Math.min(totalMs, ms))` and dispatches setPlayhead(t) + seekPlayer(floor(t/1000*fps)).",
       "native_behavior": "engine.rs:95-98 `self.transport.playhead_ms = time_ms.max(0.0).min(upper_ms.max(0.0));` and the store write goes through octavius_core::reducer (SetPlayhead -> clamp_playhead_to_content, reducer.rs:50-66).",
@@ -97,7 +97,7 @@
     {
       "node": "N5",
       "source_file": "video-editor/src/features/editor/scene/preview-transport.tsx:129-137",
-      "native_file": "video-editor-native/crates/octavius-playback/src/engine.rs:102-108",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/engine.rs:102-108",
       "feature": "Frame step formula",
       "source_behavior": "preview-transport.tsx:131-134: `const frame = Math.round((playheadMs / 1000) * safeFps); const next = Math.max(0, frame + dir); dispatch(setPlayhead((next / safeFps) * 1000)); seekPlayer(next);` - the step snaps to the nearest frame index first, then adds one frame, then converts back with frame/fps*1000. There is no explicit upper clamp (Remotion clamps the seek target to durationInFrames-1). Header/other step callers use the same snap-then-step shape (header.tsx:508-509, 521-522).",
       "native_behavior": "engine.rs:102-108 `let step = 1000.0 / fps.max(1e-6); self.seek(self.transport.playhead_ms + direction as f64 * step, upper_ms)` - an additive offset on the continuous clock, then a clamp to upper_ms.",
@@ -114,7 +114,7 @@
     {
       "node": "N5",
       "source_file": "video-editor/node_modules/@remotion/player/dist/cjs/calculate-next-frame.js:10-26",
-      "native_file": "video-editor-native/crates/octavius-playback/src/engine.rs:76-81",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/engine.rs:76-81",
       "feature": "Play pressed at the content end",
       "source_behavior": "With loop={false} and moveToBeginningWhenEnded defaulting false, pressing Play while parked on the last frame makes Remotion's next callback compute nextFrame = last+1 -> isNextFrameOutside -> hasEnded, and use-playback.js:78-86 skips the frame update and pauses. The frame therefore stays at the last frame; nothing replays. (ui.isPlaying in the store stays true because nothing dispatches setPlaying(false) - a TS quirk, not a restart.)",
       "native_behavior": "engine.rs:76-81 `if self.transport.playhead_ms >= upper_ms { self.transport.playhead_ms = 0.0; } self.transport.playing = true;` - play-after-end restarts from 0.",
@@ -148,7 +148,7 @@
     {
       "node": "N5",
       "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2244-2247",
-      "native_file": "video-editor-native/crates/octavius-playback/src/engine.rs:18-23",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/engine.rs:18-23",
       "feature": "Timeline playback rate",
       "source_behavior": "SET_PLAYBACK_RATE clamps `Math.max(0.1, Math.min(4, rate))` into ui.playbackRate. The only producer is the AI tool set_timeline_playback_rate (ai/tools/sequence-tools.ts:66-77, zod min 0.1 max 4) via commands.ts:910-912; the value is consumed by the live player through `ref.setPlaybackRate(playbackRate)` (player.tsx:786-788) and by the cached <video> (player.tsx:1888). Note the clip-level rate is a different parameter (commands.ts:222-224 setPlaybackRate(clipId, rate) -> details.playbackRate).",
       "native_behavior": "engine.rs:18-23 clamp_playback_rate mirrors the reducer clamp (NaN -> 1.0), octavius_core::reducer.rs:367-368 `project.ui.playback_rate = rate.max(0.1).min(4.0)` is the same rule, and the clock consumes it (engine.rs:64 dt_ms * playback_rate; lib.rs:894-895/945-948 re-clamp before use).",
@@ -168,12 +168,12 @@
       "native_file": "video-editor-native/apps/desktop/src/lib.rs:2916-2925",
       "feature": "SET_PLAYER_REF consumers / keyframe timestamp domain",
       "source_behavior": "getTimelineTimeMs() (clip-time.ts:22-33) reads `state.playerRef?.getCurrentFrame?.()` and returns `(frame / fps) * 1000`; getClipLocalTimeMs (clip-time.ts:39-44) returns `Math.max(0, getTimelineTimeMs() - clip.display.from)` and is documented as 'the only valid timestamp domain for keyframes'. Every keyframe insert path uses it: panels/components/effect-keyframe-control.tsx:178, 213, 241; panels/components/transform-section.tsx:58; panels/effect-controls-panel.tsx:213. The evaluator reads the same domain: native-export-runtime/crates/evaluation/src/clip_eval.rs:130-134 `clip_time_ms = ctx.time_ms - clip.display.from + clip.trim.from`.",
-      "native_behavior": "The native keyframe path takes the timeline playhead verbatim: ui/main.slint:651 `clicked => { root.keyframe-add(root.keyframe-clip-id, root.keyframe-property, root.playhead-ms); }`, where playhead-ms is the store playhead in timeline ms (lib.rs:89). on_keyframe_add (lib.rs:2916-2925) passes it straight into keyframe_ops::add_builtin_keyframe (crates/octavius-app/src/keyframe_ops.rs:51-101), which stores `time: time_ms` with no clip-local conversion; apply_keyframe_panel (lib.rs:2873-2892) projects the raw stored time back. There is no getTimelineTimeMs/getClipLocalTimeMs equivalent anywhere in the native tree (grep for clip_local/display.from in octavius-app and apps/desktop returns only timeline_ops geometry uses).",
+      "native_behavior": "The native keyframe path takes the timeline playhead verbatim: ui/main.slint:651 `clicked => { root.keyframe-add(root.keyframe-clip-id, root.keyframe-property, root.playhead-ms); }`, where playhead-ms is the store playhead in timeline ms (lib.rs:89). on_keyframe_add (lib.rs:2916-2925) passes it straight into keyframe_ops::add_builtin_keyframe (rust/engine/crates/octavius-app/src/keyframe_ops.rs:51-101), which stores `time: time_ms` with no clip-local conversion; apply_keyframe_panel (lib.rs:2873-2892) projects the raw stored time back. There is no getTimelineTimeMs/getClipLocalTimeMs equivalent anywhere in the native tree (grep for clip_local/display.from in octavius-app and apps/desktop returns only timeline_ops geometry uses).",
       "mathematical_equivalence": "NOT_EQUIVALENT",
       "runtime_equivalence": "Concrete: clip with display.from = 1000 ms, playhead at 1500 ms. TS stores keyframe time 500 (and Remotion frame quantisation gives 1500 - 1000 = 500 at fps 30). Native stores 1500. The runtime then reads the keyframe at clip_time_ms = 1500, i.e. timeline t = 1500 + 1000 - trim.from = 2500 ms: the keyframe takes effect 1000 ms late and the panel lane shows a time the evaluator never matches. For a clip at display.from = 0 with trim.from = 0 the two coincide, which is why the existing tests pass.",
       "ui_wiring": "ui/main.slint:651 -> on_keyframe_add -> keyframe_ops -> SET_KEYFRAME_TRACK; the panel projection (apply_keyframe_panel) re-displays the same wrong value.",
       "visual_verification": "Keyframe placed with the playhead inside a clip that does not start at 0 has no effect at the placement point in the native monitor; the animated property jumps at a later timeline position.",
-      "test_evidence": "crates/octavius-app/src/keyframe_ops.rs:250-260 adds keyframes at 0.0 and 500.0 on a clip fixture whose display.from is not asserted; no test covers a non-zero display.from or compares against getClipLocalTimeMs.",
+      "test_evidence": "rust/engine/crates/octavius-app/src/keyframe_ops.rs:250-260 adds keyframes at 0.0 and 500.0 on a clip fixture whose display.from is not asserted; no test covers a non-zero display.from or compares against getClipLocalTimeMs.",
       "status": "FUNCTIONAL_DISCREPANCY",
       "discrepancy": "The native keyframe timestamp domain is timeline ms; TS (and the runtime evaluator) use clip-local ms (timeline - display.from [+ trim.from]). This is the concrete failure of the 'RESOLVED_BY_NATIVE_ARCHITECTURE' claim for the getTimelineTimeMs consumer.",
       "severity": "BLOCKER",
@@ -182,7 +182,7 @@
     {
       "node": "N5",
       "source_file": "video-editor/src/features/editor/engine/engine-core.ts:2589-2590",
-      "native_file": "video-editor-native/crates/octavius-playback/src/scene.rs:335-533",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:335-533",
       "feature": "SET_PLAYER_REF - remaining consumers",
       "source_behavior": "SET_PLAYER_REF stores the Remotion PlayerRef (engine-core.ts:2589-2590); commands.ts:845-851 setPlayerRef, registered from player.tsx:484-499. Live consumers of the ref/frame: timeline/header.tsx:71-72 + 484-497 (timecode / event listeners), timeline/playhead.tsx:77 (seekTo), timeline/decibel-meter.tsx:64 (N10 meter), editor.tsx:1346 (VerticalTimelineMeter), hooks/use-player-engine-sync.ts (dead: mounted with enabled=false at editor.tsx:1411), hooks/use-timeline-events.ts:63-86 (frameupdate -> livePlayheadRef), hooks/use-keyframe-playback.ts:113-116, panels/effect-controls-panel.tsx:894-928, panels/color-workspace/transport.tsx:49-72 + mini-timeline.tsx:116-121, menu-item/captions.tsx:258-259, ai/runtime/frame-capture.ts:52 (inspect_frame), scene/interactions.tsx:131-137 (player 'seeked' event), render/preview-cache/* and render/export-v2/* (their own local refs).",
       "native_behavior": "No SET_PLAYER_REF command exists (cycle-13 checkpoint lines 64-69: 'superseded by native controller ownership'). The controller clock replaces it: push_monitor reads engine.transport.playhead_ms (lib.rs:968-986), the UI reads store playhead (lib.rs:89), the meter/keyframe/color paths read the store or the engine clock, and the frame-capture AI tool has no native counterpart.",
@@ -199,7 +199,7 @@
     {
       "node": "N5",
       "source_file": "video-editor/src/features/editor/render/export/snapshot.ts:126",
-      "native_file": "video-editor-native/crates/octavius-playback/src/scene.rs:398",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:398",
       "feature": "project_to_state: merged_clip_data",
       "source_behavior": "TS populates merged children: engine-core.ts:1792-1793 (MERGE_CLIPS) `isMerged: true, mergedClipData: allOriginals.map(deepCopy)`, and the renderer walks them (player/composition.tsx:460-471, render/export/frame-renderer.tsx:235-245). The snapshot writer preserves them (snapshot.ts:125-126 `isMerged: c.isMerged, mergedClipData: c.mergedClipData?.map(child => ({...}))`).",
       "native_behavior": "scene.rs:397-398 `is_merged: c.is_merged, merged_clip_data: Vec::new(),` - hardcoded empty even though the native model carries the data (octavius-core/src/model.rs:138-140 `is_merged: bool, merged_clip_data: Option<Vec<Clip>>`) and merge_clips populates it (reducer.rs:1982-1983). ner-evaluation then produces `merged_clip_data: Some(vec![])` for every merged clip (native-export-runtime/crates/evaluation/src/clip_eval.rs:362-363) and the renderer iterates zero children (native-export-runtime/crates/renderer/src/lib.rs:1276-1290).",
@@ -216,7 +216,7 @@
     {
       "node": "N5",
       "source_file": "video-editor/src/features/editor/render/export/snapshot.ts:62-66",
-      "native_file": "video-editor-native/crates/octavius-playback/src/scene.rs:338",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:338",
       "feature": "project_to_state: duration_ms / total_frames",
       "source_behavior": "Two TS authorities disagree with each other: the live input returns `seq?.duration ?? 0` (render/shared/evaluation-input.ts:116-119) while the export snapshot writes `durationMs: rootSeq.duration` (snapshot.ts:433) and computes the frame range from marks/natural end: `endMs = markOut ?? (naturalEndMs > 0 ? naturalEndMs : rootSeq.duration)`, `startFrame = floor(startMs/1000*fps)`, `endFrame = ceil(endMs/1000*fps)`, `totalFrames = max(0, endFrame - startFrame)` (snapshot.ts:62-66). totalFrames drives the native export frame loop (native-export-runtime/crates/runtime/src/job.rs:283, bake_job.rs:161-211).",
       "native_behavior": "scene.rs:338 `let duration_ms = computed_duration_ms(project);` (natural end first) and scene.rs:531 `total_frames: ((duration_ms.max(0.0) / 1000.0) * fps).round().max(1.0) as u64`. markIn/markOut are never read anywhere in project_to_state. The module docstring at scene.rs:18-19 claims duration `seq ?? 0`, which the code does not do.",
@@ -233,10 +233,10 @@
     {
       "node": "N5",
       "source_file": "video-editor/src/features/editor/render/export/snapshot.ts:185",
-      "native_file": "video-editor-native/crates/octavius-playback/src/scene.rs:431",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:431",
       "feature": "project_to_state: transition resolved_controls",
       "source_behavior": "snapshot.ts:185 `resolvedControls: resolveParameters(t.kind, t.params)` where transitions/pipeline.ts:87-100 merges the transition shader's `defaultUniforms` with the caller params. The reducer stores raw params only (engine-core.ts:2148 `params: params ?? {}`).",
-      "native_behavior": "scene.rs:431 `resolved_controls: t.params.clone()` - a straight copy. The runtime uses resolved_controls whenever it is non-empty (native-export-runtime/crates/evaluation/src/transition_eval.rs:433-436, 482-485), otherwise falls back to params. The native apply path pre-seeds params with the registry control defaults (crates/octavius-app/src/transition_ops.rs:138-153 default_transition_params, called from lib.rs:1879), so params is usually already default-complete - but the defaults come from `octavius_core::transitions` control definitions, not from the shader `defaultUniforms` set that TS merges.",
+      "native_behavior": "scene.rs:431 `resolved_controls: t.params.clone()` - a straight copy. The runtime uses resolved_controls whenever it is non-empty (native-export-runtime/crates/evaluation/src/transition_eval.rs:433-436, 482-485), otherwise falls back to params. The native apply path pre-seeds params with the registry control defaults (rust/engine/crates/octavius-app/src/transition_ops.rs:138-153 default_transition_params, called from lib.rs:1879), so params is usually already default-complete - but the defaults come from `octavius_core::transitions` control definitions, not from the shader `defaultUniforms` set that TS merges.",
       "mathematical_equivalence": "NOT_EQUIVALENT",
       "runtime_equivalence": "Structurally different sources of defaults. I did not diff the native transition registry control defaults against the TS shader defaultUniforms sets, so exact key/value parity is not established; for transitions applied through the native panel the values are likely identical.",
       "ui_wiring": "bind_transitions (lib.rs:1848-1895) -> apply_transition(default_transition_params(kind)) -> project_to_state.",
@@ -250,7 +250,7 @@
     {
       "node": "N5",
       "source_file": "video-editor/src/features/editor/render/shared/evaluation-input.ts:121-124",
-      "native_file": "video-editor-native/crates/octavius-playback/src/scene.rs:346",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:346",
       "feature": "project_to_state: track order",
       "source_behavior": "LiveEvaluationInput.getTrackOrder returns the index in the order-sorted array (`new Map(tracks.map((t, i) => [t.id, i]))`), whereas the export snapshot writer emits the raw value `order: t.order` (snapshot.ts:79).",
       "native_behavior": "scene.rs:346 `order: t.order.max(0) as u32` with tracks sorted by order (scene.rs:352), matching the export snapshot contract that the runtime consumes (native-export-runtime/crates/evaluation/src/clip_eval.rs:126 reads `t.order` directly).",
@@ -267,7 +267,7 @@
     {
       "node": "N5",
       "source_file": "video-editor/src/features/editor/engine/preview-cache-middleware.ts:28-84",
-      "native_file": "video-editor-native/crates/octavius-playback/src/frame_cache.rs:1-41",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/frame_cache.rs:1-41",
       "feature": "Frame cache / preview cache",
       "source_behavior": "installPreviewCacheMiddleware (editor.tsx bootstrap) subscribes to the engine store, short-circuits a NO_OP_ACTIONS set (preview-cache-middleware.ts:28-55, including SET_PLAYHEAD/SET_PLAYING/SET_PLAYBACK_RATE/SET_PLAYER_REF), and forwards every other (prev, next, action) to previewCache.invalidateOnEngineChange, which drives the real green/yellow/red segment cache used by the cached playback path (player.tsx showCachedLayer, use-cached-playhead-advance, the mark-in/out loop, the cached <video>/<audio> elements).",
       "native_behavior": "frame_cache.rs defines CacheTier/FrameCache with tier_at/invalidate_from, but the module is only declared (lib.rs:20) and never instantiated or consulted anywhere in the workspace (grep for FrameCache/CacheTier/tier_at/invalidate_from over all .rs files returns only lib.rs:20). There is no cache tier projection, no invalidation middleware, and no cached playback path.",
@@ -301,7 +301,7 @@
     {
       "node": "N5",
       "source_file": "video-editor/src/features/editor/player/player.tsx:1787-1791",
-      "native_file": "video-editor-native/crates/octavius-playback/src/scene.rs:80-81",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:80-81",
       "feature": "Monitor raster resolution",
       "source_behavior": "The program monitor renders the composition at the sequence canvas size (compositionWidth/Height = safeWidth/safeHeight, player.tsx:1788-1789) and CSS-scales it to the panel.",
       "native_behavior": "render_monitor renders at the canvas size internally then box-downsamples to MONITOR_W=480 x MONITOR_H=270 (scene.rs:80-81, 695-698 scale_rgba nearest-neighbour) for every push_monitor call (lib.rs:969-974).",
@@ -318,7 +318,7 @@
     {
       "node": "N5",
       "source_file": "video-editor/src/features/editor/player/composition.tsx:1-120",
-      "native_file": "video-editor-native/crates/octavius-playback/src/scene.rs:655-663",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:655-663",
       "feature": "Media frames in the program monitor",
       "source_behavior": "The TS monitor shows decoded video/image pixels through the composition's media elements and the preview-cache <video> overlay.",
       "native_behavior": "render_monitor (scene.rs:655-663) passes an EMPTY provider map (`HashMap::new()`), so every media-backed clip is skipped by the runtime and rasterises as transparent (documented at scene.rs:44-46 and checkpoint lines 70-73). push_monitor always calls this provider-less entry point (lib.rs:969).",
@@ -341,7 +341,7 @@
       "native_behavior": "The native source monitor is a stub: `if (source-monitor || project-panel) && source-monitor: Rectangle { ... Text { text: \"Source\"; ... } }` (ui/main.slint:512-520) - a titled empty panel with no player, scrubber, marks, stepping, mute or extraction. lib.rs:69 only forwards the visibility boolean.",
       "mathematical_equivalence": "N/A",
       "runtime_equivalence": "The entire source-monitor feature is absent. The checkpoint (lines 77-79) classifies this as 'panel chrome polish is N14', which understates a missing functional player.",
-      "ui_wiring": "Only PanelVisibility::source_monitor (crates/octavius-app/src/app_state.rs:22,36) is wired.",
+      "ui_wiring": "Only PanelVisibility::source_monitor (rust/engine/crates/octavius-app/src/app_state.rs:22,36) is wired.",
       "visual_verification": "The native panel shows the word 'Source' and nothing else; TS shows a video preview with transport and mark controls.",
       "test_evidence": "No native test references the source monitor beyond the panel-visibility matrix.",
       "status": "FUNCTIONAL_DISCREPANCY",
@@ -369,10 +369,10 @@
     {
       "node": "N5",
       "source_file": "video-editor/src/features/editor/hooks/use-cached-playhead-advance.ts:179-199",
-      "native_file": "video-editor-native/crates/octavius-playback/src/engine.rs:65-70",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/engine.rs:65-70",
       "feature": "Mark in/out playback loop",
       "source_behavior": "The cached playback path loops between the marks: when the engine time reaches markOut it seeks the video to markIn and keeps playing ('MARK OUT HIT - looping to markIn'), reading ui.markIn/markOut live each tick. The live Remotion path has loop={false} and no mark looping.",
-      "native_behavior": "TransportState carries loop_enabled/loop_in_ms/loop_out_ms (engine.rs:31-33) and advance() wraps at loop_out (engine.rs:65-70), but no production code ever sets those fields - grep over the workspace finds them only in engine.rs (defaults + the unit test loop_clamps_like_ts_mark_in_out at engine.rs:186). ui.mark_in/mark_out are never read by the playback path (grep of apps/desktop/src/lib.rs and crates/octavius-playback/src finds only the mark toggle commands).",
+      "native_behavior": "TransportState carries loop_enabled/loop_in_ms/loop_out_ms (engine.rs:31-33) and advance() wraps at loop_out (engine.rs:65-70), but no production code ever sets those fields - grep over the workspace finds them only in engine.rs (defaults + the unit test loop_clamps_like_ts_mark_in_out at engine.rs:186). ui.mark_in/mark_out are never read by the playback path (grep of apps/desktop/src/lib.rs and rust/engine/crates/octavius-playback/src finds only the mark toggle commands).",
       "mathematical_equivalence": "N/A",
       "runtime_equivalence": "Native never loops. TS loops only on the cached path (which native does not have), so the live-path behaviour coincides; the mark-loop feature is simply missing.",
       "ui_wiring": "Mark in/out buttons exist (lib.rs:1538-1556) but only set ui.mark_in/mark_out.",
@@ -403,7 +403,7 @@
     {
       "node": "N5",
       "source_file": "video-editor/src/features/editor/engine/texture-state-machine.ts:1-40",
-      "native_file": "video-editor-native/crates/octavius-playback/src/scene.rs:29-46",
+      "native_file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:29-46",
       "feature": "Texture readiness state machine / render-graph IR / live compositor ref",
       "source_behavior": "TS models decode readiness for offscreen video textures (texture-state-machine.ts: idle->loaded->seeking->ready with an fps-dependent seek threshold of (1000/fps)/2 and drift tracking) and derives render order/cycles for transitions (engine/render-graph-ir.ts: 3-state DFS topological sort over clip/transition/output nodes). The compositor reads livePlayheadRef every frame (live-playhead.ts:22-46).",
       "native_behavior": "None of these have a native counterpart: decode readiness belongs to the reused runtime's decoder/provider layer (N12), render ordering is derived inside ner-evaluation (cycle-13 checkpoint lines 54-60 explicitly declines to port filter-active-clips/graph math), and there is no separate per-frame live ref (the engine clock is the single value, lib.rs:940-957).",
@@ -420,28 +420,28 @@
   ],
   "silent_failures": [
     {
-      "file": "video-editor-native/crates/octavius-playback/src/scene.rs:398",
+      "file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:398",
       "kind": "hardcoded default",
       "text": "merged_clip_data: Vec::new(),",
       "impact": "Merged clips lose all child layers; the monitor and export render only the base clip. is_merged is still true, so the runtime takes the merged branch with an empty child list (clip_eval.rs:362).",
       "severity": "HIGH"
     },
     {
-      "file": "video-editor-native/crates/octavius-playback/src/scene.rs:431",
+      "file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:431",
       "kind": "silent default",
       "text": "resolved_controls: t.params.clone(),",
       "impact": "Transition shader defaults (TS resolveParameters) are never merged; the runtime silently falls back to raw params when resolved_controls is empty.",
       "severity": "LOW"
     },
     {
-      "file": "video-editor-native/crates/octavius-playback/src/frame_cache.rs:1-41",
+      "file": "video-editor-native/rust/engine/crates/octavius-playback/src/frame_cache.rs:1-41",
       "kind": "dead code",
       "text": "pub mod frame_cache; (lib.rs:20) is the only reference in the workspace",
       "impact": "CacheTier/FrameCache/tier_at/invalidate_from are unreachable; the preview-cache subsystem they port has no native behaviour, so the TS cached-playback path (and its mark loop) is silently absent.",
       "severity": "MEDIUM"
     },
     {
-      "file": "video-editor-native/crates/octavius-playback/src/engine.rs:31-33",
+      "file": "video-editor-native/rust/engine/crates/octavius-playback/src/engine.rs:31-33",
       "kind": "unreachable state",
       "text": "pub loop_enabled: bool, pub loop_in_ms: f64, pub loop_out_ms: f64,",
       "impact": "Loop fields are never set by any caller; mark in/out playback looping silently never happens.",
@@ -497,7 +497,7 @@
       "severity": "LOW"
     },
     {
-      "file": "video-editor-native/crates/octavius-playback/src/scene.rs:18-19",
+      "file": "video-editor-native/rust/engine/crates/octavius-playback/src/scene.rs:18-19",
       "kind": "doc/impl mismatch",
       "text": "//! ... duration `seq ?? 0`, track order sorted by `order`, transitions + keyframesByClip + fonts pass-through.",
       "impact": "The bridge docstring states duration `seq ?? 0` while scene.rs:338 uses computed_duration_ms (natural end first); the claim in the file's own header contradicts the implementation, masking the total_frames/duration divergence.",

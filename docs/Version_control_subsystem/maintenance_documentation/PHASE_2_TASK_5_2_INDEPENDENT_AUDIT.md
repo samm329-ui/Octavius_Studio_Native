@@ -1,4 +1,4 @@
-﻿# Independent Architectural Audit: Phase 2, Task 5.2
+# Independent Architectural Audit: Phase 2, Task 5.2
 ## Core Slice Implementation: Project, Sequence, Track, and Clip Subsystem Adapters
 
 - **Target Crate**: `rust/engine/crates/octavius-vcs`

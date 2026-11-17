@@ -131,8 +131,13 @@ pub fn spawn_segment(
             log_path.display()
         ))
     })?;
-    Command::new(ffmpeg)
-        .args(args)
+    let mut cmd = Command::new(ffmpeg);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    cmd.args(args)
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::from(log))

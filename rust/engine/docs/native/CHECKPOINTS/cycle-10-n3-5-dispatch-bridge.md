@@ -10,7 +10,7 @@ Strict execution directive, N3.5 per `CONVERSION_GRAPH.md` (was NOT_STARTED).
   dead-ended inside `timeline.slint`).
 
 ## What was implemented
-- `crates/octavius-app/src/dispatch.rs` — `Store { project, history }`, the
+- `rust/engine/crates/octavius-app/src/dispatch.rs` — `Store { project, history }`, the
   single native dispatch authority: `push_cmd` (TS `is_undoable` exclusion)
   then `reduce`; `undo`/`redo` direct (TS `engineStore.undo()` parity).
 - `apps/desktop/src/main.rs` — project/history `Rc` pair replaced by
@@ -44,7 +44,7 @@ Strict execution directive, N3.5 per `CONVERSION_GRAPH.md` (was NOT_STARTED).
 - Desktop render-height failure → separate shell integration issue.
 
 ## Evidence
-- Bridge: `crates/octavius-app/src/dispatch.rs` (+ tests).
+- Bridge: `rust/engine/crates/octavius-app/src/dispatch.rs` (+ tests).
 - Wired path: `ui/timeline.slint` TouchArea → `ui/main.slint`
   seek/playhead-ms → `apps/desktop/src/main.rs` `on_seek` →
   `apps/desktop/src/lib.rs` `apply_state`.

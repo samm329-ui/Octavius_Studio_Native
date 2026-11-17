@@ -13,6 +13,7 @@ ner-effects.workspace = true
 ner-snapshot.workspace = true
 ner-render-graph = { path = "../render-graph" }
 ner-gpu.workspace = true
+wgpu.workspace = true
 ner-mask-intel.workspace = true
 ner-forensic.workspace = true
 anyhow.workspace = true

@@ -15,6 +15,7 @@ import {
   Pause,
   Square,
   SkipBack,
+  SkipForward,
   Repeat,
   ZoomIn,
   ZoomOut,
@@ -23,7 +24,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useEngineDispatch, useEngineSelector, useEnginePlayhead, useEngineDuration } from "../../engine";
 import { setPlaying, setPlayhead, setZoom } from "../../engine/commands";
-import { selectFps, selectZoom } from "../../engine/selectors";
+import { selectFps, selectZoom, selectNaturalEndMs } from "../../engine/selectors";
 import { fitZoom, ZOOM_MIN, ZOOM_MAX, zoomToPixelsPerMs } from "../../engine/time-scale";
 import { useAudioEditor } from "./audio-editor-store";
 
@@ -50,6 +51,7 @@ export function AudioTransportStrip() {
   const fps = useEngineSelector(selectFps) || 30;
   const zoom = useEngineSelector(selectZoom);
   const isPlaying = useEngineSelector((s: any) => s.ui?.isPlaying ?? false);
+  const naturalEnd = useEngineSelector(selectNaturalEndMs);
   const { state: audioState, store: audioStore } = useAudioEditor();
   const pixelsPerMs = zoomToPixelsPerMs(zoom);
 
@@ -60,24 +62,25 @@ export function AudioTransportStrip() {
   };
 
   return (
-    <div className="h-11 flex-none flex items-center gap-2 px-2 border-b border-border/40 bg-[#101218] select-none">
-      {/* Transport cluster */}
-      <div className="flex items-center gap-0.5 flex-none">
+    <div className="h-12 flex-none flex items-center gap-2 px-3 border-b border-[#20222D] bg-[#151720] select-none">
+      {/* Transport cluster — one dominant control, supporting utilities around it */}
+      <div className="flex items-center gap-1 flex-none">
         <button
           type="button"
           title="Go to start"
           onClick={() => dispatch(setPlayhead(0))}
-          className="w-7 h-7 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/5"
+          className="w-8 h-8 rounded-md flex items-center justify-center text-[#858A99] hover:text-[#E7E8EF] hover:bg-white/[0.04] transition-colors outline-none focus-visible:ring-1 focus-visible:ring-[#A78BFA]/60"
         >
-          <SkipBack className="w-3.5 h-3.5" fill="currentColor" />
+          <SkipBack className="w-4 h-4" fill="currentColor" strokeWidth={0} />
         </button>
         <button
           type="button"
           title={isPlaying ? "Pause" : "Play"}
+          aria-pressed={isPlaying}
           onClick={() => dispatch(setPlaying(!isPlaying))}
-          className="w-8 h-8 rounded-full flex items-center justify-center bg-[#A78BFA] text-[#0B0B0E] hover:bg-[#C4B5FD] transition-colors"
+          className="w-9 h-9 rounded-md flex items-center justify-center bg-[#A78BFA] text-[#18122B] hover:bg-[#B8A3FF] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#A78BFA]/70"
         >
-          {isPlaying ? <Pause className="w-4 h-4" fill="currentColor" /> : <Play className="w-4 h-4 ml-0.5" fill="currentColor" />}
+          {isPlaying ? <Pause className="w-[18px] h-[18px]" fill="currentColor" strokeWidth={0} /> : <Play className="w-[18px] h-[18px] ml-0.5" fill="currentColor" strokeWidth={0} />}
         </button>
         <button
           type="button"
@@ -86,31 +89,47 @@ export function AudioTransportStrip() {
             dispatch(setPlaying(false));
             dispatch(setPlayhead(0));
           }}
-          className="w-7 h-7 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/5"
+          className="w-8 h-8 rounded-md flex items-center justify-center text-[#858A99] hover:text-[#E7E8EF] hover:bg-white/[0.04] transition-colors outline-none focus-visible:ring-1 focus-visible:ring-[#A78BFA]/60"
         >
-          <Square className="w-3.5 h-3.5" fill="currentColor" />
+          <Square className="w-3.5 h-3.5" fill="currentColor" strokeWidth={0} />
+        </button>
+        <button
+          type="button"
+          title="Go to end"
+          onClick={() => dispatch(setPlayhead(naturalEnd || duration || 0))}
+          className="w-8 h-8 rounded-md flex items-center justify-center text-[#858A99] hover:text-[#E7E8EF] hover:bg-white/[0.04] transition-colors outline-none focus-visible:ring-1 focus-visible:ring-[#A78BFA]/60"
+        >
+          <SkipForward className="w-4 h-4" fill="currentColor" strokeWidth={0} />
         </button>
       </div>
 
-      {/* Timecode */}
-      <button
-        type="button"
+      {/* Timecode — monospaced, tabular, dominant */}
+      <div
+        className="flex-none flex flex-col items-start justify-center px-3 h-9 rounded-md bg-[#0D0E14] border border-[#1F212C] min-w-[142px]"
         title="Playhead position"
-        className="flex-none flex flex-col items-center justify-center px-2 h-8 rounded bg-[#08090C] border border-white/8 min-w-[118px]"
       >
-        <span className="text-[13px] font-mono font-semibold text-[#E9E9EE] leading-none" style={{ fontVariantNumeric: "tabular-nums" }}>
+        <span className="text-[14px] font-mono font-semibold text-[#E7E8EF] leading-none" style={{ fontVariantNumeric: "tabular-nums" }}>
           {fmtTimecode(playhead, fps)}
         </span>
-        <span className="text-[7.5px] font-mono text-muted-foreground/70 leading-none mt-0.5" style={{ fontVariantNumeric: "tabular-nums" }}>
-          {String(Math.floor((playhead / 1000) * SAMPLE_RATE)).padStart(9, "0")} smp · {Math.floor((playhead / 1000) * fps)}f
+        <span className="text-[8px] font-mono text-[#5C606E] leading-none mt-1" style={{ fontVariantNumeric: "tabular-nums" }}>
+          {String(Math.floor((playhead / 1000) * SAMPLE_RATE)).padStart(9, "0")} smp · frame {Math.floor((playhead / 1000) * fps)}
         </span>
-      </button>
+      </div>
 
-      <div className="hidden lg:flex flex-col items-center justify-center px-2 h-8 rounded bg-[#08090C]/60 border border-white/5 min-w-[86px]">
-        <span className="text-[7px] uppercase tracking-wider text-muted-foreground/60 leading-none">Duration</span>
-        <span className="text-[10px] font-mono text-foreground/80 leading-none mt-0.5" style={{ fontVariantNumeric: "tabular-nums" }}>
-          {fmtTimecode(duration || 0, fps)}
-        </span>
+      {/* Session metadata — sample rate · frame grid · duration */}
+      <div className="hidden xl:flex items-center flex-none h-9 rounded-md border border-[#1F212C] bg-[#14151D] divide-x divide-[#1F212C]">
+        <div className="flex flex-col items-center justify-center px-3 h-full">
+          <span className="text-[8px] font-medium text-[#5C606E] leading-none">Sample rate</span>
+          <span className="text-[10px] font-mono text-[#E7E8EF] leading-none mt-1" style={{ fontVariantNumeric: "tabular-nums" }}>{(SAMPLE_RATE / 1000).toFixed(1)} kHz</span>
+        </div>
+        <div className="flex flex-col items-center justify-center px-3 h-full">
+          <span className="text-[8px] font-medium text-[#5C606E] leading-none">Frame grid</span>
+          <span className="text-[10px] font-mono text-[#E7E8EF] leading-none mt-1" style={{ fontVariantNumeric: "tabular-nums" }}>{fps} fps</span>
+        </div>
+        <div className="flex flex-col items-center justify-center px-3 h-full">
+          <span className="text-[8px] font-medium text-[#5C606E] leading-none">Duration</span>
+          <span className="text-[10px] font-mono text-[#E7E8EF] leading-none mt-1" style={{ fontVariantNumeric: "tabular-nums" }}>{fmtTimecode(duration || 0, fps)}</span>
+        </div>
       </div>
 
       <div className="flex-1" />
@@ -122,24 +141,24 @@ export function AudioTransportStrip() {
         aria-pressed={audioState.loopSelection}
         onClick={() => audioStore.setLoopSelection(!audioState.loopSelection)}
         className={cn(
-          "w-7 h-7 rounded flex items-center justify-center border transition-colors",
+          "w-8 h-8 rounded-md flex items-center justify-center transition-colors outline-none focus-visible:ring-1 focus-visible:ring-[#A78BFA]/60",
           audioState.loopSelection
-            ? "bg-[#A78BFA]/20 text-[#A78BFA] border-[#A78BFA]/40"
-            : "text-muted-foreground hover:text-foreground border-transparent hover:bg-white/5",
+            ? "bg-[rgba(167,139,250,0.16)] text-[#A78BFA]"
+            : "text-[#858A99] hover:text-[#E7E8EF] hover:bg-white/[0.04]",
         )}
       >
-        <Repeat className="w-3.5 h-3.5" />
+        <Repeat className="w-4 h-4" />
       </button>
 
       {/* Zoom */}
-      <div className="flex items-center gap-1 flex-none">
+      <div className="flex items-center gap-0.5 flex-none">
         <button
           type="button"
           title="Zoom out"
           onClick={() => dispatch(setZoom(Math.max(ZOOM_MIN, zoom / 1.5)))}
-          className="w-7 h-7 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/5"
+          className="w-8 h-8 rounded-md flex items-center justify-center text-[#858A99] hover:text-[#E7E8EF] hover:bg-white/[0.04] transition-colors outline-none focus-visible:ring-1 focus-visible:ring-[#A78BFA]/60"
         >
-          <ZoomOut className="w-3.5 h-3.5" />
+          <ZoomOut className="w-4 h-4" />
         </button>
         <input
           type="range"
@@ -147,6 +166,7 @@ export function AudioTransportStrip() {
           max={100}
           value={zoomPct}
           onChange={(e) => setZoomPct(Number(e.target.value))}
+          aria-label="Timeline zoom"
           title={`Zoom ${(pixelsPerMs * 1000).toFixed(1)} px/s`}
           className="w-24 accent-[#A78BFA] h-1"
         />
@@ -154,17 +174,17 @@ export function AudioTransportStrip() {
           type="button"
           title="Zoom in"
           onClick={() => dispatch(setZoom(Math.min(ZOOM_MAX, zoom * 1.5)))}
-          className="w-7 h-7 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/5"
+          className="w-8 h-8 rounded-md flex items-center justify-center text-[#858A99] hover:text-[#E7E8EF] hover:bg-white/[0.04] transition-colors outline-none focus-visible:ring-1 focus-visible:ring-[#A78BFA]/60"
         >
-          <ZoomIn className="w-3.5 h-3.5" />
+          <ZoomIn className="w-4 h-4" />
         </button>
         <button
           type="button"
           title="Fit to content"
           onClick={() => dispatch(setZoom(fitZoom(Math.max(duration || 1000, 10000))))}
-          className="w-7 h-7 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/5"
+          className="w-8 h-8 rounded-md flex items-center justify-center text-[#858A99] hover:text-[#E7E8EF] hover:bg-white/[0.04] transition-colors outline-none focus-visible:ring-1 focus-visible:ring-[#A78BFA]/60"
         >
-          <Maximize2 className="w-3.5 h-3.5" />
+          <Maximize2 className="w-4 h-4" />
         </button>
       </div>
     </div>

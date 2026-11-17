@@ -39,6 +39,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 parking_lot = "0.12"
 rfd = "0.14"
+bytemuck = { version = "1.14", features = ["derive"] }
 
 # AI Gateway (Phase 1): authenticated provider transport + secret memory.
 # reqwest 0.12 is already in Cargo.lock (transitive via Tauri) — pinning the
@@ -69,6 +70,9 @@ octavius-media = { path = "../../../rust/engine/crates/octavius-media" }
 octavius-preview-cache = { path = "../../../rust/engine/crates/octavius-preview-cache" }
 octavius-playback = { path = "../../../rust/engine/crates/octavius-playback", features = ["audio-device"] }
 ner-protocol = { path = "../../../rust/export/crates/protocol" }
+ner-gpu = { path = "../../../rust/export/crates/gpu" }
+wgpu = "0.19"
+raw-window-handle = "0.6"
 # The export format rulebook. Depended on so the shell can REFUSE an illegal
 # container/codec pairing at the command boundary, before a long render starts,
 # instead of letting ffmpeg fail at the end of it.
@@ -94,6 +98,12 @@ ner-audio = { path = "../../../rust/export/crates/audio" }
 # progress, cooperative cancellation). The shell keeps queue ownership
 # (ExportQueue + worker thread); execution lives in ner-runtime.
 ner-runtime = { path = "../../../rust/export/crates/runtime" }
+# Transit DAW integration adapter (Octavius-owned, MIT): builds a Transit session from
+# the Octavius project and renders offline. In-process library; not a bridge.
+octavius-audio-transit = { path = "../../../rust/engine/crates/octavius-audio-transit" }
+transit-audio-backend = { path = "../../../rust/engine/vendor/transit/crates/transit-audio-backend" }
+transit-audio-wasapi = { path = "../../../rust/engine/vendor/transit/crates/transit-audio-wasapi" }
+
 # Matte staging + filesystem provider: browser-produced rotoscope mattes must
 # reach the renderer as real files before an export can resolve them.
 ner-mask-intel = { path = "../../../rust/export/crates/mask-intel" }
@@ -121,3 +131,16 @@ webview2-com = "=0.38.2"
 # `Win32_UI_WindowsAndMessaging` is what reparents the Chromium browser window
 # into the Octavius browser workspace and resizes it.
 windows = { version = "=0.61.3", features = ["Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_Graphics_Dxgi", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Diagnostics_ToolHelp", "Win32_System_ProcessStatus", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_JobObjects", "Win32_UI_HiDpi", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_Foundation"] }
+
+[patch.crates-io]
+# Same reviewed cpal fork the vendored Transit workspace uses (ADR 0046). Cargo's patch
+# tables are workspace-scoped, so the Tauri shell declares the identical patch here.
+cpal = { path = "../../../rust/engine/vendor/transit/crates/cpal" }
+
+# This package IS its own workspace root. It has no workspace inheritance, and the
+# repository root has no Cargo.toml on purpose. Without this table, a stray empty
+# Cargo.toml materialising at the repo root (outside our control) makes cargo's
+# upward workspace search fail with "manifest is missing either a `[package]` or a
+# `[workspace]`" instead of resolving. `cargo check` in this directory must never
+# depend on the state of the repo root.
+[workspace]

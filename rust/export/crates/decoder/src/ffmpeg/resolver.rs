@@ -271,7 +271,9 @@ pub fn resolve_tool(
     // 6. where / which fallback
     #[cfg(windows)]
     for name in names {
-        if let Ok(output) = std::process::Command::new("where").arg(name).output() {
+        let mut where_cmd = std::process::Command::new("where");
+        crate::ffmpeg::no_window::no_window(&mut where_cmd);
+        if let Ok(output) = where_cmd.arg(name).output() {
             if output.status.success() {
                 let stdout = String::from_utf8_lossy(&output.stdout);
                 if let Some(first_line) = stdout.lines().next() {

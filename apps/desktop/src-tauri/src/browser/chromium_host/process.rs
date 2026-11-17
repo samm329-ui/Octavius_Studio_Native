@@ -403,7 +403,13 @@ pub(crate) fn spawn_via_wmi_broker(
     let sysroot =
         std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".to_string());
     let powershell = format!("{sysroot}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe");
-    let mut child = std::process::Command::new(&powershell)
+    let mut child = std::process::Command::new(&powershell);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        child.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let mut child = child
         .arg("-NoProfile")
         .arg("-NonInteractive")
         .arg("-EncodedCommand")

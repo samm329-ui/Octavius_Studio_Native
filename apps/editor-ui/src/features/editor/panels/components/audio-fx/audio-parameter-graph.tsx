@@ -22,7 +22,7 @@ export function AudioParameterGraph({
 }) {
   if (!hasAudioEffectGraph(kind)) return null;
   return (
-    <div className="rounded border border-white/5 bg-[#0B0B0E] overflow-hidden">
+    <div className="rounded border border-[#20222D] bg-[#0B0B0E] overflow-hidden">
       <AudioEffectGraph clipId={clipId} effectId={effectId} kind={kind} params={params} />
     </div>
   );

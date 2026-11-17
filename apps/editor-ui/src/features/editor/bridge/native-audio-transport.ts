@@ -31,6 +31,10 @@ export type NativeInvoke = <T>(
 export interface NativeSessionStats {
 	/** Whether the transport was auto-paused after an underrun burst. */
 	underrunAutopaused?: boolean;
+	/** Device lifecycle reported by the native session: 0 = no device open
+	 *  yet, 1 = stream open, 2 = open failed, 3 = stream error (device
+	 *  disconnected/unplugged). Missing = unknown (never render “healthy”). */
+	deviceStatus?: number;
 	/** Underrun frames total since arm. */
 	underruns?: number;
 	/** Lane B re-renders currently queued/in-flight. */

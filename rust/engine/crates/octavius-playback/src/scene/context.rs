@@ -203,6 +203,9 @@ pub struct PreviewRenderContext {
     /// fails the render loudly) rather than silently degrading to geometry,
     /// which is what makes preview↔export divergence impossible to hide.
     matte_provider: Option<Arc<dyn ner_mask_intel::MatteFrameProvider>>,
+    /// Whether preview rendering reads back GPU textures to CPU `rgba`.
+    /// Defaults to false for native WGPU direct presentation (zero CPU readback).
+    readback_enabled: bool,
 }
 
 /// A [`RenderPipeline`] sized to the current raster, plus the font store it
@@ -298,6 +301,17 @@ impl PreviewRenderContext {
         self.gpu_recovery_attempts
     }
 
+    pub fn set_readback_enabled(&mut self, enabled: bool) {
+        self.readback_enabled = enabled;
+        if let Some(slot) = &mut self.gpu {
+            slot.pipeline.set_readback_enabled(enabled);
+        }
+    }
+
+    pub fn is_readback_enabled(&self) -> bool {
+        self.readback_enabled
+    }
+
     /// True while a FAILED device-loss recovery is still inside its cooldown:
     /// re-initialization is withheld for this frame so a GPU that cannot
     /// come back is retried at most once per [`GPU_RECOVERY_COOLDOWN`].
@@ -361,6 +375,7 @@ impl PreviewRenderContext {
                 let mut pipeline = RenderPipeline::with_device(raster_w, raster_h, device);
                 pipeline.set_font_store(Arc::clone(font_store));
                 pipeline.set_matte_provider(self.matte_provider.clone());
+                pipeline.set_readback_enabled(self.readback_enabled);
                 self.gpu = Some(GpuPreviewSlot {
                     pipeline,
                     raster_w,
@@ -423,6 +438,7 @@ impl PreviewRenderContext {
                     let mut pipeline = RenderPipeline::with_device(raster_w, raster_h, device);
                     pipeline.set_font_store(Arc::clone(font_store));
                     pipeline.set_matte_provider(self.matte_provider.clone());
+                    pipeline.set_readback_enabled(self.readback_enabled);
                     self.gpu = Some(GpuPreviewSlot {
                         pipeline,
                         raster_w,
@@ -464,12 +480,17 @@ impl PreviewRenderContext {
             .as_ref()
             .is_some_and(|slot| slot.pipeline.gpu_device_lost())
         {
+            let lost_generation = self.gpu.as_ref().map(|slot| slot.pipeline.gpu_device_generation());
             if let Some(shared) = &self.shared_device {
                 shared.retire_if_lost();
             }
             self.gpu = None;
             self.gpu_init_attempted = false;
             self.gpu_recovering = true;
+            eprintln!(
+                "[GPU] preview device lost mid-session: lost_generation={lost_generation:?} recovery_attempts={}",
+                self.gpu_recovery_attempts
+            );
             return Ok(GpuRender::Unavailable);
         }
         let Some(slot) = self.gpu.as_mut() else {
@@ -489,6 +510,7 @@ impl PreviewRenderContext {
         }
         slot.pipeline.set_live_nonblocking(live_nonblocking);
         slot.pipeline.set_live_tick(live_tick);
+        slot.pipeline.set_readback_enabled(self.readback_enabled);
         if cancel.load(Ordering::Acquire) {
             return Ok(GpuRender::Cancelled);
         }
@@ -660,6 +682,12 @@ impl PreviewRenderContext {
             return Ok(None);
         }
         if (width, height) == (raster_w, raster_h) || width == 0 || height == 0 {
+            return Ok(Some((rendered, stages)));
+        }
+        if rendered.texture.is_some() {
+            // GPU-backed frame: direct native preview presentation handles arbitrary display/monitor
+            // scaling on the GPU via bilinear shader sampling. Never attempt CPU downsampling when
+            // zero-readback GPU presentation is active (rendered.rgba is empty).
             return Ok(Some((rendered, stages)));
         }
         let t0 = Instant::now();

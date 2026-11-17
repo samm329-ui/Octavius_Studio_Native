@@ -46,6 +46,11 @@ pub fn concat_segments(
     })?;
 
     let mut command = Command::new(ffmpeg);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
     command
         .arg("-hide_banner")
         .arg("-loglevel")

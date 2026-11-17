@@ -2,7 +2,7 @@
 
 ## What was done
 Transcribed the complete TS video-effects registry (`video-editor/src/features/editor/data/video-effects.ts`,
-`VIDEO_EFFECTS` L1687-1697) into the native UI registry (`crates/octavius-app/src/inspectors.rs`):
+`VIDEO_EFFECTS` L1687-1697) into the native UI registry (`rust/engine/crates/octavius-app/src/inspectors.rs`):
 46/46 entries with TS-exact kind/name/category/controls/defaults/min/max/animatable/select-options,
 plus TS-exact `gpu_capable` flags (`GPU_CAPABLE_EFFECTS`) and `disabled` flags
 (`DISABLED_EFFECT_CATEGORIES`: distort, stylize, all film-impact — grayed out, old projects still render).
@@ -34,8 +34,8 @@ plus TS-exact `gpu_capable` flags (`GPU_CAPABLE_EFFECTS`) and `disabled` flags
    `repeatEdgePixels` on `gaussian-blur` (was 2 controls, TS has 3).
 
 ## Files changed
-- `crates/octavius-app/src/inspectors.rs` (rewritten registry + tests)
-- `crates/octavius-app/tests/inspectors.rs` (TS-exact key spelling)
+- `rust/engine/crates/octavius-app/src/inspectors.rs` (rewritten registry + tests)
+- `rust/engine/crates/octavius-app/tests/inspectors.rs` (TS-exact key spelling)
 - `docs/native/CONVERSION_GRAPH.md` (created), `docs/native/CHECKPOINTS/cycle-01.md` (created)
 
 ## Checkpoint

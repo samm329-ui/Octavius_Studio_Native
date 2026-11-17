@@ -298,7 +298,7 @@ export function AutomationDock() {
 
   if (trackScope && !track) {
     return (
-      <div className="h-full flex items-center justify-center text-[10px] text-muted-foreground select-none">
+      <div className="h-full flex items-center justify-center text-[10px] text-[#858A99] select-none">
         No audio track — add one to automate the track chain.
       </div>
     );
@@ -306,7 +306,7 @@ export function AutomationDock() {
 
   if (!trackScope && !clipId) {
     return (
-      <div className="h-full flex items-center justify-center text-[10px] text-muted-foreground select-none">
+      <div className="h-full flex items-center justify-center text-[10px] text-[#858A99] select-none">
         Select an audio clip to edit its automation lanes.
       </div>
     );
@@ -321,10 +321,10 @@ export function AutomationDock() {
       aria-pressed={(applyScope === "track") === (id === "track")}
       title={id === "track" ? "Automate the selected track's insert chain (absolute timeline)" : "Automate the selected clip (clip-local time)"}
       className={cn(
-        "px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-wider transition-colors",
+        "px-2 py-1 text-[9px] font-medium transition-colors",
         (applyScope === "track") === (id === "track")
-          ? "bg-[#A78BFA]/20 text-[#A78BFA]"
-          : "text-muted-foreground/45 hover:text-foreground",
+          ? "bg-[rgba(167,139,250,0.16)] text-[#C4B5FD]"
+          : "text-[#858A99] hover:text-[#E7E8EF]",
       )}
     >
       {label}
@@ -334,28 +334,27 @@ export function AutomationDock() {
   return (
     <div className="h-full flex flex-col min-h-0 text-[10px] select-none">
       {/* Header */}
-      <div className="h-7 flex-none flex items-center justify-between px-2 border-b border-border/30 bg-[#0E1015] gap-2">
+      <div className="h-[30px] flex-none flex items-center justify-between px-2 border-b border-[#1F212C] bg-[#14151D] gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#A78BFA]">Automation</span>
-          <div className="flex items-center rounded border border-white/10 overflow-hidden">
+          <span className="text-[10px] font-medium text-[#E7E8EF]">Automation</span>
+          <div className="flex items-center rounded border border-[#292C37] overflow-hidden">
             {scopeButton("clip", "Clip")}
             {scopeButton("track", "Track")}
           </div>
-          <span className="text-[8px] text-muted-foreground/60 font-mono truncate">
+          <span className="text-[9px] text-[#858A99] font-mono truncate">
             {trackScope ? track?.name : clip?.name || "clip"} · {lanes.length} lane{lanes.length === 1 ? "" : "s"}
           </span>
         </div>
         <div className="flex items-center gap-1.5 flex-none">
           {/* Modes — progressive. Read is the shipping workflow. */}
-          <div className="flex items-center rounded border border-white/10 overflow-hidden" title="Write / Touch / Latch are progressive automation — Read + keyframe editing is the shipping workflow in this build">
+          <div className="flex items-center rounded border border-[#292C37] overflow-hidden" title="Write / Touch / Latch are progressive automation — Read + keyframe editing is the shipping workflow in this build">
             {(["read", "write", "touch", "latch"] as const).map((mode) => (
               <span
                 key={mode}
                 className={cn(
-                  "px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-wider",
-                  mode === "read"
-                    ? "bg-[#A78BFA]/20 text-[#A78BFA]"
-                    : "text-muted-foreground/35 cursor-not-allowed",
+                  "px-1.5 py-0.5 text-[8px] font-semibold",
+                  mode === "read" ? "bg-[rgba(167,139,250,0.16)] text-[#C4B5FD]"
+                    : "text-[#5C606E] cursor-not-allowed",
                 )}
               >
                 {mode}
@@ -366,7 +365,7 @@ export function AutomationDock() {
             <button
               type="button"
               onClick={() => setLanePickerOpen((v) => !v)}
-              className="flex items-center gap-1 px-1.5 py-0.5 rounded border border-[#A78BFA]/30 text-[8.5px] font-semibold text-[#A78BFA] hover:bg-[#A78BFA]/15"
+              className="flex items-center gap-1 px-1.5 py-0.5 rounded border border-[rgba(167,139,250,0.35)] text-[9px] font-medium text-[#C4B5FD] hover:bg-[rgba(167,139,250,0.16)]"
             >
               <Plus className="w-2.5 h-2.5" /> Lane
             </button>
@@ -407,7 +406,7 @@ export function AutomationDock() {
             <div className="h-full flex flex-col items-center justify-center gap-1.5 text-center p-3">
               <Diamond className="w-5 h-5 text-[#A78BFA]/40" />
               <p className="text-[10px] font-medium text-foreground">No lane selected</p>
-              <p className="text-[9px] text-muted-foreground max-w-[300px]">
+              <p className="text-[9px] text-[#858A99] max-w-[300px]">
                 Add a lane with + Lane. The rack's ◇ stopwatch on any parameter creates one too.
                 {trackScope && " Track lanes keyframe the track chain at absolute timeline positions."}
               </p>

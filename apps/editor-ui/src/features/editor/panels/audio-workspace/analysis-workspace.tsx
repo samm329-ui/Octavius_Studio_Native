@@ -1,19 +1,13 @@
 "use client";
 
 /**
- * analysis-workspace.tsx — bottom-right lower-workspace panel.
+ * analysis-workspace.tsx — bottom-right analysis dock.
  *
- * Toolbar: Visualization (all five modules) | Waveform | Spectrogram |
- * Spectrum | 3D Analyzer | Loudness. The default is Visualization — five
- * fixed-grid modules side by side, each with its own boundary, minimum
- * width and aspect-safe canvas that fills without distortion. Focusing a
- * module swaps the grid for that module full-area; every module keeps its
- * own state, so switching back loses nothing.
- *
- * Module titles carry the reference's ◉ glyph; every figure inside is real
- * (decoded PCM → STFT / offline BS.1770 / native post-master tap). The 3D
- * Analyzer renders the offline STFT surface — labeled as such; the session
- * tap cannot feed a surface like this.
+ * One large, readable instrument at a time — Waveform, Spectrogram,
+ * Spectrum, 3D Analyzer, Loudness or Output — or a two-up split (Waveform +
+ * Spectrum) for simultaneous monitoring. Every figure renders real data
+ * (decoded PCM → STFT / offline BS.1770 / native post-master tap) and
+ * carries its own live/offline badge inside the module.
  */
 
 import React from "react";
@@ -21,11 +15,12 @@ import { cn } from "@/lib/utils";
 import {
   Activity,
   AudioWaveform,
-  LayoutGrid,
-  Rainbow,
+  Columns2,
   BarChart3,
+  Rainbow,
   Box,
   Gauge,
+  Sigma,
 } from "lucide-react";
 import { useAudioEditor, type AudioAnalysisTab } from "./audio-editor-store";
 import { useWorkspaceTrack } from "./use-workspace-track";
@@ -35,40 +30,17 @@ import { SpectrumModule } from "./analysis-spectrum";
 import { Analyzer3DModule } from "./analysis-3d-analyzer";
 import { OutputModule } from "./analysis-output";
 import { AnalysisDock } from "./analysis-dock";
+import { WS_PANEL } from "./ws-theme";
 
 const TABS: Array<{ id: AudioAnalysisTab; label: string; icon: React.ReactNode; title?: string }> = [
-  { id: "viz", label: "Visualization", icon: <LayoutGrid className="w-3 h-3" />, title: "All five modules side by side" },
-  { id: "waveform", label: "Waveform", icon: <AudioWaveform className="w-3 h-3" /> },
-  { id: "spectrogram", label: "Spectrogram", icon: <Rainbow className="w-3 h-3" /> },
-  { id: "spectrum", label: "Spectrum", icon: <BarChart3 className="w-3 h-3" /> },
-  { id: "analyzer3d", label: "3D Analyzer", icon: <Box className="w-3 h-3" />, title: "Offline STFT surface of the decoded clip" },
-  { id: "loudness", label: "Loudness", icon: <Gauge className="w-3 h-3" />, title: "Whole-file BS.1770 measurement" },
+  { id: "waveform", label: "Waveform", icon: <AudioWaveform className="w-3.5 h-3.5" /> },
+  { id: "spectrogram", label: "Spectrogram", icon: <Rainbow className="w-3.5 h-3.5" /> },
+  { id: "spectrum", label: "Spectrum", icon: <BarChart3 className="w-3.5 h-3.5" /> },
+  { id: "analyzer3d", label: "3D Analyzer", icon: <Box className="w-3.5 h-3.5" />, title: "Offline STFT surface of the decoded clip" },
+  { id: "loudness", label: "Loudness", icon: <Gauge className="w-3.5 h-3.5" />, title: "Whole-file BS.1770 measurement" },
+  { id: "output", label: "Output", icon: <Sigma className="w-3.5 h-3.5" />, title: "Post-master meters + whole-file stats (offline)" },
+  { id: "split", label: "Split", icon: <Columns2 className="w-3.5 h-3.5" />, title: "Two instruments side by side: waveform + spectrum" },
 ];
-
-function PanelChrome({
-  title,
-  children,
-  className,
-}: {
-  title: string;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn(
-        "min-w-0 min-h-0 flex flex-col rounded-[8px] border border-[#34354A] bg-[#11121E] overflow-hidden",
-        className,
-      )}
-    >
-      <div className="h-7 flex-none flex items-center gap-1.5 px-2 border-b border-[#28293A]">
-        <span className="text-[#C06CFF] text-[11px] leading-none">◉</span>
-        <span className="text-[8.5px] font-bold text-foreground/85 truncate">{title}</span>
-      </div>
-      <div className="flex-1 min-h-0">{children}</div>
-    </div>
-  );
-}
 
 export function AnalysisWorkspace() {
   const { state, store } = useAudioEditor();
@@ -79,51 +51,66 @@ export function AnalysisWorkspace() {
 
   return (
     <section
-      className="h-full min-h-0 flex flex-col bg-[#10111C] border border-[#292A3B] rounded-[10px] overflow-hidden select-none"
+      className={`h-full min-h-0 flex flex-col ${WS_PANEL} select-none`}
       role="region"
       aria-label="Analysis"
     >
-      {/* Analysis toolbar */}
-      <div className="h-9 flex-none flex items-center gap-1 px-1.5 border-b border-[#292A3B] bg-[#141522]">
-        <Activity className="w-3.5 h-3.5 text-[#A78BFA] mx-1 flex-none" aria-hidden />
-        <div className="flex items-center gap-0.5 min-w-0 overflow-x-auto scrollbar-none" role="tablist" aria-label="Analysis modules">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              aria-selected={tab === t.id}
-              title={t.title ?? t.label}
-              onClick={() => store.setAnalysisTab(t.id)}
-              className={cn(
-                "h-6 px-2 rounded flex items-center gap-1.5 text-[8.5px] font-semibold transition-colors whitespace-nowrap flex-none",
-                tab === t.id
-                  ? "bg-[#351456] border border-[#9C4CE4] text-[#F4EAFF]"
-                  : "text-muted-foreground/70 hover:text-foreground border border-transparent",
-              )}
-            >
-              {t.icon}
-              <span className="hidden md:inline">{t.label}</span>
-            </button>
-          ))}
+      {/* Analysis toolbar — one large instrument, or a two-up split */}
+      <div className="h-10 flex-none flex items-stretch gap-1 px-1 border-b border-[#20222D]">
+        <div className="flex items-center gap-1.5 pl-1.5 pr-1 flex-none">
+          <Activity className="w-3.5 h-3.5 text-[#858A99]" aria-hidden />
+          <span className="text-[11px] font-medium text-[#E7E8EF] hidden lg:inline">Analysis</span>
         </div>
+        <div className="flex items-stretch min-w-0 overflow-x-auto scrollbar-none" role="tablist" aria-label="Analysis modules">
+          {TABS.map((t) => {
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={active}
+                title={t.title ?? t.label}
+                onClick={() => store.setAnalysisTab(t.id)}
+                className={cn(
+                  "relative h-full px-3 flex items-center gap-1.5 text-[11px] font-medium transition-colors whitespace-nowrap flex-none outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#A78BFA]/60",
+                  active ? "text-[#E7E8EF]" : "text-[#858A99] hover:text-[#C9CBD4]",
+                )}
+              >
+                {t.icon}
+                <span className="hidden md:inline">{t.label}</span>
+                {active && (
+                  <span aria-hidden className="absolute left-2 right-2 bottom-0 h-[2px] rounded-t-full bg-[#A78BFA]" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex-1" />
+        {clip && (
+          <div
+            className="hidden xl:flex items-center pr-3 text-[9px] font-mono text-[#5C606E] truncate max-w-[180px]"
+            title={clip.name}
+            style={{ fontVariantNumeric: "tabular-nums" }}
+          >
+            {clip.name}
+          </div>
+        )}
       </div>
 
       {/* Body */}
-      {tab === "viz" && (
-        <div className="flex-1 min-h-0 overflow-x-auto overflow-y-hidden custom-scrollbar">
-          <div
-            className="h-full min-h-0 grid gap-1.5 p-1.5"
-            style={{
-              gridTemplateColumns:
-                "minmax(140px, 1fr) minmax(140px, 1fr) minmax(140px, 1fr) minmax(150px, 1fr) minmax(190px, 1.12fr)",
-              minWidth: 780,
-            }}
-          >
-            <PanelChrome title="Waveform"><WaveformModule clipId={clip?.id ?? null} /></PanelChrome>
-            <PanelChrome title="Spectrogram"><SpectrogramModule clipId={clip?.id ?? null} /></PanelChrome>
-            <PanelChrome title="Spectrum"><SpectrumModule clip={clip} /></PanelChrome>
-            <PanelChrome title="3D Analyzer"><Analyzer3DModule clipId={clip?.id ?? null} /></PanelChrome>
-            <PanelChrome title="Output"><OutputModule clip={clip} /></PanelChrome>
+      {tab === "split" && (
+        <div className="flex-1 min-h-0 flex gap-2 p-2">
+          <div className="flex-1 min-w-0 flex flex-col rounded-md border border-[#20222D] bg-[#0D0E14] overflow-hidden">
+            <div className="h-7 flex-none flex items-center px-2 border-b border-[#20222D]">
+              <span className="text-[9px] font-medium text-[#A9ACB9]">Waveform</span>
+            </div>
+            <div className="flex-1 min-h-0"><WaveformModule clipId={clip?.id ?? null} /></div>
+          </div>
+          <div className="flex-1 min-w-0 flex flex-col rounded-md border border-[#20222D] bg-[#0D0E14] overflow-hidden">
+            <div className="h-7 flex-none flex items-center px-2 border-b border-[#20222D]">
+              <span className="text-[9px] font-medium text-[#A9ACB9]">Spectrum</span>
+            </div>
+            <div className="flex-1 min-h-0"><SpectrumModule clip={clip} /></div>
           </div>
         </div>
       )}
@@ -141,6 +128,9 @@ export function AnalysisWorkspace() {
       )}
       {tab === "loudness" && (
         <div className="flex-1 min-h-0"><AnalysisDock defaultTab="loudness" /></div>
+      )}
+      {tab === "output" && (
+        <div className="flex-1 min-h-0"><OutputModule clip={clip} /></div>
       )}
     </section>
   );

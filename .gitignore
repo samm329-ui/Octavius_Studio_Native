@@ -117,11 +117,8 @@ rust/export/target/
 # goldens (observed 2026-09-14). Keep these pins tracked:
 !rust/export/Cargo.lock
 !apps/desktop/Cargo.lock
-# Per-crate Cargo.lock files under crates/octavius-*/ are only used when
-# running `cargo test --manifest-path crates/octavius-X/Cargo.toml` directly;
-# the shipped app is built through apps/desktop/Cargo.lock which pins the same
-# path deps. Regenerate-and-forget is the intent.
-crates/octavius-*/Cargo.lock
+# Transit is vendored into rust/engine/vendor/transit and merged into the engine
+# workspace; there are no per-crate lock files to ignore.
 
 # Diagnostic RGBA frame dumps (NATIVE_DIAG / EXPORT_DIAG / forensic capture)
 verify/frames/
@@ -248,4 +245,6 @@ Recordly-main
 .split_backups/
 .split_backup_*/
 .split_report.json
+
+
 

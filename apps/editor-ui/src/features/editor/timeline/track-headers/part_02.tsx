@@ -15,7 +15,7 @@ import { NewTrackPreviewHeaderRow } from "../track-preview-lane";
 import { useAudioEditor } from "../../panels/audio-workspace/audio-editor-store";
 
 
-export default function TrackHeaders({ tracks, segmentHeights = {}, onSegmentResize, onSegmentResizeStart, contentMinHeight, previewTrackId, previewCollapsing, previewActive }: TrackHeadersProps) {
+export default function TrackHeaders({ tracks, segmentHeights = {}, defaultLaneHeight = 36, onSegmentResize, onSegmentResizeStart, contentMinHeight, previewTrackId, previewCollapsing, previewActive }: TrackHeadersProps) {
   const dispatch = useEngineDispatch();
   const { state: audioUi, store: audioStore } = useAudioEditor();
   const selectedTrackId = audioUi.selectedTrackId;
@@ -59,7 +59,7 @@ export default function TrackHeaders({ tracks, segmentHeights = {}, onSegmentRes
     });
   }, []);
 
-  const getTrackHeight = (group: string) => (segmentHeights ?? {})[group] ?? 36;
+  const getTrackHeight = (group: string) => (segmentHeights ?? {})[group] ?? defaultLaneHeight;
 
   const toggleLock = useCallback(
     (trackId: string, locked: boolean) => dispatch(updateTrack(trackId, { locked: !locked })),

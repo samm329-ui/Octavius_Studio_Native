@@ -1,4 +1,4 @@
-﻿# Independent Architectural Audit: Phase 2, Task 5.1
+# Independent Architectural Audit: Phase 2, Task 5.1
 ## SubsystemAdapter Trait & Capability Composition Architecture
 
 - **Target Crate**: `rust/engine/crates/octavius-vcs`

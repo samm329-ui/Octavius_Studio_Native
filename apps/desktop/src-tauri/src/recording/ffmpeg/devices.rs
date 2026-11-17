@@ -6,7 +6,13 @@ use std::process::{Command, Stdio};
 /// Device names exposed by DirectShow, ready to be passed straight back in a
 /// start request.
 pub fn audio_devices(ffmpeg: &Path) -> Vec<String> {
-    let output = Command::new(ffmpeg)
+    let mut cmd = Command::new(ffmpeg);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let output = cmd
         .arg("-hide_banner")
         .arg("-list_devices")
         .arg("true")

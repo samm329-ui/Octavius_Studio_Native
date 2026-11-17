@@ -15,23 +15,24 @@ import { ProfessionalRotaryControl } from "../components/audio-fx/rotary-control
 import { beginEffectDrag, endEffectDrag } from "../../player/effect-drag";
 import { ensureTrackSlot, setTrackEffectParam, toggleTrackEffect } from "../../engine/audio-track-ops";
 import { useTrackTap } from "./use-track-tap";
+import { ModuleHeader } from "./ws-module-header";
 
 function MeterTrack({ value, label, min = -60, max = 0 }: { value: number | null; label: string; min?: number; max?: number }) {
   const v = value == null || !Number.isFinite(value) ? min : Math.max(min, Math.min(max, value));
   const pct = ((v - min) / (max - min)) * 100;
   return (
     <div className="flex items-center gap-1">
-      <span className="text-[6.5px] uppercase tracking-wider text-muted-foreground/60 w-3 flex-none">{label}</span>
-      <div className="h-1.5 flex-1 rounded-sm bg-white/5 overflow-hidden">
+      <span className="text-[9px] font-mono text-[#858A99] w-4 flex-none text-center">{label}</span>
+      <div className="h-1.5 flex-1 rounded-sm bg-[#1B1E28] overflow-hidden">
         <div
           className={cn(
             "h-full rounded-sm",
-            pct > 92 ? "bg-red-400" : pct > 75 ? "bg-amber-400" : "bg-emerald-400/80",
+            pct > 92 ? "bg-[#F06C72]" : pct > 75 ? "bg-[#E9B45B]" : "bg-[#55D6A0]",
           )}
           style={{ width: `${pct}%` }}
         />
       </div>
-      <span className="text-[6.5px] font-mono text-foreground/60 w-7 text-right tabular-nums">
+      <span className="text-[8px] font-mono text-[#A9ACB9] w-6 text-right" style={{ fontVariantNumeric: "tabular-nums" }}>
         {value == null || !Number.isFinite(value) ? "−∞" : value.toFixed(1)}
       </span>
     </div>
@@ -58,8 +59,8 @@ export function ConsoleStereo({ trackId }: { trackId: string | null }) {
 
   if (!trackId || !track) {
     return (
-      <div className="min-w-0 h-full border-r border-white/5 flex items-center justify-center text-center p-3">
-        <p className="text-[9px] text-muted-foreground/60">Select a track.</p>
+      <div className="min-w-0 h-full border-r border-[#20222D] flex items-center justify-center text-center p-3">
+        <p className="text-[10px] text-[#858A99]">Select a track.</p>
       </div>
     );
   }
@@ -89,10 +90,10 @@ export function ConsoleStereo({ trackId }: { trackId: string | null }) {
       title={title}
       aria-pressed={on}
       className={cn(
-        "h-5 rounded-sm border text-[7px] font-bold uppercase tracking-wider transition-colors",
+        "h-6 rounded-md border text-[10px] font-medium transition-colors",
         on
-          ? "border-[#A78BFA]/50 text-[#C4B5FD] bg-[#A78BFA]/15"
-          : "border-white/10 text-muted-foreground/60 hover:text-foreground",
+          ? "border-[rgba(167,139,250,0.45)] text-[#C4B5FD] bg-[rgba(167,139,250,0.14)]"
+          : "border-[#292C37] text-[#858A99] hover:text-[#E7E8EF] hover:border-[#383C4A]",
       )}
     >
       {label}
@@ -100,20 +101,15 @@ export function ConsoleStereo({ trackId }: { trackId: string | null }) {
   );
 
   return (
-    <div className="min-w-0 h-full flex flex-col border-r border-white/5 bg-[#0F1116]">
-      <div className="h-9 flex-none flex items-center gap-1.5 px-2 border-b border-white/5">
-        <button
-          type="button"
-          onClick={toggle}
-          title={enabled ? "Bypass stereo tools" : "Enable stereo tools"}
-          aria-pressed={enabled}
-          className={cn("text-[13px] leading-none", enabled ? "text-[#C06CFF]" : "text-muted-foreground/40")}
-        >
-          ◉
-        </button>
-        <span className="text-[10px] font-bold text-foreground/90 truncate">Stereo</span>
-        <span className="ml-auto text-[6.5px] text-muted-foreground/50 uppercase">{(track.format ?? "stereo")}</span>
-      </div>
+    <div className="min-w-0 h-full flex flex-col bg-[#151720]">
+      <ModuleHeader
+        title="Stereo"
+        enabled={enabled}
+        onToggle={toggle}
+        onToggleTitle={{ on: "Enable stereo tools", off: "Bypass stereo tools" }}
+      >
+        <span className="text-[8px] font-mono text-[#858A99]">{track.format ?? "stereo"}</span>
+      </ModuleHeader>
 
       <div className="flex-1 min-h-0 p-1.5 flex flex-col gap-1.5">
         <div className="flex items-start gap-1.5">
@@ -140,17 +136,17 @@ export function ConsoleStereo({ trackId }: { trackId: string | null }) {
         {/* Correlation — bipolar, from the tap */}
         <div>
           <div className="flex items-center justify-between mb-0.5">
-            <span className="text-[6px] uppercase tracking-widest text-muted-foreground/60">Corr</span>
-            <span className="text-[7px] font-mono text-foreground/70 tabular-nums">
+            <span className="text-[8px] font-medium text-[#858A99]">Correlation</span>
+            <span className="text-[9px] font-mono text-[#E7E8EF]" style={{ fontVariantNumeric: "tabular-nums" }}>
               {corr == null ? "—" : corr >= 0 ? `+${corr.toFixed(2)}` : corr.toFixed(2)}
             </span>
           </div>
-          <div className="relative h-2.5 rounded-sm bg-white/5 overflow-hidden">
-            <div className="absolute left-1/2 top-0 bottom-0 w-px bg-white/20" />
+          <div className="relative h-2 rounded-sm bg-[#1B1E28] overflow-hidden">
+            <div className="absolute left-1/2 top-0 bottom-0 w-px bg-[#292C37]" />
             <div
               className={cn(
                 "absolute top-[2px] bottom-[2px] w-2 rounded-sm",
-                corr != null && corr < -0.15 ? "bg-red-400" : corr != null && corr < 0.15 ? "bg-amber-400" : "bg-emerald-400/80",
+                corr != null && corr < -0.15 ? "bg-[#F06C72]" : corr != null && corr < 0.15 ? "bg-[#E9B45B]" : "bg-[#55D6A0]",
               )}
               style={corr == null ? { left: "50%" } : { left: `calc(${corrPct}% - 4px)` }}
             />

@@ -157,9 +157,8 @@ const Playhead = ({ scrollLeft, pixelsPerMs, overlayMode }: PlayheadProps) => {
 		engineDispatch(setPlayhead(newTimeMs));
 		void driveNativeTransport({ type: "seek", timeMs: newTimeMs, origin: "playheadDrag" })
 			.catch((err) => console.warn("[playhead-drag] native transport seek failed", err));
-		// No per-frame audio seek: the audio session costs a native round-trip
-		// per tick and rAF cadence floods it on fast drags. The release commit
-		// (and begin/resume logic) drives the audio seek instead.
+		void driveNativeAudio({ type: "seek", timeMs: newTimeMs })
+			.catch((err) => console.warn("[playhead-drag] native audio seek failed", err));
 		noteNativeSeek();
 	});
 

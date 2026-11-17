@@ -104,7 +104,7 @@ export const FxParamRow: React.FC<{
 			{keyframe}
 		</span>
 		<span
-			className="flex-none truncate text-[10px] font-light tracking-wide text-muted-foreground/70"
+			className="flex-none truncate text-[10px] font-light tracking-wide text-[#858A99]"
 			style={{ width: FX.size.labelMinW }}
 			title={label}
 		>
@@ -164,7 +164,7 @@ export const FxSliderValue: React.FC<{
 
 		{/* Unit lives OUTSIDE the value box so every box is identical */}
 		<span
-			className="flex-none text-[9px] text-muted-foreground overflow-hidden whitespace-nowrap"
+			className="flex-none text-[9px] text-[#858A99] overflow-hidden whitespace-nowrap"
 			style={{ width: 26 }}
 		>
 			{unit ?? ""}
@@ -178,7 +178,7 @@ export const FxSliderValue: React.FC<{
 				e.stopPropagation();
 				if (!disabled && resetValue !== undefined) onChange(resetValue);
 			}}
-			className="opacity-0 group-hover/row:opacity-100 transition-opacity text-muted-foreground hover:text-white shrink-0"
+			className="opacity-0 group-hover/row:opacity-100 transition-opacity text-[#858A99] hover:text-white shrink-0"
 		>
 			<RotateCcw className="w-2 h-2" />
 		</button>

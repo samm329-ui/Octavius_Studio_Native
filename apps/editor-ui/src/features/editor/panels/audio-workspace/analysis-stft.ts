@@ -63,12 +63,21 @@ export interface StftMatrix {
 const FMIN = 20;
 const FMAX_CAP = 16000;
 
-/** Offline log-frequency STFT. Deterministic for a given (buffer, size). */
+/** Time columns that keep the spectrogram sharp at a given CSS width
+ *  (≈2 columns per px, clamped). One FFT per column — still one-shot. */
+export function stftColsForWidth(widthPx: number): number {
+  return Math.max(96, Math.min(512, Math.floor(widthPx * 2)));
+}
+
+/** Offline log-frequency STFT. Deterministic for a given (buffer, size).
+ *  `cols` should scale with the viewport width — each column costs one FFT,
+ *  and a 1024-column matrix is still one-shot cheap while doubling the
+ *  time resolution of the spectrogram. */
 export function computeLogStft(
   mono: Float32Array,
   sampleRate: number,
   rows = 48,
-  cols = 96,
+  cols = 160,
 ): StftMatrix {
   const total = mono.length;
   const fftSize = 2048;

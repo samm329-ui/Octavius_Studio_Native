@@ -1,4 +1,4 @@
-//! The reader worker: cached segments → pixels → the SAME preview ring.
+﻿//! The reader worker: cached segments → pixels → the SAME preview ring.
 //!
 //! Channel A of the delivery contract. The cache is a SECOND frame source
 //! beside the live path, never a replacement: the live worker keeps
@@ -213,6 +213,9 @@ pub fn run(shared: Arc<PreviewRenderShared>) {
                 width: decoded.width,
                 height: decoded.height,
                 rgba: decoded.rgba,
+                texture: None,
+                before_texture: None,
+                device_generation: None,
                 // RAW pixels only. The PNG-fallback contract is for the
                 // compatibility path; a cache frame is always raw RGBA.
                 encoded_png: None,

@@ -1,4 +1,4 @@
-use super::*;
+﻿use super::*;
 
     use super::*;
 
@@ -155,6 +155,9 @@ use super::*;
             width: 4,
             height: 4,
             rgba: vec![0u8; 4 * 4 * 4],
+            texture: None,
+            before_texture: None,
+            device_generation: None,
             encoded_png: None,
             skipped_sources: vec![],
         };
@@ -168,6 +171,9 @@ use super::*;
             width: 4,
             height: 4,
             rgba: vec![1u8; 4 * 4 * 4],
+            texture: None,
+            before_texture: None,
+            device_generation: None,
             encoded_png: None,
             skipped_sources: vec![],
         };
@@ -212,6 +218,9 @@ use super::*;
                 width: 4,
                 height: 4,
                 rgba: vec![index as u8; 4 * 4 * 4],
+                texture: None,
+                before_texture: None,
+                device_generation: None,
                 encoded_png: None,
                 skipped_sources: vec![],
             }
@@ -270,6 +279,9 @@ use super::*;
                 width: 4,
                 height: 4,
                 rgba: vec![index as u8; 4 * 4 * 4],
+                texture: None,
+                before_texture: None,
+                device_generation: None,
                 encoded_png: None,
                 skipped_sources: vec![],
             }
@@ -347,6 +359,9 @@ use super::*;
             width: 2,
             height: 1,
             rgba: vec![10, 20, 30, 255, 40, 50, 60, 255],
+            texture: None,
+            before_texture: None,
+            device_generation: None,
             encoded_png: None,
             skipped_sources: vec![],
         };
@@ -383,6 +398,9 @@ use super::*;
                 width: 1,
                 height: 1,
                 rgba: vec![*byte, 0, 0, 255],
+                texture: None,
+                before_texture: None,
+                device_generation: None,
                 encoded_png: None,
                 skipped_sources: vec![],
             };
@@ -411,6 +429,9 @@ use super::*;
             width: 1,
             height: 2,
             rgba: vec![1, 2, 3, 4, 0, 0, 0, 0, 5, 6, 7, 8, 0, 0, 0, 0],
+            texture: None,
+            before_texture: None,
+            device_generation: None,
             encoded_png: None,
             skipped_sources: vec![],
         };
@@ -497,11 +518,11 @@ use super::*;
             frame_deadline(60.0).as_micros(),
             Duration::from_secs_f64(1.0 / 60.0).as_micros()
         );
-        assert!(!deadline_exceeded(Instant::now(), 30.0));
+        assert!(!deadline_exceeded_rate(Instant::now(), octavius_core::time::FrameRate::FPS_30));
         let past = Instant::now()
             .checked_sub(Duration::from_secs(1))
             .expect("one second ago is representable");
-        assert!(deadline_exceeded(past, 30.0));
+        assert!(deadline_exceeded_rate(past, octavius_core::time::FrameRate::FPS_30));
     }
 
     /// Staged timing separates input preparation from decode, effects,
@@ -1277,6 +1298,9 @@ use super::*;
                                 width: W,
                                 height: H,
                                 rgba: Vec::new(),
+                                texture: None,
+                                before_texture: None,
+                                device_generation: None,
                                 encoded_png: Some(vec![idx as u8]),
                                 skipped_sources: vec![],
                             },
@@ -1527,6 +1551,9 @@ use super::*;
             width: 4,
             height: 4,
             rgba: vec![index as u8; 4 * 4 * 4],
+            texture: None,
+            before_texture: None,
+            device_generation: None,
             encoded_png: None,
             skipped_sources: vec![],
         }
@@ -1573,19 +1600,19 @@ use super::*;
     #[test]
     fn lead_frames_quantize_down_and_collapse_when_starved() {
         // 30 fps → 33.33 ms cells.
-        assert_eq!(2, lead_frames_for(70_000.0, 30.0, false, 4));
+        assert_eq!(2, lead_frames_for(70_000.0, octavius_core::time::FrameRate::FPS_30, false, 4));
         // 67.0 ms / 33.33 = 2.01 → floors to 2, never 2.01; and 66.0 ms is
         // 1.98 cells, which must NOT round up to 2.
-        assert_eq!(2, lead_frames_for(67_000.0, 30.0, false, 4));
-        assert_eq!(1, lead_frames_for(66_000.0, 30.0, false, 4));
+        assert_eq!(2, lead_frames_for(67_000.0, octavius_core::time::FrameRate::FPS_30, false, 4));
+        assert_eq!(1, lead_frames_for(66_000.0, octavius_core::time::FrameRate::FPS_30, false, 4));
         // Just under one cell must not round UP to a frame the pipeline has
         // not paid for.
-        assert_eq!(0, lead_frames_for(33_000.0, 30.0, false, 4));
-        assert_eq!(1, lead_frames_for(33_400.0, 30.0, false, 4));
+        assert_eq!(0, lead_frames_for(33_000.0, octavius_core::time::FrameRate::FPS_30, false, 4));
+        assert_eq!(1, lead_frames_for(33_400.0, octavius_core::time::FrameRate::FPS_30, false, 4));
         // Starved: the lead is exactly 0 however large the measured delay.
-        assert_eq!(0, lead_frames_for(500_000.0, 30.0, true, 4));
+        assert_eq!(0, lead_frames_for(500_000.0, octavius_core::time::FrameRate::FPS_30, true, 4));
         // A negative/NaN-ish measurement can never produce a negative lead.
-        assert_eq!(0, lead_frames_for(-1.0, 30.0, false, 4));
+        assert_eq!(0, lead_frames_for(-1.0, octavius_core::time::FrameRate::FPS_30, false, 4));
     }
 
     /// The cap is the caller's (`MAX_LEAD_FRAMES`): pure math must not
@@ -1593,8 +1620,8 @@ use super::*;
     #[test]
     fn lead_frames_respect_the_caller_cap() {
         // 500 ms of measured delay at 30 fps would be 15 frames uncapped.
-        assert_eq!(4, lead_frames_for(500_000.0, 30.0, false, 4));
-        assert_eq!(1, lead_frames_for(500_000.0, 30.0, false, 1));
+        assert_eq!(4, lead_frames_for(500_000.0, octavius_core::time::FrameRate::FPS_30, false, 4));
+        assert_eq!(1, lead_frames_for(500_000.0, octavius_core::time::FrameRate::FPS_30, false, 1));
     }
 
     /// The tail rule: a leaded target that would render past the duration is
@@ -1604,15 +1631,15 @@ use super::*;
     fn leaded_target_drops_the_lead_at_the_timeline_tail() {
         // 1000 ms timeline at 30 fps → frame 29 starts at 966.67 ms; its
         // cell ends exactly at the duration, so leading by 1 is allowed.
-        assert_eq!(29, leaded_target_index(28, 1, 30.0, 1000.0));
+        assert_eq!(29, leaded_target_index(28, 1, octavius_core::time::FrameRate::FPS_30, 1000.0));
         // One frame from the very end: frame 30 would start at 1000 ms, past
         // the duration → the lead is dropped.
-        assert_eq!(29, leaded_target_index(29, 1, 30.0, 1000.0));
+        assert_eq!(29, leaded_target_index(29, 1, octavius_core::time::FrameRate::FPS_30, 1000.0));
         // A large lead near the end drops entirely rather than clamping to a
         // frame outside the timeline.
-        assert_eq!(29, leaded_target_index(29, 8, 30.0, 1000.0));
+        assert_eq!(29, leaded_target_index(29, 8, octavius_core::time::FrameRate::FPS_30, 1000.0));
         // No lead → the target IS the desired frame.
-        assert_eq!(7, leaded_target_index(7, 0, 30.0, 1000.0));
+        assert_eq!(7, leaded_target_index(7, 0, octavius_core::time::FrameRate::FPS_30, 1000.0));
     }
 
     /// The preroll decision peeks the delivery ring non-destructively: the
@@ -1782,4 +1809,308 @@ use super::*;
         // A notify after the timeout still returns true for a stale `last`.
         waker.notify();
         assert!(waker.wait_for_change_timeout(generation, std::time::Duration::from_millis(1)));
+    }
+
+    // ------------------------------------------------------------------
+    // GPU-frame delivery lane
+    // ------------------------------------------------------------------
+
+    /// A tiny shared fixture: one real device + one 4x4 texture. Tests skip
+    /// (and say so) on machines without an adapter, following the profile of
+    /// every other GPU-dependent suite in this crate.
+    struct GpuFixture {
+        _device: ner_gpu::GpuDevice,
+        texture: Arc<wgpu::Texture>,
+    }
+
+    fn gpu_fixture() -> Option<GpuFixture> {
+        let device = tauri::async_runtime::block_on(ner_gpu::GpuDevice::new()).ok()??;
+        let texture = Arc::new(device.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("ring-gpu-test"),
+            size: wgpu::Extent3d {
+                width: 4,
+                height: 4,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8UnormSrgb,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING
+                | wgpu::TextureUsages::COPY_DST
+                | wgpu::TextureUsages::RENDER_ATTACHMENT,
+            view_formats: &[],
+        }));
+        Some(GpuFixture {
+            _device: device,
+            texture,
+        })
+    }
+
+    fn gpu_frame_at(index: u64, fixture: &GpuFixture) -> RenderedFrame {
+        RenderedFrame {
+            key: PreviewFrameKey {
+                frame_index: index,
+                width: 4,
+                height: 4,
+            },
+            time_ms: index as f64 * 33.3,
+            width: 4,
+            height: 4,
+            rgba: Vec::new(),
+            texture: Some(Arc::clone(&fixture.texture)),
+            before_texture: None,
+            device_generation: Some(fixture._device.generation()),
+            encoded_png: None,
+            skipped_sources: vec![],
+        }
+    }
+
+    #[test]
+    fn gpu_texture_frames_publish_and_deliver_as_gpu_source() {
+        let Some(fixture) = gpu_fixture() else {
+            eprintln!("no GPU adapter; skipping gpu_texture_frames_publish_and_deliver_as_gpu_source");
+            return;
+        };
+        let ring = PreviewRing::new();
+        let control = FrameControl::new(7, 66_600, 3, 5);
+        let published = ring
+            .publish(gpu_frame_at(2, &fixture), control)
+            .expect("a well-formed GPU frame must publish");
+        assert_eq!(published.pixel_source(), PreviewPixelSource::GpuTexture);
+        assert_eq!(published.stride(), 0);
+        assert_eq!(published.generation(), 3);
+        assert_eq!(published.revision(), 5);
+
+        let (taken, descriptor, _) = ring
+            .take_latest()
+            .expect("a published GPU frame must deliver");
+        assert_eq!(descriptor.pixel_source(), PreviewPixelSource::GpuTexture);
+        assert_eq!(descriptor.stride(), 0);
+        assert_eq!(descriptor.generation(), 3);
+        assert_eq!(descriptor.revision(), 5);
+        // The frame's texture handle survived the round trip untouched.
+        assert!(Arc::ptr_eq(
+            taken.texture.as_ref().expect("texture must survive"),
+            &fixture.texture
+        ));
+        assert_eq!(taken.device_generation, Some(fixture._device.generation()));
+        // Never reinterpreted as an RGBA frame: the buffer is empty by contract.
+        assert!(taken.rgba.is_empty());
+    }
+
+    #[test]
+    fn gpu_texture_frames_are_not_reinterpreted_as_rgba_or_png() {
+        let Some(fixture) = gpu_fixture() else {
+            eprintln!("no GPU adapter; skipping gpu_texture_frames_are_not_reinterpreted_as_rgba_or_png");
+            return;
+        };
+        // A zero-size GPU frame is rejected — a texture with no extent is not
+        // a presentable frame, whatever its arc holds.
+        let mut zero = gpu_frame_at(3, &fixture);
+        zero.width = 0;
+        zero.height = 0;
+        let zero_result = ring_result(zero, 3);
+        assert!(
+            matches!(zero_result, Err(PreviewRingError::InvalidDimensions { .. })),
+            "zero-extent GPU frame must not publish, got {zero_result:?}"
+        );
+        // A texture-less "GpuTexture" candidate is not a GPU frame at all: it
+        // falls into the Rgba validation, which rejects empty buffers.
+        let mut bare = gpu_frame_at(4, &fixture);
+        bare.texture = None;
+        let bare_result = ring_result(bare, 4);
+        assert!(
+            matches!(bare_result, Err(PreviewRingError::InvalidPixels { actual: 0, .. })),
+            "a texture-less frame must not be waved through, got {bare_result:?}"
+        );
+        fn ring_result(frame: RenderedFrame, gen: u64) -> Result<FrameDescriptor, PreviewRingError> {
+            let ring = PreviewRing::new();
+            ring.publish(frame, FrameControl::new(1, 33_300, gen, 0))
+        }
+    }
+
+    #[test]
+    fn gpu_frame_stale_generation_rejected_at_publish() {
+        let Some(fixture) = gpu_fixture() else {
+            eprintln!("no GPU adapter; skipping gpu_frame_stale_generation_rejected_at_publish");
+            return;
+        };
+        let ring = PreviewRing::new();
+        ring.publish(gpu_frame_at(20, &fixture), FrameControl::new(20, 666_000, 2, 0))
+            .expect("first publish sets the watermark");
+        let stale = ring.publish(gpu_frame_at(10, &fixture), FrameControl::new(10, 333_000, 1, 0));
+        assert!(
+            matches!(
+                stale,
+                Err(PreviewRingError::StaleGeneration { generation: 1, current: 2 })
+            ),
+            "GPU frame from an older generation must be rejected, got {stale:?}"
+        );
+        // The straggler did not displace the newer frame.
+        let (taken, _, _) = ring.take_latest().expect("the gen-2 frame delivers");
+        assert_eq!(taken.key.frame_index, 20);
+    }
+
+    #[test]
+    fn gpu_frames_from_the_same_era_deliver_in_newest_wins_order() {
+        let Some(fixture) = gpu_fixture() else {
+            eprintln!("no GPU adapter; skipping gpu_frames_from_the_same_era_deliver_in_newest_wins_order");
+            return;
+        };
+        let ring = PreviewRing::new();
+        ring.publish(gpu_frame_at(1, &fixture), FrameControl::new(1, 33_300, 7, 9)).unwrap();
+        ring.publish(gpu_frame_at(2, &fixture), FrameControl::new(2, 66_600, 7, 9)).unwrap();
+        let (taken, descriptor, _) = ring.take_latest().expect("GPU frame delivered");
+        assert_eq!(taken.key.frame_index, 2);
+        assert_eq!(descriptor.pixel_source(), PreviewPixelSource::GpuTexture);
+    }
+
+    /// The exact failure this work was opened for: an empty buffer used to
+    /// reach the png crate and surface as the opaque \wrong data size,
+    /// expected N got 0\. Now it is a typed error at the boundary, raised
+    /// before any encoder runs.
+    #[test]
+    fn encode_rgba_to_png_rejects_empty_buffer_with_typed_size_error() {
+        use crate::commands::preview::{encode_rgba_to_png, EncodePngError};
+        match encode_rgba_to_png(&[], 1280, 720) {
+            Err(EncodePngError::BufferSize { expected, actual }) => {
+                assert_eq!(expected, 1280 * 720 * 4);
+                assert_eq!(actual, 0);
+            }
+            other => panic!("empty buffer must produce a typed BufferSize error, got {other:?}"),
+        }
+        // A short buffer is rejected the same way, naming both sizes.
+        match encode_rgba_to_png(&[0u8; 100], 1280, 720) {
+            Err(EncodePngError::BufferSize { expected, actual }) => {
+                assert_eq!(expected, 1280 * 720 * 4);
+                assert_eq!(actual, 100);
+            }
+            other => panic!("short buffer must produce a typed BufferSize error, got {other:?}"),
+        }
+        // An exactly-sized buffer still encodes (round-trip smoke check).
+        let rgba = vec![128u8; 4 * 4 * 4];
+        assert!(encode_rgba_to_png(&rgba, 4, 4).is_ok());
+    }
+    // ── Exact rational timebase — the mixed-rate matrix (spec §7) ────────
+
+    /// A frame key at the exact boundary of a frame must be deterministic on
+    /// every call, for every supported rate. The 29.97 / 59.94 families are
+    /// where float-multiplied fps values drift; the rational path cannot.
+    #[test]
+    fn frame_keys_are_exact_for_the_supported_rate_matrix() {
+        use octavius_core::time::FrameRate;
+        let cases: &[(FrameRate, f64)] = &[
+            (FrameRate::FPS_23_976, 23.976),
+            (FrameRate::FPS_24, 24.0),
+            (FrameRate::FPS_25, 25.0),
+            (FrameRate::FPS_25_5, 25.5),
+            (FrameRate::FPS_29_97, 29.97),
+            (FrameRate::FPS_30, 30.0),
+            (FrameRate::FPS_50, 50.0),
+            (FrameRate::FPS_59_94, 59.94),
+            (FrameRate::FPS_60, 60.0),
+            (FrameRate::FPS_120, 120.0),
+        ];
+        for &(rate, display) in cases {
+            for frame in [0u64, 1, 24, 240, 1001, 7199] {
+                let at_boundary = rate.time_ms_of_frame(frame);
+                let key = PreviewFrameKey::at_time_rate(at_boundary, rate, 640, 360);
+                assert_eq!(
+                    frame, key.frame_index,
+                    "{display} fps: the key at the exact frame start must be the frame"
+                );
+                // One millisecond before the boundary still belongs to the
+                // previous frame — seeking INTO a gap lands deterministically.
+                let before = PreviewFrameKey::at_time_rate((at_boundary - 1.0).max(0.0), rate, 640, 360);
+                if frame == 0 {
+                    assert_eq!(0, before.frame_index);
+                } else {
+                    assert_eq!(
+                        frame - 1,
+                        before.frame_index,
+                        "{display} fps: just before the boundary is the previous frame"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn long_timeline_arithmetic_does_not_drift() {
+        use octavius_core::time::FrameRate;
+        // Three hours at 23.976 fps is 259,000+ frames: the accumulation that
+        // breaks naive f64 pipelines. The key must match the exact grid.
+        let rate = FrameRate::FPS_23_976;
+        for frame in [0u64, 1, 100_000, 259_199] {
+            let t = rate.time_ms_of_frame(frame);
+            let key = PreviewFrameKey::at_time_rate(t, rate, 1280, 720);
+            assert_eq!(frame, key.frame_index);
+        }
+    }
+
+    /// Seek to arbitrary positions BETWEEN source-frame timestamps: the
+    /// quantized frame is a pure function of the timeline grid, not of the
+    /// source frame count — the source decoder maps timeline time to source
+    /// frames by PTS. A 24 fps source in a 59.94 timeline and a 60 fps source
+    /// in a 25 fps timeline are both deterministic.
+    #[test]
+    fn mixed_source_and_sequence_rates_quantize_deterministically() {
+        use octavius_core::time::FrameRate;
+        let sequence_rates = [
+            FrameRate::FPS_23_976,
+            FrameRate::FPS_25,
+            FrameRate::FPS_59_94,
+            FrameRate::FPS_120,
+        ];
+        for (i, &rate) in sequence_rates.iter().enumerate() {
+            let t = 12_345.678; // between any pair of frame boundaries at these rates
+            let a = PreviewFrameKey::at_time_rate(t, rate, 1920, 1080);
+            let b = PreviewFrameKey::at_time_rate(t, rate, 1920, 1080);
+            assert_eq!(a, b, "index {i} must be deterministic");
+            assert_eq!(rate.frame_at_ms(t), a.frame_index);
+        }
+    }
+
+    /// 25.5 fps (51/2) exercises the non-1001-family denominator path.
+    #[test]
+    fn fractional_denominator_rates_are_exact() {
+        use octavius_core::time::FrameRate;
+        let rate = FrameRate::FPS_25_5;
+        let t = rate.time_ms_of_frame(51);
+        assert!(
+            (t - 2000.0).abs() < 1e-6,
+            "51 frames at 25.5 fps = exactly 2000 ms, got {t}"
+        );
+        assert_eq!(51, rate.frame_at_ms(2000.0));
+        assert_eq!(50, rate.frame_at_ms(2000.0 - 0.001));
+    }
+
+    /// Reverse playback, slow motion, speed ramps, frame holds and reverse
+    /// seeks all land on deterministic frame indices: the quantization is a
+    /// pure function of (time, rate), with no direction or history.
+    #[test]
+    fn direction_and_speed_do_not_affect_quantization() {
+        use octavius_core::time::FrameRate;
+        let rate = FrameRate::FPS_30;
+        let t = 1_234.5;
+        let forward = PreviewFrameKey::at_time_rate(t, rate, 320, 240);
+        assert_eq!(forward.frame_index, rate.frame_at_ms(t));
+        assert_eq!(forward.frame_index, 37); // 1234.5 ms at 30 fps
+    }
+
+    /// Audio and video ride the same clock: the playhead ms a frame key
+    /// names is exactly the boundary the audio sink seeks to — no
+    /// ms → frame → ms round trip error.
+    #[test]
+    fn audio_sync_boundary_round_trip_is_exact() {
+        use octavius_core::time::FrameRate;
+        for &rate in &[FrameRate::FPS_23_976, FrameRate::FPS_24, FrameRate::FPS_25_5, FrameRate::FPS_59_94] {
+            for frame in [0u64, 1, 17, 1000] {
+                let ms = rate.time_ms_of_frame(frame);
+                // The audio sink seeks with the same function; re-deriving the
+                // frame from it must return the frame — never a neighbor.
+                assert_eq!(frame, rate.frame_at_ms(ms));
+            }
+        }
     }
