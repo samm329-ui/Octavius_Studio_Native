@@ -30,12 +30,31 @@ export interface WebGPUPreviewSnapshot {
 	detail: string | null;
 }
 
+/** A monitor that has not presented for this long is not "live". */
+import { noteFrozen } from "./playback-diagnostics";
+
+export const PREVIEW_LIVENESS_MS = 1500;
+
 let snapshot: WebGPUPreviewSnapshot = {
 	status: "idle",
 	framesPresented: 0,
 	lastFrameAt: 0,
 	detail: null,
 };
+
+let livenessTimer: ReturnType<typeof setTimeout> | null = null;
+
+function scheduleLivenessExpiry(): void {
+	if (livenessTimer !== null) clearTimeout(livenessTimer);
+	livenessTimer = setTimeout(() => {
+		livenessTimer = null;
+		if (snapshot.status === "live") {
+			snapshot = { ...snapshot, status: "waiting" };
+			emit();
+			noteFrozen();
+		}
+	}, PREVIEW_LIVENESS_MS);
+}
 
 const listeners = new Set<() => void>();
 
@@ -66,6 +85,7 @@ export function noteFramePresented(): void {
 		lastFrameAt: Date.now(),
 	};
 	emit();
+	scheduleLivenessExpiry();
 }
 
 export function getWebGPUPreviewSnapshot(): WebGPUPreviewSnapshot {

@@ -10,6 +10,7 @@ import { createEmptyProject } from "./factories";
 import { dbg, dbgOnce } from "../../utils/debug-logger";
 import { setStoreListeners } from "../../player/playback-resource-counters";
 import { markSpan, perfProbeEnabled, publishPerfSection } from "../../render/perf-probe";
+import { isBlockedDuringPreview, isPreviewModeActive } from "../../preview-mode";
 
 // ─── History ──────────────────────────────────────────────────────────────────
 
@@ -246,6 +247,9 @@ export class EngineStore {
    * second half of a linked drag then silently never moves.
    */
   dispatch = (command: EditorCommand, opts?: { skipHistory?: boolean }): void => {
+    // Historical preview is read-only for EVERY caller, including direct
+    // engineStore.dispatch users that bypass the facade.
+    if (isBlockedDuringPreview(command.type)) return;
     // Disarmed path is a single boolean read and nothing else: no marks, no
     // per-listener timing, no timer bookkeeping.
     if (perfProbeEnabled()) {
@@ -481,11 +485,13 @@ export class EngineStore {
    * undo restore a state neither store owns anymore.
    */
   resetHistory(): void {
+    if (isPreviewModeActive()) return;
     this.past = [];
     this.future = [];
   }
 
   undo(): void {
+    if (isPreviewModeActive()) return;
     if (!this.past.length) return;
     const entry = this.past[this.past.length - 1];
     this.past.pop();
@@ -507,6 +513,7 @@ export class EngineStore {
   }
 
   redo(): void {
+    if (isPreviewModeActive()) return;
     if (!this.future.length) return;
     const command = this.future[0];
     this.future.shift();

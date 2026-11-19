@@ -17,9 +17,14 @@ import { showEditorNotice } from "../editor-notice";
 import { nativePersistenceClient } from "./native-persistence-client";
 import { nativeHistoryClient } from "./native-history-client";
 import { hydrateFromNativeProject } from "./native-authority-hydrate";
+import { isPreviewModeActive } from "../preview-mode";
 
 async function applyNativeHistory(direction: "undo" | "redo"): Promise<void> {
 	const label = direction === "undo" ? "Undo" : "Redo";
+	if (isPreviewModeActive()) {
+		showEditorNotice(`${label} is disabled during historical preview.`);
+		return;
+	}
 	const applied =
 		direction === "undo"
 			? await nativeHistoryClient.undo()

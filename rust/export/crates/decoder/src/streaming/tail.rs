@@ -130,7 +130,18 @@ impl StreamingVideoProvider {
             return;
         }
         let prime_t0 = std::time::Instant::now();
-        match self.ensure_live_shared(target_ms, frame_duration_ms, true, true, consumer) {
+        match self.ensure_live_shared(
+            target_ms,
+            frame_duration_ms,
+            true,
+            true,
+            consumer,
+            ner_protocol::perf::RespawnCause::StaleWindow {
+                coverage_us: 0,
+                to: ner_protocol::perf::StillSourceRef::from_source_ms(target_ms),
+                discarded_frames: 0,
+            },
+        ) {
             Ok(_) => {
                 info!(
                     target: "native_preview",
@@ -143,6 +154,18 @@ impl StreamingVideoProvider {
                     live_windows = self.live_window_count(),
                     "video.prime-stream-ready",
                 );
+                // Stage C: sampled prime latency and restart count.
+                if ner_protocol::perf::perf().is_enabled() {
+                    ner_protocol::perf::perf().record_decode(ner_protocol::perf::DecodeSample {
+                        event_kind: "prime".to_string(),
+                        provider_key: consumer.to_string(),
+                        requested_pts_ms: time_ms,
+                        prime_us: prime_t0.elapsed().as_micros() as u64,
+                        restart_count: self.stream_restarts(),
+                        at_ms: ner_protocol::perf::now_ms(),
+                        ..Default::default()
+                    });
+                }
             }
             Err(e) => {
                 warn!(

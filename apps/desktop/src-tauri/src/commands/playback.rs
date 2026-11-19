@@ -2,6 +2,17 @@
 
 use crate::*;
 
+/// While a historical VCS preview is live, every transport command is a
+/// no-op on the authoritative clock. The historical context owns its own
+/// transport on the frontend; this is the native fail-closed backstop.
+pub(crate) fn live_transport_during_preview(state: &AppState) -> Option<PlaybackTransport> {
+    if state.historical_preview.lock().is_some() {
+        Some(PlaybackTransport::from(state.playback.lock().transport))
+    } else {
+        None
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Native playback ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Phase 6.
 //
@@ -122,18 +133,21 @@ pub(crate) fn content_frame_rate(state: &AppState) -> octavius_core::time::Frame
 /// Play. Restarts from 0 when parked at/past the end (TS play-after-end).
 #[tauri::command]
 pub(crate) fn octavius_playback_play(state: State<'_, AppState>) -> PlaybackTransport {
+    if let Some(t) = live_transport_during_preview(&state) { return t; }
     PlaybackTransport::from(state.transport_play())
 }
 
 /// Pause (transport truth).
 #[tauri::command]
 pub(crate) fn octavius_playback_pause(state: State<'_, AppState>) -> PlaybackTransport {
+    if let Some(t) = live_transport_during_preview(&state) { return t; }
     PlaybackTransport::from(state.transport_pause())
 }
 
 /// Stop: pause + return playhead to 0.
 #[tauri::command]
 pub(crate) fn octavius_playback_stop(state: State<'_, AppState>) -> PlaybackTransport {
+    if let Some(t) = live_transport_during_preview(&state) { return t; }
     PlaybackTransport::from(state.transport_stop())
 }
 
@@ -148,18 +162,21 @@ pub(crate) fn octavius_playback_seek(
     time_ms: f64,
     origin: Option<String>,
 ) -> PlaybackTransport {
+    if let Some(t) = live_transport_during_preview(&state) { return t; }
     PlaybackTransport::from(state.transport_seek_with_origin(time_ms, origin.as_deref()))
 }
 
 /// Frame step: ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±1 frame (ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±1000/fps). A seek, so it pauses.
 #[tauri::command]
 pub(crate) fn octavius_playback_step_frame(state: State<'_, AppState>, direction: i32) -> PlaybackTransport {
+    if let Some(t) = live_transport_during_preview(&state) { return t; }
     PlaybackTransport::from(state.transport_step_frame(direction))
 }
 
 /// Set playback rate (clamped to [0.1, 4] like the SET_PLAYBACK_RATE reducer).
 #[tauri::command]
 pub(crate) fn octavius_playback_set_rate(state: State<'_, AppState>, rate: f64) -> PlaybackTransport {
+    if let Some(t) = live_transport_during_preview(&state) { return t; }
     PlaybackTransport::from(state.transport_set_rate(rate))
 }
 
@@ -172,6 +189,7 @@ pub(crate) fn octavius_playback_set_loop(
     in_ms: f64,
     out_ms: f64,
 ) -> PlaybackTransport {
+    if let Some(t) = live_transport_during_preview(&state) { return t; }
     PlaybackTransport::from(state.transport_set_loop(enabled, in_ms, out_ms))
 }
 
@@ -185,6 +203,7 @@ pub(crate) fn octavius_playback_get_transport(state: State<'_, AppState>) -> Pla
 /// native clock thread). Advances and pauses at content end, mirrors to store.
 #[tauri::command]
 pub(crate) fn octavius_playback_tick(state: State<'_, AppState>, dt_ms: f64) -> PlaybackTransport {
+    if let Some(t) = live_transport_during_preview(&state) { return t; }
     PlaybackTransport::from(state.transport_tick(dt_ms).1)
 }
 
@@ -197,6 +216,7 @@ pub(crate) fn octavius_playback_sync_from_store(
     playing: bool,
     rate: f64,
 ) -> PlaybackTransport {
+    if let Some(t) = live_transport_during_preview(&state) { return t; }
     PlaybackTransport::from(state.transport_sync_from_store(playhead_ms, playing, rate))
 }
 

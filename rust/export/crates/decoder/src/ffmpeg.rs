@@ -48,7 +48,7 @@ pub const PINNED_FFPROBE_EXE_SHA256: &str =
 
 // ─── Video info ──────────────────────────────────────────────────────────────
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct VideoInfo {
     pub(crate) width: u32,
     pub(crate) height: u32,
@@ -233,6 +233,35 @@ pub(crate) async fn probe_video(path: &Path) -> Result<VideoInfo> {
     parse_video_info(&stderr)
 }
 
+/// Process-global probe cache, keyed by canonical path + size + mtime.
+///
+/// The same file is probed repeatedly during one interpreter life: the media
+/// snapshot rebuild opens every provider (each spawns ffprobe), the attach
+/// path probes again for its still, and the warm pool registration reprobes.
+/// On a 4K file that is 3+ full probes per boot — the content key, not a
+/// TTL, is the correctness boundary: a replaced file with the same name
+/// re-probes because size/mtime moved.
+static PROBE_CACHE: std::sync::OnceLock<
+    std::sync::Mutex<std::collections::HashMap<(std::path::PathBuf, u64, u64), VideoInfo>>,
+> = std::sync::OnceLock::new();
+
+fn probe_cache() -> &'static std::sync::Mutex<std::collections::HashMap<(std::path::PathBuf, u64, u64), VideoInfo>> {
+    PROBE_CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
+}
+
+fn probe_cache_key(path: &Path) -> Option<(std::path::PathBuf, u64, u64)> {
+    let canonical = path.canonicalize().ok()?;
+    let meta = std::fs::metadata(&canonical).ok()?;
+    let size = meta.len();
+    let mtime_ns = meta
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_nanos() as u64)
+        .unwrap_or(0);
+    Some((canonical, size, mtime_ns))
+}
+
 /// Blocking twin of [`probe_video`], for callers that are not on an async runtime.
 pub(crate) fn probe_video_sync_with_timeout(path: &Path, timeout: Duration) -> Result<VideoInfo> {
     if timeout.is_zero() {
@@ -242,6 +271,11 @@ pub(crate) fn probe_video_sync_with_timeout(path: &Path, timeout: Duration) -> R
             path: path.display().to_string(),
         }
         .into());
+    }
+    if let Some(key) = probe_cache_key(path) {
+        if let Some(cached) = probe_cache().lock().ok().and_then(|m| m.get(&key).cloned()) {
+            return Ok(cached);
+        }
     }
     let ffmpeg = find_ffmpeg()?;
     let mut cmd = StdCommand::new(&ffmpeg);
@@ -258,6 +292,11 @@ pub(crate) fn probe_video_sync_with_timeout(path: &Path, timeout: Duration) -> R
     let stderr = String::from_utf8_lossy(&output.stderr);
     let mut info = parse_video_info(&stderr)?;
     info.last_pts_ms = probe_last_video_pts(path, info.duration_ms, timeout);
+    if let Some(key) = probe_cache_key(path) {
+        if let Ok(mut map) = probe_cache().lock() {
+            map.insert(key, info.clone());
+        }
+    }
     Ok(info)
 }
 

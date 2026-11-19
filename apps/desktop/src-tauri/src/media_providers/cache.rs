@@ -62,6 +62,8 @@ pub struct MediaProviderCache {
     /// asset directory without rebuilding the provider cache.
     assets_dir: Mutex<PathBuf>,
     inner: Mutex<Inner>,
+    /// Typed decode configuration captured by providers opened from this cache.
+    decode_config: Mutex<ner_decoder::PreviewDecodeConfig>,
 }
 
 #[derive(Default)]
@@ -94,7 +96,18 @@ impl MediaProviderCache {
         Self {
             assets_dir: Mutex::new(assets_dir),
             inner: Mutex::new(Inner::default()),
+            decode_config: Mutex::new(ner_decoder::preview_decode_config()),
         }
+    }
+
+    /// Set the typed decode edge used by providers opened from now on.
+    /// Already-open streams keep their immutable configuration.
+    pub fn set_decode_config(&self, config: ner_decoder::PreviewDecodeConfig) {
+        *self.decode_config.lock() = config;
+    }
+
+    pub fn decode_config(&self) -> ner_decoder::PreviewDecodeConfig {
+        *self.decode_config.lock()
     }
 
     /// Repoint the relative-`src` base at the active project's asset
@@ -333,7 +346,7 @@ impl MediaProviderCache {
                 }
             };
             let clip_id = slot.clip_ids.first().cloned().unwrap_or_default();
-            match open_provider_with_timeout(&path, remaining, &clip_id) {
+            match open_provider_with_timeout(&path, remaining, &clip_id, self.decode_config()) {
                 Ok(provider) => {
                     let mut inner = self.inner.lock();
                     inner.cursors.insert(slot.token.clone(), provider);

@@ -43,6 +43,18 @@ use std::sync::{Mutex, OnceLock};
 
 use serde::{Deserialize, Serialize};
 
+// Import (Stage A) extends this same schema and the same `perf()` registry;
+// re-exported here so consumers use one namespace (`ner_protocol::perf::*`).
+pub use crate::perf_import::{
+    DedupeResult, ImportCounterSnapshot, ImportCounters, ImportRing, ImportSample,
+};
+pub use crate::perf_decoder::{
+    DecodeCounterSnapshot, DecodeCounters, DecodeRing, DecodeSample, DecoderOpenKind, DecoderPts,
+    PtsPrecision, RespawnCause, StillSourceRef,
+};
+use crate::perf_import::IMPORT_RING_CAPACITY;
+use crate::perf_decoder::DECODE_RING_CAPACITY;
+
 /// Fixed capacity of the frame-sample ring. Oldest samples are overwritten;
 /// the buffer never grows and never allocates after first fill.
 pub const PERF_RING_CAPACITY: usize = 4096;
@@ -310,6 +322,9 @@ pub struct PerfCounters {
     pub shared_post_ok: AtomicU64,
     pub shared_post_err: AtomicU64,
     pub png_fallbacks: AtomicU64,
+    /// ORPV wire bytes actually handed to the channel (header + RGBA).
+    pub orpv_bytes_total: AtomicU64,
+    pub orpv_frames: AtomicU64,
 
     pub audio_mix_us: AtomicU64,
     pub audio_mixes: AtomicU64,
@@ -350,6 +365,8 @@ pub struct ResourceSnapshot {
     pub shared_post_ok: u64,
     pub shared_post_err: u64,
     pub png_fallbacks: u64,
+    pub orpv_bytes_total: u64,
+    pub orpv_frames: u64,
     pub audio_mixes: u64,
     pub audio_mix_us: u64,
     pub audio_buffer_samples: u64,
@@ -452,6 +469,14 @@ pub struct PerfReport {
     pub resources: ResourceSnapshot,
     /// The retained per-frame samples, oldest first.
     pub frames: Vec<FrameSample>,
+    /// Stage A: retained import samples, oldest first.
+    pub import_samples: Vec<ImportSample>,
+    /// Stage A: lifetime import counters.
+    pub import_counters: ImportCounterSnapshot,
+    /// Stage C: retained decoder samples, oldest first.
+    pub decode_samples: Vec<DecodeSample>,
+    /// Stage C: lifetime decoder counters.
+    pub decode_counters: DecodeCounterSnapshot,
 }
 
 impl PerfReport {
@@ -463,6 +488,10 @@ impl PerfReport {
         samples: &[FrameSample],
         resources: ResourceSnapshot,
         frames_observed: u64,
+        import_samples: Vec<ImportSample>,
+        import_counters: ImportCounterSnapshot,
+        decode_samples: Vec<DecodeSample>,
+        decode_counters: DecodeCounterSnapshot,
     ) -> Self {
         let mut stages = std::collections::BTreeMap::new();
         for stage in STAGES {
@@ -485,7 +514,7 @@ impl PerfReport {
         let verdict = classify(samples, &stages, budget_us);
 
         Self {
-            schema_version: 1,
+            schema_version: 2,
             session_id: session_id.to_string(),
             generated_at_ms,
             budget_us,
@@ -503,6 +532,10 @@ impl PerfReport {
             stages,
             resources,
             frames: samples.to_vec(),
+            import_samples,
+            import_counters,
+            decode_samples,
+            decode_counters,
         }
     }
 }
@@ -566,6 +599,17 @@ pub fn classify(
 pub struct Perf {
     ring: Mutex<PerfRing>,
     counters: PerfCounters,
+    /// Stage A: bounded import-sample ring and lifetime counters.
+    import_ring: Mutex<ImportRing>,
+    import_counters: ImportCounters,
+    /// Stage C: bounded decoder-sample ring and lifetime counters.
+    decode_ring: Mutex<DecodeRing>,
+    decode_counters: DecodeCounters,
+    /// Monotonic source of import request ids, for cross-stage correlation.
+    import_request_seq: AtomicU64,
+    /// Requested playback FPS in milli (per-mille not needed; 1/1000 fps),
+    /// set by the shell render loop so every decode sample can carry it.
+    requested_fps_milli: AtomicU64,
     /// Whether frame SAMPLES are retained.
     ///
     /// The per-frame ring is opt-in: the hot path reads ONE relaxed atomic and
@@ -704,6 +748,8 @@ impl Perf {
             shared_post_ok: g(&c.shared_post_ok),
             shared_post_err: g(&c.shared_post_err),
             png_fallbacks: g(&c.png_fallbacks),
+            orpv_bytes_total: g(&c.orpv_bytes_total),
+            orpv_frames: g(&c.orpv_frames),
             audio_mixes: g(&c.audio_mixes),
             audio_mix_us: g(&c.audio_mix_us),
             audio_buffer_samples: g(&c.audio_buffer_samples),
@@ -720,7 +766,201 @@ impl Perf {
             &samples,
             self.resources(),
             self.observed(),
+            self.import_samples(),
+            self.import_counters(),
+            self.decode_samples(),
+            self.decode_counters(),
         )
+    }
+
+    // ── Stage A: import measurement ────────────────────────────────────
+
+    /// Allocate the next import request id. Monotonic, cheap, and unique for
+    /// the process lifetime so import stages can be correlated across crates.
+    pub fn next_import_request_id(&self) -> u64 {
+        self.import_request_seq.fetch_add(1, Ordering::Relaxed) + 1
+    }
+
+    /// Record one completed import job into the bounded ring and update the
+    /// lifetime counters. Imports are low-frequency, so one ring push is fine.
+    pub fn record_import(&self, sample: ImportSample) {
+        let c = &self.import_counters;
+        c.imports.fetch_add(1, Ordering::Relaxed);
+        match sample.dedupe_result {
+            DedupeResult::Miss => {
+                c.dedupe_misses.fetch_add(1, Ordering::Relaxed);
+            }
+            DedupeResult::Hit => {
+                c.dedupe_hits.fetch_add(1, Ordering::Relaxed);
+            }
+            DedupeResult::Restaged => {
+                c.dedupe_restages.fetch_add(1, Ordering::Relaxed);
+            }
+        }
+        if sample.under_contention {
+            c.under_contention.fetch_add(1, Ordering::Relaxed);
+        }
+        c.bytes_ingested
+            .fetch_add(sample.bytes, Ordering::Relaxed);
+        c.slot_wait_total_us
+            .fetch_add(sample.slot_wait_us, Ordering::Relaxed);
+        c.hash_total_us.fetch_add(sample.hash_us, Ordering::Relaxed);
+        c.copy_total_us.fetch_add(sample.copy_us, Ordering::Relaxed);
+        c.probe_total_us.fetch_add(sample.probe_us, Ordering::Relaxed);
+        c.commit_total_us
+            .fetch_add(sample.commit_us, Ordering::Relaxed);
+        if self.is_enabled() {
+            let mut ring = self
+                .import_ring
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            ring.push(sample);
+        }
+    }
+
+    /// Retained import samples, oldest first.
+    pub fn import_samples(&self) -> Vec<ImportSample> {
+        let ring = self
+            .import_ring
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        ring.snapshot()
+    }
+
+    /// Lifetime import counters.
+    pub fn import_counters(&self) -> ImportCounterSnapshot {
+        let c = &self.import_counters;
+        let g = |a: &AtomicU64| a.load(Ordering::Relaxed);
+        ImportCounterSnapshot {
+            imports: g(&c.imports),
+            dedupe_hits: g(&c.dedupe_hits),
+            dedupe_misses: g(&c.dedupe_misses),
+            dedupe_restages: g(&c.dedupe_restages),
+            under_contention: g(&c.under_contention),
+            bytes_ingested: g(&c.bytes_ingested),
+            slot_wait_total_us: g(&c.slot_wait_total_us),
+            hash_total_us: g(&c.hash_total_us),
+            copy_total_us: g(&c.copy_total_us),
+            probe_total_us: g(&c.probe_total_us),
+            commit_total_us: g(&c.commit_total_us),
+        }
+    }
+
+    /// Drop retained import samples. Counters are NOT reset.
+    pub fn clear_import_samples(&self) {
+        let mut ring = self
+            .import_ring
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        ring.clear();
+    }
+
+    /// Capacity of the import ring, for bounded-memory assertions.
+    pub fn import_ring_capacity(&self) -> usize {
+        IMPORT_RING_CAPACITY
+    }
+
+    // ── Stage C: decoder measurement ───────────────────────────────────
+
+    /// Set the currently requested playback FPS (milli-fps). The shell render
+    /// loop stamps this each tick so decode samples can carry the request's FPS.
+    pub fn set_requested_fps(&self, fps: f64) {
+        self.requested_fps_milli
+            .store((fps.max(0.0) * 1000.0).round() as u64, Ordering::Relaxed);
+    }
+
+    /// Record one decoder observation (spawn / request / peek) and update the
+    /// lifetime counters. The ring push is gated by the sampling switch.
+    pub fn record_decode(&self, mut sample: DecodeSample) {
+        if sample.requested_fps == 0.0 {
+            sample.requested_fps =
+                self.requested_fps_milli.load(Ordering::Relaxed) as f64 / 1000.0;
+        }
+        let c = &self.decode_counters;
+        match sample.event_kind.as_str() {
+            "spawn" => {
+                c.spawns.fetch_add(1, Ordering::Relaxed);
+            }
+            "peek" => {
+                if sample.hit {
+                    c.hits.fetch_add(1, Ordering::Relaxed);
+                } else {
+                    c.misses.fetch_add(1, Ordering::Relaxed);
+                    match sample.miss_reason.as_str() {
+                        "dead-tail-unmemoized" => {
+                            c.miss_dead_tail.fetch_add(1, Ordering::Relaxed);
+                        }
+                        "stream-not-covering" => {
+                            c.miss_not_covering.fetch_add(1, Ordering::Relaxed);
+                        }
+                        "buffer-empty" => {
+                            c.miss_buffer_empty.fetch_add(1, Ordering::Relaxed);
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            _ => {}
+        }
+        if sample.stall_count > 0 {
+            c.stall_count
+                .fetch_add(sample.stall_count, Ordering::Relaxed);
+        }
+        if sample.fallback_count > 0 {
+            c.fallback_count
+                .fetch_add(sample.fallback_count, Ordering::Relaxed);
+        }
+        c.prime_total_us
+            .fetch_add(sample.prime_us, Ordering::Relaxed);
+        c.fetch_total_us
+            .fetch_add(sample.fetch_us, Ordering::Relaxed);
+        if self.is_enabled() {
+            let mut ring = self
+                .decode_ring
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            ring.push(sample);
+        }
+    }
+
+    /// Retained decode samples, oldest first.
+    pub fn decode_samples(&self) -> Vec<DecodeSample> {
+        let ring = self.decode_ring.lock().unwrap_or_else(|e| e.into_inner());
+        ring.snapshot()
+    }
+
+    /// Lifetime decode counters.
+    pub fn decode_counters(&self) -> DecodeCounterSnapshot {
+        let c = &self.decode_counters;
+        let g = |a: &AtomicU64| a.load(Ordering::Relaxed);
+        DecodeCounterSnapshot {
+            spawns: g(&c.spawns),
+            hits: g(&c.hits),
+            misses: g(&c.misses),
+            stall_count: g(&c.stall_count),
+            fallback_count: g(&c.fallback_count),
+            miss_dead_tail: g(&c.miss_dead_tail),
+            miss_not_covering: g(&c.miss_not_covering),
+            miss_buffer_empty: g(&c.miss_buffer_empty),
+            prime_total_us: g(&c.prime_total_us),
+            fetch_total_us: g(&c.fetch_total_us),
+            open_initial: g(&c.open_initial),
+            respawn_requested_seek: g(&c.respawn_requested_seek),
+            respawn_buffer_starved: g(&c.respawn_buffer_starved),
+            respawn_stale_window: g(&c.respawn_stale_window),
+            respawn_dead_process: g(&c.respawn_dead_process),
+        }
+    }
+
+    /// Drop retained decode samples. Counters are NOT reset.
+    pub fn clear_decode_samples(&self) {
+        let mut ring = self.decode_ring.lock().unwrap_or_else(|e| e.into_inner());
+        ring.clear();
+    }
+
+    /// Capacity of the decode ring, for bounded-memory assertions.
+    pub fn decode_ring_capacity(&self) -> usize {
+        DECODE_RING_CAPACITY
     }
 
     // ── counter bumps ───────────────────────────────────────────────────
@@ -788,6 +1028,26 @@ impl Perf {
         self.counters
             .decoder_restarts
             .fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// Attribute one stream open (v13 Phase 1). Exactly one cause counter is
+    /// bumped; `Initial` is never counted as a restart. This is additive: the
+    /// existing `decoder_opens` / `decoder_restarts` counters are unchanged, so
+    /// behaviour-neutral instrumentation keeps their counts identical.
+    pub fn note_decoder_open_kind(&self, kind: DecoderOpenKind) {
+        let c = &self.decode_counters;
+        let counter = match kind {
+            DecoderOpenKind::Initial => &c.open_initial,
+            DecoderOpenKind::Respawn(RespawnCause::RequestedSeek { .. }) => {
+                &c.respawn_requested_seek
+            }
+            DecoderOpenKind::Respawn(RespawnCause::BufferStarved { .. }) => {
+                &c.respawn_buffer_starved
+            }
+            DecoderOpenKind::Respawn(RespawnCause::StaleWindow { .. }) => &c.respawn_stale_window,
+            DecoderOpenKind::Respawn(RespawnCause::DeadProcess { .. }) => &c.respawn_dead_process,
+        };
+        counter.fetch_add(1, Ordering::Relaxed);
     }
 
     /// A decoder delivered a frame.
@@ -942,6 +1202,14 @@ impl Perf {
     /// The PNG fallback was used.
     pub fn png_fallback(&self) {
         self.counters.png_fallbacks.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// An ORPV frame payload was actually handed to the channel. `bytes` is
+    /// the real wire length (72-byte header + RGBA), measured at the send site.
+    pub fn orpv_payload(&self, bytes: u64) {
+        let c = &self.counters;
+        c.orpv_bytes_total.fetch_add(bytes, Ordering::Relaxed);
+        c.orpv_frames.fetch_add(1, Ordering::Relaxed);
     }
 
     /// The audio mix was rendered.
@@ -1146,7 +1414,18 @@ mod tests {
     fn the_report_percentiles_are_computed_from_the_samples() {
         let samples: Vec<FrameSample> = (1..=100).map(|i| sample(i * 100, i * 10)).collect();
         // A 5 ms budget: the frames above 50 x 100 us miss it.
-        let report = PerfReport::build("s", 0, 5_000, &samples, ResourceSnapshot::default(), 100);
+        let report = PerfReport::build(
+            "s",
+            0,
+            5_000,
+            &samples,
+            ResourceSnapshot::default(),
+            100,
+            vec![],
+            ImportCounterSnapshot::default(),
+            vec![],
+            DecodeCounterSnapshot::default(),
+        );
         let decode = report.stages.get("decode").unwrap();
         assert_eq!(decode.median_us, 500);
         assert_eq!(decode.p90_us, 900);
@@ -1168,6 +1447,10 @@ mod tests {
             &samples,
             ResourceSnapshot::default(),
             10,
+            vec![],
+            ImportCounterSnapshot::default(),
+            vec![],
+            DecodeCounterSnapshot::default(),
         );
         assert_eq!(report.dominant_stage, "decode");
         assert_eq!(report.verdict, "decode-bound");
@@ -1182,9 +1465,51 @@ mod tests {
             &[],
             ResourceSnapshot::default(),
             0,
+            vec![],
+            ImportCounterSnapshot::default(),
+            vec![],
+            DecodeCounterSnapshot::default(),
         );
         assert_eq!(report.verdict, "no frames");
         assert_eq!(report.dominant_stage, "");
         assert_eq!(report.frame_count, 0);
+    }
+
+    #[test]
+    fn phase1_open_kind_counters_are_distinct_and_initial_is_not_a_restart() {
+        let perf = Perf::default();
+        perf.note_decoder_open_kind(DecoderOpenKind::Initial);
+        perf.note_decoder_open_kind(DecoderOpenKind::Respawn(
+            RespawnCause::RequestedSeek {
+                from: StillSourceRef::default(),
+                to: StillSourceRef::from_source_ms(8_000.0),
+                generation: 7,
+            },
+        ));
+        perf.note_decoder_open_kind(DecoderOpenKind::Respawn(
+            RespawnCause::BufferStarved {
+                silent_us: 752_000,
+                underruns: 34,
+                coverage_us: 320_000,
+            },
+        ));
+        perf.note_decoder_open_kind(DecoderOpenKind::Respawn(
+            RespawnCause::StaleWindow {
+                coverage_us: 0,
+                to: StillSourceRef::default(),
+                discarded_frames: 2,
+            },
+        ));
+        perf.note_decoder_open_kind(DecoderOpenKind::Respawn(
+            RespawnCause::DeadProcess { exit_code: None },
+        ));
+        let snap = perf.decode_counters();
+        assert_eq!(snap.open_initial, 1);
+        assert_eq!(snap.respawn_requested_seek, 1);
+        assert_eq!(snap.respawn_buffer_starved, 1);
+        assert_eq!(snap.respawn_stale_window, 1);
+        assert_eq!(snap.respawn_dead_process, 1);
+        // Existing counters are untouched: initial did NOT become a restart.
+        assert_eq!(snap.spawns, 0);
     }
 }

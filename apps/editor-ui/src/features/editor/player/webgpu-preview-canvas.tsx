@@ -22,14 +22,23 @@
  * device survives the self-test (see `probeWebGPU`), otherwise the WebGL2
  * backend — the identical blit, in ESSL — so the monitor always paints.
  *
- * Frame contract (little-endian) — see `frame_stream.rs`:
+ * Frame contract (little-endian) — ORPV v2, see `preview_identity.rs`:
  *
  *   0  4   magic "ORPV"
- *   4  4   version = 1
+ *   4  4   version = 2
  *   8  4   width
  *   12 4   height
  *   16 4   flags (bit 0: GPU-generated)
- *   20 …   RGBA8 pixels, width × height × 4
+ *   20 4   context_kind (1 Live, 2 PausedStill, 3 CachedPreview, 4 HistoricalVcs)
+ *   24 8   context_id
+ *   32 8   generation (scoped to the context)
+ *   40 8   revision
+ *   48 8   sequence (monotonic per attachment)
+ *   56 8   timestamp_us
+ *   64 8   frame_index (opaque; timebase from the attach binding)
+ *   72 …   RGBA8 pixels, width × height × 4
+ *
+ * v1 frames are parsed for diagnostics but NEVER painted in strict v2 mode.
  */
 
 import React, { useEffect, useRef } from "react";
@@ -44,13 +53,42 @@ import {
 import type { DisplayMode } from "./preview-geometry";
 import {
 	setWebGPUPreviewStatus,
-	noteFramePresented,
+	noteFramePresented as noteFramePresentedToState,
 } from "./webgpu-preview-state";
+import {
+	ORPV_HEADER_LEN,
+	ORPV_VERSION,
+	evaluateFrame,
+	isKnownContextKind,
+	noteFramePresented,
+	setActiveBinding,
+	setHistoricalPreviewContext,
+	clearPreviewAuthority,
+	type FrameIdentity,
+	type PreviewStreamBinding,
+} from "./preview-context";
 import { isNativeShell } from "@/features/editor/bridge/native-event-bridge";
+import {
+	getHistoricalPreviewSnapshot,
+	isHistoricalPreviewActive,
+} from "../history/historical-preview";
+import {
+	noteFrameAdmitted,
+	noteDetached,
+	noteFrameRejectedStale,
+	notePresented as noteDiagnosticsPresented,
+	noteReceived,
+	noteUploaded,
+} from "./playback-diagnostics";
+import {
+	beginPresentationSample,
+	commitPresentationSample,
+	notePresentationTraceIncomplete,
+} from "./presentation-trace";
+import { setPaddingTimingSink } from "./preview-blit-renderers";
 
 const FRAME_MAGIC = 0x5650_524f; // "ORPV" little-endian
-const FRAME_VERSION = 1;
-const HEADER_LEN = 20;
+const HEADER_LEN = ORPV_HEADER_LEN;
 
 export interface WebGPUPreviewCanvasProps {
 	/** Sequence width/height (the monitor's composition space). */
@@ -66,8 +104,17 @@ export interface WebGPUPreviewCanvasProps {
 	onCanvasReady?: (canvas: HTMLCanvasElement) => void;
 }
 
+interface ParsedFrame {
+	w: number;
+	h: number;
+	pixels: Uint8Array;
+	/** null for legacy v1 diagnostics frames, which are never painted. */
+	identity: FrameIdentity | null;
+	legacy: boolean;
+}
+
 /** Parse and validate a frame, or return null — never throws. */
-function parseFrame(message: unknown): { w: number; h: number; pixels: Uint8Array } | null {
+function parseFrame(message: unknown): ParsedFrame | null {
 	try {
 		let bytes: Uint8Array;
 		if (message instanceof ArrayBuffer) {
@@ -79,16 +126,32 @@ function parseFrame(message: unknown): { w: number; h: number; pixels: Uint8Arra
 		} else {
 			return null;
 		}
-		if (bytes.length < HEADER_LEN + 4) return null;
+		if (bytes.length < 24) return null;
 		const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 		if (view.getUint32(0, true) !== FRAME_MAGIC) return null;
-		if (view.getUint32(4, true) !== FRAME_VERSION) return null;
+		const version = view.getUint32(4, true);
+		// Unknown versions fail closed. v1 is parsed for diagnostics only.
+		if (version !== ORPV_VERSION && version !== 1) return null;
 		const w = view.getUint32(8, true);
 		const h = view.getUint32(12, true);
 		if (w === 0 || h === 0 || w > 16384 || h > 16384) return null;
-		const expected = HEADER_LEN + w * h * 4;
+		const headerLen = version === ORPV_VERSION ? HEADER_LEN : 20;
+		const expected = headerLen + w * h * 4;
 		if (bytes.byteLength < expected) return null;
-		return { w, h, pixels: bytes.subarray(HEADER_LEN, HEADER_LEN + w * h * 4) };
+		const pixels = bytes.subarray(headerLen, headerLen + w * h * 4);
+		if (version === 1) return { w, h, pixels, identity: null, legacy: true };
+		const kind = view.getUint32(20, true);
+		if (!isKnownContextKind(kind)) return null;
+		const identity: FrameIdentity = {
+			kind,
+			context_id: Number(view.getBigUint64(24, true)),
+			generation: Number(view.getBigUint64(32, true)),
+			revision: Number(view.getBigUint64(40, true)),
+			sequence: Number(view.getBigUint64(48, true)),
+			timestamp_us: Number(view.getBigInt64(56, true)),
+			frame_index: Number(view.getBigUint64(64, true)),
+		};
+		return { w, h, pixels, identity, legacy: false };
 	} catch {
 		return null;
 	}
@@ -119,6 +182,9 @@ const WebGPUPreviewCanvas: React.FC<WebGPUPreviewCanvasProps> = ({
 	};
 	const rendererRef = useRef<BlitRenderer | null>(null);
 	const frameHandler = useRef<(() => void) | null>(null);
+	const detachHandler = useRef<(() => void) | null>(null);
+	/** Guards against a stale retry installing a dead context after a newer init. */
+	const initEpoch = useRef(0);
 
 	useEffect(() => {
 		const canvas = canvasRef.current;
@@ -135,6 +201,7 @@ const WebGPUPreviewCanvas: React.FC<WebGPUPreviewCanvasProps> = ({
 		let resizeObserver: ResizeObserver | null = null;
 
 		const init = async (): Promise<void> => {
+			const myEpoch = ++initEpoch.current;
 			try {
 				// ---- pick the backend: probe WebGPU, else WebGL2 ----
 				const gpu = (navigator as Navigator & { gpu?: GPU }).gpu;
@@ -190,25 +257,88 @@ const WebGPUPreviewCanvas: React.FC<WebGPUPreviewCanvasProps> = ({
 					setWebGPUPreviewStatus("failed", "Tauri bridge unavailable");
 					return;
 				}
+				detachHandler.current = () => {
+					void internals.invoke("octavius_preview_detach_stream", {});
+				};
 
 				const onFrame = (data: unknown) => {
+					// Stage D: five distinct timing events, correlated by ORPV identity.
+					const receiveUs = performance.now() * 1000;
 					const envelope = data as { message?: unknown } | null;
+					const parseT0 = performance.now();
 					const frame = parseFrame(envelope?.message);
+					const parseUs = (performance.now() - parseT0) * 1000;
 					const r = rendererRef.current;
+					noteReceived();
 					if (!r || !frame) return;
+					// Strict v2 mode: a v1 frame is diagnostic-only, never painted.
+					if (frame.legacy || !frame.identity) return;
+					if (!evaluateFrame(frame.identity)) {
+						noteFrameRejectedStale();
+						return;
+					}
+					noteFrameAdmitted();
+					// Sampling off => null and the remaining Stage D work is skipped.
+					const sample = beginPresentationSample(frame.identity, frame.pixels.byteLength, receiveUs);
+					if (sample) sample.parse_us = parseUs;
 					try {
+						let paddingUs = 0;
+						setPaddingTimingSink(
+							sample
+								? (us) => {
+										paddingUs = us;
+										sample.padding_us = us;
+									}
+								: null,
+						);
+						const uploadT0 = performance.now();
 						r.upload(frame.w, frame.h, frame.pixels, computeBlitUniforms(canvas, refs.current));
-						noteFramePresented();
+						const uploadUs = (performance.now() - uploadT0) * 1000;
+						setPaddingTimingSink(null);
+						// writeTexture enqueue excludes the row-padding copy.
+						if (sample) sample.enqueue_us = Math.max(0, uploadUs - paddingUs);
+						noteUploaded();
+						// Liveness advances only after a successful presentation.
+						noteFramePresented(frame.identity);
+						noteFramePresentedToState();
+						noteDiagnosticsPresented();
+						// Later rAF observation: a proxy, NOT proof of physical display.
+						if (sample) {
+							requestAnimationFrame((rafTs) => {
+								sample.canvas_raf_observed_us = rafTs * 1000;
+								commitPresentationSample(sample);
+							});
+						}
 					} catch (error) {
+						setPaddingTimingSink(null);
+						if (sample) notePresentationTraceIncomplete();
 						setWebGPUPreviewStatus("failed", `upload: ${String(error)}`);
 					}
 				};
 				const callbackId = internals.transformCallback(onFrame);
 				frameHandler.current = () => internals.unregisterCallback(callbackId);
 				try {
-					await internals.invoke("octavius_preview_attach_stream", {
-						channel: `__CHANNEL__:${callbackId}`,
-					});
+					const binding = await internals.invoke<PreviewStreamBinding>(
+						"octavius_preview_attach_stream",
+						{ channel: `__CHANNEL__:${callbackId}` },
+					);
+					// A newer init (StrictMode remount / retry) may have started
+					// while this attach was in flight. Its context must win; a
+					// stale response fencing the canvas to a dead context would
+					// silently freeze the monitor.
+					if (myEpoch !== initEpoch.current) {
+						internals.unregisterCallback(callbackId);
+						return;
+					}
+					// The attach result is the ONLY active-context authority.
+					setActiveBinding(binding);
+					// A canvas remount during historical preview must not hand
+					// authority back to the live attachment while the banner is
+					// still active.
+					if (isHistoricalPreviewActive()) {
+						const view = getHistoricalPreviewSnapshot();
+						if (view) setHistoricalPreviewContext(view.contextId);
+					}
 					setWebGPUPreviewStatus("waiting");
 				} catch (error) {
 					console.error("[webgpu-preview] attach stream failed:", error);
@@ -250,6 +380,12 @@ const WebGPUPreviewCanvas: React.FC<WebGPUPreviewCanvasProps> = ({
 			resizeObserver?.disconnect();
 			frameHandler.current?.();
 			frameHandler.current = null;
+			// Detach the native channel and drop authority so late frames from
+			// this attachment cannot be admitted by a remounted canvas.
+			detachHandler.current?.();
+			detachHandler.current = null;
+			noteDetached();
+			clearPreviewAuthority();
 			rendererRef.current?.destroy();
 			rendererRef.current = null;
 			void initPromise;

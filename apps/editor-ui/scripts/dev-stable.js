@@ -21,7 +21,8 @@
  */
 "use strict";
 
-const { spawn } = require("node:child_process");
+const { spawn, execFileSync } = require("node:child_process");
+const fs = require("node:fs");
 const path = require("node:path");
 
 const mode = (process.argv[2] || "webpack").toLowerCase();
@@ -48,6 +49,74 @@ const restartTimestamps = [];
 
 let child = null;
 let stopping = false;
+let childStartedAt = 0;
+
+const DEV_LOCK = path.join(__dirname, "..", ".next", "dev", "lock");
+
+function isPidAlive(pid) {
+  if (!Number.isFinite(pid) || pid <= 0) return false;
+  try {
+    if (process.platform === "win32") {
+      const out = execFileSync(
+        "tasklist",
+        ["/FI", `PID eq ${pid}`, "/NH"],
+        { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] },
+      );
+      return out.includes(String(pid));
+    }
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function lockPid() {
+  try {
+    const text = fs.readFileSync(DEV_LOCK, "utf8");
+    const json = JSON.parse(text);
+    if (Number.isFinite(json.pid)) return json.pid;
+  } catch {
+    // Older/plain lock formats: fall back to the first decimal in the file.
+  }
+  try {
+    const match = fs.readFileSync(DEV_LOCK, "utf8").match(/\d+/);
+    return match ? Number(match[0]) : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearStaleLock() {
+  const pid = lockPid();
+  if (pid !== null && !isPidAlive(pid)) {
+    try {
+      fs.unlinkSync(DEV_LOCK);
+      console.log(`[dev-stable] removed stale Next.js dev lock (PID ${pid})`);
+    } catch {}
+  }
+}
+
+// An orphaned dev-stable survives when its parent (tauri dev / pnpm dev) is
+// force-killed. Its child then holds port 3000 and .next/dev/lock, and every
+// later `tauri dev` falls into the "another next dev server is already
+// running" restart loop. Watch the parent and tear our child down with it.
+function watchParent() {
+  const parent = process.ppid;
+  if (!parent || parent <= 1) return;
+  const timer = setInterval(() => {
+    if (stopping) {
+      clearInterval(timer);
+      return;
+    }
+    if (!isPidAlive(parent)) {
+      console.log("[dev-stable] parent exited; stopping dev server to free the port/lock");
+      shutdown("parent-exit");
+      clearInterval(timer);
+    }
+  }, 2000);
+  timer.unref();
+}
 
 function buildArgs() {
   const args = ["dev"];
@@ -60,10 +129,12 @@ function buildArgs() {
 }
 
 function startChild() {
+  clearStaleLock();
   const args = buildArgs();
   const cmd = path.join(__dirname, "..", "node_modules", "next", "dist", "bin", "next");
   console.log(`\n[dev-stable] starting: next ${args.join(" ")}\n`);
 
+  childStartedAt = Date.now();
   child = spawn(process.execPath, [cmd, ...args], {
     stdio: "inherit",
     env: process.env,
@@ -72,6 +143,17 @@ function startChild() {
 
   child.on("exit", (code, signal) => {
     child = null;
+    // If the server exited almost immediately while another live Next dev
+    // server owns the lock/port, do NOT restart: that is the restart loop.
+    const existing = lockPid();
+    if (Date.now() - childStartedAt < 3000 && existing !== null && isPidAlive(existing)) {
+      console.log(
+        `\n[dev-stable] an existing Next dev server is already running (PID ${existing}).\n` +
+          `Not restarting. Stop it first if you want this session to own port 3000.\n`,
+      );
+      process.exit(0);
+      return;
+    }
     if (stopping) {
       console.log(`[dev-stable] child stopped (code=${code} signal=${signal})`);
       process.exit(code ?? 0);
@@ -131,4 +213,6 @@ process.on("SIGTERM", () => shutdown("SIGTERM"));
 // On Windows, the parent might receive SIGHUP when the terminal closes.
 process.on("SIGHUP", () => shutdown("SIGHUP"));
 
+clearStaleLock();
+watchParent();
 startChild();

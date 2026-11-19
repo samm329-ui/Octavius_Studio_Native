@@ -223,10 +223,26 @@ pub fn snapshot(session_id: &str, budget_us: u64) -> PerfReport {
 /// them would make a before/after comparison meaningless.
 pub fn reset_samples(enable: Option<bool>) {
     perf().clear_samples();
+    perf().clear_import_samples();
+    perf().clear_decode_samples();
     if let Some(enabled) = enable {
         perf().set_enabled(enabled);
     }
 }
+
+/// Record one Stage A import measurement into the shared `perf()` registry.
+/// Lazy: the import request id is allocated here so correlated stages need no
+/// extra plumbing.
+pub fn record_import(mut sample: crate::preview_perf::ImportSample) {
+    if sample.request_id == 0 {
+        sample.request_id = perf().next_import_request_id();
+    }
+    sample.at_ms = ner_protocol::perf::now_ms();
+    perf().record_import(sample);
+}
+
+/// Re-export the import sample type through the shell's perf facade.
+pub use ner_protocol::perf::ImportSample;
 
 /// Write the report as JSON. The file name is sanitised and given a `.json`
 /// suffix; the directory is created if it does not exist.
@@ -565,7 +581,8 @@ mod tests {
     #[test]
     fn the_snapshot_is_a_report_with_the_schema_version() {
         let report = snapshot("test-session", DEFAULT_BUDGET_US);
-        assert_eq!(report.schema_version, 1);
+        // v13 Phase 1 added restart-attribution fields to DecodeSample.
+        assert_eq!(report.schema_version, 2);
         assert_eq!(report.session_id, "test-session");
         assert_eq!(report.budget_us, DEFAULT_BUDGET_US);
         // Every stage is present, even with no frames, so a consumer never
@@ -584,7 +601,7 @@ mod tests {
         let text = std::fs::read_to_string(&path).expect("the report must be readable");
         let parsed: serde_json::Value =
             serde_json::from_str(&text).expect("the report must be valid JSON");
-        assert_eq!(parsed["schema_version"], 1);
+        assert_eq!(parsed["schema_version"], 2);
         assert_eq!(parsed["session_id"], "test-session");
         let _ = std::fs::remove_dir_all(&dir);
     }

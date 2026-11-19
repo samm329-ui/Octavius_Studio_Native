@@ -12,8 +12,10 @@
 //! and the React monitor paints it through `navigator.gpu`. No native
 //! child window or swapchain is created anywhere in this path.
 
+use std::sync::atomic::Ordering;
 use tauri::{command, AppHandle, Manager, Webview};
 
+use crate::preview_identity::{PreviewContextKind, PreviewStreamBinding, FRAME_VERSION};
 use crate::AppState;
 
 /// Attach the frontend frame stream.
@@ -28,9 +30,25 @@ pub async fn octavius_preview_attach_stream(
     app: AppHandle,
     webview: Webview,
     channel: tauri::ipc::JavaScriptChannelId,
-) -> Result<(), String> {
+) -> Result<PreviewStreamBinding, String> {
     let state = app.state::<AppState>();
-    state.frame_stream.attach(webview, channel);
+    // The attach contract is the ONLY active authority channel for the canvas.
+    // It returns the immutable timebase and the current epochs so the frontend
+    // can fence every arriving frame before it paints.
+    let context_id = state.frame_stream.attach(webview, channel);
+    let generation = state.preview_generation.load(Ordering::Acquire);
+    let revision = state.preview_snapshot.revision();
+    let project = state.store.lock().project.clone();
+    let rate = octavius_core::selectors::select_frame_rate(&project);
+    let binding = PreviewStreamBinding {
+        version: FRAME_VERSION,
+        context_kind: PreviewContextKind::Live.as_u32(),
+        context_id,
+        generation,
+        revision,
+        timebase_num: rate.num.clamp(1, u32::MAX as i64) as u32,
+        timebase_den: rate.den.clamp(1, u32::MAX as i64) as u32,
+    };
     // Kick one still render so the monitor does not wait for a transport
     // event before showing the current frame. Best effort: an empty
     // project has nothing to render.
@@ -45,6 +63,7 @@ pub async fn octavius_preview_attach_stream(
             0,
             None,
             Some("attach"),
+            None,
         ) {
             Ok(_) => tracing::info!(
                 target: "native_preview",
@@ -56,7 +75,7 @@ pub async fn octavius_preview_attach_stream(
             ),
         }
     });
-    Ok(())
+    Ok(binding)
 }
 
 /// Detach the frontend frame stream. After this call no frame reaches the

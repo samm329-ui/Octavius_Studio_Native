@@ -19,6 +19,7 @@
  */
 
 import { isNativeShell } from "../bridge/native-event-bridge";
+import { getObservedPreviewIdentity } from "../player/preview-context";
 import {
 	type NativePreviewReadback,
 	type NativeReadbackClient,
@@ -31,6 +32,8 @@ export interface DecodedPreviewFrame {
 	timestamp_us: number;
 	generation: number;
 	revision: number;
+	context_id: number;
+	context_kind: number;
 	width: number;
 	height: number;
 	data: Uint8ClampedArray<ArrayBuffer>;
@@ -70,6 +73,8 @@ export function decodeReadbackFrame(
 		timestamp_us: view.timestamp_us,
 		generation: view.generation,
 		revision: view.revision,
+		context_id: view.context_id,
+		context_kind: view.context_kind,
 		width: view.width,
 		height: view.height,
 		data,
@@ -133,6 +138,21 @@ export async function readLatestNativeFrame(
 	if (!view || view.width === 0 || view.height === 0) return null;
 	if (lastFrame !== null && view.sequence === lastSequence) return lastFrame;
 	const decoded = decodeReadbackFrame(view);
+	// Analysis must never silently present an obsolete generation/revision or
+	// a frame from a different preview context. Slower memoised updates inside
+	// the SAME generation are intentional and preserved.
+	const observed = getObservedPreviewIdentity();
+	if (
+		observed !== null &&
+		(decoded.generation !== observed.generation ||
+			decoded.revision !== observed.revision ||
+			decoded.context_id !== observed.contextId ||
+			decoded.context_kind !== observed.kind)
+	) {
+		lastSequence = null;
+		lastFrame = null;
+		return null;
+	}
 	lastSequence = decoded.sequence;
 	lastFrame = decoded;
 	return decoded;
@@ -175,6 +195,25 @@ export function sampleNativeFrameThrottled(
 		throttleInFlight = null;
 	});
 	return throttleInFlight;
+}
+
+/** True only while the analysis frame belongs to the currently admitted era. */
+export function analysisFrameIsCurrent(frame: DecodedPreviewFrame): boolean {
+	const observed = getObservedPreviewIdentity();
+	if (observed === null) return true;
+	return (
+		frame.generation === observed.generation &&
+		frame.revision === observed.revision &&
+		frame.context_id === observed.contextId &&
+		frame.context_kind === observed.kind
+	);
+}
+
+/** How many admitted presentations behind the monitor the analysis frame is. */
+export function analysisLagFrames(frame: DecodedPreviewFrame): number {
+	const observed = getObservedPreviewIdentity();
+	if (observed === null || !analysisFrameIsCurrent(frame)) return 0;
+	return Math.max(0, observed.sequence - frame.sequence);
 }
 
 /** Paint a decoded frame into an `ImageData` for canvas-bound consumers. */

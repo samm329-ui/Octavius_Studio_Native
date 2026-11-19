@@ -203,12 +203,10 @@ pub fn run(shared: Arc<PreviewRenderShared>) {
                 .render_context()
                 .map(|c| c.fps)
                 .unwrap_or(30.0);
-            let time_ms = octavius_preview_cache::time::time_of_frame(
-                desired as i64,
-                fps,
-            );
+            let rate = octavius_core::time::FrameRate::from_f64(fps);
+            let time_ms = rate.time_ms_of_frame(desired);
             let frame = RenderedFrame {
-                key: PreviewFrameKey::at_time(time_ms, fps, decoded.width, decoded.height),
+                key: PreviewFrameKey::at_time_rate(time_ms, rate, decoded.width, decoded.height),
                 time_ms,
                 width: decoded.width,
                 height: decoded.height,

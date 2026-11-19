@@ -23,6 +23,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { showEditorNotice } from "../editor-notice";
 import { hydrateFromNativeProject } from "../bridge/native-authority-hydrate";
+import { exitHistoricalPreview, isHistoricalPreviewActive } from "./historical-preview";
 
 interface HistoryGraphTabProps {
   graph: GraphView | null;
@@ -99,6 +100,7 @@ export default function HistoryGraphTab({
   };
 
   const handleSwitchBranch = async (branchId: string, branchName: string) => {
+    if (isHistoricalPreviewActive()) await exitHistoricalPreview();
     try {
       const restored = await nativeVcsClient.switchBranch(branchId);
       if (restored) {

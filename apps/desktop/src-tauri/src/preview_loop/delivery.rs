@@ -29,6 +29,17 @@ pub(crate) fn spawn_delivery_worker(app: tauri::AppHandle) {
         .expect("delivery worker thread spawn must succeed");
 }
 
+/// Publish-time identity predicate. A frame may only reach FrameStream while
+/// the generation AND content revision it was rendered from are still current.
+pub(crate) fn publish_identity_is_current(
+    frame_generation: u64,
+    frame_revision: u64,
+    current_generation: u64,
+    current_revision: u64,
+) -> bool {
+    frame_generation == current_generation && frame_revision == current_revision
+}
+
 pub(crate) fn delivery_worker_main(app: tauri::AppHandle) {
     // The throttle stamp for the PRESENTATION line (one per second).
     let last_present_line_ms = std::sync::Mutex::new(0u64);
@@ -84,11 +95,6 @@ pub(crate) fn delivery_worker_main(app: tauri::AppHandle) {
             "delivery.take",
         );
 
-        // Phase 1: tap a copy for analysis consumers BEFORE the stream
-        // consumes the frame. The tap is non-destructive (one memcpy) and
-        // carries the same identity the monitor presents, so scopes/AI/vision
-        // provably analyse the delivered frame — never a re-render.
-        state.preview_tap.tap(&frame, &descriptor);
         // The sink consumes the frame; the slot is released only after it
         // accepts or copies the pixels, so the renderer can never overwrite
         // a frame presentation is still reading.
@@ -98,7 +104,67 @@ pub(crate) fn delivery_worker_main(app: tauri::AppHandle) {
         // pixels; without this number the gap between "Rust rendered in X ms"
         // and "the WebGPU canvas received it" is invisible.
         let _sink_t0 = std::time::Instant::now();
-        let outcome = state.frame_stream.send_frame(&frame);
+        // Publish-time revalidation. Hold the gate ONLY for the identity
+        // snapshot/decision, then release it BEFORE `send_frame`. Holding it
+        // across the IPC send stalled every edit/recovery command behind a
+        // slow WebView2 channel (60 s timeouts with 4K media). A second lock
+        // free check immediately below narrows the window, and the frontend
+        // ORPV v2 admission gate is the final defence against a frame from a
+        // superseded era.
+        let (current_generation, current_revision) = {
+            let _publish_gate = state.publish_gate.lock();
+            (
+                state.preview_generation.load(std::sync::atomic::Ordering::Acquire),
+                state.preview_snapshot.revision(),
+            )
+        };
+        if !publish_identity_is_current(
+            descriptor.generation(),
+            descriptor.revision(),
+            current_generation,
+            current_revision,
+        ) {
+            state.perf.increment("render-loop.stale-at-delivery");
+            tracing::debug!(
+                target: "native_preview",
+                frame = frame.key.frame_index,
+                frame_generation = descriptor.generation(),
+                current_generation,
+                frame_revision = descriptor.revision(),
+                current_revision,
+                "[NATIVE-PREVIEW][CONSUMER] stale frame dropped at publish"
+            );
+            state.preview_delivery.release(descriptor.slot());
+            continue;
+        }
+        // Re-check without the gate, immediately before the send.
+        if !publish_identity_is_current(
+            descriptor.generation(),
+            descriptor.revision(),
+            state.preview_generation.load(std::sync::atomic::Ordering::Acquire),
+            state.preview_snapshot.revision(),
+        ) {
+            state.perf.increment("render-loop.stale-at-delivery");
+            state.preview_delivery.release(descriptor.slot());
+            continue;
+        }
+        // Only a frame that is actually about to be presented may reach the
+        // analysis tap; scopes must never analyse a frame the monitor dropped.
+        state.preview_tap.tap_with_context(
+            &frame,
+            &descriptor,
+            state.frame_stream.context_id(),
+            crate::preview_identity::PreviewContextKind::Live.as_u32(),
+        );
+        let identity = crate::preview_identity::FramePublishIdentity {
+            kind: crate::preview_identity::PreviewContextKind::Live,
+            context_id: state.frame_stream.context_id(),
+            generation: descriptor.generation(),
+            revision: descriptor.revision(),
+            frame_index: frame.key.frame_index,
+            timestamp_us: descriptor.timestamp_us(),
+        };
+        let outcome = state.frame_stream.send_frame(&frame, &identity);
         trace_perf(state.inner(), "delivery.sink", _sink_t0);
         // Delivery latency EMA — the sink half of the latency lead. Only a
         // frame that actually reached the frontend (Sent) may move it: it is
@@ -120,6 +186,16 @@ pub(crate) fn delivery_worker_main(app: tauri::AppHandle) {
             crate::frame_stream::StreamSend::Sent => {
                 state.perf.increment("render-loop.stream-sent");
                 preview_diag::diag().sink_outcome("stream-ok", _deliv_corr, 0, None);
+                // Stage B: first ORPV frame carrying this content revision was
+                // actually sent to the canvas. Emits once per revision.
+                crate::preview_edit_trace::trace_first_frame_sent(
+                    crate::preview_diag::diag(),
+                    _deliv_corr.revision,
+                    _deliv_corr.generation,
+                    _deliv_corr.frame_index,
+                    _deliv_corr.transport_sequence,
+                    _deliv_corr.time_us,
+                );
                 {
                     let now_ms = preview_diag::now_ms();
                     let present_interval_ms = now_ms.saturating_sub(

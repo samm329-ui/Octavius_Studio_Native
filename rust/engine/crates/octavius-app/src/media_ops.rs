@@ -16,6 +16,7 @@
 //! inserted with invented metadata (NO-FAKE-PARITY).
 
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 
 use anyhow::{Context, Result};
 use octavius_core::commands::add_media_asset;
@@ -209,12 +210,35 @@ pub struct PreparedMediaImport {
 /// SHA-256 of the bytes at `path` (the caller is responsible for that
 /// correspondence — the desktop ingest supplies the hash it computed over
 /// the identical source bytes).
+/// Observational timing for the probe half of an import. Returned by
+/// [`prepare_import_with_provenance_timed`] for Stage A measurement.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ProbeTiming {
+    /// ffprobe (or still-header parse) duration, microseconds.
+    pub probe_us: u64,
+    /// Hash duration, microseconds (zero when a precomputed hash was supplied).
+    pub hash_us: u64,
+}
+
 pub fn prepare_import_with_provenance(
     path: &Path,
     provenance: Option<AssetProvenance>,
     precomputed_hash: Option<String>,
     cancel: Option<&dyn Fn() -> bool>,
 ) -> Result<PreparedMediaImport> {
+    prepare_import_with_provenance_timed(path, provenance, precomputed_hash, cancel)
+        .map(|(prepared, _timing)| prepared)
+}
+
+/// [`prepare_import_with_provenance`] with an observational timing record.
+/// Probing/hashing behavior is unchanged.
+pub fn prepare_import_with_provenance_timed(
+    path: &Path,
+    provenance: Option<AssetProvenance>,
+    precomputed_hash: Option<String>,
+    cancel: Option<&dyn Fn() -> bool>,
+) -> Result<(PreparedMediaImport, ProbeTiming)> {
+    let mut timing = ProbeTiming::default();
     if !path.is_file() {
         anyhow::bail!("import failed: '{}' is not a file", path.display());
     }
@@ -231,11 +255,13 @@ pub fn prepare_import_with_provenance(
         anyhow::bail!("import cancelled for {}", path.display());
     }
 
+    let hash_t0 = Instant::now();
     let hash = match precomputed_hash {
         Some(hash) if !hash.trim().is_empty() => hash,
         _ => octavius_media::media_hash::sha256_of_file(path)
             .with_context(|| format!("hash '{}'", path.display()))?,
     };
+    timing.hash_us = hash_t0.elapsed().as_micros() as u64;
     if cancel.is_some_and(|c| c()) {
         anyhow::bail!("import cancelled for {}", path.display());
     }
@@ -243,24 +269,29 @@ pub fn prepare_import_with_provenance(
     // Failures here bail BEFORE anything is registered (transactional).
     // A still image takes the header-parser path; video/audio shell out to
     // ffprobe with a hard wall-clock budget.
+    let probe_t0 = Instant::now();
     let record = octavius_media::media_probe::probe_to_record_with_cancel(path, &id, &hash, cancel)
         .with_context(|| format!("probe '{}'", path.display()))?;
+    timing.probe_us = probe_t0.elapsed().as_micros() as u64;
 
-    Ok(PreparedMediaImport {
-        id,
-        name,
-        kind: kind.to_string(),
-        duration_ms: record.duration_ms,
-        width: record.width,
-        height: record.height,
-        fps: record.fps,
-        rotation_deg: record.rotation_deg,
-        vfr: record.vfr,
-        hash,
-        size_bytes: file_size_bytes(path),
-        path: path.to_path_buf(),
-        provenance,
-    })
+    Ok((
+        PreparedMediaImport {
+            id,
+            name,
+            kind: kind.to_string(),
+            duration_ms: record.duration_ms,
+            width: record.width,
+            height: record.height,
+            fps: record.fps,
+            rotation_deg: record.rotation_deg,
+            vfr: record.vfr,
+            hash,
+            size_bytes: file_size_bytes(path),
+            path: path.to_path_buf(),
+            provenance,
+        },
+        timing,
+    ))
 }
 
 /// Commit half of the import: build the `MediaAsset` and dispatch it through

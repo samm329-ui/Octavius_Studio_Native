@@ -223,6 +223,9 @@ native/cef-host/x64/
 native/cef-host/Release/
 # Scratch working directories.
 docs/.zwork/
+# Raw diagnostic evidence (release/dev logs and harness output) stays local;
+# aggregate numbers and verbatim excerpts are embedded in committed reports.
+/docs/evidence/
 # Local agent scratch logs.
 apps/desktop/src-tauri/fmt.log
 

@@ -108,7 +108,7 @@ export interface NativePreviewRouter {
 		timeMs: number,
 		width?: number,
 		height?: number,
-		opts?: { reqId?: number; reason?: string },
+		opts?: { reqId?: number; reason?: string; stillQuality?: string },
 	): Promise<NativeRenderedFrame | null>;
 }
 
@@ -151,10 +151,19 @@ export function createNativePreviewRouter(
 		// `time_ms` on the Rust side; Tauri expects camelCase from JS.
 		// `reqId`/`reason` travel only when the caller supplies them, so the
 		// default wire shape is byte-identical to before (contract pinned).
-		renderFrame: (timeMs: number, width = 0, height = 0, opts?: { reqId?: number; reason?: string }) => {
+		renderFrame: (
+			timeMs: number,
+			width = 0,
+			height = 0,
+			opts?: { reqId?: number; reason?: string; stillQuality?: string },
+		) => {
 			const args: Record<string, unknown> = { timeMs, width, height };
 			if (opts?.reqId !== undefined) args.reqId = opts.reqId;
 			if (opts?.reason !== undefined) args.reason = opts.reason;
+			// v13 Phase 2: explicit still quality ("inspect") is a typed field,
+			// never overloaded onto `reason`. Omitted by default so the wire
+			// shape is unchanged for existing callers.
+			if (opts?.stillQuality !== undefined) args.stillQuality = opts.stillQuality;
 			if (isNativeShell()) {
 				pvLog(
 					`ipc render_frame timeMs=${timeMs} ${width}x${height}` +

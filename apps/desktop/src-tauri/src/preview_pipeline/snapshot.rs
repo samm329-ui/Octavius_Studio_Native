@@ -175,6 +175,8 @@ pub struct SnapshotCache {
     /// against this to decide whether to rebuild.
     pub revision: AtomicU64,
     last_attempt: Mutex<Option<Instant>>,
+    /// Single-flight claim for `ensure_snapshot` (rebuilder vs render request).
+    building: AtomicBool,
 }
 
 impl SnapshotCache {
@@ -183,7 +185,15 @@ impl SnapshotCache {
             inner: Mutex::new(None),
             revision: AtomicU64::new(0),
             last_attempt: Mutex::new(None),
+            building: AtomicBool::new(false),
         }
+    }
+
+    pub(crate) fn try_begin_build(&self) -> bool {
+        !self.building.swap(true, Ordering::AcqRel)
+    }
+    pub(crate) fn end_build(&self) {
+        self.building.store(false, Ordering::Release);
     }
 
     /// Mark the project dirty; the next render pass will rebuild.

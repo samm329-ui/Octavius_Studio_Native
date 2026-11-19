@@ -112,6 +112,9 @@ export interface ResourceSnapshot {
 	shared_post_ok: number;
 	shared_post_err: number;
 	png_fallbacks: number;
+	/** ORPV wire bytes actually handed to the channel (header + RGBA). */
+	orpv_bytes_total?: number;
+	orpv_frames?: number;
 	audio_mixes: number;
 	audio_mix_us: number;
 	audio_buffer_samples: number;
@@ -177,6 +180,48 @@ export interface FrameSample {
  * through verbatim rather than re-derived on this side, because a second
  * attribution that disagreed with the shell's would be worse than none.
  */
+/** Stage A import measurement (mirrors ner_protocol::perf::ImportSample). */
+export interface ImportSample {
+	at_ms: number;
+	request_id: number;
+	dedupe_result: number;
+	under_contention: boolean;
+	bytes: number;
+	slot_wait_us: number;
+	hash_us: number;
+	copy_us: number;
+	probe_us: number;
+	commit_us: number;
+	total_us: number;
+}
+
+/** Stage C decoder measurement (mirrors ner_protocol::perf::DecodeSample). */
+export interface DecodeSample {
+	at_ms: number;
+	event_kind: string;
+	provider_key: string;
+	timeline_ms: number;
+	display_from_ms: number;
+	trim_from_ms: number;
+	source_ms: number;
+	requested_pts_ms: number;
+	returned_pts_ms: number;
+	source_w: number;
+	source_h: number;
+	spawn_w: number;
+	spawn_h: number;
+	max_edge: number;
+	returned_w: number;
+	returned_h: number;
+	returned_bytes: number;
+	buffer_coverage_ms: number;
+	buffer_depth: number;
+	hit: boolean;
+	miss_reason: string;
+	prime_us: number;
+	requested_fps: number;
+}
+
 export interface PerfReport {
 	schema_version: number;
 	session_id: string;
@@ -192,6 +237,8 @@ export interface PerfReport {
 	stages: Record<string, StageStats>;
 	resources: ResourceSnapshot;
 	frames: FrameSample[];
+	import_samples?: ImportSample[];
+	decode_samples?: DecodeSample[];
 }
 
 /** One row of the host process table. */

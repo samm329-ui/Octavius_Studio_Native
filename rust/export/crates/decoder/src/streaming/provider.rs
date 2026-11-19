@@ -51,6 +51,7 @@ impl StreamingVideoProvider {
             path: path.to_path_buf(),
             cache: Mutex::new(HashMap::new()),
             cache_size: VideoProvider::DEFAULT_CACHE_SIZE,
+            decode_config: Mutex::new(crate::preview_decode_config()),
             state: Mutex::new(StreamState::Idle),
             ensure_lock: Mutex::new(()),
             restarts: AtomicU64::new(0),
@@ -150,6 +151,14 @@ impl StreamingVideoProvider {
 impl FrameProvider for StreamingVideoProvider {
     fn dimensions(&self) -> (u32, u32) {
         (self.width, self.height)
+    }
+
+    fn set_decode_config(&self, config: crate::PreviewDecodeConfig) {
+        *self.decode_config.lock().unwrap() = config;
+    }
+
+    fn decode_config(&self) -> crate::PreviewDecodeConfig {
+        *self.decode_config.lock().unwrap()
     }
 
     fn duration_ms(&self) -> f64 {
@@ -361,8 +370,18 @@ impl FrameProvider for StreamingVideoProvider {
         {
             return self.resolve_tail_frame(time_ms, target_ms, frame_idx, tick);
         }
-        let (shared, covered, kill_us, spawn_us) =
-            self.ensure_live_shared(target_ms, frame_duration_ms, false, false, "")?;
+        let (shared, covered, kill_us, spawn_us) = self.ensure_live_shared(
+            target_ms,
+            frame_duration_ms,
+            false,
+            false,
+            "",
+            ner_protocol::perf::RespawnCause::RequestedSeek {
+                from: ner_protocol::perf::StillSourceRef::default(),
+                to: ner_protocol::perf::StillSourceRef::from_source_ms(target_ms),
+                generation: 0,
+            },
+        )?;
         let buf_len_at_entry;
         let mut discarded = 0u64;
         let wait_us;

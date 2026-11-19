@@ -1,6 +1,6 @@
 use anyhow::Result;
 use std::sync::atomic::AtomicBool;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 // ─── Frame data types ────────────────────────────────────────────────────────
 
@@ -83,14 +83,51 @@ pub fn is_valid_frame(frame: &VideoFrame) -> bool {
     frame_payload_problem(frame).is_none()
 }
 
-/// Target preview decoding dimensions.
-/// Clamps high-resolution media (4K, 8K, etc.) to 1080p max edge (or OCTAVIUS_PREVIEW_MAX_EDGE),
-/// preserving source aspect ratio and keeping dimensions even for FFmpeg.
-pub fn preview_stream_dimensions(orig_w: u32, orig_h: u32) -> (u32, u32) {
-    let max_edge = std::env::var("OCTAVIUS_PREVIEW_MAX_EDGE")
-        .ok()
-        .and_then(|v| v.parse::<u32>().ok())
-        .unwrap_or(1920);
+/// Immutable, typed decode configuration for one decoder/stream.
+///
+/// The environment is read ONCE at process start as an application-level
+/// override; after that the value is an immutable struct carried by each
+/// provider. No rendering path mutates process-global state to change decode
+/// resolution.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PreviewDecodeConfig {
+    pub max_edge: u32,
+}
+
+impl Default for PreviewDecodeConfig {
+    fn default() -> Self {
+        Self { max_edge: 1920 }
+    }
+}
+
+impl PreviewDecodeConfig {
+    pub fn from_env() -> Self {
+        let max_edge = std::env::var("OCTAVIUS_PREVIEW_MAX_EDGE")
+            .ok()
+            .and_then(|v| v.parse::<u32>().ok())
+            .unwrap_or(1920);
+        Self { max_edge }
+    }
+
+    pub fn with_edge(max_edge: u32) -> Self {
+        Self { max_edge }
+    }
+}
+
+static PREVIEW_DECODE_CONFIG: OnceLock<PreviewDecodeConfig> = OnceLock::new();
+
+/// The process-wide default, read once. Decoders snapshot it at construction.
+pub fn preview_decode_config() -> PreviewDecodeConfig {
+    *PREVIEW_DECODE_CONFIG.get_or_init(PreviewDecodeConfig::from_env)
+}
+
+/// Target preview decoding dimensions under an explicit typed configuration.
+pub fn preview_stream_dimensions_with(
+    orig_w: u32,
+    orig_h: u32,
+    config: PreviewDecodeConfig,
+) -> (u32, u32) {
+    let max_edge = config.max_edge;
 
     if orig_w == 0 || orig_h == 0 {
         return (orig_w, orig_h);
@@ -102,6 +139,36 @@ pub fn preview_stream_dimensions(orig_w: u32, orig_h: u32) -> (u32, u32) {
     let w = ((orig_w as f64 * scale).round() as u32).max(2);
     let h = ((orig_h as f64 * scale).round() as u32).max(2);
     (w & !1, h & !1)
+}
+
+/// Compatibility wrapper for callers that have no explicit config yet.
+pub fn preview_stream_dimensions(orig_w: u32, orig_h: u32) -> (u32, u32) {
+    preview_stream_dimensions_with(orig_w, orig_h, preview_decode_config())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn typed_decode_config_is_immutable_and_scoped() {
+        let full = PreviewDecodeConfig::with_edge(1920);
+        let live = PreviewDecodeConfig::with_edge(640);
+        assert_eq!(preview_stream_dimensions_with(3840, 2160, full).0, 1920);
+        assert_eq!(preview_stream_dimensions_with(3840, 2160, live).0, 640);
+        // The two configs are independent values; opening one cannot mutate
+        // the other, and the process default is unchanged.
+        assert_eq!(full.max_edge, 1920);
+        assert_eq!(live.max_edge, 640);
+        // Two independently constructed configs survive concurrent-looking
+        // dimension queries without converging on one global value.
+        assert_eq!(preview_stream_dimensions_with(3840, 2160, full).0, 1920);
+        assert_eq!(preview_stream_dimensions_with(3840, 2160, live).0, 640);
+        assert_eq!(
+            preview_stream_dimensions_with(1920, 1080, live),
+            (640, 360)
+        );
+    }
 }
 
 static OPTIMAL_HWACCEL: std::sync::OnceLock<Option<&'static str>> = std::sync::OnceLock::new();
@@ -360,6 +427,16 @@ pub fn is_preview_cancel_error(e: &anyhow::Error) -> bool {
 
 pub trait FrameProvider: Send + Sync {
     fn dimensions(&self) -> (u32, u32);
+
+    /// Typed decode configuration for streams this provider opens. Callers set
+    /// it explicitly per operation (live raster vs Full still) instead of
+    /// mutating process-global environment state. Once a stream is open its
+    /// dimensions are fixed; a later change only affects future streams.
+    fn set_decode_config(&self, _config: PreviewDecodeConfig) {}
+    fn decode_config(&self) -> PreviewDecodeConfig {
+        preview_decode_config()
+    }
+
     fn get_frame(&self, time_ms: f64) -> Result<VideoFrame>;
     fn duration_ms(&self) -> f64 {
         0.0

@@ -1,4 +1,4 @@
-use std::collections::VecDeque;
+﻿use std::collections::VecDeque;
 use std::io::Read;
 use std::process::{ChildStdout, Command as StdCommand, Stdio};
 use std::sync::atomic::Ordering;
@@ -30,7 +30,7 @@ impl StreamingVideoProvider {
     /// Park the live child (if any): take it out under a short lock, tear it
     /// down with no lock held. Used when a wait is superseded or falls back
     /// so the next request reopens lazily instead of inheriting a dead child
-    /// — without ever parking a lock-holder on thread joins.
+    /// â€” without ever parking a lock-holder on thread joins.
     pub(crate) fn park_stream(&self) {
         let _ensure = self.ensure_lock.lock().unwrap_or_else(|p| p.into_inner());
         let old = {
@@ -49,18 +49,54 @@ impl StreamingVideoProvider {
 
     /// Spawn the ffmpeg child positioned at `seek_ms` and start its reader.
     /// Frame 0 of the pipe is the frame at `seek_ms` (input `-ss`, same
-    /// mechanism as the proven single-frame path — verified by oracle tests).
+    /// mechanism as the proven single-frame path â€” verified by oracle tests).
     ///
-    /// No `-hwaccel auto`: hardware decoders (d3d11va/qsv/…) produce slightly
+    /// No `-hwaccel auto`: hardware decoders (d3d11va/qsv/â€¦) produce slightly
     /// different pixel bytes than the software decoder, which would break the
     /// pixel-exact match with the single-frame path (oracle tests). Software
     /// decode on both paths keeps every frame identical, frame for frame.
     ///
     /// `consumer` names the clip the window belongs to; an empty string is
     /// the legacy, consumer-less window.
-    pub(crate) fn spawn_stream(&self, seek_ms: f64, consumer: &str) -> Result<Stream> {
+    pub(crate) fn spawn_stream(
+        &self,
+        seek_ms: f64,
+        consumer: &str,
+        cause: ner_protocol::perf::RespawnCause,
+    ) -> Result<Stream> {
         let ffmpeg = find_ffmpeg()?;
-        let (stream_w, stream_h) = crate::preview_stream_dimensions(self.width, self.height);
+        let decode_config = *self.decode_config.lock().unwrap();
+        let (stream_w, stream_h) =
+            crate::preview_stream_dimensions_with(self.width, self.height, decode_config);
+        // v13 Phase 1: the cause is attached at the DECISION point and carried
+        // into the spawn. The provider's own counter counts every spawn; the
+        // first is an Initial open, later ones are attributed Respawns.
+        let prior_restarts = self.restarts.load(Ordering::Relaxed);
+        let open_kind = if prior_restarts == 0 {
+            ner_protocol::perf::DecoderOpenKind::Initial
+        } else {
+            ner_protocol::perf::DecoderOpenKind::Respawn(cause)
+        };
+        // Stage C: record the typed config and FFmpeg output dimensions at the
+        // ACTUAL spawn site, before any inference from source metadata.
+        if ner_protocol::perf::perf().is_enabled() {
+            ner_protocol::perf::perf().record_decode(ner_protocol::perf::DecodeSample {
+                event_kind: "spawn".to_string(),
+                provider_key: consumer.to_string(),
+                source_w: self.width,
+                source_h: self.height,
+                spawn_w: stream_w,
+                spawn_h: stream_h,
+                max_edge: decode_config.max_edge,
+                seek_ms,
+                at_ms: ner_protocol::perf::now_ms(),
+                decoder_open_kind: Some(open_kind),
+                target_source_media_us: (seek_ms * 1000.0) as i64,
+                requested_source_ms: seek_ms,
+                stream_seek_source_ms: seek_ms,
+                ..Default::default()
+            });
+        }
         let seek_sec = (seek_ms / 1000.0).max(0.0);
         let mut cmd = StdCommand::new(&ffmpeg);
         crate::ffmpeg::no_window::no_window(&mut cmd);
@@ -68,16 +104,37 @@ impl StreamingVideoProvider {
             .arg("-loglevel")
             .arg("error");
 
-        // Software decode, always. An NVDEC session costs 300 ms–1.5 s to
-        // build per spawned child (measured prime_us up to 1,524,785 µs and
-        // the 500 ms–2 s PAUSED-still fetches in the 2026-11-17 capture),
-        // which makes every seek/reposition pay it again. Software decode
-        // produces the SAME pixel bytes as the single-frame fallback path
-        // (the oracle contract the optional hardware path comments in this
-        // file already worry about), and costs ~10–15 ms per 720x1280 frame
-        // across the worker threads — far below the NVDEC session cost on a
-        // seek-heavy interactive path.
-        cmd.arg("-threads").arg("0");
+        // Decode strategy (measured on the 4K verification machine,
+        // 2026-11-17): software by default â€” `-hwaccel cuda|d3d11va` decodes
+        // faster than software there (3.4â€“4.9x vs 2.7x null sink) but the
+        // HWâ†’CPU download the preview requires dragged the full pipeline to
+        // 0.21x, so hardware decode is strictly an opt-in. Set
+        // OCTAVIUS_PREVIEW_HWACCEL=cuda|d3d11va|qsv|videotoolbox to try it on
+        // other hardware; `none`/unset keeps software. Preview frames are NOT
+        // oracle-locked to software (the oracle locks single-frame vs streaming
+        // SW paths), so the opt-in is safe there.
+        match std::env::var("OCTAVIUS_PREVIEW_HWACCEL")
+            .map(|v| v.trim().to_ascii_lowercase())
+            .ok()
+            .as_deref()
+        {
+            Some("cuda") | Some("nvdec") => {
+                cmd.arg("-hwaccel").arg("cuda");
+            }
+            Some("d3d11va") => {
+                cmd.arg("-hwaccel").arg("d3d11va");
+            }
+            Some("qsv") => {
+                cmd.arg("-hwaccel").arg("qsv");
+            }
+            Some("videotoolbox") => {
+                cmd.arg("-hwaccel").arg("videotoolbox");
+            }
+            _ => {
+                // Software decode default: `-threads 0` lets FFmpeg choose.
+                cmd.arg("-threads").arg("0");
+            }
+        }
 
         cmd.arg("-ss")
             .arg(format!("{seek_sec:.6}"))
@@ -140,12 +197,14 @@ impl StreamingVideoProvider {
         // coming up, a restart is an open that replaces a previous one. That
         // distinction is what makes "the live path kills and respawns the
         // child" visible as a number instead of an inference.
-        let prior_restarts = self.restarts.load(Ordering::Relaxed);
         self.restarts.fetch_add(1, Ordering::Relaxed);
         ner_protocol::perf::perf().decoder_opened();
         if prior_restarts > 0 {
             ner_protocol::perf::perf().decoder_restarted();
         }
+        // Additive cause attribution. The existing counters above are kept
+        // byte-for-byte identical so Phase 1 stays behaviour-neutral.
+        ner_protocol::perf::perf().note_decoder_open_kind(open_kind);
         debug!(
             target: "native_preview",
             seek_ms = seek_ms,
@@ -183,7 +242,7 @@ impl StreamingVideoProvider {
     }
 
     /// Random-access fallback through the proven single-frame path (same
-    /// module tree, so `VideoProvider`'s private decode is directly reusable —
+    /// module tree, so `VideoProvider`'s private decode is directly reusable â€”
     /// no logic duplicated). Failure surfaces as `Err`: the renderer then
     /// reports the clip skipped instead of painting a fabricated frame.
     ///
@@ -195,7 +254,7 @@ impl StreamingVideoProvider {
     pub(crate) fn single_frame_fallback(&self, target_ms: f64) -> Result<VideoFrame> {
         // Known-dead tail: skip the 3-attempt ladder (every rung is a
         // guaranteed zero-byte spawn at a timestamp with no frame) and decode
-        // one frame earlier directly. The served PTS names the older frame —
+        // one frame earlier directly. The served PTS names the older frame â€”
         // the same approximation hold-last-frame already returns, and the
         // caller memoizes it under the requested index exactly as before.
         let eff_target = match self.dead_tail_from() {

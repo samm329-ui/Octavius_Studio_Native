@@ -31,6 +31,8 @@ export interface NativePreviewReadback {
 	timestamp_us: number;
 	generation: number;
 	revision: number;
+	context_id: number;
+	context_kind: number;
 	width: number;
 	height: number;
 	stride: number;

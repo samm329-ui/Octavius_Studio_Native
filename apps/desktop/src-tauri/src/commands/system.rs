@@ -51,6 +51,62 @@ pub(crate) async fn octavius_system_telemetry() -> Result<serde_json::Value, Str
         .map_err(|e| format!("cannot serialise the system telemetry: {e}"))
 }
 
+/// Start the bounded system-resource sampler (Phase 0 telemetry).
+#[tauri::command]
+pub(crate) fn octavius_resource_telemetry_start() -> serde_json::Value {
+    resource_telemetry::start_sampler();
+    serde_json::json!({
+        "started": true,
+        "interval_ms": resource_telemetry::SAMPLE_INTERVAL_MS,
+        "ring_capacity": resource_telemetry::RING_CAPACITY,
+    })
+}
+
+/// Stop recording new samples; retained samples remain exportable.
+#[tauri::command]
+pub(crate) fn octavius_resource_telemetry_stop() -> serde_json::Value {
+    resource_telemetry::stop_sampler();
+    serde_json::json!({ "started": false })
+}
+
+/// Aggregate statistics from the retained resource samples.
+#[tauri::command]
+pub(crate) fn octavius_resource_telemetry_summary() -> Result<serde_json::Value, String> {
+    serde_json::to_value(resource_telemetry::summary())
+        .map_err(|e| format!("cannot serialise the resource summary: {e}"))
+}
+
+/// Export raw samples plus aggregate statistics as a separate report.
+#[tauri::command]
+pub(crate) fn octavius_resource_telemetry_export(
+    app: tauri::AppHandle,
+    file_name: Option<String>,
+) -> Result<serde_json::Value, String> {
+    use tauri::Manager as _;
+    let dir = app
+        .path()
+        .app_data_dir()
+        .unwrap_or_else(|_| std::env::temp_dir())
+        .join("resource-reports");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("cannot create resource report dir: {e}"))?;
+    let name = file_name.unwrap_or_else(|| {
+        format!("resource-{}.json", ner_protocol::perf::now_ms())
+    });
+    let path = dir.join(name);
+    let payload = serde_json::json!({
+        "schema": "octavius.resource-telemetry/1",
+        "captured_at_ms": ner_protocol::perf::now_ms(),
+        "interval_ms": resource_telemetry::SAMPLE_INTERVAL_MS,
+        "summary": resource_telemetry::summary(),
+        "samples": resource_telemetry::snapshot(),
+    });
+    let text = serde_json::to_string_pretty(&payload)
+        .map_err(|e| format!("cannot serialise resource telemetry: {e}"))?;
+    std::fs::write(&path, text).map_err(|e| format!("cannot write resource report: {e}"))?;
+    serde_json::to_value(serde_json::json!({ "path": path.to_string_lossy() }))
+        .map_err(|e| format!("cannot serialise export result: {e}"))
+}
+
 /// (33_333ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âµs at 30fps).
 ///
 /// It also carries `preview.achieved_fps_milli` (what the renderer actually

@@ -173,6 +173,16 @@ fn playback_clock_main(app: tauri::AppHandle) {
         loop {
             let state = app.state::<AppState>();
 
+            // A historical VCS preview owns transport. Freeze the live clock
+            // entirely: no advance, no store mirror, no tick events. The next
+            // tick budget is reset so exit resumes without a burst.
+            let preview_active = state.historical_preview.lock().is_some();
+            if preview_active {
+                next_tick = std::time::Instant::now() + tick_interval;
+                std::thread::sleep(tick_interval);
+                continue;
+            }
+
             // Idle park: while paused there is nothing to sample, publish,
             // or emit, so block instead of waking every 8 ms. The generation
             // snapshot below guards against lost wakeups: a `notify()` that

@@ -44,6 +44,12 @@
  */
 
 import { isNativeShell } from "../bridge/native-event-bridge";
+import {
+	noteFailed,
+	notePausedStill,
+	noteRenderCompleted,
+	noteRenderRequested,
+} from "./playback-diagnostics";
 import { pvLog, pvLogThrottled, pvWarn } from "../bridge/preview-diag";
 import { isMatteStagingPending } from "../rotoscope/bridge/matte-readiness";
 import { livePlayheadRef } from "./live-playhead";
@@ -232,6 +238,7 @@ export function createNativePreviewScrubber(
 		firstReason: PreviewRequestReason,
 	): Promise<void> {
 		inFlight = true;
+		noteRenderRequested();
 		let target: { ms: number; reason: PreviewRequestReason } | null = {
 			ms: firstMs,
 			reason: firstReason,
@@ -255,6 +262,8 @@ export function createNativePreviewScrubber(
 				let image: NativePreviewImage | null = null;
 				try {
 					image = await deps.requestFrame(targetMs, { reqId: requestId, reason });
+					noteRenderCompleted();
+					if (reason !== "transport") notePausedStill();
 				} catch (err) {
 					// A superseded render is the coordinator working as designed
 					// (a newer request won) — drop it silently and let the
@@ -277,6 +286,7 @@ export function createNativePreviewScrubber(
 				// spinning on a pipe that is rejecting every call. The dedup
 				// watermark is cleared so a later identical request retries
 				// instead of being skipped as "already rendered".
+				noteFailed(message || "native preview frame request failed");
 				if (isNativeShell()) {
 					pvWarn(`req=${requestId} reason=${reason} FAILED age=${Math.round(performance.now() - issuedAt)}ms`, err);
 				}

@@ -725,29 +725,84 @@ fn soft_content_edit_preserves_in_flight_still_but_obsoletes_worker_output() {
 
 
 #[test]
-fn still_raster_scale_maps_reason_to_worker_ladder() {
-    // Gesture intermediates render Half-based (temporal over spatial);
-    // the trailing revision refresh and every other reason render
-    // Full-based. Display need can only raise the raster, never lower a
-    // Full still, and the governor floor bounds the bottom.
-    assert_eq!(still_raster_scale(None, 640, 360, 720, 1280), 1.0);
-    assert_eq!(still_raster_scale(Some("revision"), 640, 360, 720, 1280), 1.0);
-    assert_eq!(still_raster_scale(Some("seek"), 320, 640, 720, 1280), 1.0);
-    assert_eq!(still_raster_scale(Some("manual"), 320, 640, 720, 1280), 1.0);
-    // 720x1280 canvas, ~320x640 monitor: need = 0.5, Half base = 0.5.
-    assert_eq!(still_raster_scale(Some("drag"), 320, 640, 720, 1280), 0.5);
-    // Small monitor, big canvas: rendering a Half raster for a 224x400
-    // monitor is pure waste (effect + composite scale with raster
-    // pixels, then downscale for display) — the drag raster follows
-    // the display need down to the drag floor. 224/720 = 0.311…,
-    // 400/1280 = 0.3125 → need 0.3125 (224x400 exactly, not 288x512).
-    assert_eq!(still_raster_scale(Some("drag"), 224, 400, 720, 1280), 0.3125);
-    // Large monitor, small canvas: the drag raster stays capped at Half
-    // (bounded gesture cost — the trailing revision refresh restores
-    // Full), it never renders a near-full still per slider tick.
-    assert_eq!(still_raster_scale(Some("drag"), 640, 640, 720, 1280), 0.5);
-    // Full stills never drop below 1.0 even for tiny outputs.
-    assert_eq!(still_raster_scale(None, 32, 32, 1920, 1080), 1.0);
+fn still_raster_scale_uses_contained_delivered_geometry() {
+    // v13 Phase 2: contain (min), not cover (max), and no 0.4 floor.
+    let s = still_raster_scale(StillQuality::Delivered, None, 725, 408, 3840, 2160);
+    let (w, h) = raster_size(3840, 2160, s);
+    assert!(w <= 725 && h <= 408, "raster must fit delivered on both axes");
+    assert_eq!((w * h * 4) as u64, 1_183_200, "725x408 RGBA, not 33 MB");
+    assert!(
+        (w * h * 4) as u64 * 10 < (3840 * 2160 * 4) as u64,
+        "the stale full-canvas still raster must be an order of magnitude larger"
+    );
+
+    // 720x1280 canvas delivered 252x449 -> 252x448 contain, not cover 252x449.
+    let s = still_raster_scale(StillQuality::Delivered, None, 252, 449, 720, 1280);
+    let (w, h) = raster_size(720, 1280, s);
+    assert!(w <= 252 && h <= 449);
+    assert_eq!(h, 448);
+
+    // Wider delivered region 800x400 from 3840x2160 -> 711x400, NOT 800x450.
+    let s = still_raster_scale(StillQuality::Delivered, None, 800, 400, 3840, 2160);
+    let (w, h) = raster_size(3840, 2160, s);
+    assert!(w <= 800 && h <= 400);
+    assert_eq!((w, h), (711, 400));
+
+    // Taller delivered region 400x800 -> 400x225.
+    let s = still_raster_scale(StillQuality::Delivered, None, 400, 800, 3840, 2160);
+    let (w, h) = raster_size(3840, 2160, s);
+    assert!(w <= 400 && h <= 800);
+    assert_eq!((w, h), (400, 225));
+
+    // Landscape canvas in portrait panel and portrait canvas in landscape
+    // panel must both stay within the delivered box.
+    for (out_w, out_h, cw, ch) in [(300, 600, 1920, 1080), (600, 300, 1080, 1920)] {
+        let s = still_raster_scale(StillQuality::Delivered, None, out_w, out_h, cw, ch);
+        let (w, h) = raster_size(cw, ch, s);
+        assert!(w <= out_w && h <= out_h, "contain must hold on both axes");
+    }
+}
+
+#[test]
+fn still_raster_gestures_are_capped_and_inspect_is_explicit() {
+    // Gesture intermediates follow delivered geometry capped at Half and
+    // never exceed it, even for a large monitor.
+    let s = still_raster_scale(StillQuality::Delivered, Some("drag"), 640, 640, 720, 1280);
+    assert_eq!(s, 0.5);
+    // Contain = min(224/720, 400/1280) = 224/720 (~0.3111); the old cover
+    // policy's 0.3125 would raster past the delivered height after scaling.
+    let contained = 224.0 / 720.0;
+    let s = still_raster_scale(StillQuality::Delivered, Some("attach"), 224, 400, 720, 1280);
+    assert!((s - contained).abs() < 1e-12, "attach follows contained need");
+    for reason in [Some("revision"), Some("seek"), Some("manual"), None] {
+        let s = still_raster_scale(StillQuality::Delivered, reason, 224, 400, 720, 1280);
+        assert!(
+            (s - contained).abs() < 1e-12,
+            "non-gesture reasons use the contained need"
+        );
+    }
+    // Explicit InspectRaster is the ONLY path to a full-canvas raster, and it
+    // is a compositor raster over the capped decode edge (upscaled, not
+    // full-source fidelity).
+    let s = still_raster_scale(StillQuality::InspectRaster, None, 725, 408, 3840, 2160);
+    assert_eq!(s, 1.0);
+    let (w, h) = raster_size(3840, 2160, s);
+    assert_eq!((w, h), (3840, 2160));
+}
+
+#[test]
+fn still_quality_ipc_boundary_does_not_overload_reason() {
+    assert_eq!(StillQuality::from_ipc(None), StillQuality::Delivered);
+    assert_eq!(StillQuality::from_ipc(Some("seek")), StillQuality::Delivered);
+    assert_eq!(StillQuality::from_ipc(Some("drag")), StillQuality::Delivered);
+    assert_eq!(
+        StillQuality::from_ipc(Some("inspect")),
+        StillQuality::InspectRaster
+    );
+    assert_eq!(
+        StillQuality::from_ipc(Some("InspectRaster")),
+        StillQuality::InspectRaster
+    );
 }
 
 

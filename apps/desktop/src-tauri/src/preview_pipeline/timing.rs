@@ -346,13 +346,12 @@ impl PreviewFrameKey {
     /// Quantize a playhead time to the project's frame grid, matching
     /// `FrameKey::at_time` so the cache stays consistent.
     pub fn at_time(time_ms: f64, fps: f64, width: u32, height: u32) -> Self {
-        let fps = fps.clamp(1.0, 1000.0);
-        let frame_index = (time_ms.max(0.0) * fps / 1000.0).floor() as u64;
-        Self {
-            frame_index,
-            width,
-            height,
-        }
+        // Legacy callers still pass f64, but quantisation now routes through
+        // the SAME exact rational path as `at_time_rate`. `from_f64` resolves
+        // the supported broadcast rates to their exact numerators/denominators
+        // (23.976 → 24000/1001, 29.97 → 30000/1001, …) instead of flooring
+        // a floating-point product that drifts at frame boundaries.
+        Self::at_time_rate(time_ms, octavius_core::time::FrameRate::from_f64(fps), width, height)
     }
 
     /// Exact rational quantization on the sequence's frame grid.

@@ -21,6 +21,9 @@ pub struct VideoProvider {
     pub(crate) path: PathBuf,
     pub(crate) cache: std::sync::Mutex<HashMap<i64, VideoFrame>>,
     pub(crate) cache_size: usize,
+    /// Immutable decode configuration captured when this provider was opened.
+    /// Never re-read from the process environment.
+    pub(crate) decode_config: std::sync::Mutex<PreviewDecodeConfig>,
     /// Current render generation's cancellation flag (weak: the shell owns
     /// it). Checked between decode rungs so a superseded request aborts
     /// before burning the next ffmpeg spawn instead of after the whole
@@ -118,6 +121,7 @@ impl VideoProvider {
             path,
             cache: std::sync::Mutex::new(HashMap::new()),
             cache_size: Self::DEFAULT_CACHE_SIZE,
+            decode_config: std::sync::Mutex::new(preview_decode_config()),
             cancel_flag: std::sync::Mutex::new(None),
             tail_requests: AtomicU64::new(0),
             tail_resolves: AtomicU64::new(0),
@@ -318,7 +322,11 @@ impl VideoProvider {
     ) -> Result<VideoFrame> {
         let attempt_budget = timeout.min(FFMPEG_DECODE_TIMEOUT);
         let ffmpeg = find_ffmpeg()?;
-        let (stream_w, stream_h) = preview_stream_dimensions(self.width, self.height);
+        let (stream_w, stream_h) = preview_stream_dimensions_with(
+            self.width,
+            self.height,
+            *self.decode_config.lock().unwrap(),
+        );
         let expected = (stream_w * stream_h * 4) as usize;
         let duration_sec = self.duration_ms / 1000.0;
 
@@ -800,6 +808,12 @@ impl VideoProvider {
 impl FrameProvider for VideoProvider {
     fn dimensions(&self) -> (u32, u32) {
         (self.width, self.height)
+    }
+    fn set_decode_config(&self, config: PreviewDecodeConfig) {
+        *self.decode_config.lock().unwrap() = config;
+    }
+    fn decode_config(&self) -> PreviewDecodeConfig {
+        *self.decode_config.lock().unwrap()
     }
     fn duration_ms(&self) -> f64 {
         self.duration_ms

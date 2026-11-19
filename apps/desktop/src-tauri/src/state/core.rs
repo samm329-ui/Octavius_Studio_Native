@@ -148,6 +148,14 @@ pub struct AppState {
     /// paused one-shot can never overwrite newer live frames and an edit can
     /// never be painted over by an in-flight pre-edit render.
     pub preview_generation: AtomicU64,
+    /// PHASE 1 (startup readiness): true until the first `reason=revision`
+    /// still has been served at preview resolution. Startup hydration emits
+    /// that still immediately after attach; at Full it produced the measured
+    /// 3840x2160 / 75 ms first frame. Only that first revision is downgraded
+    /// to the display-need "attach" raster — every later revision and all
+    /// seek/manual/transport stills stay Full, so paused inspection and effect
+    /// parity are unchanged.
+    pub initial_still_pending: AtomicBool,
     /// Effective INTERNAL raster scale in milli-units (1000 = 1.0) for the
     /// frame the render worker is rasterizing right now. Written on every
     /// worker iteration (including cache hits); read by presentation-side
@@ -158,6 +166,12 @@ pub struct AppState {
     /// re-encoded every frame).
     pub preview_raster_scale_milli: AtomicU32,
     pub(crate) preview_cancel: Mutex<Arc<AtomicBool>>,
+    /// Live playback owns its cancellation flag. Superseding live work must
+    /// never cancel an independent still render (or a historical session).
+    pub(crate) live_cancel: Mutex<Arc<AtomicBool>>,
+    /// Serializes generation/revision transitions with the final publish
+    /// decision so a frame cannot pass the check while a newer era begins.
+    pub(crate) publish_gate: Mutex<()>,
     /// Heavy media-import cancellation. Set by `octavius_cancel_import`;
     /// checked between the ingest stages (hash → copy → probe → dispatch).
     /// Cleared at the start of every heavy import command. A cancelled
@@ -236,6 +250,12 @@ pub browser: Mutex<browser::runtime::BrowserRuntimeManager>,
     /// resolves through [`preview_render::PreviewRenderHolder::service`],
     /// which fails loudly when binding never happened (e.g. no ffmpeg).
     pub preview_render: preview_render::PreviewRenderHolder,
+    /// Isolated, read-only historical VCS preview. Completely separate from
+    /// the authoritative store, live snapshot, live generation and live
+    /// render contexts: a historical session produces frames stamped with its
+    /// own context id and never writes back to the live editor.
+    pub historical_preview:
+        Mutex<Option<Arc<crate::historical_preview::HistoricalPreviewSession>>>,
     /// Armed play-preroll request (PR2). `Some` from the instant a play arms
     /// until the playback clock promotes it to a real play (frame ready) or
     /// the bounded forced-start fallback fires — or it is abandoned by a later
@@ -338,9 +358,12 @@ impl AppState {
             preview_tap: LastFrameTap::new(),
             preview_snapshot: SnapshotCache::new(),
             preview_generation: AtomicU64::new(0),
+            initial_still_pending: AtomicBool::new(true),
             preview_raster_scale_milli: AtomicU32::new(1000),
             preview_sink_us_ema: AtomicU64::new(0),
             preview_cancel: Mutex::new(Arc::new(AtomicBool::new(false))),
+            live_cancel: Mutex::new(Arc::new(AtomicBool::new(false))),
+            publish_gate: Mutex::new(()),
             import_cancel: AtomicBool::new(false),
             mask_track_cancels: Mutex::new(std::collections::HashMap::new()),
             preview_matte: Mutex::new(crate::state::preview_matte::PreviewMatteSlot::default()),
@@ -364,6 +387,7 @@ impl AppState {
             ai: ai::credentials::AiGatewayState::default(),
             warm_requests: std::sync::Arc::new(octavius_playback::scene::WarmRequestQueue::new()),
             preview_render: preview_render::PreviewRenderHolder::new(),
+            historical_preview: Mutex::new(None),
             current_project_path: Mutex::new(None),
             vcs_engine: Mutex::new(None),
             saved_revision: AtomicU64::new(0),
@@ -417,6 +441,8 @@ impl AppState {
     /// frame cache can serve pixels from a project the snapshot no longer
     /// describes, or vice versa.
     pub fn invalidate_render_caches(&self) {
+        let _publish_gate = self.publish_gate.lock();
+        let cold = self.preview_snapshot.current().is_none();
         // The snapshot revision IS the cache era: an entry is only valid
         // under the snapshot revision it was rendered for. `clear()` alone
         // leaves a stale era number, which would make the live worker's
@@ -426,7 +452,14 @@ impl AppState {
         self.frame_cache
             .lock()
             .set_revision(self.preview_snapshot.revision());
-        self.bump_preview_generation();
+        self.bump_preview_generation_locked();
+        // Stage B: hard invalidation edge (import / transport / project swap).
+        crate::preview_edit_trace::trace_invalidation(
+            crate::preview_diag::diag(),
+            self.preview_snapshot.revision(),
+            self.preview_generation.load(std::sync::atomic::Ordering::Acquire),
+            cold,
+        );
     }
 
     /// Kick off asynchronous GPU warm-up into the shared device slot.
@@ -470,8 +503,18 @@ impl AppState {
     /// in-flight render from an older state is cancelled at its next stage
     /// boundary and dropped rather than delivered.
     pub fn bump_preview_generation(&self) {
+        let _publish_gate = self.publish_gate.lock();
+        self.bump_preview_generation_locked();
+    }
+
+    /// Caller holds `publish_gate`. Used by transitions that must move the
+    /// snapshot revision and the generation inside ONE publish boundary.
+    fn bump_preview_generation_locked(&self) {
+        // Only the LIVE operation is superseded. Stills own `preview_cancel`
+        // and remain valid until their own token is cancelled; a transport
+        // transition must not abort an independent still render.
         let next = Arc::new(AtomicBool::new(false));
-        let previous = std::mem::replace(&mut *self.preview_cancel.lock(), next);
+        let previous = std::mem::replace(&mut *self.live_cancel.lock(), next);
         previous.store(true, Ordering::Release);
         self.preview_generation.fetch_add(1, Ordering::Release);
         // PR2: a bump is a transport-level transition (pause, stop, seek, a
@@ -525,6 +568,7 @@ impl AppState {
     /// invalidate here would leave the old generation live ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â the "edit does
     /// not appear in native preview" failure.
     pub fn supersede_preview_for_edit(&self) {
+        let _publish_gate = self.publish_gate.lock();
         self.preview_snapshot.invalidate();
         // Keep the cache era locked to the snapshot revision (same rule as
         // `note_preview_content_edit`, on the explicit-transition boundary);
@@ -534,7 +578,7 @@ impl AppState {
         self.frame_cache
             .lock()
             .set_revision(self.preview_snapshot.revision());
-        self.bump_preview_generation();
+        self.bump_preview_generation_locked();
         // Wake the snapshot rebuilder thread so it starts rebuilding the
         // snapshot and opening new media providers without waiting the 6s retry timeout.
         self.preview_waker.notify();
@@ -574,16 +618,46 @@ impl AppState {
     /// signature. `set_revision` is a no-op unless the revision actually
     /// moved, so a repeated edit at one revision costs one cheap compare.
     pub fn note_preview_content_edit(&self) {
+        let _publish_gate = self.publish_gate.lock();
+        let cold = self.preview_snapshot.current().is_none();
         self.preview_snapshot.invalidate();
         let revision = self.preview_snapshot.revision();
         self.frame_cache.lock().set_revision(revision);
         self.preview_waker.notify();
+        // Stage B: soft invalidation edge (content edit, no generation bump).
+        crate::preview_edit_trace::trace_invalidation(
+            crate::preview_diag::diag(),
+            revision,
+            self.preview_generation.load(std::sync::atomic::Ordering::Acquire),
+            cold,
+        );
     }
 
     /// Cancellation flag for the current preview generation. A render started
     /// before the most recent explicit transition observes cancellation.
     pub(crate) fn preview_cancel_flag(&self) -> Arc<AtomicBool> {
         self.preview_cancel.lock().clone()
+    }
+
+    /// Cancellation token owned by the live render worker only.
+    pub(crate) fn live_cancel_flag(&self) -> Arc<AtomicBool> {
+        self.live_cancel.lock().clone()
+    }
+
+    /// Cancel only the still operation's token. Live playback is unaffected.
+    pub(crate) fn cancel_still_render(&self) {
+        self.preview_cancel.lock().store(true, Ordering::Release);
+    }
+
+    /// Still renders advance the generation without cancelling live work.
+    /// Preroll is invalidated in the same operation so a still can never leave
+    /// an armed preroll whose identity belongs to an older generation.
+    pub(crate) fn bump_still_generation(&self) {
+        let _publish_gate = self.publish_gate.lock();
+        self.preview_generation.fetch_add(1, Ordering::Release);
+        *self.playback_preroll.lock() = None;
+        preview_diag::diag().wake_notify();
+        self.preview_waker.notify();
     }
 
     /// Cancellation flag for a starting still render: the current flag,
@@ -644,16 +718,12 @@ impl AppState {
             && self.preview_snapshot.revision() == revision
     }
 
-    /// Install (`Some`) or clear (`None`) the render-generation cancellation
-    /// flag on every provider in `providers`. The live worker installs its
-    /// per-iteration flag around each generic render so a stalled streaming
-    /// wait aborts on supersede instead of freezing the render thread for
-    /// the whole stream timeout plus a fallback decode; it clears right after
-    /// so later unrelated requests never observe a stale set flag. Still
-    /// renders install their [`AppState::cancel_flag_for_still`] flag (fresh
-    /// when the previous transition left the shared one set) so a later
-    /// seek/transport aborts their waits and one-shot ladder promptly,
-    /// releasing the paused-context lock for the newest request.
+    /// Install (`Some`) or clear (`None`) a cancellation flag on every
+    /// provider in `providers`. This is ONLY for providers private to one
+    /// operation (historical preview owns its own media cache). Live and still
+    /// paths must never call it with the shared snapshot's providers: one
+    /// operation's cancellation must not abort another's decode wait. Both
+    /// pass their own token directly to `render_frame_cancellable` instead.
     /// Dispatches through the `FrameProvider` trait — no downcast, and
     /// providers that never block ignore it via the default no-op.
     pub fn install_provider_cancel_flag(
@@ -665,6 +735,23 @@ impl AppState {
     ) {
         for provider in providers.values() {
             provider.set_cancel_flag(cancel.clone());
+        }
+    }
+
+    /// Apply a typed decode configuration to every provider in a snapshot.
+    /// Live passes its governed raster edge; stills pass Full. No process
+    /// environment is mutated, so concurrent operations cannot overwrite each
+    /// other's decode resolution. Once a stream is open its dimensions are
+    /// fixed; only future streams observe the new value.
+    pub(crate) fn apply_decode_config(
+        providers: &std::collections::HashMap<
+            String,
+            std::sync::Arc<dyn ner_decoder::FrameProvider>,
+        >,
+        config: ner_decoder::PreviewDecodeConfig,
+    ) {
+        for provider in providers.values() {
+            provider.set_decode_config(config);
         }
     }
 
@@ -747,40 +834,39 @@ impl AppState {
     }
 }
 
-/// Interactive still-render raster scale: the live worker's display-need
-/// ladder with the quality base derived from the request reason instead of
-/// the transport state. Gesture intermediates (`"drag"`) render Half-based;
-/// everything else (final `"revision"`, seek, manual, transport) renders
-/// Full-based. Pure so the policy is unit-testable without a render state.
+/// Still-render raster scale (v13 Phase 2).
 ///
-/// Display-aware drag cap: a drag raster larger than the monitor output is
-/// pure waste (effect + composite cost scale with raster pixels, then the
-/// result is downscaled for display — observed: 360×640 raster for a
-/// 224×399 monitor). So a drag render uses the display need when it is
-/// SMALLER than Half, and Half when the monitor needs more; Full stills
-/// always render at need-or-1.0 exactly as before.
+/// The Program Monitor's default display mode is `fit` (contain/letterbox),
+/// so a still only needs to rasterise at the CONTAINED delivered geometry:
+/// BOTH axes fit inside the delivered size. The old `max()` was a cover-style
+/// policy and the stale `MIN_RASTER_SCALE=0.4` floor forced a 3840×2160 canvas
+/// delivered at ~725×408 to rasterise all 3840×2160 (~33 MB) — the confirmed
+/// E8 defect. Neither applies now.
 ///
-/// Drag floor is lower than the streaming governor floor: a 224×399 monitor
-/// needs ~0.31 of a 720×1280 canvas, and forcing 0.4 renders 288×512 (65%
-/// more pixels than the monitor paints) on every slider tick. The trailing
-/// revision refresh restores Full, so the gesture intermediate may be soft —
-/// it must be fast.
+/// `InspectRaster` is the explicit, typed opt-in for a full-canvas compositor
+/// raster (over the unchanged 1920 decode cap, so it is upscaled — not full
+/// source fidelity). Gesture intermediates (`drag`/`attach`) still follow the
+/// delivered geometry, capped at Half for speed, and never exceed it.
 pub(crate) fn still_raster_scale(
+    quality: StillQuality,
     reason: Option<&str>,
     out_w: u32,
     out_h: u32,
     canvas_w: u32,
     canvas_h: u32,
 ) -> f64 {
+    if quality == StillQuality::InspectRaster {
+        return 1.0;
+    }
     let need = (f64::from(out_w.max(1)) / f64::from(canvas_w.max(1)))
-        .max(f64::from(out_h.max(1)) / f64::from(canvas_h.max(1)))
+        .min(f64::from(out_h.max(1)) / f64::from(canvas_h.max(1)))
         .min(1.0);
     match reason {
-        Some("drag") => need.clamp(DRAG_MIN_RASTER_SCALE, PreviewQuality::Half.scale()),
-        _ => {
-            let quality = PreviewQuality::Full;
-            quality.scale().max(need).clamp(MIN_RASTER_SCALE, 1.0)
-        }
+        // `attach` is the post-attach provisional still: put pixels on the
+        // monitor as soon as it attaches rather than waiting on a cold 4K
+        // decode. Half cap bounds the gesture cost; it never exceeds need.
+        Some("drag") | Some("attach") => need.min(PreviewQuality::Half.scale()),
+        _ => need,
     }
 }
 

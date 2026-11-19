@@ -13,17 +13,10 @@
 //! animations apply to the preview exactly as they do to every other DOM
 //! node.
 //!
-//! Wire format of every message (little-endian):
-//!
-//! ```text
-//! Offset  Size  Field
-//! 0       4     magic   = "ORPV"
-//! 4       4     version = 1
-//! 8       4     width
-//! 12      4     height
-//! 16      4     flags  (bit 0: frame was GPU-generated but read back)
-//! 20      …     RGBA8 pixels, width × height × 4 bytes
-//! ```
+//! Wire format is the ORPV v2 header (`preview_identity.rs`, 72 bytes) plus
+//! RGBA8 pixels. Every frame carries its producing context, generation,
+//! revision, monotonic publication sequence and exact timeline position, so
+//! the canvas can reject a frame that is no longer allowed to be shown.
 //!
 //! Backpressure is self-limiting: the delivery loop takes the NEWEST ring
 //! frame (coalescing older ones), and the JavaScript side consumes with a
@@ -38,17 +31,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use tauri::ipc::{InvokeResponseBody, JavaScriptChannelId};
 use tauri::Webview;
 
+use crate::preview_identity::{
+    next_context_id, write_header, FLAG_GPU_READBACK, FramePublishIdentity, HEADER_LEN,
+};
 use crate::preview_pipeline::RenderedFrame;
-
-/// Frame message magic: "ORPV" little-endian.
-const FRAME_MAGIC: u32 = u32::from_le_bytes(*b"ORPV");
-/// Wire format version.
-const FRAME_VERSION: u32 = 1;
-/// Serialized header length, in bytes.
-const HEADER_LEN: usize = 20;
-/// Bit 0 of flags: the frame was produced by the GPU pipeline (still
-/// read back to RGBA for the stream — the bit is informational only).
-const FLAG_GPU_READBACK: u32 = 1;
 
 /// Outcome of one attempted frame delivery.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,6 +54,11 @@ pub struct FrameStream {
     sent: AtomicU64,
     /// Frames delivered to the channel since boot (lifetime).
     lifetime_sent: AtomicU64,
+    /// Identity of the currently attached context (1 = canonical live).
+    context_id: AtomicU64,
+    /// Monotonic publication sequence for this attachment. Reset on attach,
+    /// NEVER on generation change: sequence ordering survives supersession.
+    sequence: AtomicU64,
 }
 
 impl Default for FrameStream {
@@ -76,6 +67,8 @@ impl Default for FrameStream {
             inner: Mutex::new(None),
             sent: AtomicU64::new(0),
             lifetime_sent: AtomicU64::new(0),
+            context_id: AtomicU64::new(0),
+            sequence: AtomicU64::new(0),
         }
     }
 }
@@ -89,20 +82,37 @@ impl FrameStream {
     /// frontend registers with `transformCallback`). Replaces any attached
     /// channel — attach is idempotent and the newest wins, exactly one
     /// pipeline is ever live.
-    pub fn attach(&self, webview: Webview, channel_id: JavaScriptChannelId) {
+    pub fn attach(&self, webview: Webview, channel_id: JavaScriptChannelId) -> u64 {
         let channel = channel_id.channel_on(webview);
+        let context_id = next_context_id();
         *self.inner.lock() = Some(channel);
         self.sent.store(0, Ordering::Relaxed);
-        tracing::info!("[FRAME-STREAM] stream attached — one authoritative preview pipeline is live");
+        self.sequence.store(0, Ordering::Release);
+        self.context_id.store(context_id, Ordering::Release);
+        tracing::info!(
+            context_id,
+            "[FRAME-STREAM] stream attached — one authoritative preview pipeline is live"
+        );
+        context_id
     }
 
     /// Attach a raw channel (the test/integration seam). Installing a
     /// channel directly exercises the exact same delivery path the frontend
     /// drives over IPC — no webview required.
     #[cfg(test)]
-    pub fn attach_channel(&self, channel: tauri::ipc::Channel<InvokeResponseBody>) {
+    pub fn attach_channel(&self, channel: tauri::ipc::Channel<InvokeResponseBody>) -> u64 {
+        let context_id = next_context_id();
         *self.inner.lock() = Some(channel);
         self.sent.store(0, Ordering::Relaxed);
+        self.sequence.store(0, Ordering::Release);
+        self.context_id.store(context_id, Ordering::Release);
+        context_id
+    }
+
+    /// The context id of the current attachment. Producers stamp it into
+    /// every frame so a frame from a detached attachment cannot be presented.
+    pub fn context_id(&self) -> u64 {
+        self.context_id.load(Ordering::Acquire)
     }
 
     /// Detach the channel (app shutdown, preview hard-off). No frame ever
@@ -133,60 +143,86 @@ impl FrameStream {
     /// provides it from the CPU readback; a GPU-only frame carries
     /// `rendered.texture` this function cannot ship over IPC and reports
     /// `NotAttached`-adjacent failure via the zero-length return.
-    pub fn send_rgba(&self, width: u32, height: u32, pixels: &[u8]) -> StreamSend {
+    pub fn send_rgba(
+        &self,
+        width: u32,
+        height: u32,
+        pixels: &[u8],
+        identity: &FramePublishIdentity,
+    ) -> StreamSend {
         debug_assert_eq!(
             pixels.len(),
             (width as usize) * (height as usize) * 4,
             "RGBA buffer must be exactly width*height*4"
         );
-        let channel = {
-            let mut guard = self.inner.lock();
-            match guard.take() {
-                Some(channel) => channel,
-                None => return StreamSend::NotAttached,
-            }
+        // Hold the channel guard across the send. The old take/send/reinsert
+        // pattern let a concurrent attach install a new channel that was then
+        // overwritten by the old one being reinserted — a stale attachment
+        // could silently replace a newer one. One guard makes ownership
+        // atomic for the whole delivery; attach/detach simply wait.
+        let mut guard = self.inner.lock();
+        let Some(channel) = guard.as_ref() else {
+            return StreamSend::NotAttached;
         };
+        let sequence = self.sequence.fetch_add(1, Ordering::AcqRel) + 1;
         let mut message = Vec::with_capacity(HEADER_LEN + pixels.len());
-        message.extend_from_slice(&FRAME_MAGIC.to_le_bytes());
-        message.extend_from_slice(&FRAME_VERSION.to_le_bytes());
-        message.extend_from_slice(&width.to_le_bytes());
-        message.extend_from_slice(&height.to_le_bytes());
-        message.extend_from_slice(&FLAG_GPU_READBACK.to_le_bytes());
+        write_header(
+            &mut message,
+            width,
+            height,
+            FLAG_GPU_READBACK,
+            identity,
+            sequence,
+        );
         message.extend_from_slice(pixels);
 
-        let outcome = match channel.send(InvokeResponseBody::Raw(message)) {
+        // Stage D: the real ORPV wire byte count, measured at the send site.
+        let wire_bytes = message.len() as u64;
+        match channel.send(InvokeResponseBody::Raw(message)) {
             Ok(()) => {
+                ner_protocol::perf::perf().orpv_payload(wire_bytes);
                 self.sent.fetch_add(1, Ordering::Relaxed);
                 self.lifetime_sent.fetch_add(1, Ordering::Relaxed);
                 StreamSend::Sent
             }
             Err(e) => {
                 tracing::warn!("[FRAME-STREAM] channel rejected the frame ({e}); detaching stream");
+                *guard = None;
                 StreamSend::Dead
             }
-        };
-        if outcome != StreamSend::Dead {
-            *self.inner.lock() = Some(channel);
         }
-        outcome
     }
 
     /// Push one rendered frame's CPU pixels to the frontend.
-    pub fn send_frame(&self, frame: &RenderedFrame) -> StreamSend {
+    pub fn send_frame(&self, frame: &RenderedFrame, identity: &FramePublishIdentity) -> StreamSend {
         if frame.rgba.is_empty() {
             // GPU-only frames are not streamable — the live context asks
             // for readback while the stream is attached, so reaching here
             // always carries pixels.
             return StreamSend::NotAttached;
         }
-        self.send_rgba(frame.width, frame.height, &frame.rgba)
+        self.send_rgba(frame.width, frame.height, &frame.rgba, identity)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::preview_identity::{
+        PreviewContextKind, FRAME_MAGIC, FRAME_VERSION,
+    };
     use std::sync::{Arc, Mutex};
+
+    fn identity() -> FramePublishIdentity {
+        FramePublishIdentity {
+            kind: PreviewContextKind::Live,
+            context_id: 1,
+            generation: 1,
+            revision: 1,
+            frame_index: 1,
+            timestamp_us: 33_333,
+        }
+    }
 
     fn capturing_channel() -> (
         tauri::ipc::Channel<InvokeResponseBody>,
@@ -217,8 +253,8 @@ mod tests {
         stream.attach_channel(channel);
 
         let rgba = vec![0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88];
-        assert_eq!(StreamSend::Sent, stream.send_rgba(2, 1, &rgba));
-        assert_eq!(StreamSend::Sent, stream.send_rgba(2, 1, &rgba));
+        assert_eq!(StreamSend::Sent, stream.send_rgba(2, 1, &rgba, &identity()));
+        assert_eq!(StreamSend::Sent, stream.send_rgba(2, 1, &rgba, &identity()));
         assert_eq!(2, stream.sent());
         assert!(stream.is_attached());
 
@@ -242,12 +278,51 @@ mod tests {
         let (first, first_captured) = capturing_channel();
         let (second, second_captured) = capturing_channel();
         stream.attach_channel(first);
-        stream.send_rgba(1, 1, &[1, 2, 3, 4]);
+        stream.send_rgba(1, 1, &[1, 2, 3, 4], &identity());
         stream.attach_channel(second);
-        assert_eq!(StreamSend::Sent, stream.send_rgba(1, 1, &[5, 6, 7, 8]));
+        assert_eq!(StreamSend::Sent, stream.send_rgba(1, 1, &[5, 6, 7, 8], &identity()));
 
         assert_eq!(1, first_captured.lock().unwrap().len());
         assert_eq!(1, second_captured.lock().unwrap().len());
+    }
+
+    /// Publication sequence is monotonic across generation changes within one
+    /// attachment; a new attachment gets a fresh context id and sequence.
+    #[test]
+    fn sequence_survives_generations_and_reattach_starts_new_context() {
+        let stream = FrameStream::new();
+        let (first, first_captured) = capturing_channel();
+        let context_id = stream.attach_channel(first);
+        let mut id = identity();
+        id.context_id = context_id;
+        stream.send_rgba(1, 1, &[1, 2, 3, 4], &id);
+        id.generation = 99;
+        stream.send_rgba(1, 1, &[5, 6, 7, 8], &id);
+
+        let (second, second_captured) = capturing_channel();
+        let new_context_id = stream.attach_channel(second);
+        assert_ne!(context_id, new_context_id);
+        id.context_id = new_context_id;
+        id.generation = 1;
+        stream.send_rgba(1, 1, &[9, 9, 9, 9], &id);
+
+        let first_msgs = first_captured.lock().unwrap();
+        assert_eq!(2, first_msgs.len());
+        assert_eq!(1, u64::from_le_bytes(first_msgs[0][48..56].try_into().unwrap()));
+        assert_eq!(2, u64::from_le_bytes(first_msgs[1][48..56].try_into().unwrap()));
+        assert_eq!(
+            context_id,
+            u64::from_le_bytes(first_msgs[0][24..32].try_into().unwrap())
+        );
+        drop(first_msgs);
+
+        let second_msgs = second_captured.lock().unwrap();
+        assert_eq!(1, second_msgs.len());
+        assert_eq!(1, u64::from_le_bytes(second_msgs[0][48..56].try_into().unwrap()));
+        assert_eq!(
+            new_context_id,
+            u64::from_le_bytes(second_msgs[0][24..32].try_into().unwrap())
+        );
     }
 
     /// A detached stream refuses frames until re-attached.
@@ -257,13 +332,13 @@ mod tests {
         let (channel, captured) = capturing_channel();
         stream.attach_channel(channel);
         stream.detach();
-        assert_eq!(StreamSend::NotAttached, stream.send_rgba(1, 1, &[1, 2, 3, 4]));
+        assert_eq!(StreamSend::NotAttached, stream.send_rgba(1, 1, &[1, 2, 3, 4], &identity()));
         assert!(captured.lock().unwrap().is_empty());
         assert!(!stream.is_attached());
 
         let (again, again_captured) = capturing_channel();
         stream.attach_channel(again);
-        assert_eq!(StreamSend::Sent, stream.send_rgba(1, 1, &[9, 9, 9, 9]));
+        assert_eq!(StreamSend::Sent, stream.send_rgba(1, 1, &[9, 9, 9, 9], &identity()));
         assert_eq!(1, again_captured.lock().unwrap().len());
     }
 
@@ -278,8 +353,8 @@ mod tests {
             )))
         });
         stream.attach_channel(failing);
-        assert_eq!(StreamSend::Dead, stream.send_rgba(1, 1, &[1, 2, 3, 4]));
+        assert_eq!(StreamSend::Dead, stream.send_rgba(1, 1, &[1, 2, 3, 4], &identity()));
         assert!(!stream.is_attached());
-        assert_eq!(StreamSend::NotAttached, stream.send_rgba(1, 1, &[1, 2, 3, 4]));
+        assert_eq!(StreamSend::NotAttached, stream.send_rgba(1, 1, &[1, 2, 3, 4], &identity()));
     }
 }

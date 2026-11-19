@@ -56,6 +56,49 @@ use std::sync::Arc;
 use ner_decoder::FrameProvider;
 use ner_snapshot::{ClipType as SnapshotClipType, ProjectState};
 
+/// Stage C: record one decoder request → returned-frame observation into the
+/// shared `perf()` registry. The time mapping is the verified chain
+/// `timeline → clip-local → source → decoder → PTS`; this records its first
+/// three legs plus the returned frame's independent dimensions and PTS.
+/// Gated by the sampling switch — off means one relaxed atomic read.
+fn note_decode_request(
+    plan: &FastPathPlan,
+    timeline_ms: f64,
+    source_ms: f64,
+    frame: Option<&ner_decoder::VideoFrame>,
+    reason: &str,
+) {
+    let p = ner_protocol::perf::perf();
+    if !p.is_enabled() {
+        return;
+    }
+    let hit = frame.is_some();
+    let mut sample = ner_protocol::perf::DecodeSample {
+        event_kind: "request".to_string(),
+        provider_key: plan.provider_key.clone(),
+        timeline_ms,
+        display_from_ms: plan.display_from,
+        trim_from_ms: plan.trim_from,
+        source_ms,
+        requested_pts_ms: source_ms,
+        hit,
+        miss_reason: if hit {
+            String::new()
+        } else {
+            reason.to_string()
+        },
+        at_ms: ner_protocol::perf::now_ms(),
+        ..Default::default()
+    };
+    if let Some(f) = frame {
+        sample.returned_pts_ms = f.pts_ms;
+        sample.returned_w = f.width;
+        sample.returned_h = f.height;
+        sample.returned_bytes = f.data.len() as u64;
+    }
+    p.record_decode(sample);
+}
+
 /// Consecutive peek misses that dissolve the plan: ~1 s at 30 fps of a
 /// decoder producing nothing means the source is broken (or gone), not slow —
 /// stop holding and let the generic path do its loud failure accounting
@@ -350,15 +393,21 @@ pub fn render_fast(
     // clip of the same file).
     let frame = match provider.try_get_frame_for(&plan.provider_key, local_ms) {
         Some(frame) => frame,
-        None => return FastOutcome::HoldLast,
+        None => {
+            note_decode_request(plan, target_ms, local_ms, None, "peek-hold-last");
+            return FastOutcome::HoldLast;
+        }
     };
     if !ner_decoder::is_usable_frame(&frame) {
         // Degenerate, malformed, or fabricated frames all hold the last valid
         // frame — a failed decode must never present near-black. The check is
         // transport metadata (shape + byte count) plus the producer's
         // explicit synthetic flag, never the pixel pattern.
+        note_decode_request(plan, target_ms, local_ms, None, "unusable-frame");
         return FastOutcome::HoldLast;
     }
+    // Stage C: request → returned frame with the verified PTS time mapping.
+    note_decode_request(plan, target_ms, local_ms, Some(&frame), "");
     // Aspect guard: the generic path owns letterboxing. Cross-multiplied so
     // no float division is involved; exact for integer dims.
     let aspect_ok = (frame.width as u64 * plan.raster_h as u64)

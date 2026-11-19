@@ -296,7 +296,7 @@ struct ActiveStage {
 
 #[allow(dead_code)]
 impl PreviewDiag {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let now = now_ms();
         Self {
             session_id: "native-preview",

@@ -26,6 +26,7 @@
 // makes the playhead motion independent of Rust's clock tick cadence — see
 // `native-playhead-anchor.ts` for the full derivation.
 
+import { isPreviewModeActive } from "../preview-mode";
 import { engineStore } from "../engine/engine-core";
 import { setPlayhead } from "../engine/commands";
 import { recordExecution } from "./native-execution-proof";
@@ -73,6 +74,9 @@ function dispatchStoreThrottled(ms: number, force: boolean): void {
 // Remotion-rendered tree stays smooth, and pushes to the store (throttled).
 // This is the media-authoritative writer during live playback (Option 1).
 export function pushLivePlayhead(ms: number, opts?: { force?: boolean }): void {
+	// Historical preview owns the visible playhead. Never move the live ref or
+	// store playhead on its behalf.
+	if (isPreviewModeActive()) return;
 	const force = opts?.force ?? false;
 	// While the native Rust clock is the authority (W7.1), the web drivers' own
 	// per-frame advances must not write the ref — otherwise two clocks race on
@@ -131,6 +135,7 @@ export function hasNativePlayheadAuthority(): boolean {
  * value when the anchor has not been published yet (boot / web-only build).
  */
 export function pushNativePlayhead(ms: number): void {
+	if (isPreviewModeActive()) return;
 	recordExecution("live.playhead", "native", "native-clock-writer");
 	const continuous = readNativePlayheadMs();
 	livePlayheadRef.current = continuous ?? ms;
@@ -146,6 +151,7 @@ export function pushNativePlayhead(ms: number): void {
 // suppressed here. Otherwise the native continuous anchor and Remotion's frame
 // clock race through the timing-only throttle and the timeline dances.
 export function pushPlayheadStore(ms: number, opts?: { force?: boolean }): void {
+  if (isPreviewModeActive()) return;
   const force = opts?.force ?? false;
   if (nativeDriving && !force) {
     recordExecution("live.playhead", "native", "web-store-tick-suppressed");
@@ -171,6 +177,7 @@ let clockRaf: number | null = null;
  * the native clock is not driving or no anchor has arrived yet.
  */
 export function stepNativePlayheadClock(nowMs: number): number | null {
+	if (isPreviewModeActive()) return null;
 	if (!nativeDriving || isNativeSeekSuppressing()) return null;
   // Evaluated at the rAF timestamp (not the instant of the call) so motion
   // stays locked to the display's vsync and tests can drive synthetic time.
@@ -211,5 +218,6 @@ export function __resetNativePlayheadClockForTests(): void {
 }
 
 export function flushLivePlayhead(): void {
+  if (isPreviewModeActive()) return;
   pushLivePlayhead(livePlayheadRef.current, { force: true });
 }

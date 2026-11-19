@@ -16,6 +16,7 @@ import {
   nativeVcsClient,
 } from "../bridge/native-vcs-client";
 import { hydrateFromNativeProject } from "../bridge/native-authority-hydrate";
+import { exitHistoricalPreview, isHistoricalPreviewActive } from "./historical-preview";
 import { showEditorNotice } from "../editor-notice";
 
 interface CombineDialogProps {
@@ -101,6 +102,7 @@ export default function CombineDialog({
     const targetBranch = branches.find((b) => b.id === selectedBranchId);
     if (!targetBranch || !targetBranch.head_commit_id) return;
 
+    if (isHistoricalPreviewActive()) await exitHistoricalPreview();
     setLoading(true);
     try {
       const outcome = await nativeVcsClient.combineBranches(

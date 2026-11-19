@@ -51,6 +51,7 @@ import {
 } from "./native-content-driver";
 import type { EditorCommand } from "../engine/engine-core";
 import { engineStore } from "../engine/engine-core";
+import { isBlockedDuringPreview } from "../preview-mode";
 
 /** Synchronous local dispatch (the TS EngineStore path). */
 export type LocalDispatch = (
@@ -145,6 +146,18 @@ export function createEditorDispatcher(
 	opts?: FacadeDispatchOpts,
 ) => Promise<boolean | null> {
 	return (command, opts) => {
+		// Historical preview is strictly read-only. A render-affecting edit must
+		// never mutate the live project (or try to mutate the historical one).
+		// Harmless view/transport commands stay available so the monitor can be
+		// inspected without leaving preview.
+		if (isBlockedDuringPreview(command.type)) {
+			const blocked = new Error(
+				`editing is disabled during historical preview: ${command.type}`,
+			);
+			if (opts?.onNativeError) opts.onNativeError(blocked);
+			else deps.reportError(blocked);
+			return Promise.resolve(false);
+		}
 		// Lock 2: under native authority the local reducer result is a preview,
 		// never a committed edit — so it contributes no history entry and Rust
 		// remains the only undo authority. The force is TOTAL (not `??`): a call

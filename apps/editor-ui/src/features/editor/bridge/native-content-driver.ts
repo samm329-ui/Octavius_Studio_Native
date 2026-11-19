@@ -49,6 +49,7 @@
 import { invokeNative } from "./native-event-bridge";
 import { isNativeUiOnly } from "./native-command-scope";
 import type { EditorCommand } from "../engine/engine-core";
+import { isBlockedDuringPreview } from "../preview-mode";
 
 /** The injectable IPC entry point, so the router is testable without Tauri. */
 export type NativeInvoke = <T>(
@@ -181,6 +182,7 @@ export function createNativeContentRouter(nativeInvoke: NativeInvoke): NativeCon
 			// (`unknown variant`). Resolving `null` matches "no native leg
 			// applies", which every caller already handles.
 			if (isNativeUiOnly(command)) return Promise.resolve(null);
+			if (isBlockedDuringPreview(command.type)) return Promise.resolve(false);
 			const pending = invoke<boolean>("octavius_dispatch", {
 				command: command as unknown as Record<string, unknown>,
 			});
@@ -190,7 +192,7 @@ export function createNativeContentRouter(nativeInvoke: NativeInvoke): NativeCon
 		// call on purpose: verify/bridge-wiring-gate.mjs scans source text for
 		// invoke("<command>"), and routing through a helper would blind it.
 		batchCommands: (commands) => {
-			const routable = commands.filter((command) => !isNativeUiOnly(command));
+			const routable = commands.filter((command) => !isNativeUiOnly(command) && !isBlockedDuringPreview(command.type));
 			if (routable.length === 0) return Promise.resolve(null);
 			return enqueue(async () => {
 				const begin = nativeInvoke<null>("octavius_batch_begin");

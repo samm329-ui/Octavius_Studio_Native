@@ -155,6 +155,7 @@ pub(crate) fn open_provider_with_timeout(
     path: &Path,
     timeout: Duration,
     clip_id: &str,
+    decode_config: ner_decoder::PreviewDecodeConfig,
 ) -> Result<Provider, AssetResolutionError> {
     // The extension decides only WHICH decoder to try first. It is never a
     // permission gate, and there is deliberately no rejection arm: an
@@ -189,6 +190,13 @@ pub(crate) fn open_provider_with_timeout(
             }
         }
     }
+    .map(|provider| {
+        // Typed config is captured BEFORE the first decode. The decoder reads
+        // it when the ffmpeg stream opens, so no process-global env var is
+        // needed and live/still configurations cannot overwrite each other.
+        provider.set_decode_config(decode_config);
+        provider
+    })
     .map_err(|err| {
         AssetResolutionError::MediaOpenFailed {
             clip_id: clip_id.to_string(),

@@ -110,6 +110,18 @@ pub(crate) fn octavius_dispatch(
     command: serde_json::Value,
 ) -> Result<bool, String> {
     let wire_type = wire_command_type(&command);
+    // An active historical preview is strictly read-only. Fail closed at the
+    // authoritative boundary even if a UI path bypasses the TypeScript gate.
+    // View/transport mirrors remain available for inspecting the preview.
+    const PREVIEW_ALLOWED: [&str; 5] = [
+        "SET_SELECTION", "SET_ZOOM", "SET_SCROLL", "SET_PANEL", "SET_MARKERS",
+    ];
+    if state.historical_preview.lock().is_some()
+        && !PREVIEW_ALLOWED.contains(&wire_type.as_str())
+    {
+        tracing::info!(target: "native_preview", "[HISTORICAL-PREVIEW] declined {wire_type}: read-only preview active");
+        return Ok(false);
+    }
     let cmd: EditorCommand =
         serde_json::from_value(command).map_err(|e| format!("invalid command: {e:#}"))?;
     // Phase 11: transport mirrors don't change content, so they must NOT
@@ -171,6 +183,17 @@ pub(crate) fn octavius_dispatch(
     // stays reserved for explicit transitions (transport bumps, seek cancels,
     // project replacement via `invalidate_render_caches`).
     if applied && is_render_relevant(&changed) {
+        // Stage B: stamp the edit edge of the chain before invalidation moves
+        // the revision/generation. Observation only — no scheduling change.
+        let cold = state.preview_snapshot.current().is_none();
+        let generation = state.preview_generation.load(std::sync::atomic::Ordering::Acquire);
+        crate::preview_edit_trace::trace_edit_dispatch(
+            crate::preview_diag::diag(),
+            before,
+            after,
+            generation,
+            cold,
+        );
         state.note_preview_content_edit();
     }
     log_dispatch_outcome("dispatch", &wire_type, applied, before, after, &changed);

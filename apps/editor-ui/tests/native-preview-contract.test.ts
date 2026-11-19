@@ -1190,10 +1190,11 @@ test("the surface never serializes the project", () => {
 			"../bridge/native-event-bridge",
 			"../bridge/preview-diag",
 			"./native-transport",
+			"./playback-diagnostics",
 			"./webgpu-preview-state",
 		],
-		"only the bridge, the diagnostics logger, the transport field contract, and the" +
-			" inert canvas-state leaf may be imported",
+		"only the bridge, the diagnostics logger, the transport field contract, the" +
+			" inert canvas-state leaf and the presentation-based diagnostics module may be imported",
 	);
 	assert.ok(
 		src.includes(

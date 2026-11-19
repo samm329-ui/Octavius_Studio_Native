@@ -70,6 +70,11 @@ import {
 	__resetNativeSeekSessionForTests,
 } from "./native-seek-session";
 import { dispatchEditorCommand } from "../bridge/dispatch-facade";
+import { isPreviewModeActive } from "../preview-mode";
+import {
+  applyHistoricalTransportIntent,
+  getHistoricalTransportSnapshot,
+} from "./historical-transport";
 
 /** The injectable IPC entry point, so the router is testable without Tauri. */
 export type NativeInvoke = <T>(
@@ -428,6 +433,22 @@ export function driveNativeTransport(
 		// so a store-only work area never actually looped in the shell.
 		| { type: "loop"; enabled: boolean; inMs: number; outMs: number },
 ): Promise<NativePlaybackTransport | null> {
+	// Historical preview owns an independent transport. No play/seek/step may
+	// reach the live clock, store playhead or audio session while it is active.
+	if (isPreviewModeActive()) {
+		const next = applyHistoricalTransportIntent(intent);
+		const current = next ?? getHistoricalTransportSnapshot();
+		if (!current) return Promise.resolve(null);
+		return Promise.resolve({
+			sequence: current.sequence,
+			playing: current.playing,
+			playhead_ms: current.playhead_ms,
+			playback_rate: current.playback_rate,
+			loop_enabled: current.loop_enabled,
+			loop_in_ms: current.loop_in_ms,
+			loop_out_ms: current.loop_out_ms,
+		});
+	}
 	// Fix 7 — report the decision this function just made. Purely observational:
 	// the `return` below is unchanged, and nothing here can flip it. This is the
 	// ATTEMPT; `adoptResponse` corrects it to the outcome if the dispatch fails.

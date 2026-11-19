@@ -203,6 +203,15 @@ pub(crate) fn project_ingest_source(
     state: &AppState,
     source: &Path,
 ) -> Result<octavius_app::asset_store::StoredAsset, String> {
+    project_ingest_source_timed(state, source).map(|(asset, _timing)| asset)
+}
+
+/// [`project_ingest_source`] with an observational ingest timing record for
+/// Stage A. The copy/hash/dedupe algorithm is unchanged.
+pub(crate) fn project_ingest_source_timed(
+    state: &AppState,
+    source: &Path,
+) -> Result<(octavius_app::asset_store::StoredAsset, octavius_app::asset_store::IngestTiming), String> {
     if state.import_cancel.load(Ordering::Acquire) {
         return Err("import cancelled before ingest".to_string());
     }
@@ -214,12 +223,13 @@ pub(crate) fn project_ingest_source(
             state.assets_base.lock().clone(),
         )
     };
-    let stored = octavius_app::asset_store::ingest_media_file(&base, &id, &name, source)
-        .map_err(|error| error.to_string())?;
+    let (stored, timing) =
+        octavius_app::asset_store::ingest_media_file_as_timed(&base, &id, &name, source, "")
+            .map_err(|error| error.to_string())?;
     if state.import_cancel.load(Ordering::Acquire) {
         return Err("import cancelled during ingest".to_string());
     }
-    Ok(stored)
+    Ok((stored, timing))
 }
 
 /// Probe + register an already-stored file through the normal import path
@@ -251,6 +261,23 @@ pub(crate) fn import_stored_media_as(
     stored: &octavius_app::asset_store::StoredAsset,
     original_name: Option<&str>,
 ) -> Result<ImportResult, String> {
+    import_stored_media_as_timed(state, stored, original_name, None)
+}
+
+/// Observational context threaded only by the full file-import command.
+pub(crate) struct ImportPerfCtx {
+    pub ingest: octavius_app::asset_store::IngestTiming,
+    pub slot_wait_us: u64,
+    pub under_contention: bool,
+    pub total_t0: std::time::Instant,
+}
+
+fn import_stored_media_as_timed(
+    state: &AppState,
+    stored: &octavius_app::asset_store::StoredAsset,
+    original_name: Option<&str>,
+    perf_ctx: Option<ImportPerfCtx>,
+) -> Result<ImportResult, String> {
     let ext = stored
         .path
         .extension()
@@ -259,22 +286,56 @@ pub(crate) fn import_stored_media_as(
         .to_ascii_lowercase();
     // Heavy, store-free: probe with the ingest hash (a failed probe
     // registers NOTHING — transactional).
-    let prepared = {
+    let (prepared, probe_us) = {
         let cancel = || state.import_cancel.load(Ordering::Acquire);
-        octavius_app::media_ops::prepare_import_with_provenance(
-            &stored.path,
-            None,
-            Some(stored.hash.clone()),
-            Some(&cancel),
-        )
-        .map_err(|e| format!("{e:#}"))?
+        if perf_ctx.is_some() {
+            let (p, t) = octavius_app::media_ops::prepare_import_with_provenance_timed(
+                &stored.path,
+                None,
+                Some(stored.hash.clone()),
+                Some(&cancel),
+            )
+            .map_err(|e| format!("{e:#}"))?;
+            (p, t.probe_us)
+        } else {
+            let p = octavius_app::media_ops::prepare_import_with_provenance(
+                &stored.path,
+                None,
+                Some(stored.hash.clone()),
+                Some(&cancel),
+            )
+            .map_err(|e| format!("{e:#}"))?;
+            (p, 0)
+        }
     };
     // Cheap: reducer dispatch (+ display-name rename) under the lock.
-    let imported = {
+    let (imported, commit_us) = {
+        let commit_t0 = std::time::Instant::now();
         let mut store = state.store.lock();
-        octavius_app::media_ops::commit_import_as(&mut store, prepared, original_name)
-            .map_err(|e| format!("{e:#}"))?
+        let imported = octavius_app::media_ops::commit_import_as(&mut store, prepared, original_name)
+            .map_err(|e| format!("{e:#}"))?;
+        (imported, commit_t0.elapsed().as_micros() as u64)
     };
+    if let Some(ctx) = perf_ctx {
+        use ner_protocol::perf::{DedupeResult, ImportSample};
+        let dedupe = match ctx.ingest.dedupe_code {
+            1 => DedupeResult::Hit,
+            2 => DedupeResult::Restaged,
+            _ => DedupeResult::Miss,
+        };
+        crate::preview_perf::record_import(ImportSample {
+            dedupe_result: dedupe,
+            under_contention: ctx.under_contention,
+            bytes: ctx.ingest.bytes,
+            slot_wait_us: ctx.slot_wait_us,
+            hash_us: ctx.ingest.hash_us,
+            copy_us: ctx.ingest.copy_us,
+            probe_us,
+            commit_us,
+            total_us: ctx.total_t0.elapsed().as_micros() as u64,
+            ..Default::default()
+        });
+    }
     state.invalidate_render_caches();
     // The asset IS registered at this point; a sync failure must not fail
     // the import (the native store and the UI would diverge — the UI would
@@ -324,10 +385,22 @@ pub(crate) async fn octavius_import_media(
         .map(str::to_string);
     tauri::async_runtime::spawn_blocking(move || -> Result<ImportResult, String> {
         let state = app.state::<AppState>();
+        let total_t0 = std::time::Instant::now();
+        // Contention probe: a failed try_lock means a thumbnail/blob/audio job
+        // (or another import) already holds the global media slot.
+        let under_contention = state.import_slot.try_lock().is_none();
+        let slot_t0 = std::time::Instant::now();
         let _slot = state.import_slot.lock();
+        let slot_wait_us = slot_t0.elapsed().as_micros() as u64;
         state.import_cancel.store(false, Ordering::Release);
-        let stored = project_ingest_source(&state, Path::new(&path))?;
-        import_stored_media_as(&state, &stored, original_name.as_deref())
+        let (stored, ingest) = project_ingest_source_timed(&state, Path::new(&path))?;
+        let ctx = ImportPerfCtx {
+            ingest,
+            slot_wait_us,
+            under_contention,
+            total_t0,
+        };
+        import_stored_media_as_timed(&state, &stored, original_name.as_deref(), Some(ctx))
     })
     .await
     .map_err(|e| format!("import worker failed: {e}"))?

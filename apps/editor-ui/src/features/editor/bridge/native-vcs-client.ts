@@ -209,6 +209,24 @@ export interface RecoveryCandidate {
   revision: number;
 }
 
+export interface HistoricalPreviewBinding {
+  version: number;
+  context_kind: number;
+  context_id: number;
+  generation: number;
+  revision: number;
+  timebase_num: number;
+  timebase_den: number;
+}
+
+export interface HistoricalPreviewFrameAck {
+  context_id: number;
+  generation: number;
+  revision: number;
+  frame_index: number;
+  streamed: boolean;
+}
+
 export class NativeVcsClient {
   async getCurrentState(): Promise<VcsStateReport | null> {
     const res = invokeNative<VcsStateReport>("octavius_vcs_current_state");
@@ -293,6 +311,35 @@ export class NativeVcsClient {
       commitId,
     });
     return res ? await res : null;
+  }
+
+  async beginHistoricalPreview(
+    project: Record<string, unknown>,
+    commitId: string,
+  ): Promise<HistoricalPreviewBinding | null> {
+    const res = invokeNative<HistoricalPreviewBinding>("octavius_vcs_preview_begin", {
+      project,
+      commitId,
+    });
+    return res ? await res : null;
+  }
+
+  async historicalPreviewFrame(
+    timeMs: number,
+    width: number = 0,
+    height: number = 0,
+  ): Promise<HistoricalPreviewFrameAck | null> {
+    const res = invokeNative<HistoricalPreviewFrameAck>("octavius_vcs_preview_frame", {
+      timeMs,
+      width,
+      height,
+    });
+    return res ? await res : null;
+  }
+
+  async endHistoricalPreview(): Promise<boolean> {
+    const res = invokeNative<boolean>("octavius_vcs_preview_end", {});
+    return (await res) === true;
   }
 
   async historicalExport(params: {

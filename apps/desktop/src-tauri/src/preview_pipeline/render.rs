@@ -1,4 +1,5 @@
 ﻿use super::*;
+use octavius_core::time::FrameRate;
 
 // ---------------------------------------------------------------------------
 // Rendered-frame construction
@@ -45,6 +46,7 @@ pub fn render_frame(
         width,
         height,
         fps,
+        FrameRate::from_f64(fps),
         &cancel,
         PreviewQuality::Full.scale(),
     )?
@@ -85,6 +87,7 @@ pub fn render_frame_cancellable(
     width: u32,
     height: u32,
     fps: f64,
+    rate: FrameRate,
     cancel: &Arc<AtomicBool>,
     raster_scale: f64,
 ) -> Result<Option<(RenderedFrame, PreviewTiming)>, anyhow::Error> {
@@ -92,7 +95,9 @@ pub fn render_frame_cancellable(
     // fail deep in the scene renderer; below ~0.1 the preview is illegible
     // anyway. The governor already clamps to its own floor above this.
     let raster_scale = raster_scale.clamp(0.1, 1.0);
-    let key = PreviewFrameKey::at_time(time_ms, fps, width, height);
+    // Exact rational identity: the frame index is derived from the sequence
+    // timebase, never from a f64 multiplication/floor.
+    let key = PreviewFrameKey::at_time_rate(time_ms, rate, width, height);
     // Diagnostic only: wall time of the scene pass below.
     let render_t0 = Instant::now();
     // Phase 0 frame-identity trace (diagnostic only): the timeline time the

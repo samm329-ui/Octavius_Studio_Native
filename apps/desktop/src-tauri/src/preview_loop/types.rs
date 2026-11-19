@@ -68,6 +68,34 @@ pub(crate) fn report_tick_line(
     let _ = tick_start;
 }
 
+/// Still-raster quality, explicit and typed (v13 Phase 2).
+///
+/// `Delivered` rasters at the contained delivered geometry — the normal
+/// paused preview. `InspectRaster` rasters at the full canvas over the
+/// existing capped decode edge; it is deliberately labelled as an upscaled
+/// compositor raster, NOT full source fidelity (that would be `InspectSource`,
+/// which needs a new stream and is not part of this change).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum StillQuality {
+    Delivered,
+    InspectRaster,
+}
+
+impl StillQuality {
+    /// IPC boundary: `"inspect"` requests the full-canvas compositor raster;
+    /// every other value (including absent) is the normal Delivered policy.
+    pub(crate) fn from_ipc(value: Option<&str>) -> Self {
+        match value.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
+            Some("inspect") | Some("inspectraster") => Self::InspectRaster,
+            _ => Self::Delivered,
+        }
+    }
+}
+
+/// Retained for the governor documentation only. v13 Phase 2 removed it from
+/// all executable still-raster paths: it was a stale 0.4 floor on one branch,
+/// not a global quality floor.
+#[allow(dead_code)]
 pub(crate) const MIN_RASTER_SCALE: f64 = 0.4;
 /// Floor for gesture-intermediate (`reason="drag"`) still rasters. Lower
 /// than the streaming governor floor on purpose: the drag raster follows the

@@ -28,6 +28,7 @@
  */
 
 import { isNativeShell } from "../bridge/native-event-bridge";
+import { isPreviewModeActive } from "../preview-mode";
 import { pvLog } from "../bridge/preview-diag";
 import { nativeAudioTransport } from "../bridge/native-audio-transport";
 import { getLastSeenNativeRevision } from "../bridge/native-revision-mirror";
@@ -136,6 +137,9 @@ async function ensureFreshBuffer(): Promise<boolean> {
  * outcome rather than the intent — see `reviseExecution`.
  */
 export function driveNativeAudio(intent: NativeAudioIntent): Promise<boolean> {
+	// Historical preview owns its own transport; the live audio session must
+	// not be played, paused or seeked by preview gestures.
+	if (isPreviewModeActive()) return Promise.resolve(false);
 	if (!installed) {
 		recordExecution(
 			"timeline.audio",

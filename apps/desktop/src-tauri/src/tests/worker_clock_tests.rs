@@ -63,16 +63,15 @@ fn provider_cancel_flag_protocol_installs_and_clears() {
 
 #[test]
 fn preview_generation_bump_replaces_cancellation_flag() {
-    // Cooperative cancellation shares the generation lifecycle: an explicit
-    // transition cancels the previous flag and installs a fresh one, so a
-    // render holding the old flag observes supersession at its next stage
-    // boundary.
+    // The LIVE worker's cooperative cancellation shares the generation
+    // lifecycle: an explicit transition cancels the previous live flag and
+    // installs a fresh one. The still token is independent.
     let app = seeded_app();
-    let previous = app.preview_cancel_flag();
+    let previous = app.live_cancel_flag();
     assert!(!previous.load(Ordering::Acquire));
     app.bump_preview_generation();
     assert!(previous.load(Ordering::Acquire));
-    let current = app.preview_cancel_flag();
+    let current = app.live_cancel_flag();
     assert!(!Arc::ptr_eq(&previous, &current));
     assert!(!current.load(Ordering::Acquire));
 }
@@ -90,8 +89,8 @@ fn still_cancel_flag_hygiene_replaces_only_stale_set_flags() {
     // No bump in between: same unset flag, no replacement.
     let second = app.cancel_flag_for_still();
     assert!(Arc::ptr_eq(&first, &second));
-    // An explicit transition sets the flag …
-    app.bump_preview_generation();
+    // A still-superseding cancellation sets the flag …
+    app.cancel_still_render();
     assert!(first.load(Ordering::Acquire));
     // … so the next still gets a fresh unset one, and the stale object
     // is no longer current.
@@ -107,9 +106,9 @@ fn cancelled_preview_render_reports_supersession() {
     // A flag left set by an OLDER explicit transition must not abort a
     // newer still at entry: hygiene refreshes the stale flag and the
     // render proceeds because its generation is current. (Aborting here
-    // would wedge every still after any seek.) Mid-render supersession
-    // still aborts via the installed flag — covered by the renderer-side
-    // cancellation tests and the generation-currency checks.
+    // would wedge every still after any seek.) A NEW still supersedes an old
+    // one by setting the still token before taking a fresh one; live and
+    // historical tokens are never touched.
     let app = seeded_app();
     let stale = app.preview_cancel_flag();
     stale.store(true, Ordering::Release);
@@ -656,6 +655,118 @@ fn playback_preroll_forces_start_after_the_bounded_wait() {
         waited
     );
     assert!(app.playback_preroll.lock().is_none(), "slot consumed");
+}
+
+#[test]
+fn live_and_still_cancellation_tokens_are_independent() {
+    use std::sync::atomic::Ordering;
+    let state = AppState::new();
+    let live = state.live_cancel_flag();
+    let still = state.preview_cancel_flag();
+    assert!(!live.load(Ordering::Acquire));
+    assert!(!still.load(Ordering::Acquire));
+
+    state.cancel_still_render();
+    assert!(still.load(Ordering::Acquire), "still token cancelled");
+    assert!(!live.load(Ordering::Acquire), "live token must not be cancelled");
+
+    state.bump_preview_generation();
+    let newer_live = state.live_cancel_flag();
+    assert!(live.load(Ordering::Acquire), "older live token cancelled");
+    assert!(!newer_live.load(Ordering::Acquire), "new live token clean");
+    assert!(still.load(Ordering::Acquire), "still token unchanged by live bump");
+}
+
+#[test]
+fn a_new_still_supersedes_only_the_old_still_token() {
+    let app = seeded_app();
+    let previous = app.preview_cancel_flag();
+    let live = app.live_cancel_flag();
+    app.render_frame_png(0.0, 64, 36, None, None)
+        .expect("still render must succeed");
+    assert!(previous.load(Ordering::Acquire), "old still token cancelled");
+    assert!(!live.load(Ordering::Acquire), "live token untouched");
+    let current = app.preview_cancel_flag();
+    assert!(!Arc::ptr_eq(&previous, &current));
+    assert!(!current.load(Ordering::Acquire), "new still token starts clean");
+}
+
+#[test]
+fn publish_gate_serializes_generation_transitions() {
+    let app = Arc::new(seeded_app());
+    let gate = app.publish_gate.lock();
+    let done = Arc::new(AtomicBool::new(false));
+    let seen = done.clone();
+    let worker_app = app.clone();
+    let thread = std::thread::spawn(move || {
+        worker_app.bump_preview_generation();
+        seen.store(true, Ordering::Release);
+    });
+    std::thread::sleep(std::time::Duration::from_millis(25));
+    assert!(!done.load(Ordering::Acquire), "bump must wait for the publish gate");
+    drop(gate);
+    thread.join().unwrap();
+    assert!(done.load(Ordering::Acquire));
+}
+
+#[test]
+fn still_generation_bump_invalidates_armed_preroll() {
+    let state = AppState::new();
+    let request = PlaybackPreroll {
+        generation: 1,
+        revision: 1,
+        time_ms: 0.0,
+        fps: octavius_core::time::FrameRate::FPS_30,
+        started: std::time::Instant::now(),
+    };
+    *state.playback_preroll.lock() = Some(request.clone());
+    let generation = state.preview_generation.load(std::sync::atomic::Ordering::Acquire);
+    state.bump_still_generation();
+    assert_eq!(
+        state.preview_generation.load(std::sync::atomic::Ordering::Acquire),
+        generation + 1
+    );
+    assert!(state.playback_preroll.lock().is_none());
+}
+
+#[test]
+fn typed_decode_config_is_applied_before_decode() {
+    use ner_decoder::{FrameProvider, PreviewDecodeConfig};
+    struct StubProvider(std::sync::Mutex<PreviewDecodeConfig>);
+    impl FrameProvider for StubProvider {
+        fn dimensions(&self) -> (u32, u32) { (3840, 2160) }
+        fn get_frame(&self, _time_ms: f64) -> anyhow::Result<ner_decoder::VideoFrame> {
+            anyhow::bail!("stub provider")
+        }
+        fn set_decode_config(&self, config: PreviewDecodeConfig) {
+            *self.0.lock().unwrap() = config;
+        }
+        fn decode_config(&self) -> PreviewDecodeConfig { *self.0.lock().unwrap() }
+    }
+    let shared: std::sync::Arc<dyn FrameProvider> = std::sync::Arc::new(StubProvider(
+        std::sync::Mutex::new(ner_decoder::preview_decode_config()),
+    ));
+    let providers: HashMap<String, std::sync::Arc<dyn FrameProvider>> =
+        HashMap::from([("clip".to_string(), shared.clone())]);
+    AppState::apply_decode_config(&providers, PreviewDecodeConfig::with_edge(640));
+    assert_eq!(shared.decode_config().max_edge, 640);
+
+    let cache = crate::media_providers::MediaProviderCache::new(std::path::PathBuf::from("."));
+    cache.set_decode_config(PreviewDecodeConfig::with_edge(960));
+    assert_eq!(cache.decode_config().max_edge, 960);
+
+    // The provider-open path must stamp the typed config before first decode.
+    let slots = include_str!("../media_providers/slots.rs");
+    assert!(slots.contains("provider.set_decode_config(decode_config)"));
+}
+
+#[test]
+fn publish_time_rejects_stale_generation_and_revision() {
+    use crate::preview_loop::delivery::publish_identity_is_current;
+    assert!(publish_identity_is_current(4, 9, 4, 9));
+    assert!(!publish_identity_is_current(3, 9, 4, 9));
+    assert!(!publish_identity_is_current(4, 8, 4, 9));
+    assert!(!publish_identity_is_current(3, 8, 4, 9));
 }
 
 

@@ -898,6 +898,7 @@
             16,
             16,
             30.0,
+            octavius_core::time::FrameRate::FPS_30,
             &cancel,
             PreviewQuality::Full.scale(),
         )
@@ -954,6 +955,28 @@
             font_key: vec![],
         });
         assert!(cache.is_fresh());
+    }
+
+    /// PHASE 1: only one caller may own a full snapshot build. The rebuilder
+    /// thread and a render request see the same stale revision at startup;
+    /// without the claim each launches a full-budget media/font rebuild
+    /// (~1.8–2.0 s each in the 2026-11-17 capture). Releasing the claim must
+    /// always work, including on a supersede or build error, or every later
+    /// rebuild is parked forever.
+    #[test]
+    fn snapshot_build_is_single_flight_and_guard_releases() {
+        let cache = SnapshotCache::new();
+        assert!(cache.try_begin_build(), "first caller claims the build");
+        assert!(
+            !cache.try_begin_build(),
+            "a concurrent caller must not start a second full build"
+        );
+        cache.end_build();
+        assert!(
+            cache.try_begin_build(),
+            "the claim must be available again after release"
+        );
+        cache.end_build();
     }
 
     /// A build that overlaps an invalidation must not be stamped as the newer
@@ -2102,6 +2125,37 @@
     /// Audio and video ride the same clock: the playhead ms a frame key
     /// names is exactly the boundary the audio sink seeks to — no
     /// ms → frame → ms round trip error.
+    #[test]
+    fn preview_frame_key_round_trips_every_supported_rate_including_long_timelines() {
+        use octavius_core::time::FrameRate;
+        let rates = [
+            FrameRate::FPS_24,
+            FrameRate::FPS_25,
+            FrameRate::FPS_30,
+            FrameRate::FPS_50,
+            FrameRate::FPS_60,
+            FrameRate::FPS_23_976,
+            FrameRate::FPS_29_97,
+            FrameRate::FPS_59_94,
+        ];
+        for rate in rates {
+            for frame in [0u64, 1, 17, 1000, 100_000] {
+                let ms = rate.time_ms_of_frame(frame);
+                assert_eq!(
+                    frame,
+                    PreviewFrameKey::at_time_rate(ms, rate, 64, 36).frame_index,
+                    "rational round trip at {rate:?} frame {frame}"
+                );
+                // Legacy f64 callers now route through the same quantizer.
+                assert_eq!(
+                    frame,
+                    PreviewFrameKey::at_time(ms, rate.as_f64(), 64, 36).frame_index,
+                    "f64 entry point must agree at {rate:?} frame {frame}"
+                );
+            }
+        }
+    }
+
     #[test]
     fn audio_sync_boundary_round_trip_is_exact() {
         use octavius_core::time::FrameRate;

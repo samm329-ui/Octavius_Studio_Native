@@ -142,6 +142,13 @@ pub(crate) fn snapshot_rebuilder_main(app: tauri::AppHandle) {
 /// stops being a preview: an illegible blur costs the same smoothness as a
 /// dropped frame while hiding what it is trying to show.
 
+/// RAII release for the snapshot-build claim: frees it on every exit path
+/// (supersede, error, success), so a failed build never parks future ones.
+struct SnapshotBuildGuard<'a>(&'a preview_pipeline::SnapshotCache);
+impl Drop for SnapshotBuildGuard<'_> {
+    fn drop(&mut self) { self.0.end_build(); }
+}
+
 /// Stale-while-revalidate: the rebuild runs under
 /// [`preview_pipeline::SNAPSHOT_BUDGET`] with the last valid snapshot as
 /// font fallback. A timed-out rebuild keeps serving the previous snapshot
@@ -150,6 +157,9 @@ pub(crate) fn snapshot_rebuilder_main(app: tauri::AppHandle) {
 /// pipeline. Nothing is published on failure.
 pub(crate) fn ensure_snapshot(state: &AppState) -> Option<Arc<preview_pipeline::RenderSnapshot>> {
     let expected_revision = state.preview_snapshot.revision();
+    let edit_generation = state
+        .preview_generation
+        .load(std::sync::atomic::Ordering::Acquire);
     if let Some(current) = state.preview_snapshot.current() {
         if current.revision == expected_revision && current.complete {
             trace_counter(state, "render.snapshot.hit");
@@ -163,6 +173,36 @@ pub(crate) fn ensure_snapshot(state: &AppState) -> Option<Arc<preview_pipeline::
             return Some(current);
         }
     }
+    // PHASE 1 (startup readiness): exactly one full build at a time. The
+    // rebuilder thread and a render request (attach / revision / scrub) can
+    // observe the same stale revision at startup; the 2026-11-17 capture has
+    // three concurrent ~1.8–2.0 s media-probe + font rebuilds for one media
+    // set. The loser serves the last valid snapshot (the established
+    // stale-while-revalidate contract) and the winner publishes once.
+    if !state.preview_snapshot.try_begin_build() {
+        trace_counter(state, "render.snapshot.build-in-progress");
+        if let Some(current) = state.preview_snapshot.current() {
+            return Some(current);
+        }
+        // Nothing has ever been published yet (coldest start): briefly join
+        // the in-flight build rather than failing the first render. Bounded
+        // and polled so a wedged builder can never hang this caller.
+        const JOIN_SLICE: std::time::Duration = std::time::Duration::from_millis(10);
+        const JOIN_BUDGET: std::time::Duration = std::time::Duration::from_secs(3);
+        let joined_t0 = std::time::Instant::now();
+        loop {
+            if let Some(current) = state.preview_snapshot.current() {
+                return Some(current);
+            }
+            if joined_t0.elapsed() >= JOIN_BUDGET {
+                return None;
+            }
+            std::thread::sleep(JOIN_SLICE);
+        }
+    }
+    // Released on every exit path, including supersede and build error.
+    let _build_guard = SnapshotBuildGuard(&state.preview_snapshot);
+
     trace_counter(state, "render.snapshot.miss");
     state.preview_snapshot.mark_rebuild_attempt();
     // Build a fresh snapshot. The store lock is held only long enough to
@@ -184,6 +224,13 @@ pub(crate) fn ensure_snapshot(state: &AppState) -> Option<Arc<preview_pipeline::
     let fallback = state.preview_snapshot.current();
     let fallback_fonts = fallback.as_ref().map(|snap| Arc::clone(&snap.font_store));
     let t0 = std::time::Instant::now();
+    // Stage B: rebuild edge of the same edit chain (expected revision is the
+    // cache era this rebuild is trying to publish).
+    crate::preview_edit_trace::trace_rebuild_start(
+        crate::preview_diag::diag(),
+        expected_revision,
+        edit_generation,
+    );
     match preview_pipeline::build_snapshot(
         project_arc,
         &state.media,
@@ -192,14 +239,22 @@ pub(crate) fn ensure_snapshot(state: &AppState) -> Option<Arc<preview_pipeline::
     ) {
         Ok(snap) => {
             trace_perf(state, "render.snapshot.build", t0);
-            if state
+            let published = state
                 .preview_snapshot
-                .publish_if_current(snap, expected_revision)
-            {
+                .publish_if_current(snap, expected_revision);
+            if published {
                 trace_counter(state, "render.snapshot.published");
             } else {
                 trace_counter(state, "render.snapshot.discarded-stale-build");
             }
+            // Stage B: rebuild end + publication/discard outcome.
+            crate::preview_edit_trace::trace_rebuild_end(
+                crate::preview_diag::diag(),
+                expected_revision,
+                edit_generation,
+                t0.elapsed().as_micros() as u64,
+                published,
+            );
             state.preview_snapshot.current()
         }
         Err(e) => {
@@ -212,6 +267,13 @@ pub(crate) fn ensure_snapshot(state: &AppState) -> Option<Arc<preview_pipeline::
                 "snapshot.build.failed",
             );
             trace_counter(state, "render.snapshot.build.timeout");
+            crate::preview_edit_trace::trace_rebuild_end(
+                crate::preview_diag::diag(),
+                expected_revision,
+                edit_generation,
+                t0.elapsed().as_micros() as u64,
+                false,
+            );
             // Never publish a failure: keep serving the previous snapshot
             // (stale), or `None` when no build has ever succeeded.
             fallback

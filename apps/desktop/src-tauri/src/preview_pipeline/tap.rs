@@ -18,6 +18,9 @@ pub struct TappedFrame {
     pub timestamp_us: i64,
     pub generation: u64,
     pub revision: u64,
+    /// ORPV v2 context identity, so analysis can reject cross-context frames.
+    pub context_id: u64,
+    pub context_kind: u32,
     pub width: u32,
     pub height: u32,
     pub stride: u32,
@@ -36,7 +39,10 @@ pub struct TappedFrame {
 /// never as a fabricated frame.
 #[derive(Debug, Default)]
 pub struct LastFrameTap {
-    inner: Mutex<Option<TappedFrame>>,
+    /// Shared snapshot: `tap()` copies the delivered frame once, and every
+    /// analysis consumer takes an O(1) `Arc` clone instead of re-copying the
+    /// whole RGBA payload on each readback (scopes poll this at frame rate).
+    inner: Mutex<Option<Arc<TappedFrame>>>,
 }
 
 impl LastFrameTap {
@@ -51,6 +57,17 @@ impl LastFrameTap {
     /// per delivered frame — the same price the legacy raster cache already
     /// pays one step earlier in the worker.
     pub fn tap(&self, frame: &RenderedFrame, descriptor: &FrameDescriptor) {
+        self.tap_with_context(frame, descriptor, 0, 0);
+    }
+
+    /// Tap with the ORPV v2 context identity of the frame about to be presented.
+    pub fn tap_with_context(
+        &self,
+        frame: &RenderedFrame,
+        descriptor: &FrameDescriptor,
+        context_id: u64,
+        context_kind: u32,
+    ) {
         let width = descriptor.width();
         let height = descriptor.height();
         let stride = descriptor.stride();
@@ -65,20 +82,22 @@ impl LastFrameTap {
                 .flat_map(|row| row.iter().take(tight_stride as usize).copied())
                 .collect()
         };
-        *self.inner.lock() = Some(TappedFrame {
+        *self.inner.lock() = Some(Arc::new(TappedFrame {
             sequence: descriptor.sequence(),
             timestamp_us: descriptor.timestamp_us(),
             generation: descriptor.generation(),
             revision: descriptor.revision(),
+            context_id,
+            context_kind,
             width,
             height,
             stride: tight_stride,
             rgba,
-        });
+        }));
     }
 
-    /// Cheapest consistent snapshot: one clone under one lock hold.
-    pub fn snapshot(&self) -> Option<TappedFrame> {
+    /// Cheapest consistent snapshot: one `Arc` clone under one lock hold.
+    pub fn snapshot(&self) -> Option<Arc<TappedFrame>> {
         self.inner.lock().clone()
     }
 }

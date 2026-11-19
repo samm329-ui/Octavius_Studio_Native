@@ -27,6 +27,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 
 /// Typed failure for project-asset storage. Every variant names the path it
 /// failed on (Lock 7: never a silent black monitor, never a bare `0B` row).
@@ -176,6 +177,21 @@ pub fn ingest_media_file(
 /// identical to the user's file, so the ORIGINAL filename supplies the
 /// extension hint (and `source_name`); only the directory + stem stay
 /// content-addressed.
+/// Observational timing for one media ingest. Returned alongside the stored
+/// asset by [`ingest_media_file_as_timed`] so the shell can record Stage A
+/// measurements through the shared `perf()` registry. No behavior changes.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct IngestTiming {
+    /// Single SHA-256 source-hash pass, microseconds.
+    pub hash_us: u64,
+    /// `fs::copy` into content-addressed storage, microseconds (0 on a hit).
+    pub copy_us: u64,
+    /// Deduplication outcome code (0 miss, 1 hit, 2 re-staged).
+    pub dedupe_code: u8,
+    /// Source file size in bytes.
+    pub bytes: u64,
+}
+
 pub fn ingest_media_file_as(
     base_dir: &Path,
     project_id: &str,
@@ -183,16 +199,32 @@ pub fn ingest_media_file_as(
     source: &Path,
     file_name: &str,
 ) -> Result<StoredAsset, AssetStoreError> {
+    ingest_media_file_as_timed(base_dir, project_id, project_name, source, file_name)
+        .map(|(asset, _timing)| asset)
+}
+
+/// [`ingest_media_file_as`] with an observational timing record returned.
+/// The copy, hash and dedupe algorithms are byte-for-byte unchanged.
+pub fn ingest_media_file_as_timed(
+    base_dir: &Path,
+    project_id: &str,
+    project_name: &str,
+    source: &Path,
+    file_name: &str,
+) -> Result<(StoredAsset, IngestTiming), AssetStoreError> {
+    let mut timing = IngestTiming::default();
     if !source.is_file() {
         return Err(AssetStoreError::NotAFile {
             path: source.to_string_lossy().into_owned(),
         });
     }
+    let hash_t0 = Instant::now();
     let hash =
         octavius_media::media_hash::sha256_of_file(source).map_err(|e| AssetStoreError::Hash {
             path: source.to_string_lossy().into_owned(),
             error: e.to_string(),
         })?;
+    timing.hash_us = hash_t0.elapsed().as_micros() as u64;
     let file_name = if file_name.is_empty() {
         source
             .file_name()
@@ -203,24 +235,35 @@ pub fn ingest_media_file_as(
     };
     let dest = stored_destination(base_dir, project_id, project_name, file_name, &hash)?;
     let source_len = fs::metadata(source).map(|m| m.len()).unwrap_or(0);
-    let need_copy = match fs::metadata(&dest) {
+    timing.bytes = source_len;
+    let dest_state = fs::metadata(&dest).ok();
+    let need_copy = match &dest_state {
         // Identical bytes already stored at the content-addressed name.
         // Trusting it blindly is what turned an interrupted `fs::copy` into a
         // permanently-truncated asset, so the fast path requires the size to
         // match the SOURCE — anything else is re-staged, never registered.
-        Ok(meta) if meta.len() == source_len => false,
-        Ok(_) => {
-            let _ = fs::remove_file(&dest);
-            true
-        }
-        Err(_) => true,
+        Some(meta) if meta.len() == source_len => false,
+        Some(_) => true,
+        None => true,
+    };
+    timing.dedupe_code = if !need_copy {
+        1 // hit
+    } else if dest_state.is_some() {
+        2 // restaged truncated/mismatched copy
+    } else {
+        0 // miss
     };
     if need_copy {
+        if dest_state.is_some() {
+            let _ = fs::remove_file(&dest);
+        }
+        let copy_t0 = Instant::now();
         fs::copy(source, &dest).map_err(|e| AssetStoreError::Copy {
             from: source.to_string_lossy().into_owned(),
             to: dest.to_string_lossy().into_owned(),
             error: e.to_string(),
         })?;
+        timing.copy_us = copy_t0.elapsed().as_micros() as u64;
         let copied_len = fs::metadata(&dest).map(|m| m.len()).unwrap_or(0);
         if copied_len != source_len {
             // The staged copy is short: delete it so the next import cannot
@@ -235,7 +278,7 @@ pub fn ingest_media_file_as(
             });
         }
     }
-    stored_asset_of(&dest, hash, file_name)
+    Ok((stored_asset_of(&dest, hash, file_name)?, timing))
 }
 
 #[cfg(test)]

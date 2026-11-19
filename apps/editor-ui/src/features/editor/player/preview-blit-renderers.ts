@@ -59,6 +59,16 @@ export function computeBlitUniforms(
 	]);
 }
 
+/**
+ * Stage D diagnostic hook: reports the row-padding copy duration inside the
+ * WebGPU upload. Null by default (one check on the hot path);Stage D wiring
+ * sets it only while sampling is enabled. This never changes upload behavior.
+ */
+let paddingTimingSink: ((us: number) => void) | null = null;
+export function setPaddingTimingSink(sink: ((us: number) => void) | null): void {
+	paddingTimingSink = sink;
+}
+
 export interface BlitRenderer {
 	readonly kind: "webgpu" | "webgl2";
 	/** Size the canvas backing store to its CSS box × DPR (idempotent). */
@@ -122,6 +132,7 @@ function uploadPadded(
 	const bytesPerRow = w * 4;
 	const aligned = (bytesPerRow + 255) & ~255;
 	if (aligned !== bytesPerRow) {
+		const paddingT0 = performance.now();
 		const padded = new Uint8Array(aligned * h);
 		for (let row = 0; row < h; row++) {
 			padded.set(
@@ -129,6 +140,7 @@ function uploadPadded(
 				row * aligned,
 			);
 		}
+		if (paddingTimingSink) paddingTimingSink((performance.now() - paddingT0) * 1000);
 		device.queue.writeTexture(
 			{ texture },
 			padded,

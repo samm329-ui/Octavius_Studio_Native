@@ -1,6 +1,9 @@
 //! Tauri application entrypoint and startup watchdog.
 
 use super::*;
+use crate::historical_preview::{
+    octavius_vcs_preview_begin, octavius_vcs_preview_end, octavius_vcs_preview_frame,
+};
 
 /// Tauri entry point shared with `main.rs`.
 pub fn run() {
@@ -29,6 +32,8 @@ pub fn run() {
             "release"
         },
     );
+    // Stage B edit-chain tracing: disableable via OCTAVIUS_EDIT_TRACE=0.
+    crate::preview_edit_trace::init_from_env();
     let probe = startup_probe::StartupProbe::install();
     startup_probe::set_global(probe.clone());
     probe.stage(Stage::RunEnter);
@@ -41,6 +46,10 @@ pub fn run() {
     probe.stage(Stage::StateNewEnter);
     let state = AppState::new();
     probe.stage(Stage::StateNewExit);
+    // PHASE 1: start the ~2.09 s cold wGPU init here so it overlaps the ~2.9 s
+    // Tauri/webview startup instead of beginning at project hydrate (~3 s in).
+    // Fire-and-forget, single-flight and failure-safe; later kicks are no-ops.
+    state.kick_gpu_warm();
     let builder = builder.manage(state);
     let probe_setup = probe.clone();
     let builder = builder.setup(move |app| {
@@ -64,6 +73,12 @@ pub fn run() {
             "[PROCESS] Octavius Studio startup PID={} (watcher safe)",
             std::process::id()
         );
+
+        // Phase 0 resource telemetry is opt-in and instrumentation-only.
+        if std::env::var_os(resource_telemetry::RESOURCE_ENV).is_some() {
+            resource_telemetry::start_sampler();
+            tracing::info!(target: "octavius_shell", "[TELEMETRY] resource sampler started ({} ms cadence)", resource_telemetry::SAMPLE_INTERVAL_MS);
+        }
 
         // The preview-render pipeline binds here: it needs the AppHandle.
         // Failure is LOUD (tracing) and the commands then report
@@ -128,6 +143,9 @@ pub fn run() {
         octavius_vcs_create_branch,
         octavius_vcs_restore_version,
         octavius_vcs_preview_version,
+        octavius_vcs_preview_begin,
+        octavius_vcs_preview_frame,
+        octavius_vcs_preview_end,
         octavius_vcs_historical_export,
         octavius_vcs_combine_branches,
         octavius_vcs_revert_commit,
@@ -248,6 +266,10 @@ pub fn run() {
         octavius_preview_perf_export,
         octavius_preview_perf_reset,
         octavius_system_telemetry,
+        octavius_resource_telemetry_start,
+        octavius_resource_telemetry_stop,
+        octavius_resource_telemetry_summary,
+        octavius_resource_telemetry_export,
         octavius_cache_stats,
         octavius_cache_clear,
         octavius_cache_set_capacity,
@@ -359,6 +381,12 @@ octavius_browser_window_minimize,
         use tauri::WindowEvent;
         if let WindowEvent::CloseRequested { .. } = event {
             ner_gpu::mark_shutdown();
+            // End any historical session and detach the frame channel so a
+            // shutdown cannot leave a background renderer publishing frames.
+            if let Some(app) = _window.app_handle().try_state::<AppState>() {
+                let _ = crate::historical_preview::end(&app);
+                app.frame_stream.detach();
+            }
         }
         let shown = matches!(
             event,

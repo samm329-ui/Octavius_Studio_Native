@@ -8,6 +8,68 @@ use crate::VideoFrame;
 
 use super::types::*;
 
+/// Stage C: record one non-blocking peek outcome into the shared `perf()`
+/// registry. When sampling is off this is ONE relaxed atomic read — no sample
+/// is built and no buffer mutex is taken. When on, the buffer state is read
+/// under the same short lock the peek already uses.
+fn note_decode_peek(
+    shared: Option<&Arc<Shared>>,
+    consumer: &str,
+    requested_ms: f64,
+    hit: bool,
+    frame: Option<&VideoFrame>,
+    reason: &str,
+) {
+    let p = ner_protocol::perf::perf();
+    if !p.is_enabled() {
+        return;
+    }
+    let mut sample = ner_protocol::perf::DecodeSample {
+        event_kind: "peek".to_string(),
+        provider_key: consumer.to_string(),
+        requested_pts_ms: requested_ms,
+        // v13 Phase 1: honest domain names. `requested_pts_ms` is retained as
+        // a deprecated alias for old readers; it actually holds source time.
+        requested_source_ms: requested_ms,
+        target_source_media_us: (requested_ms * 1000.0) as i64,
+        hit,
+        miss_reason: if hit {
+            String::new()
+        } else {
+            reason.to_string()
+        },
+        at_ms: ner_protocol::perf::now_ms(),
+        ..Default::default()
+    };
+    if let Some(f) = frame {
+        // Returned-frame dimensions recorded independently from the delivered
+        // VideoFrame — never inferred from source metadata or config.
+        sample.returned_pts_ms = f.pts_ms;
+        sample.returned_w = f.width;
+        sample.returned_h = f.height;
+        sample.returned_bytes = f.data.len() as u64;
+    }
+    if let Some(sh) = shared {
+        if let Ok(buf) = sh.buf.lock() {
+            if let (Some(front), Some(back)) = (buf.front(), buf.back()) {
+                sample.buffer_earliest_ms = front.pts_ms;
+                sample.buffer_latest_ms = back.pts_ms;
+                sample.buffer_coverage_ms = back.pts_ms - front.pts_ms;
+            }
+            sample.buffer_depth = buf.len() as u32;
+        }
+        if let Ok(pushed) = sh.pushed.lock() {
+            sample.pushed = *pushed;
+        }
+        if let Ok(served) = sh.served_count.lock() {
+            sample.served = *served;
+        }
+        sample.first_pts_ms = sh.first_pts_ms;
+        sample.stream_seek_source_ms = sh.first_pts_ms;
+    }
+    p.record_decode(sample);
+}
+
 impl StreamingVideoProvider {
     /// Non-blocking peek outcomes since construction: `(hits, misses)`.
     /// A healthy playing stream shows hits climbing and misses only around
@@ -61,8 +123,19 @@ impl StreamingVideoProvider {
     /// capacity contract can be asserted directly rather than inferred from a
     /// log line.
     pub fn ensure_source_window(&self, time_ms: f64) -> Result<()> {
-        self.ensure_live_shared(time_ms, self.frame_duration_ms(), true, true, "")
-            .map(|_| ())
+        self.ensure_live_shared(
+            time_ms,
+            self.frame_duration_ms(),
+            true,
+            true,
+            "",
+            ner_protocol::perf::RespawnCause::RequestedSeek {
+                from: ner_protocol::perf::StillSourceRef::default(),
+                to: ner_protocol::perf::StillSourceRef::from_source_ms(time_ms),
+                generation: 0,
+            },
+        )
+        .map(|_| ())
     }
 
     /// Open (or reuse) the live source window for `time_ms` on behalf of a
@@ -73,8 +146,19 @@ impl StreamingVideoProvider {
     /// two clips of the same file that are live at the same instant each
     /// hold a source position, and neither may steal the other's cursor.
     pub fn ensure_source_window_for(&self, consumer: &str, time_ms: f64) -> Result<()> {
-        self.ensure_live_shared(time_ms, self.frame_duration_ms(), true, true, consumer)
-            .map(|_| ())
+        self.ensure_live_shared(
+            time_ms,
+            self.frame_duration_ms(),
+            true,
+            true,
+            consumer,
+            ner_protocol::perf::RespawnCause::RequestedSeek {
+                from: ner_protocol::perf::StillSourceRef::default(),
+                to: ner_protocol::perf::StillSourceRef::from_source_ms(time_ms),
+                generation: 0,
+            },
+        )
+        .map(|_| ())
     }
 
     /// Exactly one round of the `get_frame` wait loop — discard stale fronts,
@@ -102,6 +186,7 @@ impl StreamingVideoProvider {
         let frame_idx = self.frame_index(time_ms);
         if let Some(hit) = self.cache.lock().unwrap().get(&frame_idx).cloned() {
             self.try_hits.fetch_add(1, Ordering::Relaxed);
+            note_decode_peek(None, consumer, time_ms, true, Some(&hit), "");
             return Some(hit);
         }
         let frame_duration_ms = self.frame_duration_ms();
@@ -127,11 +212,13 @@ impl StreamingVideoProvider {
                 Some(frame) => {
                     self.memoize(frame_idx, frame.clone());
                     self.try_hits.fetch_add(1, Ordering::Relaxed);
+                    note_decode_peek(None, consumer, time_ms, true, Some(&frame), "");
                     Some(frame)
                 }
                 None => {
                     self.try_misses.fetch_add(1, Ordering::Relaxed);
                     self.note_miss_reason("dead-tail-unmemoized");
+                    note_decode_peek(None, consumer, time_ms, false, None, "dead-tail-unmemoized");
                     debug!(
                         target: "native_preview",
                         live_tick = tick,
@@ -181,6 +268,7 @@ impl StreamingVideoProvider {
         let Some(shared) = shared else {
             self.try_misses.fetch_add(1, Ordering::Relaxed);
             self.note_miss_reason("stream-not-covering");
+            note_decode_peek(None, consumer, time_ms, false, None, "stream-not-covering");
             debug!(
                 target: "native_preview",
                 live_tick = tick,
@@ -228,13 +316,23 @@ impl StreamingVideoProvider {
         drop(buf);
         match hit {
             Some(frame) => {
-                self.memoize(frame_idx, frame.clone());
+                note_decode_peek(Some(&shared), consumer, time_ms, true, Some(&frame), "");
+                // PHASE 2: no memoization on a normal live hit. Playback is
+                // monotonic, so this frame index is never requested again; the
+                // old `memoize(frame_idx, frame.clone())` copied the entire
+                // RGBA payload (~2-4 MB at the governed preview edge) on every
+                // delivered frame for no reuse. Dead-tail / EOF frames ARE still
+                // memoized (see `windows.rs:128`, `tail.rs`) where re-requests
+                // are real. A repeated same-index request now falls through to
+                // the stream buffer or the random-access fallback — correct,
+                // just one decode instead of a permanent in-memory clone.
                 self.try_hits.fetch_add(1, Ordering::Relaxed);
                 Some(frame)
             }
             None => {
                 self.try_misses.fetch_add(1, Ordering::Relaxed);
                 self.note_miss_reason("buffer-empty");
+                note_decode_peek(Some(&shared), consumer, time_ms, false, None, "buffer-empty");
                 debug!(
                     target: "native_preview",
                     live_tick = tick,
@@ -269,6 +367,7 @@ impl StreamingVideoProvider {
         replace_dead: bool,
         allow_concurrent_windows: bool,
         consumer: &str,
+        cause: ner_protocol::perf::RespawnCause,
     ) -> Result<(Arc<Shared>, bool, u64, u64)> {
         let _ensure = self.ensure_lock.lock().unwrap_or_else(|p| p.into_inner());
         // Fast path: clone the handle and go. A covering child qualifies,
@@ -449,7 +548,7 @@ impl StreamingVideoProvider {
             }
         }
         let spawn_t0 = std::time::Instant::now();
-        let stream = self.spawn_stream(target_ms, consumer)?;
+        let stream = self.spawn_stream(target_ms, consumer, cause)?;
         let spawn_us = spawn_t0.elapsed().as_micros() as u64;
         let shared = Arc::clone(&stream.shared);
         {

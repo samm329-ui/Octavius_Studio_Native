@@ -19,6 +19,7 @@ fn unopened_provider() -> StreamingVideoProvider {
         path: PathBuf::new(),
         cache: Mutex::new(HashMap::new()),
         cache_size: 0,
+        decode_config: Mutex::new(crate::PreviewDecodeConfig::default()),
         state: Mutex::new(StreamState::Idle),
         ensure_lock: Mutex::new(()),
         restarts: AtomicU64::new(0),
@@ -226,6 +227,7 @@ fn stream_tail_provider() -> StreamingVideoProvider {
         path: PathBuf::from("clip.mp4"),
         cache: Mutex::new(HashMap::new()),
         cache_size: 8,
+        decode_config: Mutex::new(crate::PreviewDecodeConfig::default()),
         state: Mutex::new(StreamState::Idle),
         ensure_lock: Mutex::new(()),
         restarts: AtomicU64::new(0),
@@ -422,4 +424,109 @@ fn priming_an_already_memoized_frame_never_touches_the_shared_child() {
         "priming a cached frame must not open the stream"
     );
     assert_eq!(provider.stream_restarts(), 0);
+}
+
+/// Small deterministic fixture for the Phase 1 attribution test. Generated
+/// once per process to avoid the parallel TOCTOU rewrite race.
+fn phase1_fixture_path() -> PathBuf {
+    static PATH: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    PATH.get_or_init(|| {
+        let dir = std::env::temp_dir().join("ner_stream_phase1_test");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("phase1.mp4");
+        if path.is_file() {
+            return path.clone();
+        }
+        let ffmpeg = crate::find_ffmpeg().expect("ffmpeg needed for Phase 1 fixture");
+        let status = std::process::Command::new(&ffmpeg)
+            .arg("-y")
+            .arg("-f")
+            .arg("lavfi")
+            .arg("-i")
+            .arg("testsrc=s=64x64:d=2:r=30")
+            .arg("-c:v")
+            .arg("libx264")
+            .arg("-pix_fmt")
+            .arg("yuv420p")
+            .arg(path.to_str().unwrap())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .expect("ffmpeg fixture generation failed");
+        assert!(status.success(), "ffmpeg could not generate the fixture");
+        path.clone()
+    })
+    .clone()
+}
+
+/// Phase 1 attribution is behaviour-neutral: the cause is attached at the
+/// decision point, carried through `ensure_live_shared` into `spawn_stream`,
+/// and survives into the sampled spawn record. The FIRST open is `Initial`,
+/// never a restart; every later open carries its exact `RespawnCause`.
+#[test]
+fn phase1_respawn_cause_survives_decision_to_spawn_sample() {
+    use ner_protocol::perf::{DecoderOpenKind, RespawnCause, StillSourceRef};
+
+    let path = phase1_fixture_path();
+    let provider =
+        StreamingVideoProvider::open_blocking_with_timeout(&path, Duration::from_secs(10))
+            .expect("open Phase 1 provider");
+    let perf = ner_protocol::perf::perf();
+    perf.set_enabled(true);
+    perf.clear_decode_samples();
+
+    let fd = provider.frame_duration_ms();
+    let causes = [
+        RespawnCause::RequestedSeek {
+            from: StillSourceRef::from_source_ms(0.0),
+            to: StillSourceRef::from_source_ms(5_000.0),
+            generation: 11,
+        },
+        RespawnCause::BufferStarved {
+            silent_us: 752_000,
+            underruns: 34,
+            coverage_us: 320_000,
+        },
+        RespawnCause::StaleWindow {
+            coverage_us: 0,
+            to: StillSourceRef::from_source_ms(10_000.0),
+            discarded_frames: 2,
+        },
+        RespawnCause::DeadProcess { exit_code: None },
+    ];
+    // Targets are far apart so `shared_covers` cannot claim the old window
+    // covers them (forward cap 90 frames ~3 s): every call opens a new stream.
+    let targets = [0.0, 5_000.0, 10_000.0, 15_000.0, 20_000.0];
+    // The first call's cause is deliberately ignored: prior_restarts == 0.
+    provider
+        .ensure_live_shared(targets[0], fd, true, false, "", causes[0])
+        .expect("initial open");
+    for (i, cause) in causes.iter().enumerate() {
+        provider
+            .ensure_live_shared(targets[i + 1], fd, true, false, "", *cause)
+            .unwrap_or_else(|e| panic!("respawn {} failed: {e}", i + 1));
+    }
+
+    let samples = perf.decode_samples();
+    let mut found: Vec<(i64, DecoderOpenKind)> = Vec::new();
+    for s in samples
+        .iter()
+        .filter(|s| s.event_kind == "spawn" && s.provider_key.is_empty())
+    {
+        if let Some(target) = targets
+            .iter()
+            .map(|t| (*t * 1000.0) as i64)
+            .find(|us| *us == s.target_source_media_us)
+        {
+            if let Some(kind) = s.decoder_open_kind {
+                found.push((target, kind));
+            }
+        }
+    }
+    assert_eq!(found.len(), 5, "every spawn must carry an open kind");
+    assert_eq!(found[0].1, DecoderOpenKind::Initial);
+    for (i, cause) in causes.iter().enumerate() {
+        assert_eq!(found[i + 1].1, DecoderOpenKind::Respawn(*cause));
+    }
+    perf.set_enabled(false);
 }
