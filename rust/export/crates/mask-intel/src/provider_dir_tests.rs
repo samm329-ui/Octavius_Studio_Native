@@ -142,3 +142,107 @@ fn invalid_set_ids_are_rejected_by_staging() {
     assert!(MatteSetStager::begin(temp.path(), "s", spec).is_err());
     assert!(!assets.path().join("escape").exists());
 }
+
+#[test]
+fn directory_provider_shares_matte_cache_accounting_invalidation_and_reclaim() {
+    use std::sync::{Arc, Mutex};
+    use crate::cache::MatteCache;
+    use crate::source::TrackDirection;
+    use ner_protocol::resource_pressure::ResourcePressureTier;
+
+    let assets = TempDir::new().unwrap();
+    stage(&assets, "set-a", 1, &[0, 33_333, 66_667]);
+
+    // Budget holds exactly 2 of the 8-byte R8 frames (capacity = 8 each).
+    let shared = Arc::new(Mutex::new(MatteCache::with_budget(16)));
+    let provider = DirectoryMatteProvider::new(
+        assets.path(),
+        HashMap::from([("set-a".to_string(), 1)]),
+    )
+    .with_shared_cache(Arc::clone(&shared));
+
+    // 1. Producer read populates shared cache; second read hits same Arc.
+    let f0 = provider.get_matte("set-a", at(0)).unwrap().unwrap();
+    let f0_hit = provider.get_matte("set-a", at(0)).unwrap().unwrap();
+    assert!(Arc::ptr_eq(&f0, &f0_hit));
+    assert_eq!(shared.lock().unwrap().retained_bytes(), 8);
+    assert_eq!(shared.lock().unwrap().accounting_bytes(), 8);
+
+    // 2. Fill to budget (16 bytes), keep external Arc on f0, load f2 -> evicts f1 (unpinned).
+    let f1 = provider.get_matte("set-a", at(33_333)).unwrap().unwrap();
+    drop(f1); // unpinned in cache now
+    let _f2 = provider.get_matte("set-a", at(66_667)).unwrap().unwrap();
+    {
+        let cache = shared.lock().unwrap();
+        assert!(cache.retained_bytes() <= 16);
+        assert_eq!(cache.accounting_bytes() as usize, cache.retained_bytes());
+    }
+    // f0 remained cached because external Arc existed.
+    let f0_still = provider.get_matte("set-a", at(0)).unwrap().unwrap();
+    assert!(Arc::ptr_eq(&f0, &f0_still));
+
+    // 3. Critical pressure reclaims down to budget/4 (4 bytes -> 0 entries since each is 8 bytes);
+    //    external Arc `f0` stays completely intact.
+    let freed = shared
+        .lock()
+        .unwrap()
+        .reclaim_for_tier(ResourcePressureTier::Critical);
+    assert_eq!(freed, 16);
+    assert_eq!(shared.lock().unwrap().retained_bytes(), 0);
+    assert_eq!(shared.lock().unwrap().accounting_bytes(), 0);
+    assert_eq!(f0.data.len(), 8);
+
+    // 4. Reload and verify range invalidation removes real entries and updates accounting.
+    let _ = provider.get_matte("set-a", at(0)).unwrap().unwrap();
+    let _ = provider.get_matte("set-a", at(66_667)).unwrap().unwrap();
+    assert_eq!(shared.lock().unwrap().retained_bytes(), 16);
+    let removed = shared
+        .lock()
+        .unwrap()
+        .invalidate_for_direction("set-a", 33_333, TrackDirection::Forward);
+    assert_eq!(removed, 1);
+    assert_eq!(shared.lock().unwrap().retained_bytes(), 8);
+    assert_eq!(shared.lock().unwrap().accounting_bytes(), 8);
+}
+
+#[test]
+fn directory_provider_version_change_does_not_serve_stale_cached_frame() {
+    use std::sync::{Arc, Mutex};
+    use crate::cache::MatteCache;
+
+    let assets = TempDir::new().unwrap();
+    // Stage v1 and v2 with identical dimensions/timestamps but different payloads.
+    let stage_val = |version: u32, byte: u8| {
+        let temp = TempDir::new().unwrap();
+        let spec = MatteSetSpec {
+            set_id: "set-v".into(),
+            version,
+            width: 4,
+            height: 2,
+            format: MatteFormat::R8Unorm,
+            fps: 30.0,
+            total_frames: 1,
+            expected_pts_us: vec![0],
+        };
+        let mut stager = MatteSetStager::begin(temp.path(), "s", spec).unwrap();
+        stager.append(0, &vec![byte; 8]).unwrap();
+        stager.finish(assets.path()).unwrap();
+    };
+    stage_val(1, 0x11);
+    stage_val(2, 0xAA);
+
+    let shared = Arc::new(Mutex::new(MatteCache::with_budget(1024)));
+    let p1 = DirectoryMatteProvider::new(
+        assets.path(),
+        HashMap::from([("set-v".to_string(), 1)]),
+    )
+    .with_shared_cache(Arc::clone(&shared));
+    assert_eq!(p1.get_matte("set-v", at(0)).unwrap().unwrap().data, vec![0x11; 8]);
+
+    let p2 = DirectoryMatteProvider::new(
+        assets.path(),
+        HashMap::from([("set-v".to_string(), 2)]),
+    )
+    .with_shared_cache(Arc::clone(&shared));
+    assert_eq!(p2.get_matte("set-v", at(0)).unwrap().unwrap().data, vec![0xAA; 8]);
+}
