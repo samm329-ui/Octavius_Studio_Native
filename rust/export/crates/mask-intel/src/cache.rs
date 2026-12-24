@@ -1,15 +1,25 @@
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
+use ner_protocol::resource_pressure::{
+    current_pressure_tier, request_memory_admission, AdmissionOutcome, AdmissionPriority,
+    ResourcePressureTier,
+};
 use sha2::{Digest, Sha256};
 
 use crate::matte::MatteFrame;
+
+/// Default configurable byte budget for [`MatteCache`] (64 MiB).
+/// Callers can override via [`MatteCache::with_budget`] or [`MatteCache::set_byte_budget`].
+pub const MATTE_CACHE_BYTE_BUDGET: usize = 64 * 1024 * 1024;
 
 /// One cached frame plus the revision key it was produced under.
 #[derive(Clone)]
 pub struct CacheEntry {
     pub key: String,
     pub frame: Arc<MatteFrame>,
+    /// Monotonic LRU access stamp assigned on insert and cache hit.
+    pub last_access: u64,
 }
 
 /// Deterministic cache key: any change to the mask, the model/runtime, the
@@ -59,6 +69,10 @@ pub struct MatteCache {
     masks: HashMap<String, BTreeMap<i64, CacheEntry>>,
     hits: u64,
     misses: u64,
+    /// Monotonic counter for deterministic LRU eviction (no wall-clock dependency).
+    touch_seq: u64,
+    /// Configured upper bound on retained unique allocation bytes.
+    byte_budget: usize,
     /// Actual bytes retained by unique cached allocations.
     retained_bytes: usize,
     /// Allocation pointer -> number of cache entries referencing it.
@@ -69,10 +83,23 @@ pub struct MatteCache {
 
 impl Default for MatteCache {
     fn default() -> Self {
+        Self::with_budget(MATTE_CACHE_BYTE_BUDGET)
+    }
+}
+
+impl MatteCache {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Construct a cache with an explicit configurable byte budget.
+    pub fn with_budget(byte_budget: usize) -> Self {
         Self {
             masks: HashMap::new(),
             hits: 0,
             misses: 0,
+            touch_seq: 0,
+            byte_budget,
             retained_bytes: 0,
             shared_refs: HashMap::new(),
             accounting: Arc::new(
@@ -82,16 +109,41 @@ impl Default for MatteCache {
             ),
         }
     }
-}
 
-impl MatteCache {
-    pub fn new() -> Self {
-        Self::default()
+    /// Current configured byte budget.
+    pub fn byte_budget(&self) -> usize {
+        self.byte_budget
+    }
+
+    /// Update the configured byte budget and immediately evict excess LRU entries.
+    pub fn set_byte_budget(&mut self, byte_budget: usize) -> usize {
+        self.byte_budget = byte_budget;
+        let target = self.effective_budget_for_tier(current_pressure_tier());
+        self.evict_lru_to(target)
+    }
+
+    /// Effective byte target under a given pressure tier.
+    pub fn effective_budget_for_tier(&self, tier: ResourcePressureTier) -> usize {
+        match tier {
+            ResourcePressureTier::Normal => self.byte_budget,
+            ResourcePressureTier::Elevated => self.byte_budget / 2,
+            ResourcePressureTier::Critical => self.byte_budget / 4,
+        }
     }
 
     /// Bytes actually retained by the cache (unique allocations only).
     pub fn retained_bytes(&self) -> usize {
         self.retained_bytes
+    }
+
+    /// Current global subsystem accounting value for this cache's counter.
+    pub fn accounting_bytes(&self) -> u64 {
+        self.accounting.get()
+    }
+
+    fn next_touch(&mut self) -> u64 {
+        self.touch_seq = self.touch_seq.wrapping_add(1);
+        self.touch_seq
     }
 
     /// Register one cache reference to `frame`; the allocation enters the
@@ -121,20 +173,74 @@ impl MatteCache {
         }
     }
 
-    pub fn put(&mut self, mask_id: &str, key: impl Into<String>, frame: Arc<MatteFrame>) {
+    /// Insert or replace a frame after checking memory admission and budget.
+    ///
+    /// Returns `false` without mutating the cache if the single unique allocation
+    /// exceeds the effective budget or if `resource_pressure` rejects growth at
+    /// the hard ceiling. Shared `Arc` allocations already held by the cache add
+    /// zero bytes and always succeed.
+    pub fn put(&mut self, mask_id: &str, key: impl Into<String>, frame: Arc<MatteFrame>) -> bool {
+        let tier = current_pressure_tier();
+        let effective_budget = self.effective_budget_for_tier(tier);
+        let pts = frame.pts.micros();
+        let incoming_ptr = Arc::as_ptr(&frame) as usize;
+        let already_retained = self.shared_refs.contains_key(&incoming_ptr);
+        let incoming_unique_bytes = if already_retained {
+            0
+        } else {
+            frame.data.capacity()
+        };
+
+        if incoming_unique_bytes > effective_budget {
+            return false;
+        }
+
+        let replaced_unique_bytes = self
+            .masks
+            .get(mask_id)
+            .and_then(|frames| frames.get(&pts))
+            .map_or(0, |old| {
+                let old_ptr = Arc::as_ptr(&old.frame) as usize;
+                if old_ptr != incoming_ptr
+                    && self.shared_refs.get(&old_ptr).copied().unwrap_or(0) == 1
+                {
+                    old.frame.data.capacity()
+                } else {
+                    0
+                }
+            });
+
+        let growth_delta = incoming_unique_bytes.saturating_sub(replaced_unique_bytes);
+        if growth_delta > 0
+            && matches!(
+                request_memory_admission(
+                    "matte_cache_insert",
+                    growth_delta as u64,
+                    AdmissionPriority::NonEssential,
+                ),
+                AdmissionOutcome::RejectedHardCeiling { .. }
+            )
+        {
+            return false;
+        }
+
+        let touch = self.next_touch();
         self.add_ref(&frame);
         let entry = CacheEntry {
             key: key.into(),
             frame,
+            last_access: touch,
         };
         if let Some(old) = self
             .masks
             .entry(mask_id.to_string())
             .or_default()
-            .insert(entry.frame.pts.micros(), entry)
+            .insert(pts, entry)
         {
             self.drop_ref(&old.frame);
         }
+        self.evict_lru_to(effective_budget);
+        true
     }
 
     /// Fetch only when the entry's revision key matches the requested one.
@@ -144,18 +250,72 @@ impl MatteCache {
         pts_micros: i64,
         expected_key: &str,
     ) -> Option<Arc<MatteFrame>> {
+        let touch = self.next_touch();
         let hit = self
             .masks
-            .get(mask_id)
-            .and_then(|frames| frames.get(&pts_micros))
+            .get_mut(mask_id)
+            .and_then(|frames| frames.get_mut(&pts_micros))
             .filter(|entry| entry.key == expected_key)
-            .map(|entry| Arc::clone(&entry.frame));
+            .map(|entry| {
+                entry.last_access = touch;
+                Arc::clone(&entry.frame)
+            });
         if hit.is_some() {
             self.hits += 1;
         } else {
             self.misses += 1;
         }
         hit
+    }
+
+    /// Deterministically evict least-recently-used entries until
+    /// `retained_bytes <= target_bytes`.
+    ///
+    /// Entries with no external `Arc` consumer (`strong_count == 1`) are evicted
+    /// first. External consumers holding an `Arc<MatteFrame>` remain completely
+    /// safe if their cache reference is dropped. Does NOT call memory admission
+    /// so it is safe to invoke directly from a global pressure reclaimer.
+    pub fn evict_lru_to(&mut self, target_bytes: usize) -> usize {
+        let before = self.retained_bytes;
+        while self.retained_bytes > target_bytes {
+            let shared_refs = &self.shared_refs;
+            let victim = self
+                .masks
+                .iter()
+                .flat_map(|(mask_id, frames)| {
+                    frames.iter().map(move |(pts, entry)| {
+                        let ptr = Arc::as_ptr(&entry.frame) as usize;
+                        let internal_refs = shared_refs.get(&ptr).copied().unwrap_or(0);
+                        let has_external_ref = Arc::strong_count(&entry.frame) > internal_refs;
+                        (has_external_ref, entry.last_access, mask_id.as_str(), *pts)
+                    })
+                })
+                .min()
+                .map(|(_, _, mask_id, pts)| (mask_id.to_string(), pts));
+            let Some((mask_id, pts)) = victim else {
+                break;
+            };
+            let removed = if let Some(frames) = self.masks.get_mut(&mask_id) {
+                let entry = frames.remove(&pts);
+                if frames.is_empty() {
+                    self.masks.remove(&mask_id);
+                }
+                entry
+            } else {
+                None
+            };
+            if let Some(entry) = removed {
+                self.drop_ref(&entry.frame);
+            }
+        }
+        before.saturating_sub(self.retained_bytes)
+    }
+
+    /// Reclaim cached entries according to `tier` (intended for the global
+    /// `resource_pressure` reclaimer callback; never calls admission).
+    pub fn reclaim_for_tier(&mut self, tier: ResourcePressureTier) -> usize {
+        let target = self.effective_budget_for_tier(tier);
+        self.evict_lru_to(target)
     }
 
     /// Drop every cached frame at or after `from_micros` (forward propagation).
@@ -194,7 +354,7 @@ impl MatteCache {
     /// Drop every cached frame for one mask (backend/settings change).
     pub fn invalidate_mask(&mut self, mask_id: &str) -> usize {
         let removed: Vec<CacheEntry> = {
-            let Some(frames) = self.masks.get_mut(mask_id) else {
+            let Some(mut frames) = self.masks.remove(mask_id) else {
                 return 0;
             };
             let removed: Vec<CacheEntry> = frames.values().cloned().collect();
@@ -235,10 +395,14 @@ impl MatteCache {
                 .filter(|(pts, entry)| pred(**pts, *entry))
                 .map(|(pts, _)| *pts)
                 .collect();
-            doomed
+            let removed = doomed
                 .into_iter()
                 .filter_map(|pts| frames.remove(&pts))
-                .collect()
+                .collect();
+            if frames.is_empty() {
+                self.masks.remove(mask_id);
+            }
+            removed
         };
         let n = removed.len();
         for entry in removed {
@@ -383,5 +547,82 @@ mod accounting_tests {
         // The scoped instance's accounting object is dropped with it; the
         // outer cache's own accounting remains alive and at zero.
         assert_eq!(weak.upgrade().unwrap().get(), 0);
+    }
+
+    #[test]
+    fn budget_enforces_lru_eviction_and_respects_get_recency() {
+        let f0 = matte(32, 32, 0);
+        let one = alloc_bytes(&f0);
+        let mut cache = MatteCache::with_budget(one * 2);
+        let f1 = matte(32, 32, 1000);
+        let f2 = matte(32, 32, 2000);
+
+        assert!(cache.put("m1", "rev-1", f0));
+        assert!(cache.put("m1", "rev-1", f1));
+        assert_eq!(cache.retained_bytes(), one * 2);
+
+        // Touch frame 0 so frame 1 becomes LRU.
+        assert!(cache.get("m1", 0, "rev-1").is_some());
+
+        // Inserting frame 2 must evict frame 1, keeping frame 0 and frame 2.
+        assert!(cache.put("m1", "rev-1", f2));
+        assert!(cache.retained_bytes() <= cache.byte_budget());
+        assert!(cache.get("m1", 0, "rev-1").is_some());
+        assert!(cache.get("m1", 1000, "rev-1").is_none());
+        assert!(cache.get("m1", 2000, "rev-1").is_some());
+        assert_eq!(cache.accounting.get() as usize, cache.retained_bytes());
+    }
+
+    #[test]
+    fn eviction_prefers_unpinned_entries_and_keeps_external_arc_safe() {
+        let pinned = matte(32, 32, 0);
+        let one = alloc_bytes(&pinned);
+        let mut cache = MatteCache::with_budget(one * 2);
+        let unpinned = matte(32, 32, 1000);
+        let newest = matte(32, 32, 2000);
+
+        // Insert pinned FIRST (older timestamp), unpinned second.
+        assert!(cache.put("m1", "rev-1", Arc::clone(&pinned)));
+        assert!(cache.put("m1", "rev-1", unpinned));
+        // Inserting newest must evict unpinned first even though pinned is older.
+        assert!(cache.put("m1", "rev-1", newest));
+        assert!(cache.get("m1", 0, "rev-1").is_some());
+        assert!(cache.get("m1", 1000, "rev-1").is_none());
+        assert!(cache.get("m1", 2000, "rev-1").is_some());
+
+        // Even if Critical reclamation drops the cache reference to `pinned`,
+        // the external Arc remains valid and intact.
+        let freed = cache.reclaim_for_tier(ResourcePressureTier::Critical);
+        assert!(freed > 0);
+        assert!(cache.retained_bytes() <= cache.effective_budget_for_tier(ResourcePressureTier::Critical));
+        assert_eq!(pinned.data.len(), (32 * 32) as usize);
+        assert_eq!(cache.accounting.get() as usize, cache.retained_bytes());
+    }
+
+    #[test]
+    fn oversize_frame_rejected_without_mutating_existing_entry() {
+        let small = matte(16, 16, 0);
+        let small_bytes = alloc_bytes(&small);
+        let mut cache = MatteCache::with_budget(small_bytes);
+        assert!(cache.put("m1", "rev-1", Arc::clone(&small)));
+
+        let too_big = matte(64, 64, 0);
+        assert!(!cache.put("m1", "rev-1", too_big));
+        assert!(cache.get("m1", 0, "rev-1").is_some());
+        assert_eq!(cache.retained_bytes(), small_bytes);
+    }
+
+    #[test]
+    fn shared_arc_eviction_terminates_and_reconciles_to_zero() {
+        let shared = matte(32, 32, 0);
+        let bytes = alloc_bytes(&shared);
+        let mut cache = MatteCache::with_budget(bytes * 2);
+        assert!(cache.put("m1", "rev-1", Arc::clone(&shared)));
+        assert!(cache.put("m2", "rev-1", Arc::clone(&shared)));
+        drop(shared);
+        assert_eq!(cache.retained_bytes(), bytes);
+        assert_eq!(cache.evict_lru_to(0), bytes);
+        assert_eq!(cache.retained_bytes(), 0);
+        assert_eq!(cache.accounting.get(), 0);
     }
 }
