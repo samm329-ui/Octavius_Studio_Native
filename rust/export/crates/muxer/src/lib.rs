@@ -133,6 +133,125 @@ impl AudioSource {
     }
 }
 
+/// Maximum wall time for an in-process streaming stdin mux before killing a
+/// wedged child process and reclaiming its stderr drain thread.
+const STREAM_MUX_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
+
+/// Stream `frames` into a spawned child's stdin while draining stderr
+/// concurrently, closing stdin before waiting, and killing/reaping on write
+/// error or timeout so a chatty or wedged child can never deadlock or leak.
+fn run_streaming_stdin_mux(
+    cmd: &mut Command,
+    frames: &[EncodedChunk],
+    label: &str,
+    timeout: std::time::Duration,
+) -> Result<()> {
+    use std::io::{Read, Write};
+
+    cmd.stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped());
+
+    let mut child = cmd
+        .spawn()
+        .with_context(|| format!("Failed to spawn {label}"))?;
+
+    let mut stderr = child.stderr.take();
+    let stderr_drain = std::thread::Builder::new()
+        .name("ffmpeg-mux-stderr".into())
+        .spawn(move || {
+            let mut buf = Vec::new();
+            if let Some(ref mut s) = stderr {
+                let _ = s.read_to_end(&mut buf);
+            }
+            buf
+        })
+        .ok();
+
+    let mut stdin = match child.stdin.take() {
+        Some(stdin) => stdin,
+        None => {
+            let _ = child.kill();
+            let _ = child.wait();
+            if let Some(h) = stderr_drain {
+                let _ = h.join();
+            }
+            anyhow::bail!("Failed to open stdin for {label}");
+        }
+    };
+
+    for frame in frames {
+        if let Err(err) = stdin.write_all(&frame.rgba) {
+            drop(stdin);
+            let _ = child.kill();
+            let _ = child.wait();
+            let stderr_bytes = stderr_drain
+                .and_then(|h| h.join().ok())
+                .unwrap_or_default();
+            let stderr_text = String::from_utf8_lossy(&stderr_bytes);
+            if stderr_text.trim().is_empty() {
+                return Err(err)
+                    .with_context(|| format!("Failed to write frame to {label} stdin"));
+            }
+            anyhow::bail!(
+                "Failed to write frame to {label} stdin: {err}; stderr: {}",
+                stderr_text.trim()
+            );
+        }
+    }
+
+    // Explicitly close the write end so the child observes EOF before wait.
+    drop(stdin);
+
+    let deadline = std::time::Instant::now() + timeout;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => {
+                if std::time::Instant::now() >= deadline {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    let stderr_bytes = stderr_drain
+                        .and_then(|h| h.join().ok())
+                        .unwrap_or_default();
+                    let stderr_text = String::from_utf8_lossy(&stderr_bytes);
+                    if stderr_text.trim().is_empty() {
+                        anyhow::bail!("{label} timed out after {timeout:?}");
+                    }
+                    anyhow::bail!(
+                        "{label} timed out after {timeout:?}; stderr: {}",
+                        stderr_text.trim()
+                    );
+                }
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            Err(err) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                if let Some(h) = stderr_drain {
+                    let _ = h.join();
+                }
+                return Err(err).with_context(|| format!("Failed to wait for {label}"));
+            }
+        }
+    };
+
+    let stderr_bytes = stderr_drain
+        .and_then(|h| h.join().ok())
+        .unwrap_or_default();
+    if !status.success() {
+        let stderr_text = String::from_utf8_lossy(&stderr_bytes);
+        if stderr_text.trim().is_empty() {
+            anyhow::bail!("{label} failed with status: {status}");
+        }
+        anyhow::bail!(
+            "{label} failed with status {status}: {}",
+            stderr_text.trim()
+        );
+    }
+    Ok(())
+}
+
 impl Mp4Muxer {
     pub fn new(width: u32, height: u32, fps: u32) -> Self {
         Self::new_with_frame_rate(width, height, fps.max(1), 1)
@@ -581,36 +700,8 @@ impl Mp4Muxer {
             cmd.arg("-f").arg(format);
         }
 
-        cmd.arg(output_path)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::null())
-            .stderr(Stdio::piped());
-
-        let mut child = cmd
-            .spawn()
-            .context("Failed to spawn ffmpeg for streaming mux")?;
-
-        let stdin = child
-            .stdin
-            .as_mut()
-            .context("Failed to open ffmpeg stdin")?;
-
-        use std::io::Write;
-        for frame in frames {
-            stdin
-                .write_all(&frame.rgba)
-                .context("Failed to write frame to ffmpeg stdin")?;
-        }
-
-        let status = child
-            .wait()
-            .context("Failed to wait for ffmpeg streaming mux")?;
-
-        if !status.success() {
-            anyhow::bail!("ffmpeg streaming mux failed with status: {}", status);
-        }
-
-        Ok(())
+        cmd.arg(output_path);
+        run_streaming_stdin_mux(&mut cmd, frames, "ffmpeg streaming mux", STREAM_MUX_TIMEOUT)
     }
 
     /// Fallback: write PNGs to disk, then invoke ffmpeg (original method).
@@ -1201,31 +1292,13 @@ impl Mp4Muxer {
         for arg in prores_profile().video_args() {
             cmd.arg(arg);
         }
-        cmd.arg("-f")
-            .arg("mov")
-            .arg(output_path)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::null())
-            .stderr(Stdio::piped());
-        let mut child = cmd
-            .spawn()
-            .context("Failed to spawn ffmpeg for ProRes streaming")?;
-        let mut stdin = child.stdin.take().context("Failed to open ffmpeg stdin")?;
-        use std::io::Write;
-        for frame in frames {
-            stdin
-                .write_all(&frame.rgba)
-                .context("Failed to write frame to ffmpeg")?;
-        }
-        drop(stdin);
-        let output = child
-            .wait_with_output()
-            .context("Failed to wait for ffmpeg ProRes")?;
-        if !output.status.success() {
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            anyhow::bail!("ffmpeg ProRes streaming failed: {}", stderr);
-        }
-        Ok(())
+        cmd.arg("-f").arg("mov").arg(output_path);
+        run_streaming_stdin_mux(
+            &mut cmd,
+            frames,
+            "ffmpeg ProRes streaming",
+            STREAM_MUX_TIMEOUT,
+        )
     }
 
     fn mux_prores_png_fallback(
@@ -1332,5 +1405,135 @@ mod frame_rate_tests {
         assert_eq!(Mp4Muxer::new(1280, 720, 30).fps_arg(), "30");
         // Unreduced pairs canonicalize before reaching ffmpeg.
         assert_eq!(Mp4Muxer::new_with_frame_rate(1280, 720, 30000, 1000).fps_arg(), "30");
+    }
+
+    fn one_frame(byte: u8) -> Vec<EncodedChunk> {
+        vec![EncodedChunk {
+            width: 2,
+            height: 2,
+            rgba: vec![byte; 2 * 2 * 4],
+            pts: 0,
+        }]
+    }
+
+    #[cfg(windows)]
+    fn shell_cmd(script: &str) -> Command {
+        let mut cmd = Command::new("powershell");
+        cmd.arg("-NoProfile")
+            .arg("-NonInteractive")
+            .arg("-Command")
+            .arg(script);
+        cmd
+    }
+
+    #[cfg(not(windows))]
+    fn shell_cmd(script: &str) -> Command {
+        let mut cmd = Command::new("sh");
+        cmd.arg("-c").arg(script);
+        cmd
+    }
+
+    #[test]
+    fn streaming_stdin_mux_drains_large_stderr_and_closes_stdin_without_deadlock() {
+        // Child emits >128 KiB to stderr (exceeding typical 4-64 KiB OS pipe buffers)
+        // AND reads stdin to EOF before exiting 0. Without concurrent stderr draining
+        // and explicit drop(stdin) before wait, this deadlocks deterministically.
+        #[cfg(windows)]
+        let mut cmd = shell_cmd(
+            "$chunk = ('x' * 4096); for ($i = 0; $i -lt 40; $i++) { [Console]::Error.WriteLine($chunk) }; $null = [Console]::In.ReadToEnd(); exit 0",
+        );
+        #[cfg(not(windows))]
+        let mut cmd = shell_cmd(
+            "i=0; while [ $i -lt 40 ]; do printf '%4096s\\n' '' >&2; i=$((i+1)); done; cat >/dev/null",
+        );
+
+        let frames = one_frame(0xAB);
+        run_streaming_stdin_mux(
+            &mut cmd,
+            &frames,
+            "test-stderr-eof",
+            std::time::Duration::from_secs(10),
+        )
+        .expect("concurrent stderr drain and stdin EOF close must succeed without deadlock");
+    }
+
+    #[test]
+    fn streaming_stdin_mux_reports_stderr_on_nonzero_exit() {
+        #[cfg(windows)]
+        let mut cmd = shell_cmd("[Console]::Error.WriteLine('mux-boom-sentinel'); exit 7");
+        #[cfg(not(windows))]
+        let mut cmd = shell_cmd("echo mux-boom-sentinel >&2; exit 7");
+
+        let frames = one_frame(0x01);
+        let err = run_streaming_stdin_mux(
+            &mut cmd,
+            &frames,
+            "test-nonzero",
+            std::time::Duration::from_secs(10),
+        )
+        .expect_err("nonzero exit must return Err");
+        let msg = format!("{err:#}");
+        assert!(
+            msg.contains("mux-boom-sentinel"),
+            "expected stderr sentinel in error message, got: {msg}"
+        );
+    }
+
+    #[test]
+    fn streaming_stdin_mux_kills_and_reports_timeout() {
+        #[cfg(windows)]
+        let mut cmd = shell_cmd(
+            "[Console]::Error.WriteLine('timeout-stderr-hint'); Start-Sleep -Seconds 30",
+        );
+        #[cfg(not(windows))]
+        let mut cmd = shell_cmd("echo timeout-stderr-hint >&2; sleep 30");
+
+        let frames = one_frame(0x02);
+        let start = std::time::Instant::now();
+        let err = run_streaming_stdin_mux(
+            &mut cmd,
+            &frames,
+            "test-timeout",
+            std::time::Duration::from_millis(300),
+        )
+        .expect_err("wedged child must time out");
+        let elapsed = start.elapsed();
+        let msg = format!("{err:#}");
+        assert!(
+            msg.contains("timed out"),
+            "expected timeout message, got: {msg}"
+        );
+        assert!(
+            elapsed < std::time::Duration::from_secs(5),
+            "timeout must reap promptly, took {elapsed:?}"
+        );
+    }
+
+    #[test]
+    fn streaming_stdin_mux_handles_early_child_exit_broken_pipe() {
+        // Large write so the child has already exited before all bytes flush.
+        let big_frames = vec![EncodedChunk {
+            width: 512,
+            height: 512,
+            rgba: vec![0x55; 512 * 512 * 4],
+            pts: 0,
+        }];
+        #[cfg(windows)]
+        let mut cmd = shell_cmd("[Console]::Error.WriteLine('early-exit-sentinel'); exit 3");
+        #[cfg(not(windows))]
+        let mut cmd = shell_cmd("echo early-exit-sentinel >&2; exit 3");
+
+        let err = run_streaming_stdin_mux(
+            &mut cmd,
+            &big_frames,
+            "test-early-exit",
+            std::time::Duration::from_secs(10),
+        )
+        .expect_err("early exiting child must return Err");
+        let msg = format!("{err:#}");
+        assert!(
+            msg.contains("early-exit-sentinel") || msg.contains("failed with status"),
+            "expected early-exit stderr or status in error message, got: {msg}"
+        );
     }
 }
