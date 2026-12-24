@@ -55,6 +55,19 @@ impl AppState {
         true
     }
 
+    /// Unconditionally replace the installed provider and signature (used by
+    /// forced refreshes where staged files or layout changed under an unchanged
+    /// `set_id@version` signature).
+    pub fn replace_preview_matte(
+        &self,
+        signature: String,
+        provider: Option<Arc<dyn MatteFrameProvider>>,
+    ) {
+        let mut slot = self.preview_matte.lock();
+        slot.signature = signature;
+        slot.provider = provider;
+    }
+
     /// Drop the provider and its signature (project replacement before a
     /// re-sync): a matte mask in the new project can then never resolve against
     /// the previous project's staged set.

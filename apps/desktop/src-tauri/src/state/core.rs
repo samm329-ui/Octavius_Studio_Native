@@ -130,6 +130,14 @@ pub struct AppState {
     /// destination root). Drained by `octavius_matte_stage_finish/abort`.
     pub(crate) matte_staging:
         Mutex<HashMap<String, crate::commands::mattes::MatteStagingSession>>,
+    /// Shared bounded in-memory matte frame cache shared with preview's
+    /// `DirectoryMatteProvider` and integrated with `resource_pressure`
+    /// reclamation via `_matte_cache_reclaimer`. Uses `std::sync::Mutex` so
+    /// `ner-mask-intel` requires no extra locking dependency.
+    pub matte_cache: Arc<std::sync::Mutex<ner_mask_intel::MatteCache>>,
+    /// RAII registration keeping `matte_cache` hooked into the global
+    /// pressure reclaimer for the lifetime of `AppState`.
+    _matte_cache_reclaimer: ner_protocol::resource_pressure::ReclaimerGuard,
     /// Fix 6: per-phase render-loop timings, drained by
     /// `octavius_perf_snapshot`. Measurement only ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â nothing reads it on the
     /// render path, so it cannot affect frame behaviour.
@@ -510,6 +518,21 @@ impl AppState {
             )
         };
         let frame_cache = FrameCache::with_byte_budget(cache_capacity, cache_budget);
+        let matte_cache = Arc::new(std::sync::Mutex::new(ner_mask_intel::MatteCache::new()));
+        let matte_cache_weak = Arc::downgrade(&matte_cache);
+        let matte_cache_reclaimer = ner_protocol::resource_pressure::register_reclaimer_guard(
+            "matte_cache",
+            move |tier| {
+                let Some(cache) = matte_cache_weak.upgrade() else {
+                    return 0;
+                };
+                let freed = cache
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .reclaim_for_tier(tier) as u64;
+                freed
+            },
+        );
 
         // Seed the store, then REPLACE the random seed id with the loud
         // sentinel. If hydration (or any command that replaces project
@@ -541,6 +564,8 @@ impl AppState {
             clipping: Mutex::new(crate::commands::clipping::ClippingQueue::default()),
             caption_jobs: Mutex::new(crate::commands::captions::CaptionJobs::default()),
             matte_staging: Mutex::new(HashMap::new()),
+            matte_cache,
+            _matte_cache_reclaimer: matte_cache_reclaimer,
             perf: PerfCounters::default(),
             media: MediaProviderCache::new(
                 std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")),

@@ -1550,3 +1550,168 @@ async fn fp16_qualified_transition_family_renders_finite_premultiplied_pixels() 
         );
     }
 }
+
+/// Phase 1: Solid-source effect & keyframed-opacity parity in FP16 vs RGBA8.
+/// Verifies that semi-transparent solids with color effects remain in linear
+/// premultiplied FP16 (no silent downgrade), preserve source alpha exactly,
+/// match the analytical byte-space effect contract, and match the RGBA8 path
+/// after preview conversion (including keyframed opacity scaling).
+#[tokio::test]
+async fn fp16_solid_source_effects_match_rgba8_and_preserve_alpha() {
+    let Some(device) = init_gpu().await else { return };
+    let mut executor = RenderGraphExecutor::new(device);
+
+    let srgb_base = [0.8f32, 0.4, 0.2];
+    let cases: [(&str, EffectParams); 7] = [
+        ("brightness", EffectParams { brightness: 1.25, ..Default::default() }),
+        ("contrast", EffectParams { contrast: 1.4, ..Default::default() }),
+        ("saturate", EffectParams { saturation: 0.5, ..Default::default() }),
+        ("grayscale", EffectParams { grayscale: 0.6, ..Default::default() }),
+        ("invert", EffectParams { invert: 0.75, ..Default::default() }),
+        ("sepia", EffectParams { sepia: 0.8, ..Default::default() }),
+        ("hue-rotate", EffectParams { hue_rotate_deg: 90.0, ..Default::default() }),
+    ];
+
+    for alpha in [0.5f32, 0.25f32] {
+        let color = [srgb_base[0], srgb_base[1], srgb_base[2], alpha];
+        for (kind, params) in &cases {
+            let mut fp16_graph = fp16_solid_graph(color, 4, 4);
+            fp16_graph.nodes.insert(
+                1,
+                RenderNode::EffectStack {
+                    node_id: "fx".into(),
+                    input: Port::new("solid"),
+                    effects: vec![EffectOp {
+                        effect_id: format!("e_{kind}"),
+                        kind: (*kind).to_string(),
+                        params: *params,
+                        pipeline_stage: PipelineStage::PreCrop,
+                        masks: Vec::new(),
+                    }],
+                },
+            );
+            if let RenderNode::Output { input, .. } = fp16_graph.nodes.last_mut().unwrap() {
+                *input = Port::new("fx");
+            }
+
+            let (fp16_tex, _) = executor
+                .execute_to_textures(&fp16_graph, &HashMap::new(), 0, 0)
+                .unwrap_or_else(|e| panic!("FP16 solid effect {kind} (a={alpha}) failed: {e}"));
+            assert_eq!(
+                fp16_tex.format(),
+                wgpu::TextureFormat::Rgba16Float,
+                "FP16 solid effect {kind} must stay Rgba16Float"
+            );
+            let fp16_frame = ner_gpu::readback_canonical(&executor.device, &fp16_tex).unwrap();
+            let px = f16_pixel(&fp16_frame, 0);
+            assert!(px.iter().all(|v| v.is_finite()), "{kind} (a={alpha}): non-finite {px:?}");
+            assert!(
+                (px[3] - alpha).abs() < 0.004,
+                "{kind} (a={alpha}): alpha drifted: {px:?}"
+            );
+            // Premultiplied invariant: rgb <= a (with small f16 rounding slack).
+            for (c, v) in px[..3].iter().enumerate() {
+                assert!(
+                    *v >= -0.002 && *v <= px[3] + 0.004,
+                    "{kind} (a={alpha}) ch={c} violates premultiplied bound: {px:?}"
+                );
+            }
+
+            // Analytical reference matching CPU color_matrix (CSS/SVG byte-space contract).
+            let [r, g, b] = srgb_base;
+            let expected_srgb: [f32; 3] = match *kind {
+                "brightness" => [
+                    (r * params.brightness).clamp(0.0, 1.0),
+                    (g * params.brightness).clamp(0.0, 1.0),
+                    (b * params.brightness).clamp(0.0, 1.0),
+                ],
+                "contrast" => [
+                    (0.5 + (r - 0.5) * params.contrast).clamp(0.0, 1.0),
+                    (0.5 + (g - 0.5) * params.contrast).clamp(0.0, 1.0),
+                    (0.5 + (b - 0.5) * params.contrast).clamp(0.0, 1.0),
+                ],
+                "saturate" => {
+                    let gray = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                    let s = params.saturation;
+                    [
+                        (gray + s * (r - gray)).clamp(0.0, 1.0),
+                        (gray + s * (g - gray)).clamp(0.0, 1.0),
+                        (gray + s * (b - gray)).clamp(0.0, 1.0),
+                    ]
+                }
+                "grayscale" => {
+                    let gray = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                    let t = params.grayscale;
+                    [r + (gray - r) * t, g + (gray - g) * t, b + (gray - b) * t]
+                }
+                "invert" => {
+                    let t = params.invert;
+                    [r + (1.0 - 2.0 * r) * t, g + (1.0 - 2.0 * g) * t, b + (1.0 - 2.0 * b) * t]
+                }
+                "sepia" => {
+                    let t = params.sepia;
+                    let sr = 0.393 * r + 0.769 * g + 0.189 * b;
+                    let sg = 0.349 * r + 0.686 * g + 0.168 * b;
+                    let sb = 0.272 * r + 0.534 * g + 0.131 * b;
+                    [
+                        (r + (sr - r) * t).clamp(0.0, 1.0),
+                        (g + (sg - g) * t).clamp(0.0, 1.0),
+                        (b + (sb - b) * t).clamp(0.0, 1.0),
+                    ]
+                }
+                "hue-rotate" => {
+                    let rad = params.hue_rotate_deg * std::f32::consts::PI / 180.0;
+                    let c = rad.cos();
+                    let s = rad.sin();
+                    let m = [
+                        0.213 + c * 0.787 - s * 0.213,
+                        0.715 - c * 0.715 - s * 0.715,
+                        0.072 - c * 0.072 + s * 0.928,
+                        0.213 - c * 0.213 + s * 0.143,
+                        0.715 + c * 0.285 + s * 0.140,
+                        0.072 - c * 0.072 - s * 0.283,
+                        0.213 - c * 0.213 - s * 0.787,
+                        0.715 - c * 0.715 + s * 0.715,
+                        0.072 + c * 0.928 + s * 0.072,
+                    ];
+                    [
+                        (m[0] * r + m[1] * g + m[2] * b).clamp(0.0, 1.0),
+                        (m[3] * r + m[4] * g + m[5] * b).clamp(0.0, 1.0),
+                        (m[6] * r + m[7] * g + m[8] * b).clamp(0.0, 1.0),
+                    ]
+                }
+                _ => unreachable!(),
+            };
+            let expected_lin_premul = [
+                ner_color::srgb_to_linear(expected_srgb[0]) * alpha,
+                ner_color::srgb_to_linear(expected_srgb[1]) * alpha,
+                ner_color::srgb_to_linear(expected_srgb[2]) * alpha,
+                alpha,
+            ];
+            for (c, (actual, exp)) in px.iter().zip(expected_lin_premul.iter()).enumerate() {
+                assert!(
+                    (actual - exp).abs() < 0.008,
+                    "{kind} (a={alpha}) ch={c}: fp16={px:?} expected_lin_premul={expected_lin_premul:?}"
+                );
+            }
+
+            // Also verify preview conversion agrees with the RGBA8 executor path.
+            let preview_tex = executor.convert_fp16_for_preview(&fp16_tex).unwrap();
+            let preview = ner_gpu::readback_canonical(&executor.device, &preview_tex).unwrap();
+            let mut rgba8_graph = fp16_graph.clone();
+            rgba8_graph.working_format = WorkingFormat::Rgba8Srgb;
+            rgba8_graph.alpha_mode = AlphaMode::Straight;
+            rgba8_graph.color_space = ColorSpace::Srgb;
+            let rgba8 = executor.execute(&rgba8_graph, &HashMap::new(), 0, 0).unwrap();
+            for c in 0..4 {
+                let diff = i32::from(preview.data[c]) - i32::from(rgba8[c]);
+                assert!(
+                    diff.abs() <= 3,
+                    "{kind} (a={alpha}) ch={c}: fp16_preview={:?} rgba8={:?}",
+                    &preview.data[..4],
+                    &rgba8[..4]
+                );
+            }
+        }
+    }
+}

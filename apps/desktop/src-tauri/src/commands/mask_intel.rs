@@ -358,9 +358,17 @@ pub(crate) async fn octavius_mask_track_sequence(
         }
     }
 
-    // Step 4: Promote staged mattes to project assets directory
+    // Step 4: Promote staged mattes to project assets directory. Only drop
+    // cached entries for this set once the new version is durably committed,
+    // so a failed/cancelled track never wipes a valid prior cache entry.
     let assets_root = crate::commands::mattes::matte_asset_root(&base, &project.id, &project.name)?;
-    let _ = stager.finish(&assets_root);
+    if stager.finish(&assets_root).is_ok() {
+        state
+            .matte_cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .invalidate_mask(&matte_set_id);
+    }
 
     // Step 5: Refresh native preview matte provider
     let _ = crate::commands::mattes::sync_preview_matte(&state, true);
@@ -379,9 +387,30 @@ pub(crate) async fn octavius_mask_track_sequence(
     })
 }
 
-/// Invalidate cache entries by dependency direction.
+/// Core invalidation logic shared by the Tauri command and unit tests.
+/// Invalidates dependent render caches ONLY when at least one cached matte
+/// entry was actually removed, avoiding unnecessary global cache clears.
+pub(crate) fn invalidate_mask_range_inner(
+    state: &AppState,
+    mask_id: &str,
+    from_micros: i64,
+    direction: ner_mask_intel::TrackDirection,
+) -> usize {
+    let removed = state
+        .matte_cache
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .invalidate_for_direction(mask_id, from_micros, direction);
+    if removed > 0 {
+        state.invalidate_render_caches();
+    }
+    removed
+}
+
+/// Invalidate cache entries by dependency direction on the shared app cache.
 #[tauri::command]
 pub(crate) fn octavius_mask_invalidate_range(
+    state: State<'_, AppState>,
     mask_id: String,
     from_micros: i64,
     direction: Option<String>,
@@ -391,6 +420,220 @@ pub(crate) fn octavius_mask_invalidate_range(
         Some("both") | Some("bidirectional") => ner_mask_intel::TrackDirection::Bidirectional,
         _ => ner_mask_intel::TrackDirection::Forward,
     };
-    let mut cache = ner_mask_intel::MatteCache::new();
-    cache.invalidate_for_direction(&mask_id, from_micros, dir)
+    invalidate_mask_range_inner(&state, &mask_id, from_micros, dir)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ner_mask_intel::{MatteFrame, MediaTime, TrackDirection};
+
+    #[test]
+    fn invalidate_for_direction_clears_shared_app_state_cache() {
+        let state = AppState::new();
+        let make_frame = |pts_us: i64| {
+            Arc::new(
+                MatteFrame::from_r8(
+                    16,
+                    16,
+                    MediaTime::new(pts_us, 1, 1_000_000).unwrap(),
+                    vec![200u8; 256],
+                    1.0,
+                )
+                .unwrap(),
+            )
+        };
+        {
+            let mut cache = state.matte_cache.lock().unwrap_or_else(|e| e.into_inner());
+            assert!(cache.put("mask-a", "rev-1", make_frame(0)));
+            assert!(cache.put("mask-a", "rev-1", make_frame(1000)));
+            assert!(cache.put("mask-a", "rev-1", make_frame(2000)));
+            assert!(cache.put("mask-b", "rev-1", make_frame(2000)));
+        }
+        let removed = state
+            .matte_cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .invalidate_for_direction("mask-a", 1000, TrackDirection::Forward);
+        assert_eq!(removed, 2);
+        let mut cache = state.matte_cache.lock().unwrap_or_else(|e| e.into_inner());
+        assert!(cache.get("mask-a", 0, "rev-1").is_some());
+        assert!(cache.get("mask-a", 1000, "rev-1").is_none());
+        assert!(cache.get("mask-a", 2000, "rev-1").is_none());
+        assert!(cache.get("mask-b", 2000, "rev-1").is_some());
+    }
+
+    #[test]
+    fn preview_matte_provider_populates_and_invalidates_shared_app_state_cache() {
+        use ner_mask_intel::MatteFormat;
+        use ner_protocol::resource_pressure::ResourcePressureTier;
+
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let base = std::env::temp_dir().join(format!("octavius-matte-int-{unique}"));
+        let staging = base.join("staging");
+        std::fs::create_dir_all(&staging).unwrap();
+
+        let state = AppState::new();
+        {
+            *state.assets_base.lock() = base.clone();
+            let mut store = state.store.lock();
+            store.project.id = "proj-matte-int".to_string();
+            store.project.name = "MatteIntegration".to_string();
+            let mut clip = crate::tests::helpers::blob_sourced_video_clip("track-1");
+            clip.id = "clip-m".to_string();
+            clip.rotoscope_matte_set_id = Some("matte-m1".to_string());
+            clip.rotoscope_matte_version = Some(1);
+            store.project.clips.insert(clip.id.clone(), clip);
+        }
+
+        let res = (|| -> Result<(), String> {
+            let (project_id, project_name) = {
+                let s = state.store.lock();
+                (s.project.id.clone(), s.project.name.clone())
+            };
+            let assets_root =
+                crate::commands::mattes::matte_asset_root(&base, &project_id, &project_name)?;
+            let spec = MatteSetSpec {
+                set_id: "matte-m1".to_string(),
+                version: 1,
+                width: 4,
+                height: 2,
+                format: MatteFormat::R8Unorm,
+                fps: 30.0,
+                total_frames: 3,
+                expected_pts_us: vec![0, 33_333, 66_667],
+            };
+            let mut stager =
+                MatteSetStager::begin(&staging, "stage-m1", spec).map_err(|e| e.to_string())?;
+            stager.append(0, &[10u8; 8]).map_err(|e| e.to_string())?;
+            stager
+                .append(33_333, &[20u8; 8])
+                .map_err(|e| e.to_string())?;
+            stager
+                .append(66_667, &[30u8; 8])
+                .map_err(|e| e.to_string())?;
+            stager.finish(&assets_root).map_err(|e| e.to_string())?;
+
+            // Force preview matte sync: installs DirectoryMatteProvider sharing state.matte_cache.
+            assert!(crate::commands::mattes::sync_preview_matte(&state, true)?);
+            let provider = state
+                .preview_matte_provider()
+                .ok_or_else(|| "preview matte provider missing".to_string())?;
+
+            // Consumer reads populate state.matte_cache and return the exact cached Arc.
+            let t0 = MediaTime::new(0, 1, 1_000_000).unwrap();
+            let t1 = MediaTime::new(33_333, 1, 1_000_000).unwrap();
+            let t2 = MediaTime::new(66_667, 1, 1_000_000).unwrap();
+            let f0 = provider
+                .get_matte("matte-m1", t0)
+                .map_err(|e| e.to_string())?
+                .ok_or_else(|| "missing t0".to_string())?;
+            let f0_hit = provider
+                .get_matte("matte-m1", t0)
+                .map_err(|e| e.to_string())?
+                .ok_or_else(|| "missing t0 hit".to_string())?;
+            assert!(Arc::ptr_eq(&f0, &f0_hit));
+            let _ = provider
+                .get_matte("matte-m1", t1)
+                .map_err(|e| e.to_string())?;
+            let _ = provider
+                .get_matte("matte-m1", t2)
+                .map_err(|e| e.to_string())?;
+
+            {
+                let cache = state.matte_cache.lock().unwrap_or_else(|e| e.into_inner());
+                assert_eq!(cache.len("matte-m1"), 3);
+                assert_eq!(cache.retained_bytes(), 24);
+                assert_eq!(cache.accounting_bytes(), 24);
+            }
+
+            // Range invalidation removes real entries from the shared cache.
+            let removed = state
+                .matte_cache
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .invalidate_for_direction("matte-m1", 33_333, TrackDirection::Forward);
+            assert_eq!(removed, 2);
+            {
+                let cache = state.matte_cache.lock().unwrap_or_else(|e| e.into_inner());
+                assert_eq!(cache.len("matte-m1"), 1);
+                assert_eq!(cache.retained_bytes(), 8);
+                assert_eq!(cache.accounting_bytes(), 8);
+            }
+
+            // Critical pressure triggers reclamation while external Arc `f0` stays valid.
+            {
+                let mut cache = state.matte_cache.lock().unwrap_or_else(|e| e.into_inner());
+                let _ = cache.set_byte_budget(16);
+                let freed = cache.reclaim_for_tier(ResourcePressureTier::Critical);
+                assert_eq!(freed, 8);
+                assert_eq!(cache.retained_bytes(), 0);
+                assert_eq!(cache.accounting_bytes(), 0);
+            }
+            assert_eq!(f0.data, vec![10u8; 8]);
+            Ok(())
+        })();
+
+        let _ = std::fs::remove_dir_all(&base);
+        res.unwrap();
+    }
+
+    #[test]
+    fn invalidate_mask_range_invalidates_frame_cache_only_when_entries_removed() {
+        use octavius_playback::frame_cache::{FrameKey, RgbaFrame};
+
+        let state = AppState::new();
+        let make_frame = |pts_us: i64| {
+            Arc::new(
+                MatteFrame::from_r8(
+                    16,
+                    16,
+                    MediaTime::new(pts_us, 1, 1_000_000).unwrap(),
+                    vec![180u8; 256],
+                    1.0,
+                )
+                .unwrap(),
+            )
+        };
+        {
+            let mut cache = state.matte_cache.lock().unwrap_or_else(|e| e.into_inner());
+            assert!(cache.put("matte-r1", "rev-1", make_frame(0)));
+            assert!(cache.put("matte-r1", "rev-1", make_frame(33_333)));
+        }
+
+        let key = FrameKey::new(0, 16, 16);
+        let initial_rev = state.preview_snapshot.revision();
+        {
+            let mut fc = state.frame_cache.lock();
+            fc.set_revision(initial_rev);
+            fc.insert(key, RgbaFrame::new(16, 16, vec![255u8; 16 * 16 * 4]), 30.0);
+        }
+
+        // Non-matching set_id removes 0 matte entries -> frame_cache stays intact.
+        assert_eq!(
+            invalidate_mask_range_inner(&state, "matte-absent", 0, TrackDirection::Forward),
+            0
+        );
+        assert_eq!(state.preview_snapshot.revision(), initial_rev);
+        assert!(state.frame_cache.lock().contains(key));
+
+        // Out-of-range forward invalidation removes 0 entries -> frame_cache stays intact.
+        assert_eq!(
+            invalidate_mask_range_inner(&state, "matte-r1", 100_000, TrackDirection::Forward),
+            0
+        );
+        assert_eq!(state.preview_snapshot.revision(), initial_rev);
+        assert!(state.frame_cache.lock().contains(key));
+
+        // Matching range removes 1 entry -> stale rendered frame MUST be invalidated.
+        assert_eq!(
+            invalidate_mask_range_inner(&state, "matte-r1", 33_333, TrackDirection::Forward),
+            1
+        );
+        assert!(state.preview_snapshot.revision() > initial_rev);
+        assert!(!state.frame_cache.lock().contains(key));
+    }
 }

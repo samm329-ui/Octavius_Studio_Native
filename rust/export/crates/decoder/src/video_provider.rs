@@ -20,39 +20,68 @@ use tracing::{debug, info, warn};
 /// so a misconfiguration cannot reintroduce the crash.
 const DEFAULT_CPU_DECODE_THREADS: u32 = 2;
 const MAX_CPU_DECODE_THREADS: u32 = 4;
-static CPU_DECODE_THREADS: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+/// Cached resolved decode thread count (`0` means not yet latched because
+/// neither an env override nor `system_headroom()` was available).
+static CPU_DECODE_THREADS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+static LOGICAL_CORES: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
 
-/// Default CPU decode threads from detected capacity (Phase 7): half the
-/// logical cores, floored at the historical 2 and capped at
-/// [`MAX_CPU_DECODE_THREADS`]. Constrained-RAM machines stay at 2
-/// regardless of cores — every decode thread carries frame buffers, and
-/// the Phase 1 heap-exhaustion crash came from unbounded fan-out; the
-/// cap is not negotiable. Unknown RAM (0, unpublished) is Standard.
+/// Default CPU decode threads from detected capacity: half the logical cores,
+/// floored at the historical 2 and capped at [`MAX_CPU_DECODE_THREADS`].
+/// Constrained-RAM machines AND unknown RAM (`0`, unpublished before the first
+/// governor tick or in headless CLIs) stay at 2 regardless of cores — every
+/// decode thread carries frame buffers, and the Phase 1 heap-exhaustion crash
+/// came from unbounded fan-out; unknown headroom must never assume Standard.
 pub(crate) fn default_cpu_decode_threads(cores: usize, total_ram_bytes: u64) -> u32 {
-    if ner_protocol::resource_pressure::machine_memory_class(total_ram_bytes)
-        == ner_protocol::resource_pressure::MemoryClass::Constrained
+    if total_ram_bytes == 0
+        || ner_protocol::resource_pressure::machine_memory_class(total_ram_bytes)
+            == ner_protocol::resource_pressure::MemoryClass::Constrained
     {
         return DEFAULT_CPU_DECODE_THREADS;
     }
     ((cores / 2) as u32).clamp(DEFAULT_CPU_DECODE_THREADS, MAX_CPU_DECODE_THREADS)
 }
 
+/// Pure resolver returning `(threads, should_latch)`.
+///
+/// Only latches when an explicit valid env override is set or when real host
+/// RAM (`> 0`) has been published by the governor, so an early call while
+/// `system_headroom()` is `None` never permanently freezes the process config.
+pub(crate) fn resolve_cpu_decode_threads(
+    env_override: Option<&str>,
+    cores: usize,
+    total_ram_bytes: Option<u64>,
+) -> (u32, bool) {
+    if let Some(threads) = env_override
+        .and_then(|raw| raw.trim().parse::<u32>().ok())
+        .filter(|threads| *threads > 0 && *threads <= MAX_CPU_DECODE_THREADS)
+    {
+        return (threads, true);
+    }
+    match total_ram_bytes {
+        Some(ram) if ram > 0 => (default_cpu_decode_threads(cores, ram), true),
+        _ => (DEFAULT_CPU_DECODE_THREADS, false),
+    }
+}
+
 pub(crate) fn cpu_decode_threads() -> u32 {
-    *CPU_DECODE_THREADS.get_or_init(|| {
-        std::env::var("OCTAVIUS_CPU_DECODE_THREADS")
-            .ok()
-            .and_then(|raw| raw.trim().parse::<u32>().ok())
-            .filter(|threads| *threads > 0 && *threads <= MAX_CPU_DECODE_THREADS)
-            .unwrap_or_else(|| {
-                let cores = std::thread::available_parallelism()
-                    .map(|n| n.get())
-                    .unwrap_or(1);
-                let total_ram = ner_protocol::resource_pressure::system_headroom()
-                    .map(|h| h.total_physical_bytes)
-                    .unwrap_or(0);
-                default_cpu_decode_threads(cores, total_ram)
-            })
-    })
+    let cached = CPU_DECODE_THREADS.load(Ordering::Relaxed);
+    if cached > 0 {
+        return cached;
+    }
+    let env_val = std::env::var("OCTAVIUS_CPU_DECODE_THREADS").ok();
+    let cores = *LOGICAL_CORES.get_or_init(|| {
+        std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(1)
+    });
+    let total_ram = ner_protocol::resource_pressure::system_headroom()
+        .map(|h| h.total_physical_bytes);
+    let (threads, should_latch) =
+        resolve_cpu_decode_threads(env_val.as_deref(), cores, total_ram);
+    if should_latch {
+        CPU_DECODE_THREADS.store(threads, Ordering::Relaxed);
+    }
+    threads
 }
 
 #[cfg(test)]
@@ -79,9 +108,27 @@ mod cpu_decode_threads_tests {
         assert_eq!(default_cpu_decode_threads(4, 16 * GIB), 2);
         assert_eq!(default_cpu_decode_threads(8, 16 * GIB), 4);
         assert_eq!(default_cpu_decode_threads(64, 64 * GIB), 4);
-        // Unknown RAM (0) is Standard behavior, still bounded.
+        // Unknown RAM (0): stay conservative at 2 (never assume Standard).
         assert_eq!(default_cpu_decode_threads(0, 0), 2);
-        assert_eq!(default_cpu_decode_threads(8, 0), 4);
+        assert_eq!(default_cpu_decode_threads(8, 0), 2);
+        assert_eq!(default_cpu_decode_threads(32, 0), 2);
+    }
+
+    #[test]
+    fn unknown_headroom_does_not_latch_decode_threads() {
+        const GIB: u64 = 1024 * 1024 * 1024;
+        // Unpublished / zero RAM stays conservative and MUST NOT latch.
+        assert_eq!(resolve_cpu_decode_threads(None, 8, None), (2, false));
+        assert_eq!(resolve_cpu_decode_threads(None, 8, Some(0)), (2, false));
+        // Invalid env overrides are ignored and still do not latch unknown RAM.
+        assert_eq!(resolve_cpu_decode_threads(Some("0"), 8, None), (2, false));
+        assert_eq!(resolve_cpu_decode_threads(Some("99"), 8, None), (2, false));
+        assert_eq!(resolve_cpu_decode_threads(Some("abc"), 8, None), (2, false));
+        // Valid env override latches immediately.
+        assert_eq!(resolve_cpu_decode_threads(Some("3"), 8, None), (3, true));
+        // Real published RAM latches to the correct class value.
+        assert_eq!(resolve_cpu_decode_threads(None, 8, Some(8 * GIB)), (2, true));
+        assert_eq!(resolve_cpu_decode_threads(None, 8, Some(16 * GIB)), (4, true));
     }
 }
 

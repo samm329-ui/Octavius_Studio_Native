@@ -379,6 +379,13 @@ async fn decode_check_frame(path: &Path, exp: &ExportExpectation) -> Result<Vec<
             exp.width, exp.height
         ));
     }
+    // Decode at the exact requested output geometry instead of inheriting the
+    // preview decoder's 1920 px edge cap. `store` is local to this function,
+    // so no child decoder process has been spawned yet.
+    provider.set_decode_config(ner_decoder::PreviewDecodeConfig::with_output_box(
+        exp.width,
+        exp.height,
+    ));
     // Mid-timeline: frame 0 can be encoder priming; the middle must be real.
     let t_ms = (exp.total_ms / 2.0).max(0.0);
     let frame = provider
@@ -515,6 +522,94 @@ mod tests {
         // Unknown sample rate: video term only (fail-closed).
         let tol_unknown = audio_duration_tolerance_ms(1000.0 / 60.0, 0);
         assert!((tol_unknown - 2000.0 / 60.0).abs() < 1e-9);
+    }
+
+    fn generate_solid_mp4(path: &Path, width: u32, height: u32) -> Result<(), String> {
+        let ffmpeg =
+            ner_decoder::find_ffmpeg().map_err(|e| format!("find ffmpeg: {e}"))?;
+        let status = std::process::Command::new(ffmpeg)
+            .args([
+                "-y",
+                "-v",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                &format!("color=c=0x2266AA:s={width}x{height}:d=0.5:r=24"),
+                "-c:v",
+                "libx264",
+                "-preset",
+                "ultrafast",
+                "-pix_fmt",
+                "yuv420p",
+                "-movflags",
+                "+faststart",
+            ])
+            .arg(path)
+            .status()
+            .map_err(|e| format!("spawn ffmpeg: {e}"))?;
+        if !status.success() {
+            return Err(format!("ffmpeg exited with {status}"));
+        }
+        Ok(())
+    }
+
+    fn assert_decode_check_preserves_resolution(width: u32, height: u32) {
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("ner-validate-{width}x{height}-{unique}"));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mp4 = dir.join("out.mp4");
+        let res = (|| -> Result<(), String> {
+            generate_solid_mp4(&mp4, width, height)?;
+            let exp = ExportExpectation {
+                width,
+                height,
+                fps_num: 24,
+                fps_den: 1,
+                total_ms: 500.0,
+                expected_frames: 12,
+                expect_audio: false,
+                expected_video_codec: Some("h264".to_string()),
+                expected_frame_rgba: None,
+                max_channel_mae: 12.0,
+            };
+            let rt = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .map_err(|e| format!("tokio runtime: {e}"))?;
+            let rgba = rt.block_on(decode_check_frame(&mp4, &exp))?;
+            let expected_len = (width as usize) * (height as usize) * 4;
+            if rgba.len() != expected_len {
+                return Err(format!(
+                    "expected {expected_len} RGBA bytes for {width}x{height}, got {}",
+                    rgba.len()
+                ));
+            }
+            // Verify center pixel is non-black and matches requested color within codec tolerance.
+            let mid = ((height as usize / 2) * width as usize + (width as usize / 2)) * 4;
+            let (r, g, b, a) = (rgba[mid], rgba[mid + 1], rgba[mid + 2], rgba[mid + 3]);
+            if r.abs_diff(0x22) > 20 || g.abs_diff(0x66) > 20 || b.abs_diff(0xAA) > 20 || a != 255 {
+                return Err(format!(
+                    "unexpected center pixel ({r},{g},{b},{a}) at {width}x{height}"
+                ));
+            }
+            Ok(())
+        })();
+        let _ = std::fs::remove_dir_all(&dir);
+        res.unwrap();
+    }
+
+    #[test]
+    fn decode_check_frame_validates_1440p() {
+        assert_decode_check_preserves_resolution(2560, 1440);
+    }
+
+    #[test]
+    fn decode_check_frame_validates_4k() {
+        assert_decode_check_preserves_resolution(3840, 2160);
     }
 }
 

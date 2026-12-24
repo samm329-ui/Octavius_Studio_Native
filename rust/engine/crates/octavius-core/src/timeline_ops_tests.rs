@@ -144,6 +144,98 @@ fn test_roll_edit() {
     assert_eq!(c2_up.display.from, 3500.0);
 }
 
+#[test]
+fn test_roll_edit_rejects_short_clips_and_non_finite_without_mutating() {
+    let mut p = test_project();
+    let min_clip = sequence_min_clip_ms(&p);
+    let short = (min_clip * 0.25).max(1.0);
+    let c1 = make_clip("c1", "track-1", 0.0, short);
+    let c2 = make_clip("c2", "track-1", short, short * 2.0);
+    p.clips.insert(c1.id.clone(), c1);
+    p.clips.insert(c2.id.clone(), c2);
+    p.tracks.get_mut("track-1").unwrap().clip_ids = vec!["c1".into(), "c2".into()];
+    let snapshot = p.clips.clone();
+
+    assert!(roll_edit(&mut p, "c1", "c2", 10.0).is_err());
+    assert!(roll_edit(&mut p, "c1", "c2", f64::NAN).is_err());
+    assert!(roll_edit(&mut p, "c1", "c2", f64::INFINITY).is_err());
+    assert!(roll_edit(&mut p, "c1", "c2", f64::NEG_INFINITY).is_err());
+    assert_eq!(
+        serde_json::to_value(&p.clips).unwrap(),
+        serde_json::to_value(&snapshot).unwrap(),
+        "rejected roll_edit must leave project clips unchanged"
+    );
+
+    // Valid clips with NaN adjacency bound must also be rejected.
+    p.clips.get_mut("c1").unwrap().display.to = f64::NAN;
+    assert!(roll_edit(&mut p, "c1", "c2", 10.0).is_err());
+}
+
+#[test]
+fn test_roll_edit_boundary_clamp_remains_valid_noop() {
+    let mut p = test_project();
+    let min_clip = sequence_min_clip_ms(&p);
+    let c1 = make_clip("c1", "track-1", 0.0, min_clip);
+    let c2 = make_clip("c2", "track-1", min_clip, min_clip + 1000.0);
+    p.clips.insert(c1.id.clone(), c1);
+    p.clips.insert(c2.id.clone(), c2);
+    p.tracks.get_mut("track-1").unwrap().clip_ids = vec!["c1".into(), "c2".into()];
+
+    // Trying to shrink c1 below min_clip clamps to 0.0 cleanly (valid boundary no-op).
+    let applied = roll_edit(&mut p, "c1", "c2", -500.0).unwrap();
+    assert_eq!(applied, 0.0);
+    assert_eq!(p.clips.get("c1").unwrap().display.to, min_clip);
+    assert_eq!(p.clips.get("c2").unwrap().display.from, min_clip);
+}
+
+#[test]
+fn test_slide_edit_rejects_short_neighbors_and_nan_without_mutating() {
+    let mut p = test_project();
+    let min_clip = sequence_min_clip_ms(&p);
+    let short = (min_clip * 0.25).max(1.0);
+    let c1 = make_clip("c1", "track-1", 0.0, short);
+    let c2 = make_clip("c2", "track-1", short, short + 1000.0);
+    let c3 = make_clip("c3", "track-1", short + 1000.0, short * 2.0 + 1000.0);
+    p.clips.insert(c1.id.clone(), c1);
+    p.clips.insert(c2.id.clone(), c2);
+    p.clips.insert(c3.id.clone(), c3);
+    p.tracks.get_mut("track-1").unwrap().clip_ids = vec!["c1".into(), "c2".into(), "c3".into()];
+    let snapshot = p.clips.clone();
+
+    assert!(slide_edit(&mut p, "c2", 10.0).is_err());
+    assert!(slide_edit(&mut p, "c2", f64::NAN).is_err());
+    assert!(slide_edit(&mut p, "c2", f64::INFINITY).is_err());
+    assert!(slide_edit(&mut p, "c2", f64::NEG_INFINITY).is_err());
+    assert_eq!(
+        serde_json::to_value(&p.clips).unwrap(),
+        serde_json::to_value(&snapshot).unwrap(),
+        "rejected slide_edit must leave project clips unchanged"
+    );
+
+    // Non-finite clip position on track must not panic during sorting.
+    p.clips.get_mut("c1").unwrap().display.from = f64::NAN;
+    assert!(slide_edit(&mut p, "c2", 10.0).is_err());
+}
+
+#[test]
+fn test_slide_edit_valid_and_preserves_short_clip_bounds() {
+    let mut p = test_project();
+    let c1 = make_clip("c1", "track-1", 0.0, 2000.0);
+    let c2 = make_clip("c2", "track-1", 2000.0, 3000.0);
+    let c3 = make_clip("c3", "track-1", 3000.0, 5000.0);
+    p.clips.insert(c1.id.clone(), c1);
+    p.clips.insert(c2.id.clone(), c2);
+    p.clips.insert(c3.id.clone(), c3);
+    p.tracks.get_mut("track-1").unwrap().clip_ids = vec!["c1".into(), "c2".into(), "c3".into()];
+
+    let applied = slide_edit(&mut p, "c2", 250.0).unwrap();
+    assert_eq!(applied, 250.0);
+    assert_eq!(p.clips.get("c1").unwrap().display.to, 2250.0);
+    assert_eq!(p.clips.get("c2").unwrap().display.from, 2250.0);
+    assert_eq!(p.clips.get("c2").unwrap().display.to, 3250.0);
+    assert_eq!(p.clips.get("c3").unwrap().display.from, 3250.0);
+}
+
 // ─── Overwrite-tail keyframe ownership regression (D-001 / data integrity) ──
 
 fn keyframe_bag_fixture() -> serde_json::Value {

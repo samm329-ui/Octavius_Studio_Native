@@ -707,6 +707,39 @@ pub fn resolve_overwrite_clips(
     Ok(affected)
 }
 
+/// Validate finite edit delta and clamp into `[min_delta, max_delta]` without panicking.
+///
+/// Invalid inputs (non-finite delta/bounds) or empty intervals (`min_delta > max_delta`,
+/// e.g. a clip already shorter than `sequence_min_clip_ms`) return `Err` so `reducer::reduce`
+/// declines the command without mutating project state or pushing a bogus undo entry.
+/// Valid boundary clamps where `min_delta <= max_delta` still return `Ok(0.0)` via caller.
+fn checked_clamp_edit_delta(
+    delta_ms: f64,
+    min_delta: f64,
+    max_delta: f64,
+    op_name: &str,
+) -> Result<f64, String> {
+    if !delta_ms.is_finite() {
+        return Err(format!("{op_name} delta must be finite"));
+    }
+    if !min_delta.is_finite() || !max_delta.is_finite() {
+        return Err(format!("{op_name} bounds must be finite"));
+    }
+    if min_delta > max_delta {
+        return Err(format!(
+            "{op_name} range is empty: clips are shorter than minimum duration (min_delta={min_delta}, max_delta={max_delta})"
+        ));
+    }
+    Ok(delta_ms.clamp(min_delta, max_delta))
+}
+
+fn has_finite_clip_ranges(clip: &Clip) -> bool {
+    clip.display.from.is_finite()
+        && clip.display.to.is_finite()
+        && clip.trim.from.is_finite()
+        && clip.trim.to.is_finite()
+}
+
 /// Roll edit between two adjacent clips on the same track.
 /// Moves cut point by `delta_ms` without changing overall track duration.
 pub fn roll_edit(
@@ -715,6 +748,9 @@ pub fn roll_edit(
     right_clip_id: &str,
     delta_ms: f64,
 ) -> Result<f64, String> {
+    if !delta_ms.is_finite() {
+        return Err("Roll edit delta must be finite".to_string());
+    }
     let (left_clip, right_clip) = {
         let l = project.clips.get(left_clip_id).ok_or("Left clip not found")?.clone();
         let r = project.clips.get(right_clip_id).ok_or("Right clip not found")?.clone();
@@ -724,6 +760,9 @@ pub fn roll_edit(
     if left_clip.track_id != right_clip.track_id {
         return Err("Clips must be on the same track for a roll edit".to_string());
     }
+    if !has_finite_clip_ranges(&left_clip) || !has_finite_clip_ranges(&right_clip) {
+        return Err("Clip ranges must be finite for a roll edit".to_string());
+    }
     if (left_clip.display.to - right_clip.display.from).abs() > EPSILON_MS {
         return Err("Clips must be adjacent for a roll edit".to_string());
     }
@@ -731,11 +770,11 @@ pub fn roll_edit(
     let left_dur = left_clip.display.to - left_clip.display.from;
     let right_dur = right_clip.display.to - right_clip.display.from;
 
-    // Clamp delta
+    // Clamp delta without panicking when clips are shorter than `min_clip`.
     let min_clip = sequence_min_clip_ms(project);
     let min_delta = -(left_dur - min_clip);
     let max_delta = right_dur - min_clip;
-    let clamped_delta = delta_ms.clamp(min_delta, max_delta);
+    let clamped_delta = checked_clamp_edit_delta(delta_ms, min_delta, max_delta, "Roll edit")?;
 
     if clamped_delta.abs() < 1e-4 {
         return Ok(0.0);
@@ -784,7 +823,13 @@ pub fn slide_edit(
     clip_id: &str,
     delta_ms: f64,
 ) -> Result<f64, String> {
+    if !delta_ms.is_finite() {
+        return Err("Slide edit delta must be finite".to_string());
+    }
     let target = project.clips.get(clip_id).ok_or("Clip not found")?.clone();
+    if !has_finite_clip_ranges(&target) {
+        return Err("Target clip ranges must be finite for a slide edit".to_string());
+    }
     let track = project.tracks.get(&target.track_id).ok_or("Track not found")?;
 
     let mut sorted_clips: Vec<Clip> = track
@@ -792,7 +837,10 @@ pub fn slide_edit(
         .iter()
         .filter_map(|id| project.clips.get(id).cloned())
         .collect();
-    sorted_clips.sort_by(|a, b| a.display.from.partial_cmp(&b.display.from).unwrap());
+    if sorted_clips.iter().any(|c| !has_finite_clip_ranges(c)) {
+        return Err("Track clip ranges must be finite for a slide edit".to_string());
+    }
+    sorted_clips.sort_by(|a, b| a.display.from.total_cmp(&b.display.from));
 
     let idx = sorted_clips
         .iter()
@@ -815,7 +863,7 @@ pub fn slide_edit(
         f64::MAX
     };
 
-    let clamped = delta_ms.clamp(min_d, max_d);
+    let clamped = checked_clamp_edit_delta(delta_ms, min_d, max_d, "Slide edit")?;
     if clamped.abs() < 1e-4 {
         return Ok(0.0);
     }
