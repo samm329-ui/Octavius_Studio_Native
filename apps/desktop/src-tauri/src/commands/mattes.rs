@@ -271,6 +271,17 @@ pub(crate) fn provider_for_project(
     base: &Path,
     project: &octavius_core::model::Project,
 ) -> Result<Option<std::sync::Arc<dyn ner_mask_intel::MatteFrameProvider>>, String> {
+    provider_for_project_with_cache(base, project, None)
+}
+
+/// Same as [`provider_for_project`], optionally attaching a shared application
+/// [`ner_mask_intel::MatteCache`] so preview rendering, invalidation commands,
+/// and pressure reclamation operate on one authoritative cache instance.
+pub(crate) fn provider_for_project_with_cache(
+    base: &Path,
+    project: &octavius_core::model::Project,
+    shared_cache: Option<std::sync::Arc<std::sync::Mutex<ner_mask_intel::MatteCache>>>,
+) -> Result<Option<std::sync::Arc<dyn ner_mask_intel::MatteFrameProvider>>, String> {
     let versions = collect_matte_versions(project)?;
     if versions.is_empty() {
         return Ok(None);
@@ -288,9 +299,11 @@ pub(crate) fn provider_for_project(
     if verified.is_empty() {
         return Ok(None);
     }
-    Ok(Some(std::sync::Arc::new(
-        ner_mask_intel::DirectoryMatteProvider::new(root, verified),
-    )))
+    let mut provider = ner_mask_intel::DirectoryMatteProvider::new(root, verified);
+    if let Some(cache) = shared_cache {
+        provider = provider.with_shared_cache(cache);
+    }
+    Ok(Some(std::sync::Arc::new(provider)))
 }
 
 /// Preview's half of the same delivery bridge: rebuild the matte provider
@@ -310,8 +323,29 @@ pub(crate) fn sync_preview_matte(state: &AppState, force: bool) -> Result<bool, 
         let store = state.store.lock();
         (store.project.clone(), state.assets_base.lock().clone())
     };
-    let provider = provider_for_project(&base, &project)?;
-    let installed = state.set_preview_matte(signature, provider);
+    let provider =
+        provider_for_project_with_cache(&base, &project, Some(std::sync::Arc::clone(&state.matte_cache)))?;
+    let installed = if force {
+        // Forced refresh means staged bytes or timestamp layout may have changed
+        // under the same `set_id@version` signature. Invalidate only the matte
+        // sets referenced by this project (preserving unrelated cached sets),
+        // unconditionally replace the provider (so cached SetLayout refreshes),
+        // and invalidate dependent render caches.
+        let versions = collect_matte_versions(&project)?;
+        {
+            let mut cache = state
+                .matte_cache
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            for set_id in versions.keys() {
+                cache.invalidate_mask(set_id);
+            }
+        }
+        state.replace_preview_matte(signature, provider);
+        true
+    } else {
+        state.set_preview_matte(signature, provider)
+    };
     if installed {
         // Cached pixels were rendered without (or against a stale) matte set.
         state.invalidate_render_caches();
