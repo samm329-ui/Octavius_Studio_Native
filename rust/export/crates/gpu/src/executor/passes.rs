@@ -920,13 +920,14 @@ impl RenderGraphExecutor {
         // batched encoder first (queue FIFO then orders the copy after it).
         self.flush_submission_batch();
 
-        // A REUSABLE slot from the bounded ring, instead of a fresh buffer
-        // per readback. The slot is only released back AFTER the map has
-        // resolved and the bytes have been copied out, so it can never be
-        // reused before the GPU has finished with it.
-        let (buffer, padded_row_pitch) =
-            self.readback_ring
-                .acquire(&self.device.device, readback_w, readback_h);
+        // A REUSABLE slot from the bounded ring wrapped in an RAII lease.
+        // The lease tracks in-flight bytes immediately, guarantees a single
+        // release on every return/error/timeout/cancel/panic path, and drops
+        // (never parks) any buffer still marked mapped.
+        let mut lease = self
+            .readback_ring
+            .acquire_leased(&self.device.device, readback_w, readback_h);
+        let padded_row_pitch = lease.padded_row_pitch();
 
         let mut encoder = self
             .device
@@ -943,7 +944,7 @@ impl RenderGraphExecutor {
                 aspect: wgpu::TextureAspect::All,
             },
             wgpu::ImageCopyBuffer {
-                buffer: &buffer,
+                buffer: lease.buffer(),
                 layout: wgpu::ImageDataLayout {
                     offset: 0,
                     bytes_per_row: Some(padded_row_pitch),
@@ -960,9 +961,9 @@ impl RenderGraphExecutor {
         self.device.queue.submit(Some(encoder.finish()));
         lock_batch(&self.batch).submissions += 1;
 
-        let buffer_slice = buffer.slice(..);
         let (tx, rx) = std::sync::mpsc::channel();
-        buffer_slice.map_async(wgpu::MapMode::Read, move |result| {
+        lease.mark_mapped();
+        lease.buffer().slice(..).map_async(wgpu::MapMode::Read, move |result| {
             tx.send(result).ok();
         });
 
@@ -980,11 +981,7 @@ impl RenderGraphExecutor {
         // turns a hang into an error the caller can report — and the
         // retired `rx.recv()` had no timeout at all.
         //
-        // The sleep BACKS OFF. A fixed 200 µs sleep means ~5000 driver polls
-        // per second of GPU time, and each poll is a driver round-trip: under
-        // load that overhead was visible as a half-second stall on a 4×4
-        // readback. A short first sleep keeps the common case tight, and the
-        // backoff bounds the number of polls for a slow copy.
+        // The sleep BACKS OFF monotonically (clamped at 5000 µs, never wraps).
         const READBACK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
         const POLL_BACKOFF: [std::time::Duration; 4] = [
             std::time::Duration::from_micros(50),
@@ -995,6 +992,15 @@ impl RenderGraphExecutor {
         let deadline = std::time::Instant::now() + READBACK_TIMEOUT;
         let mut attempt: u32 = 0;
         let map_result = loop {
+            if self
+                .cancellation
+                .as_ref()
+                .is_some_and(tokio_util::sync::CancellationToken::is_cancelled)
+            {
+                anyhow::bail!(
+                    "[GPU_READBACK] cancelled waiting for the GPU readback (frame {frame_idx})"
+                );
+            }
             self.device.device.poll(wgpu::Maintain::Poll);
             match rx.try_recv() {
                 Ok(result) => {
@@ -1011,21 +1017,23 @@ impl RenderGraphExecutor {
                             "[GPU_READBACK] timed out after {READBACK_TIMEOUT:?} waiting for the GPU readback (frame {frame_idx})"
                         );
                     }
-                    // A short sleep, not a hot spin: the GPU needs wall time
-                    // to finish the copy.
-                    std::thread::sleep(POLL_BACKOFF[(attempt / 8) as usize % POLL_BACKOFF.len()]);
+                    // A short sleep, not a hot spin: clamped at max backoff.
+                    std::thread::sleep(
+                        POLL_BACKOFF[((attempt / 8) as usize).min(POLL_BACKOFF.len() - 1)],
+                    );
                     attempt = attempt.saturating_add(1);
                 }
             }
         };
         map_result.context("Failed to map the readback buffer")?;
 
+        let buffer_slice = lease.buffer().slice(..);
         let data = buffer_slice.get_mapped_range();
         let Some(rgba_bytes) = (row_pitch as usize).checked_mul(readback_h as usize) else {
             drop(data);
-            buffer.unmap();
-            self.readback_ring
-                .release(buffer, readback_w, readback_h, padded_row_pitch);
+            lease.buffer().unmap();
+            lease.mark_unmapped();
+            drop(lease);
             ner_protocol::resource_pressure::record_allocation_pressure(
                 ner_protocol::resource_pressure::AllocationPressure {
                     tag: "gpu_readback",
@@ -1037,9 +1045,9 @@ impl RenderGraphExecutor {
         let mut rgba = Vec::new();
         if let Err(err) = rgba.try_reserve_exact(rgba_bytes) {
             drop(data);
-            buffer.unmap();
-            self.readback_ring
-                .release(buffer, readback_w, readback_h, padded_row_pitch);
+            lease.buffer().unmap();
+            lease.mark_unmapped();
+            drop(lease);
             ner_protocol::resource_pressure::record_allocation_pressure(
                 ner_protocol::resource_pressure::AllocationPressure {
                     tag: "gpu_readback",
@@ -1065,12 +1073,9 @@ impl RenderGraphExecutor {
             rgba.extend_from_slice(&data[offset..offset + row_pitch as usize]);
         }
         drop(data);
-        buffer.unmap();
-
-        // The slot is free again now: the map resolved, the bytes were copied
-        // out and the buffer is unmapped.
-        self.readback_ring
-            .release(buffer, readback_w, readback_h, padded_row_pitch);
+        lease.buffer().unmap();
+        lease.mark_unmapped();
+        lease.release();
 
         // Stage 10: Final Output texture stats
         log_texture_diag(
