@@ -3375,12 +3375,10 @@ mod tests {
     }
 
     /// Serializes tests that mutate or assert the process-global decoded
-    /// cache counters — Batch 2B harness correction. The cache itself and
-    /// its production behavior are unchanged; only the tests are ordered.
-    static DECODE_CACHE_TEST_MUTEX: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
+    /// cache counters. Shared with `decoded_cache_accounting_tests` so both
+    /// modules synchronize on the SAME mutex.
     fn decode_cache_test_lock() -> std::sync::MutexGuard<'static, ()> {
-        DECODE_CACHE_TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner())
+        crate::global_audio_cache_test_lock()
     }
 
     /// An absolute-path wav must mix to non-silent PCM through the shared
@@ -4543,6 +4541,12 @@ mod tests {
 }
 
 #[cfg(test)]
+pub(crate) fn global_audio_cache_test_lock() -> std::sync::MutexGuard<'static, ()> {
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    LOCK.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+#[cfg(test)]
 mod decoded_cache_accounting_tests {
     use super::*;
     use ner_protocol::resource_pressure::{
@@ -4552,12 +4556,9 @@ mod decoded_cache_accounting_tests {
     use std::sync::MutexGuard;
 
     /// Serializes tests that assert on the process-global audio cache or
-    /// on global pressure counters.
+    /// on global pressure counters. Shared with `mod tests`.
     fn serial_lock() -> MutexGuard<'static, ()> {
-        static LOCK: std::sync::OnceLock<Mutex<()>> = std::sync::OnceLock::new();
-        LOCK.get_or_init(|| Mutex::new(()))
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
+        crate::global_audio_cache_test_lock()
     }
 
     fn fingerprint() -> (SystemTime, u64) {
@@ -4599,6 +4600,7 @@ mod decoded_cache_accounting_tests {
 
     #[test]
     fn empty_cache_accounts_zero() {
+        let _lock = serial_lock();
         let cache = DecodedAudioCache::new();
         assert_eq!(cache.retained_bytes(), 0);
         assert_eq!(cache.accounting.get(), 0);
@@ -4606,6 +4608,7 @@ mod decoded_cache_accounting_tests {
 
     #[test]
     fn single_allocation_accounts_stored_allocation() {
+        let _lock = serial_lock();
         let mut cache = DecodedAudioCache::new();
         let d = decoded(900, 1000);
         assert!(cache.insert_decoded(path("one"), fingerprint(), &d));
@@ -4622,6 +4625,7 @@ mod decoded_cache_accounting_tests {
 
     #[test]
     fn multiple_sizes_sum_exactly() {
+        let _lock = serial_lock();
         let mut cache = DecodedAudioCache::new();
         let mut expected = 0usize;
         for (i, (len, cap)) in [(100usize, 250usize), (10, 10), (777, 800)]
@@ -4639,6 +4643,7 @@ mod decoded_cache_accounting_tests {
 
     #[test]
     fn same_key_replacement_counts_latest_once() {
+        let _lock = serial_lock();
         let mut cache = DecodedAudioCache::new();
         let d = decoded(100, 1000);
         let expected = retained_of(&d) as u64;
@@ -4651,6 +4656,7 @@ mod decoded_cache_accounting_tests {
 
     #[test]
     fn smaller_replacement_shrinks() {
+        let _lock = serial_lock();
         let mut cache = DecodedAudioCache::new();
         assert!(cache.insert_decoded(path("k"), fingerprint(), &decoded(300, 300)));
         assert!(cache.insert_decoded(path("k"), fingerprint(), &decoded(100, 100)));
@@ -4661,6 +4667,7 @@ mod decoded_cache_accounting_tests {
 
     #[test]
     fn larger_replacement_grows() {
+        let _lock = serial_lock();
         let mut cache = DecodedAudioCache::new();
         assert!(cache.insert_decoded(path("k"), fingerprint(), &decoded(100, 100)));
         assert!(cache.insert_decoded(path("k"), fingerprint(), &decoded(300, 300)));
@@ -4694,6 +4701,7 @@ mod decoded_cache_accounting_tests {
 
     #[test]
     fn lru_eviction_respects_byte_budget() {
+        let _lock = serial_lock();
         let mut cache = DecodedAudioCache::new();
         for name in ["a", "b", "c"] {
             assert!(cache.insert_decoded(path(name), fingerprint(), &decoded(500, 500)));
@@ -4751,6 +4759,7 @@ mod decoded_cache_accounting_tests {
 
     #[test]
     fn consumers_receive_deep_clones_not_shared_allocations() {
+        let _lock = serial_lock();
         let mut cache = DecodedAudioCache::new();
         let d = decoded(10, 100);
         assert!(cache.insert_decoded(path("s"), fingerprint(), &d));
@@ -4772,6 +4781,7 @@ mod decoded_cache_accounting_tests {
 
     #[test]
     fn concurrent_insert_lookup_and_eviction_reconcile() {
+        let _lock = serial_lock();
         let cache = std::sync::Arc::new(Mutex::new(DecodedAudioCache::new()));
         let mut handles = Vec::new();
         for t in 0..4u64 {
