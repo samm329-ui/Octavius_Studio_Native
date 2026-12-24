@@ -149,9 +149,9 @@ fn fs_effect(input: VertexOutput) -> @location(0) vec4<f32> {
         vec3(-0.213, 0.285, -0.072),
         vec3(-0.213, -0.715, 0.928)
     ) + sin_a * mat3x3(
-        vec3(0.213, -0.715, 0.928),
-        vec3(0.787, 0.285, -0.072),
-        vec3(-0.213, 0.715, -0.072)
+        vec3(-0.213, -0.715, 0.928),
+        vec3(0.143, 0.140, -0.283),
+        vec3(-0.787, 0.715, 0.072)
     );
     let rotated = c.rgb * hue_mat;
     return emit_byte(clamp(rotated, vec3(0.0), vec3(1.0)), c.a);
