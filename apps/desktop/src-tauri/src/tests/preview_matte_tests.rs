@@ -258,3 +258,231 @@ fn referencing_a_set_that_was_never_staged_fails_loudly() {
         "the failure must say the matte is not staged, got: {text}"
     );
 }
+
+#[test]
+fn forced_sync_replaces_provider_and_refreshes_same_signature_contents_and_layout() {
+    use ner_mask_intel::{MatteFrameProvider, MediaTime};
+    use octavius_playback::frame_cache::{FrameKey, RgbaFrame};
+
+    let project = project_with_matte_mask(1);
+    let (_dir, app) = app_for_project(&project);
+
+    // Stage initial v1 with left=255, right=0 at pts [0].
+    stage_split_set(&app, 1, 255, 0);
+    assert!(sync_preview_matte(&app, false).expect("initial sync"));
+    let first_provider = app.preview_matte_provider().expect("provider installed");
+    assert_eq!(pixel(&render_preview(&app, &project), 0, 0).0, 255);
+    assert_eq!(pixel(&render_preview(&app, &project), W - 1, 0).0, 0);
+
+    // Populate frame_cache so we can verify no-op vs invalidation.
+    let key = FrameKey::new(0, W, H);
+    let rev_before = app.preview_snapshot.revision();
+    {
+        let mut fc = app.frame_cache.lock();
+        fc.set_revision(rev_before);
+        fc.insert(key, RgbaFrame::new(W, H, vec![42u8; (W * H * 4) as usize]), 30.0);
+    }
+
+    // 1. Same signature, force = false -> no-op: same Arc, unchanged revision, frame_cache intact.
+    assert!(!sync_preview_matte(&app, false).expect("unchanged sync"));
+    let still_same = app.preview_matte_provider().expect("provider still installed");
+    assert!(Arc::ptr_eq(&first_provider, &still_same));
+    assert_eq!(app.preview_snapshot.revision(), rev_before);
+    assert!(app.frame_cache.lock().contains(key));
+
+    // 2. Stage a flipped (left=0, right=255) widened ([0, 33_333]) set under a
+    //    temporary set id using the real stager wire format, then copy its
+    //    encoded frames into `v1` to simulate changed content + widened layout
+    //    under the exact same `set_id@v1` signature.
+    let tmp_set = "preview-roto-tmp";
+    let begin = matte_stage_begin(
+        &app,
+        tmp_set.into(),
+        1,
+        W,
+        H,
+        Some("r8".into()),
+        30.0,
+        2,
+        vec![0, 33_333],
+    )
+    .expect("begin temp widened set");
+    let mut flipped = Vec::new();
+    for _ in 0..H {
+        flipped.extend_from_slice(&[0u8, 0, 255, 255]);
+    }
+    matte_stage_append(&app, &begin.staging_id, 0, &flipped).expect("append pts 0");
+    matte_stage_append(&app, &begin.staging_id, 33_333, &flipped).expect("append pts 33333");
+    let finished = matte_stage_finish(&app, &begin.staging_id).expect("finish temp set");
+    let tmp_frames = PathBuf::from(&finished.dir).join("frames");
+
+    let (project_id, project_name) = {
+        let s = app.store.lock();
+        (s.project.id.clone(), s.project.name.clone())
+    };
+    let root = crate::commands::mattes::matte_asset_root(
+        &app.assets_base.lock().clone(),
+        &project_id,
+        &project_name,
+    )
+    .expect("asset root");
+    let v1_dir = root.join(SET).join("v1");
+    let frames_dir = v1_dir.join("frames");
+    std::fs::copy(tmp_frames.join("0.matte"), frames_dir.join("0.matte"))
+        .expect("overwrite 0.matte");
+    std::fs::copy(
+        tmp_frames.join("33333.matte"),
+        frames_dir.join("33333.matte"),
+    )
+    .expect("write 33333.matte");
+    let mut manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(v1_dir.join("manifest.json")).unwrap()).unwrap();
+    manifest["frameCount"] = serde_json::json!(2);
+    std::fs::write(
+        v1_dir.join("manifest.json"),
+        serde_json::to_vec(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    // Confirm old provider does NOT yet see timestamp 33_333.
+    let t1 = MediaTime::new(33_333, 1, 1_000_000).unwrap();
+    assert!(first_provider.get_matte(SET, t1).unwrap().is_none());
+
+    // 3. Same signature, force = true -> MUST replace provider, clear matte_cache,
+    //    invalidate frame_cache, see widened timestamp, and render new pixels.
+    assert!(sync_preview_matte(&app, true).expect("forced sync"));
+    let second_provider = app.preview_matte_provider().expect("new provider installed");
+    assert!(!Arc::ptr_eq(&first_provider, &second_provider));
+    assert!(app.preview_snapshot.revision() > rev_before);
+    assert!(!app.frame_cache.lock().contains(key));
+
+    let f_t1 = second_provider
+        .get_matte(SET, t1)
+        .expect("get widened timestamp")
+        .expect("33333.matte must resolve after forced sync");
+    assert_eq!(f_t1.data, flipped);
+
+    let after = render_preview(&app, &project);
+    assert_eq!(pixel(&after, 0, 0), (0, 0, 0, 255));
+    assert_eq!(pixel(&after, W - 1, 0).0, 255);
+}
+
+#[test]
+fn forced_sync_evicts_externally_held_arc_targets_set_only_and_reconciles_accounting() {
+    use ner_mask_intel::provider_dir::directory_cache_key;
+    use ner_mask_intel::{MatteFormat, MatteFrame, MatteFrameProvider, MediaTime};
+
+    let project = project_with_matte_mask(1);
+    let (_dir, app) = app_for_project(&project);
+
+    // Stage initial v1 (left=255, right=0) and load through the preview provider.
+    stage_split_set(&app, 1, 255, 0);
+    assert!(sync_preview_matte(&app, false).expect("initial sync"));
+    let first_provider = app.preview_matte_provider().expect("provider installed");
+    let t0 = MediaTime::new(0, 1, 1_000_000).unwrap();
+
+    // 1 & 2. Populate shared cache and retain an external Arc to SET's frame.
+    let old_arc = first_provider
+        .get_matte(SET, t0)
+        .expect("get old")
+        .expect("old frame exists");
+    let old_bytes = old_arc.data.capacity();
+    let old_expected_data = old_arc.data.clone();
+    let cache_key = directory_cache_key(SET, 1, MatteFormat::R8Unorm, W, H);
+
+    // Also insert an UNRELATED matte set to prove forced sync uses targeted invalidation.
+    let unrelated = Arc::new(
+        MatteFrame::from_r8(W, H, t0, vec![77u8; (W * H) as usize], 1.0).unwrap(),
+    );
+    let unrelated_bytes = unrelated.data.capacity();
+    {
+        let mut cache = app.matte_cache.lock().unwrap_or_else(|e| e.into_inner());
+        assert!(cache.put("unrelated-set", "rel-v1", unrelated));
+        assert_eq!(cache.retained_bytes(), old_bytes + unrelated_bytes);
+        assert_eq!(
+            cache.accounting_bytes() as usize,
+            old_bytes + unrelated_bytes
+        );
+    }
+
+    // 3. Overwrite v1 on disk with changed bytes (left=0, right=255) under the
+    //    exact same set_id@v1 signature, then force sync.
+    let tmp_set = "preview-roto-arc-tmp";
+    let begin = matte_stage_begin(
+        &app,
+        tmp_set.into(),
+        1,
+        W,
+        H,
+        Some("r8".into()),
+        30.0,
+        1,
+        vec![0],
+    )
+    .expect("begin tmp");
+    let mut flipped = Vec::new();
+    for _ in 0..H {
+        flipped.extend_from_slice(&[0u8, 0, 255, 255]);
+    }
+    matte_stage_append(&app, &begin.staging_id, 0, &flipped).expect("append tmp");
+    let finished = matte_stage_finish(&app, &begin.staging_id).expect("finish tmp");
+    let (project_id, project_name) = {
+        let s = app.store.lock();
+        (s.project.id.clone(), s.project.name.clone())
+    };
+    let root = crate::commands::mattes::matte_asset_root(
+        &app.assets_base.lock().clone(),
+        &project_id,
+        &project_name,
+    )
+    .expect("asset root");
+    std::fs::copy(
+        PathBuf::from(&finished.dir).join("frames/0.matte"),
+        root.join(SET).join("v1/frames/0.matte"),
+    )
+    .expect("overwrite v1 frame");
+
+    assert!(sync_preview_matte(&app, true).expect("forced sync"));
+
+    // 4. Existing external Arc remains memory-safe with original bytes.
+    assert_eq!(old_arc.data, old_expected_data);
+
+    // 5. Stale entry is unreachable in cache; unrelated set stayed cached;
+    //    accounting reflects ONLY cache-owned entries (`unrelated_bytes`).
+    {
+        let mut cache = app.matte_cache.lock().unwrap_or_else(|e| e.into_inner());
+        assert!(cache.get(SET, 0, &cache_key).is_none());
+        assert!(cache.get("unrelated-set", 0, "rel-v1").is_some());
+        assert_eq!(cache.retained_bytes(), unrelated_bytes);
+        assert_eq!(cache.accounting_bytes() as usize, unrelated_bytes);
+    }
+
+    // 6. New provider reads updated matte bytes (different Arc allocation).
+    let second_provider = app.preview_matte_provider().expect("new provider");
+    let new_arc = second_provider
+        .get_matte(SET, t0)
+        .expect("get new")
+        .expect("new frame exists");
+    assert!(!Arc::ptr_eq(&old_arc, &new_arc));
+    assert_eq!(new_arc.data, flipped);
+    let new_bytes = new_arc.data.capacity();
+
+    // 7. Accounting equals cache-owned entries both BEFORE and AFTER releasing old_arc.
+    {
+        let cache = app.matte_cache.lock().unwrap_or_else(|e| e.into_inner());
+        assert_eq!(cache.retained_bytes(), unrelated_bytes + new_bytes);
+        assert_eq!(
+            cache.accounting_bytes() as usize,
+            unrelated_bytes + new_bytes
+        );
+    }
+    drop(old_arc);
+    {
+        let cache = app.matte_cache.lock().unwrap_or_else(|e| e.into_inner());
+        assert_eq!(cache.retained_bytes(), unrelated_bytes + new_bytes);
+        assert_eq!(
+            cache.accounting_bytes() as usize,
+            unrelated_bytes + new_bytes
+        );
+    }
+}
