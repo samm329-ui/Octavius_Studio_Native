@@ -54,12 +54,107 @@ async fn readback_ring_keeps_format_specific_slots() {
     let (invalid, pitch) =
         ring.acquire_for_format(&device.device, 40, 2, TextureFormat::Rgba8UnormSrgb);
     let parked = ring.free_slots();
+    // Reused the parked 512-byte RGBA8 slot: 1024 FP16 parked + 512 RGBA8 in flight.
+    assert_eq!(ring.free_bytes(), 1024);
+    assert_eq!(ring.in_flight_bytes(), 512);
+    assert_eq!(ring.accounting_bytes(), 1024 + 512);
     ring.release_for_format(invalid, 40, 2, pitch * 2, TextureFormat::Rgba8UnormSrgb);
     assert_eq!(
         ring.free_slots(),
         parked,
         "invalid row pitch must not enter the pool"
     );
+    assert_eq!(ring.in_flight_bytes(), 0);
+    assert_eq!(ring.accounting_bytes(), 1024);
+}
+
+#[tokio::test]
+async fn readback_lease_accounts_in_flight_and_never_parks_mapped_buffers() {
+    let Some(device) = GpuDevice::new().await.unwrap() else {
+        return;
+    };
+    let ring = ReadbackRing::with_capacity(2);
+    assert_eq!(ring.free_bytes(), 0);
+    assert_eq!(ring.in_flight_bytes(), 0);
+    assert_eq!(ring.accounting_bytes(), 0);
+
+    // Acquire and cleanly release (unmapped) -> parks slot and returns in_flight to 0.
+    {
+        let mut lease = ring.acquire_leased(&device.device, 40, 2);
+        assert_eq!(ring.free_bytes(), 0);
+        assert_eq!(ring.in_flight_bytes(), 512);
+        assert_eq!(ring.accounting_bytes(), 512);
+        lease.mark_mapped();
+        lease.mark_unmapped();
+    }
+    assert_eq!(ring.free_slots(), 1);
+    assert_eq!(ring.free_bytes(), 512);
+    assert_eq!(ring.in_flight_bytes(), 0);
+    assert_eq!(ring.accounting_bytes(), 512);
+
+    // Reuse parked slot -> moves 512 from parked to in_flight; drop while mapped
+    // (simulating timeout / channel disconnect / cancel) -> DROPS buffer, never parks.
+    {
+        let mut lease = ring.acquire_leased(&device.device, 40, 2);
+        assert_eq!(ring.free_slots(), 0);
+        assert_eq!(ring.in_flight_bytes(), 512);
+        assert_eq!(ring.accounting_bytes(), 512);
+        lease.mark_mapped();
+    }
+    assert_eq!(ring.free_slots(), 0, "mapped buffer must never return to pool");
+    assert_eq!(ring.free_bytes(), 0);
+    assert_eq!(ring.in_flight_bytes(), 0);
+    assert_eq!(ring.accounting_bytes(), 0);
+
+    // Clearing parked slots while another lease is in flight keeps in_flight accounted.
+    let parked_lease = ring.acquire_leased(&device.device, 40, 2);
+    parked_lease.release();
+    let active_lease = ring.acquire_leased(&device.device, 40, 2);
+    let extra_lease = ring.acquire_leased(&device.device, 40, 2);
+    assert_eq!(ring.in_flight_bytes(), 1024);
+    ring.clear();
+    assert_eq!(ring.free_slots(), 0);
+    assert_eq!(ring.accounting_bytes(), 1024);
+    drop(active_lease);
+    drop(extra_lease);
+    assert_eq!(ring.in_flight_bytes(), 0);
+    assert_eq!(ring.accounting_bytes(), ring.free_bytes() as u64);
+
+    // Capacity rejection still releases in_flight and keeps accounting exact.
+    let cap_ring = ReadbackRing::with_capacity(0);
+    {
+        let _lease = cap_ring.acquire_leased(&device.device, 40, 2);
+        assert_eq!(cap_ring.in_flight_bytes(), 512);
+        assert_eq!(cap_ring.accounting_bytes(), 512);
+    }
+    assert_eq!(cap_ring.free_slots(), 0);
+    assert_eq!(cap_ring.in_flight_bytes(), 0);
+    assert_eq!(cap_ring.accounting_bytes(), 0);
+}
+
+#[tokio::test]
+async fn readback_texture_cancellation_drops_mapped_buffer_and_reconciles_accounting() {
+    let Some(device) = GpuDevice::new().await.unwrap() else {
+        return;
+    };
+    let mut exec = RenderGraphExecutor::new(device);
+    let token = tokio_util::sync::CancellationToken::new();
+    token.cancel();
+    exec.cancellation = Some(token);
+    let (tex, _view) = exec.create_render_target_for_format(
+        16,
+        16,
+        "cancel_target",
+        TextureFormat::Rgba8UnormSrgb,
+    );
+    let err = exec.readback_texture(&tex, 16, 16, 0).unwrap_err();
+    assert!(
+        format!("{err:#}").contains("cancelled"),
+        "expected cancellation error, got {err:#}"
+    );
+    assert_eq!(exec.readback_ring.free_slots(), 0, "mapped buffer must not park");
+    assert_eq!(exec.readback_ring.in_flight_bytes(), 0);
+    assert_eq!(exec.readback_ring.accounting_bytes(), 0);
 }
 
 #[cfg(test)]
