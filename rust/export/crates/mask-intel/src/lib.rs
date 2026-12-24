@@ -50,7 +50,7 @@ pub use backend::{
     BackendCapabilities, MockSegmentationBackend, SegmentationBackend, SegmentationRequest,
     SegmentationResult, TrackStatusReport, TrackingState,
 };
-pub use cache::{cache_key, CacheEntry, MatteCache};
+pub use cache::{cache_key, CacheEntry, MatteCache, MATTE_CACHE_BYTE_BUDGET};
 pub use combine::{combine_stack, CombineMode};
 pub use error::{MaskError, MaskResult};
 pub use geometry::{extract_contour_points, select_connected_foreground, BezierPath, PathVertex, KAPPA};
