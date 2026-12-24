@@ -18,20 +18,21 @@
 //! Version selection is fixed when the provider is built (`set_id → version`),
 //! so a project that references v2 can never read leftover v1 frames.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
+use crate::cache::{cache_key, MatteCache};
 use crate::error::{MaskError, MaskResult};
-use crate::matte::MatteFrame;
+use crate::matte::{MatteFormat, MatteFrame};
 use crate::provider::MatteFrameProvider;
 use crate::store::{decode_frame, validate_id, MaskManifest};
 use crate::time::MediaTime;
 
 /// Default decoded-frame budget. Analysis-resolution r8 frames are small;
 /// 64 MiB holds a few thousand of them without competing with render buffers.
-pub const DEFAULT_CACHE_BYTES: usize = 64 * 1024 * 1024;
+pub const DEFAULT_CACHE_BYTES: usize = crate::cache::MATTE_CACHE_BYTE_BUDGET;
 
 /// Tolerance for clock-math rounding only, in microseconds.
 ///
@@ -43,59 +44,35 @@ pub const DEFAULT_CACHE_BYTES: usize = 64 * 1024 * 1024;
 /// different frame as if staging had succeeded.
 pub const ROUNDING_TOLERANCE_US: i64 = 2;
 
+/// Deterministic [`MatteCache`] revision key for a staged matte set layout.
+pub fn directory_cache_key(
+    set_id: &str,
+    version: u32,
+    format: MatteFormat,
+    width: u32,
+    height: u32,
+) -> String {
+    let fmt_tag = match format {
+        MatteFormat::R8Unorm => "r8",
+        MatteFormat::R16Float => "r16f",
+    };
+    cache_key(set_id, u64::from(version), "dir", fmt_tag, width, height)
+}
+
 struct SetLayout {
     dir: PathBuf,
     manifest: MaskManifest,
     timestamps: Vec<i64>,
+    cache_key: String,
 }
 
-struct FrameCache {
-    map: HashMap<(String, i64), Arc<MatteFrame>>,
-    order: VecDeque<(String, i64)>,
-    bytes: usize,
-    budget: usize,
-}
-
-impl FrameCache {
-    fn new(budget: usize) -> Self {
-        Self {
-            map: HashMap::new(),
-            order: VecDeque::new(),
-            bytes: 0,
-            budget,
-        }
-    }
-
-    fn get(&self, set_id: &str, pts: i64) -> Option<Arc<MatteFrame>> {
-        self.map
-            .get(&(set_id.to_string(), pts))
-            .map(Arc::clone)
-    }
-
-    fn insert(&mut self, set_id: &str, pts: i64, frame: Arc<MatteFrame>) {
-        let size = frame.data.len() + 64;
-        let key = (set_id.to_string(), pts);
-        if self.map.insert(key.clone(), frame).is_none() {
-            self.order.push_back(key);
-            self.bytes += size;
-        }
-        while self.bytes > self.budget {
-            let Some(oldest) = self.order.pop_front() else {
-                break;
-            };
-            if let Some(frame) = self.map.remove(&oldest) {
-                self.bytes = self.bytes.saturating_sub(frame.data.len() + 64);
-            }
-        }
-    }
-}
-
-/// Serves staged matte sets from disk. Cheap to construct and `Send + Sync`.
+/// Serves staged matte sets from disk through the single authoritative
+/// [`MatteCache`]. Cheap to construct and `Send + Sync`.
 pub struct DirectoryMatteProvider {
     root: PathBuf,
     versions: HashMap<String, u32>,
     layouts: Mutex<HashMap<String, Arc<SetLayout>>>,
-    cache: Mutex<FrameCache>,
+    cache: Arc<Mutex<MatteCache>>,
 }
 
 impl DirectoryMatteProvider {
@@ -105,13 +82,26 @@ impl DirectoryMatteProvider {
             root: root.into(),
             versions,
             layouts: Mutex::new(HashMap::new()),
-            cache: Mutex::new(FrameCache::new(DEFAULT_CACHE_BYTES)),
+            cache: Arc::new(Mutex::new(MatteCache::with_budget(DEFAULT_CACHE_BYTES))),
         }
     }
 
     pub fn with_cache_budget(mut self, budget: usize) -> Self {
-        self.cache = Mutex::new(FrameCache::new(budget));
+        self.cache = Arc::new(Mutex::new(MatteCache::with_budget(budget)));
         self
+    }
+
+    /// Attach a shared application [`MatteCache`] so preview rendering,
+    /// pressure reclamation, and `invalidate_*` commands operate on one
+    /// authoritative cache instance.
+    pub fn with_shared_cache(mut self, cache: Arc<Mutex<MatteCache>>) -> Self {
+        self.cache = cache;
+        self
+    }
+
+    /// Access the underlying [`MatteCache`] backing this provider.
+    pub fn cache(&self) -> Arc<Mutex<MatteCache>> {
+        Arc::clone(&self.cache)
     }
 
     pub fn root(&self) -> &Path {
@@ -123,7 +113,12 @@ impl DirectoryMatteProvider {
     }
 
     fn layout(&self, set_id: &str) -> MaskResult<Arc<SetLayout>> {
-        if let Some(hit) = self.layouts.lock().unwrap().get(set_id) {
+        if let Some(hit) = self
+            .layouts
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(set_id)
+        {
             return Ok(Arc::clone(hit));
         }
         let version = *self
@@ -162,20 +157,33 @@ impl DirectoryMatteProvider {
                 timestamps.len()
             )));
         }
+        let key = directory_cache_key(
+            set_id,
+            version,
+            manifest.format,
+            manifest.analysis_width,
+            manifest.analysis_height,
+        );
         let layout = Arc::new(SetLayout {
             dir,
             manifest,
             timestamps,
+            cache_key: key,
         });
         self.layouts
             .lock()
-            .unwrap()
+            .unwrap_or_else(|e| e.into_inner())
             .insert(set_id.to_string(), Arc::clone(&layout));
         Ok(layout)
     }
 
     fn read_frame(&self, set_id: &str, layout: &SetLayout, pts: i64) -> MaskResult<Option<Arc<MatteFrame>>> {
-        if let Some(hit) = self.cache.lock().unwrap().get(set_id, pts) {
+        if let Some(hit) = self
+            .cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(set_id, pts, &layout.cache_key)
+        {
             return Ok(Some(hit));
         }
         let path = layout.dir.join("frames").join(format!("{pts}.matte"));
@@ -200,10 +208,11 @@ impl DirectoryMatteProvider {
             )));
         }
         let arc = Arc::new(frame);
-        self.cache
+        let _ = self
+            .cache
             .lock()
-            .unwrap()
-            .insert(set_id, pts, Arc::clone(&arc));
+            .unwrap_or_else(|e| e.into_inner())
+            .put(set_id, layout.cache_key.clone(), Arc::clone(&arc));
         Ok(Some(arc))
     }
 }
