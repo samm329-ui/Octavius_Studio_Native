@@ -18,7 +18,7 @@ pub use device::{device_loss_event_count, mark_shutdown, GpuDevice};
 pub use executor::effects::{has_shader_for, supports_shader_kind};
 pub use executor::{GpuFetchFailure, GpuFetchFailureReason, RenderGraphExecutor};
 pub use parity_probe::{render_effect_probe, render_transition_probe_with_frames};
-pub use readback_ring::{ReadbackRing, READBACK_RING_CAPACITY};
+pub use readback_ring::{ReadbackLease, ReadbackRing, READBACK_RING_CAPACITY};
 pub use resource_budget::{GPU_LAST_GOOD_MEDIA_MAX_ENTRIES, GPU_MEDIA_TEXTURE_BUDGET_BYTES};
 pub use shader_cache::ShaderCache;
 pub use surface::{PresentResult, SurfacePresentError, SurfacePresenter};
