@@ -203,6 +203,19 @@ pub(crate) fn delivery_worker_main(
     // The throttle stamp for the PRESENTATION line (one per second).
     let last_present_line_ms = std::sync::Mutex::new(0u64);
     let mut admission_gate = OversizedAdmissionGate::default();
+    // Frames taken out of the ring are removed from PreviewRing accounting
+    // immediately inside take_latest, yet remain heap/GPU-resident on this
+    // stack across the delivery body. Track that window per worker with an
+    // RAII reset so every `continue`/early-exit path clears the charge.
+    let delivery_held_accounting = ner_protocol::resource_pressure::SubsystemAccounting::new(
+        ner_protocol::resource_pressure::SubsystemMemory::DeliveryHeldFrame,
+    );
+    struct DeliveryHeldReset<'a>(&'a ner_protocol::resource_pressure::SubsystemAccounting);
+    impl Drop for DeliveryHeldReset<'_> {
+        fn drop(&mut self) {
+            self.0.set(0);
+        }
+    }
     loop {
         if stop.is_cancelled() {
             break;
@@ -217,6 +230,8 @@ pub(crate) fn delivery_worker_main(
         else {
             break;
         };
+        delivery_held_accounting.set(preview_pipeline::frame_retained_bytes(&frame));
+        let _held_reset = DeliveryHeldReset(&delivery_held_accounting);
         if stop.is_cancelled() {
             state.preview_delivery.release(descriptor.slot());
             break;
@@ -240,6 +255,7 @@ pub(crate) fn delivery_worker_main(
         };
         preview_diag::diag()
             .delivery_take(_take_t0.elapsed().as_micros() as u64, _deliv_corr, coalesced);
+        crate::mds::on_delivery_take(&descriptor, coalesced);
         let delivered_frame_index = frame.key.frame_index;
         let delivered_time_ms = frame.time_ms;
         tracing::debug!(
