@@ -11,5 +11,6 @@ anyhow.workspace = true
 octavius-core = { path = "../octavius-core" }
 octavius-format = { path = "../octavius-format" }
 octavius-media = { path = "../octavius-media" }
+octavius-mds = { workspace = true }
 uuid.workspace = true
 thiserror.workspace = true
