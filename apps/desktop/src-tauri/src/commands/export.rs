@@ -835,8 +835,17 @@ pub(crate) fn octavius_export_start(
     range_in_ms: Option<f64>,
     range_out_ms: Option<f64>,
     config: Option<ner_protocol::export_config::ExportConfiguration>,
+    mds_trace_id: Option<u64>,
+    mds_parent_span_id: Option<u64>,
 ) -> Result<String, String> {
-    queue_native_export(
+    let mut mds_span = crate::mds::begin_span(
+        octavius_mds::schema::EventKind::Command,
+        octavius_mds::schema::Subsystem::ExRuntime,
+        "export_start",
+        mds_trace_id,
+        mds_parent_span_id,
+    );
+    let result = queue_native_export(
         app,
         state,
         output_path,
@@ -854,7 +863,16 @@ pub(crate) fn octavius_export_start(
         range_in_ms,
         range_out_ms,
         config,
-    )
+    );
+    if let Some(span) = mds_span.take() {
+        match &result {
+            Ok(job_id) => span
+                .with_ids("export_start", format!("job:{job_id}"))
+                .finish_ok(),
+            Err(err) => span.finish_error(octavius_mds::schema::ErrorClass::Export, err),
+        }
+    }
+    result
 }
 
 pub(crate) fn queue_native_export(
@@ -1140,6 +1158,23 @@ fn spawn_export_worker(app: tauri::AppHandle) {
 
         let job_id = job.id.clone();
         let job_name = job.name.clone();
+        // MDS: span + runtime-work lease covering the whole export job (keeps
+        // the runtime marked Busy while encoding/muxing runs).
+        let mds_export_span = crate::mds::begin_span(
+            octavius_mds::schema::EventKind::Span,
+            octavius_mds::schema::Subsystem::ExRuntime,
+            "export_job",
+            None,
+            None,
+        )
+        .map(|s| s.with_ids(format!("job:{job_id}"), String::new()));
+        let mds_export_lease = if crate::mds::fast_active() {
+            Some(crate::mds::begin_work(
+                octavius_mds::activity::RuntimeWorkKind::Export,
+            ))
+        } else {
+            None
+        };
         // The renderer never chooses where bytes are written. Every job renders
         // to the Rust-owned work root (`%TEMP%/native-export/{job_id}.mp4`);
         // `octavius_export_save` then copies it to a user-chosen destination
@@ -1311,6 +1346,28 @@ fn spawn_export_worker(app: tauri::AppHandle) {
             }
         };
         drop(q);
+        if let Some(span) = mds_export_span {
+            let span = span.with_detail(format!(
+                "ok={} cancelled={} error={}",
+                done.ok,
+                done.cancelled,
+                done.error.as_deref().unwrap_or("none")
+            ));
+            if done.ok {
+                span.finish_ok();
+            } else if done.cancelled {
+                span.finish(
+                    octavius_mds::schema::Outcome::Cancelled,
+                    octavius_mds::schema::ErrorClass::Cancelled,
+                );
+            } else {
+                span.finish_error(
+                    octavius_mds::schema::ErrorClass::Export,
+                    done.error.as_deref().unwrap_or("export failed"),
+                );
+            }
+        }
+        drop(mds_export_lease);
         // The watchdog may already have declared this job stalled and emitted
         // the terminal event. Claim the same flag here so a late worker result
         // can never produce a second `export-done`.
@@ -1346,6 +1403,12 @@ pub(crate) fn octavius_export_cancel(state: State<'_, AppState>, job_id: String)
     if let Some(token) = token {
         token.cancel();
     }
+    crate::mds::record_point(
+        octavius_mds::schema::EventKind::Command,
+        octavius_mds::schema::Subsystem::ExRuntime,
+        "export_cancel",
+        Some(format!("job_id={job_id} accepted={accepted}")),
+    );
     accepted
 }
 
