@@ -1,0 +1,1280 @@
+{
+  "generatedAt": "2026-12-24",
+  "head": "580b2983ce29e351c98b5b8d2c14832e40af645a",
+  "statusValues": [
+    "confirmed-defect",
+    "confirmed-risk",
+    "potential-race",
+    "accounting-gap",
+    "unverified",
+    "hygiene"
+  ],
+  "entries": [
+    {
+      "id": "RISK-001",
+      "subsystem": "Tauri shell / telemetry",
+      "region": "sh-runtime",
+      "status": "confirmed-defect",
+      "severity": "medium",
+      "trigger": "octavius_resource_telemetry_start is called once",
+      "rootCause": "The sampler loop never reads the stop flag; octavius_resource_telemetry_stop only stores running=false.",
+      "propagation": "The sampler thread keeps measuring for the process lifetime.",
+      "observable": "Telemetry keeps recording after Stop; thread cannot be joined.",
+      "safeguards": "Opt-in via OCTAVIUS_RESOURCE_TELEMETRY; bounded 2048-sample ring.",
+      "missingSafeguards": "Loop condition on the stop flag; join handle.",
+      "evidence": [
+        "apps/desktop/src-tauri/src/resource_telemetry.rs:150-153",
+        "apps/desktop/src-tauri/src/commands/system.rs:75"
+      ],
+      "runtimeVerification": "Start/stop telemetry and observe whether samples continue to arrive."
+    },
+    {
+      "id": "RISK-002",
+      "subsystem": "VCS",
+      "region": "vcs",
+      "status": "confirmed-defect",
+      "severity": "high",
+      "trigger": "A snapshot is written or read with CompressionCodec::Zstd",
+      "rootCause": "compress and decompress both use gzip regardless of the declared codec.",
+      "propagation": "Objects written as 'zstd' are gzip; an external zstd reader cannot decode them.",
+      "observable": "Interoperability hazard, not a crash (self-consistent round trip).",
+      "safeguards": "Internal round trip works.",
+      "missingSafeguards": "Codec dispatch or rejection of Zstd.",
+      "evidence": [
+        "rust/engine/crates/octavius-vcs/src/objects.rs"
+      ],
+      "runtimeVerification": "Write a snapshot with Zstd and decode with an external zstd tool."
+    },
+    {
+      "id": "RISK-003",
+      "subsystem": "VCS / product integration",
+      "region": "vcs",
+      "status": "confirmed-defect",
+      "severity": "high",
+      "trigger": "Any VCS command or Save Version in the shell",
+      "rootCause": "VCS_ENABLED is false in state/core.rs, so ensure_vcs_engine refuses.",
+      "propagation": "34 registered commands return a disabled error; the UI history workspace cannot save or restore.",
+      "observable": "Version control is unusable in the shipped shell although the library is complete.",
+      "safeguards": "UI degrades to a chip with no history.",
+      "missingSafeguards": "A product decision or runtime toggle.",
+      "evidence": [
+        "apps/desktop/src-tauri/src/state/core.rs:44",
+        "apps/desktop/src-tauri/src/state/core.rs:653"
+      ],
+      "runtimeVerification": "Press Save Version in the packaged app."
+    },
+    {
+      "id": "RISK-004",
+      "subsystem": "Export / muxing",
+      "region": "ex-encode",
+      "status": "confirmed-risk",
+      "severity": "high",
+      "trigger": "ffmpeg child wedges during StreamHandle::finish",
+      "rootCause": "finish calls child.wait() with no timeout; the 300 s timeout covers only the legacy run_streaming_stdin_mux.",
+      "propagation": "The export worker blocks forever; Drop cannot run until finish returns.",
+      "observable": "Export stuck at 100% with no terminal event; cancellation not honoured.",
+      "safeguards": "Watchdog heartbeat; cancel token checked before/after.",
+      "missingSafeguards": "wait_with_timeout + kill on expiry.",
+      "evidence": [
+        "rust/export/crates/muxer/src/lib.rs:892-996"
+      ],
+      "runtimeVerification": "Kill -STOP the ffmpeg child during finish and observe the worker."
+    },
+    {
+      "id": "RISK-005",
+      "subsystem": "Export / cancellation",
+      "region": "ex-runtime",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "Cancel during a long in-frame evaluation or during mux/validation",
+      "rootCause": "FrameContext.cancellation is a fresh token never linked to the job token; finish() and validate run to completion.",
+      "propagation": "Cancel is only observed at frame boundaries and between phases.",
+      "observable": "Cancel latency can be a whole frame or the mux duration.",
+      "safeguards": "Per-frame check; watchdog.",
+      "missingSafeguards": "Link the job token into evaluation; check cancel inside mux/validate.",
+      "evidence": [
+        "rust/export/crates/runtime/src/pipeline.rs:816-964",
+        "rust/export/crates/runtime/src/pipeline.rs:999-1032"
+      ],
+      "runtimeVerification": "Cancel during a heavy 4K frame and measure latency."
+    },
+    {
+      "id": "RISK-006",
+      "subsystem": "Export runtime / queue",
+      "region": "ex-runtime",
+      "status": "potential-race",
+      "severity": "medium",
+      "trigger": "Two concurrent submits to ExportService",
+      "rootCause": "submit() calls active_job() (lock/release) then inserts (lock again): check-then-act.",
+      "propagation": "Two jobs can run concurrently despite single-flight intent.",
+      "observable": "GPU/CPU oversubscription, interleaved temp files.",
+      "safeguards": "Desktop shell bypasses ExportService (queue is externally serialized).",
+      "missingSafeguards": "One lock spanning check and insert.",
+      "evidence": [
+        "rust/export/crates/runtime/src/service.rs:130"
+      ],
+      "runtimeVerification": "Submit two jobs concurrently in a test harness."
+    },
+    {
+      "id": "RISK-007",
+      "subsystem": "Export audio / stereo mapping",
+      "region": "ex-audio",
+      "status": "confirmed-defect",
+      "severity": "medium",
+      "trigger": "Export a 5.1 source through the streaming path",
+      "rootCause": "Whole-buffer path uses BS.775 downmix; streaming DryVoice pairs interleaved samples consecutively for >2 channels.",
+      "propagation": "Streaming export produces a different stereo image than preview.",
+      "observable": "Preview/export audio mismatch for multichannel media.",
+      "safeguards": "Parity tests cover the whole-buffer mixer only.",
+      "missingSafeguards": "One downmix implementation for both paths.",
+      "evidence": [
+        "rust/export/crates/audio/src/lib.rs",
+        "rust/export/crates/audio/src/downmix.rs"
+      ],
+      "runtimeVerification": "Render a 5.1 clip through both mixers and compare."
+    },
+    {
+      "id": "RISK-008",
+      "subsystem": "Export audio / decode cache",
+      "region": "ex-audio",
+      "status": "accounting-gap",
+      "severity": "low",
+      "trigger": "Decoded PCM cache hit",
+      "rootCause": "The cache stores Arc but returns a deep clone.",
+      "propagation": "Extra copy per hit; accounting counts the cached allocation, not the clones.",
+      "observable": "Avoidable memory churn and under-accounting.",
+      "safeguards": "128 MiB LRU budget and pressure reclaimer.",
+      "missingSafeguards": "Return the Arc.",
+      "evidence": [
+        "rust/export/crates/audio/src/lib.rs:DecodedAudioCache"
+      ],
+      "runtimeVerification": "Profile allocations on a cache-hit-heavy render."
+    },
+    {
+      "id": "RISK-009",
+      "subsystem": "Decoder / streaming",
+      "region": "me-decode",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "VFR media or a long decode session",
+      "rootCause": "Synthetic timestamps assume a constant frame duration; the ffmpeg probe cache is a process-global map with no eviction cap.",
+      "propagation": "Timing drift for VFR; unbounded probe cache growth.",
+      "observable": "Frame timing mismatch; rising memory over a long session.",
+      "safeguards": "Window pools and byte-bounded queues.",
+      "missingSafeguards": "Real PTS where available; bounded probe cache.",
+      "evidence": [
+        "rust/export/crates/decoder/src/streaming/process.rs:558-562",
+        "rust/export/crates/decoder/src/ffmpeg.rs"
+      ],
+      "runtimeVerification": "Decode a VFR file and compare PTS; run a long session and watch RSS."
+    },
+    {
+      "id": "RISK-010",
+      "subsystem": "Decoder / concurrency",
+      "region": "me-decode",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "Many simultaneously live decoders",
+      "rootCause": "The global live-stream ceiling is a fixed constant (16/8/4 by tier) independent of CPU cores; each stream costs ~3 threads plus ffmpeg decode threads.",
+      "propagation": "Oversubscribed CPU on small machines; decode p95 and seek latency explode.",
+      "observable": "Measured in the pre-existing forensics as 1 stream 18.5 ms p95 vs 8 streams 142 ms and 12 streams 3577 ms; I did not re-measure.",
+      "safeguards": "WindowLimiter admission with typed CAPACITY_EXHAUSTED.",
+      "missingSafeguards": "Core-relative adaptation.",
+      "evidence": [
+        "rust/export/crates/decoder/src/streaming/types.rs"
+      ],
+      "runtimeVerification": "Open N streams on an 8-thread host and measure p95/seek."
+    },
+    {
+      "id": "RISK-011",
+      "subsystem": "GPU / readback",
+      "region": "gpu-exec",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "Every exported frame",
+      "rootCause": "The CPU blocks polling a mapped readback buffer (10 s deadline, backoff).",
+      "propagation": "Upload + readback are serialized with composition and encode.",
+      "observable": "Frame time dominated by transfers on the measured export path.",
+      "safeguards": "Cancellation-aware poll, RAII lease, ring of 4.",
+      "missingSafeguards": "Overlap render and encode (double buffering).",
+      "evidence": [
+        "rust/export/crates/gpu/src/executor/passes.rs:898",
+        "rust/export/crates/gpu/src/readback_ring.rs"
+      ],
+      "runtimeVerification": "Profile a 720p export to attribute readback time."
+    },
+    {
+      "id": "RISK-012",
+      "subsystem": "GPU / quality profile",
+      "region": "gpu-exec",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "Rgba16FloatQuality with an unsupported feature or GPU failure",
+      "rootCause": "The quality profile deliberately has no CPU fallback.",
+      "propagation": "A frame error aborts the render instead of degrading.",
+      "observable": "Export fails where the fast profile would have completed (differently).",
+      "safeguards": "Preflight capability check rejects unsupported projects early.",
+      "missingSafeguards": "Explicit fallback policy or clearer user-facing error.",
+      "evidence": [
+        "rust/export/crates/gpu/src/executor/fp16.rs",
+        "rust/export/crates/renderer/src/pipeline.rs"
+      ],
+      "runtimeVerification": "Force a shader failure under the quality profile."
+    },
+    {
+      "id": "RISK-013",
+      "subsystem": "Renderer / graph",
+      "region": "rg-graph",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "Every rendered frame",
+      "rootCause": "The render graph is rebuilt, validated and topologically sorted per frame; no topology cache.",
+      "propagation": "Fixed per-frame overhead independent of pixel work.",
+      "observable": "Graph build time in the raster profile (graph_build_us).",
+      "safeguards": "Profiling counters exist.",
+      "missingSafeguards": "Topology cache keyed by structural signature.",
+      "evidence": [
+        "rust/export/crates/render-graph/src/builder.rs"
+      ],
+      "runtimeVerification": "Compare graph_build_us across identical consecutive frames."
+    },
+    {
+      "id": "RISK-014",
+      "subsystem": "Renderer / text",
+      "region": "ev-core",
+      "status": "unverified",
+      "severity": "medium",
+      "trigger": "Caption/text-heavy frames",
+      "rootCause": "Shaped-run reuse across frames was not established in this audit.",
+      "propagation": "If absent, every moving caption re-shapes and re-rasterizes all words.",
+      "observable": "Text stage time per frame.",
+      "safeguards": "FontStore is cached; text_raster module exists.",
+      "missingSafeguards": "Unproven.",
+      "evidence": [
+        "rust/export/crates/evaluation/src/text_renderer/",
+        "rust/export/crates/evaluation/src/typography_eval/"
+      ],
+      "runtimeVerification": "Profile repeated frames with one moving caption."
+    },
+    {
+      "id": "RISK-015",
+      "subsystem": "Preview / presentation",
+      "region": "sh-delivery",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "Slow or detached consumer",
+      "rootCause": "FrameStream holds the channel mutex across send; in-flight forgiveness is accounting-only and detached payloads can stay in the Tauri queue until exit.",
+      "propagation": "Attach/detach block behind a slow consumer; up to soft + forgiven + one frame (~128 MiB) retained per stream.",
+      "observable": "Memory retention without acks; attach latency.",
+      "safeguards": "64 MiB soft / 256 MiB hard / 64 MiB cumulative forgiveness, 500 ms age.",
+      "missingSafeguards": "Drop queued payloads on detach.",
+      "evidence": [
+        "apps/desktop/src-tauri/src/frame_stream.rs"
+      ],
+      "runtimeVerification": "Detach mid-playback and watch channel memory."
+    },
+    {
+      "id": "RISK-016",
+      "subsystem": "Preview / delivery",
+      "region": "sh-delivery",
+      "status": "confirmed-risk",
+      "severity": "low",
+      "trigger": "Idle delivery worker",
+      "rootCause": "take_latest_or_stop busy-polls the ring every 5 ms because the condvar wait is not shutdown-aware.",
+      "propagation": "Wasted wakeups; bounded shutdown latency.",
+      "observable": "CPU wakeups while paused.",
+      "safeguards": "5 ms poll is cheap.",
+      "missingSafeguards": "Shutdown-aware condvar wait.",
+      "evidence": [
+        "apps/desktop/src-tauri/src/preview_loop/delivery.rs:160"
+      ],
+      "runtimeVerification": "Measure paused CPU time."
+    },
+    {
+      "id": "RISK-017",
+      "subsystem": "Preview / fast path",
+      "region": "sh-preview",
+      "status": "confirmed-risk",
+      "severity": "low",
+      "trigger": "Slow-but-alive single video source",
+      "rootCause": "HoldLast publishes nothing while the clock advances; only 30 consecutive misses dissolve the plan.",
+      "propagation": "Frozen monitor for as long as the source keeps missing.",
+      "observable": "Stale image with advancing playhead.",
+      "safeguards": "30-miss dissolve to generic path.",
+      "missingSafeguards": "Time-based hold cap.",
+      "evidence": [
+        "rust/engine/crates/octavius-playback/src/fast_path.rs"
+      ],
+      "runtimeVerification": "Throttle a decoder and observe monitor freeze duration."
+    },
+    {
+      "id": "RISK-018",
+      "subsystem": "Preview / preroll",
+      "region": "sh-preview",
+      "status": "confirmed-risk",
+      "severity": "low",
+      "trigger": "Cold or broken media on Play",
+      "rootCause": "Forced start after PREROLL_MAX_WAIT even with no matching frame.",
+      "propagation": "Playback runs while the monitor still shows the previous frame.",
+      "observable": "First frames visually stale.",
+      "safeguards": "Bounded latency by design.",
+      "missingSafeguards": "Explicit stale-frame indicator.",
+      "evidence": [
+        "apps/desktop/src-tauri/src/playback_clock.rs:169-229"
+      ],
+      "runtimeVerification": "Play with an undecodable clip and observe the first second."
+    },
+    {
+      "id": "RISK-019",
+      "subsystem": "Preview / historical",
+      "region": "sh-runtime",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "A historical preview session that is never ended",
+      "rootCause": "The playback clock sleeps 8 ms while historical_preview.is_some().",
+      "propagation": "Live transport freezes indefinitely.",
+      "observable": "Play does nothing until the session ends.",
+      "safeguards": "UI banner with an end action; session cancellation.",
+      "missingSafeguards": "Timeout or store-generation escape hatch.",
+      "evidence": [
+        "apps/desktop/src-tauri/src/playback_clock.rs"
+      ],
+      "runtimeVerification": "Open a historical preview and try to play live content."
+    },
+    {
+      "id": "RISK-020",
+      "subsystem": "Preview / bake",
+      "region": "sh-preview-cache",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "Bake running during live playback",
+      "rootCause": "Bake worker renders on the shared GPU device in the same process; isolation is project-level, not resource-level.",
+      "propagation": "GPU queue contention; interactive slices yield but there is no partition.",
+      "observable": "Preview frame-time spikes during baking.",
+      "safeguards": "Chunked work, 120 ms yield, job-owned cancel.",
+      "missingSafeguards": "GPU time-slicing or separate device.",
+      "evidence": [
+        "apps/desktop/src-tauri/src/preview_render/worker.rs",
+        "apps/desktop/src-tauri/src/preview_render/service.rs"
+      ],
+      "runtimeVerification": "Measure preview p95 with and without baking."
+    },
+    {
+      "id": "RISK-021",
+      "subsystem": "Preview / reader",
+      "region": "sh-preview-cache",
+      "status": "confirmed-risk",
+      "severity": "low",
+      "trigger": "4K preview segments",
+      "rootCause": "The ahead queue is a VecDeque of full RGBA frames bounded by 192 MiB, i.e. ~5 frames at 4K.",
+      "propagation": "Effective buffering is far smaller than the byte cap suggests; thrash near the cap.",
+      "observable": "Queue flush frequency.",
+      "safeguards": "Byte cap.",
+      "missingSafeguards": "Frame-count-aware cap or compressed storage.",
+      "evidence": [
+        "apps/desktop/src-tauri/src/preview_render/reader.rs"
+      ],
+      "runtimeVerification": "Log queue depth at 4K."
+    },
+    {
+      "id": "RISK-022",
+      "subsystem": "Shell / locks",
+      "region": "sh-runtime",
+      "status": "potential-race",
+      "severity": "high",
+      "trigger": "Two lock() calls on the same non-reentrant parking_lot mutex in one statement",
+      "rootCause": "AppState.preview, frame_cache and publish_gate are non-reentrant; lock order is by convention.",
+      "propagation": "Permanent deadlock of the process if violated.",
+      "observable": "Hang with no panic.",
+      "safeguards": "A source-scanning test no_statement_acquires_the_preview_lock_twice; documented rules.",
+      "missingSafeguards": "Type-level lock ordering.",
+      "evidence": [
+        "apps/desktop/src-tauri/src/playback_clock.rs:16-32",
+        "apps/desktop/src-tauri/src/state/core.rs"
+      ],
+      "runtimeVerification": "Static guard already runs; audit new call sites."
+    },
+    {
+      "id": "RISK-023",
+      "subsystem": "Shell / async locks",
+      "region": "sh-runtime",
+      "status": "unverified",
+      "severity": "medium",
+      "trigger": "Async Tauri commands taking parking_lot mutexes",
+      "rootCause": "Docs assert guards are dropped before awaits; the type system does not enforce it.",
+      "propagation": "A held guard across an await blocks that mutex for the whole IPC task.",
+      "observable": "Command latency spikes / stalls.",
+      "safeguards": "Review and docs.",
+      "missingSafeguards": "Tokio Mutex or scoped guards.",
+      "evidence": [
+        "apps/desktop/src-tauri/src/commands/audio.rs:302-370",
+        "apps/desktop/src-tauri/src/commands/preview_stream.rs:147"
+      ],
+      "runtimeVerification": "Audit each async command for guard lifetime."
+    },
+    {
+      "id": "RISK-024",
+      "subsystem": "Audio session / real-time",
+      "region": "pb-audio",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "AudioSession::pause while the device callback is stuck",
+      "rootCause": "pause spins on claim_consumer with yield_now and no timeout.",
+      "propagation": "Control thread spins forever.",
+      "observable": "UI thread hang if called synchronously.",
+      "safeguards": "Callback is normally fast.",
+      "missingSafeguards": "Bounded spin or try with backoff.",
+      "evidence": [
+        "rust/engine/crates/octavius-playback/src/audio_session.rs"
+      ],
+      "runtimeVerification": "Simulate a stalled consumer in a test."
+    },
+    {
+      "id": "RISK-025",
+      "subsystem": "Audio session / real-time contract",
+      "region": "pb-audio",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "Worker publishing a plan",
+      "rootCause": "Worker writes to the ring while holding the plan mutex; publish_plan holds plan while waiting for the consumer slot.",
+      "propagation": "Plan publication can block on a slow callback (no deadlock: callback never takes plan).",
+      "observable": "Transport latency on a loaded device.",
+      "safeguards": "Callback never locks plan.",
+      "missingSafeguards": "Lock-free plan swap.",
+      "evidence": [
+        "rust/engine/crates/octavius-playback/src/audio_session.rs"
+      ],
+      "runtimeVerification": "Stress with a slow callback and measure pause/seek latency."
+    },
+    {
+      "id": "RISK-026",
+      "subsystem": "Audio / legacy sink",
+      "region": "pb-audio",
+      "status": "confirmed-defect",
+      "severity": "low",
+      "trigger": "legacy-audio-sink feature enabled",
+      "rootCause": "Device callback locks SinkState and allocates a Vec per callback.",
+      "propagation": "Real-time violation; potential underruns/glitches.",
+      "observable": "Audio dropout under load.",
+      "safeguards": "Feature is off in production (NullSink).",
+      "missingSafeguards": "Remove or fix the legacy path.",
+      "evidence": [
+        "rust/engine/crates/octavius-playback/src/audio_sink.rs:483",
+        "rust/engine/crates/octavius-playback/src/audio_sink.rs:536"
+      ],
+      "runtimeVerification": "Enable the feature and measure xruns."
+    },
+    {
+      "id": "RISK-027",
+      "subsystem": "Audio / underrun policy",
+      "region": "pb-audio",
+      "status": "confirmed-risk",
+      "severity": "low",
+      "trigger": "3 underrun bursts in 1 s",
+      "rootCause": "The callback-side policy sets playing=false (auto-pause).",
+      "propagation": "An audio condition silently stops the transport; the clock observes it indirectly.",
+      "observable": "Playback stops without a user action.",
+      "safeguards": "Counters and session health notice.",
+      "missingSafeguards": "A transport-level event.",
+      "evidence": [
+        "rust/engine/crates/octavius-playback/src/audio_session.rs:drain_ring"
+      ],
+      "runtimeVerification": "Force underruns and observe transport state."
+    },
+    {
+      "id": "RISK-028",
+      "subsystem": "Audio Lab",
+      "region": "pb-audio",
+      "status": "confirmed-risk",
+      "severity": "low",
+      "trigger": "Long audio in Audio Lab",
+      "rootCause": "Whole-buffer processing makes several full copies; single-flight global lock; 30 min cap; rnnoise compiles a 78 MB C array.",
+      "propagation": "High peak memory and build cost for a secondary feature.",
+      "observable": "Memory spikes and one-at-a-time processing.",
+      "safeguards": "Single-flight and a duration cap.",
+      "missingSafeguards": "Streaming processing.",
+      "evidence": [
+        "rust/engine/crates/octavius-audio-lab-core/src/process.rs",
+        "rust/engine/crates/rnnoise/src/lib.rs"
+      ],
+      "runtimeVerification": "Process a 30 min file and record peak RSS."
+    },
+    {
+      "id": "RISK-029",
+      "subsystem": "Captions",
+      "region": "ai-captions",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "Opening the caption engine",
+      "rootCause": "ensure_installed re-hashes the multi-GB GGUF on every engine construction; one Mutex serializes all whisper inference.",
+      "propagation": "Long open latency; no parallel transcription; a poison panic in the supplied transcriber.",
+      "observable": "UI stall at open; throughput capped at one.",
+      "safeguards": "Hash is correct and models are cached on disk.",
+      "missingSafeguards": "Hash cache keyed by size+mtime; per-job contexts.",
+      "evidence": [
+        "rust/engine/crates/octavius-captions/src/models/manager.rs",
+        "rust/engine/crates/octavius-captions/src/inference/whisper.rs"
+      ],
+      "runtimeVerification": "Time engine open with a 1.08 GB model."
+    },
+    {
+      "id": "RISK-030",
+      "subsystem": "Captions / default build",
+      "region": "ai-captions",
+      "status": "confirmed-defect",
+      "severity": "medium",
+      "trigger": "Default octavius-captions build",
+      "rootCause": "backend-whisper is off by default, so the engine uses UnavailableTranscriber.",
+      "propagation": "The crate cannot transcribe unless the shell enables the feature.",
+      "observable": "Transcription unavailable in a default build.",
+      "safeguards": "The desktop shell enables backend-whisper and model-download (verified in its Cargo.toml).",
+      "missingSafeguards": "Clear runtime error path.",
+      "evidence": [
+        "rust/engine/crates/octavius-captions/Cargo.toml",
+        "apps/desktop/src-tauri/Cargo.toml"
+      ],
+      "runtimeVerification": "Run the pipeline without the feature."
+    },
+    {
+      "id": "RISK-031",
+      "subsystem": "Captions / quality",
+      "region": "ai-captions",
+      "status": "confirmed-risk",
+      "severity": "low",
+      "trigger": "Chunk scoring",
+      "rootCause": "semantic similarity is a constant 1.0 and the LM check is edit-distance against a tiny word list.",
+      "propagation": "The dual score is effectively 0.6 + 0.4 * Jaccard; weak discrimination.",
+      "observable": "Poor rejection of bad chunks.",
+      "safeguards": "Evidence-based quality gates also run.",
+      "missingSafeguards": "A real semantic model.",
+      "evidence": [
+        "rust/engine/crates/octavius-captions/src/scoring/dual.rs",
+        "rust/engine/crates/octavius-captions/src/scoring/lm_check.rs"
+      ],
+      "runtimeVerification": "Score known-good and known-bad chunks."
+    },
+    {
+      "id": "RISK-032",
+      "subsystem": "Captions / dead code",
+      "region": "ai-captions",
+      "status": "hygiene",
+      "severity": "low",
+      "trigger": "content-cache feature",
+      "rootCause": "ContentCache is never called by the pipeline; retry util has no production caller.",
+      "propagation": "Dead feature surface and maintenance cost.",
+      "observable": "Compiled but unreachable code.",
+      "safeguards": "None needed.",
+      "missingSafeguards": "Remove.",
+      "evidence": [
+        "rust/engine/crates/octavius-captions/src/cache.rs",
+        "rust/engine/crates/octavius-captions/src/util/retry.rs"
+      ],
+      "runtimeVerification": "Grep for callers."
+    },
+    {
+      "id": "RISK-033",
+      "subsystem": "Clipping",
+      "region": "ai-clipping",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "A clipping job",
+      "rootCause": "Audio extraction and transcription phases are placeholders (sentences must already exist); several computed stages are discarded; ffmpeg is not killed on cancel mid-clip.",
+      "propagation": "The pipeline is a deterministic port over pre-supplied transcripts, not an end-to-end media clipper in this crate.",
+      "observable": "No transcription happens; results depend on shell-provided sentences.",
+      "safeguards": "Shell supplies captions and ffmpeg; typed errors.",
+      "missingSafeguards": "Real extraction/transcription wiring or explicit documentation at the command.",
+      "evidence": [
+        "rust/engine/crates/octavius-clipping/src/pipeline.rs",
+        "rust/engine/crates/octavius-clipping/src/render.rs"
+      ],
+      "runtimeVerification": "Run Clip This Video on a silent video."
+    },
+    {
+      "id": "RISK-034",
+      "subsystem": "Clipping / scoring",
+      "region": "ai-clipping",
+      "status": "confirmed-defect",
+      "severity": "low",
+      "trigger": "Story composition",
+      "rootCause": "story::quality computes coherence as 1.0 - topics.len()/topics.len() = 0 whenever topics exist.",
+      "propagation": "The coherence component of story quality is suppressed.",
+      "observable": "Story ranking ignores coherence.",
+      "safeguards": "Other quality components remain.",
+      "missingSafeguards": "Fix the formula.",
+      "evidence": [
+        "rust/engine/crates/octavius-clipping/src/story.rs"
+      ],
+      "runtimeVerification": "Unit-test coherence with two topic sets."
+    },
+    {
+      "id": "RISK-035",
+      "subsystem": "Mask intelligence",
+      "region": "ai-mask",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "Every matte read",
+      "rootCause": "DirectoryMatteProvider locks one Arc<Mutex<MatteCache>> per get/put; the cache is globally LRU across masks.",
+      "propagation": "All matte reads serialize; one actively viewed mask evicts another mask's working set.",
+      "observable": "Parallel render workers contend; repeated re-inference.",
+      "safeguards": "64 MiB budget with tier scaling and admission.",
+      "missingSafeguards": "Per-mask budgets or sharded cache.",
+      "evidence": [
+        "rust/export/crates/mask-intel/src/provider_dir.rs",
+        "rust/export/crates/mask-intel/src/cache.rs"
+      ],
+      "runtimeVerification": "Measure lock wait under two masks."
+    },
+    {
+      "id": "RISK-036",
+      "subsystem": "Mask intelligence / inference",
+      "region": "ai-mask",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "Each tracking task",
+      "rootCause": "The worker recreates the segmentation engine per task and clears the VOS bank; model discovery/load repeats.",
+      "propagation": "Model load cost per task and no memory continuity across tasks of one mask.",
+      "observable": "Seconds of overhead per run; weaker temporal consistency.",
+      "safeguards": "Dedicated worker thread; cooperative cancel.",
+      "missingSafeguards": "Persistent engine keyed by mask/backend.",
+      "evidence": [
+        "rust/export/crates/mask-intel/src/worker.rs"
+      ],
+      "runtimeVerification": "Time two consecutive tracking runs."
+    },
+    {
+      "id": "RISK-037",
+      "subsystem": "Mask intelligence / runtime",
+      "region": "ai-mask",
+      "status": "confirmed-risk",
+      "severity": "low",
+      "trigger": "DirectML detection",
+      "rootCause": "directml_supported is set when the DLL is under System32 or the version contains '1.', which over-claims; each session then falls back individually.",
+      "propagation": "Attempted DML on a non-DML runtime, silent CPU fallback.",
+      "observable": "Logs show fallback; performance unexpectedly CPU.",
+      "safeguards": "Per-session fallback keeps correctness.",
+      "missingSafeguards": "Feature-based EP query.",
+      "evidence": [
+        "rust/export/crates/mask-intel/src/ort_probe.rs"
+      ],
+      "runtimeVerification": "Log EP selection on a DirectML-less machine."
+    },
+    {
+      "id": "RISK-038",
+      "subsystem": "Mask intelligence / staging",
+      "region": "ai-mask",
+      "status": "confirmed-risk",
+      "severity": "low",
+      "trigger": "Crash during frame publish",
+      "rootCause": "write_frame removes the existing file before rename; the manifest is written last.",
+      "propagation": "A previously published frame can be lost; damage is detectable via the manifest, not recoverable.",
+      "observable": "Missing frame with a manifest count mismatch.",
+      "safeguards": "Manifest-last detection; staging GC.",
+      "missingSafeguards": "Write-then-swap without deleting first.",
+      "evidence": [
+        "rust/export/crates/mask-intel/src/store.rs",
+        "rust/export/crates/mask-intel/src/staging.rs"
+      ],
+      "runtimeVerification": "Inject a crash between remove and rename."
+    },
+    {
+      "id": "RISK-039",
+      "subsystem": "Browser host",
+      "region": "sh-browser",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "Synchronous octavius_web_search",
+      "rootCause": "It is a sync Tauri command that drives the embedded browser; sync commands run on the main thread, which is also the UI thread.",
+      "propagation": "The whole UI can block while a search drives CDP.",
+      "observable": "Window unresponsive during web search.",
+      "safeguards": "Research tools are async; this one is not.",
+      "missingSafeguards": "Make it async or spawn a worker.",
+      "evidence": [
+        "apps/desktop/src-tauri/src/commands/browser_cmd/media.rs:13",
+        "apps/desktop/src-tauri/src/commands/browser_cmd/control.rs:27-33"
+      ],
+      "runtimeVerification": "Measure UI responsiveness during a web search."
+    },
+    {
+      "id": "RISK-040",
+      "subsystem": "Browser host / perception",
+      "region": "sh-browser",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "Canvas-only page content",
+      "rootCause": "Perception is AX tree + DOM only; no screenshot path exists in browser/.",
+      "propagation": "Agent X cannot see canvas-drawn UI.",
+      "observable": "Empty or partial PageModel on canvas apps.",
+      "safeguards": "Typed PageModel with Trust marker.",
+      "missingSafeguards": "Optional visual capture path.",
+      "evidence": [
+        "apps/desktop/src-tauri/src/browser/perception/"
+      ],
+      "runtimeVerification": "Perceive a canvas-only page."
+    },
+    {
+      "id": "RISK-041",
+      "subsystem": "Browser host / CDP",
+      "region": "sh-browser",
+      "status": "confirmed-risk",
+      "severity": "low",
+      "trigger": "Each CDP command",
+      "rootCause": "The session reader uses a 50 ms socket read timeout to drain the outbox; commands can wait up to 50 ms before being written.",
+      "propagation": "Added latency per command; no correctness impact.",
+      "observable": "Browser tool latency.",
+      "safeguards": "Per-call 5 s timeout.",
+      "missingSafeguards": "Write-ahead outbox.",
+      "evidence": [
+        "apps/desktop/src-tauri/src/browser/cdp_client.rs"
+      ],
+      "runtimeVerification": "Measure command round-trip."
+    },
+    {
+      "id": "RISK-042",
+      "subsystem": "AI gateway",
+      "region": "sh-ai-gateway",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "A stream is cancelled while blocked on the next chunk",
+      "rootCause": "Cancellation is cooperative between chunks; the chunk wait is bounded only by the 15 s timeout.",
+      "propagation": "Stop can take up to 15 s to surface.",
+      "observable": "Delayed Stop.",
+      "safeguards": "15 s chunk timeout, 120 s idle watchdog.",
+      "missingSafeguards": "Select on cancel while awaiting the chunk.",
+      "evidence": [
+        "apps/desktop/src-tauri/src/ai/gateway/stream_sink.rs",
+        "apps/desktop/src-tauri/src/ai/gateway/http.rs"
+      ],
+      "runtimeVerification": "Cancel a stalled stream and time the terminal event."
+    },
+    {
+      "id": "RISK-043",
+      "subsystem": "AI gateway / credentials",
+      "region": "sh-ai-gateway",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "Persisted key with a slow credential store",
+      "rootCause": "secret_for may perform a blocking keyring read while holding the vault mutex inside async commands.",
+      "propagation": "Gateway tasks and other vault users stall.",
+      "observable": "First request latency; UI busy state.",
+      "safeguards": "Session-only by default; zeroizing secrets.",
+      "missingSafeguards": "spawn_blocking + lock scope.",
+      "evidence": [
+        "apps/desktop/src-tauri/src/ai/credentials.rs"
+      ],
+      "runtimeVerification": "Measure configure/generate latency with persisted keys."
+    },
+    {
+      "id": "RISK-044",
+      "subsystem": "AI gateway / streaming",
+      "region": "sh-ai-gateway",
+      "status": "confirmed-risk",
+      "severity": "low",
+      "trigger": "Stream ends without a terminal event",
+      "rootCause": "The frontend synthesizes done(stop) or AI_EMPTY_STREAM after a quiet grace timer (2 s / 10 s max).",
+      "propagation": "A truncated stream can look like a normal stop.",
+      "observable": "Missing content without an error.",
+      "safeguards": "Gateway stats line records the outcome.",
+      "missingSafeguards": "Propagate the real terminal reason.",
+      "evidence": [
+        "apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_02.ts"
+      ],
+      "runtimeVerification": "Kill the provider mid-stream and inspect the terminal event."
+    },
+    {
+      "id": "RISK-045",
+      "subsystem": "Agent X / dispatch verification",
+      "region": "fe-ai",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "A keyframe/mask/audio-param native write declines during an agent tool",
+      "rootCause": "Per-key writes bypass pendingNativeDispatches, the drain that overrides a tool's ok:true.",
+      "propagation": "A tool can report success while Rust declined that write.",
+      "observable": "Agent says done but the change is missing until hydrate.",
+      "safeguards": "Keyframe store rollback; next hydrate reconciles.",
+      "missingSafeguards": "Track all native legs, not only facade ones.",
+      "evidence": [
+        "apps/editor-ui/src/features/editor/bridge/dispatch-facade.ts",
+        "apps/editor-ui/src/features/editor/store/use-keyframe-store.ts"
+      ],
+      "runtimeVerification": "Force a native decline during a keyframe tool."
+    },
+    {
+      "id": "RISK-046",
+      "subsystem": "Frontend state / authority",
+      "region": "fe-state",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "Native decline after a paste or a local-only batch",
+      "rootCause": "The local leg runs first and may end its batch before the native batch; a native decline cancels only the native side.",
+      "propagation": "TS mirror diverges from Rust until the next hydrate.",
+      "observable": "UI shows a paste that the native store does not have.",
+      "safeguards": "Decline reconciliation re-reads authoritative truth.",
+      "missingSafeguards": "Atomic two-phase commit or local rollback.",
+      "evidence": [
+        "apps/editor-ui/src/features/editor/timeline/timeline.tsx:248-279",
+        "apps/editor-ui/src/features/editor/bridge/dispatch-facade.ts"
+      ],
+      "runtimeVerification": "Inject a native paste failure and compare stores."
+    },
+    {
+      "id": "RISK-047",
+      "subsystem": "Frontend state / revision mirror",
+      "region": "fe-bridge",
+      "status": "confirmed-risk",
+      "severity": "low",
+      "trigger": "Opening a project whose Rust revision is lower than the last seen",
+      "rootCause": "lastSeenRevision is never reset on project switch (only a test reset exists).",
+      "propagation": "New project's project-changed events could be ignored as non-advancing.",
+      "observable": "Stale UI after a switch.",
+      "safeguards": "Hydrate on switch usually refreshes directly.",
+      "missingSafeguards": "Reset on epoch/project change.",
+      "evidence": [
+        "apps/editor-ui/src/features/editor/bridge/native-revision-mirror.ts"
+      ],
+      "runtimeVerification": "Switch to a project with a lower revision counter."
+    },
+    {
+      "id": "RISK-048",
+      "subsystem": "Frontend state / keyframes",
+      "region": "fe-state",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "Concurrent keyframe edits",
+      "rootCause": "Two keyframe stores (module singleton hot cache vs Project.keyframesByClip) sync one-way with a single-reference _ours heuristic.",
+      "propagation": "A missed identity check re-hydrates stale data or swallows an undo.",
+      "observable": "Keyframe reverts or disappears.",
+      "safeguards": "Per-key native mirror and rollback.",
+      "missingSafeguards": "One store.",
+      "evidence": [
+        "apps/editor-ui/src/features/editor/store/use-keyframe-store.ts"
+      ],
+      "runtimeVerification": "Edit a keyframe during a native hydrate."
+    },
+    {
+      "id": "RISK-049",
+      "subsystem": "Timeline / overwrite",
+      "region": "ui-timeline",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "Dragging a clip to a packed track with snapping on",
+      "rootCause": "The drag header claims there is no collision wall, but flush calls magneticSnap with allowOverlap:false, so clampToCollision applies.",
+      "propagation": "A dragged clip can freeze instead of moving.",
+      "observable": "Clip stuck during drag.",
+      "safeguards": "None apparent.",
+      "missingSafeguards": "Consistent allowOverlap policy.",
+      "evidence": [
+        "apps/editor-ui/src/features/editor/timeline/timeline-drag-session.ts:12-21",
+        "apps/editor-ui/src/features/editor/timeline/timeline-drag-session.ts:225"
+      ],
+      "runtimeVerification": "Drag onto a packed track with snapping on."
+    },
+    {
+      "id": "RISK-050",
+      "subsystem": "Timeline / rates",
+      "region": "ui-timeline",
+      "status": "confirmed-defect",
+      "severity": "medium",
+      "trigger": "Time-remapped clip split/trim/overwrite/ripple",
+      "rootCause": "Four different speed models: trim-logic uses timeRemap*playbackRate, overwrite uses details.speed, ripple uses playbackRate, transition handles use playbackRate.",
+      "propagation": "Source mapping can disagree between operations.",
+      "observable": "Wrong source frame after an edit on a remapped clip.",
+      "safeguards": "Each path is internally consistent.",
+      "missingSafeguards": "One rate function.",
+      "evidence": [
+        "apps/editor-ui/src/features/editor/engine/trim-logic.ts:33",
+        "apps/editor-ui/src/features/editor/timeline/timeline-overwrite.ts:114-120",
+        "apps/editor-ui/src/features/editor/engine/ripple-delete/plan.ts:429-433"
+      ],
+      "runtimeVerification": "Apply trim then overwrite to a 200% clip and compare source times."
+    },
+    {
+      "id": "RISK-051",
+      "subsystem": "Timeline / transitions",
+      "region": "ui-timeline",
+      "status": "confirmed-defect",
+      "severity": "low",
+      "trigger": "A short transition then a trim",
+      "rootCause": "Creation enforces a 0.5 ms minimum, trim/ripple delete at 100 ms.",
+      "propagation": "A 50 ms transition survives creation but is deleted by the next trim.",
+      "observable": "Transition disappears after trimming.",
+      "safeguards": "None.",
+      "missingSafeguards": "One minimum constant.",
+      "evidence": [
+        "rust/export/crates/evaluation/src/types/transitions.rs",
+        "apps/editor-ui/src/features/editor/engine/trim-logic.ts:292"
+      ],
+      "runtimeVerification": "Create a 50 ms transition and trim the clip."
+    },
+    {
+      "id": "RISK-052",
+      "subsystem": "Timeline / drag",
+      "region": "ui-timeline",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "Malformed keyframe data during a drag finalize",
+      "rootCause": "partitionKeyframeBag throws inside try/finally with no catch in a DOM listener.",
+      "propagation": "The batch closes and partial commands mirror, but the exception escapes an event handler.",
+      "observable": "Console error and a partially applied edit.",
+      "safeguards": "try/finally closes the batch.",
+      "missingSafeguards": "Catch and roll back.",
+      "evidence": [
+        "apps/editor-ui/src/features/editor/timeline/timeline-overwrite.ts:66-75",
+        "apps/editor-ui/src/features/editor/timeline/timeline-drag-session.ts:362-470"
+      ],
+      "runtimeVerification": "Inject malformed keyframe data and drag."
+    },
+    {
+      "id": "RISK-053",
+      "subsystem": "Timeline / zoom",
+      "region": "ui-timeline",
+      "status": "confirmed-defect",
+      "severity": "low",
+      "trigger": "Default zoom 1/300",
+      "rootCause": "Reducer clamps only a 0.00005 lower bound; the UI clamps 0.01-100 and the default is below the UI minimum.",
+      "propagation": "The header slider's log index math can go out of range.",
+      "observable": "Slider misposition at default zoom.",
+      "safeguards": "None.",
+      "missingSafeguards": "One clamp shared by both.",
+      "evidence": [
+        "apps/editor-ui/src/features/editor/engine/engine-core/reducer.ts:1728-1729",
+        "apps/editor-ui/src/features/editor/engine/time-scale.ts:158-160"
+      ],
+      "runtimeVerification": "Open the editor and inspect the zoom slider at boot."
+    },
+    {
+      "id": "RISK-054",
+      "subsystem": "Effects / capability gating",
+      "region": "ui-panels",
+      "status": "confirmed-defect",
+      "severity": "medium",
+      "trigger": "Mask editing on an effect",
+      "rootCause": "Three disagreeing sources: GPU_CAPABLE_EFFECTS (23), NATIVE_GPU_EFFECT_KINDS (52), capability manifest says nativeCpu for all 122.",
+      "propagation": "The mask editor is gated by one list while the renderer supports another.",
+      "observable": "Mask UI hidden for effects that can render, or offered for ones that cannot.",
+      "safeguards": "Unsupported-effect handling at render.",
+      "missingSafeguards": "One generated capability source.",
+      "evidence": [
+        "apps/editor-ui/src/features/editor/data/video-effects/constants.ts",
+        "apps/editor-ui/src/features/editor/data/effect-capability-manifest.ts"
+      ],
+      "runtimeVerification": "Compare mask visibility against GPU render support for each kind."
+    },
+    {
+      "id": "RISK-055",
+      "subsystem": "Effects / audio gating",
+      "region": "ui-panels",
+      "status": "confirmed-defect",
+      "severity": "medium",
+      "trigger": "Applying one of 18 audio effects",
+      "rootCause": "The capability manifest covers only 28 of 46 audio kinds; the rest resolve to unsupported despite registry entries and [Rust] badges.",
+      "propagation": "Effect is offered in the browser but cannot render.",
+      "observable": "Unsupported error after applying.",
+      "safeguards": "Typed unsupported outcome.",
+      "missingSafeguards": "Generated manifest from the actual rack.",
+      "evidence": [
+        "apps/editor-ui/src/features/editor/data/effect-capability-manifest.ts",
+        "apps/editor-ui/src/features/editor/data/audio-effects/registry.ts"
+      ],
+      "runtimeVerification": "Apply each audio kind and record support."
+    },
+    {
+      "id": "RISK-056",
+      "subsystem": "Monitor / compare",
+      "region": "ui-player",
+      "status": "confirmed-defect",
+      "severity": "low",
+      "trigger": "Monitor compare view",
+      "rootCause": "comparisonView is declared but never read; the renderer has no bypass flag.",
+      "propagation": "Both sides paint the graded image.",
+      "observable": "Compare view shows no difference.",
+      "safeguards": "None.",
+      "missingSafeguards": "Implement bypass or hide the control.",
+      "evidence": [
+        "apps/editor-ui/src/features/editor/player/monitor-compare.tsx"
+      ],
+      "runtimeVerification": "Open compare and toggle."
+    },
+    {
+      "id": "RISK-057",
+      "subsystem": "Mask overlay",
+      "region": "ui-player",
+      "status": "confirmed-defect",
+      "severity": "low",
+      "trigger": "Resizing a rectangle mask by a corner",
+      "rootCause": "Handle math reassigns locals from themselves in branches (newH = newH - dy, newW = newW + dx).",
+      "propagation": "Resize values depend on mutated state; likely wrong geometry.",
+      "observable": "Mask jumps or resizes incorrectly.",
+      "safeguards": "None.",
+      "missingSafeguards": "Fix the arithmetic.",
+      "evidence": [
+        "apps/editor-ui/src/features/editor/player/mask-overlay.tsx"
+      ],
+      "runtimeVerification": "Drag each corner and each edge of a rect mask."
+    },
+    {
+      "id": "RISK-058",
+      "subsystem": "Preview presentation",
+      "region": "ui-player",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "Event-based native preview mirror",
+      "rootCause": "Two delivery paths coexist: the ORPV binary channel (real) and an octavius://preview-frame event that the shell does not emit (stale documentation). The PNG mirror, scrubber and surface status hinge on the event path.",
+      "propagation": "The fallback mirror may never update while the canvas does.",
+      "observable": "PNG mirror/overlays stale relative to the canvas.",
+      "safeguards": "The canvas path is independent.",
+      "missingSafeguards": "One delivery path.",
+      "evidence": [
+        "apps/editor-ui/src/features/editor/player/native-preview.ts",
+        "apps/editor-ui/src/features/editor/player/preview-context.ts:7-10"
+      ],
+      "runtimeVerification": "Check whether octavius://preview-frame is ever emitted."
+    },
+    {
+      "id": "RISK-059",
+      "subsystem": "Export workspace",
+      "region": "ex-runtime",
+      "status": "confirmed-defect",
+      "severity": "low",
+      "trigger": "Starting an export from the workspace",
+      "rootCause": "Two argument shapes are sent to octavius_export_start: flat fps/dims/range from the toolbar adapter, and a canonical config object from the workspace.",
+      "propagation": "The command must accept both; one may silently ignore fields.",
+      "observable": "Settings ignored depending on entry point.",
+      "safeguards": "Both shape paths exist in Rust.",
+      "missingSafeguards": "One typed request.",
+      "evidence": [
+        "apps/editor-ui/src/features/editor/export-workspace/export-client.ts",
+        "apps/editor-ui/src/features/editor/render/tauri-export-adapter.ts",
+        "apps/desktop/src-tauri/src/commands/export.rs"
+      ],
+      "runtimeVerification": "Compare requested vs encoded settings from both entry points."
+    },
+    {
+      "id": "RISK-060",
+      "subsystem": "Connector",
+      "region": "connector",
+      "status": "unverified",
+      "severity": "medium",
+      "trigger": "Native bake/package mode",
+      "rootCause": "The editor client posts connector_bake_submit/package_submit to ws://127.0.0.1:9876, but no Rust handler for those message types exists in this repository.",
+      "propagation": "Native connector packaging depends on an external runtime binary; otherwise it falls back to the client ZIP.",
+      "observable": "Silent fallback or no response.",
+      "safeguards": "JSZip client fallback.",
+      "missingSafeguards": "A server handler or documented absence.",
+      "evidence": [
+        "apps/editor-ui/src/features/editor/interchange/runtime-client.ts",
+        "rust/export/crates/runtime/src/server.rs"
+      ],
+      "runtimeVerification": "Run the WS runtime and send connector_bake_submit."
+    },
+    {
+      "id": "RISK-061",
+      "subsystem": "Packaging",
+      "region": "build-tooling",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "Release build",
+      "rootCause": "Two packaging paths and drifting versions; the MSI is a 911 MiB tree artifact; .cargo/config hardcodes machine paths and jobs=1.",
+      "propagation": "Non-reproducible releases and confusion about the canonical artifact.",
+      "observable": "Different versions/artifacts from different scripts.",
+      "safeguards": "Pester tests for release script helpers.",
+      "missingSafeguards": "One canonical release path.",
+      "evidence": [
+        "packaging/scripts/build-release.ps1",
+        "apps/desktop/src-tauri/tauri.conf.json",
+        ".cargo/config.toml"
+      ],
+      "runtimeVerification": "Build both artifacts and compare versions."
+    },
+    {
+      "id": "RISK-062",
+      "subsystem": "Shell / shutdown",
+      "region": "sh-runtime",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "A worker ignores cancellation at exit",
+      "rootCause": "The exit handler calls std::process::exit(1) when pools or the supervisor time out, skipping destructors.",
+      "propagation": "Abrupt termination (no recovery snapshot after that point).",
+      "observable": "Exit code 1 on close.",
+      "safeguards": "Recovery journal from earlier saves.",
+      "missingSafeguards": "Best-effort final snapshot before exit.",
+      "evidence": [
+        "apps/desktop/src-tauri/src/app.rs:762-784"
+      ],
+      "runtimeVerification": "Simulate a stuck worker at exit."
+    },
+    {
+      "id": "RISK-063",
+      "subsystem": "Export bootstrap",
+      "region": "ex-runtime",
+      "status": "confirmed-defect",
+      "severity": "low",
+      "trigger": "Launch through bootstrap",
+      "rootCause": "The launcher passes --token but the runtime CLI has no --token argument.",
+      "propagation": "Argument parsing fails and the runtime never starts.",
+      "observable": "Bootstrap start fails.",
+      "safeguards": "Direct launch works.",
+      "missingSafeguards": "Align CLI and launcher.",
+      "evidence": [
+        "rust/export/crates/bootstrap/src/launcher.rs:34",
+        "rust/export/crates/runtime/src/main.rs"
+      ],
+      "runtimeVerification": "Run bootstrap start."
+    },
+    {
+      "id": "RISK-064",
+      "subsystem": "Decoder / prefetch",
+      "region": "me-decode",
+      "status": "hygiene",
+      "severity": "low",
+      "trigger": "start_prefetch",
+      "rootCause": "An unbounded detached thread per start with a 1 ms sleep loop and no join; drained only by matching PTS.",
+      "propagation": "Thread and memory accumulation if starts outpace drains.",
+      "observable": "Thread count growth.",
+      "safeguards": "Legacy path, apparently unused by the export provider.",
+      "missingSafeguards": "Bounded pool or removal.",
+      "evidence": [
+        "rust/export/crates/decoder/src/prefetch.rs:60-94"
+      ],
+      "runtimeVerification": "Grep callers and run a stress test."
+    },
+    {
+      "id": "RISK-065",
+      "subsystem": "OAMR / matte cache",
+      "region": "rs-oamr",
+      "status": "confirmed-defect",
+      "severity": "high",
+      "trigger": "Tracked subsystem bytes + matte growth exceed the hard ceiling while DirectoryMatteProvider shares the shell matte cache",
+      "rootCause": "MatteCache::put calls request_memory_admission while the caller holds the shared std::sync::Mutex; over the ceiling, enforce_pressure_policy runs the registered \"matte_cache\" reclaimer which locks that same mutex on the same thread.",
+      "propagation": "Self-deadlock on the preview/render thread and on any thread touching the cache; the governor thread blocks on the same mutex too.",
+      "observable": "Preview stops; no panic; thread stack shows enforce_pressure_policy -> matte_cache reclaimer -> Mutex::lock.",
+      "safeguards": "None on this path; readback_ring deliberately runs admission outside its lock ('so pressure reclaimers cannot deadlock').",
+      "missingSafeguards": "Run admission before locking, or exempt/queue the reclaimer, or make the accounting reservation lock-free.",
+      "evidence": [
+        "rust/export/crates/mask-intel/src/provider_dir.rs:211-215",
+        "rust/export/crates/mask-intel/src/cache.rs:214-225",
+        "rust/export/crates/protocol/src/resource_pressure.rs:720-746,771-792",
+        "apps/desktop/src-tauri/src/state/core.rs:521-535",
+        "apps/desktop/src-tauri/src/commands/mattes.rs:302-305,327"
+      ],
+      "runtimeVerification": "With a shared cache installed, set ceilings low so total+requested > hard, then call read_frame."
+    },
+    {
+      "id": "RISK-066",
+      "subsystem": "OAMR / preview queues",
+      "region": "rs-caches",
+      "status": "accounting-gap",
+      "severity": "medium",
+      "trigger": "Persistent preview-render enabled and/or slow consumer",
+      "rootCause": "Reader ahead queue (192 MiB) and FrameStream inflight (soft 64 + forgiven 64 + one frame) are tracked only by private counters, not SubsystemMemory.",
+      "propagation": "current_pressure_tier misses those allocations; reclamation never targets them.",
+      "observable": "Pressure reads Normal while hundreds of MiB are retained.",
+      "safeguards": "Per-component caps still bound each structure.",
+      "missingSafeguards": "Register both under SubsystemMemory with reclaimers.",
+      "evidence": [
+        "apps/desktop/src-tauri/src/preview_render/reader.rs:60,444-479",
+        "apps/desktop/src-tauri/src/frame_stream.rs:75-89,387-424",
+        "rust/export/crates/protocol/src/resource_pressure.rs:41-52"
+      ],
+      "runtimeVerification": "Fill the reader queue and compare aggregate_memory_snapshot with process working set."
+    },
+    {
+      "id": "RISK-067",
+      "subsystem": "Preview presentation",
+      "region": "sh-preview",
+      "status": "potential-race",
+      "severity": "medium",
+      "trigger": "Reader worker and live render worker both publishing in the same generation/revision",
+      "rootCause": "PreviewRing::publish fences generation and revision only, not frame index; the reader publishes the desired frame while the live worker publishes a leaded target; take_latest serves whichever pushed last.",
+      "propagation": "A same-era older frame can become newest and be presented once.",
+      "observable": "One-frame backward jump when the reader wakes on a cached segment mid-playback.",
+      "safeguards": "Delivery re-checks generation/revision; deadline decide can drop stale-age frames.",
+      "missingSafeguards": "Ring-level monotonic frame_index fence for same era, or route cached and live through one ordered gate.",
+      "evidence": [
+        "apps/desktop/src-tauri/src/preview_pipeline/ring.rs:464-510",
+        "apps/desktop/src-tauri/src/preview_render/reader.rs:230-352",
+        "apps/desktop/src-tauri/src/preview_loop/render.rs:394-400,1583-1602",
+        "apps/desktop/src-tauri/src/preview_loop/delivery.rs:160-172,215-219"
+      ],
+      "runtimeVerification": "Log ring publish (frame_index, ring_sequence) with preview-render enabled and look for descending delivered indices."
+    },
+    {
+      "id": "RISK-068",
+      "subsystem": "Export / mux finish",
+      "region": "ex-encode",
+      "status": "confirmed-defect",
+      "severity": "high",
+      "trigger": "ffmpeg child does not exit after stdin closes during StreamHandle::finish / SequenceStreamHandle::finish",
+      "rootCause": "finish() calls child.wait() with no timeout; the 15 min watchdog emits export-done and cancels the token, but the token is not checked during finish and the worker thread remains blocked in the single-worker queue loop.",
+      "propagation": "The failed job never releases the export worker; every later queued export never starts. Child process never killed.",
+      "observable": "UI shows export failed after 15 min; later exports sit at queued forever; ffmpeg child remains alive.",
+      "safeguards": "Watchdog terminal event; Drop kills child but cannot run until wait() returns.",
+      "missingSafeguards": "Timed wait (try_wait loop) + kill on deadline or cancel.",
+      "evidence": [
+        "rust/export/crates/muxer/src/lib.rs:927-952,1170-1196",
+        "rust/export/crates/muxer/src/lib.rs:138,704",
+        "apps/desktop/src-tauri/src/commands/export_watchdog.rs:29-31,93-120",
+        "apps/desktop/src-tauri/src/commands/export.rs:1126-1138",
+        "rust/export/crates/runtime/src/pipeline.rs:817,999-1014,1062-1082"
+      ],
+      "runtimeVerification": "Suspend the ffmpeg child during finish, cancel, enqueue a second export."
+    },
+    {
+      "id": "RISK-069",
+      "subsystem": "Mask intelligence / commands",
+      "region": "ai-mask",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "Repeated segmentation clicks or two tracking runs",
+      "rootCause": "Each command constructs NativePromptSegmentationEngine::default() (five ONNX sessions) inside the async command; tracking runs its blocking decode/inference loop in the async task; a same-requestId insert at mask_intel.rs:220 replaces the cancel flag without setting the old one.",
+      "propagation": "Repeated model load cost; concurrent engines multiply ONNX thread pools (4 intra threads per session); superseded runs are not stopped.",
+      "observable": "Slow first mask operation; high thread/CPU during parallel tracking.",
+      "safeguards": "Cooperative cancel checked per frame in the tracking loop; 4 intra threads per session.",
+      "missingSafeguards": "Cached engine/session manager, single-flight per mask, spawn_blocking, supersession cancel.",
+      "evidence": [
+        "apps/desktop/src-tauri/src/commands/mask_intel.rs:46,190-388,220",
+        "rust/export/crates/mask-intel/src/inference.rs:59-71",
+        "rust/export/crates/mask-intel/src/sam2_engine.rs:50-58",
+        "rust/export/crates/mask-intel/src/ort_sys.rs:36-59"
+      ],
+      "runtimeVerification": "Time two sequential segment_frame calls and launch two tracking runs for one mask."
+    },
+    {
+      "id": "RISK-070",
+      "subsystem": "OAMR / admission",
+      "region": "rs-oamr",
+      "status": "confirmed-risk",
+      "severity": "medium",
+      "trigger": "Concurrent allocations across subsystems at the hard ceiling",
+      "rootCause": "Admission is advisory (no reservation); Essential callers (audio session prep, readback acquire, preview ring publish) are never rejected; decoded-audio cache checks delta, releases the lock, then admits and re-inserts.",
+      "propagation": "Hard ceiling can be exceeded transiently or by Essential allocations.",
+      "observable": "Aggregate tracked bytes above hard_ceiling_bytes.",
+      "safeguards": "Per-owner budgets; test pins advisory semantics (resource_pressure.rs:969-980).",
+      "missingSafeguards": "Reserved admission inside one lock or hard-gated Essential callers.",
+      "evidence": [
+        "rust/export/crates/protocol/src/resource_pressure.rs:771-792,812-814,969-980",
+        "rust/export/crates/audio/src/lib.rs:231-243",
+        "rust/engine/crates/octavius-playback/src/audio_session.rs:2077,2114",
+        "rust/export/crates/gpu/src/readback_ring.rs:327",
+        "apps/desktop/src-tauri/src/preview_pipeline/ring.rs:449"
+      ],
+      "runtimeVerification": "Set ceilings near current tracked total and run preview + audio + mask concurrently; sample aggregate snapshot."
+    },
+    {
+      "id": "RISK-071",
+      "subsystem": "Shell / resource telemetry",
+      "region": "sh-runtime",
+      "status": "confirmed-defect",
+      "severity": "low",
+      "trigger": "octavius_resource_telemetry_start then stop",
+      "rootCause": "Sampler loop never reads the running flag; stop only stores false.",
+      "propagation": "Opt-in sampler thread never stops.",
+      "observable": "Samples continue to accumulate after stop.",
+      "safeguards": "Opt-in via OCTAVIUS_RESOURCE_TELEMETRY; bounded ring.",
+      "missingSafeguards": "Check the flag in the loop.",
+      "evidence": [
+        "apps/desktop/src-tauri/src/resource_telemetry.rs:141-160"
+      ],
+      "runtimeVerification": "Start, stop, wait 2 s, check sample ring growth."
+    }
+  ]
+}
