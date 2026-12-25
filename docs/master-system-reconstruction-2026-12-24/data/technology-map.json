@@ -1,0 +1,373 @@
+{
+ "generatedAt": "2026-12-24",
+ "technologies": [
+  {
+   "id": "tech-ffmpeg",
+   "name": "FFmpeg / ffprobe",
+   "status": "confirmed",
+   "evidence": [
+    "rust/export/crates/decoder/src/ffmpeg/",
+    "rust/export/crates/muxer/",
+    "apps/desktop/src-tauri/src/commands/media.rs"
+   ],
+   "detail": "decode, encode, mux, probe; packaged build",
+   "usedBy": [
+    "sh-clipping-worker",
+    "sh-captions-generate",
+    "clip-render",
+    "mux-mp4",
+    "ex-validation",
+    "fs-ffmpeg",
+    "dec-video-provider",
+    "dec-streaming"
+   ]
+  },
+  {
+   "id": "tech-gstreamer",
+   "name": "GStreamer 0.25",
+   "status": "confirmed",
+   "evidence": [
+    "rust/export/crates/decoder/src/gstreamer_provider.rs",
+    "apps/desktop/src-tauri/src/gstreamer_runtime.rs"
+   ],
+   "detail": "preview decode",
+   "usedBy": [
+    "fs-gstreamer",
+    "dec-gst",
+    "sh-media-slots"
+   ]
+  },
+  {
+   "id": "tech-wgpu",
+   "name": "wgpu 0.19 + WGSL",
+   "status": "confirmed",
+   "evidence": [
+    "rust/export/crates/gpu/Cargo.toml",
+    "apps/desktop/src-tauri/Cargo.toml"
+   ],
+   "detail": "GPU execution, surface, WebGPU canvas in UI",
+   "usedBy": [
+    "gpu-device"
+   ]
+  },
+  {
+   "id": "tech-skia",
+   "name": "Skia text raster",
+   "status": "gated",
+   "evidence": [
+    "rust/export/crates/evaluation/src/text_renderer/skia_paint.rs"
+   ],
+   "detail": "feature skia-paint; NER_TEXT_BACKEND",
+   "usedBy": [
+    "ev-text"
+   ]
+  },
+  {
+   "id": "tech-rustybuzz",
+   "name": "rustybuzz 0.20 + ttf-parser + ab_glyph",
+   "status": "confirmed",
+   "evidence": [
+    "rust/export/crates/evaluation/Cargo.toml",
+    "rust/export/crates/renderer/src/fonts.rs"
+   ],
+   "detail": "shaping and font parsing",
+   "usedBy": [
+    "ev-text"
+   ]
+  },
+  {
+   "id": "tech-network",
+   "name": "HTTPS provider transport",
+   "status": "confirmed",
+   "evidence": [
+    "apps/desktop/src-tauri/src/ai/gateway/http.rs",
+    "apps/desktop/src-tauri/src/media_search.rs"
+   ],
+   "detail": "reqwest + rustls to LLM and stock providers",
+   "usedBy": [
+    "sh-ai-gateway",
+    "sh-media-search"
+   ]
+  },
+  {
+   "id": "tech-cpal",
+   "name": "cpal 0.16 (vendored)",
+   "status": "confirmed",
+   "evidence": [
+    "rust/vendor/cpal",
+    "rust/engine/Cargo.toml"
+   ],
+   "detail": "audio device output",
+   "usedBy": [
+    "pb-audio-sink",
+    "pb-audio"
+   ]
+  },
+  {
+   "id": "tech-onnx",
+   "name": "ONNX Runtime + DirectML",
+   "status": "confirmed",
+   "evidence": [
+    "rust/export/crates/mask-intel/src/ort_sys.rs",
+    "rust/export/crates/mask-intel/src/ort_probe.rs"
+   ],
+   "detail": "SAM2 inference; CPU EP or DirectML",
+   "usedBy": [
+    "mask-ort"
+   ]
+  },
+  {
+   "id": "tech-mediapipe",
+   "name": "MediaPipe tasks-vision 0.10.18",
+   "status": "confirmed",
+   "evidence": [
+    "apps/editor-ui/package.json",
+    "apps/editor-ui/src/features/editor/rotoscope/browser/engine/mediapipe-engine.ts"
+   ],
+   "detail": "browser segmentation",
+   "usedBy": [
+    "rot-engine"
+   ]
+  },
+  {
+   "id": "tech-whisper",
+   "name": "whisper.cpp (whisper-rs)",
+   "status": "gated",
+   "evidence": [
+    "rust/engine/crates/octavius-captions/src/inference/whisper.rs"
+   ],
+   "detail": "feature backend-whisper; CPU",
+   "usedBy": [
+    "cap-whisper"
+   ]
+  },
+  {
+   "id": "tech-chromium",
+   "name": "Packaged Chromium",
+   "status": "confirmed",
+   "evidence": [
+    "apps/desktop/src-tauri/browser-runtime",
+    "apps/desktop/src-tauri/src/browser/chromium_host/"
+   ],
+   "detail": "embedded browser process",
+   "usedBy": [
+    "sh-browser-host"
+   ]
+  },
+  {
+   "id": "tech-webview2",
+   "name": "Tauri WebView2 window",
+   "status": "confirmed",
+   "evidence": [
+    "apps/desktop/src-tauri/tauri.conf.json"
+   ],
+   "detail": "main application window",
+   "usedBy": [
+    "ui-editor-root"
+   ]
+  },
+  {
+   "id": "tech-tauri",
+   "name": "Tauri 2",
+   "status": "confirmed",
+   "evidence": [
+    "apps/desktop/src-tauri/Cargo.toml"
+   ],
+   "detail": "shell, IPC, plugins dialog/fs",
+   "usedBy": [
+    "ipc-generate-handler"
+   ]
+  },
+  {
+   "id": "tech-next-react",
+   "name": "Next 16 + React 19 + TypeScript 5",
+   "status": "confirmed",
+   "evidence": [
+    "apps/editor-ui/package.json"
+   ],
+   "detail": "editor UI",
+   "usedBy": [
+    "ui-routes"
+   ]
+  },
+  {
+   "id": "tech-zustand",
+   "name": "Zustand 5",
+   "status": "confirmed",
+   "evidence": [
+    "apps/editor-ui/package.json",
+    "apps/editor-ui/src/features/editor/ai/store/ai-store.ts"
+   ],
+   "detail": "AI/usage/skills/font/preset stores",
+   "usedBy": [
+    "fe-ai-store"
+   ]
+  },
+  {
+   "id": "tech-radix-tailwind",
+   "name": "Radix UI + Tailwind 4",
+   "status": "confirmed",
+   "evidence": [
+    "apps/editor-ui/package.json",
+    "apps/editor-ui/src/components/ui/"
+   ],
+   "detail": "UI primitives and styling",
+   "usedBy": [
+    "ui-editor-root"
+   ]
+  },
+  {
+   "id": "tech-tokio",
+   "name": "Tokio 1",
+   "status": "confirmed",
+   "evidence": [
+    "rust/export/Cargo.toml",
+    "apps/desktop/src-tauri/Cargo.toml"
+   ],
+   "detail": "async runtime in shell and export",
+   "usedBy": [
+    "ex-pipeline"
+   ]
+  },
+  {
+   "id": "tech-serde",
+   "name": "serde / serde_json",
+   "status": "confirmed",
+   "evidence": [
+    "multiple Cargo.toml"
+   ],
+   "detail": "wire and file formats",
+   "usedBy": [
+    "ec-commands"
+   ]
+  },
+  {
+   "id": "tech-parking-lot",
+   "name": "parking_lot 0.12",
+   "status": "confirmed",
+   "evidence": [
+    "rust/engine/Cargo.toml",
+    "apps/desktop/src-tauri/Cargo.toml"
+   ],
+   "detail": "mutexes, condvars",
+   "usedBy": [
+    "sh-appstate"
+   ]
+  },
+  {
+   "id": "tech-rubato",
+   "name": "rubato 0.14",
+   "status": "confirmed",
+   "evidence": [
+    "rust/export/crates/audio"
+   ],
+   "detail": "sinc resampling",
+   "usedBy": [
+    "pb-resampler"
+   ]
+  },
+  {
+   "id": "tech-symphonia",
+   "name": "Symphonia 0.5",
+   "status": "confirmed",
+   "evidence": [
+    "rust/export/crates/audio"
+   ],
+   "detail": "audio demux/decode",
+   "usedBy": [
+    "au-source-reader"
+   ]
+  },
+  {
+   "id": "tech-remotion",
+   "name": "Remotion 4.0.448",
+   "status": "declared-unused",
+   "evidence": [
+    "apps/editor-ui/package.json"
+   ],
+   "detail": "declared; no runtime usage established in this audit",
+   "usedBy": []
+  },
+  {
+   "id": "tech-pg-kysely",
+   "name": "pg + kysely",
+   "status": "declared-unused",
+   "evidence": [
+    "apps/editor-ui/package.json"
+   ],
+   "detail": "declared; no database path found in editor runtime",
+   "usedBy": []
+  },
+  {
+   "id": "tech-socketio",
+   "name": "socket.io-client",
+   "status": "declared-unused",
+   "evidence": [
+    "apps/editor-ui/package.json"
+   ],
+   "detail": "declared; runtime uses Tauri IPC and WS export adapter",
+   "usedBy": []
+  },
+  {
+   "id": "tech-genai",
+   "name": "Google GenAI SDK",
+   "status": "declared-unused",
+   "evidence": [
+    "apps/editor-ui/package.json"
+   ],
+   "detail": "declared; LLM path is the Rust gateway",
+   "usedBy": []
+  },
+  {
+   "id": "tech-lucide",
+   "name": "lucide-react + shared icons",
+   "status": "confirmed",
+   "evidence": [
+    "apps/editor-ui/src/components/shared/"
+   ],
+   "detail": "icon vocabulary",
+   "usedBy": [
+    "ui-editor-root"
+   ]
+  },
+  {
+   "id": "tech-framer-gsap",
+   "name": "framer-motion + GSAP",
+   "status": "confirmed",
+   "evidence": [
+    "apps/editor-ui/package.json",
+    "apps/editor-ui/src/features/editor/toolbox/StaggeredMenu.tsx"
+   ],
+   "detail": "UI animation",
+   "usedBy": [
+    "ui-genie-animation"
+   ]
+  }
+ ],
+ "declaredButUnused": [
+  {
+   "name": "Remotion 4.0.448",
+   "evidence": [
+    "apps/editor-ui/package.json"
+   ]
+  },
+  {
+   "name": "pg + kysely",
+   "evidence": [
+    "apps/editor-ui/package.json"
+   ]
+  },
+  {
+   "name": "socket.io-client",
+   "evidence": [
+    "apps/editor-ui/package.json"
+   ]
+  },
+  {
+   "name": "Google GenAI SDK",
+   "evidence": [
+    "apps/editor-ui/package.json"
+   ]
+  }
+ ]
+}
