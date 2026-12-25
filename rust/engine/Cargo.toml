@@ -60,6 +60,7 @@ ner-preflight = { path = "../export/crates/preflight" }
 ner-render-graph = { path = "../export/crates/render-graph" }
 ner-forensic = { path = "../export/crates/forensic" }
 ner-curves = { path = "../export/crates/curves" }
+octavius-mds = { path = "../export/crates/mds" }
 cpal = "=0.16.0"
 
 # Vendored cpal fork (reviewed WASAPI lifetime fixes), relocated to rust/vendor/cpal
