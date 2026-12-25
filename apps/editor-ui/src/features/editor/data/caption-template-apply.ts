@@ -2,6 +2,44 @@ import type { CaptionTemplate, ActiveTypography } from "./caption-template-types
 import { updateDetails } from "../engine/commands";
 import { engineStore } from "../engine/engine-core";
 import { createEditorDispatcher } from "../bridge/dispatch-facade";
+import { withMdsOperation } from "../bridge/mds-client";
+
+/**
+ * Compact, machine-readable summary of the EFFECTIVE preset parameters that
+ * are about to be written into clip details. Used as MDS span detail so a
+ * trace can reconstruct "which preset was selected and what it applied"
+ * without dumping the whole patch.
+ */
+export function summarizeCaptionTemplateForMds(
+  template: CaptionTemplate,
+): Record<string, unknown> {
+  const typography = template.typography ?? {};
+  const effects = template.effects ?? {};
+  const layout = template.layout;
+  const animation = (template as unknown as { animation?: Record<string, unknown> }).animation;
+  return {
+    template_id: template.id,
+    name: template.name,
+    category: template.category,
+    font_family: typography.fontFamily,
+    font_size: typography.fontSize,
+    font_weight: typography.fontWeight,
+    text_transform: typography.textTransform,
+    alignment: layout?.align,
+    fill: (template as unknown as { fill?: unknown }).fill,
+    stroke: effects.stroke
+      ? { color: effects.stroke.color, width: effects.stroke.width }
+      : null,
+    shadow: effects.shadow
+      ? { color: effects.shadow.color, x: effects.shadow.x, y: effects.shadow.y, blur: effects.shadow.blur }
+      : null,
+    glow: effects.glow
+      ? { color: effects.glow.color, radius: effects.glow.radius, intensity: effects.glow.intensity }
+      : null,
+    layout: layout ?? null,
+    animation: animation ?? null,
+  };
+}
 
 // Lock 1: non-React module, so the facade is bound once at module level over
 // engineStore.dispatch (same pattern as use-timeline-events.ts). Template
@@ -324,17 +362,31 @@ export function applyCaptionTemplate(
 ): void {
 	if (clipIds.length === 0) return;
 	const state = engineStore.getState();
-	for (const clipId of clipIds) {
-		const clip = state.clips[clipId];
-		const words = (clip?.details?.words as WordFlag[] | undefined) ?? [];
-		const patch = buildTemplateDetailsPatch(template, words);
-		void dispatchIntent(
-			updateDetails(clipId, {
-				...patch,
-				appliedTemplateId: template.id,
+	const effectiveSummary = summarizeCaptionTemplateForMds(template);
+	withMdsOperation(
+		"fe-bridge",
+		"preset_apply",
+		{
+			input_id: `preset:${template.id}`,
+			detail: JSON.stringify({
+				effective_params: effectiveSummary,
+				target_clips: clipIds.length,
 			}),
-		).catch((error: unknown) => {
-			console.error("[caption-template-apply] native template mirror failed", error);
-		});
-	}
+		},
+		() => {
+			for (const clipId of clipIds) {
+				const clip = state.clips[clipId];
+				const words = (clip?.details?.words as WordFlag[] | undefined) ?? [];
+				const patch = buildTemplateDetailsPatch(template, words);
+				void dispatchIntent(
+					updateDetails(clipId, {
+						...patch,
+						appliedTemplateId: template.id,
+					}),
+				).catch((error: unknown) => {
+					console.error("[caption-template-apply] native template mirror failed", error);
+				});
+			}
+		},
+	);
 }
