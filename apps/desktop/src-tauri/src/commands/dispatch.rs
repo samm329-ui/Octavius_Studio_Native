@@ -165,7 +165,12 @@ pub(crate) fn octavius_dispatch(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
     command: serde_json::Value,
+    // Optional MDS trace correlation supplied by the frontend MDS client.
+    // Missing values (legacy callers / UI) are valid: a new trace is allocated.
+    mds_trace_id: Option<u64>,
+    mds_parent_span_id: Option<u64>,
 ) -> Result<bool, String> {
+    use octavius_mds::schema::{ErrorClass, EventKind, Outcome, Subsystem};
     let wire_type = wire_command_type(&command);
     // An active historical preview is strictly read-only. Fail closed at the
     // authoritative boundary even if a UI path bypasses the TypeScript gate.
@@ -177,11 +182,36 @@ pub(crate) fn octavius_dispatch(
         && !PREVIEW_ALLOWED.contains(&wire_type.as_str())
     {
         tracing::info!(target: "native_preview", "[HISTORICAL-PREVIEW] declined {wire_type}: read-only preview active");
+        crate::mds::record_point(
+            EventKind::Command,
+            Subsystem::Ipc,
+            format!("dispatch_declined:{wire_type}"),
+            Some("historical preview active".to_string()),
+        );
         return Ok(false);
     }
-    validate_settings_wire(&command, &wire_type)?;
-    let cmd: EditorCommand =
-        serde_json::from_value(command).map_err(|e| format!("invalid command: {e:#}"))?;
+    if let Err(err) = validate_settings_wire(&command, &wire_type) {
+        crate::mds::record_point(
+            EventKind::Error,
+            Subsystem::Ipc,
+            format!("dispatch_invalid:{wire_type}"),
+            Some(err.clone()),
+        );
+        return Err(err);
+    }
+    let cmd: EditorCommand = match serde_json::from_value(command) {
+        Ok(cmd) => cmd,
+        Err(e) => {
+            let err = format!("invalid command: {e:#}");
+            crate::mds::record_point(
+                EventKind::Error,
+                Subsystem::Ipc,
+                format!("dispatch_decode_error:{wire_type}"),
+                Some(err.clone()),
+            );
+            return Err(err);
+        }
+    };
     // Phase 11: transport mirrors don't change content, so they must NOT
     // invalidate the frame cache ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â the playback clock dispatches SetPlayhead
     // every ~16 ms and would otherwise flush the cache continuously. They
@@ -189,6 +219,21 @@ pub(crate) fn octavius_dispatch(
     // Lock 3: the same fact is owned by `changed_slices::is_transport_mirror`
     // so the classifier and this filter can never disagree.
     let is_transport_mirror = changed_slices::is_transport_mirror(&cmd);
+    // MDS: transport mirrors run at clock cadence and are deliberately NOT
+    // traced as user commands (they would flood the trace without adding
+    // information); playback is observed through frame/audio stages instead.
+    let mut mds_span = if is_transport_mirror {
+        None
+    } else {
+        crate::mds::begin_span(
+            EventKind::Command,
+            Subsystem::ShRuntime,
+            format!("dispatch:{wire_type}"),
+            mds_trace_id,
+            mds_parent_span_id,
+        )
+        .map(|s| s.with_ids(format!("cmd:{wire_type}"), String::new()))
+    };
     let mirror_transport = matches!(
         cmd,
         EditorCommand::SetPlayhead { .. }
@@ -255,6 +300,19 @@ pub(crate) fn octavius_dispatch(
         state.note_preview_content_edit();
     }
     log_dispatch_outcome("dispatch", &wire_type, applied, before, after, &changed);
+    if let Some(mut span) = mds_span.take() {
+        span.set_output_id(format!("rev:{after}"));
+        span.set_revision(after);
+        let span = span.with_detail(format!(
+            "applied={applied} before_rev={before} after_rev={after} changed={}",
+            changed.len()
+        ));
+        if applied {
+            span.finish(Outcome::Ok, ErrorClass::None);
+        } else {
+            span.finish(Outcome::Rejected, ErrorClass::UserInput);
+        }
+    }
     if after != before {
         emit_project_changed(&app, after, changed);
     }
@@ -288,6 +346,14 @@ pub(crate) async fn octavius_track_mask(
         .unwrap_or("")
         .to_string();
     let cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let mds_span = crate::mds::begin_span(
+        octavius_mds::schema::EventKind::Span,
+        octavius_mds::schema::Subsystem::AiMask,
+        "track_mask",
+        None,
+        None,
+    )
+    .map(|s| s.with_ids(format!("request:{}", if request_id.is_empty() { "?" } else { &request_id }), String::new()));
     if !request_id.is_empty() {
         // A same-id superseding run stops the older one rather than racing it.
         if let Some(previous) = state
@@ -311,6 +377,13 @@ pub(crate) async fn octavius_track_mask(
     });
     let result = tauri::async_runtime::spawn_blocking(move || {
         use tauri::Emitter as _;
+        let _mds_lease = if crate::mds::fast_active() {
+            Some(crate::mds::begin_work(
+                octavius_mds::activity::RuntimeWorkKind::MaskInference,
+            ))
+        } else {
+            None
+        };
         let mut on_progress = |done: usize, total: usize| {
             let _ = app.emit(
                 "octavius://mask-track-progress",
@@ -337,6 +410,12 @@ pub(crate) async fn octavius_track_mask(
             .is_some_and(|flag| std::sync::Arc::ptr_eq(flag, &cancel))
         {
             cancels.remove(&request_id);
+        }
+    }
+    if let Some(span) = mds_span {
+        match &result {
+            Ok(_) => span.finish_ok(),
+            Err(err) => span.finish_error(octavius_mds::schema::ErrorClass::Inference, err),
         }
     }
     result
@@ -785,9 +864,12 @@ pub(crate) fn octavius_dispatch_fenced(
     transaction_id: String,
     expected_fence: octavius_app::dispatch_fenced::RevisionFence,
     command: serde_json::Value,
+    mds_trace_id: Option<u64>,
+    mds_parent_span_id: Option<u64>,
 ) -> Result<FencedDispatchResponse, crate::error_envelope::CommandErrorEnvelope> {
     use crate::error_envelope::{CommandErrorCode, CommandErrorEnvelope};
     use octavius_app::dispatch_fenced::ReceiptOutcome;
+    use octavius_mds::schema::{ErrorClass, EventKind, Outcome, Subsystem};
 
     let wire_type = wire_command_type(&command);
     const PREVIEW_ALLOWED: [&str; 5] = [
@@ -826,6 +908,18 @@ pub(crate) fn octavius_dispatch_fenced(
             | EditorCommand::SetPlaying { .. }
             | EditorCommand::SetPlaybackRate { .. }
     );
+    let mds_span = if changed_slices::is_transport_mirror(&cmd) {
+        None
+    } else {
+        crate::mds::begin_span(
+            EventKind::Command,
+            Subsystem::ShRuntime,
+            format!("dispatch_fenced:{wire_type}"),
+            mds_trace_id,
+            mds_parent_span_id,
+        )
+        .map(|s| s.with_ids(format!("cmd:{wire_type}"), format!("tx:{transaction_id}")))
+    };
 
     let (receipt, before, after, fence, changed) = {
         let mut store = state.store.lock();
@@ -854,6 +948,20 @@ pub(crate) fn octavius_dispatch_fenced(
         state.note_preview_content_edit();
     }
     log_dispatch_outcome("dispatch_fenced", &wire_type, applied, before, after, &changed);
+    if let Some(mut span) = mds_span {
+        span.set_output_id(format!("rev:{after}"));
+        span.set_revision(after);
+        let span = span.with_detail(format!(
+            "applied={applied} outcome={:?} before_rev={before} after_rev={after} changed={}",
+            receipt.outcome,
+            changed.len()
+        ));
+        if applied {
+            span.finish(Outcome::Ok, ErrorClass::None);
+        } else {
+            span.finish(Outcome::Rejected, ErrorClass::UserInput);
+        }
+    }
     if after != before {
         emit_project_changed(&app, after, changed.clone());
     }
