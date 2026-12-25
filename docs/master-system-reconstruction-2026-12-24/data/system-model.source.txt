@@ -1,0 +1,1353 @@
+# Octavius Studio master system model - compact source DSL
+# id | label | region | kind | status | evidence ; separated | detail
+@meta head=580b2983ce29e351c98b5b8d2c14832e40af645a branch=production-readiness
+
+@region ui-shell | Application shell: menus, toolbar, dialogs, shortcuts | 0 | #4cc2ff | Global navigation and command surfaces
+@region ui-panels | Panels and inspectors | 0 | #58a6ff | Project/media, effect controls, text, keyframes, curves, audio, scopes, source monitor, export workspace
+@region ui-timeline | Timeline and editing interactions | 0 | #79c0ff | Tracks, clips, trimming, tools, drag sessions, context menus
+@region ui-player | Program monitor and overlays | 0 | #a5d6ff | Preview canvas, transport, guides, mask/transform overlays
+@region fe-state | Frontend state: EngineStore, reducer, selectors, history | 1 | #d2a8ff | Optimistic mirror of the Rust authoritative store
+@region fe-bridge | Native bridge: dispatch facade, invoke, events, revision mirror | 1 | #bc8cff | The single TS-to-Rust boundary and its clients
+@region fe-ai | Agent X frontend: runtime, tools, gateway client, UI | 1 | #e2c5ff | AI agent loop, capability map and tool registry
+@region ipc | Tauri IPC surface: commands, events, channels | 2 | #ffa657 | 270+ registered commands, event bus, frame channels
+@region sh-runtime | Tauri shell runtime: AppState, command domains, workers | 3 | #ff8f5e | The native host process and its managed state
+@region sh-preview | Native preview pipeline: clock, scheduler, ring, snapshot, render worker | 3 | #ff7b72 | Live transport to rendered frame
+@region sh-delivery | Presentation and delivery: FrameStream, sidecar, monitor state, surface | 3 | #ff6b6b | Frames to the webview or native surface
+@region sh-preview-cache | Persistent preview artifact cache: bake and reader workers | 3 | #ff5f56 | Cached validated segments into the same ring
+@region sh-browser | Embedded Chromium browser and CDP perception | 3 | #ff9bce | Packaged browser hosted in a child HWND, driven over CDP
+@region sh-ai-gateway | Rust AI gateway: providers, credentials, streaming | 3 | #ffb3d9 | The only LLM network boundary
+@region eng-core | octavius-core: model, commands, reducer, history, registries | 4 | #2ea043 | Project schema and the native editing semantics
+@region eng-app | octavius-app: Store, dispatch, persistence, media ops, interchange | 4 | #3fb950 | The authoritative native project owner
+@region eng-format | octavius-format: project file and recovery journal | 4 | #56d364 | Envelope decode, atomic writes, crash recovery
+@region eng-media | octavius-media: asset registry and source resolution | 4 | #7ee787 | Project-scoped media identity
+@region eng-preview-cache | octavius-preview-cache: segment store, manifest, queue | 4 | #96f2a8 | On-disk validated preview artifacts
+@region pb-engine | octavius-playback: transport, frame cache, fast path, scene | 5 | #56d4dd | Native playback path and frame evaluation bridge
+@region pb-audio | Audio engine: AudioSession, PcmRing, mixer, racks, cpal | 5 | #e3b341 | Seekable live audio and export mixing
+@region me-decode | Media decode: ner-decoder providers, ffmpeg, GStreamer | 5 | #39c5cf | Frame and audio decoding backends
+@region me-providers | Shell media providers: cache, resolution, slots | 5 | #76e4ec | Provider sessions per clip key
+@region me-ingest | Media ingestion: probe, hash, asset store, thumbnails, waveforms | 5 | #9bf0f5 | File to project asset
+@region ev-core | Timeline evaluation: SceneIR, clip/effect/keyframe/transition eval | 6 | #bc8cff | Time to frame description
+@region rd-cpu | CPU renderer: text, grading, effects, transitions | 6 | #a371f7 | Software raster path
+@region gpu-exec | GPU executor: wgpu device, passes, shaders, readback | 6 | #8b5cf6 | Hardware raster path
+@region rg-graph | Render graph, canonical frames, color, curves, snapshot | 6 | #7c58dd | Graph build, frame contracts, project snapshot
+@region ex-runtime | Export runtime: service, pipeline, providers, validation | 7 | #f85149 | The canonical in-process export boundary
+@region ex-audio | Export audio: mixer, racks, loudness, analysis | 7 | #ff7b72 | Audio for export and analysis
+@region ex-encode | Encoding and muxing: encoder seam, ffmpeg muxer | 7 | #ffa198 | Frames and audio to a container
+@region ex-preflight | Preflight and capability registries | 7 | #ffc3ba | Fail-closed legality before a render
+@region rs-oamr | OAMR resource pressure authority | 8 | #7ee787 | Tiers, accounting, reclaimers, admission
+@region rs-caches | Caches and budgets: frame, matte, GPU pool, readback, audio | 8 | #a5d6ff | Every bounded cache and its owner
+@region ai-captions | Captions and transcription pipeline | 9 | #ffb86c | WAV to caption layers, whisper backend
+@region ai-clipping | Clipping pipeline: candidates, ranking, stories, render | 9 | #ff9e64 | Transcript to ranked clip sets
+@region ai-mask | Mask intelligence: SAM2 segmentation, mattes, cache | 9 | #f0a8ff | Prompt segmentation and tracking
+@region ai-rotoscope | Rotoscope: MediaPipe browser worker and matte staging | 9 | #e8a2ff | Browser-side matte production
+@region vcs | Version control subsystem | 10 | #d29922 | Content-addressed history, merge, transactions
+@region persist | Project persistence and recovery | 10 | #e3b341 | Native save/load, autosave, crash journal
+@region fs | Filesystem, staging and external processes | 10 | #f2cc60 | Asset directories, temp files, child process lifetime
+@region tech-ext | External technologies and subprocesses | 11 | #8b949e | ffmpeg, GStreamer, ONNX, Chromium, cpal, wgpu
+@region build-tooling | Build, packaging, CI and verification tooling | 11 | #6e7681 | Workspaces, gates, MSI, scripts
+@region connector | FCP7 interchange connector | 11 | #c9d1d9 | Premiere/Resolve XML packages
+
+# ===== export-render sweep: decoder, renderer, GPU, evaluation, graph =====
+
+@node dec-provider-trait | FrameProvider trait (dyn dispatch) | me-decode | trait | confirmed | rust/export/crates/decoder/src/types.rs | dimensions, get_frame, canonical frames, non-blocking peek, prime, decode config, cancel flag, diagnostics
+@node dec-video-provider | VideoProvider: one-shot FFmpeg CLI | me-decode | decoder | confirmed | rust/export/crates/decoder/src/video_provider.rs | seek rung ladder 0/0.5/2 s, hold-last steps, EOS floor memo, rgba/rgba64le stdout, 1-4 threads
+@node dec-streaming | StreamingVideoProvider: persistent FFmpeg windows | me-decode | decoder | confirmed | rust/export/crates/decoder/src/streaming/process.rs; rust/export/crates/decoder/src/streaming/windows.rs | window pool per consumer key, prefetch cap 8, 64 MiB canonical queue, kill/respawn reposition
+@node dec-gst | GStreamerVideoProvider (exclusive preview decoder) | me-decode | decoder | confirmed | rust/export/crates/decoder/src/gstreamer_provider.rs; apps/desktop/src-tauri/src/media_providers/slots.rs | decodebin + d3d11 optional + appsink, bounded window queue 8; the ONLY video decoder in the shell preview/still/source path (no FFmpeg fallback)
+@node dec-hwpolicy | Hardware decode policy | me-decode | policy | confirmed | rust/export/crates/decoder/src/types.rs; rust/export/crates/decoder/src/decoder_policy.rs | software default (HW measured 0.21x), codec allowlist, crash marker + OCTAVIUS_HW_DECODE
+@node dec-ffmpeg-toolchain | FFmpeg resolver and capability probe | me-decode | toolchain | confirmed | rust/export/crates/decoder/src/ffmpeg/resolver.rs; rust/export/crates/decoder/src/ffmpeg/capabilities.rs | packaged build first, SHA-256 validation cache, decoder/encoder/muxer/filter probes
+@node dec-selection | Provider selection at open (export runtime) | me-decode | dispatch | confirmed | rust/export/crates/decoder/src/asset_store.rs | image -> ImageProvider, audio -> AudioProvider, else StreamingVideoProvider; media class by extension then magic; EXPORT path only - the shell preview selects GStreamer in media_providers/slots.rs
+@node dec-frame-conv | Frame conversion to CanonicalFrame | me-decode | conversion | confirmed | rust/export/crates/decoder/src/frame.rs | RGBA8 straight -> canonical, rgba16 -> Rgba16, color tagging to sRGB
+@node dec-cancel | Decode cancellation and child kill | me-decode | control | confirmed | rust/export/crates/decoder/src/ffmpeg.rs | 10 ms poll, typed timeout, taskkill /F /T then kill+wait
+@node dec-prefetch | PrefetchBuffer (legacy) | me-decode | queue | partial | rust/export/crates/decoder/src/prefetch.rs | detached thread per start, 1 ms loop, drained by matching PTS only
+
+@node rd-pipeline | RenderPipeline (GPU-first, CPU fallback) | rd-cpu | orchestrator | confirmed | rust/export/crates/renderer/src/pipeline.rs | owns executor + TimelineRenderer + profile + readback flag + warm device
+@node rd-shared-gpu | SharedGpuDevice warm slot | rd-cpu | resource | confirmed | rust/export/crates/renderer/src/pipeline.rs | single-flight claim, 100 ms slices, 30 s budget, retire_if_lost
+@node rd-timeline-renderer | TimelineRenderer (CPU compositor) | rd-cpu | renderer | confirmed | rust/export/crates/renderer/src/timeline/core.rs | canvas loop, background fill, live_nonblocking peeks, fetch failure record
+@node rd-clips | Clip raster and composite | rd-cpu | renderer | confirmed | rust/export/crates/renderer/src/timeline/clips.rs | provider fetch, payload validation, temporal pass, effect chain, text typography
+@node rd-effects | CPU effect kernels | rd-cpu | renderer | confirmed | rust/export/crates/renderer/src/effects/ | blur, color, distort, generate, keying, lights, motion, stylize, transform
+@node rd-composite | Composite and transition mix | rd-cpu | renderer | confirmed | rust/export/crates/renderer/src/timeline/composite/ | per-pixel blend, A/B transition mix
+@node rd-transitions | CPU transition mirrors | rd-cpu | renderer | confirmed | rust/export/crates/renderer/src/transitions.rs | mirrors every WGSL transition; donor vendor kernels
+@node rd-grading | Global and Lumetri grading | rd-cpu | renderer | confirmed | rust/export/crates/renderer/src/grading.rs; rust/export/crates/renderer/src/lumetri.rs | color pipeline
+@node rd-fonts | FontStore builder | rd-cpu | text | confirmed | rust/export/crates/renderer/src/fonts.rs | snapshot fonts -> shared store for export and preview
+@node rd-vendor | Adopted vendor kernels | rd-cpu | renderer | confirmed | rust/export/crates/renderer/src/vendor/ | FilmCraft CPU effects and 60+ transitions
+
+@node gpu-device | GpuDevice (wgpu) | gpu-exec | device | confirmed | rust/export/crates/gpu/src/device.rs | instance all backends, HighPerformance adapter, default limits, generation, device-lost callback
+@node gpu-executor | RenderGraphExecutor | gpu-exec | executor | confirmed | rust/export/crates/gpu/src/executor/types.rs | per-node texture map, pipelines, pools, matte textures, held media, timings
+@node gpu-exec-core | execute_to_textures / FP16 path | gpu-exec | executor | confirmed | rust/export/crates/gpu/src/executor/core.rs | topological order, RGBA8 and Rgba16FloatLinear, adjustment accumulator
+@node gpu-media-node | Media node upload and last-good hold | gpu-exec | executor | confirmed | rust/export/crates/gpu/src/executor/media.rs | provider key then src, peek vs blocking, aligned write_texture
+@node gpu-text-node | Text node: CPU raster then upload | gpu-exec | executor | confirmed | rust/export/crates/gpu/src/executor/text.rs | typography raster to GPU texture; solid/shape/copy passes
+@node gpu-passes | Passes: targets, upload, uniforms, readback | gpu-exec | pass | confirmed | rust/export/crates/gpu/src/executor/passes.rs | 10 s bounded mapped readback, 256-byte alignment
+@node gpu-pipelines | Cached effect/transition pipelines | gpu-exec | pipeline | confirmed | rust/export/crates/gpu/src/executor/pipelines/ | per-kind RenderPipeline + BindGroupLayout
+@node gpu-fp16 | FP16 working format | gpu-exec | pipeline | confirmed | rust/export/crates/gpu/src/executor/fp16.rs | linear premultiplied Rgba16Float, capability gate, no CPU fallback
+@node gpu-readback | ReadbackRing (RAII leases) | gpu-exec | ring | confirmed | rust/export/crates/gpu/src/readback_ring.rs | capacity 4, per (w,h,bpp), reclaimer half/all, mapped buffers never reused
+@node gpu-shadercache | ShaderCache (executor-owned) | gpu-exec | cache | confirmed | rust/export/crates/gpu/src/shader_cache.rs; rust/export/crates/gpu/src/executor/types.rs:263 | name -> ShaderModule HashMap; get_or_compile from pipelines/passes; NOT OAMR-accounted or reclaimable; bounded by the static shader-kind catalogue
+@node gpu-surface | SurfacePresenter (Win32 child swapchain) | gpu-exec | presenter | confirmed | rust/export/crates/gpu/src/surface.rs | GPU-to-GPU blit, device generation validation, no readback
+@node gpu-canonical | Canonical GPU frame boundary | gpu-exec | conversion | confirmed | rust/export/crates/gpu/src/canonical.rs | Rgba8UnormSrgb straight vs Rgba16Float linear premultiplied
+
+@node ev-engine | EvaluationEngine | ev-core | engine | confirmed | rust/export/crates/evaluation/src/lib.rs | per-frame evaluator + one-entry revision-keyed index cache
+@node ev-sceneir | EvaluatedFrame / EvaluatedClip SceneIR | ev-core | schema | confirmed | rust/export/crates/evaluation/src/types/frame.rs | 12 clip type variants, transform, compositing, effects, typography, media ref, masks, transition fields
+@node ev-timeline | Timeline evaluation | ev-core | pipeline | confirmed | rust/export/crates/evaluation/src/lib.rs | candidates -> clip_eval -> transition_eval -> z-sort
+@node ev-clip | Clip resolution | ev-core | pipeline | confirmed | rust/export/crates/evaluation/src/clip_eval.rs | source time, transform, crop, masks, typography, effects, track visibility
+@node ev-keyframes | Keyframe sampling and easing | ev-core | evaluation | confirmed | rust/export/crates/evaluation/src/keyframe_eval.rs | typed tracks, ner_curves segment_progress, speed integration
+@node ev-interval | Revision-keyed interval index | ev-core | index | confirmed | rust/export/crates/evaluation/src/interval_index.rs | sorted spans + max-end segment tree, superset query, debug-only signature
+@node ev-effect | Effect parameter evaluation | ev-core | evaluation | confirmed | rust/export/crates/evaluation/src/effect_eval/ | canonical params, keyframed sampling, wave/strobe/posterize special cases
+@node ev-text | Text pipeline: IR -> layout -> raster | ev-core | text | confirmed | rust/export/crates/evaluation/src/text_renderer/; rust/export/crates/evaluation/src/text_render_ir/ | canonical text contract, rustybuzz shaping, Skia or ab_glyph raster
+@node ev-typography | Typography layout and word animation | ev-core | text | confirmed | rust/export/crates/evaluation/src/typography_eval/; rust/export/crates/evaluation/src/word_animation.rs | WordLayout 70+ fields, caption group box
+@node ev-transition | Transition evaluation | ev-core | evaluation | confirmed | rust/export/crates/evaluation/src/transition_eval.rs | handles, presentation/render windows, pair stamping
+@node ev-diag | Typography and snapshot diagnostics | ev-core | diagnostics | confirmed | rust/export/crates/evaluation/src/diag.rs | observational traces only
+
+@node rg-graph | RenderGraph builder and validation | rg-graph | graph | confirmed | rust/export/crates/render-graph/src/builder.rs | evaluated frame -> typed node graph
+@node rg-snapshot | ExportSnapshot and ProjectState | rg-graph | schema | confirmed | rust/export/crates/snapshot/src/; rust/export/crates/protocol/src/snapshot.rs | wire snapshot v2 validated into project state
+@node rg-projectstate | ProjectState projection | rg-graph | schema | confirmed | rust/export/crates/snapshot/src/lib.rs | process_snapshot -> ProjectState::from_snapshot
+@node rg-color | Canonical color pipeline | rg-graph | color | confirmed | rust/export/crates/color/ | frame descriptors, alpha/color modes, source metadata
+@node rg-curves | Easing authority | rg-graph | math | confirmed | rust/export/crates/curves/; rust/export/crates/curves-wasm/ | bezier solve, preset catalog, WASM bridge for TS
+@node rg-effects | Effect color matrix helpers | rg-graph | effects | confirmed | rust/export/crates/effects/ | color_matrix shared by renderer and GPU
+
+@edge dec-provider-trait | dec-video-provider | data | confirmed | rust/export/crates/decoder/src/types.rs impls
+@edge dec-provider-trait | dec-streaming | data | confirmed | rust/export/crates/decoder/src/streaming/provider.rs impl FrameProvider
+@edge dec-provider-trait | dec-gst | data | confirmed | rust/export/crates/decoder/src/gstreamer_provider.rs impl FrameProvider
+@edge dec-selection | dec-streaming | control | confirmed | rust/export/crates/decoder/src/asset_store.rs
+@edge dec-selection | dec-gst | control | inferred | rust/export/crates/decoder/src/gstreamer_provider.rs (preview caller in octavius-playback)
+@edge dec-ffmpeg-toolchain | dec-video-provider | process | confirmed | ffmpeg binary resolution
+@edge dec-ffmpeg-toolchain | dec-streaming | process | confirmed | persistent child spawn
+@edge dec-hwpolicy | dec-video-provider | control | confirmed | types.rs choose_source_decode_policy
+@edge dec-frame-conv | rd-timeline-renderer | data | confirmed | canonical frame contract
+@edge dec-cancel | dec-streaming | control | confirmed | set_cancel_flag / 10 ms poll
+@edge dec-video-provider | rd-clips | media | confirmed | FrameProvider consumed by renderer
+@edge dec-streaming | gpu-media-node | media | confirmed | same FrameProvider trait
+@edge rd-shared-gpu | gpu-device | resource | confirmed | SharedGpuDevice::acquire
+@edge rd-pipeline | gpu-executor | gpu | confirmed | render_frame_timed -> RenderGraphExecutor
+@edge rd-pipeline | rd-timeline-renderer | control | confirmed | CPU fallback path
+@edge rd-clips | rd-effects | data | confirmed | apply_effects
+@edge rd-clips | rd-transitions | data | confirmed | transition mix
+@edge rd-clips | rd-fonts | resource | confirmed | text raster
+@edge rd-effects | gpu-executor | gpu | inferred | shared temporal_neighbour helper (renderer/src/timeline/effects.rs)
+@edge gpu-executor | gpu-exec-core | control | confirmed | execute_to_textures
+@edge gpu-exec-core | gpu-passes | gpu | confirmed | per-node pass recording
+@edge gpu-exec-core | gpu-pipelines | resource | confirmed | pipeline lookup
+@edge gpu-exec-core | gpu-media-node | media | confirmed | Media node dispatch
+@edge gpu-exec-core | gpu-text-node | data | confirmed | Text node dispatch
+@edge gpu-exec-core | gpu-fp16 | gpu | confirmed | execute_fp16_to_textures
+@edge gpu-passes | gpu-readback | gpu | confirmed | readback_texture -> ReadbackRing
+@edge gpu-passes | gpu-shadercache | resource | confirmed | shader module lookup
+@edge gpu-canonical | gpu-media-node | data | confirmed | upload_canonical_texture
+@edge gpu-readback | mux-mp4 | gpu | confirmed | RenderedFrame.rgba -> encoder (export runtime)
+@edge gpu-surface | sh-frame-stream | gpu | confirmed | opt-in native presentation
+@edge ev-engine | ev-timeline | control | confirmed | evaluate_with_revision
+@edge ev-timeline | ev-clip | data | confirmed | clip_eval::evaluate_clip
+@edge ev-timeline | ev-transition | data | confirmed | transition_eval
+@edge ev-clip | ev-keyframes | data | confirmed | sample tracks
+@edge ev-clip | ev-effect | data | confirmed | effect evaluation
+@edge ev-clip | ev-text | data | confirmed | typography
+@edge ev-clip | ev-interval | data | confirmed | candidate query (evaluate_indexed)
+@edge ev-text | ev-typography | data | confirmed | layout
+@edge ev-keyframes | rg-curves | resource | confirmed | segment_progress
+@edge ev-timeline | rg-graph | data | confirmed | EvaluatedFrame -> RenderGraph
+@edge rg-snapshot | rg-projectstate | data | confirmed | process_snapshot
+@edge rg-projectstate | ev-engine | data | confirmed | ProjectState
+@edge rg-graph | gpu-executor | data | confirmed | graph execution
+@edge rg-graph | rd-pipeline | data | confirmed | CPU render path
+@edge rg-color | dec-frame-conv | data | confirmed | CanonicalFrame descriptors
+@edge rg-effects | gpu-exec-core | resource | confirmed | color_matrix
+
+
+# ===== editor-ui: shell, panels, timeline, player =====
+
+@node ui-editor-root | Editor root + provider stack | ui-shell | component | confirmed | apps/editor-ui/src/features/editor/editor.tsx | Engine > PanelVisibility > MaskDrawing > HSLEyedropper > AudioGraphMount; EditorShell + BrowserAgentWindow
+@node ui-editor-shell | EditorShell: boot, autosave, native install | ui-shell | component | confirmed | apps/editor-ui/src/features/editor/editor.tsx | localStorage boot -> LOAD_PROJECT skipHistory; 800 ms autosave; native transport/audio/preview/history install; responsive layout
+@node ui-panel-visibility | PanelVisibilityProvider | ui-shell | store | confirmed | apps/editor-ui/src/features/editor/panel-visibility-context.tsx | 10 panel flags, toggle/set, genie + FLIP orchestration
+@node ui-menubar | MenuBar: 9 menus | ui-shell | menu | confirmed | apps/editor-ui/src/features/editor/menu-bar.tsx | File, Edit, Clip, Sequence, Markers, Graphics & Titles, View, Window, Help + dialogs
+@node ui-menu-file | File menu | ui-shell | menu | confirmed | menu-bar.tsx File | New, Open, Save, Save As, Import, Export (Media/Workspace/Connector), Project Settings
+@node ui-menu-edit | Edit menu | ui-shell | menu | confirmed | menu-bar.tsx Edit | Undo/Redo, Cut/Copy/Paste/Clear/Duplicate, Select All, Mark In/Out, Find, Preferences (10 categories)
+@node ui-menu-clip | Clip menu | ui-shell | menu | confirmed | menu-bar.tsx Clip | Link/Unlink, Speed/Duration (notice stub), Enable, Label (14 colors), Rotoscope Subject
+@node ui-menu-sequence | Sequence menu | ui-shell | menu | confirmed | menu-bar.tsx Sequence | Sequence Settings, Add/Delete Tracks, Render Previews In-to-Out, Cancel Preview Render (native-gated)
+@node ui-menu-markers | Markers menu | ui-shell | menu | confirmed | menu-bar.tsx Markers | Add/Clear/GoTo next/prev/Edit marker
+@node ui-menu-graphics | Graphics & Titles menu | ui-shell | menu | confirmed | menu-bar.tsx Graphics & Titles | New Layer and Captions anchors replaced by adoption catalogue
+@node ui-menu-view | View menu | ui-shell | menu | confirmed | menu-bar.tsx View | Zoom in/out/fit/100, rulers, full screen
+@node ui-menu-window | Window menu | ui-shell | menu | confirmed | menu-bar.tsx Window | 8 panel toggles + Browser; Audio Lab and Agent X absent
+@node ui-menu-help | Help menu | ui-shell | menu | confirmed | menu-bar.tsx Help | Keyboard shortcuts + adopted guide/requirements/about
+@node ui-dialogs | Shell dialogs | ui-shell | dialog | confirmed | preferences-dialog.tsx; keyboard-shortcuts-dialog.tsx; project-settings-dialog.tsx; sequence-settings-dialog.tsx | Preferences 10 categories, shortcut editor, project/sequence settings
+@node ui-editing-toolbar | Editing toolbar + toolbox | ui-shell | toolbar | confirmed | apps/editor-ui/src/features/editor/editing-toolbar.tsx | 8 tools: select V, trackSelect A, hand H, rippleEdit B, razor C, pen P, rectangle R, text T; StaggeredMenu
+@node ui-media-toolbar | Media toolbar | ui-shell | toolbar | confirmed | apps/editor-ui/src/features/editor/media-toolbar.tsx | Upload, Text, Captions, Videos/Images/Audio dropdowns -> upload-store
+@node ui-floating-control | Floating control host | ui-shell | toolbar | confirmed | apps/editor-ui/src/features/editor/control-item/floating-controls/floating-control.tsx | font, text preset, animation, caption preset pickers for the active clip
+@node ui-workspace | MainWorkspace / SceneContainer | ui-shell | layout | confirmed | apps/editor-ui/src/features/editor/layout/editor-areas.tsx | nested resizable groups: source/preview/keyframe top, project/timeline bottom; compact layout <1024 px
+@node ui-right-sidebar | Right sidebar tabs | ui-shell | panel | confirmed | apps/editor-ui/src/features/editor/layout/sidebar-panels.tsx | Effect Controls / Text / Subtitle; SidePanel hosts TransitionPanel
+@node ui-genie-animation | Genie/FLIP panel animation layer | ui-shell | animation | confirmed | apps/editor-ui/src/features/editor/panels/panel-animation-layer.tsx; apps/editor-ui/src/features/editor/panels/genie-animation.ts | imperative WAAPI show/hide, neighbour FLIP, overlay snapshot
+@node ui-resizable-panel | ResizablePanelWrapper + fullscreen animation | ui-shell | layout | confirmed | apps/editor-ui/src/features/editor/layout/resizable-panel-wrapper.tsx; apps/editor-ui/src/features/editor/layout/use-panel-fullscreen-animation.ts | double-click expand, scrim, portal, phase machine
+@node ui-adoption | Menu adoption system | ui-shell | command | confirmed | apps/editor-ui/src/features/editor/menu-adoption/catalog.ts; apps/editor-ui/src/features/editor/menu-adoption/useMenuAdoptions.tsx; apps/editor-ui/src/features/editor/menu-adoption/actions.ts | declarative rows merged into base menus; pure command-plan builders
+@node ui-notice-host | Editor notice / confirm / prompt | ui-shell | dialog | confirmed | apps/editor-ui/src/features/editor/editor-notice.tsx | replaces alert/confirm/prompt; host in menu bar
+@node ui-shortcut-registry | Shortcut registry | ui-shell | hook | confirmed | apps/editor-ui/src/hooks/use-shortcuts.ts; apps/editor-ui/src/hooks/shortcut-bindings.ts | central keydown registry, overrides in octavius.shortcuts.v1; most real shortcuts are raw listeners
+@node ui-navbar | Navbar | ui-shell | component | confirmed | apps/editor-ui/src/features/editor/navbar.tsx | project name, undo/redo, menus, VCS chip (5 s poll), Agent X toggle, Export popover
+@node ui-export-popover | Export popover + progress modal | ui-shell | dialog | confirmed | apps/editor-ui/src/features/editor/download-progress-modal.tsx; apps/editor-ui/src/features/editor/hooks/use-native-runtime.ts | routeExport(startExport) or setup modal; octavius_export_save
+@node ui-connector-modal | Connector export modal | ui-shell | dialog | confirmed | apps/editor-ui/src/features/editor/connector-export-modal.tsx | Premiere/Resolve package stages
+@node ui-native-export-setup | Native export setup modal | ui-shell | dialog | confirmed | apps/editor-ui/src/features/editor/native-export-setup-modal.tsx | runtime detection/install
+@node ui-routes | Next routes | ui-shell | route | confirmed | apps/editor-ui/src/app/page.tsx; apps/editor-ui/src/app/edit/page.tsx; apps/editor-ui/src/app/export/page.tsx | home and edit load the editor dynamically; export is the workspace
+@node ui-orphan-widgets | Orphaned menu-item widgets | ui-shell | dead-code | dead | apps/editor-ui/src/features/editor/menu-item/texts.tsx; apps/editor-ui/src/features/editor/menu-item/captions.tsx; apps/editor-ui/src/features/editor/menu-item/sfx-add.ts; apps/editor-ui/src/features/editor/menu-item/voice-over-add.ts; apps/editor-ui/src/features/editor/menu-item/ai-voice-add.ts | no importer; legacy caption backend retired; /api/generate-voice route absent
+
+@node pan-effect-controls | Effect Controls panel | ui-panels | panel | confirmed | apps/editor-ui/src/features/editor/panels/effect-controls-panel.tsx; apps/editor-ui/src/features/editor/panels/effect-controls/effect-controls-inner.tsx | Motion, opacity/masks, time remap, adjustments, audio, crop, applied effects, clip info
+@node pan-applied-effect-row | Applied effect row | ui-panels | control | confirmed | apps/editor-ui/src/features/editor/panels/effect-controls/applied-effect-row.tsx | stopwatch, parameter rows, masks, audio graph, reset/collapse
+@node pan-custom-effect-panels | Bespoke effect UIs | ui-panels | control | confirmed | apps/editor-ui/src/features/editor/panels/effect-controls/custom-effect-panels.tsx | Lumetri, ASC-CDL, color balance, tint, extract, blur/unsharp families
+@node pan-keyframe-panel | Keyframe panel | ui-panels | panel | confirmed | apps/editor-ui/src/features/editor/panels/keyframe-panel.tsx | navigator, selected keyframe detail, per-property lanes, interpolation
+@node pan-keyframe-strip | Keyframe editor strip | ui-panels | panel | confirmed | apps/editor-ui/src/features/editor/panels/keyframe-editor-strip.tsx; apps/editor-ui/src/features/editor/panels/keyframe-strip-ruler.tsx | horizontal lanes under timeline, zoom/fit, resize
+@node pan-transition-panel | Transition inspector | ui-panels | panel | confirmed | apps/editor-ui/src/features/editor/panels/transition-panel.tsx | placement, duration, easing, reverse, advanced controls
+@node pan-adopted-transitions | Adopted transition browser | ui-panels | panel | confirmed | apps/editor-ui/src/features/editor/panels/adopted-transition-panel.tsx | 112 rows, search, apply/drag
+@node pan-subtitle-panel | Subtitle panel | ui-panels | panel | confirmed | apps/editor-ui/src/features/editor/panels/subtitle-panel.tsx; apps/editor-ui/src/features/editor/panels/subtitle-edit-panel.tsx | multi-target edit broadcast, text/transform/spacing/effects/format/colors/background/layout
+@node pan-caption-preview | Caption preview with word hit-testing | ui-panels | control | confirmed | apps/editor-ui/src/features/editor/panels/caption-preview.tsx | per-word style maps, row breaking by canvas measurement
+@node pan-text-properties | Text properties panel | ui-panels | panel | confirmed | apps/editor-ui/src/features/editor/panels/text-properties-panel.tsx | text, transform, colors, effects, format, background, animations, presets
+@node pan-effects-tab | Effects/Audio/Transitions browser | ui-panels | panel | confirmed | apps/editor-ui/src/features/editor/panels/effects-tab/ | 122 effects, 46 audio, 112 transitions; search, categories, drag/apply
+@node pan-animation-gallery | Animation gallery | ui-panels | panel | confirmed | apps/editor-ui/src/features/editor/panels/animation-gallery-panel/ | animation cards, word selector, duration/stagger/impact
+@node pan-preset-gallery | Caption preset gallery | ui-panels | panel | confirmed | apps/editor-ui/src/features/editor/panels/preset-gallery-panel.tsx | 31 templates with canvas previews
+@node pan-video-scopes | Video scopes panel | ui-panels | panel | confirmed | apps/editor-ui/src/features/editor/panels/video-scopes-panel/ | waveform, parade, vectorscope, histogram from native readback
+@node pan-audio-graph | Audio graph panel | ui-panels | panel | confirmed | apps/editor-ui/src/features/editor/panels/audio-graph-panel.tsx; apps/editor-ui/src/features/editor/panels/audio-analysis-engine.ts | spectrum/waveform from session tap, shared rAF
+@node pan-audio-lab | Audio Lab panel | ui-panels | panel | confirmed | apps/editor-ui/src/features/editor/panels/audio-lab/AudioLabPanel.tsx; apps/editor-ui/src/features/editor/panels/audio-lab/AudioLabWrapper.tsx | EQ/NR/gate/declick/dehum/deess/leveler/loudness, regions, waveform, apply/download
+@node pan-source-monitor | Source Monitor | ui-panels | panel | confirmed | apps/editor-ui/src/features/editor/panels/source-monitor/SourceMonitor.tsx; apps/editor-ui/src/features/editor/panels/source-monitor/source-edit.ts | tabs, patching, source canvas, transport, mark in/out, insert/overwrite
+@node pan-project-panel | Project/media panel | ui-panels | panel | confirmed | apps/editor-ui/src/features/editor/panels/project-panel.tsx | media browser, folders, search/sort, context menus, effects host
+@node pan-rotoscope | Rotoscope panel | ui-panels | panel | confirmed | apps/editor-ui/src/features/editor/panels/rotoscope/rotoscope-panel.tsx | matte sets, brush/eraser, undo/redo, export/apply matte
+@node pan-ripple-preview | Ripple delete preview | ui-panels | dialog | confirmed | apps/editor-ui/src/features/editor/panels/ripple-delete-preview-panel.tsx | before/after mini timelines, confirm
+@node pan-timeline-markers | Marker layer and editor | ui-panels | control | confirmed | apps/editor-ui/src/features/editor/panels/timeline-markers.tsx; apps/editor-ui/src/features/editor/panels/marker-shortcut-action.ts | 10 colors, editor dialog, next/prev, shortcuts
+@node pan-session-health | Session health notice | ui-panels | control | confirmed | apps/editor-ui/src/features/editor/panels/session-health-notice.tsx | polls session stats 750 ms; device error / underrun / rerender
+@node pan-mask-overlays | On-canvas mask and object overlays | ui-player | overlay | confirmed | apps/editor-ui/src/features/editor/player/mask-overlay-host.tsx; apps/editor-ui/src/features/editor/panels/mask-drawing-context.tsx; apps/editor-ui/src/features/editor/player/object-selection-overlay.tsx | mask edit, pen/rect drafting, AI object prompts
+@node pan-guides | Guides and safe zones | ui-player | overlay | confirmed | apps/editor-ui/src/features/editor/scene/guides/GuidesPopover.tsx; apps/editor-ui/src/features/editor/scene/guides/GuideLayer.tsx | composition/aspect/safe-zone/custom PNG, persisted in ui.guides
+@node pan-monitor-view | Monitor view menu | ui-player | menu | confirmed | apps/editor-ui/src/features/editor/scene/monitor-view-menu.tsx | display mode, playback quality, clip scale
+@node pan-preview-transport | Program monitor transport | ui-player | toolbar | confirmed | apps/editor-ui/src/features/editor/scene/preview-transport.tsx | seek bar with pointer capture, step, play/pause, mute/volume, timecode, guides, view
+@node pan-export-workspace | Export workspace | ui-panels | panel | confirmed | apps/editor-ui/src/features/editor/export-workspace/use-export-workspace.ts; apps/editor-ui/src/features/editor/export-workspace/ui.tsx | header, presets, preview, video/audio/color/rendering settings, queue, bottom bar
+
+@node eff-registry-video | Video effect registry (122 kinds) | ui-panels | registry | confirmed | apps/editor-ui/src/features/editor/data/video-effects/registry.ts | 12 categories; all 122 native CPU, 46 declared native GPU; controls ranges/colors/selects/toggles
+@node eff-registry-audio | Audio effect registry (46 kinds) | ui-panels | registry | confirmed | apps/editor-ui/src/features/editor/data/audio-effects/registry.ts | volume 4, EQ 8, dynamics 8, cleanup 6, spatial 4, delay/reverb 7, creative 9
+@node eff-capability-manifest | Effect capability manifest | ui-panels | registry | confirmed | apps/editor-ui/src/features/editor/data/effect-capability-manifest.ts | per kind nativeCpu/nativeGpu/keyframes/mask/audioOnly; resolution audio > gpu > cpu > unsupported
+@node eff-transition-catalog | Transition catalogue | ui-panels | registry | confirmed | apps/editor-ui/src/features/editor/data/video-transitions/; apps/editor-ui/src/features/editor/data/adopted-transitions/ | 34 defs, 112 adopted rows, family map 106 kinds
+@node cap-model | Caption clip data model | ai-captions | schema | confirmed | apps/editor-ui/src/features/editor/captions/caption-clip-factory.ts | details.text, words[], lineBreaks, per-word style maps, layered effects, box, wordBehavior, animations
+@node cap-import-path | Subtitle import path | ai-captions | pipeline | confirmed | apps/editor-ui/src/features/editor/hooks/use-caption-import.ts; apps/editor-ui/src/features/editor/captions/caption-import-command.ts | SRT/VTT parse -> cues -> ADD_CLIP plan -> facade batch
+@node cap-transcribe-path | Transcription trigger path | ai-captions | pipeline | confirmed | apps/editor-ui/src/features/editor/ai/utils/transcribe.ts; apps/editor-ui/src/features/editor/bridge/native-captions-client.ts; apps/editor-ui/src/features/editor/captions/caption-timeline.ts | probe/generate native -> caption clips -> dispatch
+@node cap-template-path | Caption template application | ai-captions | pipeline | confirmed | apps/editor-ui/src/features/editor/data/caption-template-apply.ts; apps/editor-ui/src/features/editor/control-item/floating-controls/caption-preset-plan.ts | template -> details patch; in-place restyle vs restructure
+@node prev-install | Native preview install/gate | ui-player | pipeline | confirmed | apps/editor-ui/src/features/editor/player/native-preview.ts; apps/editor-ui/src/features/editor/player/native-preview-always-on.ts; apps/editor-ui/src/features/editor/player/native-preview-driver.ts | always-on starter owns gate; octavius_preview_config
+@node prev-live-frame | ORPV live frame path | ui-player | pipeline | confirmed | apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx; apps/editor-ui/src/features/editor/player/preview-context.ts; apps/editor-ui/src/features/editor/player/preview-frame-mailbox.ts | attach stream -> parse ORPV v2 72 B header -> fetch/ack -> context validation -> rAF mailbox -> WebGPU blit
+@node prev-still | Paused still path | ui-player | pipeline | confirmed | apps/editor-ui/src/features/editor/player/native-preview-scrub.ts; apps/editor-ui/src/features/editor/player/native-preview-driver.ts | octavius_render_frame -> PNG base64 -> single-writer rAF publish
+@node prev-revision | Revision-driven refresh | ui-player | pipeline | confirmed | apps/editor-ui/src/features/editor/player/native-preview-revision.ts | render-relevant slices only; 33 ms leading, 120 ms trailing; paused during effect drag
+@node prev-playhead | Playhead authority (tick + anchor) | ui-player | state | confirmed | apps/editor-ui/src/features/editor/player/native-transport.ts; apps/editor-ui/src/features/editor/player/native-playhead-anchor.ts; apps/editor-ui/src/features/editor/player/live-playhead.ts | tick mirror + anchor rAF derivation + 100 ms store throttle + 350 ms user-seek settle
+@node prev-transport | Native transport driver | ui-player | pipeline | confirmed | apps/editor-ui/src/features/editor/player/native-transport-driver.ts; apps/editor-ui/src/features/editor/player/native-seek.ts; apps/editor-ui/src/features/editor/player/native-seek-session.ts | octavius_playback_* commands; seek sessions suppress stale ticks
+@node prev-geometry | Preview geometry and blit uniforms | ui-player | math | confirmed | apps/editor-ui/src/features/editor/player/preview-geometry.ts; apps/editor-ui/src/features/editor/player/preview-blit-renderers.ts | fit/fill/actual/custom, PAR, pan; shared with Rust geometry
+@node prev-quality | Preview quality ladder | ui-player | control | confirmed | apps/editor-ui/src/features/editor/player/preview-quality.ts; apps/editor-ui/src/features/editor/scene/preview-quality-control.tsx | performance 960 / balanced 1280 / quality 1920 / full; playback resolution
+@node prev-overlays | Monitor overlays | ui-player | overlay | confirmed | apps/editor-ui/src/features/editor/scene/scene.tsx; apps/editor-ui/src/features/editor/scene/interactions.tsx | grid, board, drawing, mask, object selection, Moveable transform/selection, guides, eyedropper
+@node prev-readback | Native frame readback | ui-player | data | confirmed | apps/editor-ui/src/features/editor/preview-readback/preview-readback.ts | octavius_preview_readback memoized; scopes and eyedropper
+@node prev-native-surface | Native surface experiment | ui-player | control | confirmed | apps/editor-ui/src/features/editor/player/native-preview-surface-host.tsx | opt-in via OCTAVIUS_NATIVE_PREVIEW_SURFACE; status event + attach/bounds/visible/detach
+@node exp-adapter-tauri | Tauri IPC export adapter | ex-runtime | adapter | confirmed | apps/editor-ui/src/features/editor/render/tauri-export-adapter.ts | octavius_export_start/cancel + export events; default in shell
+@node exp-adapter-ws | Legacy WS export adapter | ex-runtime | adapter | confirmed | apps/editor-ui/src/features/editor/render/native-export-adapter/ | ws://127.0.0.1:9876 + HTTP :9877 asset staging; used when octavius.exportBackend=legacy-ws
+@node exp-workspace-client | Export workspace native client | ex-runtime | adapter | confirmed | apps/editor-ui/src/features/editor/export-workspace/export-client.ts | capabilities/status/start/cancel/render_frame; second argument shape for octavius_export_start
+
+@node tl-root | Timeline surface | ui-timeline | component | confirmed | apps/editor-ui/src/features/editor/timeline/timeline.tsx | header toolbar, track headers, ruler/markers, playhead, preview bar, clip layers, drag/trim/drop, context menus, clipboard, Enter render event
+@node tl-header | Timeline header and transport | ui-timeline | toolbar | confirmed | apps/editor-ui/src/features/editor/timeline/header.tsx | captions, subtitle import, snap, marker, frame back/play/fwd, mark in/out, timecode, zoom
+@node tl-ruler | Ruler and scrub | ui-timeline | control | confirmed | apps/editor-ui/src/features/editor/timeline/ruler.tsx | canvas tick ladder, pointer seek, native transport + audio
+@node tl-playhead | Playhead drag | ui-timeline | control | confirmed | apps/editor-ui/src/features/editor/timeline/playhead.tsx | rAF-throttled SET_PLAYHEAD + native seek
+@node tl-tracks-layer | Tracks and clips layer | ui-timeline | component | confirmed | apps/editor-ui/src/features/editor/timeline/timeline-tracks-layer.tsx; apps/editor-ui/src/features/editor/timeline/items/timeline-clip.tsx | clip geometry, waveforms, transitions, keyframe lane
+@node tl-track-headers | Track headers | ui-timeline | component | confirmed | apps/editor-ui/src/features/editor/timeline/track-headers/part_01.tsx; apps/editor-ui/src/features/editor/timeline/track-headers/part_02.tsx | lock/hide/mute/solo, add/delete, height resize, context menu
+@node tl-clip-interactions | Clip pointer interactions | ui-timeline | control | confirmed | apps/editor-ui/src/features/editor/timeline/timeline-clip-interactions.ts | select, drag, razor, trim start, audio overrides
+@node tl-drag-session | Drag session and overwrite planning | ui-timeline | state-machine | confirmed | apps/editor-ui/src/features/editor/timeline/timeline-drag-session.ts; apps/editor-ui/src/features/editor/timeline/timeline-drag-manager.ts; apps/editor-ui/src/features/editor/timeline/timeline-overwrite.ts | local per-frame dispatch, one native batch at release, RESOLVE_OVERWRITE
+@node tl-trim | Trim handler | ui-timeline | control | confirmed | apps/editor-ui/src/features/editor/timeline/timeline-trim-handler.ts | frame quantization, TRIM_CLIP_EDGE per rAF inside native batch
+@node tl-selection | Clip selection | ui-timeline | control | confirmed | apps/editor-ui/src/features/editor/timeline/clip-selection.ts | linked-group toggle, shift/ctrl
+@node tl-clipboard | Clip clipboard | ui-timeline | control | confirmed | apps/editor-ui/src/features/editor/timeline/clip-clipboard.ts; apps/editor-ui/src/features/editor/timeline/timeline.tsx | copy/cut/paste, native clipboard authority
+@node tl-ripple-actions | Ripple delete actions | ui-timeline | control | confirmed | apps/editor-ui/src/features/editor/timeline/timeline-ripple-actions.ts; apps/editor-ui/src/features/editor/timeline/timeline-delete-ownership.ts | Shift+Delete, preview confirm, single owner rule
+@node tl-context-menu | Timeline and clip context menus | ui-timeline | menu | confirmed | apps/editor-ui/src/features/editor/timeline/timeline-context-menu-manager.tsx; apps/editor-ui/src/features/editor/timeline/clip-context-menu.tsx | link/merge/label/speed/scale/select-track/dialogs
+@node tl-media-drop | Media drop and track preview | ui-timeline | pipeline | confirmed | apps/editor-ui/src/features/editor/timeline/timeline-media-drop.ts; apps/editor-ui/src/features/editor/timeline/track-preview-manager.ts; apps/editor-ui/src/features/editor/timeline/new-track-drop-resolver.ts | HTML5 + pointer drags, snap, new-track resolution, placeMediaDrop
+@node tl-transition-ui | Transition chip edit | ui-timeline | control | confirmed | apps/editor-ui/src/features/editor/timeline/timeline.tsx | select, resize handles -> UPDATE_TRANSITION batch
+@node tl-audio-gestures | Audio range and spectrogram gestures | ui-timeline | control | confirmed | apps/editor-ui/src/features/editor/timeline/audio-range-gesture.ts; apps/editor-ui/src/features/editor/timeline/items/clip-spectrogram.tsx | range selection, spectral selection
+@node tl-auto-cut | Auto cut silence | ui-timeline | pipeline | confirmed | apps/editor-ui/src/features/editor/timeline/auto-cut-silence-panel.tsx; apps/editor-ui/src/features/editor/engine/silence-apply.ts | silence plan -> command batch
+@node tl-snap | Snap engine | ui-timeline | engine | confirmed | apps/editor-ui/src/features/editor/engine/subsystems/snap-engine.ts; apps/editor-ui/src/features/editor/engine/snap-time.ts | magnetic snap with hysteresis, 20 px thresholds
+@node tl-time-scale | Time scale conversions | ui-timeline | math | confirmed | apps/editor-ui/src/features/editor/engine/time-scale.ts | zoom px/100 ms, ms<->px<->frame, fit
+@node tl-scroll-sync | Scroll sync and follow | ui-timeline | control | confirmed | apps/editor-ui/src/features/editor/timeline/timeline-scroll-sync-hook.ts; apps/editor-ui/src/features/editor/timeline/timeline-follow.ts | ruler/track header sync, follow suspension
+@node tl-geometry | Timeline geometry | ui-timeline | math | confirmed | apps/editor-ui/src/features/editor/timeline/timeline-geometry-hook.ts; apps/editor-ui/src/features/editor/timeline/scroll-sync.ts | segment heights, scrollLeft authority
+
+@edge ui-editor-root | ui-editor-shell | ui | confirmed | editor.tsx
+@edge ui-editor-shell | ui-panel-visibility | state | confirmed | editor.tsx Editor wraps PanelVisibilityProvider
+@edge ui-editor-shell | ui-workspace | ui | confirmed | layout/editor-areas.tsx
+@edge ui-editor-shell | ui-navbar | ui | confirmed | navbar.tsx
+@edge ui-navbar | ui-menubar | ui | confirmed | menu-bar.tsx
+@edge ui-menubar | ui-adoption | control | confirmed | useMenuAdoptions
+@edge ui-adoption | fe-engine-store | control | confirmed | useMenuAdoptions dispatch
+@edge ui-menubar | ui-dialogs | ui | confirmed | menu-bar.tsx
+@edge ui-menubar | ui-notice-host | ui | confirmed | EditorNoticeHost
+@edge ui-editing-toolbar | fe-engine-store | control | confirmed | setTool dispatch
+@edge ui-editing-toolbar | ui-media-toolbar | ui | confirmed | editor-areas.tsx
+@edge ui-panel-visibility | ui-genie-animation | state | confirmed | togglePanelAnimated -> runGenie
+@edge ui-resizable-panel | ui-genie-animation | state | confirmed | registerPanelRef / FLIP
+@edge ui-menu-window | ui-panel-visibility | control | confirmed | Window rows togglePanelAnimated
+@edge ui-shortcut-registry | ui-dialogs | ui | confirmed | keyboard-shortcuts-dialog
+@edge ui-export-popover | exp-adapter-tauri | ipc | confirmed | routeExport -> download state
+@edge ui-connector-modal | conn-editor-adapter | data | confirmed | connector-export-modal
+@edge fe-ai-ui | fe-ai | ui | confirmed | ai/ui/ai-panel.tsx
+@edge pan-effect-controls | pan-keyframe-panel | state | confirmed | keyframe store + focus request
+@edge pan-applied-effect-row | fe-native-content-driver | ipc | confirmed | UPDATE_EFFECT through facade
+@edge pan-effects-tab | fe-engine-store | data | confirmed | APPLY_EFFECT + SET_SELECTION
+@edge pan-adopted-transitions | fe-engine-store | data | confirmed | applyTransition + waitForStoredTransition
+@edge pan-transition-panel | fe-engine-store | data | confirmed | updateTransition/removeTransition
+@edge pan-subtitle-panel | pan-subtitle-edit | ui | confirmed | subtitle-panel.tsx
+@edge pan-subtitle-edit | cap-model | data | confirmed | updateDetails/updateTransform
+@edge pan-caption-preview | cap-model | data | confirmed | caption-preview.tsx
+@edge pan-source-monitor | sh-source-monitor | ipc | confirmed | octavius_source_* client
+@edge pan-source-monitor | tl-root | data | confirmed | source-edit planInsertCommands/planOverwriteCommands
+@edge pan-project-panel | me-import-flow | control | confirmed | upload-store handleFileUpload
+@edge pan-project-panel | tl-root | data | confirmed | addFileToTimeline
+@edge pan-audio-lab | pb-audio | ipc | confirmed | native-audio-lab-client
+@edge pan-video-scopes | prev-readback | data | confirmed | sampleNativeFrameThrottled
+@edge pan-audio-graph | pb-audio | ipc | confirmed | octavius_audio_session_tap
+@edge cap-import-path | tl-root | data | confirmed | ADD_CLIP plan
+@edge cap-transcribe-path | cap-pipeline | ipc | confirmed | octavius_captions_generate
+@edge cap-template-path | cap-model | data | confirmed | buildTemplateDetailsPatch
+@edge prev-install | sh-preview-config | ipc | confirmed | octavius_preview_config
+@edge prev-live-frame | sh-frame-stream | ipc | confirmed | octavius_preview_attach_stream
+@edge prev-live-frame | prev-readback | data | confirmed | preview_tap readback
+@edge prev-still | sh-still-executor | ipc | confirmed | octavius_render_frame
+@edge prev-revision | sh-store | state | confirmed | octavius://project-changed
+@edge prev-playhead | sh-playback-clock | data | confirmed | octavius://playback-tick / anchor
+@edge prev-transport | sh-playback-clock | ipc | confirmed | octavius_playback_* commands
+@edge prev-quality | sh-preview-config | ipc | confirmed | resizeNativePreview -> octavius_preview_config
+@edge prev-overlays | pan-mask-overlays | ui | confirmed | scene.tsx
+@edge exp-adapter-tauri | sh-export-queue | ipc | confirmed | octavius_export_start
+@edge exp-workspace-client | sh-export-queue | ipc | confirmed | octavius_export_start/status/cancel
+@edge exp-adapter-ws | ex-ws-server | network | confirmed | ws://127.0.0.1:9876 (legacy daemon)
+@edge eff-registry-video | pan-effects-tab | data | confirmed | effect catalogue rows
+@edge eff-registry-audio | pan-effects-tab | data | confirmed | audio rows
+@edge eff-capability-manifest | pan-applied-effect-row | data | confirmed | mask editor gate
+@edge eff-transition-catalog | pan-adopted-transitions | data | confirmed | adopted rows
+@edge tl-root | tl-header | ui | confirmed | timeline.tsx
+@edge tl-root | tl-tracks-layer | ui | confirmed | timeline.tsx
+@edge tl-root | tl-track-headers | ui | confirmed | timeline.tsx
+@edge tl-root | tl-ruler | ui | confirmed | timeline.tsx
+@edge tl-root | tl-playhead | ui | confirmed | timeline.tsx
+@edge tl-clip-interactions | tl-drag-session | control | confirmed | handleClipMouseDown -> beginClipDrag
+@edge tl-clip-interactions | tl-trim | control | confirmed | handleTrimStartFor -> startClipTrimDrag
+@edge tl-clip-interactions | tl-selection | control | confirmed | handleClipClick
+@edge tl-drag-session | fe-engine-store | state | confirmed | per-frame engineStore.dispatch(moveClip)
+@edge tl-drag-session | fe-native-content-driver | ipc | confirmed | mirrorGestureToNative one batch
+@edge tl-drag-session | tl-overwrite-planning | data | confirmed | timeline-overwrite.ts planOverwriteCommands
+@edge tl-trim | fe-dispatch-facade | ipc | confirmed | TRIM_CLIP_EDGE per rAF in native batch
+@edge tl-trim | tl-time-scale | data | confirmed | frame quantization
+@edge tl-selection | fe-engine-store | control | confirmed | setSelection
+@edge tl-clipboard | fe-native-content-driver | ipc | confirmed | clipboard copy/paste
+@edge tl-ripple-actions | fe-engine-store | control | confirmed | RIPPLE_DELETE
+@edge tl-context-menu | fe-engine-store | control | confirmed | dispatches clip commands
+@edge tl-media-drop | fe-upload-store | data | confirmed | placeMediaDrop
+@edge tl-media-drop | sh-media-provider-cache | control | inferred | track preview resolves media
+@edge tl-transition-ui | fe-engine-store | data | confirmed | UPDATE_TRANSITION
+@edge tl-audio-gestures | pan-audio-graph | state | confirmed | audio editor store
+@edge tl-auto-cut | fe-engine-store | control | confirmed | dispatchEditorCommands batch
+@edge tl-snap | tl-drag-session | data | confirmed | magneticSnap
+@edge tl-time-scale | tl-ruler | data | confirmed | msToPx
+@edge tl-scroll-sync | tl-root | ui | confirmed | scrollLeft sync
+@edge tl-geometry | tl-track-headers | data | confirmed | segment heights
+
+# ===== frontend state, native bridge, Agent X, IPC =====
+
+@node fe-engine-store | EngineStore (Project mirror) | fe-state | store | confirmed | apps/editor-ui/src/features/editor/engine/engine-core/store.ts | immutable Project + listeners + batch state; optimistic mirror under native authority
+@node fe-reducer | Pure reducer (95 cases) | fe-state | reducer | confirmed | apps/editor-ui/src/features/editor/engine/engine-core/reducer.ts | lockedContentTarget guard first, one arm per TS command variant
+@node fe-command-union | TS EditorCommand union | fe-state | schema | confirmed | apps/editor-ui/src/features/editor/engine/engine-core/commands.ts | 95 frozen {type,payload} variants; 121 on the Rust side
+@node fe-command-builders | Command factories | fe-state | api | confirmed | apps/editor-ui/src/features/editor/engine/commands/part_01.ts; apps/editor-ui/src/features/editor/engine/commands/part_02.ts; apps/editor-ui/src/features/editor/engine/commands/part_03.ts | TS-named builders for every variant
+@node fe-history-stacks | Local history stacks | fe-state | history | confirmed | apps/editor-ui/src/features/editor/engine/engine-core/store.ts | MAX_HISTORY 10 (native is 120); snapshot + param-diff entries; disabled under native authority
+@node fe-keyframe-store | Keyframe hot cache singleton | fe-state | store | confirmed | apps/editor-ui/src/features/editor/store/use-keyframe-store.ts | one-way hydration from Project.keyframesByClip; per-key native mirrors
+@node fe-keyframe-selection | Keyframe selection store | fe-state | store | confirmed | apps/editor-ui/src/features/editor/store/use-keyframe-selection.ts | selected refs, property, panel focus
+@node fe-dispatch-facade | The one dispatch boundary | fe-bridge | command | confirmed | apps/editor-ui/src/features/editor/bridge/dispatch-facade.ts | preview/switch guards, clone, local leg first, fenced native leg, decline reconciliation
+@node fe-native-content-driver | Native content router | fe-bridge | ipc | confirmed | apps/editor-ui/src/features/editor/bridge/native-content-driver.ts | sole owner of octavius_dispatch / _fenced / batch / envelope / transaction literals
+@node fe-command-mailbox | Command mailbox (P0/P1/P2) | fe-bridge | queue | confirmed | apps/editor-ui/src/features/editor/bridge/command-mailbox.ts | 128 critical / 256 interactive slots / 512 discrete; coalesce by key; context epochs
+@node fe-native-invoke | invokeNative wrapper | fe-bridge | ipc | confirmed | apps/editor-ui/src/features/editor/bridge/native-invoke.ts; apps/editor-ui/src/features/editor/bridge/native-event-bridge.ts | __TAURI_INTERNALS__.invoke; 60 s invoke timeout; listen/unlisten
+@node fe-revision-mirror | Project-changed revision mirror | fe-bridge | state | confirmed | apps/editor-ui/src/features/editor/bridge/native-revision-mirror.ts | no debounce/throttle: one history refresh per advancing revision; slice listeners
+@node fe-native-history-state | Native undo/redo state cache | fe-bridge | state | confirmed | apps/editor-ui/src/features/editor/bridge/native-history-state.ts; apps/editor-ui/src/features/editor/bridge/native-history-actions.ts | canUndo/canRedo/revision mirror; performUndo/Redo
+@node fe-hydrate | Hydrate from native project | fe-bridge | pipeline | confirmed | apps/editor-ui/src/features/editor/bridge/native-authority-hydrate.ts | LOAD_PROJECT + resetHistory + keyframe hydrate; decline reconciliation
+@node fe-project-switch | Project switch barrier | fe-bridge | control | confirmed | apps/editor-ui/src/features/editor/bridge/project-switch.ts; apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts | switchDepth; mailbox context epoch
+@node fe-preview-guard | Historical-preview write guard | fe-bridge | control | confirmed | apps/editor-ui/src/features/editor/preview-mode.ts | blocks edits, allows 5 view/transport commands
+@node fe-autosave | localStorage autosave | fe-state | persistence | confirmed | apps/editor-ui/src/features/editor/layout/editor-storage.ts | acs_project_v1 + recovery backup, 800 ms debounce
+@node fe-upload-store | Upload/media placement store | fe-state | store | confirmed | apps/editor-ui/src/store/upload-store.ts | file upload, media extraction, timeline placement (placeMediaDrop)
+@node fe-layout-store | Layout compatibility store | fe-state | store | confirmed | apps/editor-ui/src/features/editor/store/use-layout-store.ts | reads Project.ui, dispatches SET_LAYOUT/SET_CROP_TARGET/SET_SELECTION
+@node fe-crop-store | Crop store | fe-state | store | confirmed | apps/editor-ui/src/features/editor/store/use-crop-store.ts | local crop buffer + ui.cropArea
+@node fe-download-state | Export/download controller | fe-state | store | confirmed | apps/editor-ui/src/features/editor/store/use-download-state.ts | resolves export transport, starts export, tracks progress
+@node fe-preset-store | Effect preset store | fe-state | store | confirmed | apps/editor-ui/src/features/editor/store/use-preset-store/index.ts | persist to fyap-* localStorage keys
+@node fe-font-library | Font library store | fe-state | store | confirmed | apps/editor-ui/src/features/editor/store/use-font-library.ts | favorites/recent/category persisted
+@node fe-data-state | Fonts/data compatibility store | fe-state | store | confirmed | apps/editor-ui/src/features/editor/store/use-data-state.ts | setFonts and data helpers
+@node fe-client-persistence | Native persistence client | fe-bridge | client | confirmed | apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts | project_io_begin/save/save_copy/save_current/load/hydrate/get_project/new_project
+@node fe-client-media | Native media client | fe-bridge | client | confirmed | apps/editor-ui/src/features/editor/bridge/native-media-client.ts; apps/editor-ui/src/features/editor/bridge/native-ingest.ts | pick/probe/import/cancel/get/extract/asset init/blob ingest
+@node fe-client-audio | Native audio transport client | fe-bridge | client | confirmed | apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts; apps/editor-ui/src/features/editor/bridge/audio-param-sync.ts | 25+ session commands, effect curve, coalesced parameter sync
+@node fe-client-waveform | Native waveform client | fe-bridge | client | confirmed | apps/editor-ui/src/features/editor/bridge/native-waveform-client.ts | waveform bytes/peaks
+@node fe-client-captions | Native captions client | fe-bridge | client | confirmed | apps/editor-ui/src/features/editor/bridge/native-captions-client.ts | probe/status/download/cancel/import/generate/cancel + model events
+@node fe-client-clipping | Native clipping client | fe-bridge | client | confirmed | apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts | start/cancel/status/results/delete/import + progress events
+@node fe-client-mask | Native mask tracking client | fe-bridge | client | confirmed | apps/editor-ui/src/features/editor/bridge/native-mask-tracking-client.ts | octavius_track_mask + progress
+@node fe-client-preview-render | Native preview-render client | fe-bridge | client | confirmed | apps/editor-ui/src/features/editor/bridge/native-preview-render-client.ts; apps/editor-ui/src/features/editor/hooks/use-preview-render-status.ts | set_enabled/generate/cancel/status/clear + status event
+@node fe-client-readback | Native readback/diagnostics client | fe-bridge | client | confirmed | apps/editor-ui/src/features/editor/bridge/native-readback-client.ts; apps/editor-ui/src/features/editor/bridge/preview-perf-transport.ts | preview_readback, diagnostics, perf snapshot/export/reset, system telemetry
+@node fe-client-vcs | Native VCS client | fe-bridge | client | confirmed | apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts | 22 vcs commands + vcs-changed listener at module load
+
+@node fe-ai | Agent X runtime (frontend) | fe-ai | subsystem | confirmed | apps/editor-ui/src/features/editor/ai/hooks/use-agent-chat.ts | ToolLoopAgent + useChat + DirectChatTransport; prepareStep classify/plan/context; 12/20 step cap
+@node fe-ai-run | Run lifecycle state machine | fe-ai | state | confirmed | apps/editor-ui/src/features/editor/ai/runtime/agent-run.ts | planning/streaming/tool-executing/awaiting-*/verifying/done/cancelled + generation
+@node fe-ai-tasks | Task/run ledger (task = one undo op) | fe-ai | state | confirmed | apps/editor-ui/src/features/editor/ai/runtime/agent-tasks.ts | task envelope, local + native batch, drain native legs, pending registration, task undo/redo
+@node fe-ai-pending | Pending task registry | fe-ai | state | confirmed | apps/editor-ui/src/features/editor/ai/runtime/pending-tasks.ts | one live clarification/selection/auth/approval + NL answer resolver
+@node fe-ai-grant | Capability grant | fe-ai | state | confirmed | apps/editor-ui/src/features/editor/ai/runtime/capability-grant.ts | monotonic profile set per run
+@node fe-ai-planner | Capability planner | fe-ai | engine | confirmed | apps/editor-ui/src/features/editor/ai/tools/capability-planner.ts | weighted signal scorer -> Plan{profiles,reasons}
+@node fe-ai-profiles | Tool profiles (17) | fe-ai | registry | confirmed | apps/editor-ui/src/features/editor/ai/tools/tool-profiles.ts | profile -> capability families; research_only list; browser only in deep_browser/extract
+@node fe-ai-catalog | Tool catalogue | fe-ai | registry | confirmed | apps/editor-ui/src/features/editor/ai/tools/tool-catalog.ts | per-tool families/flags from capability map; 3 ui-only excluded
+@node fe-ai-capability-map | Capability map (187) | fe-ai | registry | confirmed | apps/editor-ui/src/features/editor/ai/capability-map/registry.ts; apps/editor-ui/src/features/editor/ai/capability-map/categories/ | 184 implemented + 3 ui-only; 43 approval; 46 slash aliases
+@node fe-ai-tools | Tool registry (184 tools) | fe-ai | registry | confirmed | apps/editor-ui/src/features/editor/ai/tools/registry.ts | 35 builders: project, media, timeline, effects, audio, ai, text, transform, marker, transition, control, track, caption, view, clip-ops, project-ops, keyframe, lumetri, sequence, export, render, mask, style, animation, agent, visual, skill, help, media-search, media-workflow, web-search, browser, research
+@node fe-ai-approval | Approval policy | fe-ai | policy | confirmed | apps/editor-ui/src/features/editor/ai/tools/approval-policy.ts; apps/editor-ui/src/features/editor/ai/tools/approval-describe.ts | 43 tools require approval; human-readable card
+@node fe-ai-context | Context plan and digest | fe-ai | engine | confirmed | apps/editor-ui/src/features/editor/ai/runtime/context-plan.ts; apps/editor-ui/src/features/editor/ai/runtime/context-digest.ts | mode-specific digest/browser/personalization
+@node fe-ai-gateway-model | Gateway LanguageModelV3 | fe-ai | adapter | confirmed | apps/editor-ui/src/features/editor/ai/gateway/gateway-model.ts | OpenAI body over Tauri IPC; 45 s first token, 180 s hard cap; tool-rejection cache
+@node fe-ai-model-client | Agent model factory | fe-ai | adapter | confirmed | apps/editor-ui/src/features/editor/ai/model-client.ts | validates provider snapshot, builds gateway model
+@node fe-ai-skills | Skills and modes | fe-ai | store | confirmed | apps/editor-ui/src/features/editor/ai/skills/skills-store.ts | user packs + 4 builtin modes -> prompt
+@node fe-ai-slash | Slash commands | fe-ai | command | confirmed | apps/editor-ui/src/features/editor/ai/slash-commands/part_01.ts; apps/editor-ui/src/features/editor/ai/slash-commands/part_02.ts | deterministic aliases over the same tools
+@node fe-ai-research-intake | Research intake | fe-ai | state | confirmed | apps/editor-ui/src/features/editor/ai/runtime/research-intake.ts | constraint intake for media/web research
+@node fe-ai-frame-capture | Vision frame capture | fe-ai | pipeline | confirmed | apps/editor-ui/src/features/editor/ai/runtime/frame-capture.ts | seeks playhead, waits 1.5 s for fresh native frame, JPEG queue
+@node fe-ai-usage | Usage store | fe-ai | store | confirmed | apps/editor-ui/src/features/editor/ai/runtime/usage-store.ts | session/last-run tokens, 50-entry plan history
+@node fe-ai-ui | Agent X UI | fe-ai | panel | confirmed | apps/editor-ui/src/features/editor/ai/ui/ai-panel.tsx; apps/editor-ui/src/features/editor/ai/ui/ai-input.tsx; apps/editor-ui/src/features/editor/ai/ui/tool-approval-card.tsx | chat, approvals, slash palette, model menu, usage
+
+@node ipc-generate-handler | generate_handler registry | ipc | boundary | confirmed | apps/desktop/src-tauri/src/app.rs | 274 unique octavius_* commands, 0 duplicates, all defined
+@node ipc-event-bus | Tauri event bus (19 event names) | ipc | boundary | confirmed | apps/desktop/src-tauri/src/models.rs; apps/desktop/src-tauri/src/playback_clock.rs; apps/desktop/src-tauri/src/commands/export.rs | project-changed, playback anchor/tick/ended, preview*, export*, captions*, clipping*, mask progress, vcs-changed, browser*
+@node ipc-frame-channels | Frame channels (ORPV) | ipc | boundary | confirmed | apps/desktop/src-tauri/src/frame_stream.rs; apps/desktop/src-tauri/src/commands/preview_stream.rs | program and source FrameStream, 64 MiB soft / 256 MiB hard, ack/fetched
+@node ipc-grp-project | IPC domain: project/persistence (10) | ipc | command-group | confirmed | apps/desktop/src-tauri/src/commands/project.rs | new/save/save_copy/save_current/load/hydrate/get_project/revision/io_begin
+@node ipc-grp-media | IPC domain: media/import (16) | ipc | command-group | confirmed | apps/desktop/src-tauri/src/commands/media.rs | pick/probe/import/cancel/blob ingest/extract audio/drop/get media/metrics
+@node ipc-grp-dispatch | IPC domain: dispatch/history/clipboard (20) | ipc | command-group | confirmed | apps/desktop/src-tauri/src/commands/dispatch.rs | dispatch, fenced, envelope, transaction, undo/redo, batch, clipboard, keyframe/mask/shape per-key
+@node ipc-grp-snap | IPC domain: snap/track (6) | ipc | command-group | confirmed | apps/desktop/src-tauri/src/commands/snap.rs; apps/desktop/src-tauri/src/commands/track_forward.rs | snap begin/evaluate/end, track forward, mask track/cancel
+@node ipc-grp-playback | IPC domain: playback transport (10) | ipc | command-group | confirmed | apps/desktop/src-tauri/src/commands/playback.rs | play/pause/stop/seek/step/rate/loop/get transport/tick/sync
+@node ipc-grp-preview | IPC domain: preview (26 prefixed; 30 semantic) | ipc | command-group | confirmed | apps/desktop/src-tauri/src/commands/preview.rs; apps/desktop/src-tauri/src/commands/preview_stream.rs; apps/desktop/src-tauri/src/preview_render/commands.rs; apps/desktop/src-tauri/src/preview_surface/commands.rs | attach/detach/ack/fetched, render_frame, readback, config, perf, diag, scopes, render cache 5, surface 6
+@node ipc-grp-source | IPC domain: source monitor (11) | ipc | command-group | confirmed | apps/desktop/src-tauri/src/commands/source_monitor.rs; apps/desktop/src-tauri/src/commands/source_stream.rs | open/close/play/pause/seek/step, status, stream attach/detach/fetched/ack
+@node ipc-grp-audio | IPC domain: audio (36) | ipc | command-group | confirmed | apps/desktop/src-tauri/src/commands/audio.rs; apps/desktop/src-tauri/src/commands/audio_lab.rs | session create/play/seek/params/taps/stats/dispose, waveform, analyze, lab process/apply
+@node ipc-grp-captions | IPC domain: captions (7) | ipc | command-group | confirmed | apps/desktop/src-tauri/src/commands/captions.rs | probe/status/download/cancel/import/generate/cancel
+@node ipc-grp-clipping | IPC domain: clipping (6) | ipc | command-group | confirmed | apps/desktop/src-tauri/src/commands/clipping.rs; apps/desktop/src-tauri/src/commands/clipping_import.rs | start/cancel/status/results/delete/import
+@node ipc-grp-mask | IPC domain: mask/matte (12) | ipc | command-group | confirmed | apps/desktop/src-tauri/src/commands/mask_intel.rs; apps/desktop/src-tauri/src/commands/mattes.rs | segment/refine/track/invalidate + stage begin/append/finish/sync/abort
+@node ipc-grp-export | IPC domain: export (6) | ipc | command-group | confirmed | apps/desktop/src-tauri/src/commands/export.rs | start/capabilities/cancel/status/clear/save
+@node ipc-grp-vcs | IPC domain: VCS (34) | ipc | command-group | gated | apps/desktop/src-tauri/src/commands/vcs.rs; apps/desktop/src-tauri/src/historical_preview.rs | registered but VCS_ENABLED=false returns disabled error
+@node ipc-grp-browser | IPC domain: browser/research/web (42) | ipc | command-group | confirmed | apps/desktop/src-tauri/src/commands/browser_cmd/ | control 17, host 11, media 3, research 11
+@node ipc-grp-ai | IPC domain: AI gateway (12) | ipc | command-group | confirmed | apps/desktop/src-tauri/src/commands/ai_cmd.rs | status/configure/clear/generate/stream/cancel/discover/test/probe/trace/activate
+@node ipc-grp-cache | IPC domain: frame cache (5) | ipc | command-group | confirmed | apps/desktop/src-tauri/src/commands/cache.rs | stats/clear/capacity/invalidate/tier
+@node ipc-grp-system | IPC domain: system/telemetry/other (15) | ipc | command-group | confirmed | apps/desktop/src-tauri/src/commands/system.rs | ping, clock anchor/probe, versions, runtime status, telemetry, perf, render_frame, evaluate_scene, compute_scopes
+
+@edge fe-command-builders | fe-command-union | data | confirmed | commands/part_*.ts factory returns
+@edge fe-engine-store | fe-reducer | control | confirmed | store.dispatch -> reducer
+@edge fe-engine-store | fe-history-stacks | state | confirmed | runDispatch history policy
+@edge fe-dispatch-facade | fe-engine-store | control | confirmed | createEditorDispatcher(engineStore.dispatch)
+@edge fe-dispatch-facade | fe-native-content-driver | ipc | confirmed | router.dispatchFenced
+@edge fe-dispatch-facade | fe-preview-guard | control | confirmed | isBlockedDuringPreview
+@edge fe-dispatch-facade | fe-project-switch | control | confirmed | isProjectSwitchInProgress
+@edge fe-native-content-driver | fe-command-mailbox | control | confirmed | createNativeContentRouter -> mailbox
+@edge fe-command-mailbox | fe-native-invoke | ipc | confirmed | invokeNative octavius_dispatch_fenced
+@edge fe-native-invoke | ipc-generate-handler | ipc | confirmed | __TAURI_INTERNALS__.invoke
+@edge fe-native-invoke | ipc-event-bus | ipc | confirmed | plugin:event|listen
+@edge ipc-event-bus | fe-revision-mirror | data | confirmed | octavius://project-changed
+@edge fe-revision-mirror | fe-native-history-state | data | confirmed | one refresh per advancing revision
+@edge fe-native-history-state | fe-engine-store | state | confirmed | canUndo/canRedo hooks
+@edge fe-hydrate | fe-engine-store | state | confirmed | LOAD_PROJECT + resetHistory
+@edge fe-dispatch-facade | fe-hydrate | feedback | confirmed | reconcileNativeDecline
+@edge fe-project-switch | fe-command-mailbox | control | confirmed | advanceContextEpoch
+@edge fe-autosave | fe-engine-store | persist | confirmed | subscribe + acs_project_v1
+@edge fe-keyframe-store | fe-engine-store | state | confirmed | syncToEngine
+@edge fe-keyframe-store | fe-native-content-driver | ipc | confirmed | per-key keyframe/mask mirrors
+@edge fe-keyframe-selection | pan-keyframe-panel | state | confirmed | selection store
+@edge fe-client-persistence | fe-project-switch | control | confirmed | fenceProjectSwitch
+@edge fe-client-persistence | ipc-grp-project | ipc | confirmed | octavius_project_*
+@edge fe-client-media | ipc-grp-media | ipc | confirmed | octavius_import_media and friends
+@edge fe-client-audio | ipc-grp-audio | ipc | confirmed | octavius_audio_session_*
+@edge fe-client-waveform | ipc-grp-audio | ipc | confirmed | octavius_audio_waveform_*
+@edge fe-client-captions | ipc-grp-captions | ipc | confirmed | octavius_captions_*
+@edge fe-client-clipping | ipc-grp-clipping | ipc | confirmed | octavius_clipping_*
+@edge fe-client-mask | ipc-grp-mask | ipc | confirmed | octavius_track_mask
+@edge fe-client-preview-render | ipc-grp-preview | ipc | confirmed | octavius_preview_render_*
+@edge fe-client-readback | ipc-grp-preview | ipc | confirmed | octavius_preview_readback / perf
+@edge fe-client-vcs | ipc-grp-vcs | ipc | gated | octavius_vcs_* (disabled at runtime)
+@edge fe-ai | fe-ai-run | control | confirmed | use-agent-chat
+@edge fe-ai | fe-ai-tasks | control | confirmed | withAgentTaskEnvelope
+@edge fe-ai-run | fe-ai | state | confirmed | run lifecycle gates
+@edge fe-ai-planner | fe-ai-grant | control | confirmed | prepareStep planCapabilities
+@edge fe-ai-profiles | fe-ai-catalog | data | confirmed | profile families
+@edge fe-ai-capability-map | fe-ai-catalog | data | confirmed | capability ids
+@edge fe-ai-capability-map | fe-ai-approval | data | confirmed | approval ids
+@edge fe-ai-tools | fe-dispatch-facade | control | confirmed | tool execute -> dispatchEditorCommand
+@edge fe-ai-tasks | fe-dispatch-facade | control | confirmed | beginNativeTaskBatch / drain
+@edge fe-ai-approval | fe-ai-ui | policy | confirmed | approval card
+@edge fe-ai-context | fe-engine-store | data | confirmed | buildProjectDigest
+@edge fe-ai-skills | fe-ai | data | confirmed | composePersonalization
+@edge fe-ai-slash | fe-ai-tools | control | confirmed | run-tool
+@edge fe-ai-gateway-model | sh-ai-gateway | ipc | confirmed | octavius_ai_stream
+@edge fe-ai-model-client | fe-ai-gateway-model | control | confirmed | createAgentModel
+@edge fe-ai-frame-capture | prev-readback | ipc | confirmed | octavius_preview_readback
+@edge fe-ai-usage | fe-ai-ui | state | confirmed | usage readout
+@edge fe-ai-ui | fe-ai | ui | confirmed | ai-panel
+@edge fe-upload-store | tl-media-drop | data | confirmed | placeMediaDrop
+
+# ===== Tauri shell: runtime, preview, delivery, cache, browser, AI gateway =====
+
+@node sh-app-entry | Tauri entrypoint + setup | sh-runtime | process | confirmed | apps/desktop/src-tauri/src/app.rs; apps/desktop/src-tauri/src/main.rs | builder, handler macro, setup (assets dir, GStreamer, governor, workers, containment hook), exit handler
+@node sh-appstate | AppState (77 fields) | sh-runtime | state | confirmed | apps/desktop/src-tauri/src/state/core.rs | one managed struct: store, playback, preview, audio, caches, browser, AI, supervisor, recovery, VCS
+@node sh-store | Authoritative Store (Mutex) | sh-runtime | state | confirmed | apps/desktop/src-tauri/src/state/core.rs; rust/engine/crates/octavius-app/src/dispatch.rs | single native project writer; seeded placeholder id
+@node sh-playback | PlaybackEngine (Mutex) | sh-runtime | state | confirmed | apps/desktop/src-tauri/src/state/core.rs; rust/engine/crates/octavius-playback/src/engine.rs | per-frame transport authority mirrored into Store
+@node sh-transport-gate | Transport gate | sh-runtime | lock | confirmed | apps/desktop/src-tauri/src/state/core.rs:61; apps/desktop/src-tauri/src/state/transport.rs | serialises transport transitions, preroll promotion, begin_still_request and audio session commands; playback clock uses try_lock so it never parks
+@node sh-playback-clock | Playback clock thread | sh-preview | thread | confirmed | apps/desktop/src-tauri/src/playback_clock.rs | 8 ms tick, 100 ms store writes, 30 Hz IPC, anchor model, drift action trim/reseek/recover, park on waker
+@node sh-preroll | Play preroll state machine | sh-preview | state-machine | confirmed | apps/desktop/src-tauri/src/playback_clock.rs; apps/desktop/src-tauri/src/state/core.rs | 500 ms max wait, identity-checked promotion, retarget on edit
+@node sh-frame-scheduler | FrameScheduler (newest wins) | sh-preview | queue | confirmed | apps/desktop/src-tauri/src/preview_pipeline/scheduler.rs:16-53 | AtomicU64 desired index; publish does NOT notify the waker by design; run-gate transitions notify (bump_preview_generation core.rs:842, play-arm transport.rs:192, preview_configure core.rs:851)
+@node sh-preview-waker | PreviewWaker (condvar generation) | sh-preview | sync | confirmed | apps/desktop/src-tauri/src/preview_pipeline/waker.rs | lost-wakeup-free parking for clock, render, rebuilder, warmer
+@node sh-render-worker | Live preview render worker | sh-preview | thread | confirmed | apps/desktop/src-tauri/src/preview_loop/render.rs | latest desired frame, latency lead, snapshot serve, fast path, generic render, cache insert, publish to ring, governor, warm requests
+@node sh-snapshot-cache | SnapshotCache (stale-while-revalidate) | sh-preview | cache | confirmed | apps/desktop/src-tauri/src/preview_pipeline/snapshot.rs | Arc<RenderSnapshot>, revision, single-flight build, 8 s budget, 8 s retry
+@node sh-snapshot-rebuilder | Snapshot rebuilder thread | sh-preview | thread | confirmed | apps/desktop/src-tauri/src/preview_loop/warmer_and_rebuilder.rs | 40 ms settle, waker wait, publish_monotonic
+@node sh-decode-warmer | Decode warmer thread | sh-preview | thread | confirmed | apps/desktop/src-tauri/src/preview_loop/warmer_and_rebuilder.rs | drains WarmRequestQueue, identity + pressure + provider checks, prime_for only
+@node sh-governor-quality | Frame-rate quality governor | sh-preview | policy | confirmed | apps/desktop/src-tauri/src/preview_loop/governor.rs | ladder 1.0/0.75/0.55/0.4, down after 3 over-budget, up after 45 under
+@node sh-preview-ring | PreviewRing (4-8 slots) | sh-preview | ring | confirmed | apps/desktop/src-tauri/src/preview_pipeline/ring.rs | generation/revision fencing, newest-wins eviction, byte accounting; NO frame-index ordering across the two producers (reader + live worker)
+@node sh-preview-config | PreviewConfig | sh-preview | state | confirmed | apps/desktop/src-tauri/src/preview_pipeline/settings.rs | enabled, size, quality, profile; preview_size containment
+@node sh-fast-path | Fast-path plan cache (single slot) | sh-preview | cache | confirmed | apps/desktop/src-tauri/src/preview_pipeline/render.rs:263-375; rust/engine/crates/octavius-playback/src/fast_path.rs | single (revision, raster) plan replaced in place; 30 misses dissolve; not an accumulating cache and holds no pixels
+@node sh-delivery-worker | Delivery worker | sh-delivery | thread | confirmed | apps/desktop/src-tauri/src/preview_loop/delivery.rs | newest-wins take, identity re-check, deadline decide; 4 MiB in-flight gate (a single <=64 MiB frame when inflight is 0); tap; send; 5 ms poll
+@node sh-presentation-sidecar | Presentation sidecar | sh-delivery | state | confirmed | apps/desktop/src-tauri/src/monitor_presentation/sidecar.rs | capacity 12, 3 s TTL, 32-ack history, one mutex
+@node sh-monitor-state | MonitorState | sh-delivery | state | confirmed | apps/desktop/src-tauri/src/monitor_presentation/state.rs | NeverReceived/FirstFramePending/Displaying/Obsolete/Failed
+@node sh-deadline | Deadline decision | sh-delivery | policy | confirmed | apps/desktop/src-tauri/src/monitor_presentation/deadline.rs | present/drop/hold from frame deadline and drift
+@node sh-frame-stream | FrameStream (ORPV channel) | sh-delivery | channel | confirmed | apps/desktop/src-tauri/src/frame_stream.rs:75-89,384-424 | 64 MiB soft / 256 MiB hard / 64 MiB cumulative forgiveness after 500 ms; hard check counts bytes+forgiven+frame; 72-byte header; one attachment
+@node sh-preview-surface | Native preview surface (opt-in) | sh-delivery | presenter | confirmed | apps/desktop/src-tauri/src/preview_surface/mod.rs; apps/desktop/src-tauri/src/preview_surface/win32.rs | Win32 child HWND + wgpu swapchain; OCTAVIUS_NATIVE_PREVIEW_SURFACE; fall through to ORPV
+@node sh-render-scheduler | On-demand still scheduler | sh-runtime | pool | confirmed | apps/desktop/src-tauri/src/state/render_scheduler.rs | bounded active/pending renders, superseded message
+@node sh-still-executor | Still acquisition executor | sh-runtime | pool | confirmed | apps/desktop/src-tauri/src/state/still_acquisition.rs | one blocking decode, newest wins, live-underrun gate
+@node sh-preview-render-service | Persistent preview-render service | sh-preview-cache | orchestrator | confirmed | apps/desktop/src-tauri/src/preview_render/service.rs | owns bake + reader + status threads; no pixels or renderer
+@node sh-bake-worker | Bake worker | sh-preview-cache | thread | confirmed | apps/desktop/src-tauri/src/preview_render/worker.rs | queue -> isolated snapshot -> canonical render -> H.264 encode -> ffprobe validate -> commit iff key current
+@node sh-reader-worker | Reader worker | sh-preview-cache | thread | confirmed | apps/desktop/src-tauri/src/preview_render/reader.rs | decodes validated segments into the SAME PreviewRing only at the desired index; 192 MiB ahead queue is local accounting only - not OAMR-accounted, no admission, no reclaimer
+@node sh-status-flusher | Status flusher | sh-preview-cache | thread | confirmed | apps/desktop/src-tauri/src/preview_render/status.rs | coalesces to ~8 Hz, terminal states bypass
+@node sh-preview-artifact-store | Preview artifact store | sh-preview-cache | cache | confirmed | rust/engine/crates/octavius-preview-cache/src/store.rs | 10 GiB default, 2 GiB reserve, 8 pins, LRU, checksum reconcile
+@node sh-export-queue | Export queue | sh-runtime | queue | confirmed | apps/desktop/src-tauri/src/commands/export.rs | ExportManager + per-job ExportRequest (frozen project) + cancel tokens under one lock
+@node sh-export-worker | Export worker thread | sh-runtime | thread | confirmed | apps/desktop/src-tauri/src/commands/export.rs:1126-1324 | claims job + frozen project, calls ner_runtime::run_export_job, emits progress/done; watchdog fails the job after 15 min of silence (60 s heartbeat); a worker blocked in mux finish() keeps the single queue thread stuck after the terminal event
+@node sh-export-watchdog | Export watchdog | sh-runtime | thread | confirmed | apps/desktop/src-tauri/src/commands/export_watchdog.rs | heartbeat for long non-frame stages
+@node sh-clipping-worker | Clipping worker thread | sh-runtime | thread | confirmed | apps/desktop/src-tauri/src/commands/clipping.rs; apps/desktop/src-tauri/src/commands/clipping_worker.rs | named octavius-clipping; ffmpeg inside; progress/done events
+@node sh-caption-jobs | Caption job registry | sh-runtime | state | confirmed | apps/desktop/src-tauri/src/commands/captions.rs | per-job cancel tokens, TokenGuard cleanup
+@node sh-matte-staging | Matte staging sessions | sh-runtime | state | confirmed | apps/desktop/src-tauri/src/commands/mattes.rs | staging id -> session; finish syncs preview matte
+@node sh-historical-preview | Historical VCS preview session | sh-runtime | state | confirmed | apps/desktop/src-tauri/src/historical_preview.rs | isolated read-only session with its own media cache/render contexts; freezes live clock
+@node sh-source-monitor | Source monitor session | sh-runtime | state | confirmed | apps/desktop/src-tauri/src/source_monitor.rs; apps/desktop/src-tauri/src/commands/source_monitor.rs | one active source, own clock, own frame stream, independent audio session
+@node sh-source-frame-stream | Source FrameStream | sh-runtime | channel | confirmed | apps/desktop/src-tauri/src/frame_stream.rs; apps/desktop/src-tauri/src/commands/source_stream.rs | independent of program stream
+@node sh-recovery-session | Crash recovery session | sh-runtime | persistence | confirmed | rust/engine/crates/octavius-format/src/recovery.rs; apps/desktop/src-tauri/src/state/core.rs | OS file lock, snapshot journal, debounce + max wait
+@node sh-vcs-engine | VCS engine slot | sh-runtime | state | gated | apps/desktop/src-tauri/src/state/core.rs | VCS_ENABLED=false; ensure_vcs_engine errors "disabled in this build"
+@node sh-resource-governor | Resource governor | sh-runtime | thread | confirmed | apps/desktop/src-tauri/src/resource_governor.rs | 500 ms GlobalMemoryStatusEx, latched tier, ceiling scaling, reclaimers, re-enforce <= every 4 s
+@node sh-resource-telemetry | Resource telemetry sampler | sh-runtime | thread | confirmed | apps/desktop/src-tauri/src/resource_telemetry.rs; apps/desktop/src-tauri/src/resource_telemetry_pdh.rs | opt-in 500 ms RAM/CPU/GPU/VRAM/ffmpeg/commit; 2048-sample ring; stop flag never read by loop
+@node sh-process-lifecycle | Process lifetime and job objects | sh-runtime | process | confirmed | apps/desktop/src-tauri/src/process_lifecycle.rs | kill-on-job-close for ffmpeg children; staging sweep at boot
+@node sh-worker-supervisor | Worker supervisor | sh-runtime | sync | confirmed | apps/desktop/src-tauri/src/process_lifecycle.rs | Running -> Stopping -> Stopped; joins threads/tasks/children with timeout; survivors reported
+@node sh-shutdown | Shutdown coordinator | sh-runtime | sync | confirmed | apps/desktop/src-tauri/src/process_lifecycle.rs; apps/desktop/src-tauri/src/app.rs | cooperative flag, worker accounting, exit(1) on timeout
+@node sh-ffmpeg-containment | FFmpeg child containment | sh-runtime | process | confirmed | apps/desktop/src-tauri/src/app.rs; apps/desktop/src-tauri/src/process_lifecycle.rs | containment hook registered in setup; job object assignment
+@node sh-media-provider-cache | MediaProviderCache | me-providers | cache | confirmed | apps/desktop/src-tauri/src/media_providers/cache.rs | provider key -> live FrameProvider; opens outside store lock; remembers failures; evicts unreferenced
+@node sh-media-resolution | Project-scoped media resolution | me-providers | policy | confirmed | apps/desktop/src-tauri/src/media_providers/resolution.rs | nativePath -> project asset containment; refuses foreign project sources
+@node sh-media-slots | Preview provider opener and media slots | me-providers | pool | confirmed | apps/desktop/src-tauri/src/media_providers/slots.rs; apps/desktop/src-tauri/src/media_slot_metrics.rs | open_provider_with_timeout: video -> GStreamerVideoProvider, image -> ImageProvider; the FFmpeg probe closure is unreachable!(); slot wait/hold metrics
+@node sh-proxy | Proxy generation | me-ingest | pipeline | confirmed | apps/desktop/src-tauri/src/proxy.rs | ffmpeg encode + ffprobe, bounded waits
+@node sh-media-fetch | Media fetch/download | me-ingest | process | confirmed | apps/desktop/src-tauri/src/media_fetch.rs; apps/desktop/src-tauri/src/commands/browser_cmd/media.rs | stock media download then import
+@node sh-media-search | Media search providers | me-ingest | network | confirmed | apps/desktop/src-tauri/src/media_search.rs | Pexels and provider calls with key security
+@node sh-gstreamer-runtime | GStreamer runtime init (fail-closed) | me-decode | runtime | confirmed | apps/desktop/src-tauri/src/gstreamer_runtime.rs; apps/desktop/src-tauri/src/app.rs:510 | configure_and_init in setup; missing runtime or plugins fails process startup
+@node sh-decoder-policy | Hardware decode session policy | me-decode | policy | confirmed | apps/desktop/src-tauri/src/state/core.rs; rust/export/crates/decoder/src/decoder_policy.rs; rust/export/crates/decoder/src/types.rs | GStreamer: crash marker arms at setup, demotes HW decoders; FFmpeg export: software default, HW only on explicit env + advertised hwaccel + codec allowlist
+@node sh-ai-gateway | Rust AI gateway | sh-ai-gateway | service | confirmed | apps/desktop/src-tauri/src/ai/gateway/ | provider presets, endpoint pinning, generate + SSE stream, retries/timeouts, cancel map, stats
+@node sh-ai-credentials | Credential vault | sh-ai-gateway | security | confirmed | apps/desktop/src-tauri/src/ai/credentials.rs; apps/desktop/src-tauri/src/ai/security.rs | session-only default; opt-in keyring; zeroizing secrets; URL validation
+@node sh-ai-streaming | SSE parsing and event sink | sh-ai-gateway | adapter | confirmed | apps/desktop/src-tauri/src/ai/streaming.rs; apps/desktop/src-tauri/src/ai/gateway/stream_sink.rs | partial frames, redaction, GatewayEvent channel
+@node sh-browser-host | Embedded browser host | sh-browser | host | confirmed | apps/desktop/src-tauri/src/browser/chromium_host/ | Chromium process owned, HWND parented, tabs, downloads, input observer
+@node sh-browser-runtime | Browser runtime manager | sh-browser | service | confirmed | apps/desktop/src-tauri/src/browser/runtime/ | ownership, policy, sessions, model cache, research sessions
+@node sh-cdp-client | CDP client | sh-browser | protocol | confirmed | apps/desktop/src-tauri/src/browser/cdp_client.rs | tungstenite websocket, reader demux, per-target sessions, 5 s call timeout
+@node sh-perception | Browser perception | sh-browser | pipeline | confirmed | apps/desktop/src-tauri/src/browser/perception/ | AX tree + DOM -> bounded PageModel v2; no screenshots
+@node sh-input-monitor | Native input observer | sh-browser | hook | confirmed | apps/desktop/src-tauri/src/browser/native_input.rs; apps/desktop/src-tauri/src/browser/interaction.rs | human takeover detection, cursor animation
+@node sh-browser-window | Browser child window placement | sh-browser | win32 | confirmed | apps/desktop/src-tauri/src/browser/host/imp/windows_imp/win32.rs; apps/desktop/src-tauri/src/browser/region.rs | SetParent, bounds, visibility, geometry proof
+@node sh-ai-trace | AI trace writer | sh-ai-gateway | telemetry | confirmed | apps/desktop/src-tauri/src/ai/trace.rs | writer thread + ai-trace.log
+
+@edge sh-app-entry | sh-appstate | control | confirmed | app.rs run() manages AppState
+@edge sh-app-entry | sh-resource-governor | control | confirmed | resource_governor::start in setup
+@edge sh-app-entry | sh-process-lifecycle | control | confirmed | containment hook and staging sweep
+@edge sh-app-entry | sh-worker-supervisor | control | confirmed | spawn_playback_clock and preview workers
+@edge sh-appstate | sh-store | state | confirmed | store field
+@edge sh-appstate | sh-playback | state | confirmed | playback field
+@edge sh-appstate | sh-frame-stream | state | confirmed | frame_stream field
+@edge sh-appstate | sh-preview-ring | state | confirmed | preview_delivery
+@edge sh-appstate | sh-snapshot-cache | state | confirmed | preview_snapshot
+@edge sh-appstate | sh-media-provider-cache | state | confirmed | media
+@edge sh-appstate | sh-export-queue | state | confirmed | export
+@edge sh-appstate | sh-browser-host | state | confirmed | browser_host
+@edge sh-appstate | sh-ai-gateway | state | confirmed | ai
+@edge sh-appstate | sh-vcs-engine | state | gated | vcs_engine (None while disabled)
+@edge sh-playback-clock | sh-playback | state | confirmed | current_playhead_ms
+@edge sh-playback-clock | sh-store | state | confirmed | SET_PLAYHEAD/SET_PLAYING mirror
+@edge sh-playback-clock | sh-frame-scheduler | data | confirmed | publish_desired_preview_frame
+@edge sh-playback-clock | sh-preroll | control | confirmed | run_parked_playback_clock
+@edge sh-playback-clock | sh-preview-waker | sync | confirmed | wait_for_change
+@edge sh-playback-clock | pb-audio | audio | confirmed | drift trim/reseek/recover
+@edge sh-preroll | sh-playback | control | confirmed | promote_playback_preroll -> transport_play_prepared
+@edge sh-frame-scheduler | sh-render-worker | data | confirmed | worker samples latest desired index
+@edge sh-render-worker | sh-preview-waker | sync | confirmed | park on no work
+@edge sh-render-worker | sh-snapshot-cache | data | confirmed | Arc<RenderSnapshot> serve
+@edge sh-render-worker | sh-decode-warmer | data | confirmed | warm sink publish
+@edge sh-render-worker | sh-preview-ring | data | confirmed | publish completed render
+@edge sh-render-worker | sh-fast-path | resource | confirmed | fast plan
+@edge sh-render-worker | sh-governor-quality | control | confirmed | governor decision -> raster scale
+@edge sh-render-worker | sh-preview-config | state | confirmed | size/profile
+@edge sh-render-worker | pb-preview-context | data | confirmed | PreviewRenderContext -> octavius-playback scene
+@edge sh-render-worker | ev-engine | data | confirmed | evaluate via scene
+@edge sh-render-worker | gpu-executor | gpu | confirmed | RenderPipeline GPU path
+@edge sh-render-worker | rd-timeline-renderer | data | confirmed | CPU fallback
+@edge sh-render-worker | sh-still-executor | control | confirmed | live underrun gate
+@edge sh-decode-warmer | sh-media-provider-cache | data | confirmed | prime_for
+@edge sh-snapshot-rebuilder | sh-snapshot-cache | data | confirmed | publish_monotonic
+@edge sh-snapshot-cache | sh-media-provider-cache | resource | confirmed | provider map
+@edge sh-preview-ring | sh-delivery-worker | thread | confirmed | take_latest
+@edge sh-delivery-worker | sh-presentation-sidecar | state | confirmed | register (context, sequence)
+@edge sh-delivery-worker | sh-monitor-state | state | confirmed | deadline decision
+@edge sh-delivery-worker | sh-deadline | control | confirmed | decide
+@edge sh-delivery-worker | sh-frame-stream | ipc | confirmed | send_frame_with_composition
+@edge sh-delivery-worker | sh-preview-surface | gpu | confirmed | native present first when attached
+@edge sh-frame-stream | ipc-frame-channels | ipc | confirmed | Channel<InvokeResponseBody>
+@edge ipc-frame-channels | prev-live-frame | ipc | confirmed | octavius_preview_attach_stream
+@edge sh-preview-surface | gpu-surface | gpu | confirmed | SurfacePresenter::present_canonical
+@edge sh-resource-governor | sh-resource-telemetry | resource | confirmed | system headroom sampling
+@edge sh-resource-governor | oamr-headroom | resource | confirmed | publish_system_headroom_with + enforce_pressure_policy
+@edge sh-resource-telemetry | oamr-snapshot | resource | confirmed | headroom / ceilings
+@edge sh-process-lifecycle | sh-ffmpeg-containment | process | confirmed | assign_kill_on_close
+@edge sh-worker-supervisor | sh-playback-clock | thread | confirmed | spawn_thread playback-clock
+@edge sh-worker-supervisor | sh-render-worker | thread | confirmed | preview-render-worker
+@edge sh-worker-supervisor | sh-delivery-worker | thread | confirmed | delivery worker
+@edge sh-worker-supervisor | sh-decode-warmer | thread | confirmed | preview-decode-warmer
+@edge sh-worker-supervisor | sh-snapshot-rebuilder | thread | confirmed | preview-snapshot-rebuilder
+@edge sh-shutdown | sh-worker-supervisor | control | confirmed | shutdown_async
+@edge sh-preview-render-service | sh-bake-worker | thread | confirmed | service owns workers
+@edge sh-preview-render-service | sh-reader-worker | thread | confirmed | service owns workers
+@edge sh-preview-render-service | sh-status-flusher | thread | confirmed | StatusBroadcaster
+@edge sh-bake-worker | sh-preview-artifact-store | cache | confirmed | commit artifact + index
+@edge sh-bake-worker | ev-engine | data | confirmed | isolated projection render
+@edge sh-bake-worker | rd-timeline-renderer | data | confirmed | canonical renderer
+@edge sh-bake-worker | gpu-executor | gpu | confirmed | shared device render
+@edge sh-reader-worker | sh-preview-artifact-store | cache | confirmed | read validated segment
+@edge sh-reader-worker | sh-preview-ring | data | confirmed | publish into same ring
+@edge sh-reader-worker | sh-render-worker | feedback | confirmed | last_cached_published_frame skip marker
+@edge sh-status-flusher | ipc-event-bus | ipc | confirmed | octavius://preview-render-status
+@edge sh-preview-artifact-store | epc-store | resource | confirmed | octavius-preview-cache crate
+@edge sh-export-queue | sh-export-worker | thread | confirmed | claim next job
+@edge sh-export-worker | ex-pipeline | control | confirmed | run_export_job
+@edge sh-export-worker | ipc-event-bus | ipc | confirmed | export-progress / export-done
+@edge sh-export-watchdog | ipc-event-bus | ipc | confirmed | heartbeat
+@edge sh-clipping-worker | clip-pipeline | control | confirmed | octavius_clipping pipeline
+@edge sh-clipping-worker | tech-ffmpeg | process | confirmed | ffmpeg clip extraction
+@edge sh-caption-jobs | cap-pipeline | control | confirmed | cancel tokens
+@edge sh-captions-generate | tech-ffmpeg | process | confirmed | 16 kHz PCM extraction
+@edge sh-matte-staging | mask-staging | data | confirmed | MatteSetStager
+@edge sh-historical-preview | vcs-engine | data | confirmed | snapshot restore
+@edge sh-historical-preview | sh-playback-clock | control | confirmed | freezes live clock while active
+@edge sh-source-monitor | sh-source-frame-stream | state | confirmed | source session
+@edge sh-source-monitor | pb-audio | audio | confirmed | source audio session
+@edge sh-recovery-session | persist-recovery | persist | confirmed | RecoverySession snapshot
+@edge sh-vcs-engine | vcs-engine | gated | confirmed | VcsEngine when enabled
+@edge sh-browser-runtime | sh-browser-host | control | confirmed | EmbeddedTransport
+@edge sh-browser-host | sh-cdp-client | ipc | confirmed | CDP websocket
+@edge sh-cdp-client | sh-perception | data | confirmed | AX/DOM events
+@edge sh-browser-host | sh-browser-window | ui | confirmed | SetParent/HWND
+@edge sh-browser-host | sh-input-monitor | control | confirmed | input observer
+@edge sh-browser-host | ipc-event-bus | ipc | confirmed | browser-host-state / tab-event
+@edge sh-ai-gateway | sh-ai-credentials | resource | confirmed | vault
+@edge sh-ai-gateway | sh-ai-streaming | data | confirmed | SSE sink
+@edge sh-ai-gateway | sh-ai-trace | data | confirmed | trace writer
+@edge sh-ai-gateway | tech-network | network | confirmed | reqwest HTTPS to provider
+@edge sh-ai-streaming | ipc-frame-channels | ipc | confirmed | Channel<GatewayEvent>
+
+# ===== engine crates: core, app, format, media, preview cache, playback, audio =====
+
+@node ec-model | Project data model | eng-core | schema | confirmed | rust/engine/crates/octavius-core/src/model.rs | Project, Sequence, Track, Clip (11 types), Transform, Transition, markers, MediaAsset, UploadedFile, probe, proxy, UiState
+@node ec-commands | EditorCommand wire enum | eng-core | schema | confirmed | rust/engine/crates/octavius-core/src/commands.rs | 121 variants, SCREAMING_SNAKE serde tag, TS-named factories
+@node ec-command-registry | Command capability manifest | eng-core | registry | confirmed | rust/engine/crates/octavius-core/src/command_registry.rs | 121 variants with OperationClass, Reachability, HistoryPolicy, IdentityPolicy
+@node ec-reducer | reduce() state machine | eng-core | reducer | confirmed | rust/engine/crates/octavius-core/src/reducer/reduce.rs | locked-content guard, one arm per variant, grow-only sequence duration
+@node ec-history | Undo/redo history | eng-core | history | confirmed | rust/engine/crates/octavius-core/src/history.rs | 120 depth, 64 MiB bytes, snapshot/param-diff/clips/patch/split, quarantine on failure
+@node ec-selectors | Project selectors | eng-core | api | confirmed | rust/engine/crates/octavius-core/src/selectors.rs | 15 read-only queries incl. duration, fps, canvas, content end
+@node ec-time | Tick + FrameRate | eng-core | time | confirmed | rust/engine/crates/octavius-core/src/time.rs | Tick at 254,016,000,000/s; rational FrameRate
+@node ec-timebase | Sequence timebase | eng-core | time | confirmed | rust/engine/crates/octavius-core/src/timebase.rs; rust/engine/crates/octavius-core/src/time_context.rs | u32/u32 canonicalization, fps presets, per-sequence authority
+@node ec-time-convert | Time domain conversions | eng-core | time | confirmed | rust/engine/crates/octavius-core/src/time_convert.rs; rust/engine/crates/octavius-core/src/temporal.rs; rust/engine/crates/octavius-core/src/wire_time.rs | DisplayMs/SourceMs/FrameIndex/RationalTime; semantic newtypes; ambiguous wire ms
+@node ec-timeline-ops | Timeline operations | eng-core | engine | confirmed | rust/engine/crates/octavius-core/src/timeline_ops.rs | overwrite/resolve, roll/slip/slide, source_at_ms
+@node ec-source-edit | Source monitor edit planners | eng-core | engine | confirmed | rust/engine/crates/octavius-core/src/source_edit.rs | insert/overwrite plans
+@node ec-ripple-delete | Ripple delete planner | eng-core | engine | confirmed | rust/engine/crates/octavius-core/src/ripple_delete/ | pure document -> plan -> state
+@node ec-masks | Mask canonicalization | eng-core | schema | confirmed | rust/engine/crates/octavius-core/src/masks.rs; rust/engine/crates/octavius-core/src/masks_matte.rs | canvas px -> element fractions; matte-backed masks
+@node ec-mask-assets | Mask asset registry | eng-core | registry | confirmed | rust/engine/crates/octavius-core/src/mask_assets.rs | create/update/delete/dup/link/unlink
+@node ec-keyframes | Keyframe model and mutations | eng-core | schema | confirmed | rust/engine/crates/octavius-core/src/keyframes.rs | Keyframe, KeyframeTrack, handles, easing refs
+@node ec-effects-registry | Video effect registry (120) | eng-core | registry | confirmed | rust/engine/crates/octavius-core/src/effects_registry/ | generated VIDEO_EFFECTS data + API
+@node ec-audio-registry | Audio effect registry | eng-core | registry | confirmed | rust/engine/crates/octavius-core/src/audio_registry.rs | ~30 statics; percent/linear volume, dBFS
+@node ec-transitions-registry | Transition registry | eng-core | registry | confirmed | rust/engine/crates/octavius-core/src/transitions_registry.rs | 67 VIDEO_TRANSITIONS + 3 adopted
+@node ec-text | Text/caption factories | eng-core | schema | confirmed | rust/engine/crates/octavius-core/src/text.rs; rust/engine/crates/octavius-core/src/text_animations_registry.rs | text clip factory; 12 gallery animations, 61 legacy presets
+@node ec-caption-templates | Caption templates (31) | eng-core | registry | confirmed | rust/engine/crates/octavius-core/src/caption_templates_registry.rs | aliases, details patches
+@node ec-fonts | Font catalogue (124) | eng-core | registry | confirmed | rust/engine/crates/octavius-core/src/fonts_registry/ | families, definitions, categories
+@node ec-lumetri | Lumetri registry and bridge | eng-core | registry | confirmed | rust/engine/crates/octavius-core/src/lumetri_registry.rs | path/clamp/reset
+@node ec-scopes | Scope computation | eng-core | analysis | confirmed | rust/engine/crates/octavius-core/src/scopes.rs | 320 px capture waveform/histogram/vectorscope
+@node ec-settings-validation | Sequence settings validation | eng-core | validation | confirmed | rust/engine/crates/octavius-core/src/settings_validation.rs | max canvas side 16384, 33,177,600 px, fps 1000, PAR 1000
+
+@node ea-store | Store implementation | eng-app | state | confirmed | rust/engine/crates/octavius-app/src/dispatch.rs | project + history + clipboards + batch + revision/epoch/lineage/receipts/approvals
+@node ea-dispatch | Store::dispatch | eng-app | command | confirmed | rust/engine/crates/octavius-app/src/dispatch.rs | store-local -> non-undoable -> UpdateEffect param diff -> capture/reduce/finish -> snapshot fallback
+@node ea-dispatch-fenced | Fenced idempotent dispatch | eng-app | command | confirmed | rust/engine/crates/octavius-app/src/dispatch_fenced.rs | tx id + payload digest + base fence, 256 receipts, operation-class routing, id mapping
+@node ea-persistence | Project persistence ops | eng-app | persistence | confirmed | rust/engine/crates/octavius-app/src/persistence_ops.rs | atomic save, decode, load repair, media probe normalization, legacy storage-mode materialization
+@node ea-media-ops | Media import orchestration | eng-app | pipeline | confirmed | rust/engine/crates/octavius-app/src/media_ops.rs | hash -> probe -> prepared import -> commit ADD_MEDIA_ASSET; managed vs linked
+@node ea-asset-store | Content-addressed asset store | eng-app | storage | confirmed | rust/engine/crates/octavius-app/src/asset_store.rs; rust/engine/crates/octavius-app/src/staging.rs | project-N/assets/hash16.ext, staging, sweep
+@node ea-interchange | XMEML/OTIO interchange | eng-app | adapter | confirmed | rust/engine/crates/octavius-app/src/interchange.rs | import/export helpers in the app crate, not octavius-format
+@node ea-export-manager | Export job manager | eng-app | queue | confirmed | rust/engine/crates/octavius-app/src/export_manager.rs | ExportJob/ExportStatus queue state
+@node ea-changed-slices | Changed-slices classifier | eng-app | state | confirmed | rust/engine/crates/octavius-app/src/changed_slices.rs | over-approximation from command variant; is_transport_mirror
+@node ea-timeline-ops | Timeline command emitters | eng-app | engine | confirmed | rust/engine/crates/octavius-app/src/timeline_ops/ | clip/track/marker/shape/drop/snapping commands
+@node ea-source-ops | Source-monitor command emitters | eng-app | engine | confirmed | rust/engine/crates/octavius-app/src/source_ops.rs | source edit into store
+@node ea-audio-ops | Audio command emitters | eng-app | engine | confirmed | rust/engine/crates/octavius-app/src/audio_ops.rs | audio effect/volume commands
+@node ea-keyframe-ops | Keyframe command emitters | eng-app | engine | confirmed | rust/engine/crates/octavius-app/src/keyframe_ops.rs | keyframe mutations
+@node ea-color-ops | Color/grading command emitters | eng-app | engine | confirmed | rust/engine/crates/octavius-app/src/color_ops.rs; rust/engine/crates/octavius-app/src/colorpicker.rs | Lumetri/global grading
+@node ea-text-ops | Text command emitters | eng-app | engine | confirmed | rust/engine/crates/octavius-app/src/text_ops.rs | text updates
+@node ea-transition-ops | Transition command emitters | eng-app | engine | confirmed | rust/engine/crates/octavius-app/src/transition_ops.rs | apply/update/remove
+@node ea-timeline-view | Timeline view/projection helpers | eng-app | projection | confirmed | rust/engine/crates/octavius-app/src/timeline_view.rs | view state helpers
+@node ea-app-state | Engine AppState | eng-app | state | confirmed | rust/engine/crates/octavius-app/src/app_state.rs | panel visibility / active tool view state (React-context equivalent)
+
+@node ef-project-file | Project file format | eng-format | format | confirmed | rust/engine/crates/octavius-format/src/lib.rs | envelope {format, schema_version:1, generator, project}; accepts legacy envelope and bare Project JSON
+@node ef-recovery | Crash recovery journal | eng-format | persistence | confirmed | rust/engine/crates/octavius-format/src/recovery.rs | snapshot.octavius + session.json + OS-locked session.lock, debounce and max wait
+@node ef-atomic | Atomic durable writes | eng-format | io | confirmed | rust/engine/crates/octavius-format/src/atomic.rs | temp + fsync + rename with Windows retry; dir fsync on POSIX
+@node ef-load-repair | Load-time sequence repair | eng-format | validation | confirmed | rust/engine/crates/octavius-format/src/load_repair.rs | normalization policy mirrored in TS settings/load-sequence-repair.ts
+
+@node em-asset-registry | Asset registry + proxy bindings | eng-media | registry | confirmed | rust/engine/crates/octavius-media/src/registry.rs | AssetId -> AssetRecord; proxies keyed separately
+@node em-source-resolution | Clip source resolution | eng-media | policy | confirmed | rust/engine/crates/octavius-media/src/source.rs | nativePath -> src -> assets dir filename; blob: deliberately unresolvable
+@node em-blob-registry | Three-level media registry + leases | eng-media | registry | confirmed | rust/engine/crates/octavius-media/src/blob_registry.rs | MediaBlob/AssetEntry/Reference, leased store, GC report
+@node em-media-probe | Media probe | eng-media | process | confirmed | rust/engine/crates/octavius-media/src/media_probe.rs | ffprobe JSON, 10 s timeout, cancel-aware, still-image header parser
+@node em-media-thumb | Thumbnail extraction | eng-media | process | partial | rust/engine/crates/octavius-media/src/media_thumb.rs | ffmpeg 10 s timeout; no production caller found
+@node em-proxy | Proxy model | eng-media | schema | confirmed | rust/engine/crates/octavius-media/src/proxy.rs | proxy asset, status, profile
+@node em-hash | SHA-256 media hashing | eng-media | io | confirmed | rust/engine/crates/octavius-media/src/media_hash.rs | streaming file hash
+
+@node epc-store | Preview artifact store | eng-preview-cache | cache | confirmed | rust/engine/crates/octavius-preview-cache/src/store.rs | 10 GiB default, 2 GiB reserve, 8 pins, LRU, index checkpoint 30 s, startup reconcile
+@node epc-key | Segment key (schema v3) | eng-preview-cache | schema | confirmed | rust/engine/crates/octavius-preview-cache/src/key.rs | sequence + frame range + dependency hash + profile hash
+@node epc-deps | Chunk dependency projection | eng-preview-cache | schema | confirmed | rust/engine/crates/octavius-preview-cache/src/deps.rs | tracks, clips, transitions, grading, asset fingerprints, font hashes
+@node epc-manifest | Segment manifest | eng-preview-cache | schema | confirmed | rust/engine/crates/octavius-preview-cache/src/manifest.rs | codec, dims, fps, frame counts, sha256, renderer build, status
+@node epc-queue | Preview job queue | eng-preview-cache | queue | confirmed | rust/engine/crates/octavius-preview-cache/src/queue.rs | dedupe, 4 priorities, 16 terminal jobs
+@node epc-table | Chunk status table | eng-preview-cache | cache | confirmed | rust/engine/crates/octavius-preview-cache/src/table.rs | immutable snapshot behind RwLock
+@node epc-profile | Render profile | eng-preview-cache | schema | confirmed | rust/engine/crates/octavius-preview-cache/src/profile.rs | quality tier, max edge, pixel format, codec, rendering profile
+@node epc-codec | Preview codec | eng-preview-cache | codec | confirmed | rust/engine/crates/octavius-preview-cache/src/codec.rs; rust/engine/crates/octavius-preview-cache/src/encoder.rs | H.264 encode/decode helpers
+@node epc-reader | Segment reader | eng-preview-cache | codec | confirmed | rust/engine/crates/octavius-preview-cache/src/reader.rs | decode validated segments
+
+@node pb-transport | Transport state machine | pb-engine | engine | confirmed | rust/engine/crates/octavius-playback/src/engine.rs | play/pause/stop/seek/step/rate/loop/sync; sequence counter; anchor clock; rate clamp 0.1-4
+@node pb-frame-cache | Frame cache | pb-engine | cache | confirmed | rust/engine/crates/octavius-playback/src/frame_cache.rs | 60 frames / 128 MiB defaults; FIFO; admission via resource pressure; identity era
+@node pb-fast-path | Fast path | pb-engine | engine | confirmed | rust/engine/crates/octavius-playback/src/fast_path.rs | single fullscreen video only; Presented/HoldLast/Fallback/Dissolve; 30 misses
+@node pb-scene-projection | Scene projection | pb-engine | engine | confirmed | rust/engine/crates/octavius-playback/src/scene/projection.rs | Project -> ProjectState, active clips, effective rate, fetch failures
+@node pb-preview-context | PreviewRenderContext | pb-engine | engine | confirmed | rust/engine/crates/octavius-playback/src/scene/context.rs | persistent engine/renderer, GPU policy, warm runtime, matte provider, profile, device-loss recovery
+@node pb-warming | Decode warming queue | pb-engine | queue | confirmed | rust/engine/crates/octavius-playback/src/scene/warming.rs | bounded 64, priorities, pressure admission, adaptive lookahead
+@node pb-export-chain | Playback export chain | pb-engine | pipeline | confirmed | rust/engine/crates/octavius-playback/src/export_chain.rs | render_monitor + mixer + muxer convenience path
+
+@node pb-audio | Audio engine (session + mixer + racks) | pb-audio | subsystem | confirmed | rust/engine/crates/octavius-playback/src/audio_session.rs; rust/export/crates/audio/src/lib.rs | seekable session over a bounded SPSC ring; shared cpal device; per-clip racks
+@node pb-pcm-ring | PcmRing (SPSC) | pb-audio | queue | confirmed | rust/engine/crates/octavius-playback/src/pcm_ring.rs | lock-free interleaved stereo f32, monotonic counters, flush, underrun counter
+@node pb-param-mailbox | ParamMailbox | pb-audio | queue | confirmed | rust/engine/crates/octavius-playback/src/param_mailbox.rs | 1024 slots, coalesce by (clip,effect,param), 64/block drain, structural capability table
+@node pb-mixer | AudioMixer | pb-audio | engine | confirmed | rust/export/crates/audio/src/lib.rs | whole-timeline render and streaming, per-clip chain, track chains, master limiter
+@node pb-rack | Effect rack | pb-audio | engine | confirmed | rust/export/crates/audio/src/rack/builder.rs | 50+ kinds, 128-frame blocks, automation, latency, tail
+@node pb-master-limiter | Master true-peak limiter | pb-audio | dsp | confirmed | rust/export/crates/audio/src/master_limiter.rs | 4x BS.1770 detection, -1 dBTP default, 1.33 ms lookahead, 100 ms release
+@node pb-resampler | Resamplers (rubato + session sinc) | pb-audio | dsp | confirmed | rust/export/crates/audio/src/lib.rs; rust/engine/crates/octavius-playback/src/audio_session.rs | two independent implementations
+@node pb-audio-sink | Legacy PreviewAudioSink | pb-audio | device | confirmed | rust/engine/crates/octavius-playback/src/audio_sink.rs; rust/engine/crates/octavius-playback/Cargo.toml | CpalSink behind legacy-audio-sink (default off; shell enables audio-device only) -> NullSink; transport calls it only as fallback when no AudioSession; legacy octavius_audio_play/pause/seek/load/set_volume/set_fade/playhead/is_active have no TS caller
+@node pb-audio-export | Audio export helpers | pb-audio | pipeline | confirmed | rust/engine/crates/octavius-playback/src/audio_export.rs | project -> audio snapshot
+@node pb-dsp-registry | Soundcraft DSP plugins (31) | pb-audio | dsp | confirmed | rust/engine/crates/soundcraft-dsp/src/plugins.rs | EQ, dynamics, strip, reverb, modulation, harmonic, pitch, utility, synths, meters
+@node pb-soundcraft | Soundcraft DSP runtime | pb-audio | dsp | confirmed | rust/engine/crates/soundcraft-dsp/src/ | no-alloc process contract; meters; offline helpers
+@node pb-craft-media | craft-media container layer | pb-audio | codec | confirmed | rust/engine/crates/craft-media/src/lib.rs | pure-Rust ISO BMFF, Matroska, Ogg, AVI, MXF, MPEG-TS, Bink; no ffmpeg
+@node pb-craft-audio | craft-audio codec layer | pb-audio | codec | confirmed | rust/engine/crates/craft-audio/src/lib.rs | pure-Rust decode/encode WAV/AIFF/FLAC/AAC/ALAC/MP3/AC3/Opus/Vorbis; consumed by Audio Lab and WAV encode
+@node pb-rnnoise | RNNoise wrapper | pb-audio | dsp | confirmed | rust/engine/crates/rnnoise/src/lib.rs | 48 kHz mono 480-frame; 78 MB C data; only Audio Lab consumer
+@node pb-audio-lab | Audio Lab core | pb-audio | pipeline | confirmed | rust/engine/crates/octavius-audio-lab-core/src/process.rs | declick, hum, NR, gate, voice chain, loudness; whole buffer <= 30 min
+
+@node cap-pipeline | Caption pipeline orchestrator | ai-captions | pipeline | confirmed | rust/engine/crates/octavius-captions/src/pipeline.rs | WAV -> quality -> chunk -> transcribe/language/refine -> merge -> split -> align -> drift clamp -> validate -> power words
+@node cap-inference | Inference boundary traits | ai-captions | interface | confirmed | rust/engine/crates/octavius-captions/src/inference/mod.rs | Transcriber, WordAligner, TextRefiner; EngineBundle offline/installed
+@node cap-whisper | whisper.cpp backend | ai-captions | model | gated | rust/engine/crates/octavius-captions/src/inference/whisper.rs | feature backend-whisper; CPU only; greedy; token timestamps; one Mutex around state
+@node cap-models | Model manager | ai-captions | store | confirmed | rust/engine/crates/octavius-captions/src/models/manager.rs | .part publish, SHA-256 verify, resume, air-gap import, re-hash on open
+@node cap-download | Model download | ai-captions | network | gated | rust/engine/crates/octavius-captions/src/models/download.rs | reqwest blocking, Range resume, feature model-download; only network path
+@node cap-resolver | Model resolver | ai-captions | store | confirmed | rust/engine/crates/octavius-captions/src/models/resolver.rs | canonical models dir; Quality then Lite; fail closed
+@node cap-audio-ingest | Audio ingest (WAV only) | ai-captions | io | confirmed | rust/engine/crates/octavius-captions/src/audio.rs | hound mono 16-bit 16 kHz; 30/2 and 15/3 chunking; 50 ms fades
+@node cap-alignment | Word alignment and drift | ai-captions | pipeline | confirmed | rust/engine/crates/octavius-captions/src/alignment/; src/word.rs | BPE evidence reconstruction, Interpolated fallback (score 1.0, timing_confidence None), drift clamp; validate_alignment is warning-only (pipeline.rs:224)
+@node cap-language | Language detection | ai-captions | analysis | confirmed | rust/engine/crates/octavius-captions/src/language.rs | Unicode-block heuristic En/Hi/Bn + Hinglish
+@node cap-text-post | Text post-processing | ai-captions | pipeline | confirmed | rust/engine/crates/octavius-captions/src/text/ | filler removal, normalize, sentence split, chunk merge, hallucination guard
+@node cap-scoring | Chunk scoring | ai-captions | analysis | confirmed | rust/engine/crates/octavius-captions/src/scoring/ | semantic constant 1.0 + keyword Jaccard; dictionary LM pre-check
+@node cap-quality | Audio/chunk quality gates | ai-captions | analysis | confirmed | rust/engine/crates/octavius-captions/src/quality.rs; rust/engine/crates/octavius-captions/src/quality_validate.rs | rustfft SNR + spectral flux, evidence verdicts
+@node cap-power | Power-word detection | ai-captions | analysis | confirmed | rust/engine/crates/octavius-captions/src/power/detect.rs | heuristic or priority categories
+@node cap-llm-refine | Refine hook: IdentityRefiner only | ai-captions | pipeline | partial | rust/engine/crates/octavius-captions/src/llm/; src/inference/mod.rs:106-159 | offline/with_transcripts/installed all set IdentityRefiner; no real LLM backend wired
+@node cap-cache-dead | Content cache (unused) | ai-captions | dead-code | dead | rust/engine/crates/octavius-captions/src/cache.rs | feature content-cache; never called by pipeline
+@node cap-types | Caption types and layer mapping | ai-captions | schema | confirmed | rust/engine/crates/octavius-captions/src/types.rs; rust/engine/crates/octavius-captions/src/word.rs; rust/engine/crates/octavius-captions/src/caption_layer.rs | Segment/TimedText/Word/PipelineResult; fail-closed layer validation
+@node cap-observability | Caption observability | ai-captions | telemetry | confirmed | rust/engine/crates/octavius-captions/src/observability.rs | chunk logs, metrics, optional JSONL
+
+@node clip-pipeline | Clipping orchestrator | ai-clipping | pipeline | confirmed | rust/engine/crates/octavius-clipping/src/pipeline.rs | preflight -> chunk plan -> transcript ingest -> segments -> features -> semantics -> stories -> candidates -> ranking -> accepted set -> ClipSet
+@node clip-segment | Segmentation | ai-clipping | pipeline | confirmed | rust/engine/crates/octavius-clipping/src/segment.rs | atomic segments, kind heuristic, small-segment merge; audio ranges unused
+@node clip-features | Feature extraction | ai-clipping | analysis | confirmed | rust/engine/crates/octavius-clipping/src/features.rs | text-density heuristics, structure/pattern scores
+@node clip-semantic | Semantic annotation | ai-clipping | analysis | confirmed | rust/engine/crates/octavius-clipping/src/semantic.rs | deterministic extractive summary, 22-field annotation, topic blocks
+@node clip-composer | Story composition | ai-clipping | engine | confirmed | rust/engine/crates/octavius-clipping/src/composer.rs | beam search per hook, quality gates, temporal penalty, dynamic weights, dedup
+@node clip-story | Story summary and verification | ai-clipping | engine | confirmed | rust/engine/crates/octavius-clipping/src/story.rs | stories, blueprints, coverage, repair/quality
+@node clip-candidates | Candidate generation | ai-clipping | engine | confirmed | rust/engine/crates/octavius-clipping/src/candidates.rs | hook/body/ending triples, caps 15/40/10, duration penalty, top 20
+@node clip-ranking | Ranking | ai-clipping | engine | confirmed | rust/engine/crates/octavius-clipping/src/ranking.rs | hard constraints -> 6 stages -> weighted mean -> tie-break -> MMR diversity
+@node clip-source-range | Source range gate | ai-clipping | validation | confirmed | rust/engine/crates/octavius-clipping/src/source_range.rs | finite/non-negative/inside media/inside window
+@node clip-v101 | V10.1 portfolio branch (discarded) | ai-clipping | engine | partial | rust/engine/crates/octavius-clipping/src/pipeline.rs:192,209 | strategy -> dedup -> narrative order -> MMR -> evaluate; portfolio value discarded via let _ = (blocks, portfolio, blueprints.len()), only EvaluationRecords kept
+@node clip-render | Clip render | ai-clipping | process | confirmed | rust/engine/crates/octavius-clipping/src/render.rs:70-132 | ffmpeg 3-input concat, libx264/aac; render_one uses cmd.status() with no timeout or kill; cancel checked only between clips
+@node clip-store | ClipSet store | ai-clipping | persistence | confirmed | rust/engine/crates/octavius-clipping/src/store.rs | validated JSON per clip id, fsync + rename
+@node clip-types | Clipping types | ai-clipping | schema | confirmed | rust/engine/crates/octavius-clipping/src/types.rs | ClipSet, ClipCandidate, RankEvidence, EliminationEvidence, TimedSentence
+
+@node mask-provider | MatteFrameProvider trait | ai-mask | trait | confirmed | rust/export/crates/mask-intel/src/provider.rs | get_matte(set_id, time) + validate; in-memory 1 ms nearest
+@node mask-dir-provider | DirectoryMatteProvider | ai-mask | provider | confirmed | rust/export/crates/mask-intel/src/provider_dir.rs | <set>/v<version>/frames/<pts_us>.matte; manifest checked; shared Arc<Mutex<MatteCache>>
+@node mask-cache | MatteCache | ai-mask | cache | confirmed | rust/export/crates/mask-intel/src/cache.rs; apps/desktop/src-tauri/src/state/core.rs:521-535 | 64 MiB default, tier 1/2 and 1/4, unique-allocation accounting, deterministic LRU, selective invalidation; put() calls request_memory_admission while caller holds the shared Mutex (DirectoryMatteProvider::read_frame) whose reclaimer re-locks it
+@node mask-store | OMM1 matte store | ai-mask | store | confirmed | rust/export/crates/mask-intel/src/store.rs | 34-byte header, atomic temp+rename, manifest atomic, selective frame invalidation
+@node mask-staging | Matte set staging | ai-mask | staging | confirmed | rust/export/crates/mask-intel/src/staging.rs | expected PTS completeness, duplicates rejected, manifest last, staging GC
+@node mask-inference | Prompt segmentation engine | ai-mask | engine | confirmed | rust/export/crates/mask-intel/src/inference.rs | SAM 2.1 Tiny, preprocess, prompt mapping, mask decode, tracking states, color fallback
+@node mask-sam2 | SAM2 session bundle | ai-mask | model | confirmed | rust/export/crates/mask-intel/src/sam2_engine.rs | five ONNX sessions; hard-coded tensor shapes
+@node mask-ort | ONNX Runtime loading | ai-mask | runtime | confirmed | rust/export/crates/mask-intel/src/ort_probe.rs; rust/export/crates/mask-intel/src/ort_sys.rs | DLL probe; DirectML when supported; 4 intra threads; per-session CPU fallback
+@node mask-worker | Inference worker (no production caller) | ai-mask | thread | declared-unused | rust/export/crates/mask-intel/src/worker.rs | dedicated OS thread, unbounded std::mpsc, per-task engine, VOS bank cleared per task; reachable only via library API and worker tests - no shell command uses it
+@node mask-vos | VOS memory bank | ai-mask | state | confirmed | rust/export/crates/mask-intel/src/vos_memory.rs | 7 temporal slots FIFO, 16 object pointers, 64-dim features
+@node mask-geometry | Mask geometry | ai-mask | math | confirmed | rust/export/crates/mask-intel/src/geometry.rs | Bezier paths, chord flattening
+@node mask-refine | Mask refinement | ai-mask | image | confirmed | rust/export/crates/mask-intel/src/refine.rs | feather/expand on raster mattes, f16 conversion
+@node mask-combine | Mask combine modes | ai-mask | image | confirmed | rust/export/crates/mask-intel/src/combine.rs | AE-compatible add/subtract/intersect/lighten/darken/difference
+@node mask-manifest | Model manifest | ai-mask | registry | confirmed | rust/export/crates/mask-intel/src/manifest.rs | SHA-256 verified packs (EfficientSAM, MobileSAM, Cutie, SAM2)
+
+@node rot-browser | Rotoscope browser pipeline | ai-rotoscope | pipeline | confirmed | apps/editor-ui/src/features/editor/rotoscope/browser/index.ts; apps/editor-ui/src/features/editor/rotoscope/browser/rotoscope.worker.ts | MediaPipe tasks-vision segmentation in a Web Worker
+@node rot-engine | MediaPipe segmentation engine | ai-rotoscope | model | confirmed | apps/editor-ui/src/features/editor/rotoscope/browser/engine/mediapipe-engine.ts; apps/editor-ui/src/features/editor/rotoscope/browser/engine/temporal.ts | frame segmentation + temporal smoothing
+@node rot-worker-client | Rotoscope worker client | ai-rotoscope | client | confirmed | apps/editor-ui/src/features/editor/rotoscope/browser/worker-client.ts; apps/editor-ui/src/features/editor/rotoscope/browser/chunk-scheduler.ts | chunked requests, bounded scheduling
+@node rot-matte-staging | Matte staging to native | ai-rotoscope | bridge | confirmed | apps/editor-ui/src/features/editor/rotoscope/bridge/matte-stage-client.ts; apps/editor-ui/src/features/editor/rotoscope/bridge/matte-revision-plan.ts | octavius_matte_stage_* transfer
+@node rot-matte-plan | Matte readiness/revision plan | ai-rotoscope | engine | confirmed | apps/editor-ui/src/features/editor/rotoscope/bridge/matte-plan.ts; apps/editor-ui/src/features/editor/rotoscope/bridge/matte-readiness.ts; apps/editor-ui/src/features/editor/rotoscope/bridge/matte-preview-stager.ts | revision chain and preview staging
+@node rot-composite | Matte composite and mask ops | ai-rotoscope | image | confirmed | apps/editor-ui/src/features/editor/rotoscope/browser/composite.ts; apps/editor-ui/src/features/editor/rotoscope/browser/mask-ops.ts | browser matte composition
+@node rot-matte-source | Matte render source | ai-rotoscope | provider | confirmed | apps/editor-ui/src/features/editor/rotoscope/render/matte-source.ts | renderer consumes staged matte
+
+@edge sh-store | ea-store | resource | confirmed | AppState.store holds octavius_app::dispatch::Store
+@edge ec-model | ea-store | data | confirmed | Store.project: Project
+@edge ec-commands | ea-dispatch | data | confirmed | dispatch parses EditorCommand
+@edge ec-reducer | ea-dispatch | control | confirmed | reduce(&mut project, cmd)
+@edge ec-history | ea-dispatch | state | confirmed | capture/reduce/finish, undo/redo
+@edge ec-command-registry | ea-dispatch-fenced | data | confirmed | command_semantics / capability routing
+@edge ea-dispatch | ea-dispatch-fenced | control | confirmed | shared semantics for fenced path
+@edge ea-persistence | ef-project-file | persist | confirmed | encode_project_file / decode / atomic_write
+@edge ef-project-file | ec-model | data | confirmed | serde Project
+@edge ef-project-file | ef-load-repair | data | confirmed | normalize on decode
+@edge ef-recovery | ef-atomic | persist | confirmed | RecoverySession snapshots
+@edge ea-media-ops | em-media-probe | data | confirmed | probe_to_record_with_metadata
+@edge ea-media-ops | em-hash | data | confirmed | sha256_of_file
+@edge ea-media-ops | ea-asset-store | data | confirmed | ingest into project assets
+@edge ea-media-ops | ea-dispatch | state | confirmed | ADD_MEDIA_ASSET
+@edge ea-asset-store | em-hash | data | confirmed | streaming hash during copy
+@edge em-source-resolution | em-media-probe | data | confirmed | probe info
+@edge em-asset-registry | em-source-resolution | data | confirmed | asset lookup
+@edge em-blob-registry | em-hash | data | confirmed | content identity
+@edge ec-timeline-ops | ec-reducer | data | confirmed | reducer arms call overwrite/roll/slip/slide
+@edge ec-ripple-delete | ec-reducer | data | confirmed | RIPPLE_DELETE arm
+@edge ec-masks | ec-reducer | data | confirmed | mask arms
+@edge ec-mask-assets | ec-masks | data | confirmed | mask asset references
+@edge ec-keyframes | ec-reducer | data | confirmed | keyframe arms
+@edge ec-effects-registry | ec-reducer | data | confirmed | effect validation
+@edge ec-audio-registry | ec-reducer | data | confirmed | audio effect validation
+@edge ec-transitions-registry | ec-reducer | data | confirmed | transition validation
+@edge ec-text | ec-reducer | data | confirmed | text factories
+@edge ec-caption-templates | ec-text | data | confirmed | template patches
+@edge ec-fonts | ef-load-repair | data | confirmed | font catalogue
+@edge ec-lumetri | ec-reducer | data | confirmed | Lumetri validation
+@edge ec-settings-validation | ipc-grp-dispatch | data | confirmed | wire validation before store
+@edge ec-time-convert | ec-timeline-ops | data | confirmed | display/source conversions
+@edge ec-timebase | ec-time-convert | data | confirmed | sequence rate
+@edge ea-changed-slices | sh-store | data | confirmed | revision + last_changed
+@edge ea-timeline-ops | ea-dispatch | state | confirmed | UI emitters dispatch into Store
+@edge ea-source-ops | ec-source-edit | data | confirmed | source edit plans
+@edge ea-export-manager | sh-export-queue | resource | confirmed | ExportManager owned by shell queue
+@edge epc-store | sh-preview-artifact-store | resource | confirmed | same crate instance used by preview_render
+@edge epc-key | epc-deps | data | confirmed | key = deps + profile
+@edge epc-key | epc-profile | data | confirmed | profile hash
+@edge epc-deps | ev-transition | data | confirmed | transition render window
+@edge epc-manifest | epc-store | data | confirmed | index total bytes from manifests
+@edge epc-queue | sh-preview-render-service | control | confirmed | job queue
+@edge epc-table | sh-reader-worker | data | confirmed | chunk status snapshot
+@edge epc-codec | epc-reader | data | confirmed | decode segment
+@edge epc-reader | sh-reader-worker | resource | confirmed | segment decode
+
+@node me-import-flow | Media import flow (shell to engine) | me-ingest | pipeline | confirmed | apps/desktop/src-tauri/src/commands/media.rs; rust/engine/crates/octavius-app/src/media_ops.rs | pick -> probe -> hash -> stage -> commit -> ADD_MEDIA_ASSET -> sync assets
+@node me-waveform | Waveform peaks cache | me-ingest | cache | confirmed | apps/desktop/src-tauri/src/commands/audio.rs | windowed decode, byte budget by RAM, per-window generation
+@node me-audio-extract | Audio extraction | me-ingest | process | confirmed | apps/desktop/src-tauri/src/commands/media.rs | ffmpeg demux to WAV on the dedicated audio lane
+@node me-blob-ingest | Blob/OPFS ingest | me-ingest | pipeline | confirmed | apps/desktop/src-tauri/src/commands/media.rs | start/chunk/abort/finish upload sessions
+@node me-drop-commit | External drop commit | me-ingest | pipeline | confirmed | apps/desktop/src-tauri/src/commands/media.rs; rust/engine/crates/octavius-app/src/timeline_ops/drop.rs | lane resolution + dispatch
+
+@edge me-import-flow | ea-media-ops | control | confirmed | commands/media.rs calls media_ops
+@edge me-import-flow | sh-media-provider-cache | control | confirmed | sync_project_assets / open provider
+@edge me-import-flow | em-asset-registry | data | confirmed | sync registry from project
+@edge me-import-flow | sh-proxy | control | confirmed | proxy generation
+@edge me-waveform | pb-audio | data | confirmed | ner_audio decode
+@edge me-audio-extract | sh-ffmpeg-containment | process | confirmed | ffmpeg child in job object
+@edge me-blob-ingest | ea-asset-store | data | confirmed | staged blob -> asset store
+@edge me-drop-commit | ea-timeline-ops | data | confirmed | drop intent dispatch
+
+@edge pb-transport | sh-playback | resource | confirmed | PlaybackEngine type
+@edge pb-frame-cache | sh-render-worker | cache | confirmed | raster cache reads/writes
+@edge pb-fast-path | sh-fast-path | resource | confirmed | same plan type in shell
+@edge pb-scene-projection | pb-preview-context | data | confirmed | project_to_state / evaluate_scene
+@edge pb-preview-context | ev-engine | data | confirmed | EvaluationEngine
+@edge pb-preview-context | rd-timeline-renderer | data | confirmed | TimelineRenderer
+@edge pb-preview-context | gpu-executor | gpu | confirmed | RenderPipeline
+@edge pb-preview-context | pb-warming | data | confirmed | warm sink/runtime
+@edge pb-warming | sh-render-worker | data | confirmed | WarmRequestQueue shared with shell
+@edge pb-audio | pb-pcm-ring | audio | confirmed | ring producer/consumer
+@edge pb-audio | pb-mixer | resource | confirmed | AudioMixer prepare/render
+@edge pb-audio | pb-rack | resource | confirmed | rack build/process
+@edge pb-rack | pb-dsp-registry | resource | confirmed | stage implementations
+@edge pb-mixer | pb-master-limiter | audio | confirmed | master bus
+@edge pb-mixer | pb-resampler | audio | confirmed | decode resampling
+@edge pb-audio | pb-audio-sink | audio | confirmed | device output (legacy sink separate)
+@edge pb-audio | pb-audio-export | data | confirmed | project -> audio snapshot
+@edge pb-audio | pb-audio-lab | resource | confirmed | lab decode/chain
+@edge pb-audio-lab | pb-soundcraft | resource | confirmed | DSP stages
+@edge pb-audio-lab | pb-rnnoise | resource | confirmed | NR backend
+@edge pb-audio-lab | pb-craft-audio | resource | confirmed | PCM decode/encode
+@edge pb-craft-audio | pb-craft-media | resource | confirmed | demuxers
+@edge pb-audio-sink | tech-cpal | device | confirmed | cpal output stream
+@edge pb-export-chain | ex-pipeline | data | inferred | convenience path shares mixer/muxer
+
+@edge sh-captions-generate | cap-pipeline | control | confirmed | octavius_captions_generate
+@edge cap-pipeline | cap-inference | control | confirmed | run pipeline
+@edge cap-inference | cap-whisper | gated | confirmed | EngineBundle::installed under feature
+@edge cap-inference | cap-models | resource | confirmed | model path
+@edge cap-models | cap-resolver | resource | confirmed | canonical models dir
+@edge cap-models | cap-download | network | gated | confirmed | download feature
+@edge cap-pipeline | cap-audio-ingest | data | confirmed | WAV decode
+@edge cap-audio-ingest | cap-quality | data | confirmed | quality analysis
+@edge cap-pipeline | cap-alignment | data | confirmed | align words
+@edge cap-pipeline | cap-language | data | confirmed | per-chunk language
+@edge cap-pipeline | cap-text-post | data | confirmed | post-process
+@edge cap-pipeline | cap-scoring | data | confirmed | chunk score
+@edge cap-pipeline | cap-quality | data | confirmed | evidence verdicts
+@edge cap-pipeline | cap-power | data | confirmed | power words
+@edge cap-pipeline | cap-llm-refine | data | partial | refine hook (identity)
+@edge cap-pipeline | cap-types | data | confirmed | PipelineResult -> CaptionLayer
+@edge cap-types | cap-model | data | confirmed | CaptionLayer mapping
+@edge cap-cache-dead | cap-pipeline | data | dead | no caller
+@edge cap-pipeline | cap-observability | data | confirmed | metrics/logs
+
+@edge clip-pipeline | clip-segment | data | confirmed | build atomic segments
+@edge clip-segment | clip-features | data | confirmed | per segment
+@edge clip-segment | clip-semantic | data | confirmed | annotations
+@edge clip-semantic | clip-composer | data | confirmed | topic blocks
+@edge clip-composer | clip-story | data | confirmed | stories
+@edge clip-candidates | clip-features | data | confirmed | scores
+@edge clip-candidates | clip-semantic | data | confirmed | annotations
+@edge clip-candidates | clip-story | data | confirmed | story membership
+@edge clip-ranking | clip-candidates | data | confirmed | rank candidate set
+@edge clip-source-range | clip-ranking | data | confirmed | accepted set
+@edge clip-v101 | clip-candidates | data | partial | parallel portfolio branch, discarded
+@edge clip-pipeline | clip-store | persist | confirmed | ClipSet save
+@edge clip-pipeline | clip-render | process | confirmed | render_all when shell asks
+@edge clip-render | tech-ffmpeg | process | confirmed | ffmpeg concat
+@edge clip-store | clip-types | data | confirmed | serialized schema
+@edge sh-clipping-worker | clip-pipeline | control | confirmed | commands/clipping.rs
+
+@edge sh-matte-staging | mask-staging | data | confirmed | staging session
+@edge mask-staging | mask-store | persist | confirmed | promote frames + manifest
+@edge mask-store | mask-dir-provider | data | confirmed | frame files
+@edge mask-dir-provider | mask-cache | cache | confirmed | shared matte cache
+@edge mask-cache | sh-resource-governor | resource | confirmed | ReclaimerGuard registered in AppState
+@edge mask-provider | rd-timeline-renderer | data | confirmed | renderer matte fetch
+@edge mask-provider | gpu-executor | data | confirmed | GPU matte textures
+@edge mask-inference | mask-sam2 | model | confirmed | five sessions
+@edge mask-sam2 | mask-ort | runtime | confirmed | ONNX sessions
+@edge mask-ort | tech-onnx | runtime | confirmed | onnxruntime.dll
+@edge mask-worker | mask-inference | thread | confirmed | per-task engine
+@edge mask-worker | mask-vos | state | confirmed | memory bank per task
+@edge mask-inference | mask-geometry | data | confirmed | mask geometry
+@edge mask-inference | mask-refine | data | confirmed | feather/expand
+@edge mask-inference | mask-combine | data | confirmed | combine modes
+@edge mask-manifest | mask-dir-provider | data | confirmed | identity/frame count
+@edge sh-mask-segment | mask-inference | control | confirmed | NativePromptSegmentationEngine::default() per call (mask_intel.rs:46,225), not the worker
+
+@edge rot-browser | rot-engine | control | confirmed | worker runs engine
+@edge rot-engine | rot-worker-client | data | confirmed | segmentation results
+@edge rot-worker-client | rot-composite | data | confirmed | matte frames
+@edge rot-composite | rot-matte-staging | data | confirmed | staged matte frames
+@edge rot-matte-staging | sh-matte-staging | ipc | confirmed | octavius_matte_stage_*
+@edge rot-matte-plan | rot-matte-staging | control | confirmed | revision plan
+@edge rot-matte-source | mask-dir-provider | data | confirmed | matte sequence provider
+@edge rot-engine | tech-mediapipe | model | confirmed | @mediapipe/tasks-vision
+
+# ===== export runtime, audio, encode, mux, preflight, forensic, OAMR, caches =====
+
+@node ex-service | ExportService (single-flight, tests only) | ex-runtime | service | declared-unused | rust/export/crates/runtime/src/service.rs | jobs map, active_job scan, submit spawns run_export_job, cancel token, settle CAS; no production caller - desktop uses ExportQueue + run_export_job, the legacy daemon uses job.rs
+@node ex-pipeline | run_export_job | ex-runtime | pipeline | confirmed | rust/export/crates/runtime/src/pipeline.rs | preflight -> transition fail-closed -> assets -> audio stream -> eval/fonts/backend -> providers -> muxer -> frame loop -> finish -> validate -> promote -> forensic
+@node ex-events | EventSink and Stage | ex-runtime | interface | confirmed | rust/export/crates/runtime/src/events.rs | progress/log/outcome; Queued..Finalizing; Null/Recording sinks
+@node ex-assets | Staged asset store | ex-runtime | storage | confirmed | rust/export/crates/runtime/src/assets.rs | path-based staging, sha256, staged ids
+@node ex-provider-map | Provider map | ex-runtime | dispatch | confirmed | rust/export/crates/runtime/src/provider_map.rs | one decoder per cursor slot, clip-keyed, bare src alias, skip procedural clips
+@node ex-validation | Output validation | ex-runtime | validation | confirmed | rust/export/crates/runtime/src/validate.rs | temp sibling, ffprobe dims/audio/codec/duration, frame count, mid frame decode, oracle MAE, atomic promote with backup
+@node ex-native-config | Native dirs | ex-runtime | config | confirmed | rust/export/crates/runtime/src/native_config.rs | Rust-owned directories, no ports/origins
+@node ex-legacy-daemon | Legacy runtime daemon | ex-runtime | process | confirmed | rust/export/crates/runtime/src/main.rs | CLI, service.json, temp sweep, axum file server, WS server; dev/CI shim
+@node ex-ws-server | WS server and session | ex-runtime | protocol | confirmed | rust/export/crates/runtime/src/server.rs; rust/export/crates/runtime/src/session.rs | origin allowlist, token auth, hello, single-flight shared with connector jobs, broadcast channels
+@node ex-legacy-job | Legacy WS job pipeline | ex-runtime | pipeline | confirmed | rust/export/crates/runtime/src/job.rs | duplicate of pipeline over WS; test-only in lib, live in binary
+@node ex-http-server | HTTP file/import server | ex-runtime | protocol | confirmed | rust/export/crates/runtime/src/http_server.rs | axum exports + /import upload, CORS middleware
+@node ex-registration | Service registration | ex-runtime | process | confirmed | rust/export/crates/runtime/src/registration.rs; rust/export/crates/runtime/src/lifecycle.rs | service.json, idle exit after 10 s checks
+@node ex-package-job | Connector package job | ex-runtime | process | confirmed | rust/export/crates/runtime/src/package_job.rs | verifies staged assets, builds zip package
+@node ex-bake-job | Connector bake job | ex-runtime | process | confirmed | rust/export/crates/runtime/src/bake_job.rs | pruned snapshot -> ProRes 4444 MOV, verify, promote; placeholder env fallback
+@node ex-bootstrap | Bootstrap installer/launcher (broken start args) | ex-runtime | process | partial | rust/export/crates/bootstrap/src/launcher.rs:34-36; rust/export/crates/runtime/src/main.rs:31-51 | launcher passes --token; the runtime Cli defines only daemon/port/idle_timeout/stop/diag, so clap rejects the start invocation
+@node ex-sdk-client | Runtime SDK client | ex-runtime | client | confirmed | rust/export/sdk/src/runtime-client.ts | browser WS client to 127.0.0.1:9876 protocol 1.0
+@node ex-protocol-schema | Runtime protocol schemas | ex-runtime | schema | confirmed | rust/export/protocol-schema/messages.schema.json; rust/export/protocol-schema/snapshot.schema.json | WS message contract and ExportSnapshot v2
+@node ex-tests | Export integration test crate | ex-runtime | test | confirmed | rust/export/tests/Cargo.toml; rust/export/tests/transition_parity_native.rs | ~50 test files, parity/feature coverage, golden frames, fixtures
+
+@node au-loudness | BS.1770 loudness | ex-audio | analysis | confirmed | rust/export/crates/audio/src/analysis/loudness.rs | analytic K-weighting, M/S/I, gating, LRA, 4x true peak
+@node au-waveform | Waveform pyramid | ex-audio | analysis | confirmed | rust/export/crates/audio/src/analysis/waveform.rs | min/max/peak/rms buckets, energy-weighted merge, pair-merge coarsen
+@node au-spectrum | Spectrum analysis | ex-audio | analysis | confirmed | rust/export/crates/audio/src/analysis/spectrum.rs | Hann FFT window, dBFS normalized
+@node au-stereo | Stereo field | ex-audio | analysis | confirmed | rust/export/crates/audio/src/analysis/stereo.rs | correlation, width, balance, mid/side RMS
+@node au-detect | Clipping/silence detection | ex-audio | analysis | confirmed | rust/export/crates/audio/src/analysis/detect.rs | -0.3 dBFS 3 ms clipping; -45 dBFS 500 ms silence; 4096 cap
+@node au-analysis | Analysis entry | ex-audio | analysis | confirmed | rust/export/crates/audio/src/analysis/mod.rs | planar PCM, opt-in sections, bounded window helpers, ANALYSIS_VERSION 1
+@node au-decoded-cache | Decoded PCM cache | ex-audio | cache | confirmed | rust/export/crates/audio/src/lib.rs | 128 MiB LRU, path+mtime+len key, admission, pressure reclaimer, deep clones on hit
+@node au-source-reader | Source decode chain | ex-audio | decoder | confirmed | rust/export/crates/audio/src/lib.rs | symphonia probe/select/decode, ffmpeg pipe fallback, f32 normalization
+@node au-rate-stage | Rate and trim stage | ex-audio | dsp | confirmed | rust/export/crates/audio/src/lib.rs | static or automated rate, 128-frame blocks, lookahead
+
+@node enc-backend-trait | VideoEncoderBackend trait | ex-encode | interface | declared-unused | rust/export/crates/encoder/src/backend.rs | zero implementations in source
+@node enc-legacy | Legacy in-memory VideoEncoder | ex-encode | dead-code | dead | rust/export/crates/encoder/src/lib.rs | buffers every RGBA frame, no compression
+@node enc-convert | RGBA->YUV converter | ex-encode | conversion | confirmed | rust/export/crates/encoder/src/convert.rs | H.273 matrices, limited/full range, 4:2:0 box chroma; unused by pipeline (ffmpeg converts)
+@node enc-capability | Encoder capability model | ex-encode | registry | confirmed | rust/export/crates/encoder/src/capability.rs | evidence levels, profiles, pixfmts, rate controls, selection and validation
+@node mux-mp4 | Mp4Muxer and StreamHandle | ex-encode | muxer | confirmed | rust/export/crates/muxer/src/lib.rs | ffmpeg rawvideo stdin -> file; stderr drain thread; StreamHandle::finish (line 927) and SequenceStreamHandle::finish (line 1170) call child.wait() with no timeout; only legacy run_streaming_stdin_mux has the 300 s bound; Drop kills
+@node mux-profiles | Codec x container legality and encoder preference | ex-encode | registry | confirmed | rust/export/crates/muxer/src/profiles.rs; rust/export/crates/muxer/src/rate_control.rs | 10+ codecs x containers; libx264 preferred then NVENC/QSV/AMF
+@node mux-sequence | SequenceStreamHandle | ex-encode | muxer | confirmed | rust/export/crates/muxer/src/lib.rs | image2 muxer, start_number 0, exact frame length
+@node mux-legacy | Legacy bulk mux | ex-encode | muxer | dead | rust/export/crates/muxer/src/lib.rs | buffers all chunks, PNG fallback, nonce WAV
+@node mux-capabilities | FFmpeg capability snapshot | ex-encode | registry | confirmed | rust/export/crates/muxer/src/capabilities.rs | probes encoders/muxers/hwaccels, verifies HW with a 1-frame encode
+
+@node pf-checker | PreflightChecker | ex-preflight | validator | confirmed | rust/export/crates/preflight/src/lib.rs | snapshot effects/blend/masks/typography/transitions; project effects/transitions
+@node pf-validator | Structural validator | ex-preflight | validator | confirmed | rust/export/crates/preflight/src/validator.rs | fps/dims/clip ids/orphan keyframes/unrenderable types; profile FP16 gate
+@node pf-analyzer | Backend analyzer | ex-preflight | analyzer | confirmed | rust/export/crates/preflight/src/analyzer.rs | GPU vs CPU capability report, preferred backend, hybrid gaps
+@node pf-registry | Capability registry | ex-preflight | registry | confirmed | rust/export/crates/preflight/src/capability/registry.rs; rust/export/crates/preflight/src/capability/profiles_current.rs; rust/export/crates/preflight/src/capability/generated.rs | effects/blend/transition/mask/typography/animation/clip types; generated table from specs/capabilities
+@node pf-manifest | Feature coverage manifest | ex-preflight | diagnostics | confirmed | rust/export/crates/preflight/src/capability/manifest.rs | browser feature inventory vs native parse coverage, known losses
+
+@node fx-forensic | Forensic recorder | ex-runtime | diagnostics | confirmed | rust/export/crates/forensic/src/recorder.rs | opt-in EXPORT_FORENSIC; per-stage JSON/RGBA/FNV hashes; summary + HTML report
+@node fx-property-trace | Property trace | ex-runtime | diagnostics | confirmed | rust/export/crates/forensic/src/property_trace.rs | always-on per-property stage statuses in a global map
+
+@node oamr-tier | Pressure tiers | rs-oamr | policy | confirmed | rust/export/crates/protocol/src/resource_pressure.rs | Normal / Elevated / Critical; effective = max(accounted, system)
+@node oamr-headroom | System headroom signal | rs-oamr | policy | confirmed | rust/export/crates/protocol/src/resource_pressure.rs | available physical per-mille <=150 elevated, <=70 critical; commit <=768 MB / 384 MB
+@node oamr-latch | Tier latch (dwell) | rs-oamr | policy | confirmed | rust/export/crates/protocol/src/resource_pressure.rs | rise after 2 samples, fall after 4
+@node oamr-accounting | Subsystem byte accounting | rs-oamr | registry | confirmed | rust/export/crates/protocol/src/resource_pressure.rs | 10 SubsystemMemory counters, RAII SubsystemAccounting, aggregate snapshot
+@node oamr-reclaimer | Reclaimer registry | rs-oamr | registry | confirmed | rust/export/crates/protocol/src/resource_pressure.rs:67-137,582-614; apps/desktop/src-tauri/src/state/core.rs:523; rust/engine/crates/octavius-playback/src/audio_session.rs:1680; rust/export/crates/audio/src/lib.rs:169; rust/export/crates/gpu/src/readback_ring.rs:198; apps/desktop/src-tauri/src/preview_pipeline/ring.rs:298 | RECLAIMER_POLICY has 10 entries (4 Registered, 6 Exempt) but production registers 5 tags: audio_clip_reuse_cache, decoded_audio_cache, readback_ring, preview_ring, matte_cache (shell) - the table's MatteCache Exempt entry is stale
+@node oamr-admission | Memory admission control | rs-oamr | policy | confirmed | rust/export/crates/protocol/src/resource_pressure.rs:771-824 | soft/hard ceilings, reclaim then admit/reject by priority; Essential is never rejected (line 812); advisory not a reservation; enforce runs reclaimer callbacks inline with no recursion guard
+@node oamr-ceilings | Ceilings and machine profile | rs-oamr | policy | confirmed | rust/export/crates/protocol/src/resource_pressure.rs | 512/768 MiB defaults scaled to total/10 capped 2 GiB; memory class; cores/CPU model
+@node oamr-snapshot | Global resource snapshot | rs-oamr | telemetry | confirmed | rust/export/crates/protocol/src/resource_pressure.rs | subsystems, tiers, headroom, ceilings, pressure/reclaim totals
+@node oamr-allocation | Fallible allocation helpers | rs-oamr | memory | confirmed | rust/export/crates/protocol/src/resource_pressure.rs | checked_rgba_bytes, try_reserve_exact, zeroed bytes; 64-entry pressure event ring
+
+@node cache-gpu-pool | GPU texture pool | rs-caches | cache | confirmed | rust/export/crates/gpu/src/executor/passes.rs | MAX_POOL_PER_SIZE 4, TOTAL 16, 64 MiB pressure-scaled; drain/recycle
+@node cache-gpu-held | GPU held media | rs-caches | cache | confirmed | rust/export/crates/gpu/src/executor/media.rs | 8 entries / 256 MiB LRU last-good textures
+@node cache-temporal | Temporal frame cache | rs-caches | cache | confirmed | rust/export/crates/renderer/src/timeline/ | tier-scaled byte budget; owner-side eviction
+@node cache-audio-session | Audio session cache | rs-caches | cache | confirmed | rust/engine/crates/octavius-playback/src/audio_session.rs | clip reuse cache registered as audio_clip_reuse_cache
+@node cache-decoded-audio | Decoded audio cache | rs-caches | cache | confirmed | rust/export/crates/audio/src/lib.rs | 128 MiB LRU registered as decoded_audio_cache
+@node cache-decoder-memo | Decoder memo | rs-caches | cache | confirmed | rust/export/crates/decoder/src/streaming/ | per-source memo under local budget + hard-ceiling admission
+@node cache-export-window | Audio export window | rs-caches | cache | confirmed | rust/export/crates/audio/src/lib.rs | adaptive 240k frames Normal, half, quarter by pressure
+
+@edge ex-pipeline | pf-checker | control | confirmed | pipeline.rs preflight
+@edge ex-pipeline | ex-assets | data | confirmed | AssetStore preload
+@edge ex-pipeline | au-analysis | data | confirmed | AudioMixer::render_audio_streaming
+@edge ex-pipeline | ev-engine | data | confirmed | EvaluationEngine
+@edge ex-pipeline | rd-fonts | data | confirmed | build_font_store
+@edge ex-pipeline | pf-analyzer | control | confirmed | analyze_project_requirements
+@edge ex-pipeline | rd-pipeline | gpu | confirmed | RenderPipeline::with_backend_profile
+@edge ex-pipeline | ex-provider-map | media | confirmed | build_provider_map
+@edge ex-pipeline | mux-mp4 | process | confirmed | begin_stream / begin_sequence_stream
+@edge ex-pipeline | ex-validation | control | confirmed | validate_export_output + promote_output
+@edge ex-pipeline | fx-forensic | data | confirmed | begin_job / write_report
+@edge ex-pipeline | ex-events | data | confirmed | progress/log
+@edge ex-service | ex-pipeline | control | confirmed | submit spawns run_export_job
+@edge ex-provider-map | dec-streaming | media | confirmed | AssetStore::open_provider
+@edge mux-mp4 | tech-ffmpeg | process | confirmed | ffmpeg child stdin
+@edge mux-profiles | mux-mp4 | data | confirmed | profile/encoder selection
+@edge mux-capabilities | mux-profiles | data | confirmed | available encoders
+@edge enc-backend-trait | mux-profiles | control | declared-unused | no implementation
+@edge enc-convert | mux-mp4 | data | dead | unused, ffmpeg converts
+@edge mux-sequence | ex-validation | data | confirmed | sequence count validation
+@edge ex-validation | tech-ffmpeg | process | confirmed | ffprobe
+@edge pf-checker | pf-validator | data | confirmed | structural pass
+@edge pf-checker | pf-registry | data | confirmed | capability sets
+@edge pf-analyzer | pf-registry | data | confirmed | GPU/CPU registries
+@edge pf-registry | pf-manifest | data | confirmed | coverage diagnostics
+@edge au-decoded-cache | oamr-accounting | resource | confirmed | decoded_audio_cache accounting
+@edge au-source-reader | au-decoded-cache | cache | confirmed | decode cache read/write
+@edge au-rate-stage | pb-mixer | resource | confirmed | shared resampler code
+@edge ex-legacy-daemon | ex-ws-server | control | confirmed | WS server
+@edge ex-ws-server | ex-legacy-job | control | confirmed | job manager
+@edge ex-ws-server | ex-http-server | control | confirmed | file server port+1
+@edge ex-legacy-daemon | ex-registration | process | confirmed | service.json
+@edge ex-package-job | conn-package | data | confirmed | package assembly
+@edge ex-bake-job | rd-pipeline | gpu | confirmed | pruned snapshot render
+@edge ex-bake-job | mux-mp4 | process | confirmed | ProRes MOV
+@edge ex-sdk-client | ex-ws-server | network | confirmed | ws protocol
+@edge ex-protocol-schema | ex-ws-server | data | confirmed | message contract
+
+@edge oamr-headroom | oamr-tier | data | confirmed | system_tier_for
+@edge oamr-latch | oamr-tier | control | confirmed | TierLatch::observe
+@edge oamr-accounting | oamr-tier | data | confirmed | accounted_pressure_tier
+@edge oamr-reclaimer | oamr-admission | control | confirmed | enforce_pressure_policy
+@edge oamr-ceilings | oamr-admission | data | confirmed | soft/hard ceilings
+@edge oamr-snapshot | oamr-accounting | data | confirmed | aggregate snapshot
+@edge oamr-allocation | oamr-admission | control | inferred | allocation pressure recording consumed by callers
+@edge sh-resource-governor | oamr-headroom | data | confirmed | publish_system_headroom_with
+@edge sh-resource-governor | oamr-reclaimer | control | confirmed | enforce_pressure_policy on tier change
+@edge mask-cache | oamr-accounting | resource | confirmed | SubsystemMemory::MatteCache
+@edge pb-frame-cache | oamr-accounting | resource | confirmed | SubsystemMemory::FrameCache
+@edge gpu-readback | oamr-accounting | resource | confirmed | SubsystemMemory::ReadbackRing
+@edge sh-preview-ring | oamr-accounting | resource | confirmed | SubsystemMemory::PreviewRing
+@edge pb-audio | oamr-accounting | resource | confirmed | SubsystemMemory::AudioSession
+@edge cache-gpu-pool | oamr-accounting | resource | confirmed | SubsystemMemory::GpuTexturePool
+@edge cache-gpu-held | oamr-accounting | resource | confirmed | SubsystemMemory::GpuHeldMedia
+@edge cache-decoded-audio | oamr-accounting | resource | confirmed | SubsystemMemory::DecodedAudioCache
+@edge cache-temporal | oamr-accounting | resource | confirmed | SubsystemMemory::TemporalFrameCache
+@edge cache-decoder-memo | oamr-accounting | resource | confirmed | SubsystemMemory::DecoderMemo
+@edge cache-audio-session | oamr-reclaimer | resource | confirmed | audio_clip_reuse_cache reclaimer tag
+@edge gpu-readback | oamr-reclaimer | resource | confirmed | readback_ring reclaimer tag
+@edge sh-preview-ring | oamr-reclaimer | resource | confirmed | preview_ring reclaimer tag
+@edge cache-decoded-audio | oamr-reclaimer | resource | confirmed | decoded_audio_cache reclaimer tag
+@edge oamr-tier | cache-gpu-pool | resource | confirmed | pool halves/clears by tier
+@edge oamr-tier | cache-export-window | resource | confirmed | adaptive audio window
+@edge oamr-tier | cache-temporal | resource | confirmed | tier-scaled budget
+@edge oamr-tier | dec-streaming | control | confirmed | decoder window limits
+
+# ===== VCS, persistence, filesystem, external tech, build, connector =====
+
+@node vcs-engine | VcsEngine facade | vcs | api | confirmed | rust/engine/crates/octavius-vcs/src/lib.rs | open/load/save/graph/history/diff/branch/restore/preview/combine/revert/cherry-pick/milestone/rollback/integrity/migration/blocking txns
+@node vcs-repository | Repository layout and locking | vcs | storage | confirmed | rust/engine/crates/octavius-vcs/src/repository/mod.rs; rust/engine/crates/octavius-vcs/src/repository/objects.rs | .octavius-vcs refs/HEAD/objects/transactions/reflog, OS RepoLock
+@node vcs-objects | Object model | vcs | schema | confirmed | rust/engine/crates/octavius-vcs/src/objects.rs | SnapshotObject, CommitObject (SHA-256 payload id), summaries, BranchRef, MilestoneRef, Reflog
+@node vcs-canonical | Canonicalization | vcs | schema | confirmed | rust/engine/crates/octavius-vcs/src/canonical.rs | strip transient UI, recursive key sort, canonical Project bytes + hash
+@node vcs-refs | Refs manifest authority | vcs | storage | confirmed | rust/engine/crates/octavius-vcs/src/repository/refs_manifest.rs | generation CAS + canonical-hash CAS, projections, SafetyRef rollback authorization
+@node vcs-reader | Hardened object reader | vcs | io | confirmed | rust/engine/crates/octavius-vcs/src/repository/reader.rs | contained canonical path, bounded non-following open, 64 MiB/256 MiB caps, hash verify
+@node vcs-dag | Commit DAG | vcs | graph | confirmed | rust/engine/crates/octavius-vcs/src/dag.rs | BFS ancestors, generations, LCA, graph view
+@node vcs-dag-index | Derived DAG index | vcs | index | confirmed | rust/engine/crates/octavius-vcs/src/dag_index.rs | dag-index.json, strict validation, rebuild, history paging
+@node vcs-merge | Three-way merge engine | vcs | engine | confirmed | rust/engine/crates/octavius-vcs/src/merge/mod.rs | per-subsystem merge, relationship closure, conflicts
+@node vcs-merge-base | Merge base | vcs | graph | confirmed | rust/engine/crates/octavius-vcs/src/merge/merge_base.rs | unique maximal common ancestor; ambiguous/unrelated refuse
+@node vcs-conflict | Merge conflict model | vcs | schema | confirmed | rust/engine/crates/octavius-vcs/src/merge/conflict.rs | deterministic subsystem-rank ordering, cycle/deferred ids
+@node vcs-membership | Presence table | vcs | engine | confirmed | rust/engine/crates/octavius-vcs/src/merge/presence.rs | base-relative add/delete/modify
+@node vcs-ordering | Order merge | vcs | engine | confirmed | rust/engine/crates/octavius-vcs/src/merge/ordering.rs | topological merge, SCC cycle detection, anchor slots
+@node vcs-entity | Scalar/entity merge | vcs | engine | confirmed | rust/engine/crates/octavius-vcs/src/merge/entity.rs | ours/theirs/conflict and clip field merge
+@node vcs-operations | Save/combine/restore/branch operations | vcs | engine | confirmed | rust/engine/crates/octavius-vcs/src/operations/ | publication gate, save_version, combine, revert, cherry-pick, restore, branch
+@node vcs-transaction | Transaction manager | vcs | state | confirmed | rust/engine/crates/octavius-vcs/src/transaction/manager.rs; rust/engine/crates/octavius-vcs/src/transaction/intent.rs; rust/engine/crates/octavius-vcs/src/transaction/event.rs; rust/engine/crates/octavius-vcs/src/transaction/view.rs | immutable intent, append-only events, folded view, recovery inventory
+@node vcs-lock | OS repository lock | vcs | lock | confirmed | rust/engine/crates/octavius-vcs/src/transaction/lock.rs | Windows share_mode(0), Unix flock; no stale-lock breaking
+@node vcs-recovery | Transaction recovery | vcs | engine | confirmed | rust/engine/crates/octavius-vcs/src/transaction/recovery.rs | evidence-based classification, forward completion, compensation
+@node vcs-refs-publication | Refs publication funnel | vcs | storage | confirmed | rust/engine/crates/octavius-vcs/src/transaction/refs_publication.rs | verify before image, apply, generation+1, journal, CAS save, classify
+@node vcs-staging | Staging and atomic swap | vcs | storage | confirmed | rust/engine/crates/octavius-vcs/src/transaction/staging.rs | tmp/txn project + before image, fsync, hash verify, 256 MiB caps
+@node vcs-gc | Garbage collection | vcs | maintenance | confirmed | rust/engine/crates/octavius-vcs/src/maintenance/gc.rs; rust/engine/crates/octavius-vcs/src/maintenance/gc_roots.rs | RepoLock required, roots branches/HEAD/milestones/safety/leases/txns, chunk reachability, grace
+@node vcs-integrity | Integrity verification | vcs | maintenance | confirmed | rust/engine/crates/octavius-vcs/src/maintenance/integrity.rs | commit payload, snapshot checksums, dangling heads
+@node vcs-lease | Object leases | vcs | maintenance | confirmed | rust/engine/crates/octavius-vcs/src/maintenance/lease.rs | pin GC roots until expiry
+@node vcs-migration | Schema migration | vcs | maintenance | confirmed | rust/engine/crates/octavius-vcs/src/migration/ | v1 to v2 rewrite, backup, idempotent recovery; test crash hook env var
+@node vcs-chunked | Chunked snapshots | vcs | storage | confirmed | rust/engine/crates/octavius-vcs/src/objects_chunked.rs | per-top-level-key chunks + manifest, verified reassembly, legacy fallback
+@node vcs-adapters | Subsystem adapters (17) | vcs | registry | confirmed | rust/engine/crates/octavius-vcs/src/adapter/ | project, sequence, track, clip, transform, effect, keyframe, mask, transition, audio, caption, text, grading, media, marker, font, library
+@node vcs-schema | Property schemas | vcs | registry | confirmed | rust/engine/crates/octavius-vcs/src/schema/ | per-subsystem ownership and validation
+@node vcs-relationships | Relationship graph | vcs | engine | confirmed | rust/engine/crates/octavius-vcs/src/relationships/ | edge extraction, composite keyframes, dual projection, closure validation
+@node vcs-diff | Semantic diff | vcs | analysis | confirmed | rust/engine/crates/octavius-vcs/src/diff/ | clip/track/transition/marker/caption/keyframe/dependency diffs
+@node vcs-cli | VCS developer CLI/bench | vcs | tool | confirmed | rust/engine/crates/octavius-vcs/src/bin/vcs_cli.rs; rust/engine/crates/octavius-vcs/src/bin/scale_bench.rs | dev-only binaries
+
+@node persist-save-load | Native save/open/hydrate | persist | pipeline | confirmed | apps/desktop/src-tauri/src/commands/project.rs; rust/engine/crates/octavius-app/src/persistence_ops.rs | single-use dialog tokens; authoritative project file
+@node persist-project-io-caps | Project IO capabilities | persist | security | confirmed | apps/desktop/src-tauri/src/state/project_io_caps.rs | renderer presents token, never supplies path
+@node persist-current-path | Current project path | persist | state | confirmed | apps/desktop/src-tauri/src/state/core.rs | set by dialog-backed save/open
+@node persist-saved-revision | Saved revision and dirty tracking | persist | state | confirmed | apps/desktop/src-tauri/src/state/core.rs | AtomicU64 revision of last permanent save
+@node persist-recovery | Recovery session and journal | persist | persistence | confirmed | rust/engine/crates/octavius-format/src/recovery.rs | OS-locked session, debounce + max wait, candidate scan/discard
+@node persist-autosave | Browser autosave authority | persist | persistence | confirmed | apps/editor-ui/src/features/editor/layout/editor-storage.ts | acs_project_v1 + backup; boot seeds native store
+
+@node fs-assets | Project asset directory | fs | storage | confirmed | apps/desktop/src-tauri/src/state/core.rs; rust/engine/crates/octavius-app/src/asset_store.rs | <app-data>/projects/project-<id>/assets, content-addressed
+@node fs-staging | Staging files | fs | storage | confirmed | rust/engine/crates/octavius-app/src/staging.rs; apps/desktop/src-tauri/src/process_lifecycle.rs | .ingest-* files, pid-liveness sweep at boot
+@node fs-temp-export | Export temp files | fs | storage | confirmed | rust/export/crates/runtime/src/pipeline.rs | %TEMP%/native-export audio f32le, font cache, stream temp
+@node fs-project-file | Project files | fs | storage | confirmed | apps/editor-ui/src/features/editor/layout/editor-storage.ts; rust/engine/crates/octavius-format/src/lib.rs | .octavius envelope + localStorage session
+@node fs-vcs-dir | VCS repository dir | fs | storage | confirmed | rust/engine/crates/octavius-vcs/src/repository/mod.rs | .octavius-vcs under project dir
+@node fs-browser-runtime | Packaged Chromium runtime | fs | storage | confirmed | apps/desktop/src-tauri/tauri.conf.json; apps/desktop/src-tauri/src/browser/chromium_host/process.rs | browser/ resources, manifest pinned version/sha
+@node fs-ffmpeg | Packaged FFmpeg | fs | storage | confirmed | apps/desktop/src-tauri/tauri.conf.json; rust/export/crates/decoder/src/ffmpeg/resolver.rs | ffmpeg-9.0.2-essentials_build resource
+@node fs-gstreamer | Packaged GStreamer | fs | storage | confirmed | apps/desktop/src-tauri/tauri.conf.json; apps/desktop/src-tauri/src/gstreamer_runtime.rs | gstreamer-runtime resource
+@node fs-models | Caption and mask model root | fs | storage | confirmed | rust/engine/crates/octavius-captions/src/models/resolver.rs; rust/export/crates/mask-intel/src/manifest.rs | app-data/models and checkpoints
+
+@node tech-ffmpeg | FFmpeg / ffprobe | tech-ext | technology | confirmed | rust/export/crates/decoder/src/ffmpeg/; rust/export/crates/muxer/; apps/desktop/src-tauri/src/commands/media.rs | decode, encode, mux, probe; packaged build
+@node tech-gstreamer | GStreamer 0.25 | tech-ext | technology | confirmed | rust/export/crates/decoder/src/gstreamer_provider.rs; apps/desktop/src-tauri/src/gstreamer_runtime.rs | preview decode
+@node tech-wgpu | wgpu 0.19 + WGSL | tech-ext | technology | confirmed | rust/export/crates/gpu/Cargo.toml; apps/desktop/src-tauri/Cargo.toml | GPU execution, surface, WebGPU canvas in UI
+@node tech-skia | Skia text raster | tech-ext | technology | gated | rust/export/crates/evaluation/src/text_renderer/skia_paint.rs | feature skia-paint; NER_TEXT_BACKEND
+@node tech-rustybuzz | rustybuzz 0.20 + ttf-parser + ab_glyph | tech-ext | technology | confirmed | rust/export/crates/evaluation/Cargo.toml; rust/export/crates/renderer/src/fonts.rs | shaping and font parsing
+@node tech-network | HTTPS provider transport | tech-ext | technology | confirmed | apps/desktop/src-tauri/src/ai/gateway/http.rs; apps/desktop/src-tauri/src/media_search.rs | reqwest + rustls to LLM and stock providers
+@node tech-cpal | cpal 0.16 (vendored) | tech-ext | technology | confirmed | rust/vendor/cpal; rust/engine/Cargo.toml | audio device output
+@node tech-onnx | ONNX Runtime + DirectML | tech-ext | technology | confirmed | rust/export/crates/mask-intel/src/ort_sys.rs; rust/export/crates/mask-intel/src/ort_probe.rs | SAM2 inference; CPU EP or DirectML
+@node tech-mediapipe | MediaPipe tasks-vision 0.10.18 | tech-ext | technology | confirmed | apps/editor-ui/package.json; apps/editor-ui/src/features/editor/rotoscope/browser/engine/mediapipe-engine.ts | browser segmentation
+@node tech-whisper | whisper.cpp (whisper-rs) | tech-ext | technology | gated | rust/engine/crates/octavius-captions/src/inference/whisper.rs | feature backend-whisper; CPU
+@node tech-chromium | Packaged Chromium | tech-ext | technology | confirmed | apps/desktop/src-tauri/browser-runtime; apps/desktop/src-tauri/src/browser/chromium_host/ | embedded browser process
+@node tech-webview2 | Tauri WebView2 window | tech-ext | technology | confirmed | apps/desktop/src-tauri/tauri.conf.json | main application window
+@node tech-tauri | Tauri 2 | tech-ext | technology | confirmed | apps/desktop/src-tauri/Cargo.toml | shell, IPC, plugins dialog/fs
+@node tech-next-react | Next 16 + React 19 + TypeScript 5 | tech-ext | technology | confirmed | apps/editor-ui/package.json | editor UI
+@node tech-zustand | Zustand 5 | tech-ext | technology | confirmed | apps/editor-ui/package.json; apps/editor-ui/src/features/editor/ai/store/ai-store.ts | AI/usage/skills/font/preset stores
+@node tech-radix-tailwind | Radix UI + Tailwind 4 | tech-ext | technology | confirmed | apps/editor-ui/package.json; apps/editor-ui/src/components/ui/ | UI primitives and styling
+@node tech-tokio | Tokio 1 | tech-ext | technology | confirmed | rust/export/Cargo.toml; apps/desktop/src-tauri/Cargo.toml | async runtime in shell and export
+@node tech-serde | serde / serde_json | tech-ext | technology | confirmed | multiple Cargo.toml | wire and file formats
+@node tech-parking-lot | parking_lot 0.12 | tech-ext | technology | confirmed | rust/engine/Cargo.toml; apps/desktop/src-tauri/Cargo.toml | mutexes, condvars
+@node tech-rubato | rubato 0.14 | tech-ext | technology | confirmed | rust/export/crates/audio | sinc resampling
+@node tech-symphonia | Symphonia 0.5 | tech-ext | technology | confirmed | rust/export/crates/audio | audio demux/decode
+@node tech-remotion | Remotion 4.0.448 | tech-ext | technology | declared-unused | apps/editor-ui/package.json | declared; no runtime usage established in this audit
+@node tech-pg-kysely | pg + kysely | tech-ext | technology | declared-unused | apps/editor-ui/package.json | declared; no database path found in editor runtime
+@node tech-socketio | socket.io-client | tech-ext | technology | declared-unused | apps/editor-ui/package.json | declared; runtime uses Tauri IPC and WS export adapter
+@node tech-genai | Google GenAI SDK | tech-ext | technology | declared-unused | apps/editor-ui/package.json | declared; LLM path is the Rust gateway
+@node tech-lucide | lucide-react + shared icons | tech-ext | technology | confirmed | apps/editor-ui/src/components/shared/ | icon vocabulary
+@node tech-framer-gsap | framer-motion + GSAP | tech-ext | technology | confirmed | apps/editor-ui/package.json; apps/editor-ui/src/features/editor/toolbox/StaggeredMenu.tsx | UI animation
+
+@node build-workspaces | Three Rust workspaces | build-tooling | build | confirmed | rust/engine/Cargo.toml; rust/export/Cargo.toml; apps/desktop/src-tauri/Cargo.toml; Cargo.toml | engine + export + shell; root Cargo.toml is empty
+@node build-toolchain | Toolchain pin | build-tooling | build | confirmed | rust-toolchain.toml | stable, rustfmt/clippy, x86_64-pc-windows-msvc
+@node build-cargo-config | Cargo config | build-tooling | build | confirmed | .cargo/config.toml | machine-specific GStreamer paths, jobs=1, gst runner, aliases
+@node build-lints | Lint and policy config | build-tooling | build | confirmed | clippy.toml; deny.toml; rustfmt.toml | complexity/args/lines limits; license and advisory policy
+@node build-ci | CI workflows (4) | build-tooling | build | confirmed | .github/workflows/ | bridge-wiring, canonical-parity, engine-workspace-gate, windows-release-gate
+@node build-packaging | MSI and portable packaging | build-tooling | build | confirmed | packaging/wix/Product.wxs; packaging/scripts/build-release.ps1 | WiX v3 MSI + portable ZIP; 911 MiB output.msi present
+@node build-tauri-bundle | Tauri bundle config | build-tooling | build | confirmed | apps/desktop/src-tauri/tauri.conf.json; apps/desktop/src-tauri/tauri.prod.conf.json | resources browser/ffmpeg/gstreamer; targets all; CSP
+@node build-verify | Verification harness | build-tooling | test | confirmed | verify/bridge-wiring-gate.mjs; verify/timeline-parity.mjs; verify/production-csp-gate.mjs; verify/upload-store-facade-gate.mjs | wiring allowlist, TS/Rust parity, CSP, upload facade; 1685 files of evidence
+@node build-scripts | Build and generation scripts | build-tooling | build | confirmed | scripts/ci/windows-release-gate.ps1; scripts/ci/vendored-deps-gate.mjs; scripts/generate-capabilities.mjs; scripts/generate-audio-matrix.ts | release gate, vendored deps, generated capability tables, audio matrix
+@node build-graft | AST code graph | build-tooling | index | confirmed | graft/.graph/wiring.json | 41,912 nodes / 69,720 edges across c/js/python/rust/tsx/ts used for coverage cross-check
+@node build-specs | Specification fixtures | build-tooling | data | confirmed | specs/canonical-text-schema/; specs/capabilities/effects.json | canonical text JSON + effect capability source
+
+@node conn-types | Connector types | connector | schema | confirmed | connector/src/types/snapshot.ts; connector/src/types/transfer-plan.ts; connector/src/types/manifest.ts | standalone snapshot v2 mirror, transfer plan, manifest v1
+@node conn-classifier | Transfer classifier | connector | engine | confirmed | connector/src/classifier/classifier.ts; connector/src/classifier/rules.ts | pure snapshot -> plan; NATIVE/TRANSLATE/BAKE/MANUAL per clip/transition
+@node conn-bake-groups | Bake group merger | connector | engine | confirmed | connector/src/classifier/bake-groups.ts | overlap merge to fixpoint, type priority, handles/alpha
+@node conn-xmeml | FCP7 XML writer | connector | writer | confirmed | connector/src/writers/xmeml-writer.ts | xmeml v5 for Premiere and Resolve; filters; no keyframe XML in v1
+@node conn-srt | SRT writer | connector | writer | confirmed | connector/src/writers/srt-writer.ts | caption clips only
+@node conn-manifest | Manifest writer | connector | writer | confirmed | connector/src/writers/manifest-writer.ts | media/bakes/objects/text/warnings/summary
+@node conn-package | Package builder | connector | engine | confirmed | connector/src/package/package-builder.ts | in-memory project.xml + manifest.json + captions.srt
+@node conn-media-map | Media path authority | connector | engine | confirmed | connector/src/package/media-map.ts; connector/src/package/media-naming.ts | media/<hash8>_<sanitized>, baked paths
+@node conn-bake-helpers | Bake snapshot helpers | connector | engine | confirmed | connector/src/package/bake-helpers.ts | pruned snapshot per bake group, window+handles, isolation warning
+@node conn-utils | XML/time/validation utils | connector | util | confirmed | connector/src/utils/xml.ts; connector/src/utils/time.ts; connector/src/utils/validation.ts | escape, ms<->frames, NTSC, plan coverage
+@node conn-editor-adapter | Editor connector adapter | connector | integration | confirmed | apps/editor-ui/src/features/editor/interchange/adapter.ts; apps/editor-ui/src/features/editor/interchange/runtime-client.ts | snapshot -> classify -> optional native bake/package -> package download
+@node conn-runtime-client | Connector runtime WS client | connector | protocol | partial | apps/editor-ui/src/features/editor/interchange/runtime-client.ts | connector_bake_submit/package_submit on ws://127.0.0.1:9876; no Rust server handler in this repo
+@node conn-tests | Connector test suite | connector | test | confirmed | connector/tests/*.test.ts; connector/fixtures/premiere-reference.xml; connector/fixtures/resolve-reference.xml | M1 gate, classifier, manifest, xmeml, bake helpers, compatibility matrix
+
+@edge vcs-engine | vcs-repository | control | confirmed | lib.rs facade
+@edge vcs-repository | vcs-refs | resource | confirmed | refs authority
+@edge vcs-repository | vcs-reader | data | confirmed | object read
+@edge vcs-reader | vcs-chunked | data | confirmed | chunked snapshot reassembly
+@edge vcs-dag | vcs-objects | data | confirmed | commit objects
+@edge vcs-dag-index | vcs-dag | data | confirmed | derived index
+@edge vcs-merge | vcs-merge-base | data | confirmed | merge base first
+@edge vcs-merge | vcs-membership | data | confirmed | presence
+@edge vcs-merge | vcs-ordering | data | confirmed | ordering
+@edge vcs-merge | vcs-entity | data | confirmed | entity merge
+@edge vcs-merge | vcs-conflict | data | confirmed | conflicts
+@edge vcs-operations | vcs-transaction | control | confirmed | begin/commit
+@edge vcs-operations | vcs-refs-publication | persist | confirmed | publish branch head
+@edge vcs-operations | vcs-merge | data | confirmed | combine
+@edge vcs-transaction | vcs-lock | lock | confirmed | RepoLock
+@edge vcs-transaction | vcs-staging | data | confirmed | stage project
+@edge vcs-transaction | vcs-refs-publication | persist | confirmed | journal + refs
+@edge vcs-transaction | vcs-recovery | control | confirmed | recovery inventory
+@edge vcs-gc | vcs-dag-index | data | confirmed | roots reachability
+@edge vcs-gc | vcs-lease | data | confirmed | pinned roots
+@edge vcs-operations | vcs-adapters | control | confirmed | publication gate validate_all
+@edge vcs-adapters | vcs-schema | data | confirmed | property ownership
+@edge vcs-adapters | vcs-relationships | data | confirmed | relationship validation
+@edge vcs-operations | vcs-diff | data | confirmed | diff summaries
+@edge vcs-migration | vcs-refs | persist | confirmed | v2 rewrite
+@edge sh-vcs-engine | vcs-engine | gated | confirmed | AppState.vcs_engine (disabled by constant)
+@edge fe-client-vcs | sh-vcs-engine | ipc | gated | octavius_vcs_* commands
+@edge vcs-engine | persist-current-path | data | confirmed | repo directory from project path
+
+@edge persist-save-load | ef-project-file | persist | confirmed | encode/decode
+@edge persist-save-load | persist-project-io-caps | security | confirmed | token check
+@edge persist-save-load | persist-current-path | state | confirmed | retain path
+@edge persist-save-load | persist-saved-revision | state | confirmed | saved revision
+@edge persist-save-load | vcs-engine | data | gated | VCS snapshot on save
+@edge persist-recovery | fs-staging | storage | confirmed | recovery dir
+@edge persist-autosave | fe-engine-store | persist | confirmed | autosave subscription
+@edge fe-autosave | persist-save-load | data | confirmed | boot hydrate seeds native store
+
+@edge fs-assets | ea-asset-store | storage | confirmed | project assets root
+@edge fs-staging | fs-assets | storage | confirmed | .ingest staging in assets dir
+@edge fs-temp-export | ex-pipeline | storage | confirmed | audio temp and font cache
+@edge fs-project-file | persist-save-load | storage | confirmed | project file path
+@edge fs-vcs-dir | vcs-repository | storage | confirmed | repository path
+@edge fs-browser-runtime | sh-browser-host | resource | confirmed | chromium executable
+@edge fs-ffmpeg | tech-ffmpeg | resource | confirmed | packaged binary
+@edge fs-gstreamer | tech-gstreamer | resource | confirmed | runtime dlls
+@edge fs-models | cap-resolver | resource | confirmed | models root
+@edge fs-models | mask-manifest | resource | confirmed | checkpoints
+
+@edge tech-ffmpeg | dec-video-provider | process | confirmed | ffmpeg CLI
+@edge tech-ffmpeg | dec-streaming | process | confirmed | persistent child
+@edge tech-ffmpeg | mux-mp4 | process | confirmed | encode/mux stdin
+@edge tech-gstreamer | dec-gst | resource | confirmed | GStreamer pipeline
+@edge tech-wgpu | gpu-device | resource | confirmed | wgpu instance/device
+@edge tech-skia | ev-text | resource | gated | Skia raster backend
+@edge tech-rustybuzz | ev-text | resource | confirmed | shaping
+@edge tech-network | sh-ai-gateway | network | confirmed | HTTPS provider calls
+@edge tech-network | sh-media-search | network | confirmed | stock media APIs
+@edge tech-cpal | pb-audio | device | confirmed | cpal stream
+@edge tech-onnx | mask-ort | runtime | confirmed | onnxruntime.dll
+@edge tech-mediapipe | rot-engine | model | confirmed | tasks-vision
+@edge tech-whisper | cap-whisper | model | gated | whisper-rs
+@edge tech-chromium | sh-browser-host | process | confirmed | packaged Chromium
+@edge tech-webview2 | ui-editor-root | ui | confirmed | main window webview
+@edge tech-tauri | ipc-generate-handler | resource | confirmed | Tauri IPC
+@edge tech-next-react | ui-routes | resource | confirmed | Next app
+@edge tech-zustand | fe-ai-store | resource | confirmed | zustand stores
+@edge tech-radix-tailwind | ui-editor-root | resource | confirmed | Radix primitives + Tailwind classes
+@edge tech-tokio | ex-pipeline | resource | confirmed | async runtime
+@edge tech-serde | ec-commands | resource | confirmed | serde wire
+@edge tech-parking-lot | sh-appstate | resource | confirmed | mutexes/condvars
+@edge tech-rubato | pb-resampler | resource | confirmed | sinc resampler
+@edge tech-symphonia | au-source-reader | resource | confirmed | audio decode
+@edge tech-lucide | ui-editor-root | resource | confirmed | icons
+@edge tech-framer-gsap | ui-genie-animation | resource | confirmed | animation
+
+@edge build-workspaces | build-toolchain | build | confirmed | toolchain
+@edge build-workspaces | build-cargo-config | build | confirmed | cargo config
+@edge build-ci | build-verify | build | confirmed | gates
+@edge build-ci | build-scripts | build | confirmed | scripts
+@edge build-packaging | build-tauri-bundle | build | confirmed | two packaging paths
+@edge build-graft | build-verify | data | confirmed | coverage cross-check
+@edge build-specs | pf-registry | data | confirmed | generated capabilities
+@edge build-scripts | pf-registry | build | confirmed | generate-capabilities
+
+@edge conn-editor-adapter | conn-classifier | control | confirmed | classify snapshot
+@edge conn-classifier | conn-bake-groups | data | confirmed | bake groups
+@edge conn-classifier | conn-types | data | confirmed | TransferPlan
+@edge conn-package | conn-xmeml | data | confirmed | project.xml
+@edge conn-package | conn-manifest | data | confirmed | manifest.json
+@edge conn-package | conn-srt | data | confirmed | captions.srt
+@edge conn-package | conn-media-map | data | confirmed | media paths
+@edge conn-bake-groups | conn-bake-helpers | data | confirmed | pruned snapshots
+@edge conn-editor-adapter | conn-runtime-client | network | partial | bake/package submit
+@edge conn-runtime-client | ex-ws-server | network | unverified | no Rust handler for connector messages in repo
+@edge conn-xmeml | ui-connector-modal | data | confirmed | package download
+@edge conn-tests | conn-classifier | test | confirmed | test coverage
+
+@node pan-subtitle-edit | Subtitle edit panel | ui-panels | panel | confirmed | apps/editor-ui/src/features/editor/panels/subtitle-edit-panel.tsx | text/transform/spacing/effects/format/colors/background/layout sections broadcast to selected caption clips
+@node tl-overwrite-planning | Overwrite planning | ui-timeline | engine | confirmed | apps/editor-ui/src/features/editor/timeline/timeline-overwrite.ts | planOverwriteCommands, sourceAt, keyframe partition
+@node sh-captions-generate | Caption generation command | sh-runtime | command | confirmed | apps/desktop/src-tauri/src/commands/captions.rs | ffmpeg 16 kHz PCM extraction -> octavius_captions pipeline in spawn_blocking; progress events
+@node sh-mask-segment | Mask segmentation and tracking commands | sh-runtime | command | confirmed | apps/desktop/src-tauri/src/commands/mask_intel.rs:39-46,190-225 | octavius_mask_segment_frame and octavius_mask_track_sequence build NativePromptSegmentationEngine::default() per call in the async command (5 ONNX sessions loaded per call; no spawn_blocking; no single-flight; same requestId insert does not cancel a prior run)
+@node fe-ai-store | Agent X store | fe-ai | store | confirmed | apps/editor-ui/src/features/editor/ai/store/ai-store.ts | keyless connection + gateway vault status (zustand)
+
+# @@APPEND@@
+
+@edge sh-media-provider-cache | sh-media-slots | control | confirmed | cache.rs open path calls open_provider_with_timeout (slots.rs:141)
+@edge sh-media-slots | dec-gst | data | confirmed | GStreamerVideoProvider::open_blocking_with_timeout (slots.rs:133-137)
+@edge sh-media-provider-cache | sh-media-resolution | data | confirmed | project-scoped resolution before open
+@edge sh-app-entry | sh-gstreamer-runtime | control | confirmed | app.rs setup configure_and_init (app.rs:510)
+@edge sh-gstreamer-runtime | dec-gst | resource | confirmed | gstreamer_plugins_ready + GStreamer runtime
+@edge sh-app-entry | sh-decoder-policy | control | confirmed | resolve_decoder_safety / apply_decoder_safety at setup (app.rs:528)
+@edge sh-decoder-policy | dec-hwpolicy | data | confirmed | ner_decoder decoder_policy
+@edge sh-snapshot-rebuilder | sh-preview-waker | sync | confirmed | wait_for_change_timeout (warmer_and_rebuilder.rs:391)
+@edge sh-decode-warmer | sh-preview-waker | sync | confirmed | wait_for_change_timeout 25 ms (warmer_and_rebuilder.rs:299)
+@edge sh-playback-clock | sh-transport-gate | lock | confirmed | try_lock around drift correction (playback_clock.rs:460)
+@edge sh-preroll | sh-transport-gate | lock | confirmed | promote_playback_preroll under transport_gate (state/core.rs:890)
+@edge sh-still-executor | sh-transport-gate | lock | confirmed | begin_still_request under transport_gate (state/core.rs:1085)
+@edge ipc-grp-preview | sh-render-scheduler | control | confirmed | octavius_render_frame -> render_scheduler.submit (commands/preview.rs:573)
+@edge sh-render-scheduler | sh-still-executor | thread | confirmed | bounded still worker executes render_frame_with_cancel
+@node cache-reader-queue | Reader ahead queue (192 MiB, unaccounted) | rs-caches | queue | partial | apps/desktop/src-tauri/src/preview_render/reader.rs:60,444-478 | local queue_bytes cap only; no SubsystemAccounting, no admission, no reclaimer; ~5 RGBA frames at 4K
+@edge gpu-pipelines | gpu-shadercache | resource | confirmed | get_or_compile (executor/pipelines/effects.rs:59 etc.)
+@edge gpu-executor | gpu-shadercache | resource | confirmed | executor.types.rs shaders field
+@edge sh-reader-worker | cache-reader-queue | data | confirmed | queue.push_back / queue_bytes
+@edge cache-reader-queue | sh-preview-ring | data | confirmed | decode -> publish at desired index
+@edge mask-cache | oamr-reclaimer | resource | confirmed | shell registers matte_cache reclaimer locking the same Mutex (state/core.rs:523-534)
+@edge ipc-generate-handler | ipc-grp-project | control | confirmed | apps/desktop/src-tauri/src/app.rs generate_handler macro
+@edge ipc-generate-handler | ipc-grp-media | control | confirmed | apps/desktop/src-tauri/src/app.rs generate_handler macro
+@edge ipc-generate-handler | ipc-grp-dispatch | control | confirmed | apps/desktop/src-tauri/src/app.rs generate_handler macro
+@edge ipc-generate-handler | ipc-grp-snap | control | confirmed | apps/desktop/src-tauri/src/app.rs generate_handler macro
+@edge ipc-generate-handler | ipc-grp-playback | control | confirmed | apps/desktop/src-tauri/src/app.rs generate_handler macro
+@edge ipc-generate-handler | ipc-grp-preview | control | confirmed | apps/desktop/src-tauri/src/app.rs generate_handler macro
+@edge ipc-generate-handler | ipc-grp-source | control | confirmed | apps/desktop/src-tauri/src/app.rs generate_handler macro
+@edge ipc-generate-handler | ipc-grp-audio | control | confirmed | apps/desktop/src-tauri/src/app.rs generate_handler macro
+@edge ipc-generate-handler | ipc-grp-captions | control | confirmed | apps/desktop/src-tauri/src/app.rs generate_handler macro
+@edge ipc-generate-handler | ipc-grp-clipping | control | confirmed | apps/desktop/src-tauri/src/app.rs generate_handler macro
+@edge ipc-generate-handler | ipc-grp-mask | control | confirmed | apps/desktop/src-tauri/src/app.rs generate_handler macro
+@edge ipc-generate-handler | ipc-grp-export | control | confirmed | apps/desktop/src-tauri/src/app.rs generate_handler macro
+@edge ipc-generate-handler | ipc-grp-vcs | control | confirmed | apps/desktop/src-tauri/src/app.rs generate_handler macro
+@edge ipc-generate-handler | ipc-grp-browser | control | confirmed | apps/desktop/src-tauri/src/app.rs generate_handler macro
+@edge ipc-generate-handler | ipc-grp-ai | control | confirmed | apps/desktop/src-tauri/src/app.rs generate_handler macro
+@edge ipc-generate-handler | ipc-grp-cache | control | confirmed | apps/desktop/src-tauri/src/app.rs generate_handler macro
+@edge ipc-generate-handler | ipc-grp-system | control | confirmed | apps/desktop/src-tauri/src/app.rs generate_handler macro
+@edge ui-menubar | ui-menu-file | ui | confirmed | menu-bar.tsx getMenuItems() returns the file menu
+@edge ui-menubar | ui-menu-edit | ui | confirmed | menu-bar.tsx getMenuItems() returns the edit menu
+@edge ui-menubar | ui-menu-clip | ui | confirmed | menu-bar.tsx getMenuItems() returns the clip menu
+@edge ui-menubar | ui-menu-sequence | ui | confirmed | menu-bar.tsx getMenuItems() returns the sequence menu
+@edge ui-menubar | ui-menu-markers | ui | confirmed | menu-bar.tsx getMenuItems() returns the markers menu
+@edge ui-menubar | ui-menu-graphics | ui | confirmed | menu-bar.tsx getMenuItems() returns the graphics menu
+@edge ui-menubar | ui-menu-view | ui | confirmed | menu-bar.tsx getMenuItems() returns the view menu
+@edge ui-menubar | ui-menu-window | ui | confirmed | menu-bar.tsx getMenuItems() returns the window menu
+@edge ui-menubar | ui-menu-help | ui | confirmed | menu-bar.tsx getMenuItems() returns the help menu
+@edge ui-right-sidebar | pan-effect-controls | ui | confirmed | sidebar-panels.tsx RightSidebar tabs
+@edge ui-right-sidebar | pan-text-properties | ui | confirmed | sidebar-panels.tsx RightSidebar tabs
+@edge ui-right-sidebar | pan-subtitle-panel | ui | confirmed | sidebar-panels.tsx RightSidebar tabs
+@edge ui-workspace | pan-project-panel | ui | confirmed | layout/editor-areas.tsx MainWorkspace bottom row
+@edge ui-workspace | tl-root | ui | confirmed | layout/editor-areas.tsx MainWorkspace bottom row
+@edge ui-workspace | pan-source-monitor | ui | confirmed | layout/editor-areas.tsx MainWorkspace top row
+@edge ui-editor-root | ui-floating-control | ui | confirmed | editor.tsx mounts FloatingControl
+@edge pan-preview-transport | pan-monitor-view | ui | confirmed | preview-transport.tsx renders MonitorViewMenu
+@edge pan-preview-transport | pan-guides | ui | confirmed | preview-transport.tsx renders GuidesPopover
+@edge ui-export-popover | fe-download-state | control | confirmed | navbar handleExport -> use-download-state startExport
+@edge fe-download-state | exp-adapter-tauri | control | confirmed | use-download-state.ts:101 tryTauriExport
+@edge fe-download-state | exp-adapter-ws | control | confirmed | use-download-state.ts:102 tryNativeExport when transport=legacy-ws
+@edge pan-export-workspace | exp-workspace-client | control | confirmed | export-workspace/export-client.ts
+@edge pb-audio | pb-param-mailbox | data | confirmed | ParamMailbox drain in audio session render worker (audio_session.rs apply_mailbox_deliveries)
+@edge ipc-grp-audio | au-analysis | control | confirmed | octavius_audio_analyze -> ner_audio::analysis
+@edge au-analysis | au-loudness | data | confirmed | analysis sections
+@edge au-analysis | au-waveform | data | confirmed | analysis sections
+@edge au-analysis | au-spectrum | data | confirmed | analysis sections
+@edge au-analysis | au-stereo | data | confirmed | analysis sections
+@edge au-analysis | au-detect | data | confirmed | analysis sections
+@edge me-waveform | au-waveform | data | confirmed | waveform peaks decode
+@edge ipc-grp-system | ec-scopes | control | confirmed | octavius_compute_scopes
+@edge ipc-grp-system | sh-resource-telemetry | control | confirmed | octavius_resource_telemetry_start/stop/summary/export
+@edge sh-proxy | em-proxy | data | confirmed | proxy generation writes MediaProxy
+@edge vcs-objects | vcs-canonical | data | confirmed | canonicalize_project -> snapshot bytes
+@edge vcs-integrity | vcs-objects | data | confirmed | verify commit payload / snapshot checksum
+@edge vcs-cli | vcs-engine | control | confirmed | dev CLI binary
+@edge conn-xmeml | conn-utils | data | confirmed | xml/time helpers
+@edge conn-classifier | conn-utils | data | confirmed | assertPlanCoverage validation
+@edge sh-shutdown | sh-playback-clock | thread | confirmed | CancellationToken stops worker
+@edge tech-gstreamer | sh-media-slots | resource | confirmed | GStreamer runtime loaded by the shell provider opener
