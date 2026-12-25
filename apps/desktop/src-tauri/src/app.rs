@@ -263,7 +263,31 @@ macro_rules! octavius_registered_commands {
         octavius_timeline_metrics,
         octavius_record_timeline_metric,
         octavius_media_slot_metrics_reset,
-            octavius_preview_diag,
+        octavius_preview_diag,
+        #[cfg(not(test))]
+        octavius_mds_start,
+        #[cfg(not(test))]
+        octavius_mds_stop,
+        #[cfg(not(test))]
+        octavius_mds_pause,
+        #[cfg(not(test))]
+        octavius_mds_resume,
+        octavius_mds_flush,
+        octavius_mds_mark,
+        octavius_mds_annotate,
+        octavius_mds_snapshot,
+        octavius_mds_request_deep,
+        octavius_mds_status,
+        octavius_mds_alloc_ids,
+        octavius_mds_alloc_span,
+        octavius_mds_clock_sync,
+        octavius_mds_record_events,
+        octavius_mds_record_interaction,
+        octavius_mds_note_runtime_activity,
+        octavius_mds_record_visual_state,
+        octavius_mds_analyze,
+        octavius_mds_registry,
+        octavius_mds_self_check,
         octavius_preview_decode_diagnosis,
         octavius_matte_stage_begin,
         octavius_matte_stage_append,
@@ -659,6 +683,22 @@ pub fn run() {
             });
         });
         probe_setup.stage(Stage::SetupExit);
+        // Auto-start MDS session for automatic diagnostic capture.
+        // This integrates with the existing ShellProbe which reuses existing
+        // telemetry (resource_telemetry, preview_perf) without duplicating
+        // instrumentation. The session remains active for the application lifetime.
+        let mut config = octavius_mds::session::SessionConfig::default();
+        config.output_root = std::env::temp_dir().join("octavius-mds-sessions");
+        config.profile = octavius_mds::activity::MeasurementProfile::Active;
+        config.auto_idle_throttle = true;
+        config.event_buffer_capacity = 1024;
+        config.deep_window_ms = 30_000;
+        config.scenario_id = Some("octavius-studio-auto".to_string());
+        config.capture_visual_state = true;
+        config.max_events_per_batch = 1024;
+        if let Err(err) = mds::start_session(config, Some(app.handle().clone())) {
+            eprintln!("[mds] failed to start automatic session: {err}");
+        }
         Ok(())
     });
 let builder = builder.invoke_handler(crate::app::octavius_registered_commands!());
@@ -794,6 +834,10 @@ let builder = builder.invoke_handler(crate::app::octavius_registered_commands!()
             tauri::RunEvent::Exit => {
                 // SHUTDOWN-DIAG (phase 2 instrumentation, logs only).
                 eprintln!("[shutdown_diag] phase=run_event_exit pid={} tid={:?}", std::process::id(), std::thread::current().id());
+                // Finalize MDS session to preserve diagnostic artifacts.
+                if let Err(err) = mds::stop_session() {
+                    eprintln!("[mds] failed to finalize automatic session: {err}");
+                }
                 ner_gpu::mark_shutdown();
                 if let Some(state) = app_handle.try_state::<AppState>() {
                     state.shutdown_coordinator.request_shutdown();
