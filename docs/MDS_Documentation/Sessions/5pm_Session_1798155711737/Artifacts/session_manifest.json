@@ -1,0 +1,78 @@
+{
+  "artifact_schema_version": 1,
+  "clock_anchor": {
+    "mds_monotonic_ms": 25,
+    "wall_clock_ms": 1798155711763
+  },
+  "clock_anchor_extra": {
+    "mds_clock_anchor": {
+      "mds_monotonic_ms": 25,
+      "wall_clock_ms": 1798155711763
+    },
+    "protocol_clock_anchor": {
+      "monotonic_ms": 0,
+      "wall_clock_ms": 1798155711763
+    }
+  },
+  "config": {
+    "auto_idle_throttle": true,
+    "capture_visual_state": true,
+    "deep_window_ms": 30000,
+    "event_buffer_capacity": 1024,
+    "max_events_per_batch": 1024,
+    "output_root": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-mds-sessions",
+    "profile": "active",
+    "scenario_id": "octavius-studio-auto"
+  },
+  "counters": {
+    "bytes_written": 5082821,
+    "collector_overhead_ns": 89237979200,
+    "collector_ticks": 1771,
+    "dropped_bytes": 2937,
+    "events_dropped": 11,
+    "events_emitted": 10445,
+    "events_written": 10721,
+    "filtered_by_profile": 442,
+    "flush_count": 1771,
+    "lock_contention_drops": 11,
+    "max_flush_ns": 11385300,
+    "overflow_events": 0,
+    "resource_samples": 737,
+    "state_transitions": 276,
+    "total_flush_ns": 117103000,
+    "visual_records": 0,
+    "visual_snapshots": 0,
+    "write_errors": 0
+  },
+  "environment": {
+    "app_version": "0.1.0",
+    "arch": "x86_64",
+    "available_ram_bytes": 2389659648,
+    "branch": "production-readiness",
+    "build_profile": "debug",
+    "captured_at_ms": 1798155711737,
+    "cpu_model": "Intel64 Family 6 Model 165 Stepping 2, GenuineIntel",
+    "extra": {
+      "debug_build": true,
+      "pid": 21600,
+      "target": "windows-x86_64",
+      "tauri_dev_env": null
+    },
+    "gpu_adapters": [
+      "Intel(R) UHD Graphics"
+    ],
+    "gpu_vram_bytes": 134217728,
+    "logical_cpus": 8,
+    "mds_version": "0.1.0",
+    "os": "windows",
+    "protocol_version": "1.0",
+    "repo_head": "fad4551e5512343311dc182cf80d8d4dfaf72354",
+    "total_ram_bytes": 8419024896
+  },
+  "event_schema_version": 1,
+  "scenario_id": "octavius-studio-auto",
+  "session_id": "1a2aa6eb4f9-5460-1",
+  "started_at_ms": 1798155711737,
+  "status": "finalized",
+  "stopped_at_ms": 1798156634010
+}
