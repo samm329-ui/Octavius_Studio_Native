@@ -118,6 +118,10 @@ sysinfo = "0.40"
 # Matte staging + filesystem provider: browser-produced rotoscope mattes must
 # reach the renderer as real files before an export can resolve them.
 ner-mask-intel = { path = "../../../rust/export/crates/mask-intel" }
+# OCTAVIUS MDS (Master Diagnostic Session): typed runtime event/trace core,
+# activity-aware collection, visual-state evidence, session artifacts and
+# automated analysis. Diagnostic only; no UI or production behaviour changes.
+octavius-mds = { path = "../../../rust/export/crates/mds" }
 tokio-util = "0.7"
 
 # PNG/base64 for shipping rendered preview frames over the IPC boundary.
