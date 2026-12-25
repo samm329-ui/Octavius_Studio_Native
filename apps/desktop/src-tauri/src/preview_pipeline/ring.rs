@@ -225,6 +225,100 @@ struct RingInner {
     /// publish (see `StaleRevision`) so pre-edit pixels can never displace
     /// post-edit pixels at presentation.
     newest_revision: u64,
+    /// Bounded diagnostic ring of the most recent ACCEPTED publications.
+    /// Instrumentation only: never read by `publish` or delivery admission.
+    publish_records: VecDeque<PublishRecord>,
+}
+
+/// Number of recent accepted publications retained for diagnostics.
+pub const PUBLISH_RECORD_CAPACITY: usize = 256;
+
+/// Diagnostic snapshot of one accepted ring publication. Never used to gate
+/// publication or delivery; collected so ordering defects can be diagnosed
+/// against `desired_frame_index` instead of guessed from frame indices alone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PublishRecord {
+    pub generation: u64,
+    pub revision: u64,
+    pub frame_index: u64,
+    pub publish_sequence: u64,
+    pub desired_frame_index: u64,
+    pub timestamp_ns: u64,
+}
+
+fn publish_mono_ns() -> u64 {
+    static ORIGIN: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    ORIGIN.get_or_init(std::time::Instant::now).elapsed().as_nanos() as u64
+}
+
+/// Loop-wrap-aware classification of two consecutive accepted publications.
+///
+/// Why naive `curr.frame_index >= prev.frame_index` is WRONG here:
+/// - Loop wrap folds the playhead from `loop_out` back to `loop_in` WITHOUT
+///   bumping `preview_generation`, so a legitimate loop frame has a smaller
+///   `frame_index` in the SAME generation.
+/// - The live worker renders a LEADED target ahead of scheduler desired (e.g.
+///   frame 12 while desired is 10), so a reader frame arriving just after it
+///   (frame 10 while desired is still 10) has a smaller `frame_index` but is
+///   the exact desired frame — NOT a stale frame and NOT a loop wrap.
+///
+/// Pure diagnostic function: does NOT change ring or delivery admission.
+pub fn classify_publish_pair(
+    prev: &PublishRecord,
+    curr: &PublishRecord,
+    loop_range_frames: Option<(u64, u64)>,
+) -> PublishOrderClass {
+    if curr.generation < prev.generation {
+        return PublishOrderClass::StaleGeneration;
+    }
+    if curr.generation > prev.generation {
+        return PublishOrderClass::EraTransition;
+    }
+    if curr.frame_index == prev.frame_index {
+        return PublishOrderClass::StillFrame;
+    }
+    if curr.frame_index > prev.frame_index {
+        return PublishOrderClass::ForwardProgress;
+    }
+    // Same generation, frame_index went backward. Only loop wrap (or a
+    // backward discontinuity) moves scheduler desired backward; a reader
+    // catching up to current desired holds desired steady or advancing.
+    if curr.desired_frame_index >= prev.desired_frame_index {
+        return PublishOrderClass::ReaderCatchup;
+    }
+    match loop_range_frames {
+        Some((loop_in, loop_out)) if loop_in < loop_out => {
+            let in_loop = |f: u64| f >= loop_in && f < loop_out;
+            if in_loop(curr.frame_index)
+                && in_loop(curr.desired_frame_index)
+                && in_loop(prev.desired_frame_index)
+            {
+                PublishOrderClass::LoopWrap
+            } else {
+                PublishOrderClass::BackwardDiscontinuity
+            }
+        }
+        _ => {
+            // No loop bounds supplied: rely on the scheduler's backward
+            // desired-index transition landing at/below the published frame.
+            if curr.desired_frame_index <= curr.frame_index {
+                PublishOrderClass::LoopWrap
+            } else {
+                PublishOrderClass::BackwardDiscontinuity
+            }
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PublishOrderClass {
+    ForwardProgress,
+    StillFrame,
+    EraTransition,
+    StaleGeneration,
+    ReaderCatchup,
+    LoopWrap,
+    BackwardDiscontinuity,
 }
 
 /// Bounded newest-wins ring between the render worker and presentation.
@@ -247,17 +341,28 @@ pub struct PreviewRing {
     _reclaimer: ner_protocol::resource_pressure::ReclaimerGuard,
 }
 
-fn frame_retained_bytes(frame: &RenderedFrame) -> u64 {
+fn texture_format_bpp(format: wgpu::TextureFormat) -> u64 {
+    u64::from(format.block_copy_size(None).unwrap_or(4))
+}
+
+fn texture_retained_bytes(texture: &wgpu::Texture) -> u64 {
+    let s = texture.size();
+    (s.width as u64)
+        .saturating_mul(s.height as u64)
+        .saturating_mul(texture_format_bpp(texture.format()))
+}
+
+/// Bytes retained by one ring frame: its CPU `rgba` and `encoded_png` Vecs plus
+/// any GPU textures estimated by their actual `TextureFormat` byte size (e.g.
+/// `Rgba16Float` is 8 bpp, not 4; `Rgba32Float` is 16 bpp).
+pub(crate) fn frame_retained_bytes(frame: &RenderedFrame) -> u64 {
     let rgba = frame.rgba.len() as u64;
     let png = frame.encoded_png.as_ref().map_or(0, |p| p.len() as u64);
-    let tex = frame.texture.as_ref().map_or(0, |t| {
-        let s = t.size();
-        (s.width as u64).saturating_mul(s.height as u64).saturating_mul(4)
-    });
-    let before_tex = frame.before_texture.as_ref().map_or(0, |t| {
-        let s = t.size();
-        (s.width as u64).saturating_mul(s.height as u64).saturating_mul(4)
-    });
+    let tex = frame.texture.as_deref().map_or(0, texture_retained_bytes);
+    let before_tex = frame
+        .before_texture
+        .as_deref()
+        .map_or(0, texture_retained_bytes);
     rgba.saturating_add(png).saturating_add(tex).saturating_add(before_tex)
 }
 
@@ -287,6 +392,7 @@ impl PreviewRing {
             ready: VecDeque::with_capacity(capacity),
             newest_generation: 0,
             newest_revision: 0,
+            publish_records: VecDeque::with_capacity(PUBLISH_RECORD_CAPACITY),
         }));
         let dropped = Arc::new(AtomicU64::new(0));
         let accounting = Arc::new(ner_protocol::resource_pressure::SubsystemAccounting::new(
@@ -368,6 +474,18 @@ impl PreviewRing {
         &self,
         frame: RenderedFrame,
         control: FrameControl,
+    ) -> Result<FrameDescriptor, PreviewRingError> {
+        let desired_frame_index = frame.key.frame_index;
+        self.publish_with_desired(frame, control, desired_frame_index)
+    }
+
+    /// Same publication contract as [`Self::publish`], additionally stamping
+    /// `desired_frame_index` into the bounded diagnostic `PublishRecord` log.
+    pub fn publish_with_desired(
+        &self,
+        frame: RenderedFrame,
+        control: FrameControl,
+        desired_frame_index: u64,
     ) -> Result<FrameDescriptor, PreviewRingError> {
         let pixel_source = if frame.encoded_png.is_some() {
             PreviewPixelSource::EncodedPng
@@ -541,6 +659,17 @@ impl PreviewRing {
             inner.slots[slot].descriptor = Some(descriptor);
             inner.ready.push_back(slot);
             self.accounting.set(ring_retained_bytes(&inner.slots));
+            if inner.publish_records.len() == PUBLISH_RECORD_CAPACITY {
+                inner.publish_records.pop_front();
+            }
+            inner.publish_records.push_back(PublishRecord {
+                generation: control.generation(),
+                revision: control.revision(),
+                frame_index: descriptor.frame_index,
+                publish_sequence: ring_sequence,
+                desired_frame_index,
+                timestamp_ns: publish_mono_ns(),
+            });
             tracing::debug!(
                 target: "native_preview",
                 published_frame = descriptor.frame_index,
@@ -553,8 +682,22 @@ impl PreviewRing {
             );
             descriptor
         };
+        // MDS: frame-lifecycle observation only (no scheduling/ownership
+        // change). No-op unless a diagnostic session is recording.
+        crate::mds::on_ring_publish(&descriptor);
         self.cvar.notify_one();
         Ok(descriptor)
+    }
+
+    /// Most recent accepted `PublishRecord` entries (oldest first, bounded by
+    /// `PUBLISH_RECORD_CAPACITY`). Diagnostic only; zero admission impact.
+    pub fn publish_records(&self) -> Vec<PublishRecord> {
+        self.inner
+            .lock()
+            .publish_records
+            .iter()
+            .copied()
+            .collect()
     }
 
     /// Non-destructive peek at the NEWEST ready frame's descriptor.
@@ -718,3 +861,250 @@ pub fn preroll_frame_ready(
     })
 }
 
+#[cfg(test)]
+mod oamr_byte_estimate_tests {
+    use super::*;
+
+    #[test]
+    fn texture_format_bpp_matches_actual_texture_format() {
+        assert_eq!(texture_format_bpp(wgpu::TextureFormat::Rgba8Unorm), 4);
+        assert_eq!(texture_format_bpp(wgpu::TextureFormat::Rgba16Float), 8);
+        assert_eq!(texture_format_bpp(wgpu::TextureFormat::Rgba32Float), 16);
+    }
+
+    #[test]
+    fn frame_retained_bytes_counts_cpu_and_png_buffers() {
+        let mut frame = RenderedFrame {
+            rgba: vec![0u8; 16],
+            encoded_png: Some(vec![0u8; 32]),
+            ..Default::default()
+        };
+        assert_eq!(frame_retained_bytes(&frame), 48);
+        frame.rgba = vec![0u8; 128];
+        assert_eq!(frame_retained_bytes(&frame), 160);
+    }
+}
+
+#[cfg(test)]
+mod publish_instrumentation_tests {
+    use super::*;
+
+    fn cpu_frame(index: u64) -> RenderedFrame {
+        RenderedFrame {
+            key: PreviewFrameKey {
+                frame_index: index,
+                width: 2,
+                height: 2,
+            },
+            time_ms: index as f64 * 40.0,
+            width: 2,
+            height: 2,
+            rgba: vec![index as u8; 16],
+            texture: None,
+            before_texture: None,
+            device_generation: None,
+            encoded_png: None,
+            skipped_sources: Vec::new(),
+        }
+    }
+
+    fn rec(gen: u64, frame: u64, seq: u64, desired: u64) -> PublishRecord {
+        PublishRecord {
+            generation: gen,
+            revision: 1,
+            frame_index: frame,
+            publish_sequence: seq,
+            desired_frame_index: desired,
+            timestamp_ns: seq * 1_000,
+        }
+    }
+
+    fn naive_monotonic_accepts(prev: &PublishRecord, curr: &PublishRecord) -> bool {
+        curr.frame_index >= prev.frame_index
+    }
+
+    #[test]
+    fn scenario_1_normal_forward_playback() {
+        let ring = PreviewRing::new();
+        let loop_range = Some((0, 60));
+        let pairs = [(10, 10), (11, 11), (12, 12), (13, 12)];
+        let mut prev: Option<PublishRecord> = None;
+        for (frame, desired) in pairs {
+            ring.publish_with_desired(cpu_frame(frame), FrameControl::new(0, 0, 1, 1), desired)
+                .expect("forward frame must publish");
+            let records = ring.publish_records();
+            let curr = *records.last().unwrap();
+            if let Some(p) = prev {
+                assert_eq!(
+                    classify_publish_pair(&p, &curr, loop_range),
+                    PublishOrderClass::ForwardProgress
+                );
+                assert!(naive_monotonic_accepts(&p, &curr));
+            }
+            prev = Some(curr);
+        }
+        assert_eq!(ring.publish_records().len(), 4);
+        for (idx, r) in ring.publish_records().iter().enumerate() {
+            assert_eq!(r.frame_index, 10 + idx as u64);
+            assert!(r.timestamp_ns >= 1);
+        }
+        let (_, d, _) = ring.take_latest().expect("frame ready");
+        assert_eq!(d.frame_index(), 13);
+    }
+
+    #[test]
+    fn scenario_2_reader_frame_arriving_after_live_worker_lead_frame() {
+        // Live worker renders leaded target 12 while scheduler desired is 10.
+        // Reader then publishes its ahead-queue head (frame 10) when desired
+        // is still 10. Frame index drops 12 -> 10 in the SAME generation.
+        let ring = PreviewRing::new();
+        ring.publish_with_desired(cpu_frame(12), FrameControl::new(7, 0, 1, 1), 10)
+            .expect("live lead frame publishes");
+        ring.publish_with_desired(cpu_frame(10), FrameControl::new(8, 0, 1, 1), 10)
+            .expect("reader desired frame publishes");
+
+        let records = ring.publish_records();
+        let class = classify_publish_pair(&records[0], &records[1], Some((0, 60)));
+        assert_eq!(class, PublishOrderClass::ReaderCatchup);
+        // The naive monotonic rule would FALSELY reject the exact desired frame.
+        assert!(!naive_monotonic_accepts(&records[0], &records[1]));
+        // Existing ring admits both (instrumentation finds NO ring defect here).
+        let (f, _, coalesced) = ring.take_latest().expect("newest frame delivered");
+        assert_eq!(f.key.frame_index, 10);
+        assert_eq!(coalesced, 1);
+    }
+
+    #[test]
+    fn scenario_3_backward_seek_uses_generation_era_not_frame_monotonicity() {
+        let ring = PreviewRing::new();
+        ring.publish_with_desired(cpu_frame(50), FrameControl::new(1, 0, 3, 1), 50)
+            .unwrap();
+        // Backward seek bumps preview_generation (repo contract).
+        ring.publish_with_desired(cpu_frame(5), FrameControl::new(2, 0, 4, 1), 5)
+            .unwrap();
+        let records = ring.publish_records();
+        assert_eq!(
+            classify_publish_pair(&records[0], &records[1], Some((0, 60))),
+            PublishOrderClass::EraTransition
+        );
+        assert!(!naive_monotonic_accepts(&records[0], &records[1]));
+        let (f, d, _) = ring.take_latest().unwrap();
+        assert_eq!(f.key.frame_index, 5);
+        assert_eq!(d.generation(), 4);
+
+        // A backward jump WITHIN the same generation that lands outside loop
+        // bounds is classified as a discontinuity, never mistaken for wrap.
+        let prev = rec(1, 200, 10, 200);
+        let curr = rec(1, 15, 11, 15);
+        assert_eq!(
+            classify_publish_pair(&prev, &curr, Some((30, 90))),
+            PublishOrderClass::BackwardDiscontinuity
+        );
+    }
+
+    #[test]
+    fn scenario_4_still_frame_publication() {
+        let ring = PreviewRing::new();
+        ring.publish_with_desired(cpu_frame(20), FrameControl::new(1, 0, 5, 2), 20)
+            .unwrap();
+        // Re-publishing the same still frame index in the same generation.
+        ring.publish_with_desired(cpu_frame(20), FrameControl::new(2, 0, 5, 2), 20)
+            .unwrap();
+        let records = ring.publish_records();
+        assert_eq!(
+            classify_publish_pair(&records[0], &records[1], None),
+            PublishOrderClass::StillFrame
+        );
+        // A still request that bumps generation also remains legal.
+        ring.publish_with_desired(cpu_frame(20), FrameControl::new(3, 0, 6, 2), 20)
+            .unwrap();
+        let records = ring.publish_records();
+        assert_eq!(records.len(), 3);
+        assert_eq!(
+            classify_publish_pair(&records[1], &records[2], None),
+            PublishOrderClass::EraTransition
+        );
+        let (_, d, _) = ring.take_latest().unwrap();
+        assert_eq!(d.generation(), 6);
+    }
+
+    #[test]
+    fn scenario_5_loop_wrap_same_generation_is_allowed_and_not_stale() {
+        // Playback range 0..60 frames; loop wrap folds playhead to frame 0
+        // without incrementing preview_generation.
+        let ring = PreviewRing::new();
+        let loop_range = Some((0, 60));
+        ring.publish_with_desired(cpu_frame(58), FrameControl::new(50, 0, 9, 1), 58)
+            .unwrap();
+        ring.publish_with_desired(cpu_frame(59), FrameControl::new(51, 0, 9, 1), 59)
+            .unwrap();
+        ring.publish_with_desired(cpu_frame(0), FrameControl::new(52, 0, 9, 1), 0)
+            .unwrap();
+        ring.publish_with_desired(cpu_frame(1), FrameControl::new(53, 0, 9, 1), 1)
+            .unwrap();
+
+        let records = ring.publish_records();
+        assert_eq!(
+            classify_publish_pair(&records[1], &records[2], loop_range),
+            PublishOrderClass::LoopWrap
+        );
+        assert!(!naive_monotonic_accepts(&records[1], &records[2]));
+        assert_eq!(
+            classify_publish_pair(&records[2], &records[3], loop_range),
+            PublishOrderClass::ForwardProgress
+        );
+        // Existing ring admitted the wrap frame and delivers newest (frame 1).
+        let (f, d, _) = ring.take_latest().unwrap();
+        assert_eq!(f.key.frame_index, 1);
+        assert_eq!(d.generation(), 9);
+
+        // Also with loop bounds absent, scheduler backward desired transition
+        // still identifies the wrap (desired 59 -> 0 at frame 0).
+        assert_eq!(
+            classify_publish_pair(&rec(9, 59, 1, 59), &rec(9, 0, 2, 0), None),
+            PublishOrderClass::LoopWrap
+        );
+    }
+
+    #[test]
+    fn scenario_6_stale_earlier_generation_is_distinguished_and_rejected_by_ring() {
+        let ring = PreviewRing::new();
+        ring.publish_with_desired(cpu_frame(5), FrameControl::new(1, 0, 5, 1), 5)
+            .unwrap();
+        let stale = ring.publish_with_desired(cpu_frame(6), FrameControl::new(2, 0, 4, 1), 6);
+        assert!(matches!(stale, Err(PreviewRingError::StaleGeneration { .. })));
+
+        let prev = rec(5, 5, 1, 5);
+        let stale_record = rec(4, 6, 2, 6);
+        assert_eq!(
+            classify_publish_pair(&prev, &stale_record, Some((0, 60))),
+            PublishOrderClass::StaleGeneration
+        );
+        // Stale generation must NOT be confused with LoopWrap even when its
+        // frame_index is lower than a later current-generation publication.
+        let after_wrap = rec(5, 0, 3, 0);
+        assert_eq!(
+            classify_publish_pair(&prev, &after_wrap, Some((0, 60))),
+            PublishOrderClass::LoopWrap
+        );
+        // Only the generation-5 publication was accepted into diagnostics.
+        assert_eq!(ring.publish_records().len(), 1);
+        let (f, _, _) = ring.take_latest().unwrap();
+        assert_eq!(f.key.frame_index, 5);
+    }
+
+    #[test]
+    fn publish_records_buffer_is_bounded_and_does_not_change_admission() {
+        let ring = PreviewRing::with_capacity(2);
+        for i in 0..(PUBLISH_RECORD_CAPACITY as u64 + 25) {
+            ring.publish_with_desired(cpu_frame(i), FrameControl::new(i, 0, 1, 1), i)
+                .unwrap();
+        }
+        let records = ring.publish_records();
+        assert_eq!(records.len(), PUBLISH_RECORD_CAPACITY);
+        assert!(records.windows(2).all(|w| w[0].publish_sequence < w[1].publish_sequence));
+        // Ring capacity/coalescing behavior is unchanged.
+        assert!(ring.ready_len() <= 2);
+        assert_eq!(ring.published_count(), PUBLISH_RECORD_CAPACITY as u64 + 25);
+    }
+}
