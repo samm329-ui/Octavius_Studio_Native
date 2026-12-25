@@ -1,0 +1,2679 @@
+{
+ "generatedAt": "2026-12-24T02:17:52.252Z",
+ "total": 274,
+ "mentionedInSrc": 218,
+ "notMentionedInSrc": 56,
+ "unregisteredTsStrings": [
+  "octavius_app"
+ ],
+ "byGroup": {
+  "vcs": {
+   "total": 34,
+   "mentionedInSrc": 22,
+   "mentionedOnlyInTests": 0,
+   "noCaller": 12,
+   "names": [
+    "octavius_vcs_revert_commit",
+    "octavius_vcs_list_milestones",
+    "octavius_vcs_render_dependency_manifest",
+    "octavius_vcs_verify_render_dependencies",
+    "octavius_vcs_history_page",
+    "octavius_vcs_update_milestone",
+    "octavius_vcs_unprotect_milestone",
+    "octavius_vcs_verify_integrity",
+    "octavius_vcs_garbage_collect",
+    "octavius_vcs_list_blocking_transactions",
+    "octavius_vcs_abandon_conflict",
+    "octavius_vcs_resolve_conflict"
+   ]
+  },
+  "system-other": {
+   "total": 15,
+   "mentionedInSrc": 7,
+   "mentionedOnlyInTests": 0,
+   "noCaller": 8,
+   "names": [
+    "octavius_versions",
+    "octavius_runtime_status",
+    "octavius_evaluate_scene",
+    "octavius_evaluate_scene_at_playhead",
+    "octavius_compute_scopes",
+    "octavius_resource_telemetry_start",
+    "octavius_resource_telemetry_stop",
+    "octavius_clock_probe"
+   ]
+  },
+  "project": {
+   "total": 10,
+   "mentionedInSrc": 10,
+   "mentionedOnlyInTests": 0,
+   "noCaller": 0,
+   "names": []
+  },
+  "media": {
+   "total": 16,
+   "mentionedInSrc": 14,
+   "mentionedOnlyInTests": 0,
+   "noCaller": 2,
+   "names": [
+    "octavius_media_slot_metrics",
+    "octavius_media_slot_metrics_reset"
+   ]
+  },
+  "dispatch-history": {
+   "total": 20,
+   "mentionedInSrc": 15,
+   "mentionedOnlyInTests": 0,
+   "noCaller": 5,
+   "names": [
+    "octavius_clipboard_cut",
+    "octavius_effect_copy",
+    "octavius_effect_copy_all",
+    "octavius_effect_paste",
+    "octavius_shape_add"
+   ]
+  },
+  "snap-track": {
+   "total": 6,
+   "mentionedInSrc": 2,
+   "mentionedOnlyInTests": 0,
+   "noCaller": 4,
+   "names": [
+    "octavius_snap_begin",
+    "octavius_snap_evaluate",
+    "octavius_snap_end",
+    "octavius_track_mask_cancel"
+   ]
+  },
+  "playback": {
+   "total": 10,
+   "mentionedInSrc": 9,
+   "mentionedOnlyInTests": 0,
+   "noCaller": 1,
+   "names": [
+    "octavius_playback_tick"
+   ]
+  },
+  "preview": {
+   "total": 26,
+   "mentionedInSrc": 23,
+   "mentionedOnlyInTests": 0,
+   "noCaller": 3,
+   "names": [
+    "octavius_preview_stream_status",
+    "octavius_preview_presentation_status",
+    "octavius_preview_get_config"
+   ]
+  },
+  "source-monitor": {
+   "total": 11,
+   "mentionedInSrc": 11,
+   "mentionedOnlyInTests": 0,
+   "noCaller": 0,
+   "names": []
+  },
+  "audio": {
+   "total": 36,
+   "mentionedInSrc": 28,
+   "mentionedOnlyInTests": 0,
+   "noCaller": 8,
+   "names": [
+    "octavius_audio_play",
+    "octavius_audio_pause",
+    "octavius_audio_seek",
+    "octavius_audio_set_volume",
+    "octavius_audio_set_fade",
+    "octavius_audio_playhead",
+    "octavius_audio_is_active",
+    "octavius_audio_session_is_rerendering"
+   ]
+  },
+  "captions": {
+   "total": 7,
+   "mentionedInSrc": 7,
+   "mentionedOnlyInTests": 0,
+   "noCaller": 0,
+   "names": []
+  },
+  "clipping": {
+   "total": 6,
+   "mentionedInSrc": 6,
+   "mentionedOnlyInTests": 0,
+   "noCaller": 0,
+   "names": []
+  },
+  "cache": {
+   "total": 5,
+   "mentionedInSrc": 0,
+   "mentionedOnlyInTests": 0,
+   "noCaller": 5,
+   "names": [
+    "octavius_cache_stats",
+    "octavius_cache_clear",
+    "octavius_cache_set_capacity",
+    "octavius_cache_invalidate",
+    "octavius_cache_tier"
+   ]
+  },
+  "mask-matte": {
+   "total": 12,
+   "mentionedInSrc": 10,
+   "mentionedOnlyInTests": 0,
+   "noCaller": 2,
+   "names": [
+    "octavius_mask_refine_matte",
+    "octavius_mask_invalidate_range"
+   ]
+  },
+  "export": {
+   "total": 6,
+   "mentionedInSrc": 5,
+   "mentionedOnlyInTests": 0,
+   "noCaller": 1,
+   "names": [
+    "octavius_export_clear"
+   ]
+  },
+  "browser-research": {
+   "total": 42,
+   "mentionedInSrc": 37,
+   "mentionedOnlyInTests": 0,
+   "noCaller": 5,
+   "names": [
+    "octavius_browser_diagnostics",
+    "octavius_browser_spawn_matrix",
+    "octavius_browser_spawn_reproducer",
+    "octavius_browser_auth_prompt",
+    "octavius_browser_set_popup_policy"
+   ]
+  },
+  "ai-gateway": {
+   "total": 12,
+   "mentionedInSrc": 12,
+   "mentionedOnlyInTests": 0,
+   "noCaller": 0,
+   "names": []
+  }
+ },
+ "noCaller": [
+  "octavius_vcs_revert_commit",
+  "octavius_vcs_list_milestones",
+  "octavius_vcs_render_dependency_manifest",
+  "octavius_vcs_verify_render_dependencies",
+  "octavius_vcs_history_page",
+  "octavius_vcs_update_milestone",
+  "octavius_vcs_unprotect_milestone",
+  "octavius_vcs_verify_integrity",
+  "octavius_vcs_garbage_collect",
+  "octavius_vcs_list_blocking_transactions",
+  "octavius_vcs_abandon_conflict",
+  "octavius_vcs_resolve_conflict",
+  "octavius_versions",
+  "octavius_snap_begin",
+  "octavius_snap_evaluate",
+  "octavius_snap_end",
+  "octavius_runtime_status",
+  "octavius_playback_tick",
+  "octavius_evaluate_scene",
+  "octavius_evaluate_scene_at_playhead",
+  "octavius_preview_stream_status",
+  "octavius_preview_presentation_status",
+  "octavius_compute_scopes",
+  "octavius_preview_get_config",
+  "octavius_audio_play",
+  "octavius_audio_pause",
+  "octavius_audio_seek",
+  "octavius_audio_set_volume",
+  "octavius_audio_set_fade",
+  "octavius_audio_playhead",
+  "octavius_audio_is_active",
+  "octavius_audio_session_is_rerendering",
+  "octavius_resource_telemetry_start",
+  "octavius_resource_telemetry_stop",
+  "octavius_cache_stats",
+  "octavius_cache_clear",
+  "octavius_cache_set_capacity",
+  "octavius_cache_invalidate",
+  "octavius_cache_tier",
+  "octavius_clock_probe",
+  "octavius_media_slot_metrics",
+  "octavius_media_slot_metrics_reset",
+  "octavius_mask_refine_matte",
+  "octavius_mask_invalidate_range",
+  "octavius_export_clear",
+  "octavius_clipboard_cut",
+  "octavius_effect_copy",
+  "octavius_effect_copy_all",
+  "octavius_effect_paste",
+  "octavius_shape_add",
+  "octavius_browser_diagnostics",
+  "octavius_browser_spawn_matrix",
+  "octavius_track_mask_cancel",
+  "octavius_browser_spawn_reproducer",
+  "octavius_browser_auth_prompt",
+  "octavius_browser_set_popup_policy"
+ ],
+ "rows": [
+  {
+   "name": "octavius_vcs_current_state",
+   "group": "vcs",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_vcs_save_version",
+   "group": "vcs",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_vcs_get_graph",
+   "group": "vcs",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_vcs_list_versions",
+   "group": "vcs",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_vcs_compare_versions",
+   "group": "vcs",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_vcs_switch_branch",
+   "group": "vcs",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_vcs_create_branch",
+   "group": "vcs",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_vcs_restore_version",
+   "group": "vcs",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_vcs_preview_version",
+   "group": "vcs",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_vcs_preview_begin",
+   "group": "vcs",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_vcs_preview_frame",
+   "group": "vcs",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_vcs_preview_end",
+   "group": "vcs",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_vcs_historical_export",
+   "group": "vcs",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_vcs_combine_branches",
+   "group": "vcs",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_vcs_revert_commit",
+   "group": "vcs",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_vcs_cherry_pick",
+   "group": "vcs",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_vcs_list_milestones",
+   "group": "vcs",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_vcs_render_dependency_manifest",
+   "group": "vcs",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_vcs_verify_render_dependencies",
+   "group": "vcs",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_vcs_create_milestone",
+   "group": "vcs",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_vcs_delete_milestone",
+   "group": "vcs",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_vcs_rollback_branch",
+   "group": "vcs",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_vcs_scan_recovery",
+   "group": "vcs",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_vcs_recover_candidate",
+   "group": "vcs",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_vcs_discard_recovery_candidate",
+   "group": "vcs",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_vcs_trigger_recovery_snapshot",
+   "group": "vcs",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_vcs_history_page",
+   "group": "vcs",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_vcs_update_milestone",
+   "group": "vcs",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_vcs_unprotect_milestone",
+   "group": "vcs",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_vcs_verify_integrity",
+   "group": "vcs",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_vcs_garbage_collect",
+   "group": "vcs",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_vcs_list_blocking_transactions",
+   "group": "vcs",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_vcs_abandon_conflict",
+   "group": "vcs",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_vcs_resolve_conflict",
+   "group": "vcs",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_ping",
+   "group": "system-other",
+   "srcCount": 2,
+   "testCount": 4,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-event-bridge.ts"
+   ]
+  },
+  {
+   "name": "octavius_clock_anchor",
+   "group": "system-other",
+   "srcCount": 2,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts"
+   ]
+  },
+  {
+   "name": "octavius_versions",
+   "group": "system-other",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_new_project",
+   "group": "project",
+   "srcCount": 2,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_probe_media",
+   "group": "media",
+   "srcCount": 2,
+   "testCount": 5,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-media-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_pick_media",
+   "group": "media",
+   "srcCount": 2,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-media-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_project_io_begin",
+   "group": "project",
+   "srcCount": 2,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_project_save",
+   "group": "project",
+   "srcCount": 4,
+   "testCount": 10,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_project_save_copy",
+   "group": "project",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_project_save_current",
+   "group": "project",
+   "srcCount": 1,
+   "testCount": 5,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_project_load",
+   "group": "project",
+   "srcCount": 3,
+   "testCount": 6,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts",
+    "apps/editor-ui/src/features/editor/navbar.tsx"
+   ]
+  },
+  {
+   "name": "octavius_project_hydrate",
+   "group": "project",
+   "srcCount": 5,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/ai/runtime/agent-tasks.ts",
+    "apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_assets_init",
+   "group": "media",
+   "srcCount": 2,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/media-reconciliation.ts",
+    "apps/editor-ui/src/features/editor/bridge/native-media-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_import_media",
+   "group": "media",
+   "srcCount": 3,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/media-reconciliation.ts",
+    "apps/editor-ui/src/features/editor/bridge/native-media-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_cancel_import",
+   "group": "media",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-media-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_extract_audio",
+   "group": "media",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-media-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_ingest_blob_start",
+   "group": "media",
+   "srcCount": 1,
+   "testCount": 6,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-media-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_ingest_blob_chunk",
+   "group": "media",
+   "srcCount": 1,
+   "testCount": 5,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-media-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_ingest_blob_abort",
+   "group": "media",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-media-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_ingest_blob_finish",
+   "group": "media",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-media-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_dispatch",
+   "group": "dispatch-history",
+   "srcCount": 7,
+   "testCount": 43,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/dispatch-facade.ts",
+    "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+    "apps/editor-ui/src/features/editor/bridge/native-gesture-batch.ts"
+   ]
+  },
+  {
+   "name": "octavius_dispatch_fenced",
+   "group": "dispatch-history",
+   "srcCount": 2,
+   "testCount": 17,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_project_envelope",
+   "group": "project",
+   "srcCount": 5,
+   "testCount": 17,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_transaction_status",
+   "group": "dispatch-history",
+   "srcCount": 2,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_drop_media",
+   "group": "media",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/panels/project-panel.tsx"
+   ]
+  },
+  {
+   "name": "octavius_undo",
+   "group": "dispatch-history",
+   "srcCount": 4,
+   "testCount": 4,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-history-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_redo",
+   "group": "dispatch-history",
+   "srcCount": 2,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-history-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_batch_begin",
+   "group": "dispatch-history",
+   "srcCount": 3,
+   "testCount": 8,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+    "apps/editor-ui/src/features/editor/bridge/native-gesture-batch.ts"
+   ]
+  },
+  {
+   "name": "octavius_batch_end",
+   "group": "dispatch-history",
+   "srcCount": 2,
+   "testCount": 7,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_batch_cancel",
+   "group": "dispatch-history",
+   "srcCount": 2,
+   "testCount": 4,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_snap_begin",
+   "group": "snap-track",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_snap_evaluate",
+   "group": "snap-track",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_snap_end",
+   "group": "snap-track",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_track_forward_selection",
+   "group": "snap-track",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/engine/track-forward-selection.ts"
+   ]
+  },
+  {
+   "name": "octavius_undo_redo_state",
+   "group": "dispatch-history",
+   "srcCount": 2,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-history-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_get_project",
+   "group": "project",
+   "srcCount": 4,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+    "apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_store_revision",
+   "group": "project",
+   "srcCount": 2,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-history-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_get_media",
+   "group": "media",
+   "srcCount": 2,
+   "testCount": 7,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-media-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_runtime_status",
+   "group": "system-other",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_playback_play",
+   "group": "playback",
+   "srcCount": 5,
+   "testCount": 10,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/export-workspace/use-export-workspace.ts",
+    "apps/editor-ui/src/features/editor/player/native-transport-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_playback_pause",
+   "group": "playback",
+   "srcCount": 5,
+   "testCount": 8,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/export-workspace/use-export-workspace.ts",
+    "apps/editor-ui/src/features/editor/player/native-transport-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_playback_stop",
+   "group": "playback",
+   "srcCount": 2,
+   "testCount": 4,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/player/native-transport-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_playback_seek",
+   "group": "playback",
+   "srcCount": 3,
+   "testCount": 8,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/export-workspace/use-export-workspace.ts",
+    "apps/editor-ui/src/features/editor/player/native-transport-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_playback_step_frame",
+   "group": "playback",
+   "srcCount": 2,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/player/native-transport-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_playback_set_rate",
+   "group": "playback",
+   "srcCount": 2,
+   "testCount": 5,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/player/native-transport-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_playback_set_loop",
+   "group": "playback",
+   "srcCount": 2,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/player/native-transport-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_playback_get_transport",
+   "group": "playback",
+   "srcCount": 2,
+   "testCount": 4,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/player/native-transport-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_preview_diagnostics",
+   "group": "preview",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-readback-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_playback_tick",
+   "group": "playback",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_playback_sync_from_store",
+   "group": "playback",
+   "srcCount": 2,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/player/native-transport-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_evaluate_scene",
+   "group": "system-other",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_evaluate_scene_at_playhead",
+   "group": "system-other",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_render_frame",
+   "group": "system-other",
+   "srcCount": 10,
+   "testCount": 16,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/export-workspace/export-client.ts",
+    "apps/editor-ui/src/features/editor/export-workspace/preview-panel.tsx",
+    "apps/editor-ui/src/features/editor/player/native-preview-driver.ts",
+    "apps/editor-ui/src/features/editor/player/native-preview-scrub.ts",
+    "apps/editor-ui/src/features/editor/player/native-preview.ts"
+   ]
+  },
+  {
+   "name": "octavius_preview_attach_stream",
+   "group": "preview",
+   "srcCount": 4,
+   "testCount": 4,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/player/preview-context.ts",
+    "apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx"
+   ]
+  },
+  {
+   "name": "octavius_preview_detach_stream",
+   "group": "preview",
+   "srcCount": 1,
+   "testCount": 4,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx"
+   ]
+  },
+  {
+   "name": "octavius_preview_stream_status",
+   "group": "preview",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_preview_ack",
+   "group": "preview",
+   "srcCount": 2,
+   "testCount": 5,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/player/presentation-trace.ts",
+    "apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx"
+   ]
+  },
+  {
+   "name": "octavius_preview_fetched",
+   "group": "preview",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx"
+   ]
+  },
+  {
+   "name": "octavius_source_open",
+   "group": "source-monitor",
+   "srcCount": 1,
+   "testCount": 6,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts"
+   ]
+  },
+  {
+   "name": "octavius_source_close",
+   "group": "source-monitor",
+   "srcCount": 2,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts"
+   ]
+  },
+  {
+   "name": "octavius_source_play",
+   "group": "source-monitor",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts"
+   ]
+  },
+  {
+   "name": "octavius_source_pause",
+   "group": "source-monitor",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts"
+   ]
+  },
+  {
+   "name": "octavius_source_seek",
+   "group": "source-monitor",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts"
+   ]
+  },
+  {
+   "name": "octavius_source_step_frame",
+   "group": "source-monitor",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts"
+   ]
+  },
+  {
+   "name": "octavius_source_status",
+   "group": "source-monitor",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts"
+   ]
+  },
+  {
+   "name": "octavius_source_attach_stream",
+   "group": "source-monitor",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx"
+   ]
+  },
+  {
+   "name": "octavius_source_detach_stream",
+   "group": "source-monitor",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx"
+   ]
+  },
+  {
+   "name": "octavius_source_ack",
+   "group": "source-monitor",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx"
+   ]
+  },
+  {
+   "name": "octavius_source_fetched",
+   "group": "source-monitor",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx"
+   ]
+  },
+  {
+   "name": "octavius_preview_presentation_status",
+   "group": "preview",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_preview_render_set_enabled",
+   "group": "preview",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-preview-render-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_preview_render_generate",
+   "group": "preview",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-preview-render-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_preview_render_cancel",
+   "group": "preview",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-preview-render-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_preview_render_status",
+   "group": "preview",
+   "srcCount": 2,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-preview-render-client.ts",
+    "apps/editor-ui/src/features/editor/hooks/use-preview-render-status.ts"
+   ]
+  },
+  {
+   "name": "octavius_preview_render_clear",
+   "group": "preview",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-preview-render-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_preview_readback",
+   "group": "preview",
+   "srcCount": 3,
+   "testCount": 4,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-readback-client.ts",
+    "apps/editor-ui/src/features/editor/preview-readback/preview-readback.ts"
+   ]
+  },
+  {
+   "name": "octavius_compute_scopes",
+   "group": "system-other",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_preview_config",
+   "group": "preview",
+   "srcCount": 5,
+   "testCount": 14,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/player/native-preview-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_preview_get_config",
+   "group": "preview",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_audio_load",
+   "group": "audio",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_play",
+   "group": "audio",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_audio_pause",
+   "group": "audio",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_audio_seek",
+   "group": "audio",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_audio_set_volume",
+   "group": "audio",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_audio_set_fade",
+   "group": "audio",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_audio_playhead",
+   "group": "audio",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_audio_is_active",
+   "group": "audio",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_audio_session_create",
+   "group": "audio",
+   "srcCount": 2,
+   "testCount": 5,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_session_play",
+   "group": "audio",
+   "srcCount": 2,
+   "testCount": 8,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_session_pause",
+   "group": "audio",
+   "srcCount": 1,
+   "testCount": 5,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_session_seek",
+   "group": "audio",
+   "srcCount": 1,
+   "testCount": 5,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_session_playhead",
+   "group": "audio",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_session_is_active",
+   "group": "audio",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_session_is_playing",
+   "group": "audio",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_session_stats",
+   "group": "audio",
+   "srcCount": 4,
+   "testCount": 4,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/ai/capability-map/categories/media-effects/audio-and-masks.ts",
+    "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+    "apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts",
+    "apps/editor-ui/src/features/editor/panels/session-health-notice.tsx"
+   ]
+  },
+  {
+   "name": "octavius_audio_session_prep_stats",
+   "group": "audio",
+   "srcCount": 2,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_session_is_rerendering",
+   "group": "audio",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_audio_session_set_effect_param",
+   "group": "audio",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_session_set_clip_volume",
+   "group": "audio",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_session_set_volume",
+   "group": "audio",
+   "srcCount": 2,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+    "apps/editor-ui/src/features/editor/engine/commands/part_03.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_session_set_clip_keyframes",
+   "group": "audio",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_session_set_clip_range_effects",
+   "group": "audio",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_session_set_clip_pan",
+   "group": "audio",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_session_set_track_effect_param",
+   "group": "audio",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_session_track_tap",
+   "group": "audio",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_session_tap",
+   "group": "audio",
+   "srcCount": 3,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-analysis-client.ts",
+    "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+    "apps/editor-ui/src/features/editor/panels/audio-analysis-engine.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_effect_curve",
+   "group": "audio",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_session_clip_preview",
+   "group": "audio",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_session_dispose",
+   "group": "audio",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_diagnose",
+   "group": "audio",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-readback-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_waveform_bytes",
+   "group": "audio",
+   "srcCount": 2,
+   "testCount": 5,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-waveform-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_waveform_peaks",
+   "group": "audio",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-waveform-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_analyze",
+   "group": "audio",
+   "srcCount": 5,
+   "testCount": 4,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/ai/capability-map/categories/media-effects/audio-and-masks.ts",
+    "apps/editor-ui/src/features/editor/bridge/native-audio-analysis-client.ts",
+    "apps/editor-ui/src/features/editor/engine/silence-detection.ts",
+    "apps/editor-ui/src/features/editor/engine/silence-native.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_lab_process",
+   "group": "audio",
+   "srcCount": 2,
+   "testCount": 4,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-lab-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_lab_apply",
+   "group": "audio",
+   "srcCount": 2,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-audio-lab-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_captions_probe",
+   "group": "captions",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-captions-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_captions_status",
+   "group": "captions",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-captions-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_captions_download",
+   "group": "captions",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-captions-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_captions_cancel_download",
+   "group": "captions",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-captions-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_captions_import",
+   "group": "captions",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-captions-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_captions_generate",
+   "group": "captions",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-captions-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_captions_cancel_generate",
+   "group": "captions",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-captions-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_clipping_start",
+   "group": "clipping",
+   "srcCount": 2,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_clipping_cancel",
+   "group": "clipping",
+   "srcCount": 2,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_clipping_status",
+   "group": "clipping",
+   "srcCount": 2,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_clipping_results",
+   "group": "clipping",
+   "srcCount": 2,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_clipping_delete",
+   "group": "clipping",
+   "srcCount": 2,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_clipping_import",
+   "group": "clipping",
+   "srcCount": 2,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_preview_perf_snapshot",
+   "group": "preview",
+   "srcCount": 3,
+   "testCount": 4,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/preview-perf-transport.ts"
+   ]
+  },
+  {
+   "name": "octavius_preview_perf_export",
+   "group": "preview",
+   "srcCount": 3,
+   "testCount": 4,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/preview-perf-transport.ts"
+   ]
+  },
+  {
+   "name": "octavius_preview_perf_reset",
+   "group": "preview",
+   "srcCount": 4,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/preview-perf-transport.ts"
+   ]
+  },
+  {
+   "name": "octavius_system_telemetry",
+   "group": "system-other",
+   "srcCount": 4,
+   "testCount": 5,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/preview-perf-transport.ts",
+    "apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts"
+   ]
+  },
+  {
+   "name": "octavius_resource_telemetry_start",
+   "group": "system-other",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_resource_telemetry_stop",
+   "group": "system-other",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_resource_telemetry_summary",
+   "group": "system-other",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts"
+   ]
+  },
+  {
+   "name": "octavius_resource_telemetry_export",
+   "group": "system-other",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts"
+   ]
+  },
+  {
+   "name": "octavius_cache_stats",
+   "group": "cache",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_cache_clear",
+   "group": "cache",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_cache_set_capacity",
+   "group": "cache",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_cache_invalidate",
+   "group": "cache",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_cache_tier",
+   "group": "cache",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_perf_snapshot",
+   "group": "system-other",
+   "srcCount": 3,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-readback-client.ts",
+    "apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts"
+   ]
+  },
+  {
+   "name": "octavius_clock_probe",
+   "group": "system-other",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_media_slot_metrics",
+   "group": "media",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_timeline_metrics",
+   "group": "media",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/store/upload-store.ts"
+   ]
+  },
+  {
+   "name": "octavius_record_timeline_metric",
+   "group": "media",
+   "srcCount": 2,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/store/upload-store.ts"
+   ]
+  },
+  {
+   "name": "octavius_media_slot_metrics_reset",
+   "group": "media",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_preview_diag",
+   "group": "preview",
+   "srcCount": 3,
+   "testCount": 4,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-readback-client.ts",
+    "apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts"
+   ]
+  },
+  {
+   "name": "octavius_preview_decode_diagnosis",
+   "group": "preview",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-readback-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_matte_stage_begin",
+   "group": "mask-matte",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/rotoscope/bridge/matte-stage-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_matte_stage_append",
+   "group": "mask-matte",
+   "srcCount": 1,
+   "testCount": 4,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/rotoscope/bridge/matte-stage-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_matte_stage_finish",
+   "group": "mask-matte",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/rotoscope/bridge/matte-stage-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_matte_stage_abort",
+   "group": "mask-matte",
+   "srcCount": 2,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/rotoscope/bridge/matte-preview-stager.ts",
+    "apps/editor-ui/src/features/editor/rotoscope/bridge/matte-stage-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_matte_preview_sync",
+   "group": "mask-matte",
+   "srcCount": 2,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/rotoscope/bridge/matte-preview-stager.ts"
+   ]
+  },
+  {
+   "name": "octavius_mask_segment_frame",
+   "group": "mask-matte",
+   "srcCount": 2,
+   "testCount": 4,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/control-item/common/mask-intelligent-controls.tsx",
+    "apps/editor-ui/src/features/editor/player/object-selection-overlay.tsx"
+   ]
+  },
+  {
+   "name": "octavius_mask_refine_matte",
+   "group": "mask-matte",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_mask_track_sequence",
+   "group": "mask-matte",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/control-item/common/mask-tracking-run.ts"
+   ]
+  },
+  {
+   "name": "octavius_mask_invalidate_range",
+   "group": "mask-matte",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_export_start",
+   "group": "export",
+   "srcCount": 4,
+   "testCount": 6,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/export-workspace/export-client.ts",
+    "apps/editor-ui/src/features/editor/render/export/export-config.ts",
+    "apps/editor-ui/src/features/editor/render/tauri-export-adapter.ts"
+   ]
+  },
+  {
+   "name": "octavius_export_capabilities",
+   "group": "export",
+   "srcCount": 2,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/export-workspace/export-client.ts",
+    "apps/editor-ui/src/features/editor/render/export/export-capabilities.ts"
+   ]
+  },
+  {
+   "name": "octavius_export_status",
+   "group": "export",
+   "srcCount": 2,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/export-workspace/export-client.ts",
+    "apps/editor-ui/src/features/editor/export-workspace/queue-panel.tsx"
+   ]
+  },
+  {
+   "name": "octavius_export_cancel",
+   "group": "export",
+   "srcCount": 3,
+   "testCount": 6,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/export-workspace/export-client.ts",
+    "apps/editor-ui/src/features/editor/render/tauri-export-adapter.ts"
+   ]
+  },
+  {
+   "name": "octavius_export_clear",
+   "group": "export",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_export_save",
+   "group": "export",
+   "srcCount": 1,
+   "testCount": 9,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/download-progress-modal.tsx"
+   ]
+  },
+  {
+   "name": "octavius_clipboard_copy",
+   "group": "dispatch-history",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_clipboard_paste",
+   "group": "dispatch-history",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_clipboard_cut",
+   "group": "dispatch-history",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_effect_copy",
+   "group": "dispatch-history",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_effect_copy_all",
+   "group": "dispatch-history",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_effect_paste",
+   "group": "dispatch-history",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_keyframe_add",
+   "group": "dispatch-history",
+   "srcCount": 1,
+   "testCount": 4,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_keyframe_update",
+   "group": "dispatch-history",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_keyframe_remove",
+   "group": "dispatch-history",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_keyframe_move",
+   "group": "dispatch-history",
+   "srcCount": 1,
+   "testCount": 5,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_mask_add",
+   "group": "mask-matte",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_mask_update",
+   "group": "mask-matte",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_mask_remove",
+   "group": "mask-matte",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_shape_add",
+   "group": "dispatch-history",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_browser_status",
+   "group": "browser-research",
+   "srcCount": 1,
+   "testCount": 4,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_open",
+   "group": "browser-research",
+   "srcCount": 2,
+   "testCount": 12,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+    "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_close",
+   "group": "browser-research",
+   "srcCount": 2,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+    "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_command",
+   "group": "browser-research",
+   "srcCount": 18,
+   "testCount": 12,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+    "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_perceive",
+   "group": "browser-research",
+   "srcCount": 3,
+   "testCount": 10,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+    "apps/editor-ui/src/features/browser-agent/perception-projection.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_act",
+   "group": "browser-research",
+   "srcCount": 12,
+   "testCount": 8,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+    "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_diagnostics",
+   "group": "browser-research",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_browser_diag_snapshot",
+   "group": "browser-research",
+   "srcCount": 3,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-diagnostics-panel.tsx",
+    "apps/editor-ui/src/features/browser-agent/browser-diagnostics.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_diag_events",
+   "group": "browser-research",
+   "srcCount": 2,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-diagnostics.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_spawn_matrix",
+   "group": "browser-research",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_track_mask",
+   "group": "snap-track",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-mask-tracking-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_track_mask_cancel",
+   "group": "snap-track",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_browser_spawn_reproducer",
+   "group": "browser-research",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_browser_stop",
+   "group": "browser-research",
+   "srcCount": 2,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+    "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_authorize",
+   "group": "browser-research",
+   "srcCount": 2,
+   "testCount": 4,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+    "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_list_sessions",
+   "group": "browser-research",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_research_start",
+   "group": "browser-research",
+   "srcCount": 2,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+    "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_research_discover",
+   "group": "browser-research",
+   "srcCount": 2,
+   "testCount": 4,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+    "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_research_expand",
+   "group": "browser-research",
+   "srcCount": 2,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+    "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_research_status",
+   "group": "browser-research",
+   "srcCount": 2,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+    "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_research_takeover",
+   "group": "browser-research",
+   "srcCount": 2,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+    "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_research_resume",
+   "group": "browser-research",
+   "srcCount": 2,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+    "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_research_acquire",
+   "group": "browser-research",
+   "srcCount": 3,
+   "testCount": 4,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+    "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_research_fulfill",
+   "group": "browser-research",
+   "srcCount": 2,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+    "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts"
+   ]
+  },
+  {
+   "name": "octavius_web_search",
+   "group": "browser-research",
+   "srcCount": 3,
+   "testCount": 5,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+    "apps/editor-ui/src/features/editor/ai/tools/web-search-tools.ts"
+   ]
+  },
+  {
+   "name": "octavius_media_search",
+   "group": "browser-research",
+   "srcCount": 2,
+   "testCount": 5,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+    "apps/editor-ui/src/features/editor/ai/tools/media-search-tools/part_01.ts"
+   ]
+  },
+  {
+   "name": "octavius_media_fetch",
+   "group": "browser-research",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/ai/tools/media-search-tools/part_02.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_clear_session",
+   "group": "browser-research",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_import_download",
+   "group": "browser-research",
+   "srcCount": 2,
+   "testCount": 12,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+    "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_add_to_timeline",
+   "group": "browser-research",
+   "srcCount": 2,
+   "testCount": 9,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+    "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_window_minimize",
+   "group": "browser-research",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_window_front",
+   "group": "browser-research",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_host_ensure",
+   "group": "browser-research",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_host_set_bounds",
+   "group": "browser-research",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_host_set_surface",
+   "group": "browser-research",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_host_geometry_proof",
+   "group": "browser-research",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_host_set_visible",
+   "group": "browser-research",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_host_window_state",
+   "group": "browser-research",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_host_session_info",
+   "group": "browser-research",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_auth_prompt",
+   "group": "browser-research",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_browser_set_popup_policy",
+   "group": "browser-research",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_browser_host_destroy",
+   "group": "browser-research",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_browser_host_runtime_version",
+   "group": "browser-research",
+   "srcCount": 2,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+    "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts"
+   ]
+  },
+  {
+   "name": "octavius_research_extract",
+   "group": "browser-research",
+   "srcCount": 2,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+    "apps/editor-ui/src/features/editor/ai/tools/research-tools.ts"
+   ]
+  },
+  {
+   "name": "octavius_ai_status",
+   "group": "ai-gateway",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_01.ts"
+   ]
+  },
+  {
+   "name": "octavius_ai_configure",
+   "group": "ai-gateway",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_01.ts"
+   ]
+  },
+  {
+   "name": "octavius_ai_clear",
+   "group": "ai-gateway",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_01.ts"
+   ]
+  },
+  {
+   "name": "octavius_ai_generate",
+   "group": "ai-gateway",
+   "srcCount": 2,
+   "testCount": 5,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_01.ts",
+    "apps/editor-ui/src/features/editor/ai/gateway/gateway-model.ts"
+   ]
+  },
+  {
+   "name": "octavius_ai_stream",
+   "group": "ai-gateway",
+   "srcCount": 5,
+   "testCount": 18,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_02.ts",
+    "apps/editor-ui/src/features/editor/ai/hooks/use-agent-chat.ts",
+    "apps/editor-ui/src/features/editor/ai/provider-registry.ts"
+   ]
+  },
+  {
+   "name": "octavius_ai_cancel",
+   "group": "ai-gateway",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_02.ts"
+   ]
+  },
+  {
+   "name": "octavius_ai_discover",
+   "group": "ai-gateway",
+   "srcCount": 2,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_02.ts",
+    "apps/editor-ui/src/features/editor/ai/provider-registry.ts"
+   ]
+  },
+  {
+   "name": "octavius_ai_test",
+   "group": "ai-gateway",
+   "srcCount": 2,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_02.ts",
+    "apps/editor-ui/src/features/editor/ai/provider-registry.ts"
+   ]
+  },
+  {
+   "name": "octavius_ai_stream_probe",
+   "group": "ai-gateway",
+   "srcCount": 3,
+   "testCount": 5,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_02.ts",
+    "apps/editor-ui/src/features/editor/ai/hooks/use-agent-chat.ts",
+    "apps/editor-ui/src/features/editor/ai/provider-registry.ts"
+   ]
+  },
+  {
+   "name": "octavius_ai_trace",
+   "group": "ai-gateway",
+   "srcCount": 3,
+   "testCount": 4,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/ai/runtime/ai-trace.ts"
+   ]
+  },
+  {
+   "name": "octavius_ai_trace_path",
+   "group": "ai-gateway",
+   "srcCount": 1,
+   "testCount": 2,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/ai/runtime/ai-trace.ts"
+   ]
+  },
+  {
+   "name": "octavius_ai_activate_provider",
+   "group": "ai-gateway",
+   "srcCount": 1,
+   "testCount": 3,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_01.ts"
+   ]
+  },
+  {
+   "name": "octavius_preview_surface_status",
+   "group": "preview",
+   "srcCount": 2,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts"
+   ]
+  },
+  {
+   "name": "octavius_preview_surface_attach",
+   "group": "preview",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts"
+   ]
+  },
+  {
+   "name": "octavius_preview_surface_set_bounds",
+   "group": "preview",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts"
+   ]
+  },
+  {
+   "name": "octavius_preview_surface_set_visible",
+   "group": "preview",
+   "srcCount": 2,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts"
+   ]
+  },
+  {
+   "name": "octavius_preview_surface_detach",
+   "group": "preview",
+   "srcCount": 2,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts"
+   ]
+  },
+  {
+   "name": "octavius_preview_surface_geometry_proof",
+   "group": "preview",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts"
+   ]
+  }
+ ]
+}
