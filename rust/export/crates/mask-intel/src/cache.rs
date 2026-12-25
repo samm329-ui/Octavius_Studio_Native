@@ -22,6 +22,12 @@ pub struct CacheEntry {
     pub last_access: u64,
 }
 
+struct InsertPlan {
+    budget_ok: bool,
+    growth_delta: usize,
+    effective_budget: usize,
+}
+
 /// Deterministic cache key: any change to the mask, the model/runtime, the
 /// tracking/refinement settings or the processing resolution yields a new key,
 /// so stale entries can never be served.
@@ -173,28 +179,18 @@ impl MatteCache {
         }
     }
 
-    /// Insert or replace a frame after checking memory admission and budget.
-    ///
-    /// Returns `false` without mutating the cache if the single unique allocation
-    /// exceeds the effective budget or if `resource_pressure` rejects growth at
-    /// the hard ceiling. Shared `Arc` allocations already held by the cache add
-    /// zero bytes and always succeed.
-    pub fn put(&mut self, mask_id: &str, key: impl Into<String>, frame: Arc<MatteFrame>) -> bool {
+    /// Pure pre-insert accounting snapshot. Safe to compute under the cache
+    /// lock because it never calls `request_memory_admission`.
+    fn plan_insert(&self, mask_id: &str, frame: &Arc<MatteFrame>) -> InsertPlan {
         let tier = current_pressure_tier();
         let effective_budget = self.effective_budget_for_tier(tier);
         let pts = frame.pts.micros();
-        let incoming_ptr = Arc::as_ptr(&frame) as usize;
-        let already_retained = self.shared_refs.contains_key(&incoming_ptr);
-        let incoming_unique_bytes = if already_retained {
+        let incoming_ptr = Arc::as_ptr(frame) as usize;
+        let incoming_unique_bytes = if self.shared_refs.contains_key(&incoming_ptr) {
             0
         } else {
             frame.data.capacity()
         };
-
-        if incoming_unique_bytes > effective_budget {
-            return false;
-        }
-
         let replaced_unique_bytes = self
             .masks
             .get(mask_id)
@@ -209,22 +205,25 @@ impl MatteCache {
                     0
                 }
             });
-
-        let growth_delta = incoming_unique_bytes.saturating_sub(replaced_unique_bytes);
-        if growth_delta > 0
-            && matches!(
-                request_memory_admission(
-                    "matte_cache_insert",
-                    growth_delta as u64,
-                    AdmissionPriority::NonEssential,
-                ),
-                AdmissionOutcome::RejectedHardCeiling { .. }
-            )
-        {
-            return false;
+        InsertPlan {
+            budget_ok: incoming_unique_bytes <= effective_budget,
+            growth_delta: incoming_unique_bytes.saturating_sub(replaced_unique_bytes),
+            effective_budget,
         }
+    }
 
+    /// Lock-held insertion, replacement accounting, and tier-budget LRU pass.
+    /// Must only be called after admission for `plan.growth_delta` (or when
+    /// growth is zero / already admitted).
+    fn insert_inner(
+        &mut self,
+        mask_id: &str,
+        key: impl Into<String>,
+        frame: Arc<MatteFrame>,
+        effective_budget: usize,
+    ) -> bool {
         let touch = self.next_touch();
+        let pts = frame.pts.micros();
         self.add_ref(&frame);
         let entry = CacheEntry {
             key: key.into(),
@@ -241,6 +240,97 @@ impl MatteCache {
         }
         self.evict_lru_to(effective_budget);
         true
+    }
+
+    /// Insert or replace a frame after checking memory admission and budget.
+    ///
+    /// Returns `false` without mutating the cache if the single unique allocation
+    /// exceeds the effective budget or if `resource_pressure` rejects growth at
+    /// the hard ceiling. Shared `Arc` allocations already held by the cache add
+    /// zero bytes and always succeed.
+    ///
+    /// Use `put` only when no external mutex guarding this cache is held against
+    /// global reclaimers; shared `Arc<Mutex<MatteCache>>` owners must use
+    /// [`MatteCache::put_shared`], which never holds the cache mutex during admission.
+    pub fn put(&mut self, mask_id: &str, key: impl Into<String>, frame: Arc<MatteFrame>) -> bool {
+        let plan = self.plan_insert(mask_id, &frame);
+        if !plan.budget_ok {
+            return false;
+        }
+        if plan.growth_delta > 0
+            && matches!(
+                request_memory_admission(
+                    "matte_cache_insert",
+                    plan.growth_delta as u64,
+                    AdmissionPriority::NonEssential,
+                ),
+                AdmissionOutcome::RejectedHardCeiling { .. }
+            )
+        {
+            return false;
+        }
+        self.insert_inner(mask_id, key, frame, plan.effective_budget)
+    }
+
+    /// Insert into a shared, reclaimer-observed cache without ever holding its
+    /// mutex across `request_memory_admission`.
+    ///
+    /// Under hard-ceiling pressure, admission invokes every registered reclaimer
+    /// inline — including the `"matte_cache"` reclaimer that locks this exact
+    /// mutex. Holding the cache lock during `put` therefore self-deadlocks the
+    /// thread on a non-reentrant `std::sync::Mutex`.
+    ///
+    /// Loop invariant: on each iteration we compute `(growth_delta, budget)` under
+    /// the lock, release the lock to run admission for `growth_delta`, then
+    /// reacquire and recompute under the lock before inserting. We commit only if
+    /// the recomputed `growth_delta` is covered by what we have already admitted
+    /// (`<= admitted_growth`); otherwise we drop the lock and admit the larger
+    /// delta first. Unique-`Arc` zero-growth (`growth_delta == 0`) and replacement
+    /// deductions are recomputed under the commit lock, so another producer
+    /// racing between admission and insert is never trusted blindly.
+    pub fn put_shared(
+        cache: &std::sync::Mutex<Self>,
+        mask_id: &str,
+        key: impl Into<String>,
+        frame: Arc<MatteFrame>,
+    ) -> bool {
+        let key = key.into();
+        let mut admitted_growth: u64 = 0;
+        loop {
+            let (budget_ok, growth_delta) = {
+                let guard = cache.lock().unwrap_or_else(|e| e.into_inner());
+                let plan = guard.plan_insert(mask_id, &frame);
+                (plan.budget_ok, plan.growth_delta as u64)
+            };
+            if !budget_ok {
+                return false;
+            }
+            if growth_delta > admitted_growth {
+                let outcome = request_memory_admission(
+                    "matte_cache_insert",
+                    growth_delta,
+                    AdmissionPriority::NonEssential,
+                );
+                if matches!(outcome, AdmissionOutcome::RejectedHardCeiling { .. }) {
+                    return false;
+                }
+                admitted_growth = admitted_growth.max(growth_delta);
+                // Another producer may have changed `masks` or `shared_refs`
+                // during admission; always recheck before committing.
+                continue;
+            }
+            let mut guard = cache.lock().unwrap_or_else(|e| e.into_inner());
+            let recheck = guard.plan_insert(mask_id, &frame);
+            if !recheck.budget_ok {
+                return false;
+            }
+            if (recheck.growth_delta as u64) <= admitted_growth {
+                return guard.insert_inner(mask_id, key, frame, recheck.effective_budget);
+            }
+            drop(guard);
+            // Recheck found larger growth than admitted: next loop iteration
+            // admits `recheck.growth_delta` outside the lock before retrying.
+        }
     }
 
     /// Fetch only when the entry's revision key matches the requested one.
