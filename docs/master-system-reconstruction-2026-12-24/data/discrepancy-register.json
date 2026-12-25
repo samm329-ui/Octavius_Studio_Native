@@ -1,0 +1,333 @@
+{
+  "generatedAt": "2026-12-24",
+  "head": "580b2983ce29e351c98b5b8d2c14832e40af645a",
+  "baselineCompared": [
+    "docs/architecture-forensics-2026-12-23/MASTER_DEEP_ARCHITECTURE.md (271 nodes, 22 subgraphs, 296 edges)",
+    "docs/architecture-forensics-2026-12-23/MASTER_DATAFLOW_BREAKPOINTS.md",
+    "docs/architecture-forensics-2026-12-23/DEEP_AUDIT_REGISTERS.md",
+    "Readme.md and inline module documentation"
+  ],
+  "classification": [
+    "missing-subsystem", "missing-panel-or-control", "missing-data-structure", "missing-dataflow-edge",
+    "missing-orchestration-relationship", "missing-technology", "incorrect-dependency", "incorrect-execution-path",
+    "incorrect-ownership", "incorrect-state-authority", "missing-failure-boundary", "incorrectly-represented-feature",
+    "stale-architecture", "duplicate-implementation", "unverified-assumption"
+  ],
+  "entries": [
+    {
+      "id": "DISC-001",
+      "type": "incorrectly-represented-feature",
+      "severity": "high",
+      "existing": "Version control is presented as a delivered subsystem (README section, VCS commands registered).",
+      "reconstructed": "VCS is built and registered but switched off in the shell: VCS_ENABLED = false at apps/desktop/src-tauri/src/state/core.rs:44, and ensure_vcs_engine returns 'disabled in this build'. 34 VCS commands therefore fail at runtime. The adjacent comment claims 'D-27: enabled across release and test builds', contradicting the constant.",
+      "evidence": ["apps/desktop/src-tauri/src/state/core.rs:44", "apps/desktop/src-tauri/src/state/core.rs:653", "docs/master-system-reconstruction-2026-12-24/data/ipc-surface.json"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-002",
+      "type": "incorrect-dependency",
+      "severity": "high",
+      "existing": "Existing master attributes mask intelligence to MediaPipe tasks-vision.",
+      "reconstructed": "Mask intelligence runs SAM 2.1 Tiny through ONNX Runtime (DirectML or CPU EP) in rust/export/crates/mask-intel. MediaPipe tasks-vision is the browser rotoscope engine in apps/editor-ui/src/features/editor/rotoscope/browser/engine/mediapipe-engine.ts - a different subsystem.",
+      "evidence": ["rust/export/crates/mask-intel/src/sam2_engine.rs", "rust/export/crates/mask-intel/src/ort_sys.rs", "apps/editor-ui/src/features/editor/rotoscope/browser/engine/mediapipe-engine.ts"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-003",
+      "type": "missing-technology",
+      "severity": "high",
+      "existing": "Technology map lists Skia, rustybuzz, wgpu, ffmpeg, GStreamer, cpal, symphonia, rubato; no ONNX Runtime, DirectML, whisper.cpp, MediaPipe or packaged Chromium.",
+      "reconstructed": "27 technology nodes are mapped, including ONNX Runtime + DirectML (mask-intel), whisper.cpp (captions, feature-gated), MediaPipe (rotoscope), packaged Chromium (browser), Tokio, serde, parking_lot, Zustand, Radix/Tailwind, Next/React.",
+      "evidence": ["docs/master-system-reconstruction-2026-12-24/data/technology-map.json", "rust/export/crates/mask-intel/src/ort_probe.rs", "rust/engine/crates/octavius-captions/src/inference/whisper.rs"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-004",
+      "type": "missing-subsystem",
+      "severity": "high",
+      "existing": "Existing master has no connector subsystem.",
+      "reconstructed": "The FCP7 interchange connector is a real 17-module TypeScript package (classifier, bake groups, FCP7 XML, SRT, manifest, package builder, media map) consumed by the editor's connector modal and packaged in the editor build.",
+      "evidence": ["connector/src/index.ts", "apps/editor-ui/src/features/editor/interchange/adapter.ts"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-005",
+      "type": "missing-subsystem",
+      "severity": "medium",
+      "existing": "Existing master has no build, packaging or CI surface.",
+      "reconstructed": "Three Rust workspaces (root Cargo.toml is empty), a pinned MSVC toolchain, four CI workflows, a WiX MSI + portable ZIP pipeline, and a verification harness of ~66 live probe scripts are part of the system. packaging/output.msi is a 911 MiB artifact in the tree.",
+      "evidence": ["rust/engine/Cargo.toml", "rust/export/Cargo.toml", "apps/desktop/src-tauri/Cargo.toml", ".github/workflows/", "packaging/scripts/build-release.ps1"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-006",
+      "type": "incorrect-execution-path",
+      "severity": "medium",
+      "existing": "Existing master says the native revision mirror uses 'debounce 120 ms, throttle 33 ms'.",
+      "reconstructed": "native-revision-mirror.ts has no debounce or throttle: every advancing revision triggers one history refresh (two IPCs). The 33 ms leading / 120 ms trailing throttle is in native-preview-revision.ts, the paused-preview scrubber refresh.",
+      "evidence": ["apps/editor-ui/src/features/editor/bridge/native-revision-mirror.ts", "apps/editor-ui/src/features/editor/player/native-preview-revision.ts"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-007",
+      "type": "stale-architecture",
+      "severity": "medium",
+      "existing": "Existing master presents the native wgpu preview surface as the live presentation path and a canvas readback as the fallback.",
+      "reconstructed": "The authoritative path in source is ORPV over the Tauri IPC channel to the frontend WebGPU canvas. The Win32 child-window wgpu surface is an opt-in experiment behind OCTAVIUS_NATIVE_PREVIEW_SURFACE, and it falls through to ORPV.",
+      "evidence": ["apps/desktop/src-tauri/src/preview_loop/delivery.rs", "apps/desktop/src-tauri/src/frame_stream.rs", "apps/desktop/src-tauri/src/preview_surface/mod.rs"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-008",
+      "type": "missing-orchestration-relationship",
+      "severity": "high",
+      "existing": "Existing master shows one IPC dispatch edge and does not model fencing, receipts or the mailbox.",
+      "reconstructed": "The native write path is fenced and idempotent: octavius_dispatch_fenced with transaction id, expected epoch/revision fence, 256-receipt replay window, operation-class routing, and a P0/P1/P2 command mailbox (128/256/512). The TS facade reconciles native declines by re-hydrating.",
+      "evidence": ["apps/desktop/src-tauri/src/commands/dispatch.rs", "rust/engine/crates/octavius-app/src/dispatch_fenced.rs", "apps/editor-ui/src/features/editor/bridge/dispatch-facade.ts", "apps/editor-ui/src/features/editor/bridge/command-mailbox.ts"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-009",
+      "type": "missing-data-structure",
+      "severity": "medium",
+      "existing": "Existing master records OAMR as 'ONE authority Normal/Elevated/Critical' without its inputs or constants.",
+      "reconstructed": "OAMR is ner_protocol::resource_pressure: soft/hard ceilings 512/768 MiB scaled to RAM/10 capped at 2 GiB, system headroom thresholds 150 per-mille (Elevated) and 70 (Critical), commit thresholds 768/384 MiB, rise after 2 samples and fall after 4, ten subsystem counters, four registered reclaimers and six documented exemptions, advisory admission.",
+      "evidence": ["rust/export/crates/protocol/src/resource_pressure.rs"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-010",
+      "type": "unverified-assumption",
+      "severity": "medium",
+      "existing": "Existing master states text is rebuilt every frame with no shaped-run cache.",
+      "reconstructed": "The text pipeline is real (TextRenderIR -> typography layout -> rustybuzz shaping -> Skia or ab_glyph raster), and the FontStore is cached, but this audit did not establish whether shaped runs are cached per frame. The claim is plausible but unverified here.",
+      "evidence": ["rust/export/crates/evaluation/src/text_renderer/", "rust/export/crates/evaluation/src/typography_eval/"],
+      "status": "unverified"
+    },
+    {
+      "id": "DISC-011",
+      "type": "missing-subsystem",
+      "severity": "medium",
+      "existing": "Existing master's audio layer covers the session but not the Audio Lab, DSP registry or pure-Rust codec layers.",
+      "reconstructed": "Audio Lab is a whole-buffer cleanup chain (declick, hum, NR, gate, voice chain, loudness) over soundcraft-dsp (31 plugins) and rnnoise, exposed by octavius_audio_lab_process/apply. craft-media and craft-audio are pure-Rust container/codec layers used by the lab and WAV encoding, not by playback.",
+      "evidence": ["rust/engine/crates/octavius-audio-lab-core/src/process.rs", "rust/engine/crates/soundcraft-dsp/src/plugins.rs", "rust/engine/crates/craft-media/src/lib.rs", "rust/engine/crates/craft-audio/src/lib.rs"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-012",
+      "type": "duplicate-implementation",
+      "severity": "high",
+      "existing": "Existing master shows one export loop.",
+      "reconstructed": "Two export pipelines coexist: the canonical in-process ner_runtime::run_export_job (used by the desktop shell) and the legacy WS-coupled job.rs pipeline in the same crate (test-only in the library, live in the runtime binary). The frontend also keeps two adapters (Tauri IPC default, legacy WS behind a flag).",
+      "evidence": ["rust/export/crates/runtime/src/pipeline.rs", "rust/export/crates/runtime/src/job.rs", "apps/editor-ui/src/features/editor/render/tauri-export-adapter.ts", "apps/editor-ui/src/features/editor/render/native-export-adapter/"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-013",
+      "type": "incorrect-dependency",
+      "severity": "medium",
+      "existing": "Existing master lists Skia as the text raster technology.",
+      "reconstructed": "Skia raster is feature-gated (skia-paint, NER_TEXT_BACKEND); the default text path is ab_glyph-based FontStore. Declaring Skia unconditionally overstates the default build.",
+      "evidence": ["rust/export/crates/evaluation/src/text_renderer/skia_paint.rs", "rust/export/crates/renderer/src/fonts.rs"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-014",
+      "type": "stale-architecture",
+      "severity": "low",
+      "existing": "Existing master's browser row says '38 browser commands'.",
+      "reconstructed": "42 browser/research/web commands are registered (17 control, 11 host, 3 media, 11 research), part of the machine-verified 274-command surface.",
+      "evidence": ["apps/desktop/src-tauri/src/app.rs", "docs/master-system-reconstruction-2026-12-24/data/ipc-surface.json"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-015",
+      "type": "stale-architecture",
+      "severity": "low",
+      "existing": "Existing master says the clipping crate has 24 source files.",
+      "reconstructed": "octavius-clipping has 34 Rust files (5,804 lines) including tests.",
+      "evidence": ["rust/engine/crates/octavius-clipping"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-016",
+      "type": "missing-data-structure",
+      "severity": "medium",
+      "existing": "Existing master records '121 Rust / 95 TS' commands only as a badge.",
+      "reconstructed": "The two unions are not equal: the TS EditorCommand union has 95 variants, Rust has 121. The reducer covers 95 TS cases; Rust adds 26 variants (e.g. mask assets, shape, fenced-only operations). This asymmetry is a real state-authority fact, not a cosmetic count.",
+      "evidence": ["apps/editor-ui/src/features/editor/engine/engine-core/commands.ts", "rust/engine/crates/octavius-core/src/commands.rs", "rust/engine/crates/octavius-core/src/command_registry.rs"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-017",
+      "type": "missing-orchestration-relationship",
+      "severity": "medium",
+      "existing": "Existing master shows 'App Store' as the single writer with no history policy detail.",
+      "reconstructed": "History authority is split by depth and policy: native 120 entries / 64 MiB with snapshot fallback, TS 10 entries disabled under native authority. Undo can therefore fall back to whole-project JSON serialization for commands without an exact inverse.",
+      "evidence": ["rust/engine/crates/octavius-core/src/history.rs", "apps/editor-ui/src/features/editor/engine/engine-core/store.ts"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-018",
+      "type": "missing-subsystem",
+      "severity": "medium",
+      "existing": "Existing master has no Source Monitor subsystem beyond a media-in row.",
+      "reconstructed": "Source Monitor is a full independent session: own FrameStream, own audio session, source clock, patching, insert/overwrite planners, 11 IPC commands.",
+      "evidence": ["apps/desktop/src-tauri/src/source_monitor.rs", "apps/editor-ui/src/features/editor/panels/source-monitor/", "apps/desktop/src-tauri/src/commands/source_monitor.rs"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-019",
+      "type": "missing-subsystem",
+      "severity": "medium",
+      "existing": "Existing master has no export workspace.",
+      "reconstructed": "The export workspace is a 17-file panel with presets, preview, video/audio/color/rendering settings, queue and its own IPC client; it is a second caller shape of octavius_export_start.",
+      "evidence": ["apps/editor-ui/src/features/editor/export-workspace/", "apps/editor-ui/src/app/export/page.tsx"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-020",
+      "type": "missing-orchestration-relationship",
+      "severity": "medium",
+      "existing": "Existing master shows a bake worker and reader but not their admission logic.",
+      "reconstructed": "The reader publishes only when the frame equals the desired index and the queued artifact key equals the current expected key, re-stamping identity at publish; its ahead queue is capped at 192 MiB. The bake worker only commits an artifact if the key is still current.",
+      "evidence": ["apps/desktop/src-tauri/src/preview_render/reader.rs", "apps/desktop/src-tauri/src/preview_render/worker.rs", "rust/engine/crates/octavius-preview-cache/src/store.rs"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-021",
+      "type": "missing-failure-boundary",
+      "severity": "high",
+      "existing": "Existing master shows the encoder as an abstract 'ner-encoder'.",
+      "reconstructed": "The only real encoder is an ffmpeg child process driven by ner-muxer. ner-encoder's VideoEncoderBackend trait has zero implementations in source, and its legacy VideoEncoder buffers whole RGBA frames in RAM.",
+      "evidence": ["rust/export/crates/encoder/src/backend.rs", "rust/export/crates/encoder/src/lib.rs", "rust/export/crates/muxer/src/lib.rs"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-022",
+      "type": "incorrect-dependency",
+      "severity": "medium",
+      "existing": "Module comment in state/core.rs describes the browser as an embedded WebView2 child and says the manager no longer owns a browser process.",
+      "reconstructed": "The browser subsystem launches a packaged Chromium process and drives it over CDP; the host's BrowserHost facade wraps chromium_host::Shared. WebView2 is the main application window (Tauri), not the embedded browser. Some comments still say WebView2.",
+      "evidence": ["apps/desktop/src-tauri/src/state/core.rs:351-372", "apps/desktop/src-tauri/src/browser/chromium_host.rs", "apps/desktop/src-tauri/src/browser/host/facade.rs"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-023",
+      "type": "stale-architecture",
+      "severity": "low",
+      "existing": "apps/desktop/src-tauri/src/lib.rs says the web UI does not call the native commands yet.",
+      "reconstructed": "The UI calls them extensively (274 registered commands, native bridge clients for each domain).",
+      "evidence": ["apps/desktop/src-tauri/src/lib.rs", "apps/editor-ui/src/features/editor/bridge/"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-024",
+      "type": "stale-architecture",
+      "severity": "medium",
+      "existing": "persistence_ops module docs say the save is a bare Project JSON, byte-shaped like TS JSON.stringify.",
+      "reconstructed": "save_project_atomic calls octavius_format::encode_project_file, which writes a versioned envelope {format, schema_version, generator, project}; decode still accepts bare JSON.",
+      "evidence": ["rust/engine/crates/octavius-app/src/persistence_ops.rs", "rust/engine/crates/octavius-format/src/lib.rs"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-025",
+      "type": "incorrect-ownership",
+      "severity": "low",
+      "existing": "audio_session.rs documents DEFAULT_RING_BLOCKS as 16 blocks (~43 ms).",
+      "reconstructed": "The constant is 32 blocks (4096 frames, ~85 ms at 48 kHz).",
+      "evidence": ["rust/engine/crates/octavius-playback/src/audio_session.rs"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-026",
+      "type": "missing-technology",
+      "severity": "medium",
+      "existing": "The existing diagram's media pipeline lists FFmpeg and GStreamer as alternative decoders.",
+      "reconstructed": "They are used in different processes: export uses the FFmpeg streaming provider, preview uses the GStreamer provider, and both share the global decoder window limiter. Two independent decode stacks exist for the same media.",
+      "evidence": ["rust/export/crates/decoder/src/asset_store.rs", "rust/export/crates/decoder/src/streaming/provider.rs", "rust/export/crates/decoder/src/gstreamer_provider.rs"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-027",
+      "type": "missing-data-structure",
+      "severity": "medium",
+      "existing": "Existing master lists the Project schema at a high level only.",
+      "reason": "The Project holds duplicate stores: timelineMarkers (live Vec) vs markers (legacy Map), keyframes (Map) vs keyframesByClip (authority), and UI/export progress state inside the persisted document. Project.version is 2 while the file envelope schema is 1.",
+      "evidence": ["rust/engine/crates/octavius-core/src/model.rs", "rust/engine/crates/octavius-format/src/lib.rs"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-028",
+      "type": "missing-failure-boundary",
+      "severity": "medium",
+      "existing": "Existing master does not mention the VCS codec hazard.",
+      "reconstructed": "octavius-vcs accepts CompressionCodec::Zstd but both compress and decompress use gzip. This is a silent interoperability hazard.",
+      "evidence": ["rust/engine/crates/octavius-vcs/src/objects.rs"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-029",
+      "type": "missing-orchestration-relationship",
+      "severity": "medium",
+      "existing": "Existing master does not model the caption model lifecycle.",
+      "reconstructed": "Caption models are SHARED: whisper.cpp GGUF files under a canonical app-data models root, downloaded only on explicit user action (the only network path in captions), SHA-256 verified with .part publication, and also resolved by the clipping pipeline.",
+      "evidence": ["rust/engine/crates/octavius-captions/src/models/manager.rs", "rust/engine/crates/octavius-captions/src/models/resolver.rs", "rust/engine/crates/octavius-captions/src/models/download.rs"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-030",
+      "type": "unverified-assumption",
+      "severity": "medium",
+      "existing": "Existing master states 'native preview PREVIEW_DEFAULT = NativeOnly, PROOF_RECORDED = false'.",
+      "reconstructed": "The always-on starter does enable native preview in the shell, but whether a proof was recorded is runtime evidence this static audit cannot confirm. Marked unverified, not contradicted.",
+      "evidence": ["apps/editor-ui/src/features/editor/player/native-preview-always-on.ts", "apps/editor-ui/src/features/editor/player/native-preview-driver.ts"],
+      "status": "unverified"
+    },
+    {
+      "id": "DISC-031",
+      "type": "missing-subsystem",
+      "severity": "low",
+      "existing": "Existing master does not include the verification harness or the AST code graph.",
+      "reconstructed": "verify/ holds ~66 live CDP probe scripts and gates (bridge-wiring, timeline parity, CSP, upload facade), and graft/.graph/wiring.json is a 41,912-node / 69,720-edge AST graph used here to cross-check coverage.",
+      "evidence": ["verify/bridge-wiring-gate.mjs", "verify/timeline-parity.mjs", "graft/.graph/wiring.json"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-032",
+      "type": "incorrectly-represented-feature",
+      "severity": "medium",
+      "existing": "Existing master lists 'AI SDK frontend + openai-compatible declared dependency' as the AI stack.",
+      "reconstructed": "The model call path is the Rust AI gateway over Tauri IPC (SSE into a Channel). The frontend ai SDK runs the agent loop and tool calling, and @ai-sdk/openai-compatible is declared; the provider HTTP is never done in the webview.",
+      "evidence": ["apps/editor-ui/src/features/editor/ai/gateway/gateway-model.ts", "apps/desktop/src-tauri/src/ai/gateway/", "apps/editor-ui/package.json"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-033",
+      "type": "missing-panel-or-control",
+      "severity": "medium",
+      "existing": "Existing master lists panels generically.",
+      "reconstructed": "The panel registry is deeper: 10 toggleable panels plus the AI chat and browser workspace, with Audio Lab and Agent X absent from the Window menu, dead TimelineContainer, and orphaned menu-item widgets that have no importer.",
+      "evidence": ["apps/editor-ui/src/features/editor/panel-visibility-context.tsx", "apps/editor-ui/src/features/editor/menu-bar.tsx", "apps/editor-ui/src/features/editor/layout/sidebar-panels.tsx", "apps/editor-ui/src/features/editor/menu-item/"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-034",
+      "type": "missing-technology",
+      "severity": "low",
+      "existing": "Existing master does not mention the second packaging path or version drift.",
+      "reconstructed": "Two packaging paths exist (custom WiX v3 release script vs Tauri bundle targets 'all'), and versions drift: tauri.conf 0.1.0, desktop package 0.1.0, release script default 0.2.0, editor/root 1.0.0.",
+      "evidence": ["apps/desktop/src-tauri/tauri.conf.json", "packaging/scripts/build-release.ps1", "apps/editor-ui/package.json", "package.json"],
+      "status": "confirmed"
+    },
+    {
+      "id": "DISC-035",
+      "type": "missing-failure-boundary",
+      "severity": "medium",
+      "existing": "Existing master does not show subprocess lifetime ownership.",
+      "reconstructed": "FFmpeg children are assigned to a Windows job object with KILL_ON_JOB_CLOSE, and abandoned staging files are swept at boot by pid liveness. That is a real failure boundary absent from the old map.",
+      "evidence": ["apps/desktop/src-tauri/src/process_lifecycle.rs"],
+      "status": "confirmed"
+    }
+  ]
+}
