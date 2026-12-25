@@ -54,6 +54,14 @@ use crate::*;
 // the bridge-wiring gate are unaffected.
 #[tauri::command]
 pub(crate) async fn octavius_audio_load(state: State<'_, AppState>, assets_dir: String) -> Result<(), String> {
+    let mds_span = crate::mds::begin_span(
+        octavius_mds::schema::EventKind::Command,
+        octavius_mds::schema::Subsystem::PbAudio,
+        "audio_load",
+        None,
+        None,
+    )
+    .map(|s| s.with_ids(format!("assets_dir:{assets_dir}"), String::new()));
     let (project, dir, report) = resolve_project_media(&state, &assets_dir)?;
     // Publish the report BEFORE loading, so a mixer failure and a resolution
     // failure are distinguishable from one another at the call site.
@@ -61,8 +69,16 @@ pub(crate) async fn octavius_audio_load(state: State<'_, AppState>, assets_dir: 
     crate::resource_telemetry::log_memory_boundary("audio_session_create:before");
     // PRA-08-FU1 Phase A: priority preparation around the parked playhead;
     // remaining clips prepare in the background (see AudioSession::create_at).
+    let clip_count = project.clips.len();
     let priority_ms = project.ui.playhead_time;
     let session = tauri::async_runtime::spawn_blocking(move || {
+        let _mds_lease = if crate::mds::fast_active() {
+            Some(crate::mds::begin_work(
+                octavius_mds::activity::RuntimeWorkKind::Audio,
+            ))
+        } else {
+            None
+        };
         crate::resource_telemetry::log_memory_boundary("audio_session_create:worker_enter");
         let result =
             octavius_playback::audio_session::AudioSession::create_at(&project, &dir, priority_ms);
@@ -74,6 +90,9 @@ pub(crate) async fn octavius_audio_load(state: State<'_, AppState>, assets_dir: 
     .map_err(|e| format!("audio session create failed: {e:#}"))?;
     *state.audio_session.lock() = Some(session);
     crate::resource_telemetry::log_memory_boundary("audio_session_create:after");
+    if let Some(s) = mds_span {
+        s.with_detail(format!("clips={clip_count}")).finish_ok();
+    }
     Ok(())
 }
 

@@ -1,0 +1,32 @@
+{
+  "caches": {
+    "frame_cache": {
+      "capacity_bytes": 0,
+      "hit_miss_available": false,
+      "hit_rate": null,
+      "latest": {
+        "capacity_bytes": 0,
+        "evictions": 0,
+        "hits": 0,
+        "insert_latency_ns": 0,
+        "insertions": 0,
+        "lock_wait_ns": 0,
+        "lookup_latency_ns": 0,
+        "misses": 0,
+        "name": "frame_cache",
+        "note": "frames=0 frame_capacity=60 revision=326",
+        "peak_bytes": 0,
+        "rejected_admissions": 0,
+        "replacements": 0,
+        "retained_bytes": 0,
+        "shared_refs": 0
+      },
+      "max_retained_bytes": 0,
+      "over_budget": false,
+      "peak_bytes": 0,
+      "samples": 737
+    }
+  },
+  "note": "Fields unavailable from the source cache are omitted or zero; zero hits/misses with hit_miss_available=false means the cache does not expose counters yet, not a 0% hit rate.",
+  "schema": "octavius.mds.cache_analysis/1"
+}

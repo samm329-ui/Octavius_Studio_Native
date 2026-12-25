@@ -1,0 +1,112 @@
+{
+  "clock_anchor": {
+    "mds_monotonic_ms": 25,
+    "wall_clock_ms": 1798155711763
+  },
+  "clock_anchor_extra": {
+    "mds_clock_anchor": {
+      "mds_monotonic_ms": 25,
+      "wall_clock_ms": 1798155711763
+    },
+    "protocol_clock_anchor": {
+      "monotonic_ms": 0,
+      "wall_clock_ms": 1798155711763
+    }
+  },
+  "config": {
+    "auto_idle_throttle": true,
+    "capture_visual_state": true,
+    "deep_window_ms": 30000,
+    "event_buffer_capacity": 1024,
+    "max_events_per_batch": 1024,
+    "output_root": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-mds-sessions",
+    "profile": "active",
+    "scenario_id": "octavius-studio-auto"
+  },
+  "counters": {
+    "bytes_written": 5082821,
+    "collector_overhead_ns": 89237979200,
+    "collector_ticks": 1771,
+    "dropped_bytes": 2937,
+    "events_dropped": 11,
+    "events_emitted": 10445,
+    "events_written": 10721,
+    "filtered_by_profile": 442,
+    "flush_count": 1771,
+    "lock_contention_drops": 11,
+    "max_flush_ns": 11385300,
+    "overflow_events": 0,
+    "resource_samples": 737,
+    "state_transitions": 276,
+    "total_flush_ns": 117103000,
+    "visual_records": 0,
+    "visual_snapshots": 0,
+    "write_errors": 0
+  },
+  "duration_ms": 922273,
+  "environment": {
+    "app_version": "0.1.0",
+    "arch": "x86_64",
+    "available_ram_bytes": 2389659648,
+    "branch": "production-readiness",
+    "build_profile": "debug",
+    "captured_at_ms": 1798155711737,
+    "cpu_model": "Intel64 Family 6 Model 165 Stepping 2, GenuineIntel",
+    "extra": {
+      "debug_build": true,
+      "pid": 21600,
+      "target": "windows-x86_64",
+      "tauri_dev_env": null
+    },
+    "gpu_adapters": [
+      "Intel(R) UHD Graphics"
+    ],
+    "gpu_vram_bytes": 134217728,
+    "logical_cpus": 8,
+    "mds_version": "0.1.0",
+    "os": "windows",
+    "protocol_version": "1.0",
+    "repo_head": "fad4551e5512343311dc182cf80d8d4dfaf72354",
+    "total_ram_bytes": 8419024896
+  },
+  "error_event_count": 0,
+  "events_by_kind": {
+    "command": 521,
+    "frame_stage": 9924,
+    "state_transition": 276
+  },
+  "events_by_outcome": {
+    "ok": 10716,
+    "rejected": 5
+  },
+  "events_by_subsystem": {
+    "pb-engine": 191,
+    "sh-delivery": 7426,
+    "sh-preview": 2498,
+    "sh-runtime": 606
+  },
+  "events_parsed": 10721,
+  "explicit_parent_edges": 0,
+  "genuine_idle_transitions": 275,
+  "parse_errors": 0,
+  "resource_samples": 737,
+  "scenario_id": "octavius-studio-auto",
+  "schema": "octavius.mds.session_summary/1",
+  "session_id": "1a2aa6eb4f9-5460-1",
+  "spans": 482,
+  "started_at_ms": 1798155711737,
+  "started_at_utc": "2026-12-24T23:41:51.737Z",
+  "state_transitions": 276,
+  "status": "finalized",
+  "stopped_at_ms": 1798156634010,
+  "stopped_at_utc": "2026-12-24T23:57:14.010Z",
+  "trace_files": [
+    "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-mds-sessions\\MDS_SESSION_1798155711737_1a2aa6eb4f9-5460-1\\traces\\preview\\events.jsonl",
+    "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-mds-sessions\\MDS_SESSION_1798155711737_1a2aa6eb4f9-5460-1\\traces\\reader\\events.jsonl",
+    "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-mds-sessions\\MDS_SESSION_1798155711737_1a2aa6eb4f9-5460-1\\traces\\runtime\\events.jsonl"
+  ],
+  "traces": 482,
+  "unknown_parent_span_references": 0,
+  "visual_records": 0,
+  "visual_snapshots": 0
+}

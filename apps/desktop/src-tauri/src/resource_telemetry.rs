@@ -6,7 +6,8 @@
 //! No value is invented: unsupported counters are reported via `unavailable`.
 
 use std::collections::{HashMap, VecDeque};
-use std::sync::{Mutex, OnceLock};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -106,7 +107,11 @@ pub struct ResourceSummary {
 
 struct State {
     samples: VecDeque<ResourceSample>,
-    running: bool,
+    /// Shared with the current worker generation only. Each worker generation
+    /// gets its own `Arc` so a worker whose capture outlives a timed-out join
+    /// can never be re-enabled by a later `start_sampler`.
+    running: Arc<AtomicBool>,
+    worker: Option<std::thread::JoinHandle<()>>,
     last: Option<(u64, CpuTimes)>,
     children: HashMap<u32, ChildResource>,
     exits: Vec<ChildResource>,
@@ -124,11 +129,22 @@ struct CpuTimes {
 
 static STATE: OnceLock<Mutex<State>> = OnceLock::new();
 
+#[cfg(test)]
+static ACTIVE_WORKERS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+#[cfg(test)]
+static PEAK_ACTIVE_WORKERS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Bounded time to wait for a sampler worker to exit after unpark. A capture
+/// already in progress normally finishes in milliseconds; if platform capture
+/// ever wedges, the synchronous Tauri stop command must not hang the UI forever.
+const STOP_JOIN_TIMEOUT: Duration = Duration::from_millis(2_000);
+
 fn state() -> &'static Mutex<State> {
     STATE.get_or_init(|| {
         Mutex::new(State {
             samples: VecDeque::with_capacity(RING_CAPACITY),
-            running: false,
+            running: Arc::new(AtomicBool::new(false)),
+            worker: None,
             last: None,
             children: HashMap::new(),
             exits: Vec::new(),
@@ -140,23 +156,76 @@ fn state() -> &'static Mutex<State> {
 
 pub fn start_sampler() {
     let mut st = state().lock().expect("resource telemetry state");
-    if st.running {
+    if st.worker.is_some() {
         return;
     }
-    st.running = true;
-    drop(st);
-    std::thread::Builder::new()
+    // A previous generation whose capture timed out in stop_sampler may still
+    // be finishing; its `running` Arc stays false. Give the new worker its own
+    // flag so generations never share an enable signal.
+    let running = Arc::new(AtomicBool::new(true));
+    st.running = Arc::clone(&running);
+    let worker_running = Arc::clone(&running);
+    let spawned = std::thread::Builder::new()
         .name("octavius-resource-sampler".into())
-        .spawn(|| loop {
-            capture_once();
-            std::thread::sleep(Duration::from_millis(SAMPLE_INTERVAL_MS));
-        })
-        .expect("resource telemetry sampler thread");
+        .spawn(move || {
+            #[cfg(test)]
+            struct ActiveWorkerGuard;
+            #[cfg(test)]
+            impl Drop for ActiveWorkerGuard {
+                fn drop(&mut self) {
+                    ACTIVE_WORKERS.fetch_sub(1, Ordering::SeqCst);
+                }
+            }
+            #[cfg(test)]
+            {
+                let active = ACTIVE_WORKERS.fetch_add(1, Ordering::SeqCst) + 1;
+                PEAK_ACTIVE_WORKERS.fetch_max(active, Ordering::SeqCst);
+            }
+            #[cfg(test)]
+            let _active_guard = ActiveWorkerGuard;
+
+            while worker_running.load(Ordering::Acquire) {
+                capture_once();
+                std::thread::park_timeout(Duration::from_millis(SAMPLE_INTERVAL_MS));
+            }
+        });
+    match spawned {
+        Ok(handle) => {
+            st.worker = Some(handle);
+        }
+        Err(err) => {
+            running.store(false, Ordering::Release);
+            panic!("resource telemetry sampler thread: {err}");
+        }
+    }
 }
 
 pub fn stop_sampler() {
+    // Steps 1-3: lock, clear running flag, take JoinHandle out of state.
     let mut st = state().lock().expect("resource telemetry state");
-    st.running = false;
+    st.running.store(false, Ordering::Release);
+    let handle = st.worker.take();
+    // Step 4: release the state lock BEFORE unparking or joining; the worker's
+    // `capture_once()` locks this same mutex to push its sample.
+    drop(st);
+
+    if let Some(handle) = handle {
+        // Step 5: unpark immediately so `park_timeout` does not delay exit.
+        handle.thread().unpark();
+        // Step 6: join without holding STATE, but bounded so a wedged platform
+        // capture cannot block a synchronous UI command indefinitely.
+        let (done_tx, done_rx) = std::sync::mpsc::channel();
+        if std::thread::Builder::new()
+            .name("octavius-resource-sampler-join".into())
+            .spawn(move || {
+                let _ = handle.join();
+                let _ = done_tx.send(());
+            })
+            .is_ok()
+        {
+            let _ = done_rx.recv_timeout(STOP_JOIN_TIMEOUT);
+        }
+    }
 }
 
 /// Machine headroom for the always-on resource governor.
@@ -371,5 +440,41 @@ mod tests {
         assert_eq!(s.p95, 5.0);
         assert_eq!(s.max, 5.0);
         assert!((s.average - 3.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn sampler_repeated_start_stop_is_idempotent_and_leaves_no_worker() {
+        for _ in 0..8 {
+            super::stop_sampler();
+            super::start_sampler();
+            // Second start while already running must not replace or duplicate.
+            let first_thread_id = {
+                let st = super::state().lock().unwrap();
+                assert!(st.worker.is_some(), "worker handle must be stored in State");
+                assert!(st.running.load(std::sync::atomic::Ordering::Acquire));
+                st.worker.as_ref().unwrap().thread().id()
+            };
+            super::start_sampler();
+            {
+                let st = super::state().lock().unwrap();
+                assert_eq!(st.worker.as_ref().unwrap().thread().id(), first_thread_id);
+            }
+
+            let t0 = std::time::Instant::now();
+            super::stop_sampler();
+            assert!(
+                t0.elapsed() < super::STOP_JOIN_TIMEOUT + std::time::Duration::from_millis(500),
+                "stop_sampler must unpark and join promptly, took {:?}",
+                t0.elapsed()
+            );
+            {
+                let st = super::state().lock().unwrap();
+                assert!(st.worker.is_none(), "worker handle must be cleared on stop");
+                assert!(!st.running.load(std::sync::atomic::Ordering::Acquire));
+            }
+        }
+        super::stop_sampler();
+        assert_eq!(super::ACTIVE_WORKERS.load(std::sync::atomic::Ordering::SeqCst), 0);
+        assert_eq!(super::PEAK_ACTIVE_WORKERS.load(std::sync::atomic::Ordering::SeqCst), 1);
     }
 }

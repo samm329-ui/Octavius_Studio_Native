@@ -134,6 +134,13 @@ fn open_slot(shared: &PreviewRenderShared, hit: &CachedSegment) -> Option<Segmen
 pub fn run(shared: Arc<PreviewRenderShared>) {
     let mut queue: VecDeque<QueuedFrame> = VecDeque::new();
     let mut queue_bytes: usize = 0;
+    // Per-instance OAMR counter for the ahead queue's retained RGBA bytes.
+    // Bytes popped for publication are removed here BEFORE moving into the
+    // ring's frame via mem::take, so the same allocation is never counted in
+    // both ReaderQueue and PreviewRing at once. Zeroed on exit by Drop.
+    let queue_accounting = ner_protocol::resource_pressure::SubsystemAccounting::new(
+        ner_protocol::resource_pressure::SubsystemMemory::ReaderQueue,
+    );
     let mut current: Option<SegmentSlot> = None;
     let mut preopen: Option<SegmentSlot> = None;
     let mut prod_next: u64 = 0;
@@ -148,6 +155,7 @@ pub fn run(shared: Arc<PreviewRenderShared>) {
             close_slot(&mut preopen);
             queue.clear();
             queue_bytes = 0;
+            queue_accounting.set(queue_bytes as u64);
             prod_next = 0;
             shared.last_cached_published_frame.store(u64::MAX, Ordering::Release);
             shared.gate.wait_for_work(Duration::from_millis(200));
@@ -188,6 +196,7 @@ pub fn run(shared: Arc<PreviewRenderShared>) {
                 close_slot(&mut preopen);
                 queue.clear();
                 queue_bytes = 0;
+                queue_accounting.set(queue_bytes as u64);
             }
         }
 
@@ -222,6 +231,7 @@ pub fn run(shared: Arc<PreviewRenderShared>) {
                     close_slot(&mut preopen);
                     queue.clear();
                     queue_bytes = 0;
+                    queue_accounting.set(queue_bytes as u64);
                 }
             }
         }
@@ -235,6 +245,7 @@ pub fn run(shared: Arc<PreviewRenderShared>) {
                     // Too late: live already owns this index.
                     let stale = queue.pop_front().expect("front checked");
                     queue_bytes -= stale.rgba.len();
+                    queue_accounting.set(queue_bytes as u64);
                     continue;
                 }
                 if head_frame > desired {
@@ -287,6 +298,7 @@ pub fn run(shared: Arc<PreviewRenderShared>) {
                         close_slot(&mut preopen);
                         queue.clear();
                         queue_bytes = 0;
+                        queue_accounting.set(queue_bytes as u64);
                         break;
                     }
                 };
@@ -295,7 +307,9 @@ pub fn run(shared: Arc<PreviewRenderShared>) {
                 // identity at the delivery boundary.
                 item.generation = generation;
                 item.revision = revision;
+                let published_bytes = item.rgba.len();
                 queue_bytes -= item.rgba.len();
+                queue_accounting.set(queue_bytes as u64);
                 let fps = shared
                     .render_context()
                     .map(|c| c.fps)
@@ -320,8 +334,17 @@ pub fn run(shared: Arc<PreviewRenderShared>) {
                     item.generation,
                     item.revision,
                 );
-                match app_state.preview_delivery.publish(frame, control) {
+                match app_state
+                        .preview_delivery
+                        .publish_with_desired(frame, control, desired_now) {
                     Ok(_descriptor) => {
+                        crate::mds::on_reader_publish(
+                            head_frame,
+                            item.generation,
+                            item.revision,
+                            item.decode_us,
+                            published_bytes,
+                        );
                         shared
                             .last_cached_published_frame
                             .store(head_frame, Ordering::Release);
@@ -476,6 +499,9 @@ pub fn run(shared: Arc<PreviewRenderShared>) {
                                         .load(Ordering::Acquire);
                                     let revision = app_state.preview_snapshot.revision();
                                     queue_bytes += decoded.rgba.len();
+                                    queue_accounting.set(queue_bytes as u64);
+                                    let decoded_bytes = decoded.rgba.len();
+                                    let queue_len_now = queue.len() + 1;
                                     queue.push_back(QueuedFrame {
                                         frame_index: prod_next,
                                         generation,
@@ -489,10 +515,22 @@ pub fn run(shared: Arc<PreviewRenderShared>) {
                                         height: decoded.height,
                                         rgba: decoded.rgba,
                                     });
+                                    crate::mds::on_reader_decode(
+                                        prod_next,
+                                        generation,
+                                        revision,
+                                        decode_us,
+                                        decoded_bytes,
+                                        queue_len_now,
+                                    );
                                     prod_next += 1;
                                     produced = true;
                                 }
                                 Err(error) => {
+                                    crate::mds::on_reader_decode_error(
+                                        prod_next,
+                                        &error.to_string(),
+                                    );
                                     tracing::debug!(
                                         target: "preview_render",
                                         frame = prod_next,
@@ -503,6 +541,7 @@ pub fn run(shared: Arc<PreviewRenderShared>) {
                                     close_slot(&mut preopen);
                                     queue.clear();
                                     queue_bytes = 0;
+                                    queue_accounting.set(queue_bytes as u64);
                                     retry_after =
                                         Instant::now() + Duration::from_millis(200);
                                 }

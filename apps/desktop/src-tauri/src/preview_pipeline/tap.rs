@@ -39,7 +39,7 @@ pub struct TappedFrame {
 ///
 /// A tap that was never written (preview never delivered) reads as `None`,
 /// never as a fabricated frame.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct LastFrameTap {
     /// Shared snapshot: `tap()` copies the delivered frame once, and every
     /// analysis consumer takes an O(1) `Arc` clone instead of re-copying the
@@ -50,6 +50,15 @@ pub struct LastFrameTap {
     /// page faults) per delivered frame: measured tap copy fell from
     /// 5.8 ms fresh-allocated to 0.23 ms with the pooled reader buffer.
     spare: Mutex<Vec<u8>>,
+    /// OAMR per-instance accounting of tap-owned pixel buffers (`inner` +
+    /// recycled `spare` capacities). Zeroed automatically when tap drops.
+    accounting: ner_protocol::resource_pressure::SubsystemAccounting,
+}
+
+impl Default for LastFrameTap {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl LastFrameTap {
@@ -57,7 +66,21 @@ impl LastFrameTap {
         Self {
             inner: Mutex::new(None),
             spare: Mutex::new(Vec::new()),
+            accounting: ner_protocol::resource_pressure::SubsystemAccounting::new(
+                ner_protocol::resource_pressure::SubsystemMemory::PreviewTap,
+            ),
         }
+    }
+
+    fn sync_accounting(&self) {
+        let inner_bytes = self
+            .inner
+            .lock()
+            .as_ref()
+            .map(|f| f.rgba.capacity() as u64)
+            .unwrap_or(0);
+        let spare_bytes = self.spare.lock().capacity() as u64;
+        self.accounting.set(inner_bytes + spare_bytes);
     }
 
     /// Record a copy of a frame the delivery worker just took. The copy is
@@ -113,6 +136,7 @@ impl LastFrameTap {
                     "memory allocation failed; dropping tap update"
                 );
                 *self.spare.lock() = rgba;
+                self.sync_accounting();
                 return;
             }
         }
@@ -147,6 +171,10 @@ impl LastFrameTap {
                 *self.spare.lock() = old_frame.rgba;
             }
         }
+        // Buffers still held by external Arc clones are not tap-owned, and
+        // `spare` holds a distinct recycled Vec, so no allocation is counted
+        // twice by this owner.
+        self.sync_accounting();
     }
 
     /// Cheapest consistent snapshot: one `Arc` clone under one lock hold.
@@ -176,3 +204,52 @@ impl LastFrameTap {
     }
 }
 
+#[cfg(test)]
+mod oamr_tap_tests {
+    use super::*;
+
+    #[test]
+    fn tap_oamr_accounting_matches_retained_inner_and_spare_capacities() {
+        let tap = LastFrameTap::new();
+        let mut frame = RenderedFrame {
+            width: 1,
+            height: 2,
+            rgba: vec![1, 2, 3, 4, 5, 6, 7, 8],
+            texture: None,
+            before_texture: None,
+            device_generation: None,
+            encoded_png: None,
+            ..Default::default()
+        };
+        let mut descriptor = FrameDescriptor {
+            sequence: 1,
+            ring_sequence: 0,
+            frame_index: 0,
+            timestamp_us: 0,
+            width: 1,
+            height: 2,
+            stride: 8,
+            generation: 1,
+            revision: 1,
+            pixel_source: PreviewPixelSource::Rgba,
+            slot: 0,
+            received_at: std::time::Instant::now(),
+            timings: Default::default(),
+        };
+        tap.tap(&frame, &descriptor);
+        let expected = tap.inner.lock().as_ref().unwrap().rgba.capacity() as u64
+            + tap.spare.lock().capacity() as u64;
+        assert!(expected > 0);
+        assert_eq!(tap.accounting.get(), expected);
+
+        // Second tap replaces inner and recycles the first buffer into spare
+        // only if no Arc holder kept it; either way accounting tracks actual
+        // capacities retained by the tap's own slots.
+        descriptor.sequence = 2;
+        frame.rgba[0] = 9;
+        tap.tap(&frame, &descriptor);
+        let expected_after = tap.inner.lock().as_ref().unwrap().rgba.capacity() as u64
+            + tap.spare.lock().capacity() as u64;
+        assert_eq!(tap.accounting.get(), expected_after);
+    }
+}

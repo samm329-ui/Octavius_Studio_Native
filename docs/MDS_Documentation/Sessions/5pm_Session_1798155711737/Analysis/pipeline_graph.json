@@ -1,0 +1,12 @@
+{
+  "edges": [],
+  "nodes": [
+    "pb-engine",
+    "sh-delivery",
+    "sh-preview",
+    "sh-runtime"
+  ],
+  "note": "No explicit parent_span_id links were recorded; no causal edges are inferred.",
+  "schema": "octavius.mds.pipeline_graph/1",
+  "unknown_parent_span_references": 0
+}

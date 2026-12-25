@@ -137,6 +137,56 @@ impl AudioSource {
 /// wedged child process and reclaiming its stderr drain thread.
 const STREAM_MUX_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
 
+/// Bounded `Child::wait` for streaming mux finalization: polls `try_wait`
+/// until `deadline`, kills and reaps the child on cancellation or timeout,
+/// and never blocks indefinitely on a wedged encoder.
+fn wait_child_finish(
+    child: &mut std::process::Child,
+    deadline: std::time::Instant,
+    cancelled: impl Fn() -> bool,
+) -> Result<std::process::ExitStatus> {
+    loop {
+        if cancelled() {
+            let _ = child.kill();
+            let _ = child.wait();
+            anyhow::bail!("Muxer finalization cancelled");
+        }
+
+        if let Some(status) = child.try_wait()? {
+            return Ok(status);
+        }
+
+        if std::time::Instant::now() >= deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            anyhow::bail!("Muxer finalization timed out");
+        }
+
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+}
+
+/// Run [`wait_child_finish`] and always join the concurrent stderr drain
+/// worker (after the child has exited and been reaped so its stderr pipe
+/// reaches EOF). Returns the wait result and captured stderr bytes.
+fn wait_and_join_stderr(
+    child: &mut std::process::Child,
+    stderr_drain: &mut Option<std::thread::JoinHandle<Vec<u8>>>,
+    deadline: std::time::Instant,
+    cancelled: impl Fn() -> bool,
+) -> (Result<std::process::ExitStatus>, Vec<u8>) {
+    let result = wait_child_finish(child, deadline, cancelled);
+    if result.is_err() {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+    let stderr = stderr_drain
+        .take()
+        .and_then(|h| h.join().ok())
+        .unwrap_or_default();
+    (result, stderr)
+}
+
 /// Stream `frames` into a spawned child's stdin while draining stderr
 /// concurrently, closing stdin before waiting, and killing/reaping on write
 /// error or timeout so a chatty or wedged child can never deadlock or leak.
@@ -619,7 +669,9 @@ impl Mp4Muxer {
         for frame in frames {
             handle.write_frame(&frame.rgba)?;
         }
-        handle.finish().map(|_| ())
+        handle
+            .finish(&CancellationToken::new())
+            .map(|_| ())
     }
 
     /// Fallback: write PNGs to a temp folder, then let ffmpeg convert the run.
@@ -924,22 +976,37 @@ impl StreamHandle {
 
     /// Close stdin, wait for ffmpeg, verify, and atomically rename to the
     /// final path. Returns Err (and cleans up) when cancelled or failed.
-    pub fn finish(mut self) -> Result<std::path::PathBuf> {
+    pub fn finish(self, cancel: &CancellationToken) -> Result<std::path::PathBuf> {
+        self.finish_with_timeout(cancel, STREAM_MUX_TIMEOUT)
+    }
+
+    fn finish_with_timeout(
+        mut self,
+        cancel: &CancellationToken,
+        timeout: std::time::Duration,
+    ) -> Result<std::path::PathBuf> {
         self.drop_stdin();
         let mut child = self.child.take().context("stream already finished")?;
-        let status = child
-            .wait()
-            .context("Failed to wait for ffmpeg streaming encode")?;
-        let stderr = self
-            .stderr_drain
-            .take()
-            .and_then(|h| h.join().ok())
-            .unwrap_or_default();
+        let deadline = std::time::Instant::now() + timeout;
+        let (wait_result, stderr) = wait_and_join_stderr(
+            &mut child,
+            &mut self.stderr_drain,
+            deadline,
+            || cancel.is_cancelled(),
+        );
         self.cleanup_audio();
+        let status = match wait_result {
+            Ok(status) => status,
+            Err(e) => {
+                let _ = fs::remove_file(&self.tmp_path);
+                return Err(e).context("ffmpeg streaming encode finalization failed");
+            }
+        };
         if !status.success() {
             let _ = fs::remove_file(&self.tmp_path);
             anyhow::bail!(
-                "ffmpeg streaming encode failed: {}",
+                "ffmpeg streaming encode failed ({}): {}",
+                status,
                 String::from_utf8_lossy(&stderr)
             );
         }
@@ -1167,30 +1234,47 @@ impl SequenceStreamHandle {
     /// Close stdin, wait for ffmpeg, and prove files were written.
     /// Returns the written file count; on any failure the partial run is
     /// removed before the error propagates.
-    pub fn finish(mut self) -> Result<usize> {
+    pub fn finish(self, cancel: &CancellationToken) -> Result<usize> {
+        self.finish_with_timeout(cancel, STREAM_MUX_TIMEOUT)
+    }
+
+    fn finish_with_timeout(
+        mut self,
+        cancel: &CancellationToken,
+        timeout: std::time::Duration,
+    ) -> Result<usize> {
         let _ = self.stdin.take();
         let mut child = self.child.take().context("sequence stream already finished")?;
-        let status = child
-            .wait()
-            .context("Failed to wait for ffmpeg sequence export")?;
-        let stderr = self
-            .stderr_drain
-            .take()
-            .and_then(|h| h.join().ok())
-            .unwrap_or_default();
+        let deadline = std::time::Instant::now() + timeout;
+        let (wait_result, stderr) = wait_and_join_stderr(
+            &mut child,
+            &mut self.stderr_drain,
+            deadline,
+            || cancel.is_cancelled(),
+        );
+        let status = match wait_result {
+            Ok(status) => status,
+            Err(e) => {
+                remove_sequence_files(&self.pattern, &self.extension);
+                return Err(e).context("ffmpeg sequence export finalization failed");
+            }
+        };
         if !status.success() {
             remove_sequence_files(&self.pattern, &self.extension);
             anyhow::bail!(
-                "ffmpeg sequence export failed: {}",
+                "ffmpeg sequence export failed ({}): {}",
+                status,
                 String::from_utf8_lossy(&stderr)
             );
         }
         let written = sequence_files(&self.pattern, &self.extension).len();
-        anyhow::ensure!(
-            written > 0,
-            "the sequence export produced no files at '{}'",
-            self.pattern.display()
-        );
+        if written == 0 {
+            remove_sequence_files(&self.pattern, &self.extension);
+            anyhow::bail!(
+                "the sequence export produced no files at '{}'",
+                self.pattern.display()
+            );
+        }
         self.completed = true;
         Ok(written)
     }
@@ -1535,5 +1619,403 @@ mod frame_rate_tests {
             msg.contains("early-exit-sentinel") || msg.contains("failed with status"),
             "expected early-exit stderr or status in error message, got: {msg}"
         );
+    }
+}
+
+#[cfg(test)]
+mod stream_finish_tests {
+    use super::*;
+    use std::time::{Duration, Instant};
+
+    #[cfg(windows)]
+    fn shell_cmd(script: &str) -> Command {
+        let mut cmd = Command::new("powershell");
+        cmd.arg("-NoProfile")
+            .arg("-NonInteractive")
+            .arg("-Command")
+            .arg(script);
+        cmd
+    }
+
+    #[cfg(not(windows))]
+    fn shell_cmd(script: &str) -> Command {
+        let mut cmd = Command::new("sh");
+        cmd.arg("-c").arg(script);
+        cmd
+    }
+
+    fn sleep_cmd() -> Command {
+        #[cfg(windows)]
+        { shell_cmd("Start-Sleep -Seconds 30") }
+        #[cfg(not(windows))]
+        { shell_cmd("sleep 30") }
+    }
+
+    fn drain_stdin_exit_cmd(stderr_kb: usize, sentinel: Option<&str>, code: u32) -> Command {
+        #[cfg(windows)]
+        {
+            let mut script = String::new();
+            if let Some(text) = sentinel {
+                script.push_str(&format!("[Console]::Error.WriteLine('{text}'); "));
+            }
+            if stderr_kb > 0 {
+                script.push_str(&format!(
+                    "$chunk = ('x' * 4096); for ($i = 0; $i -lt {}; $i++) {{ [Console]::Error.WriteLine($chunk) }}; ",
+                    stderr_kb / 4
+                ));
+            }
+            script.push_str(&format!("$null = [Console]::In.ReadToEnd(); exit {code}"));
+            shell_cmd(&script)
+        }
+        #[cfg(not(windows))]
+        {
+            let mut script = String::new();
+            if let Some(text) = sentinel {
+                script.push_str(&format!("echo {text} >&2; "));
+            }
+            if stderr_kb > 0 {
+                script.push_str(&format!(
+                    "i=0; while [ $i -lt {} ]; do printf '%4096s\\n' '' >&2; i=$((i+1)); done; ",
+                    stderr_kb / 4
+                ));
+            }
+            script.push_str(&format!("cat >/dev/null; exit {code}"));
+            shell_cmd(&script)
+        }
+    }
+
+    fn spawn_stream_handle(
+        cmd: &mut Command,
+        tmp_path: PathBuf,
+        final_path: PathBuf,
+    ) -> StreamHandle {
+        cmd.stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped());
+        let mut child = cmd.spawn().expect("spawn test stream child");
+        let stdin = child.stdin.take();
+        let mut stderr = child.stderr.take();
+        let stderr_drain = std::thread::Builder::new()
+            .name("test-stream-stderr".into())
+            .spawn(move || {
+                use std::io::Read;
+                let mut buf = Vec::new();
+                if let Some(ref mut s) = stderr {
+                    let _ = s.read_to_end(&mut buf);
+                }
+                buf
+            })
+            .ok();
+        StreamHandle {
+            child: Some(child),
+            stdin,
+            stderr_drain,
+            tmp_path,
+            final_path,
+            audio_file: None,
+            frame_bytes: 16,
+        }
+    }
+
+    fn spawn_sequence_handle(
+        cmd: &mut Command,
+        pattern: PathBuf,
+    ) -> SequenceStreamHandle {
+        cmd.stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped());
+        let mut child = cmd.spawn().expect("spawn test sequence child");
+        let stdin = child.stdin.take();
+        let mut stderr = child.stderr.take();
+        let stderr_drain = std::thread::Builder::new()
+            .name("test-sequence-stderr".into())
+            .spawn(move || {
+                use std::io::Read;
+                let mut buf = Vec::new();
+                if let Some(ref mut s) = stderr {
+                    let _ = s.read_to_end(&mut buf);
+                }
+                buf
+            })
+            .ok();
+        SequenceStreamHandle {
+            child: Some(child),
+            stdin,
+            stderr_drain,
+            pattern,
+            extension: "png".to_string(),
+            frame_bytes: 16,
+            completed: false,
+        }
+    }
+
+    #[test]
+    fn wait_child_finish_normal_exit_returns_status() {
+        let mut child = shell_cmd("exit 0")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let status = wait_child_finish(&mut child, Instant::now() + Duration::from_secs(10), || false)
+            .expect("normal child exit must return Ok(status)");
+        assert!(status.success());
+        assert!(child.try_wait().unwrap().is_some(), "child must be reaped");
+    }
+
+    #[test]
+    fn wait_child_finish_timeout_kills_and_reaps_child() {
+        let mut child = sleep_cmd()
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let start = Instant::now();
+        let err = wait_child_finish(&mut child, start + Duration::from_millis(250), || false)
+            .expect_err("wedged child must time out");
+        assert!(format!("{err:#}").contains("timed out"), "{err:#}");
+        assert!(start.elapsed() < Duration::from_secs(5));
+        assert!(
+            child.try_wait().unwrap().is_some(),
+            "timed-out child must be killed and reaped"
+        );
+    }
+
+    #[test]
+    fn stream_finish_success_promotes_tmp_to_final() {
+        let dir = tempfile::tempdir().unwrap();
+        let final_path = dir.path().join("out.mp4");
+        let tmp_path = final_path.with_extension("mp4.stream.tmp");
+        fs::write(&tmp_path, b"complete-mux-payload").unwrap();
+
+        let handle = spawn_stream_handle(
+            &mut drain_stdin_exit_cmd(0, None, 0),
+            tmp_path.clone(),
+            final_path.clone(),
+        );
+        let promoted = handle
+            .finish(&CancellationToken::new())
+            .expect("clean exit must promote output");
+        assert_eq!(promoted, final_path);
+        assert!(!tmp_path.exists(), "temporary file must be renamed away");
+        assert_eq!(fs::read(&final_path).unwrap(), b"complete-mux-payload");
+    }
+
+    #[test]
+    fn stream_finish_nonzero_exit_cleans_tmp_and_preserves_prior_output() {
+        let dir = tempfile::tempdir().unwrap();
+        let final_path = dir.path().join("out.mp4");
+        fs::write(&final_path, b"previous-good-export").unwrap();
+        let tmp_path = final_path.with_extension("mp4.stream.tmp");
+        fs::write(&tmp_path, b"partial-corrupt-output").unwrap();
+
+        let handle = spawn_stream_handle(
+            &mut drain_stdin_exit_cmd(0, Some("nonzero-finish-sentinel"), 7),
+            tmp_path.clone(),
+            final_path.clone(),
+        );
+        let err = handle
+            .finish(&CancellationToken::new())
+            .expect_err("nonzero exit must fail finish");
+        let msg = format!("{err:#}");
+        assert!(msg.contains("nonzero-finish-sentinel"), "{msg}");
+        assert!(!tmp_path.exists(), "failed tmp output must be removed");
+        assert_eq!(
+            fs::read(&final_path).unwrap(),
+            b"previous-good-export",
+            "previous good final output must remain untouched"
+        );
+    }
+
+    #[test]
+    fn stream_finish_timeout_kills_child_and_removes_tmp() {
+        let dir = tempfile::tempdir().unwrap();
+        let final_path = dir.path().join("out.mp4");
+        let tmp_path = final_path.with_extension("mp4.stream.tmp");
+        fs::write(&tmp_path, b"partial").unwrap();
+
+        let handle = spawn_stream_handle(
+            &mut sleep_cmd(),
+            tmp_path.clone(),
+            final_path.clone(),
+        );
+        let start = Instant::now();
+        let err = handle
+            .finish_with_timeout(&CancellationToken::new(), Duration::from_millis(250))
+            .expect_err("hung child must time out in finish");
+        assert!(format!("{err:#}").contains("timed out"), "{err:#}");
+        assert!(start.elapsed() < Duration::from_secs(5));
+        assert!(!tmp_path.exists());
+        assert!(!final_path.exists());
+    }
+
+    #[test]
+    fn stream_finish_cancellation_terminates_promptly_and_cleans_up() {
+        let dir = tempfile::tempdir().unwrap();
+        let final_path = dir.path().join("out.mp4");
+        fs::write(&final_path, b"prior-good-file").unwrap();
+        let tmp_path = final_path.with_extension("mp4.stream.tmp");
+        fs::write(&tmp_path, b"partial").unwrap();
+        let audio_path = dir.path().join("owned-audio.wav");
+        fs::write(&audio_path, b"wav").unwrap();
+
+        let mut handle = spawn_stream_handle(
+            &mut sleep_cmd(),
+            tmp_path.clone(),
+            final_path.clone(),
+        );
+        handle.audio_file = Some(audio_path.clone());
+
+        let cancel = CancellationToken::new();
+        let canceller = cancel.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(100));
+            canceller.cancel();
+        });
+        let start = Instant::now();
+        let err = handle
+            .finish(&cancel)
+            .expect_err("cancelled finalization must return Err");
+        assert!(format!("{err:#}").contains("cancelled"), "{err:#}");
+        assert!(start.elapsed() < Duration::from_secs(5));
+        assert!(!tmp_path.exists(), "cancelled tmp must be removed");
+        assert!(!audio_path.exists(), "muxer-owned wav must be cleaned");
+        assert_eq!(fs::read(&final_path).unwrap(), b"prior-good-file");
+    }
+
+    #[test]
+    fn stream_finish_drains_large_stderr_without_deadlock() {
+        let dir = tempfile::tempdir().unwrap();
+        let final_path = dir.path().join("out.mp4");
+        let tmp_path = final_path.with_extension("mp4.stream.tmp");
+        fs::write(&tmp_path, b"payload").unwrap();
+
+        let handle = spawn_stream_handle(
+            &mut drain_stdin_exit_cmd(256, None, 0),
+            tmp_path.clone(),
+            final_path.clone(),
+        );
+        handle
+            .finish(&CancellationToken::new())
+            .expect("large stderr drain during finish must not deadlock");
+        assert!(final_path.exists());
+        assert!(!tmp_path.exists());
+    }
+
+    #[test]
+    fn sequence_finish_success_and_failure_cleanup() {
+        // Normal exit with files written -> Ok(count), completed = true.
+        let dir = tempfile::tempdir().unwrap();
+        let pattern = dir.path().join("shot-%06d.png");
+        fs::write(dir.path().join("shot-000000.png"), b"p0").unwrap();
+        fs::write(dir.path().join("shot-000001.png"), b"p1").unwrap();
+        let seq = spawn_sequence_handle(
+            &mut drain_stdin_exit_cmd(0, None, 0),
+            pattern.clone(),
+        );
+        let written = seq
+            .finish(&CancellationToken::new())
+            .expect("sequence with files must succeed");
+        assert_eq!(written, 2);
+        assert_eq!(sequence_files(&pattern, "png").len(), 2);
+
+        // Nonzero exit -> Err and partial sequence files removed.
+        let pattern2 = dir.path().join("bad-%06d.png");
+        fs::write(dir.path().join("bad-000000.png"), b"partial").unwrap();
+        let seq2 = spawn_sequence_handle(
+            &mut drain_stdin_exit_cmd(0, Some("seq-nonzero"), 5),
+            pattern2.clone(),
+        );
+        assert!(seq2.finish(&CancellationToken::new()).is_err());
+        assert!(sequence_files(&pattern2, "png").is_empty());
+
+        // Cancellation during sequence finish -> Err and partial run removed.
+        let pattern3 = dir.path().join("cancel-%06d.png");
+        fs::write(dir.path().join("cancel-000000.png"), b"partial").unwrap();
+        let seq3 = spawn_sequence_handle(
+            &mut sleep_cmd(),
+            pattern3.clone(),
+        );
+        let cancel = CancellationToken::new();
+        let canceller = cancel.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(100));
+            canceller.cancel();
+        });
+        assert!(seq3.finish(&cancel).is_err());
+        assert!(sequence_files(&pattern3, "png").is_empty());
+    }
+
+    #[test]
+    fn subsequent_queued_export_starts_after_previous_mux_fails() {
+        // Simulate the single-threaded export queue worker: one failed/cancelled
+        // mux finalization must return promptly so the next queued job runs.
+        enum Job {
+            Cancelled(Box<StreamHandle>),
+            Succeed(PathBuf, PathBuf),
+        }
+        let (tx, rx) = std::sync::mpsc::channel::<(Job, std::sync::mpsc::Sender<anyhow::Result<()>>)>();
+        let (done_tx, done_rx) = std::sync::mpsc::channel();
+        let worker = std::thread::spawn(move || {
+            for (job, reply) in rx {
+                let result = match job {
+                    Job::Cancelled(handle) => {
+                        handle
+                            .finish_with_timeout(
+                                &CancellationToken::new(),
+                                Duration::from_millis(150),
+                            )
+                            .map(|_| ())
+                    }
+                    Job::Succeed(tmp, final_path) => spawn_stream_handle(
+                        &mut drain_stdin_exit_cmd(0, None, 0),
+                        tmp,
+                        final_path,
+                    )
+                    .finish(&CancellationToken::new())
+                    .map(|_| ()),
+                };
+                let _ = reply.send(result);
+            }
+            let _ = done_tx.send(());
+        });
+
+        let dir = tempfile::tempdir().unwrap();
+        let first_final = dir.path().join("first.mp4");
+        let first_tmp = first_final.with_extension("mp4.stream.tmp");
+        fs::write(&first_tmp, b"stuck").unwrap();
+        let first_handle = spawn_stream_handle(
+            &mut sleep_cmd(),
+            first_tmp.clone(),
+            first_final.clone(),
+        );
+        let (r1_tx, r1_rx) = std::sync::mpsc::channel();
+        tx.send((Job::Cancelled(Box::new(first_handle)), r1_tx)).unwrap();
+        assert!(r1_rx
+            .recv_timeout(Duration::from_secs(10))
+            .expect("first job must report within bounded time")
+            .is_err());
+
+        // Queue the second job while/after the first fails.
+        let second_final = dir.path().join("second.mp4");
+        let second_tmp = second_final.with_extension("mp4.stream.tmp");
+        fs::write(&second_tmp, b"second-good").unwrap();
+        let (r2_tx, r2_rx) = std::sync::mpsc::channel();
+        tx.send((
+            Job::Succeed(second_tmp.clone(), second_final.clone()),
+            r2_tx,
+        ))
+        .unwrap();
+        assert!(r2_rx
+            .recv_timeout(Duration::from_secs(10))
+            .expect("subsequent queued export must start and complete")
+            .is_ok());
+        assert_eq!(fs::read(&second_final).unwrap(), b"second-good");
+        drop(tx);
+        done_rx
+            .recv_timeout(Duration::from_secs(5))
+            .expect("queue worker must exit cleanly once senders drop");
+        worker.join().unwrap();
     }
 }

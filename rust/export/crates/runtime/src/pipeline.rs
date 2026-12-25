@@ -998,15 +998,22 @@ pub async fn run_export_job(
     );
     let mux_result = {
         let _timer = crate::profile::StageGuard::new("mux_and_encode");
+        let map_finish_err = |e: anyhow::Error| {
+            if cancel.is_cancelled() {
+                ExportError::Cancelled
+            } else {
+                ExportError::Mux(MuxError::Backend(format!("{e:#}")))
+            }
+        };
         match (stream.take(), sequence_stream.take()) {
             (Some(handle), _) => handle
-                .finish()
+                .finish(cancel)
                 .map(|_| ())
-                .map_err(|e| ExportError::Mux(MuxError::Backend(format!("{e:#}")))),
+                .map_err(map_finish_err),
             (None, Some(seq)) => seq
-                .finish()
+                .finish(cancel)
                 .map(|_| ())
-                .map_err(|e| ExportError::Mux(MuxError::Backend(format!("{e:#}")))),
+                .map_err(map_finish_err),
             (None, None) => Err(ExportError::Mux(MuxError::Backend(
                 "no encoder stream configured for this export".to_string(),
             ))),

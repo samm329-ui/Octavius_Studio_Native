@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use tauri::{Emitter, State};
+use tauri::{Emitter, Manager, State};
 
 use ner_mask_intel::{
     extract_contour_points, refine_frame, select_connected_foreground, MatteFormat, MatteSetSpec,
@@ -43,6 +43,14 @@ pub(crate) async fn octavius_mask_segment_frame(
     time_ms: Option<f64>,
     prompts: Vec<PromptInput>,
 ) -> Result<SegmentFrameResponse, String> {
+    let mds_span = crate::mds::begin_span(
+        octavius_mds::schema::EventKind::Span,
+        octavius_mds::schema::Subsystem::AiMask,
+        "mask_segment_frame",
+        None,
+        None,
+    )
+    .map(|s| s.with_ids(clip_id.clone().unwrap_or_default(), mask_id.clone().unwrap_or_default()));
     let engine = NativePromptSegmentationEngine::default();
     let mut native_prompts = Vec::new();
 
@@ -91,7 +99,18 @@ pub(crate) async fn octavius_mask_segment_frame(
             .unwrap_or_else(|| MediaTime::new(0, 1, 1000).unwrap()),
     };
 
-    let mut res = engine.segment_frame(&req).map_err(|e| e.to_string())?;
+    let mut res = match engine.segment_frame(&req) {
+        Ok(res) => res,
+        Err(e) => {
+            if let Some(span) = mds_span {
+                span.finish_error(
+                    octavius_mds::schema::ErrorClass::Inference,
+                    &e.to_string(),
+                );
+            }
+            return Err(e.to_string());
+        }
+    };
 
     let norm_seeds: Vec<[f32; 2]> = prompts
         .iter()
@@ -109,6 +128,14 @@ pub(crate) async fn octavius_mask_segment_frame(
     );
 
     let contour = extract_contour_points(&res.matte.data, res.matte.width, res.matte.height, 36);
+
+    if let Some(span) = mds_span {
+        span.with_detail(format!(
+            "size={}x{} prompts={} active_pct={:.1} confidence={:.2}",
+            res.matte.width, res.matte.height, prompts.len(), pct, res.confidence
+        ))
+        .finish_ok();
+    }
 
     Ok(SegmentFrameResponse {
         confidence: res.confidence,
@@ -185,6 +212,73 @@ pub struct TrackSequenceResponse {
     pub matte_version: u32,
 }
 
+type MaskTrackCancelMap =
+    parking_lot::Mutex<std::collections::HashMap<String, Arc<AtomicBool>>>;
+
+/// Register `flag` as the active cancellation token for `req_id`, cancelling
+/// any previously registered run with the same ID (`Ordering::Release`).
+fn register_mask_track_cancel(
+    cancels: &MaskTrackCancelMap,
+    req_id: &str,
+    flag: &Arc<AtomicBool>,
+) {
+    let previous = {
+        let mut runs = cancels.lock();
+        runs.insert(req_id.to_string(), Arc::clone(flag))
+    };
+    if let Some(previous_flag) = previous {
+        previous_flag.store(true, Ordering::Release);
+    }
+}
+
+/// Remove `req_id` from `mask_track_cancels` ONLY when the currently stored
+/// `Arc` is still this run's flag — a superseded older run must never remove
+/// its successor's cancellation token.
+fn remove_mask_track_cancel_if_owner(
+    cancels: &MaskTrackCancelMap,
+    req_id: &str,
+    flag: &Arc<AtomicBool>,
+) {
+    let mut runs = cancels.lock();
+    if runs
+        .get(req_id)
+        .is_some_and(|current| Arc::ptr_eq(current, flag))
+    {
+        runs.remove(req_id);
+    }
+}
+
+/// RAII cleanup so EVERY exit path out of the tracking worker (early `?` on
+/// decode/segment/stage errors, panic unwind, normal return, cancellation)
+/// unregisters only its own cancel flag and never leaks map entries.
+struct MaskTrackCancelGuard<'a> {
+    cancels: &'a MaskTrackCancelMap,
+    req_id: &'a str,
+    flag: &'a Arc<AtomicBool>,
+}
+
+impl Drop for MaskTrackCancelGuard<'_> {
+    fn drop(&mut self) {
+        remove_mask_track_cancel_if_owner(self.cancels, self.req_id, self.flag);
+    }
+}
+
+fn cancelled_track_sequence_response(
+    matte_set_id: String,
+    matte_version: u32,
+) -> TrackSequenceResponse {
+    TrackSequenceResponse {
+        keyframes: Vec::new(),
+        last_tracked_frame: 0,
+        lost_reason: None,
+        cancelled: true,
+        state: TrackingState::Tracking,
+        confidence: 0.0,
+        matte_set_id,
+        matte_version,
+    }
+}
+
 /// Video Object Segmentation (VOS) sequence tracking and dense matte staging.
 #[tauri::command]
 pub(crate) async fn octavius_mask_track_sequence(
@@ -192,9 +286,39 @@ pub(crate) async fn octavius_mask_track_sequence(
     state: State<'_, AppState>,
     input: TrackSequenceInput,
 ) -> Result<TrackSequenceResponse, String> {
-    let (project, providers, base) = {
+    let (project_id, project_name, providers, base, trim_from, src, seed_prompts) = {
         let store = state.store.lock();
-        (store.project.clone(), state.media.snapshot(&store.project), state.assets_base.lock().clone())
+        let project = store.project.clone();
+        let clip = project
+            .clips
+            .get(&input.clip_id)
+            .ok_or_else(|| format!("clip {} not found", input.clip_id))?;
+        let src = clip
+            .details
+            .get("src")
+            .and_then(|v| v.as_str())
+            .map(str::to_string)
+            .ok_or_else(|| format!("clip {} has no media src", input.clip_id))?;
+        let mask = find_mask(clip, &input.mask_id)
+            .ok_or_else(|| format!("mask {} not found", input.mask_id))?;
+        let mut raw_prompts: Vec<(f32, f32, bool)> = Vec::new();
+        if let Some(pts_arr) = mask.get("promptPoints").and_then(|v| v.as_array()) {
+            for p in pts_arr {
+                let px = p.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+                let py = p.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+                let positive = p.get("positive").and_then(|v| v.as_bool()).unwrap_or(true);
+                raw_prompts.push((px, py, positive));
+            }
+        }
+        (
+            project.id.clone(),
+            project.name.clone(),
+            state.media.snapshot(&project),
+            state.assets_base.lock().clone(),
+            clip.trim.from,
+            src,
+            raw_prompts,
+        )
     };
 
     let clip_id = input.clip_id.clone();
@@ -204,187 +328,288 @@ pub(crate) async fn octavius_mask_track_sequence(
         return Err("No frame times specified for sequence tracking".into());
     }
 
-    let clip = project.clips.get(&clip_id)
-        .ok_or_else(|| format!("clip {clip_id} not found"))?;
-    let src = clip.details.get("src").and_then(|v| v.as_str())
-        .ok_or_else(|| format!("clip {clip_id} has no media src"))?;
-    let provider = providers.get(src)
-        .ok_or_else(|| format!("no provider for {src}"))?;
-    let (src_w, src_h) = provider.dimensions();
-
-    let mask = find_mask(clip, &mask_id)
-        .ok_or_else(|| format!("mask {mask_id} not found"))?;
-
     let cancel_flag = Arc::new(AtomicBool::new(false));
     let req_id = input.request_id.clone().unwrap_or_else(|| format!("vos-{}", input.mask_id));
-    state.mask_track_cancels.lock().insert(req_id.clone(), cancel_flag.clone());
+    register_mask_track_cancel(&state.mask_track_cancels, &req_id, &cancel_flag);
 
-    let source_start = input.source_start_ms.unwrap_or(clip.trim.from);
+    let source_start = input.source_start_ms.unwrap_or(trim_from);
     let rate = input.source_rate.unwrap_or(1.0).max(0.0625);
 
-    let engine = NativePromptSegmentationEngine::default();
+    // Move all blocking ONNX engine construction, decode, segmentation and
+    // recurrent propagation off the async command executor onto a blocking
+    // worker thread via Tauri's async runtime (shell tokio lacks rt-multi-thread).
+    tauri::async_runtime::spawn_blocking(move || {
+        let mds_lease = if crate::mds::fast_active() {
+            Some(crate::mds::begin_work(
+                octavius_mds::activity::RuntimeWorkKind::MaskInference,
+            ))
+        } else {
+            None
+        };
+        let mds_span = crate::mds::begin_span(
+            octavius_mds::schema::EventKind::Span,
+            octavius_mds::schema::Subsystem::AiRotoscope,
+            "mask_track_sequence",
+            None,
+            None,
+        )
+        .map(|s| s.with_ids(format!("clip:{clip_id}"), format!("mask:{mask_id}")));
+        let state = app.state::<AppState>();
+        let app_state: &AppState = state.inner();
+        let _cancel_guard = MaskTrackCancelGuard {
+            cancels: &app_state.mask_track_cancels,
+            req_id: &req_id,
+            flag: &cancel_flag,
+        };
+        let is_superseded = || {
+            let cancels = app_state.mask_track_cancels.lock();
+            cancels
+                .get(&req_id)
+                .map_or(false, |cur| !Arc::ptr_eq(cur, &cancel_flag))
+        };
 
-    // Extract seed prompts or centroid from existing mask points
-    let mut seed_prompts = Vec::new();
-    if let Some(pts_arr) = mask.get("promptPoints").and_then(|v| v.as_array()) {
-        for p in pts_arr {
-            let px = p.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32 / src_w.max(1) as f32;
-            let py = p.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32 / src_h.max(1) as f32;
-            let positive = p.get("positive").and_then(|v| v.as_bool()).unwrap_or(true);
-            seed_prompts.push(SelectionPrompt::Point {
-                position: [px, py],
-                polarity: if positive { PromptPolarity::Positive } else { PromptPolarity::Negative },
-            });
+        let matte_set_id = format!("matte-{}", mask_id);
+        let matte_version = 1u32;
+
+        if cancel_flag.load(Ordering::Relaxed) || is_superseded() {
+            return Ok(cancelled_track_sequence_response(matte_set_id, matte_version));
         }
-    }
-    if seed_prompts.is_empty() {
-        seed_prompts.push(SelectionPrompt::Point {
-            position: [0.5, 0.5],
-            polarity: PromptPolarity::Positive,
-        });
-    }
 
-    // Step 1: Decode seed frame and initialize recurrent memory
-    let seed_t = times_ms[0];
-    let seed_frame = provider.get_frame((source_start + seed_t * rate).max(0.0))
-        .map_err(|e| format!("decode seed frame: {e}"))?;
-    let (sw, sh) = (seed_frame.width, seed_frame.height);
+        let provider = providers
+            .get(&src)
+            .ok_or_else(|| format!("no provider for {src}"))?;
+        let (src_w, src_h) = provider.dimensions();
 
-    let seed_pts_us = (seed_t * 1000.0).round() as i64;
-    let seed_req = SegmentationRequest {
-        image_rgba: &seed_frame.data,
-        width: sw,
-        height: sh,
-        prompts: &seed_prompts,
-        reference_time: MediaTime::new(seed_pts_us, 1, 1_000_000)
-            .unwrap_or_else(|| MediaTime::new(0, 1, 1000).unwrap()),
-    };
+        let seed_prompts: Vec<SelectionPrompt> = {
+            let mut out: Vec<SelectionPrompt> = seed_prompts
+                .iter()
+                .map(|&(px, py, positive)| SelectionPrompt::Point {
+                    position: [
+                        px / src_w.max(1) as f32,
+                        py / src_h.max(1) as f32,
+                    ],
+                    polarity: if positive {
+                        PromptPolarity::Positive
+                    } else {
+                        PromptPolarity::Negative
+                    },
+                })
+                .collect();
+            if out.is_empty() {
+                out.push(SelectionPrompt::Point {
+                    position: [0.5, 0.5],
+                    polarity: PromptPolarity::Positive,
+                });
+            }
+            out
+        };
 
-    let seed_res = engine.segment_frame(&seed_req).map_err(|e| e.to_string())?;
-    let mut current_matte = seed_res.matte;
+        // Per-call engine construction only: ort 2.0.0-rc.2 Send+Sync and
+        // DirectML single-threaded dispatch concurrency are unverified, so
+        // NO global engine/session cache is introduced here.
+        let engine = NativePromptSegmentationEngine::default();
+        if cancel_flag.load(Ordering::Relaxed) || is_superseded() {
+            return Ok(cancelled_track_sequence_response(matte_set_id, matte_version));
+        }
 
-    // Step 2: Initialize MatteSetStager
-    let matte_set_id = format!("matte-{}", mask_id);
-    let matte_version = 1u32;
-    let expected_pts_us: Vec<i64> = times_ms.iter().map(|&t| (t * 1000.0).round() as i64).collect();
+        // Step 1: Decode seed frame and initialize recurrent memory
+        let seed_t = times_ms[0];
+        let seed_frame = provider
+            .get_frame((source_start + seed_t * rate).max(0.0))
+            .map_err(|e| format!("decode seed frame: {e}"))?;
+        let (sw, sh) = (seed_frame.width, seed_frame.height);
 
-    let spec = MatteSetSpec {
-        set_id: matte_set_id.clone(),
-        version: matte_version,
-        width: sw,
-        height: sh,
-        format: MatteFormat::R8Unorm,
-        fps: 30.0,
-        total_frames: times_ms.len() as u32,
-        expected_pts_us,
-    };
+        let seed_pts_us = (seed_t * 1000.0).round() as i64;
+        let seed_req = SegmentationRequest {
+            image_rgba: &seed_frame.data,
+            width: sw,
+            height: sh,
+            prompts: &seed_prompts,
+            reference_time: MediaTime::new(seed_pts_us, 1, 1_000_000)
+                .unwrap_or_else(|| MediaTime::new(0, 1, 1000).unwrap()),
+        };
 
-    let staging_temp = std::env::temp_dir().join("octavius-matte-staging");
-    let mut stager = MatteSetStager::begin(&staging_temp, &format!("stage-{}", mask_id), spec)
+        let seed_res = engine.segment_frame(&seed_req).map_err(|e| e.to_string())?;
+        let mut current_matte = seed_res.matte;
+
+        // Step 2: Initialize MatteSetStager (unique per-run staging directory
+        // so an older superseded run never writes into its successor's folder).
+        static NEXT_STAGE_NONCE: std::sync::atomic::AtomicU64 =
+            std::sync::atomic::AtomicU64::new(1);
+        let staging_nonce = NEXT_STAGE_NONCE.fetch_add(1, Ordering::Relaxed);
+        let expected_pts_us: Vec<i64> =
+            times_ms.iter().map(|&t| (t * 1000.0).round() as i64).collect();
+        let spec = MatteSetSpec {
+            set_id: matte_set_id.clone(),
+            version: matte_version,
+            width: sw,
+            height: sh,
+            format: MatteFormat::R8Unorm,
+            fps: 30.0,
+            total_frames: times_ms.len() as u32,
+            expected_pts_us,
+        };
+        let staging_temp = std::env::temp_dir().join("octavius-matte-staging");
+        let mut stager = MatteSetStager::begin(
+            &staging_temp,
+            &format!("stage-{}-{staging_nonce}", mask_id),
+            spec,
+        )
         .map_err(|e| e.to_string())?;
 
-    stager.append(seed_pts_us, &current_matte.data).map_err(|e| e.to_string())?;
-
-    let mut last_tracked_frame = 0i64;
-    let mut lost_reason = None;
-    let mut cancelled = false;
-    let mut final_state = TrackingState::Tracking;
-    let mut total_conf = current_matte.confidence;
-    let mut frame_count = 1usize;
-
-    // Step 3: Recurrent VOS tracking across sequence
-    for (i, &t) in times_ms.iter().enumerate().skip(1) {
-        if cancel_flag.load(Ordering::Relaxed) {
-            cancelled = true;
-            break;
+        if let Err(e) = stager.append(seed_pts_us, &current_matte.data) {
+            stager.abort();
+            return Err(e.to_string());
         }
 
-        let media_time = (source_start + t * rate).max(0.0);
-        let frame = match provider.get_frame(media_time) {
-            Ok(f) => f,
-            Err(e) => {
-                lost_reason = Some(format!("decode failed at frame {i}: {e}"));
-                final_state = TrackingState::Failed;
+        if cancel_flag.load(Ordering::Relaxed) || is_superseded() {
+            stager.abort();
+            return Ok(cancelled_track_sequence_response(matte_set_id, matte_version));
+        }
+
+        let mut last_tracked_frame = 0i64;
+        let mut lost_reason = None;
+        let mut cancelled = false;
+        let mut final_state = TrackingState::Tracking;
+        let mut total_conf = current_matte.confidence;
+        let mut frame_count = 1usize;
+
+        // Step 3: Recurrent VOS tracking across sequence — cancellation checked
+        // around every decode, propagation, and stage append step.
+        for (i, &t) in times_ms.iter().enumerate().skip(1) {
+            if cancel_flag.load(Ordering::Relaxed) || is_superseded() {
+                cancelled = true;
                 break;
             }
-        };
 
-        let pts_us = (t * 1000.0).round() as i64;
-        let target_pts = MediaTime::new(pts_us, 1, 1_000_000)
-            .unwrap_or_else(|| MediaTime::new(0, 1, 1000).unwrap());
-
-        let (mut next_matte, report) = match engine.propagate_track(
-            &current_matte,
-            &frame.data,
-            frame.width,
-            frame.height,
-            target_pts,
-        ) {
-            Ok(pair) => pair,
-            Err(e) => {
-                lost_reason = Some(format!("tracking error at frame {i}: {e}"));
-                final_state = TrackingState::Failed;
+            let media_time = (source_start + t * rate).max(0.0);
+            let frame = match provider.get_frame(media_time) {
+                Ok(f) => f,
+                Err(e) => {
+                    lost_reason = Some(format!("decode failed at frame {i}: {e}"));
+                    final_state = TrackingState::Failed;
+                    break;
+                }
+            };
+            if cancel_flag.load(Ordering::Relaxed) || is_superseded() {
+                cancelled = true;
                 break;
             }
-        };
 
-        if report.state == TrackingState::Lost || report.state == TrackingState::OutOfFrame {
-            next_matte.data.fill(0);
-            final_state = report.state;
-            lost_reason = Some(format!("object disappeared at frame {i}"));
+            let pts_us = (t * 1000.0).round() as i64;
+            let target_pts = MediaTime::new(pts_us, 1, 1_000_000)
+                .unwrap_or_else(|| MediaTime::new(0, 1, 1000).unwrap());
+
+            let (mut next_matte, report) = match engine.propagate_track(
+                &current_matte,
+                &frame.data,
+                frame.width,
+                frame.height,
+                target_pts,
+            ) {
+                Ok(pair) => pair,
+                Err(e) => {
+                    lost_reason = Some(format!("tracking error at frame {i}: {e}"));
+                    final_state = TrackingState::Failed;
+                    break;
+                }
+            };
+
+            if cancel_flag.load(Ordering::Relaxed) || is_superseded() {
+                cancelled = true;
+                break;
+            }
+
+            if report.state == TrackingState::Lost || report.state == TrackingState::OutOfFrame {
+                next_matte.data.fill(0);
+                final_state = report.state;
+                lost_reason = Some(format!("object disappeared at frame {i}"));
+            } else {
+                last_tracked_frame = i as i64;
+                final_state = report.state;
+            }
+
+            if let Err(e) = stager.append(pts_us, &next_matte.data) {
+                stager.abort();
+                return Err(e.to_string());
+            }
+            total_conf += report.confidence;
+            frame_count += 1;
+            current_matte = next_matte;
+
+            if (i % 2 == 0) || i + 1 == times_ms.len() {
+                let _ = app.emit(
+                    "octavius://mask-track-progress",
+                    serde_json::json!({
+                        "requestId": req_id,
+                        "clipId": clip_id,
+                        "maskId": mask_id,
+                        "done": i + 1,
+                        "total": times_ms.len(),
+                        "state": format!("{:?}", final_state),
+                        "confidence": report.confidence,
+                    }),
+                );
+            }
+        }
+
+        // Step 4: Promote staged mattes ONLY when this run completed and was
+        // not superseded. Cancelled or superseded runs abort their temp dir so
+        // partial frames never overwrite a prior valid set or race a newer run.
+        let superseded = is_superseded() || cancel_flag.load(Ordering::Relaxed);
+        if cancelled || superseded {
+            stager.abort();
         } else {
-            last_tracked_frame = i as i64;
-            final_state = report.state;
+            let assets_root = match crate::commands::mattes::matte_asset_root(
+                &base,
+                &project_id,
+                &project_name,
+            ) {
+                Ok(root) => root,
+                Err(e) => {
+                    stager.abort();
+                    return Err(e);
+                }
+            };
+            if stager.finish(&assets_root).is_ok() {
+                app_state
+                    .matte_cache
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .invalidate_mask(&matte_set_id);
+                // Step 5: Refresh native preview matte provider.
+                let _ = crate::commands::mattes::sync_preview_matte(app_state, true);
+            }
         }
 
-        stager.append(pts_us, &next_matte.data).map_err(|e| e.to_string())?;
-        total_conf += report.confidence;
-        frame_count += 1;
-        current_matte = next_matte;
-
-        if (i % 2 == 0) || i + 1 == times_ms.len() {
-            let _ = app.emit(
-                "octavius://mask-track-progress",
-                serde_json::json!({
-                    "requestId": req_id,
-                    "clipId": clip_id,
-                    "maskId": mask_id,
-                    "done": i + 1,
-                    "total": times_ms.len(),
-                    "state": format!("{:?}", final_state),
-                    "confidence": report.confidence,
-                }),
-            );
+        if let Some(span) = mds_span {
+            let span = span.with_detail(format!(
+                "frames={} cancelled={} superseded={} state={:?}",
+                frame_count, cancelled, superseded, final_state
+            ));
+            if cancelled || superseded {
+                span.finish(
+                    octavius_mds::schema::Outcome::Cancelled,
+                    octavius_mds::schema::ErrorClass::Cancelled,
+                );
+            } else {
+                span.finish_ok();
+            }
         }
-    }
-
-    // Step 4: Promote staged mattes to project assets directory. Only drop
-    // cached entries for this set once the new version is durably committed,
-    // so a failed/cancelled track never wipes a valid prior cache entry.
-    let assets_root = crate::commands::mattes::matte_asset_root(&base, &project.id, &project.name)?;
-    if stager.finish(&assets_root).is_ok() {
-        state
-            .matte_cache
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .invalidate_mask(&matte_set_id);
-    }
-
-    // Step 5: Refresh native preview matte provider
-    let _ = crate::commands::mattes::sync_preview_matte(&state, true);
-
-    state.mask_track_cancels.lock().remove(&req_id);
-
-    Ok(TrackSequenceResponse {
-        keyframes: Vec::new(),
-        last_tracked_frame,
-        lost_reason,
-        cancelled,
-        state: final_state,
-        confidence: if frame_count > 0 { total_conf / frame_count as f32 } else { 0.0 },
-        matte_set_id,
-        matte_version,
+        drop(mds_lease);
+        Ok(TrackSequenceResponse {
+            keyframes: Vec::new(),
+            last_tracked_frame,
+            lost_reason,
+            cancelled: cancelled || superseded,
+            state: final_state,
+            confidence: if frame_count > 0 { total_conf / frame_count as f32 } else { 0.0 },
+            matte_set_id,
+            matte_version,
+        })
     })
+    .await
+    .map_err(|e| format!("mask sequence tracking worker failed: {e}"))?
 }
 
 /// Core invalidation logic shared by the Tauri command and unit tests.
@@ -427,6 +652,67 @@ pub(crate) fn octavius_mask_invalidate_range(
 mod tests {
     use super::*;
     use ner_mask_intel::{MatteFrame, MediaTime, TrackDirection};
+
+    #[test]
+    fn mask_track_cancel_supersession_and_ptr_eq_cleanup_semantics() {
+        let map: MaskTrackCancelMap = parking_lot::Mutex::new(std::collections::HashMap::new());
+        let first = Arc::new(AtomicBool::new(false));
+        let second = Arc::new(AtomicBool::new(false));
+
+        register_mask_track_cancel(&map, "req-1", &first);
+        assert!(!first.load(Ordering::Acquire));
+
+        // Same request ID supersedes: old flag set with Release, map points to new.
+        register_mask_track_cancel(&map, "req-1", &second);
+        assert!(first.load(Ordering::Acquire));
+        assert!(!second.load(Ordering::Acquire));
+
+        // Old run finishing (or unwinding) must NOT remove successor's entry.
+        remove_mask_track_cancel_if_owner(&map, "req-1", &first);
+        {
+            let runs = map.lock();
+            assert_eq!(runs.len(), 1);
+            assert!(Arc::ptr_eq(runs.get("req-1").unwrap(), &second));
+        }
+
+        // Distinct req_id runs are independent and never cross-cancel.
+        let other = Arc::new(AtomicBool::new(false));
+        register_mask_track_cancel(&map, "req-2", &other);
+        assert!(!other.load(Ordering::Acquire));
+        assert!(!second.load(Ordering::Acquire));
+        remove_mask_track_cancel_if_owner(&map, "req-2", &other);
+        assert_eq!(map.lock().len(), 1);
+
+        // Owner removal cleans up only its own flag.
+        remove_mask_track_cancel_if_owner(&map, "req-1", &second);
+        assert!(map.lock().is_empty());
+    }
+
+    #[test]
+    fn mask_track_cancel_guard_cleans_map_on_early_exit_and_unwind() {
+        let map: MaskTrackCancelMap = parking_lot::Mutex::new(std::collections::HashMap::new());
+        {
+            let flag = Arc::new(AtomicBool::new(false));
+            register_mask_track_cancel(&map, "early", &flag);
+            let _guard = MaskTrackCancelGuard { cancels: &map, req_id: "early", flag: &flag };
+            // Simulate early `?` return via scope drop.
+        }
+        assert!(map.lock().is_empty(), "early exit must not leak map entry");
+
+        // Panic unwind inside blocking worker still runs Drop and preserves successor.
+        let map_ref = &map;
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let old_flag = Arc::new(AtomicBool::new(false));
+            register_mask_track_cancel(map_ref, "p", &old_flag);
+            let _guard = MaskTrackCancelGuard { cancels: map_ref, req_id: "p", flag: &old_flag };
+            let new_flag = Arc::new(AtomicBool::new(false));
+            register_mask_track_cancel(map_ref, "p", &new_flag);
+            panic!("simulated worker panic after supersession");
+        }));
+        assert!(result.is_err());
+        let runs = map.lock();
+        assert_eq!(runs.len(), 1, "unwinding superseded run must not delete successor entry");
+    }
 
     #[test]
     fn invalidate_for_direction_clears_shared_app_state_cache() {

@@ -49,6 +49,10 @@ pub enum SubsystemMemory {
     TemporalFrameCache,
     DecodedAudioCache,
     MatteCache,
+    ReaderQueue,
+    FrameStreamInflight,
+    PreviewTap,
+    DeliveryHeldFrame,
 }
 
 /// How a tracked subsystem participates in pressure reclamation.
@@ -64,7 +68,7 @@ pub enum ReclaimerPolicy {
     Exempt(&'static str),
 }
 
-pub const RECLAIMER_POLICY: [(SubsystemMemory, ReclaimerPolicy); 10] = [
+pub const RECLAIMER_POLICY: [(SubsystemMemory, ReclaimerPolicy); 14] = [
     (
         SubsystemMemory::DecoderMemo,
         ReclaimerPolicy::Exempt(
@@ -114,7 +118,31 @@ pub const RECLAIMER_POLICY: [(SubsystemMemory, ReclaimerPolicy); 10] = [
     (
         SubsystemMemory::MatteCache,
         ReclaimerPolicy::Exempt(
-            "matte cache is instance-owned &mut state released by revision invalidation (invalidate_from/to/range/mask); it has no byte budget or global instance for a registry callback to reach",
+            "matte cache is instance-owned behind a Mutex with tier-scaled byte budgets and lock-free admission in MatteCache::put_shared; central callbacks cannot lock cache instances without re-entrant lock risk",
+        ),
+    ),
+    (
+        SubsystemMemory::ReaderQueue,
+        ReclaimerPolicy::Exempt(
+            "reader ahead-queue bytes are transferred by mem::take into the PreviewRing and dropped on seek/generation change inside the reader thread; per-instance SubsystemAccounting tracks them without a global owner handle",
+        ),
+    ),
+    (
+        SubsystemMemory::FrameStreamInflight,
+        ReclaimerPolicy::Exempt(
+            "in-flight IPC payloads are retained by the Tauri transport queue and released only by client ack or detach accounting; a registry callback cannot free transport-queued messages safely",
+        ),
+    ),
+    (
+        SubsystemMemory::PreviewTap,
+        ReclaimerPolicy::Exempt(
+            "last-frame tap buffers are owned by LastFrameTap instance Mutex slots and recycled for reuse across frames; global accounting is per-instance and reclamation belongs to tap owner replacement",
+        ),
+    ),
+    (
+        SubsystemMemory::DeliveryHeldFrame,
+        ReclaimerPolicy::Exempt(
+            "delivery-held frames are local temporaries on the single delivery worker stack between take_latest and transport send; they leave scope synchronously each iteration and need no reclaimer callback",
         ),
     ),
 ];
@@ -361,6 +389,10 @@ static PREVIEW_RING_BYTES: AtomicU64 = AtomicU64::new(0);
 static TEMPORAL_CACHE_BYTES: AtomicU64 = AtomicU64::new(0);
 static DECODED_AUDIO_BYTES: AtomicU64 = AtomicU64::new(0);
 static MATTE_CACHE_BYTES: AtomicU64 = AtomicU64::new(0);
+static READER_QUEUE_BYTES: AtomicU64 = AtomicU64::new(0);
+static FRAME_STREAM_INFLIGHT_BYTES: AtomicU64 = AtomicU64::new(0);
+static PREVIEW_TAP_BYTES: AtomicU64 = AtomicU64::new(0);
+static DELIVERY_HELD_FRAME_BYTES: AtomicU64 = AtomicU64::new(0);
 
 static SOFT_CEILING_BYTES: AtomicU64 = AtomicU64::new(DEFAULT_SOFT_CEILING_BYTES);
 static HARD_CEILING_BYTES: AtomicU64 = AtomicU64::new(DEFAULT_HARD_CEILING_BYTES);
@@ -430,6 +462,10 @@ pub struct AggregateMemorySnapshot {
     pub temporal_frame_cache_bytes: u64,
     pub decoded_audio_cache_bytes: u64,
     pub matte_cache_bytes: u64,
+    pub reader_queue_bytes: u64,
+    pub frame_stream_inflight_bytes: u64,
+    pub preview_tap_bytes: u64,
+    pub delivery_held_frame_bytes: u64,
     pub total_bytes: u64,
 }
 
@@ -625,6 +661,10 @@ fn subsystem_slot(subsystem: SubsystemMemory) -> &'static AtomicU64 {
         SubsystemMemory::TemporalFrameCache => &TEMPORAL_CACHE_BYTES,
         SubsystemMemory::DecodedAudioCache => &DECODED_AUDIO_BYTES,
         SubsystemMemory::MatteCache => &MATTE_CACHE_BYTES,
+        SubsystemMemory::ReaderQueue => &READER_QUEUE_BYTES,
+        SubsystemMemory::FrameStreamInflight => &FRAME_STREAM_INFLIGHT_BYTES,
+        SubsystemMemory::PreviewTap => &PREVIEW_TAP_BYTES,
+        SubsystemMemory::DeliveryHeldFrame => &DELIVERY_HELD_FRAME_BYTES,
     }
 }
 
@@ -663,6 +703,10 @@ pub fn aggregate_memory_snapshot() -> AggregateMemorySnapshot {
     let temporal_frame_cache_bytes = TEMPORAL_CACHE_BYTES.load(Ordering::Relaxed);
     let decoded_audio_cache_bytes = DECODED_AUDIO_BYTES.load(Ordering::Relaxed);
     let matte_cache_bytes = MATTE_CACHE_BYTES.load(Ordering::Relaxed);
+    let reader_queue_bytes = READER_QUEUE_BYTES.load(Ordering::Relaxed);
+    let frame_stream_inflight_bytes = FRAME_STREAM_INFLIGHT_BYTES.load(Ordering::Relaxed);
+    let preview_tap_bytes = PREVIEW_TAP_BYTES.load(Ordering::Relaxed);
+    let delivery_held_frame_bytes = DELIVERY_HELD_FRAME_BYTES.load(Ordering::Relaxed);
     let total_bytes = decoder_memo_bytes
         .saturating_add(gpu_texture_pool_bytes)
         .saturating_add(gpu_held_media_bytes)
@@ -672,7 +716,11 @@ pub fn aggregate_memory_snapshot() -> AggregateMemorySnapshot {
         .saturating_add(preview_ring_bytes)
         .saturating_add(temporal_frame_cache_bytes)
         .saturating_add(decoded_audio_cache_bytes)
-        .saturating_add(matte_cache_bytes);
+        .saturating_add(matte_cache_bytes)
+        .saturating_add(reader_queue_bytes)
+        .saturating_add(frame_stream_inflight_bytes)
+        .saturating_add(preview_tap_bytes)
+        .saturating_add(delivery_held_frame_bytes);
     AggregateMemorySnapshot {
         decoder_memo_bytes,
         gpu_texture_pool_bytes,
@@ -684,6 +732,10 @@ pub fn aggregate_memory_snapshot() -> AggregateMemorySnapshot {
         temporal_frame_cache_bytes,
         decoded_audio_cache_bytes,
         matte_cache_bytes,
+        reader_queue_bytes,
+        frame_stream_inflight_bytes,
+        preview_tap_bytes,
+        delivery_held_frame_bytes,
         total_bytes,
     }
 }
@@ -936,7 +988,7 @@ mod tests {
     #[test]
     fn every_tracked_subsystem_has_a_registered_reclaimer_or_a_documented_exemption() {
         // One entry per SubsystemMemory variant, no duplicates, no omissions.
-        assert_eq!(RECLAIMER_POLICY.len(), 10);
+        assert_eq!(RECLAIMER_POLICY.len(), 14);
         let mut seen = std::collections::HashSet::new();
         for (subsystem, policy) in RECLAIMER_POLICY {
             assert!(seen.insert(subsystem), "duplicate policy for {subsystem:?}");
@@ -961,6 +1013,10 @@ mod tests {
             SubsystemMemory::TemporalFrameCache,
             SubsystemMemory::DecodedAudioCache,
             SubsystemMemory::MatteCache,
+            SubsystemMemory::ReaderQueue,
+            SubsystemMemory::FrameStreamInflight,
+            SubsystemMemory::PreviewTap,
+            SubsystemMemory::DeliveryHeldFrame,
         ] {
             assert!(seen.contains(&variant), "missing policy for {variant:?}");
         }

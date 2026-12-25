@@ -247,6 +247,9 @@ impl Session {
 use tracing::{info, warn};
 
 #[cfg(test)]
+pub(crate) static ENV_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::state::RuntimeState;
@@ -337,6 +340,41 @@ mod tests {
             Some(ServerMessage::HelloOk(_))
         ));
         assert!(call(&mut secured, ClientMessage::ExportCancel { job_id: "j".into() }).is_none());
+    }
+
+    #[test]
+    fn env_token_from_launcher_config_authenticates_hello_and_rejects_wrong_token() {
+        let _guard = ENV_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        struct RestoreEnv(Option<String>);
+        impl Drop for RestoreEnv {
+            fn drop(&mut self) {
+                match self.0.take() {
+                    Some(v) => std::env::set_var("NER_RUNTIME_TOKEN", v),
+                    None => std::env::remove_var("NER_RUNTIME_TOKEN"),
+                }
+            }
+        }
+        let _restore = RestoreEnv(std::env::var("NER_RUNTIME_TOKEN").ok());
+        let env_token = "launcher-generated-64-hex-char-token-value-0123456789abcdef";
+        std::env::set_var("NER_RUNTIME_TOKEN", env_token);
+
+        // Same path used by server.rs: load_auth_token -> enforce_token_policy -> Session::new.
+        let policy_token = crate::config::enforce_token_policy(
+            crate::config::load_auth_token(),
+            true,
+        )
+        .expect("release token policy accepts env token");
+        let mut s = session(None);
+        s = Session::new(s.runtime.clone(), policy_token);
+
+        assert!(matches!(
+            call(&mut s, ClientMessage::Hello { token: Some("wrong-token".into()) }),
+            Some(ServerMessage::HelloFailed(f)) if f.reason == "UNAUTHORIZED"
+        ));
+        assert!(matches!(
+            call(&mut s, ClientMessage::Hello { token: Some(env_token.to_string()) }),
+            Some(ServerMessage::HelloOk(_))
+        ));
     }
 
     #[test]

@@ -1,0 +1,466 @@
+{
+  "generatedAt": "2026-12-24",
+  "head": "580b2983ce29e351c98b5b8d2c14832e40af645a",
+  "conclusions": [
+    "CONFIRMED DEFECT",
+    "CONFIRMED DESIGN LIMITATION",
+    "POTENTIAL RACE",
+    "ACCOUNTING GAP",
+    "FALSE POSITIVE",
+    "STALE FINDING",
+    "UNRESOLVED"
+  ],
+  "findings": [
+    {
+      "id": "VF-01",
+      "subject": "1 OAMR reclamation",
+      "priority": "P1",
+      "conclusion": "CONFIRMED DEFECT",
+      "severity": "high",
+      "title": "Shared matte-cache reclaimer self-deadlocks during over-hard-ceiling admission",
+      "caller": "preview frame matte fetch -> ner_mask_intel::DirectoryMatteProvider::read_frame (shared cache installed by commands/mattes.rs sync_preview_matte)",
+      "callee": "MatteCache::put -> request_memory_admission -> enforce_pressure_policy -> registered \"matte_cache\" reclaimer -> Mutex::lock on the same std::sync::Mutex",
+      "evidence": [
+        "rust/export/crates/mask-intel/src/provider_dir.rs:211-215 (self.cache.lock().put(...), guard lives across put)",
+        "rust/export/crates/mask-intel/src/cache.rs:214-225 (put calls request_memory_admission when growth_delta > 0)",
+        "rust/export/crates/protocol/src/resource_pressure.rs:771-792 (total + requested > hard -> enforce_pressure_policy(true))",
+        "rust/export/crates/protocol/src/resource_pressure.rs:720-746 (no recursion guard; callbacks invoked while caller is inside admission)",
+        "apps/desktop/src-tauri/src/state/core.rs:521-535 (registers \"matte_cache\" guard locking the same Arc<Mutex<MatteCache>>)",
+        "apps/desktop/src-tauri/src/commands/mattes.rs:302-305,327 (with_shared_cache(Arc::clone(&state.matte_cache)) for the preview provider)",
+        "rust/export/crates/gpu/src/readback_ring.rs:382-400 (equivalent admission deliberately runs OUTSIDE the lock 'so pressure reclaimers cannot deadlock')"
+      ],
+      "reachability": "Production preview path when tracked subsystem bytes + growth exceed the hard ceiling (hard = max(768 MiB, total_ram/10), capped 2 GiB; raised by the governor on first tick). Export path uses provider_for_project(None) with a private cache and is not affected.",
+      "config": "Requires staged matte set referenced by the project and shared cache installed (sync_preview_matte).",
+      "tests": "No test covers admission on the shared cache; provider_dir_tests construct DirectoryMatteProvider::new with an unregistered cache.",
+      "runtimeVerification": "In a test, set_memory_ceilings(1,1) with set_subsystem_bytes(FrameCache, 2), then call provider.read_frame on a shared cache: expect a hang inside MatteCache::put.",
+      "diagramUpdate": "mask-cache and oamr-admission details corrected; mask-cache -> oamr-reclaimer edge added."
+    },
+    {
+      "id": "VF-02",
+      "subject": "1 OAMR admission",
+      "priority": "P1",
+      "conclusion": "CONFIRMED DESIGN LIMITATION",
+      "severity": "medium",
+      "title": "Admission is advisory: concurrent owners can pass before either is accounted; Essential bypasses rejection",
+      "evidence": [
+        "rust/export/crates/protocol/src/resource_pressure.rs:969-980 (test admission_decision_is_advisory_not_reserved)",
+        "rust/export/crates/protocol/src/resource_pressure.rs:771-792 (reads aggregate; no reservation)",
+        "rust/export/crates/protocol/src/resource_pressure.rs:812-814 (Essential returns AdmittedAfterReclaim even when over ceiling)",
+        "rust/export/crates/audio/src/lib.rs:231-243 (delta read under lock, lock released, admission, re-lock insert -> same-cache admission not serialized)",
+        "rust/engine/crates/octavius-playback/src/frame_cache.rs:568-616 (insert is &mut self under AppState mutex: same-cache serialized; counter updated after admission)",
+        "rust/export/crates/mask-intel/src/cache.rs:213-228 (accounting updated by add_ref after admission)",
+        "Essential callers: rust/engine/crates/octavius-playback/src/audio_session.rs:2077,2114; rust/export/crates/gpu/src/readback_ring.rs:327; apps/desktop/src-tauri/src/preview_pipeline/ring.rs:449"
+      ],
+      "reachability": "Cross-cache concurrent allocations; decoded-audio cache has an additional unlocked window between delta and insert.",
+      "conclusionDetail": "Bounded by per-owner budgets and request sizes, but the hard ceiling is not a strict cap when Essential callers or concurrent owners race.",
+      "tests": "resource_pressure.rs:975 explicitly pins advisory semantics."
+    },
+    {
+      "id": "VF-03",
+      "subject": "1 OAMR registry",
+      "priority": "P2",
+      "conclusion": "STALE FINDING",
+      "severity": "medium",
+      "title": "Diagram/policy table said 4 registered reclaimer tags and MatteCache exempt; production registers 5 tags and MatteCache has a live reclaimer",
+      "evidence": [
+        "rust/export/crates/protocol/src/resource_pressure.rs:67-120 (RECLAIMER_POLICY: 4 Registered + 6 Exempt; MatteCache marked Exempt)",
+        "apps/desktop/src-tauri/src/state/core.rs:523-534 (registers \"matte_cache\")",
+        "rust/engine/crates/octavius-playback/src/audio_session.rs:1680 (audio_clip_reuse_cache)",
+        "rust/export/crates/audio/src/lib.rs:169-172 (decoded_audio_cache, static, no guard)",
+        "rust/export/crates/gpu/src/readback_ring.rs:198 (readback_ring)",
+        "apps/desktop/src-tauri/src/preview_pipeline/ring.rs:298 (preview_ring)",
+        "rust/export/crates/mask-intel/src/cache.rs:12-14,214-225 (byte budget + admission + reclaim_for_tier now exist)"
+      ],
+      "diagramUpdate": "oamr-reclaimer detail rewritten.",
+      "runtimeVerification": "registered_reclaimer_tags() in a running shell returns 5 tags (order depends on first use of lazily registered caches)."
+    },
+    {
+      "id": "VF-04",
+      "subject": "1 cache lifecycle",
+      "priority": "P3",
+      "conclusion": "FALSE POSITIVE",
+      "severity": "low",
+      "title": "cache-fast is not an accumulating cache",
+      "evidence": [
+        "apps/desktop/src-tauri/src/preview_pipeline/render.rs:263-275 (FastPathCache is one (revision,raster) slot with one Option<FastPathPlan>)",
+        "rust/engine/crates/octavius-playback/src/fast_path.rs (stateless compile/render functions; no cache struct)"
+      ],
+      "diagramUpdate": "cache-fast duplicate node removed; sh-fast-path detail rewritten."
+    },
+    {
+      "id": "VF-05",
+      "subject": "1 cache lifecycle",
+      "priority": "P3",
+      "conclusion": "ACCOUNTING GAP",
+      "severity": "low",
+      "title": "ShaderCache is neither OAMR-accounted nor reclaimable, but bounded by the static shader catalogue",
+      "evidence": [
+        "rust/export/crates/gpu/src/shader_cache.rs:4-61 (HashMap name -> ShaderModule; only clear() empties it)",
+        "rust/export/crates/gpu/src/executor/types.rs:263 (owned by RenderGraphExecutor)",
+        "rust/export/crates/gpu/src/executor/pipelines/effects.rs:59,136,... and transitions.rs:56,... (get_or_compile with catalogue names)"
+      ],
+      "conclusionDetail": "Retained VRAM (compiled modules) is real but bounded by the number of distinct shader names in the binary; no pressure reclamation exists.",
+      "diagramUpdate": "cache-shader duplicate removed; gpu-shadercache detail updated and edges added."
+    },
+    {
+      "id": "VF-06",
+      "subject": "1 caches and queues",
+      "priority": "P2",
+      "conclusion": "ACCOUNTING GAP",
+      "severity": "medium",
+      "title": "Reader ahead queue (192 MiB) and FrameStream inflight (up to soft+forgiven) are outside OAMR accounting",
+      "evidence": [
+        "apps/desktop/src-tauri/src/preview_render/reader.rs:60,444-479 (MAX_QUEUE_BYTES local queue_bytes only; no resource_pressure import/use)",
+        "apps/desktop/src-tauri/src/frame_stream.rs:75-89,387-424 (own soft/hard/forgiven budgets; not a SubsystemMemory variant)",
+        "rust/export/crates/protocol/src/resource_pressure.rs:41-52 (SubsystemMemory has 10 variants; no queue entries)"
+      ],
+      "conclusionDetail": "Pressure tier can read Normal while up to ~192 MiB reader queue plus FrameStream retention (worst ~192 MiB tracked per attachment) exist.",
+      "diagramUpdate": "cache-reader-queue node added; sh-reader-worker detail corrected."
+    },
+    {
+      "id": "VF-07",
+      "subject": "2 mask inference worker",
+      "priority": "P2",
+      "conclusion": "FALSE POSITIVE",
+      "severity": "medium",
+      "title": "Unbounded mpsc InferenceWorkerHandle queue has no production caller",
+      "evidence": [
+        "rust/export/crates/mask-intel/src/worker.rs:51-77,88-161 (std::mpsc::channel, submit_task)",
+        "rust/export/crates/mask-intel/src/lib.rs:87 (re-export only)",
+        "apps/desktop/src-tauri/src/commands/mask_intel.rs:46,225 (commands construct NativePromptSegmentationEngine::default() directly)",
+        "grep across apps/desktop/src-tauri and rust: InferenceWorkerHandle/submit_task appear only in worker.rs tests and lib.rs re-export"
+      ],
+      "conclusionDetail": "The queue-accumulation risk is not reachable in the shipping product; the worker remains public library API.",
+      "diagramUpdate": "mask-worker status -> declared-unused; sh-mask-segment edge redirected from worker to engine."
+    },
+    {
+      "id": "VF-08",
+      "subject": "2 mask inference production path",
+      "priority": "P2",
+      "conclusion": "CONFIRMED DESIGN LIMITATION",
+      "severity": "medium",
+      "title": "Per-command model load, no single-flight, blocking work in async commands, no supersession cancel",
+      "evidence": [
+        "apps/desktop/src-tauri/src/commands/mask_intel.rs:46 (segment_frame builds engine per call)",
+        "apps/desktop/src-tauri/src/commands/mask_intel.rs:190-388 (async fn; blocking get_frame/segment_frame/propagate_track loop at 249-359; no spawn_blocking)",
+        "apps/desktop/src-tauri/src/commands/mask_intel.rs:220 (inserts requestId -> flag without setting the previous flag; contrast commands/dispatch.rs:292-299 which supersedes)",
+        "rust/export/crates/mask-intel/src/inference.rs:59-71 (Default probes dirs and calls Sam2Engine::load_from_dir)",
+        "rust/export/crates/mask-intel/src/sam2_engine.rs:50-58 (five ONNX sessions per engine)",
+        "rust/export/crates/mask-intel/src/ort_sys.rs:36-59 (with_intra_threads(4) per session; DirectML attempt then CPU fallback)",
+        "rust/export/crates/mask-intel/src/ort_probe.rs:70-73 (directml_supported heuristic)"
+      ],
+      "reachability": "Every mask segmentation click, mask path tracking run, and repeated requests.",
+      "runtimeVerification": "Time octavius_mask_segment_frame cold; issue two concurrent tracking calls for the same mask with the same requestId and confirm both run."
+    },
+    {
+      "id": "VF-09",
+      "subject": "3 Clip Speed/Duration",
+      "priority": "P3",
+      "conclusion": "FALSE POSITIVE",
+      "severity": "low",
+      "title": "Speed/Duration notice stub is replaced in the rendered menu by the adoption row",
+      "evidence": [
+        "apps/editor-ui/src/features/editor/menu-bar.tsx:454 (base row label 'Speed/Duration.'), :762 (base onClick notice only)",
+        "apps/editor-ui/src/features/editor/menu-adoption/catalog.ts:131,134 (after 'Speed/Duration.', id clip.speedDuration, same label)",
+        "apps/editor-ui/src/features/editor/menu-adoption/plan.ts:98-114 (adopted leaf labels dedupe/remove base rows; inserted at anchor)",
+        "apps/editor-ui/src/features/editor/menu-adoption/useMenuAdoptions.tsx:203-207 (opens speed dialog)"
+      ],
+      "conclusionDetail": "The stub remains dead code in the base list. If merging regresses, the notice row becomes visible again."
+    },
+    {
+      "id": "VF-10",
+      "subject": "3 Sequence preview-render controls",
+      "priority": "P3",
+      "conclusion": "CONFIRMED DESIGN LIMITATION",
+      "severity": "low",
+      "title": "Preview-render menu rows are disabled outside the native shell; wired in the Tauri shell",
+      "evidence": [
+        "apps/editor-ui/src/features/editor/menu-bar.tsx:500-512 (disabled: !isNativeShell())",
+        "apps/editor-ui/src/features/editor/hooks/use-preview-render-status.ts:142,152 (window listeners for preview-render-in-to-out / cancel)",
+        "apps/editor-ui/src/features/editor/bridge/native-preview-render-client.ts (octavius_preview_render_set_enabled/generate/cancel/status/clear)"
+      ],
+      "runtimeVerification": "In the packaged app, Sequence > Render Previews In-to-Out should be enabled and emit octavius_preview_render_generate."
+    },
+    {
+      "id": "VF-11",
+      "subject": "3 shortcuts",
+      "priority": "P2",
+      "conclusion": "CONFIRMED DESIGN LIMITATION",
+      "severity": "medium",
+      "title": "Central shortcut registry owns almost none of the real shortcuts; no entry is bindable",
+      "evidence": [
+        "apps/editor-ui/src/features/editor/hooks/use-shortcuts.ts:197-224 (useShortcut registration)",
+        "Call sites without id/bindable: editor.tsx:339-341; timeline/timeline.tsx:299-301; menu-bar.tsx:685,735; layout/editor-context.tsx:32",
+        "apps/editor-ui/src/features/editor/layout/keyboard-shortcuts-dialog.tsx:161-170 (Change only when shortcut.bindable)",
+        "29 raw addEventListener('keydown'...) occurrences across apps/editor-ui/src (tool letters, Space/arrows/I/O/M/Enter/Ctrl+S/Shift+Delete live outside the registry)"
+      ],
+      "conclusionDetail": "Rebinding/export-import cannot change the keys users actually use; duplicate handling is possible between raw listeners and registry entries."
+    },
+    {
+      "id": "VF-12",
+      "subject": "3 orphaned UI",
+      "priority": "P3",
+      "conclusion": "CONFIRMED DESIGN LIMITATION",
+      "severity": "low",
+      "title": "menu-item widgets have no importer; legacy caption backend retired; /api/generate-voice route absent",
+      "evidence": [
+        "apps/editor-ui/src/features/editor/menu-item/texts.tsx, captions.tsx, sfx-add.ts, voice-over-add.ts, ai-voice-add.ts (no import path found from any src file)",
+        "apps/editor-ui/src/features/editor/menu-item/captions.tsx (transcribeMedia throws legacy Python caption backend retired)"
+      ],
+      "diagramUpdate": "ui-orphan-widgets node remains status dead."
+    },
+    {
+      "id": "VF-13",
+      "subject": "3 IPC reachability",
+      "priority": "P2",
+      "conclusion": "CONFIRMED DESIGN LIMITATION",
+      "severity": "medium",
+      "title": "274 registered commands; 56 have no literal mention anywhere in editor TS",
+      "evidence": [
+        "docs/master-system-reconstruction-2026-12-24/data/ipc-surface.json (274 unique, 0 duplicates, 0 missing definitions)",
+        "docs/master-system-reconstruction-2026-12-24/data/ipc-usage-audit.json (218 mentioned in src, 56 not; byGroup breakdown; no unregistered TS command literal)"
+      ],
+      "unusedHighlights": [
+        "cache (5/5): octavius_cache_* diagnostic API only",
+        "snap (4/6): octavius_snap_* unused - TS uses its own snap engine",
+        "audio legacy (8): octavius_audio_play/pause/seek/set_volume/set_fade/playhead/is_active and session_is_rerendering",
+        "vcs (12/34): milestone/integrity/gc/conflict commands unused (and all VCS is runtime-disabled by VCS_ENABLED=false)",
+        "system-other: octavius_versions, octavius_runtime_status, octavius_playback_tick, clock_probe, resource_telemetry_start/stop, evaluate_scene, compute_scopes, preview_get_config, media slot metrics",
+        "dispatch-history: clipboard_cut, effect_copy/copy_all/paste, shape_add",
+        "mask: refine_matte, invalidate_range; browser: diagnostics/spawn_matrix/reproducer/auth_prompt/popup_policy; export_clear; snap trio; pull diagnostics"
+      ],
+      "conclusionDetail": "Method is a literal string scan (no template-built names in these groups were found for the listed commands). Registered-and-uncalled commands are API/diagnostic surface or legacy, not UI defects."
+    },
+    {
+      "id": "VF-14",
+      "subject": "4 FrameScheduler / PreviewWaker",
+      "priority": "P1",
+      "conclusion": "FALSE POSITIVE",
+      "severity": "high",
+      "title": "publish-not-notifying is safe: every run-gate transition notifies the waker",
+      "evidence": [
+        "apps/desktop/src-tauri/src/preview_pipeline/scheduler.rs:35-37 (publish stores only)",
+        "apps/desktop/src-tauri/src/preview_loop/render.rs:246-330 (worker parks only when gate closed: !(cfg.enabled && (playing || preroll)))",
+        "apps/desktop/src-tauri/src/state/transport.rs:192 (play arm notifies), :243 (play prepared -> bump_preview_generation)",
+        "apps/desktop/src-tauri/src/state/core.rs:842 (bump_preview_generation_locked -> preview_waker.notify), :1007 (note_preview_content_edit), :946 (supersede_for_edit), :1065 (bump_still_generation)",
+        "apps/desktop/src-tauri/src/state/transport.rs:774-851 (preview_configure_with_profile -> bump_preview_generation_locked)",
+        "apps/desktop/src-tauri/src/preview_loop/render.rs:218-220 (self-timed loop while playing; park only outside run gate)",
+        "apps/desktop/src-tauri/src/preview_pipeline/waker.rs:7-19,36-72 (generation-based, snapshot-before-check, single lock)"
+      ],
+      "conclusionDetail": "transport_set_rate / transport_set_loop do not notify, and do not need to: they never open the run gate while paused.",
+      "diagramUpdate": "sh-frame-scheduler detail corrected; missing waker edges added (rebuilder, warmer) plus clock->gate, preroll->gate, still->gate."
+    },
+    {
+      "id": "VF-15",
+      "subject": "4 placeholder nodes",
+      "priority": "P3",
+      "conclusion": "STALE FINDING",
+      "severity": "low",
+      "title": "sh-transport-gate and sh-render-scheduler were orphan nodes in the diagram, not unconnected code",
+      "evidence": [
+        "apps/desktop/src-tauri/src/state/transport.rs:90,286,348,396,515,637,682 (transport_gate.lock)",
+        "apps/desktop/src-tauri/src/commands/audio.rs:245,306,335,350,658 (audio commands lock transport_gate)",
+        "apps/desktop/src-tauri/src/state/core.rs:810,890,1085 (gate and render_scheduler.cancel_obsolete / begin_still_request)",
+        "apps/desktop/src-tauri/src/commands/preview.rs:563-582 (begin_still_request -> render_scheduler.submit)"
+      ],
+      "diagramUpdate": "edges added; orphans reduced from 93 to 49."
+    },
+    {
+      "id": "VF-16",
+      "subject": "4 reader + live worker on one ring",
+      "priority": "P2",
+      "conclusion": "POTENTIAL RACE",
+      "severity": "medium",
+      "title": "Ring accept fence is generation/revision only; two producers can push same-era frames out of frame-index order",
+      "evidence": [
+        "apps/desktop/src-tauri/src/preview_pipeline/ring.rs:464-510 (only StaleGeneration/StaleRevision checks; no frame_index ordering)",
+        "apps/desktop/src-tauri/src/preview_render/reader.rs:230-352 (publishes only head_frame == desired, stamping current identity; sets last_cached_published_frame on success)",
+        "apps/desktop/src-tauri/src/preview_loop/render.rs:394-400 (samples raw desired), 439-456 (skips only when marker == desired), 1583-1602 (leaded target published; comment claims monotonic publication)",
+        "apps/desktop/src-tauri/src/preview_loop/delivery.rs:160-172,215-219 (take_latest pops the last pushed descriptor)"
+      ],
+      "conclusionDetail": "Live worker renders a leaded target (> desired) while the reader publishes desired; whichever pushes last is served even when its frame index is lower. Same-frame duplicate publish is benign; out-of-order presentation is a potential one-frame regression.",
+      "runtimeVerification": "Instrument ring publish order vs frame_index with preview-render enabled during steady playback; check for descending frame_index in take_latest.",
+      "diagramUpdate": "sh-preview-ring and sh-reader-worker details updated."
+    },
+    {
+      "id": "VF-17",
+      "subject": "4 memory gates",
+      "priority": "P2",
+      "conclusion": "CONFIRMED DESIGN LIMITATION",
+      "severity": "medium",
+      "title": "Combined retention: ring + FrameStream soft/forgiven/one frame + unaccounted reader queue",
+      "evidence": [
+        "apps/desktop/src-tauri/src/preview_loop/delivery.rs:10-12,21-37,394-402 (4 MiB gate based on frame_stream.inflight_bytes; one <=64 MiB frame at inflight 0)",
+        "apps/desktop/src-tauri/src/frame_stream.rs:75-89,387-424 (soft 64 MiB, hard 256 MiB incl. forgiven, cumulative forgiven 64 MiB after 500 ms)",
+        "apps/desktop/src-tauri/src/preview_pipeline/ring.rs:250-262,292-326 (ring counted in PreviewRing, reclaimer drops to newest at Elevated+)",
+        "apps/desktop/src-tauri/src/preview_render/reader.rs:60,444-479 (unaccounted 192 MiB ahead queue)"
+      ],
+      "conclusionDetail": "Worst tracked retention before FrameStream refusal is ~64 MiB inflight + 64 MiB forgiven + one frame (<=64 MiB) per attachment; ring and matte/frame caches are separately accounted; reader queue is invisible to pressure tier."
+    },
+    {
+      "id": "VF-18",
+      "subject": "5 decoder selection",
+      "priority": "P2",
+      "conclusion": "FALSE POSITIVE",
+      "severity": "low",
+      "title": "GStreamer is genuinely the exclusive preview video decoder (not merely initialized) and FFmpeg is the export decoder",
+      "evidence": [
+        "apps/desktop/src-tauri/src/media_providers/slots.rs:125-157,186-218 (open_gstreamer_video -> GStreamerVideoProvider; FFmpeg closure unreachable!())",
+        "apps/desktop/src-tauri/src/media_providers/cache.rs:478 (open_provider_with_timeout)",
+        "apps/desktop/src-tauri/src/commands/source_monitor.rs:144 (source monitor same opener)",
+        "apps/desktop/src-tauri/src/state/still_acquisition_provider.rs:45-140 (stills/scrub reuse the shared provider)",
+        "rust/export/crates/decoder/src/asset_store.rs:238 with rust/export/crates/runtime/src/provider_map.rs (export picks StreamingVideoProvider FFmpeg)",
+        "rust/export/crates/decoder/src/types.rs:514-551 (export FFmpeg HW policy: software default; explicit env + hwaccel + codec allowlist)",
+        "rust/export/crates/decoder/src/streaming/process.rs:258-263 (code comment: hardware path 0.21x end-to-end; comment-only evidence)"
+      ],
+      "diagramUpdate": "dec-gst and dec-selection details + slot edges corrected."
+    },
+    {
+      "id": "VF-19",
+      "subject": "6 export bootstrap",
+      "priority": "P2",
+      "conclusion": "CONFIRMED DEFECT",
+      "severity": "medium",
+      "title": "Bootstrap launcher passes --token that the runtime CLI does not accept",
+      "evidence": [
+        "rust/export/crates/bootstrap/src/launcher.rs:34-36 (args --port and --token)",
+        "rust/export/crates/runtime/src/main.rs:31-51 (Cli: daemon, port, idle_timeout, stop, diag), :84 Cli::parse()"
+      ],
+      "runtimeVerification": "Run the bootstrap start command: clap exits with unexpected argument --token."
+    },
+    {
+      "id": "VF-20",
+      "subject": "6 ExportService",
+      "priority": "P3",
+      "conclusion": "FALSE POSITIVE",
+      "severity": "low",
+      "title": "ExportService single-flight TOCTOU is unreachable in the product",
+      "evidence": [
+        "rust/export/crates/runtime/src/service.rs:55,79 (definition); only test callers in service.rs:366,406 and transport_parity.rs:1192",
+        "apps/desktop/src-tauri/src/commands/export.rs:1126-1138 (queue worker claims via ExportManager + run_export_job)",
+        "rust/export/crates/runtime/src/main.rs:11 (daemon uses job.rs)"
+      ]
+    },
+    {
+      "id": "VF-21",
+      "subject": "6 legacy WS adapter",
+      "priority": "P3",
+      "conclusion": "CONFIRMED DESIGN LIMITATION",
+      "severity": "low",
+      "title": "Legacy WS export adapter remains reachable behind a localStorage flag or off-shell",
+      "evidence": [
+        "apps/editor-ui/src/features/editor/render/tauri-export-adapter.ts:47-57 (flag octavius.exportBackend; shell default tauri-ipc, else legacy-ws)",
+        "apps/editor-ui/src/features/editor/store/use-download-state.ts:77-102 (transport branch -> tryTauriExport / tryNativeExport)"
+      ]
+    },
+    {
+      "id": "VF-22",
+      "subject": "6 muxer finish",
+      "priority": "P1",
+      "conclusion": "CONFIRMED DEFECT",
+      "severity": "high",
+      "title": "Muxer finish waits without timeout; a stalled ffmpeg blocks the single export worker and queue although the watchdog emits a terminal event after 15 min",
+      "evidence": [
+        "rust/export/crates/muxer/src/lib.rs:927-952 (StreamHandle::finish -> child.wait() no timeout)",
+        "rust/export/crates/muxer/src/lib.rs:1170-1196 (SequenceStreamHandle::finish -> child.wait() no timeout)",
+        "rust/export/crates/muxer/src/lib.rs:138,704 (300 s timeout only for legacy run_streaming_stdin_mux)",
+        "apps/desktop/src-tauri/src/commands/export_watchdog.rs:29-31,93-120 (60 s heartbeat, 15 min stall -> fail + cancel token + export-done)",
+        "apps/desktop/src-tauri/src/commands/export.rs:1126-1138 (single worker loop claims next job; blocked finish blocks all subsequent jobs)",
+        "rust/export/crates/runtime/src/pipeline.rs:999-1014 (mux finish), :1062-1082 (validate + promote), :817 (cancel checked per frame only)"
+      ],
+      "reachability": "Any ffmpeg child that stops making progress after stdin closes (encoding profile hang, GPU encoder stall) during finish; token.cancel from UI does not interrupt the wait.",
+      "runtimeVerification": "Suspend the ffmpeg child during finish (Process Explorer/Sysinternals), then cancel and enqueue a second export; observe blocked queue."
+    },
+    {
+      "id": "VF-23",
+      "subject": "6 output validation / promotion",
+      "priority": "P3",
+      "conclusion": "FALSE POSITIVE",
+      "severity": "low",
+      "title": "Output validation and atomic backup-swap promotion are implemented as described",
+      "evidence": [
+        "rust/export/crates/runtime/src/validate.rs:616-655 (promote_output: rename previous to .previous.bak, rename temp, restore on failure, delete backup after success)",
+        "rust/export/crates/runtime/src/pipeline.rs:1037-1084 (sequence count validation or ffprobe + decode validation before promote)",
+        "apps/desktop/src-tauri/src/commands/export.rs:1293-1297 (errors/cancel never delete the final path)"
+      ]
+    },
+    {
+      "id": "VF-24",
+      "subject": "7 audio playback path",
+      "priority": "P2",
+      "conclusion": "CONFIRMED DESIGN LIMITATION",
+      "severity": "low",
+      "title": "Legacy PreviewAudioSink is compiled out in the shell; legacy audio commands have no UI caller",
+      "evidence": [
+        "rust/engine/crates/octavius-playback/Cargo.toml ([features] default = []; audio-device; legacy-audio-sink = [\"audio-device\"])",
+        "apps/desktop/src-tauri/Cargo.toml (octavius-playback features = [\"audio-device\"])",
+        "rust/engine/crates/octavius-playback/src/audio_sink.rs:28,33,693-713 (CpalSink cfg legacy-audio-sink; otherwise NullSink)",
+        "apps/desktop/src-tauri/src/state/transport.rs:53-60 (session consulted first; legacy sink only when no session)",
+        "docs/master-system-reconstruction-2026-12-24/data/ipc-usage-audit.json (octavius_audio_play/pause/seek/load/set_volume/set_fade/playhead/is_active not mentioned in TS)",
+        "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts (uses octavius_audio_session_* only)"
+      ],
+      "conclusionDetail": "Production audio is AudioSession -> PcmRing -> cpal; legacy sink callbacks (lock + allocate) are unreachable in the shipped build."
+    },
+    {
+      "id": "VF-25",
+      "subject": "7 audio analysis consumers",
+      "priority": "P3",
+      "conclusion": "FALSE POSITIVE",
+      "severity": "low",
+      "title": "Audio analysis sections are consumed through octavius_audio_analyze",
+      "evidence": [
+        "apps/editor-ui/src/features/editor/bridge/native-audio-analysis-client.ts:181 (invoke octavius_audio_analyze)",
+        "apps/editor-ui/src/features/editor/engine/silence-native.ts:11 and silence-detection.ts:10 (analysis client for waveform/silence)",
+        "apps/desktop/src-tauri/src/commands/audio.rs:1288 (octavius_audio_analyze -> ner_audio::analysis)",
+        "rust/export/crates/audio/src/analysis/mod.rs (analysis entry returning levels/loudness/truePeak/waveform/spectrum/stereo/detection)"
+      ],
+      "diagramUpdate": "edges ipc-grp-audio -> au-analysis -> section nodes added."
+    },
+    {
+      "id": "VF-26",
+      "subject": "7 captions backend and refinement",
+      "priority": "P2",
+      "conclusion": "CONFIRMED DESIGN LIMITATION",
+      "severity": "low",
+      "title": "Production shell enables whisper.cpp, but refinement is IdentityRefiner and alignment validation is warning-only",
+      "evidence": [
+        "apps/desktop/src-tauri/Cargo.toml (octavius-captions features = [\"backend-whisper\", \"model-download\"])",
+        "apps/desktop/src-tauri/src/commands/captions.rs:284,295-302 (EngineBundle::installed, then run_pipeline with cancel closure)",
+        "rust/engine/crates/octavius-captions/src/inference/mod.rs:106-159 (IdentityRefiner in offline/with_transcripts/installed)",
+        "rust/engine/crates/octavius-captions/src/word.rs:63 (interpolated words: AlignmentMethod::Interpolated, score 1.0)",
+        "rust/engine/crates/octavius-captions/src/alignment/validate.rs:1-2 (failure is a warning only)",
+        "rust/engine/crates/octavius-captions/src/pipeline.rs:86-87,189-190,224 (cancel checks before chunks and sentences; `let _valid = validate_alignment(...)`)",
+        "apps/desktop/src-tauri/src/commands/captions.rs:270-276 (ffmpeg 16 kHz conversion via wait_child_bounded with cancel)"
+      ],
+      "diagramUpdate": "cap-llm-refine and cap-alignment details corrected."
+    },
+    {
+      "id": "VF-27",
+      "subject": "7 clipping real path",
+      "priority": "P2",
+      "conclusion": "CONFIRMED DESIGN LIMITATION",
+      "severity": "low",
+      "title": "Shell worker supplies extraction and transcription; clipping crate discards audio ranges and V10.1 portfolio; render cancel is per-clip only",
+      "evidence": [
+        "apps/desktop/src-tauri/src/commands/clipping_worker.rs:48-84 (ffmpeg 16 kHz PCM via wait_child_bounded, cancellable), :86-117 (captions run_pipeline with cancel closure), :122-135 (TimedSentence mapping), :154 (run_with_mapping), :244-261 (render_all with cancel closure)",
+        "rust/engine/crates/octavius-clipping/src/pipeline.rs:127 (let _ranges = build_ranges(...)), :133 (Phase::Transcribing emits 'Transcription complete' over supplied sentences), :145 (let _merged_text), :192,209 (run_v101 portfolio discarded)",
+        "rust/engine/crates/octavius-clipping/src/render.rs:70-104 (render_one uses cmd.status(), no timeout/kill), :111-131 (cancel checked between clips only)",
+        "rust/engine/crates/octavius-clipping/src/semantic.rs (deterministic extractive annotation, no model/network)"
+      ],
+      "diagramUpdate": "clip-v101 and clip-render details corrected."
+    },
+    {
+      "id": "VF-28",
+      "subject": "1 governor/telemetry",
+      "priority": "P3",
+      "conclusion": "CONFIRMED DEFECT",
+      "severity": "low",
+      "title": "Resource telemetry sampler stop flag is never read by its loop",
+      "evidence": [
+        "apps/desktop/src-tauri/src/resource_telemetry.rs:141-155 (spawn loop never checks running)",
+        "apps/desktop/src-tauri/src/resource_telemetry.rs:157-160 (stop_sampler only sets running=false)"
+      ],
+      "conclusionDetail": "Governor uses system_headroom() (not the sampler) and is unaffected; only the opt-in sampler thread never stops."
+    }
+  ]
+}

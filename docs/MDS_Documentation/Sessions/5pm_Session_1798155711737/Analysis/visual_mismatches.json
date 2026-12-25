@@ -1,0 +1,7 @@
+{
+  "mismatched_records": 0,
+  "mismatches": [],
+  "note": "Mismatches combine DOM/computed-style evidence (lower confidence) and actual rendered pixel-region evidence (higher confidence). CSS alone never proves GPU output.",
+  "schema": "octavius.mds.visual_mismatches/1",
+  "visual_records": 0
+}

@@ -149,9 +149,30 @@ pub(crate) fn content_frame_rate(state: &AppState) -> octavius_core::time::Frame
 #[tauri::command]
 pub(crate) fn octavius_playback_play(state: State<'_, AppState>) -> Result<PlaybackTransport, String> {
     if let Some(t) = live_transport_during_preview(&state) { return Ok(t); }
+    let mds_span = crate::mds::begin_span(
+        octavius_mds::schema::EventKind::Command,
+        octavius_mds::schema::Subsystem::PbEngine,
+        "playback_play",
+        None,
+        None,
+    );
     match state.transport_play_checked() {
-        Ok(t) => Ok(PlaybackTransport::from(t)),
-        Err(reason) => Err(reason.to_string()),
+        Ok(t) => {
+            if let Some(s) = mds_span {
+                s.with_detail(format!("playhead_ms={:.2} playing={}", t.playhead_ms, t.playing))
+                    .finish_ok();
+            }
+            Ok(PlaybackTransport::from(t))
+        }
+        Err(reason) => {
+            if let Some(s) = mds_span {
+                s.finish(
+                    octavius_mds::schema::Outcome::Rejected,
+                    octavius_mds::schema::ErrorClass::UserInput,
+                );
+            }
+            Err(reason.to_string())
+        }
     }
 }
 
@@ -159,6 +180,12 @@ pub(crate) fn octavius_playback_play(state: State<'_, AppState>) -> Result<Playb
 #[tauri::command]
 pub(crate) fn octavius_playback_pause(state: State<'_, AppState>) -> PlaybackTransport {
     if let Some(t) = live_transport_during_preview(&state) { return t; }
+    crate::mds::record_point(
+        octavius_mds::schema::EventKind::Command,
+        octavius_mds::schema::Subsystem::PbEngine,
+        "playback_pause",
+        None,
+    );
     PlaybackTransport::from(state.transport_pause())
 }
 
@@ -181,7 +208,20 @@ pub(crate) fn octavius_playback_seek(
     origin: Option<String>,
 ) -> PlaybackTransport {
     if let Some(t) = live_transport_during_preview(&state) { return t; }
-    PlaybackTransport::from(state.transport_seek_with_origin(time_ms, origin.as_deref()))
+    let mds_span = crate::mds::begin_span(
+        octavius_mds::schema::EventKind::Command,
+        octavius_mds::schema::Subsystem::PbEngine,
+        "playback_seek",
+        None,
+        None,
+    )
+    .map(|s| s.with_detail(format!("time_ms={time_ms:.2} origin={}", origin.as_deref().unwrap_or("none"))));
+    let result = PlaybackTransport::from(state.transport_seek_with_origin(time_ms, origin.as_deref()));
+    if let Some(s) = mds_span {
+        s.with_detail(format!("landed_ms={:.2}", result.playhead_ms))
+            .finish_ok();
+    }
+    result
 }
 
 /// Frame step: ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±1 frame (ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±1000/fps). A seek, so it pauses.
@@ -229,7 +269,12 @@ pub(crate) fn octavius_playback_get_transport(state: State<'_, AppState>) -> Pla
 #[tauri::command]
 pub(crate) fn octavius_playback_tick(state: State<'_, AppState>, dt_ms: f64) -> PlaybackTransport {
     if let Some(t) = live_transport_during_preview(&state) { return t; }
-    PlaybackTransport::from(state.transport_tick(dt_ms).1)
+    let t = state.transport_tick(dt_ms).1;
+    // Runtime-busy signal only (single atomic store; no event per tick).
+    if t.playing {
+        crate::mds::note_runtime_activity();
+    }
+    PlaybackTransport::from(t)
 }
 
 /// Push an externally-asserted store truth (e.g. the UI set playhead/rate

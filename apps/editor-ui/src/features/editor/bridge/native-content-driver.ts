@@ -47,6 +47,7 @@
  */
 
 import { invokeNative } from "./native-event-bridge";
+import { currentMdsDispatchTrace } from "./mds-client";
 import { stage5Telemetry } from "./stage5-telemetry";
 import { isNativeUiOnly } from "./native-command-scope";
 import { isProjectSwitchInProgress } from "./project-switch";
@@ -453,11 +454,17 @@ export function createNativeContentRouter(invokeNative: NativeInvoke): NativeCon
 			// native leg, the honest signal for a command that was not sent.
 			if (isProjectSwitchInProgress()) return Promise.resolve(null);
 			const classification = classifyEditorCommand(command);
+			const mdsTrace = currentMdsDispatchTrace();
+			const dispatchArgs: Record<string, unknown> = {
+				command: command as unknown as Record<string, unknown>,
+			};
+			if (mdsTrace) {
+				dispatchArgs.mdsTraceId = mdsTrace.traceId;
+				dispatchArgs.mdsParentSpanId = mdsTrace.parentSpanId;
+			}
 			const pending = invoke<boolean>(
 				"octavius_dispatch",
-				snapshotArgs({
-					command: command as unknown as Record<string, unknown>,
-				}),
+				snapshotArgs(dispatchArgs),
 				classification,
 			);
 			return pending ?? Promise.resolve(null);
@@ -490,6 +497,7 @@ export function createNativeContentRouter(invokeNative: NativeInvoke): NativeCon
 			}
 			const transactionId = opts?.transactionId ?? crypto.randomUUID();
 			const classification = classifyEditorCommand(command);
+			const mdsTrace = currentMdsDispatchTrace();
 			const resyncEnvelope = async (): Promise<ProjectEnvelope | null> => {
 				confirmedFence = null;
 				const envPending = invokeNative<ProjectEnvelope>("octavius_project_envelope");
@@ -508,15 +516,20 @@ export function createNativeContentRouter(invokeNative: NativeInvoke): NativeCon
 					if (!env) return { status: "offShell" };
 					confirmedFence = env.fence;
 				}
-				const payload = snapshotArgs({
+				const payload: Record<string, unknown> = {
 					transactionId,
 					expectedFence: confirmedFence as unknown as Record<string, unknown>,
 					command: command as unknown as Record<string, unknown>,
-				});
+				};
+				if (mdsTrace) {
+					payload.mdsTraceId = mdsTrace.traceId;
+					payload.mdsParentSpanId = mdsTrace.parentSpanId;
+				}
+				const fencedPayload = snapshotArgs(payload);
 				try {
 					const pending = invokeNative<FencedDispatchResponse>(
 						"octavius_dispatch_fenced",
-						payload,
+						fencedPayload,
 					);
 					if (!pending) return { status: "offShell" };
 					const res = await pending;

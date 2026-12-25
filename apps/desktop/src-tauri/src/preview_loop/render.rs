@@ -764,7 +764,9 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
                     tick_generation,
                     tick_revision,
                 );
-                match state.preview_delivery.publish(rendered, control) {
+                match state
+                    .preview_delivery
+                    .publish_with_desired(rendered, control, desired.frame_index) {
                     Ok(descriptor) => {
                         trace_counter(state.inner(), "render-loop.published");
                         preview_diag::diag().render_outcome("cache-hit", 0, diag_corr);
@@ -1599,7 +1601,9 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
         let (pub_w, pub_h) = (rendered.width, rendered.height);
         let pub_is_gpu = rendered.texture.is_some();
         preview_diag::diag().render_outcome("completed", frame_total_us, diag_corr);
-        match state.preview_delivery.publish(rendered, control) {
+        match state
+                    .preview_delivery
+                    .publish_with_desired(rendered, control, desired.frame_index) {
             Ok(descriptor) => {
                 // Frames are flowing again: release the still-acquisition
                 // priority gate so paused/gesture stills can proceed.

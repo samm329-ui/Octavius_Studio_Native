@@ -44,6 +44,7 @@ pub mod media_providers;
 pub mod proxy;
 pub mod media_search;
 mod preview_perf;
+mod mds;
 mod media_slot_metrics;
 mod process_lifecycle;
 mod resource_telemetry;

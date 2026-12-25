@@ -194,3 +194,17 @@ async fn main() -> Result<()> {
 
     result
 }
+
+#[cfg(test)]
+mod cli_tests {
+    use super::Cli;
+    use clap::Parser;
+
+    #[test]
+    fn cli_accepts_port_but_rejects_legacy_token_flag() {
+        assert!(Cli::try_parse_from(["native-export-runtime", "--port", "9876"]).is_ok());
+        let err = Cli::try_parse_from(["native-export-runtime", "--port", "9876", "--token", "secret"])
+            .expect_err("--token is not a runtime CLI flag");
+        assert_eq!(err.kind(), clap::error::ErrorKind::UnknownArgument);
+    }
+}

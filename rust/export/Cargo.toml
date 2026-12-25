@@ -17,6 +17,7 @@ members = [
     "crates/render-graph",
     "crates/forensic",
     "crates/mask-intel",
+    "crates/mds",
     "crates/curves",
     "crates/curves-wasm",
     "tests",

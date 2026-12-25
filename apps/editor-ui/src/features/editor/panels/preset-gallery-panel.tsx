@@ -15,6 +15,8 @@ import {
 	templates,
 } from "../data/caption-templates";
 import { applyCaptionTemplate } from "../data/caption-template-apply";
+import { noteMdsInteraction, mdsRecordVisualState, withMdsOperation } from "../bridge/mds-client";
+import { captureMdsVisualState } from "../bridge/mds-visual";
 import type {
 	CaptionTemplate,
 } from "../data/caption-template-types";
@@ -303,6 +305,8 @@ const PresetCard: React.FC<PresetCardProps> = ({
 	return (
 		<div
 			className="group flex flex-col cursor-pointer rounded-lg overflow-hidden border"
+			data-mds-preset-id={template.id}
+			data-mds-subsystem="ui-panels"
 			onClick={onClick}
 			onMouseEnter={() => setIsHovered(true)}
 			onMouseLeave={() => setIsHovered(false)}
@@ -366,7 +370,46 @@ const PresetGalleryPanel: React.FC = () => {
 
 	const handleApplyPreset = useCallback(
 		(template: CaptionTemplate) => {
-			applyCaptionTemplate(template, captionClipIds);
+			// MDS: the interaction event and the apply operation share one trace.
+			withMdsOperation(
+				"ui-panels",
+				"preset_select",
+				{ input_id: `preset:${template.id}`, detail: `preset_id=${template.id}` },
+				() => {
+					noteMdsInteraction("click", { target: `preset:${template.id}`, extra: `preset_id=${template.id}` });
+					applyCaptionTemplate(template, captionClipIds);
+				},
+			);
+			// Selective visual-state evidence for the clicked card's 2D preview
+			// canvas (on-demand only; bounded pixel region; no GPU readback).
+			if (typeof document !== "undefined") {
+				try {
+					const card = document.querySelector(
+						`[data-mds-preset-id="${template.id.replace(/"/g, '\\"')}"]`,
+					);
+					const canvas = card?.querySelector("canvas") as HTMLCanvasElement | null;
+					if (canvas) {
+						const record = captureMdsVisualState(canvas, {
+							objectId: `preset-card:${template.id}:canvas`,
+							componentId: "PresetGalleryCard",
+							timelineItemId: captionClipIds[0],
+							render: {
+								render_target: "preset_card_canvas",
+								source: "dom_computed_style",
+							},
+							pixelRegion: {
+								x: 0,
+								y: 0,
+								width: Math.min(96, canvas.width || 96),
+								height: Math.min(96, canvas.height || 96),
+							},
+						});
+						if (record) void mdsRecordVisualState(record as unknown as Record<string, unknown>);
+					}
+				} catch {
+					// Visual capture must never break preset application.
+				}
+			}
 		},
 		[captionClipIds],
 	);

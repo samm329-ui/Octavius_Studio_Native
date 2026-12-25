@@ -1,0 +1,88 @@
+{
+  "admission_rejections_delta": 0,
+  "gpu_dedicated_bytes": {
+    "baseline": 134217728,
+    "current": 134217728,
+    "delta": 0,
+    "mean": 134217728,
+    "min": 134217728,
+    "peak": 134217728,
+    "samples": 737
+  },
+  "note": "OAMR totals are subsystem-accounted retained bytes; they are NOT added to OS process RSS (overlapping categories must not be summed as physical memory).",
+  "oamr_growth_bytes_per_min": 6896283.550555155,
+  "oamr_subsystems_last": {
+    "audio_session": 73059168,
+    "decoder_memo": 5635680,
+    "delivery_held_frame": 3394692,
+    "frame_stream_inflight": 1026072,
+    "gpu_held_media": 24796992,
+    "gpu_texture_pool": 2254272,
+    "preview_ring": 1131564,
+    "preview_tap": 2263128
+  },
+  "oamr_subsystems_peak": {
+    "audio_session": 85254552,
+    "decoder_memo": 94679424,
+    "delivery_held_frame": 3394692,
+    "frame_stream_inflight": 3394908,
+    "gpu_held_media": 24796992,
+    "gpu_texture_pool": 18034176,
+    "preview_ring": 1131564,
+    "preview_tap": 2263128
+  },
+  "oamr_total_bytes": {
+    "baseline": 0,
+    "current": 105754968,
+    "delta": 105754968,
+    "mean": 118490481,
+    "min": 0,
+    "peak": 212133320,
+    "samples": 737
+  },
+  "pressure_tier_counts": {
+    "critical": 14,
+    "elevated": 580,
+    "normal": 143
+  },
+  "process_private_bytes": {
+    "baseline": 120504320,
+    "current": 1370492928,
+    "delta": 1249988608,
+    "mean": 972757483,
+    "min": 120504320,
+    "peak": 1586315264,
+    "samples": 737
+  },
+  "process_rss_bytes": {
+    "baseline": 171528192,
+    "current": 670654464,
+    "delta": 499126272,
+    "mean": 598390631,
+    "min": 143245312,
+    "peak": 950255616,
+    "samples": 737
+  },
+  "reclaims_triggered_delta": 186,
+  "resource_samples": 737,
+  "rss_growth_bytes_per_min": 32548034.048324972,
+  "schema": "octavius.mds.memory_analysis/1",
+  "system_available_bytes": {
+    "baseline": 2389741568,
+    "current": 864350208,
+    "delta": -1525391360,
+    "mean": 1112529999,
+    "min": 402599936,
+    "peak": 2389741568,
+    "samples": 737
+  },
+  "system_commit_bytes": {
+    "baseline": 6879469568,
+    "current": 4923060224,
+    "delta": -1956409344,
+    "mean": 5492911833,
+    "min": 4311900160,
+    "peak": 6879469568,
+    "samples": 737
+  }
+}

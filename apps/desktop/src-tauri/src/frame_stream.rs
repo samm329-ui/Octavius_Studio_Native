@@ -162,6 +162,10 @@ pub struct FrameStream {
     inflight: Mutex<InflightState>,
     /// Entries forgiven after `UNACKED_FORGIVE_AFTER` (diagnostics).
     inflight_forgiven: AtomicU64,
+    /// OAMR per-instance accounting of bytes still potentially retained by
+    /// the Tauri IPC queue (`st.bytes + st.forgiven_bytes`). Converted
+    /// `forgiven_bytes` on detach remain charged; `Drop` zeroes the instance.
+    inflight_accounting: ner_protocol::resource_pressure::SubsystemAccounting,
 }
 
 impl Default for FrameStream {
@@ -174,6 +178,9 @@ impl Default for FrameStream {
             sequence: AtomicU64::new(0),
             inflight: Mutex::new(InflightState::default()),
             inflight_forgiven: AtomicU64::new(0),
+            inflight_accounting: ner_protocol::resource_pressure::SubsystemAccounting::new(
+                ner_protocol::resource_pressure::SubsystemMemory::FrameStreamInflight,
+            ),
         }
     }
 }
@@ -281,6 +288,15 @@ impl FrameStream {
         st.oldest_at = None;
         st.fetched_ages_us.clear();
         st.upload_ages_us.clear();
+        self.sync_inflight_accounting(&st);
+    }
+
+    fn sync_inflight_accounting(&self, st: &InflightState) {
+        // Only acks release budget; detach and forgive merely move bytes
+        // between `bytes` and `forgiven_bytes`, leaving the retained total
+        // unchanged because Tauri may still hold the message payloads.
+        self.inflight_accounting
+            .set((st.bytes + st.forgiven_bytes) as u64);
     }
 
     /// Record a frontend acknowledgement (`octavius_preview_ack`): release
@@ -306,11 +322,13 @@ impl FrameStream {
         }
         let now = process_clock_micros();
         let mut st = self.inflight.lock();
+        let mut released = 0u64;
         while let Some(&(seq, bytes, sent_micros)) = st.queue.front() {
             if seq > sequence {
                 break;
             }
             st.queue.pop_front();
+            released += 1;
             st.bytes = st.bytes.saturating_sub(bytes);
             if sent_micros > 0 {
                 let age = now.saturating_sub(sent_micros);
@@ -322,6 +340,14 @@ impl FrameStream {
         }
         if st.queue.is_empty() {
             st.oldest_at = None;
+        }
+        self.sync_inflight_accounting(&st);
+        if released > 0 {
+            let kind_label = match kind {
+                AckKind::Fetched => "fetched",
+                AckKind::Upload => "upload",
+            };
+            crate::mds::on_frame_stream_ack(kind_label, sequence, released, st.queue.len() as u64);
         }
     }
 
@@ -420,6 +446,7 @@ impl FrameStream {
         }
         st.queue.push_back((sequence, frame_bytes, 0));
         st.bytes += frame_bytes;
+        self.sync_inflight_accounting(&st);
         true
     }
 
@@ -433,6 +460,7 @@ impl FrameStream {
             if st.queue.is_empty() {
                 st.oldest_at = None;
             }
+            self.sync_inflight_accounting(&st);
         }
     }
 
@@ -575,6 +603,25 @@ impl FrameStream {
             StreamSend::Dead
         };
         on_sequence(sequence, sent);
+        crate::mds::on_frame_stream_send(
+            width,
+            height,
+            wire_bytes,
+            copy_us,
+            send_us,
+            sequence,
+            identity,
+            if sent {
+                octavius_mds::schema::Outcome::Ok
+            } else {
+                octavius_mds::schema::Outcome::Error
+            },
+            if sent {
+                octavius_mds::schema::ErrorClass::None
+            } else {
+                octavius_mds::schema::ErrorClass::Ipc
+            },
+        );
         (outcome, sequence)
     }
 
@@ -985,5 +1032,34 @@ mod tests {
         assert_eq!(StreamSend::Dead, stream.send_rgba(1, 1, &[1, 2, 3, 4], &identity()));
         assert!(!stream.is_attached());
         assert_eq!(StreamSend::NotAttached, stream.send_rgba(1, 1, &[1, 2, 3, 4], &identity()));
+    }
+
+    #[test]
+    fn oamr_charge_tracks_bytes_plus_forgiven_and_survives_detach() {
+        use ner_protocol::resource_pressure::{aggregate_memory_snapshot, SubsystemMemory};
+        let stream = FrameStream::new();
+        let (channel, _captured) = capturing_channel();
+        let context_id = stream.attach_channel(channel);
+        let rgba = vec![0x5Au8; 64 * 1024];
+        let sent = stream.send_rgba(128, 128, &rgba, &identity());
+        assert_eq!(sent, StreamSend::Sent);
+        let expected_local = stream.inflight_bytes() as u64;
+        assert!(expected_local > 0);
+        assert_eq!(stream.inflight_accounting.get(), expected_local);
+        assert!(aggregate_memory_snapshot().frame_stream_inflight_bytes >= expected_local);
+
+        // Detach moves outstanding bytes to forgiven_bytes (retained by Tauri);
+        // OAMR charge must NOT drop to zero while forgiven_bytes remains.
+        stream.detach();
+        assert_eq!(stream.inflight_bytes(), 0);
+        assert_eq!(stream.inflight_accounting.get(), expected_local);
+
+        // Re-attach: forgiven charge persists across reset_inflight.
+        let (channel2, _c2) = capturing_channel();
+        let ctx2 = stream.attach_channel(channel2);
+        assert_eq!(stream.inflight_accounting.get(), expected_local);
+        assert_eq!(stream.inflight.lock().forgiven_bytes, expected_local as usize);
+        let _ = ctx2;
+        let _ = SubsystemMemory::FrameStreamInflight;
     }
 }

@@ -38,13 +38,13 @@ impl Drop for TestDir {
     }
 }
 
-const SET: &str = "preview-roto";
+pub(crate) const SET: &str = "preview-roto";
 const W: u32 = 4;
 const H: u32 = 2;
 
 /// Project with one red 4×2 color matte whose clip mask is a clip-domain matte
 /// reference to `SET` at `version`.
-fn project_with_matte_mask(version: u64) -> octavius_core::model::Project {
+pub(crate) fn project_with_matte_mask(version: u64) -> octavius_core::model::Project {
     let mut project = octavius_core::model::create_empty_project("preview-matte");
     let mask = serde_json::json!({
         "id": "m1",

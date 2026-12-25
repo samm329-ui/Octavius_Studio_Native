@@ -4672,6 +4672,7 @@ dependencies = [
  "anyhow",
  "octavius-core",
  "octavius-format",
+ "octavius-mds",
  "octavius-media",
  "serde",
  "serde_json",
@@ -4744,6 +4745,14 @@ dependencies = [
  "thiserror 1.0.69",
  "uuid",
  "windows-sys 0.52.0",
+]
+
+[[package]]
+name = "octavius-mds"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4824,6 +4833,7 @@ dependencies = [
  "octavius-clipping",
  "octavius-core",
  "octavius-format",
+ "octavius-mds",
  "octavius-media",
  "octavius-playback",
  "octavius-preview-cache",

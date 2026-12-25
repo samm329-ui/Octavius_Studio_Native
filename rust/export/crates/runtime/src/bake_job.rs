@@ -312,7 +312,9 @@ async fn render_bake_to_prores(
     if total_frames == 0 {
         anyhow::bail!("render produced 0 frames");
     }
-    handle.finish()?;
+    handle
+        .finish(&tokio_util::sync::CancellationToken::new())
+        .context("bake mux finalization failed")?;
     Ok(())
 }
 

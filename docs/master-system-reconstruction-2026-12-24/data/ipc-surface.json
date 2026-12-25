@@ -1,0 +1,2520 @@
+{
+ "generatedAt": "2026-12-23T21:28:02.229Z",
+ "registeredCount": 274,
+ "duplicateRegistrations": [],
+ "groups": {
+  "vcs": [
+   "octavius_vcs_current_state",
+   "octavius_vcs_save_version",
+   "octavius_vcs_get_graph",
+   "octavius_vcs_list_versions",
+   "octavius_vcs_compare_versions",
+   "octavius_vcs_switch_branch",
+   "octavius_vcs_create_branch",
+   "octavius_vcs_restore_version",
+   "octavius_vcs_preview_version",
+   "octavius_vcs_preview_begin",
+   "octavius_vcs_preview_frame",
+   "octavius_vcs_preview_end",
+   "octavius_vcs_historical_export",
+   "octavius_vcs_combine_branches",
+   "octavius_vcs_revert_commit",
+   "octavius_vcs_cherry_pick",
+   "octavius_vcs_list_milestones",
+   "octavius_vcs_render_dependency_manifest",
+   "octavius_vcs_verify_render_dependencies",
+   "octavius_vcs_create_milestone",
+   "octavius_vcs_delete_milestone",
+   "octavius_vcs_rollback_branch",
+   "octavius_vcs_scan_recovery",
+   "octavius_vcs_recover_candidate",
+   "octavius_vcs_discard_recovery_candidate",
+   "octavius_vcs_trigger_recovery_snapshot",
+   "octavius_vcs_history_page",
+   "octavius_vcs_update_milestone",
+   "octavius_vcs_unprotect_milestone",
+   "octavius_vcs_verify_integrity",
+   "octavius_vcs_garbage_collect",
+   "octavius_vcs_list_blocking_transactions",
+   "octavius_vcs_abandon_conflict",
+   "octavius_vcs_resolve_conflict"
+  ],
+  "system-other": [
+   "octavius_ping",
+   "octavius_clock_anchor",
+   "octavius_versions",
+   "octavius_runtime_status",
+   "octavius_evaluate_scene",
+   "octavius_evaluate_scene_at_playhead",
+   "octavius_render_frame",
+   "octavius_compute_scopes",
+   "octavius_system_telemetry",
+   "octavius_resource_telemetry_start",
+   "octavius_resource_telemetry_stop",
+   "octavius_resource_telemetry_summary",
+   "octavius_resource_telemetry_export",
+   "octavius_perf_snapshot",
+   "octavius_clock_probe"
+  ],
+  "project": [
+   "octavius_new_project",
+   "octavius_project_io_begin",
+   "octavius_project_save",
+   "octavius_project_save_copy",
+   "octavius_project_save_current",
+   "octavius_project_load",
+   "octavius_project_hydrate",
+   "octavius_project_envelope",
+   "octavius_get_project",
+   "octavius_store_revision"
+  ],
+  "media": [
+   "octavius_probe_media",
+   "octavius_pick_media",
+   "octavius_assets_init",
+   "octavius_import_media",
+   "octavius_cancel_import",
+   "octavius_extract_audio",
+   "octavius_ingest_blob_start",
+   "octavius_ingest_blob_chunk",
+   "octavius_ingest_blob_abort",
+   "octavius_ingest_blob_finish",
+   "octavius_drop_media",
+   "octavius_get_media",
+   "octavius_media_slot_metrics",
+   "octavius_timeline_metrics",
+   "octavius_record_timeline_metric",
+   "octavius_media_slot_metrics_reset"
+  ],
+  "dispatch-history": [
+   "octavius_dispatch",
+   "octavius_dispatch_fenced",
+   "octavius_transaction_status",
+   "octavius_undo",
+   "octavius_redo",
+   "octavius_batch_begin",
+   "octavius_batch_end",
+   "octavius_batch_cancel",
+   "octavius_undo_redo_state",
+   "octavius_clipboard_copy",
+   "octavius_clipboard_paste",
+   "octavius_clipboard_cut",
+   "octavius_effect_copy",
+   "octavius_effect_copy_all",
+   "octavius_effect_paste",
+   "octavius_keyframe_add",
+   "octavius_keyframe_update",
+   "octavius_keyframe_remove",
+   "octavius_keyframe_move",
+   "octavius_shape_add"
+  ],
+  "snap-track": [
+   "octavius_snap_begin",
+   "octavius_snap_evaluate",
+   "octavius_snap_end",
+   "octavius_track_forward_selection",
+   "octavius_track_mask",
+   "octavius_track_mask_cancel"
+  ],
+  "playback": [
+   "octavius_playback_play",
+   "octavius_playback_pause",
+   "octavius_playback_stop",
+   "octavius_playback_seek",
+   "octavius_playback_step_frame",
+   "octavius_playback_set_rate",
+   "octavius_playback_set_loop",
+   "octavius_playback_get_transport",
+   "octavius_playback_tick",
+   "octavius_playback_sync_from_store"
+  ],
+  "preview": [
+   "octavius_preview_diagnostics",
+   "octavius_preview_attach_stream",
+   "octavius_preview_detach_stream",
+   "octavius_preview_stream_status",
+   "octavius_preview_ack",
+   "octavius_preview_fetched",
+   "octavius_preview_presentation_status",
+   "octavius_preview_render_set_enabled",
+   "octavius_preview_render_generate",
+   "octavius_preview_render_cancel",
+   "octavius_preview_render_status",
+   "octavius_preview_render_clear",
+   "octavius_preview_readback",
+   "octavius_preview_config",
+   "octavius_preview_get_config",
+   "octavius_preview_perf_snapshot",
+   "octavius_preview_perf_export",
+   "octavius_preview_perf_reset",
+   "octavius_preview_diag",
+   "octavius_preview_decode_diagnosis",
+   "octavius_preview_surface_status",
+   "octavius_preview_surface_attach",
+   "octavius_preview_surface_set_bounds",
+   "octavius_preview_surface_set_visible",
+   "octavius_preview_surface_detach",
+   "octavius_preview_surface_geometry_proof"
+  ],
+  "source-monitor": [
+   "octavius_source_open",
+   "octavius_source_close",
+   "octavius_source_play",
+   "octavius_source_pause",
+   "octavius_source_seek",
+   "octavius_source_step_frame",
+   "octavius_source_status",
+   "octavius_source_attach_stream",
+   "octavius_source_detach_stream",
+   "octavius_source_ack",
+   "octavius_source_fetched"
+  ],
+  "audio": [
+   "octavius_audio_load",
+   "octavius_audio_play",
+   "octavius_audio_pause",
+   "octavius_audio_seek",
+   "octavius_audio_set_volume",
+   "octavius_audio_set_fade",
+   "octavius_audio_playhead",
+   "octavius_audio_is_active",
+   "octavius_audio_session_create",
+   "octavius_audio_session_play",
+   "octavius_audio_session_pause",
+   "octavius_audio_session_seek",
+   "octavius_audio_session_playhead",
+   "octavius_audio_session_is_active",
+   "octavius_audio_session_is_playing",
+   "octavius_audio_session_stats",
+   "octavius_audio_session_prep_stats",
+   "octavius_audio_session_is_rerendering",
+   "octavius_audio_session_set_effect_param",
+   "octavius_audio_session_set_clip_volume",
+   "octavius_audio_session_set_volume",
+   "octavius_audio_session_set_clip_keyframes",
+   "octavius_audio_session_set_clip_range_effects",
+   "octavius_audio_session_set_clip_pan",
+   "octavius_audio_session_set_track_effect_param",
+   "octavius_audio_session_track_tap",
+   "octavius_audio_session_tap",
+   "octavius_audio_effect_curve",
+   "octavius_audio_session_clip_preview",
+   "octavius_audio_session_dispose",
+   "octavius_audio_diagnose",
+   "octavius_audio_waveform_bytes",
+   "octavius_audio_waveform_peaks",
+   "octavius_audio_analyze",
+   "octavius_audio_lab_process",
+   "octavius_audio_lab_apply"
+  ],
+  "captions": [
+   "octavius_captions_probe",
+   "octavius_captions_status",
+   "octavius_captions_download",
+   "octavius_captions_cancel_download",
+   "octavius_captions_import",
+   "octavius_captions_generate",
+   "octavius_captions_cancel_generate"
+  ],
+  "clipping": [
+   "octavius_clipping_start",
+   "octavius_clipping_cancel",
+   "octavius_clipping_status",
+   "octavius_clipping_results",
+   "octavius_clipping_delete",
+   "octavius_clipping_import"
+  ],
+  "cache": [
+   "octavius_cache_stats",
+   "octavius_cache_clear",
+   "octavius_cache_set_capacity",
+   "octavius_cache_invalidate",
+   "octavius_cache_tier"
+  ],
+  "mask-matte": [
+   "octavius_matte_stage_begin",
+   "octavius_matte_stage_append",
+   "octavius_matte_stage_finish",
+   "octavius_matte_stage_abort",
+   "octavius_matte_preview_sync",
+   "octavius_mask_segment_frame",
+   "octavius_mask_refine_matte",
+   "octavius_mask_track_sequence",
+   "octavius_mask_invalidate_range",
+   "octavius_mask_add",
+   "octavius_mask_update",
+   "octavius_mask_remove"
+  ],
+  "export": [
+   "octavius_export_start",
+   "octavius_export_capabilities",
+   "octavius_export_status",
+   "octavius_export_cancel",
+   "octavius_export_clear",
+   "octavius_export_save"
+  ],
+  "browser-research": [
+   "octavius_browser_status",
+   "octavius_browser_open",
+   "octavius_browser_close",
+   "octavius_browser_command",
+   "octavius_browser_perceive",
+   "octavius_browser_act",
+   "octavius_browser_diagnostics",
+   "octavius_browser_diag_snapshot",
+   "octavius_browser_diag_events",
+   "octavius_browser_spawn_matrix",
+   "octavius_browser_spawn_reproducer",
+   "octavius_browser_stop",
+   "octavius_browser_authorize",
+   "octavius_browser_list_sessions",
+   "octavius_browser_research_start",
+   "octavius_browser_research_discover",
+   "octavius_browser_research_expand",
+   "octavius_browser_research_status",
+   "octavius_browser_research_takeover",
+   "octavius_browser_research_resume",
+   "octavius_browser_research_acquire",
+   "octavius_browser_research_fulfill",
+   "octavius_web_search",
+   "octavius_media_search",
+   "octavius_media_fetch",
+   "octavius_browser_clear_session",
+   "octavius_browser_import_download",
+   "octavius_browser_add_to_timeline",
+   "octavius_browser_window_minimize",
+   "octavius_browser_window_front",
+   "octavius_browser_host_ensure",
+   "octavius_browser_host_set_bounds",
+   "octavius_browser_host_set_surface",
+   "octavius_browser_host_geometry_proof",
+   "octavius_browser_host_set_visible",
+   "octavius_browser_host_window_state",
+   "octavius_browser_host_session_info",
+   "octavius_browser_auth_prompt",
+   "octavius_browser_set_popup_policy",
+   "octavius_browser_host_destroy",
+   "octavius_browser_host_runtime_version",
+   "octavius_research_extract"
+  ],
+  "ai-gateway": [
+   "octavius_ai_status",
+   "octavius_ai_configure",
+   "octavius_ai_clear",
+   "octavius_ai_generate",
+   "octavius_ai_stream",
+   "octavius_ai_cancel",
+   "octavius_ai_discover",
+   "octavius_ai_test",
+   "octavius_ai_stream_probe",
+   "octavius_ai_trace",
+   "octavius_ai_trace_path",
+   "octavius_ai_activate_provider"
+  ]
+ },
+ "commands": [
+  {
+   "name": "octavius_vcs_current_state",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_save_version",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_get_graph",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_list_versions",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_compare_versions",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_switch_branch",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_create_branch",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_restore_version",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_preview_version",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_preview_begin",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/historical_preview.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_preview_frame",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/historical_preview.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_preview_end",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/historical_preview.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_historical_export",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_combine_branches",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_revert_commit",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_cherry_pick",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_list_milestones",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_render_dependency_manifest",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_verify_render_dependencies",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_create_milestone",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_delete_milestone",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_rollback_branch",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_scan_recovery",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_recover_candidate",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_discard_recovery_candidate",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_trigger_recovery_snapshot",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_history_page",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_update_milestone",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_unprotect_milestone",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_verify_integrity",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_garbage_collect",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_list_blocking_transactions",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_abandon_conflict",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_vcs_resolve_conflict",
+   "group": "vcs",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/vcs.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_ping",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/system.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_clock_anchor",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/system.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_versions",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/system.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_new_project",
+   "group": "project",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/project.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_probe_media",
+   "group": "media",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/media.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_pick_media",
+   "group": "media",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/media.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_project_io_begin",
+   "group": "project",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/project.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_project_save",
+   "group": "project",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/project.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_project_save_copy",
+   "group": "project",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/project.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_project_save_current",
+   "group": "project",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/project.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_project_load",
+   "group": "project",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/project.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_project_hydrate",
+   "group": "project",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/project.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_assets_init",
+   "group": "media",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/media.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_import_media",
+   "group": "media",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/media.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_cancel_import",
+   "group": "media",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/media.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_extract_audio",
+   "group": "media",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/media.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_ingest_blob_start",
+   "group": "media",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/media.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_ingest_blob_chunk",
+   "group": "media",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/media.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_ingest_blob_abort",
+   "group": "media",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/media.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_ingest_blob_finish",
+   "group": "media",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/media.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_dispatch",
+   "group": "dispatch-history",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_dispatch_fenced",
+   "group": "dispatch-history",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_project_envelope",
+   "group": "project",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_transaction_status",
+   "group": "dispatch-history",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_drop_media",
+   "group": "media",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/media.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_undo",
+   "group": "dispatch-history",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_redo",
+   "group": "dispatch-history",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_batch_begin",
+   "group": "dispatch-history",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_batch_end",
+   "group": "dispatch-history",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_batch_cancel",
+   "group": "dispatch-history",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_snap_begin",
+   "group": "snap-track",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/snap.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_snap_evaluate",
+   "group": "snap-track",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/snap.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_snap_end",
+   "group": "snap-track",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/snap.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_track_forward_selection",
+   "group": "snap-track",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/track_forward.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_undo_redo_state",
+   "group": "dispatch-history",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_get_project",
+   "group": "project",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/project.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_store_revision",
+   "group": "project",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/project.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_get_media",
+   "group": "media",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/media.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_runtime_status",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/system.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_playback_play",
+   "group": "playback",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/playback.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_playback_pause",
+   "group": "playback",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/playback.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_playback_stop",
+   "group": "playback",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/playback.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_playback_seek",
+   "group": "playback",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/playback.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_playback_step_frame",
+   "group": "playback",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/playback.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_playback_set_rate",
+   "group": "playback",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/playback.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_playback_set_loop",
+   "group": "playback",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/playback.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_playback_get_transport",
+   "group": "playback",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/playback.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_diagnostics",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/preview.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_playback_tick",
+   "group": "playback",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/playback.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_playback_sync_from_store",
+   "group": "playback",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/playback.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_evaluate_scene",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/preview.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_evaluate_scene_at_playhead",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/preview.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_render_frame",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/preview.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_attach_stream",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/preview_stream.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_detach_stream",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/preview_stream.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_stream_status",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/preview_stream.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_ack",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/preview_stream.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_fetched",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/preview_stream.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_source_open",
+   "group": "source-monitor",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/source_monitor.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_source_close",
+   "group": "source-monitor",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/source_monitor.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_source_play",
+   "group": "source-monitor",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/source_monitor.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_source_pause",
+   "group": "source-monitor",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/source_monitor.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_source_seek",
+   "group": "source-monitor",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/source_monitor.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_source_step_frame",
+   "group": "source-monitor",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/source_monitor.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_source_status",
+   "group": "source-monitor",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/source_stream.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_source_attach_stream",
+   "group": "source-monitor",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/source_stream.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_source_detach_stream",
+   "group": "source-monitor",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/source_stream.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_source_ack",
+   "group": "source-monitor",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/source_stream.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_source_fetched",
+   "group": "source-monitor",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/source_stream.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_presentation_status",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/preview_stream.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_render_set_enabled",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/preview_render/commands.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_render_generate",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/preview_render/commands.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_render_cancel",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/preview_render/commands.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_render_status",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/preview_render/commands.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_render_clear",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/preview_render/commands.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_readback",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/preview.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_compute_scopes",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/scopes.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_config",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/preview.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_get_config",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/preview.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_load",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_play",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_pause",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_seek",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_set_volume",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_set_fade",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_playhead",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_is_active",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_session_create",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_session_play",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_session_pause",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_session_seek",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_session_playhead",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_session_is_active",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_session_is_playing",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_session_stats",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_session_prep_stats",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_session_is_rerendering",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_session_set_effect_param",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_session_set_clip_volume",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_session_set_volume",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_session_set_clip_keyframes",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_session_set_clip_range_effects",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_session_set_clip_pan",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_session_set_track_effect_param",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_session_track_tap",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_session_tap",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_effect_curve",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_session_clip_preview",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_session_dispose",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_diagnose",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_waveform_bytes",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_waveform_peaks",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_analyze",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_lab_process",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio_lab.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_audio_lab_apply",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio_lab.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_captions_probe",
+   "group": "captions",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/captions.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_captions_status",
+   "group": "captions",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/captions.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_captions_download",
+   "group": "captions",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/captions.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_captions_cancel_download",
+   "group": "captions",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/captions.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_captions_import",
+   "group": "captions",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/captions.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_captions_generate",
+   "group": "captions",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/captions.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_captions_cancel_generate",
+   "group": "captions",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/captions.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_clipping_start",
+   "group": "clipping",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/clipping.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_clipping_cancel",
+   "group": "clipping",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/clipping.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_clipping_status",
+   "group": "clipping",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/clipping.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_clipping_results",
+   "group": "clipping",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/clipping.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_clipping_delete",
+   "group": "clipping",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/clipping.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_clipping_import",
+   "group": "clipping",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/clipping_import.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_perf_snapshot",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/preview.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_perf_export",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/preview.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_perf_reset",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/preview.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_system_telemetry",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/system.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_resource_telemetry_start",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/system.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_resource_telemetry_stop",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/system.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_resource_telemetry_summary",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/system.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_resource_telemetry_export",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/system.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_cache_stats",
+   "group": "cache",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/cache.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_cache_clear",
+   "group": "cache",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/cache.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_cache_set_capacity",
+   "group": "cache",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/cache.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_cache_invalidate",
+   "group": "cache",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/cache.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_cache_tier",
+   "group": "cache",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/cache.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_perf_snapshot",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/system.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_clock_probe",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/system.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_media_slot_metrics",
+   "group": "media",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/media.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_timeline_metrics",
+   "group": "media",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/media.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_record_timeline_metric",
+   "group": "media",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/media.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_media_slot_metrics_reset",
+   "group": "media",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/media.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_diag",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/preview.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_decode_diagnosis",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/preview.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_matte_stage_begin",
+   "group": "mask-matte",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mattes.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_matte_stage_append",
+   "group": "mask-matte",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mattes.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_matte_stage_finish",
+   "group": "mask-matte",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mattes.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_matte_stage_abort",
+   "group": "mask-matte",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mattes.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_matte_preview_sync",
+   "group": "mask-matte",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mattes.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mask_segment_frame",
+   "group": "mask-matte",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mask_intel.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mask_refine_matte",
+   "group": "mask-matte",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mask_intel.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mask_track_sequence",
+   "group": "mask-matte",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mask_intel.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mask_invalidate_range",
+   "group": "mask-matte",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mask_intel.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_export_start",
+   "group": "export",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/export.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_export_capabilities",
+   "group": "export",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/export.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_export_status",
+   "group": "export",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/export.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_export_cancel",
+   "group": "export",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/export.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_export_clear",
+   "group": "export",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/export.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_export_save",
+   "group": "export",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/export.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_clipboard_copy",
+   "group": "dispatch-history",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_clipboard_paste",
+   "group": "dispatch-history",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_clipboard_cut",
+   "group": "dispatch-history",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_effect_copy",
+   "group": "dispatch-history",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_effect_copy_all",
+   "group": "dispatch-history",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_effect_paste",
+   "group": "dispatch-history",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_keyframe_add",
+   "group": "dispatch-history",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_keyframe_update",
+   "group": "dispatch-history",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_keyframe_remove",
+   "group": "dispatch-history",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_keyframe_move",
+   "group": "dispatch-history",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mask_add",
+   "group": "mask-matte",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mask_update",
+   "group": "mask-matte",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mask_remove",
+   "group": "mask-matte",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_shape_add",
+   "group": "dispatch-history",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_status",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/control.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_open",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/control.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_close",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/control.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_command",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/control.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_perceive",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/control.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_act",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/control.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_diagnostics",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/control.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_diag_snapshot",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/control.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_diag_events",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/control.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_spawn_matrix",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/control.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_track_mask",
+   "group": "snap-track",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_track_mask_cancel",
+   "group": "snap-track",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_spawn_reproducer",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/control.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_stop",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/control.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_authorize",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/control.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_list_sessions",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/control.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_research_start",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/research_session.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_research_discover",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/research_session.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_research_expand",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/research_session.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_research_status",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/research_session.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_research_takeover",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/research_session.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_research_resume",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/research_session.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_research_acquire",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/research_acquisition.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_research_fulfill",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/research_acquisition.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_web_search",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/media.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_media_search",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/media.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_media_fetch",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/media.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_clear_session",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/control.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_import_download",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/research_acquisition.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_add_to_timeline",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/research_acquisition.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_window_minimize",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/control.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_window_front",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/control.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_host_ensure",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/host.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_host_set_bounds",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/host.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_host_set_surface",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/host.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_host_geometry_proof",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/host.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_host_set_visible",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/host.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_host_window_state",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/host.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_host_session_info",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/host.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_auth_prompt",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/host.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_set_popup_policy",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/host.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_host_destroy",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/host.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_browser_host_runtime_version",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/host.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_research_extract",
+   "group": "browser-research",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/browser_cmd/research_acquisition.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_ai_status",
+   "group": "ai-gateway",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/ai/gateway/config.rs",
+    "apps/desktop/src-tauri/src/commands/ai_cmd.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_ai_configure",
+   "group": "ai-gateway",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/ai/gateway/config.rs",
+    "apps/desktop/src-tauri/src/commands/ai_cmd.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_ai_clear",
+   "group": "ai-gateway",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/ai/gateway/config.rs",
+    "apps/desktop/src-tauri/src/commands/ai_cmd.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_ai_generate",
+   "group": "ai-gateway",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/ai/gateway/generate.rs",
+    "apps/desktop/src-tauri/src/commands/ai_cmd.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_ai_stream",
+   "group": "ai-gateway",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/ai/gateway/stream.rs",
+    "apps/desktop/src-tauri/src/commands/ai_cmd.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_ai_cancel",
+   "group": "ai-gateway",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/ai/gateway/config.rs",
+    "apps/desktop/src-tauri/src/commands/ai_cmd.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_ai_discover",
+   "group": "ai-gateway",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/ai/gateway/discover.rs",
+    "apps/desktop/src-tauri/src/commands/ai_cmd.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_ai_test",
+   "group": "ai-gateway",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/ai/gateway/discover.rs",
+    "apps/desktop/src-tauri/src/commands/ai_cmd.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_ai_stream_probe",
+   "group": "ai-gateway",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/ai/gateway/probe.rs",
+    "apps/desktop/src-tauri/src/commands/ai_cmd.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_ai_trace",
+   "group": "ai-gateway",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/ai_cmd.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_ai_trace_path",
+   "group": "ai-gateway",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/ai_cmd.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_ai_activate_provider",
+   "group": "ai-gateway",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/ai/gateway/config.rs",
+    "apps/desktop/src-tauri/src/commands/ai_cmd.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_surface_status",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/preview_surface/commands.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_surface_attach",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/preview_surface/commands.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_surface_set_bounds",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/preview_surface/commands.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_surface_set_visible",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/preview_surface/commands.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_surface_detach",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/preview_surface/commands.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_preview_surface_geometry_proof",
+   "group": "preview",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/preview_surface/commands.rs"
+   ],
+   "registered": true
+  }
+ ],
+ "missingDefinitions": []
+}

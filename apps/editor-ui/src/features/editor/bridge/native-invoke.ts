@@ -30,6 +30,17 @@ interface TauriInvokeInternals {
 	invoke<T>(cmd: string, payload?: unknown): Promise<T>;
 }
 
+// MDS: IPC span timing. The MDS client does not import this module, so this
+// is a one-way dependency (no cycle) and a cheap no-op when no session runs.
+import { mdsTrackIpc } from "./mds-client";
+
+function perfStartNs(): number {
+	if (typeof performance !== "undefined" && typeof performance.now === "function") {
+		return Math.round(performance.now() * 1_000_000);
+	}
+	return Date.now() * 1_000_000;
+}
+
 function getInvokeInternals(): TauriInvokeInternals | null {
 	if (typeof window === "undefined") return null;
 	const internals = (
@@ -72,7 +83,9 @@ export function invokeNative<T>(
 	const internals = getInvokeInternals();
 	if (!internals) return null;
 	const timeoutMs = options.timeoutMs ?? DEFAULT_INVOKE_TIMEOUT_MS;
+	const mdsStartNs = perfStartNs();
 	const pending = internals.invoke<T>(command, args);
+	mdsTrackIpc(command, args, mdsStartNs, pending);
 	if (!(timeoutMs > 0)) return pending;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const bound = new Promise<T>((_, reject) => {
