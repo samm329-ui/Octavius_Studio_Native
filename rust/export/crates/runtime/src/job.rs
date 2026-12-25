@@ -1378,10 +1378,10 @@ pub(crate) async fn run_export_pipeline(
 
     match (stream.take(), sequence_stream.take()) {
         (Some(handle), _) => {
-            handle.finish()?;
+            handle.finish(&cancellation)?;
         }
         (None, Some(seq)) => {
-            let written = seq.finish()?;
+            let written = seq.finish(&cancellation)?;
             if written as u64 != total_frames {
                 ner_muxer::remove_sequence_files(
                     std::path::Path::new(&output_path),
