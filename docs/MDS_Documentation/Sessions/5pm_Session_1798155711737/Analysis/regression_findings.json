@@ -1,0 +1,173 @@
+{
+  "findings": [
+    {
+      "class": "POTENTIAL_ISSUE",
+      "confidence": 0.99,
+      "detail": "11 diagnostic events were dropped (overflow=0, lock_contention=11, dropped_bytes=2937). This is a measurement limitation, not an application defect; reduce hot-path event volume or increase buffer capacity.",
+      "evidence": {
+        "events_dropped": 11,
+        "overflow_events": 0
+      },
+      "id": "MDS-F001",
+      "subsystem": "sh-runtime",
+      "title": "Diagnostic event loss detected"
+    },
+    {
+      "class": "UNVERIFIED",
+      "confidence": 0.5,
+      "detail": "only 1 sample(s); latency conclusions need at least 5 samples.",
+      "evidence": {
+        "samples": 1
+      },
+      "id": "MDS-F002",
+      "subsystem": "sh-runtime",
+      "title": "Insufficient latency samples for sh-runtime::dispatch:LINK_CLIPS"
+    },
+    {
+      "class": "UNVERIFIED",
+      "confidence": 0.5,
+      "detail": "only 1 sample(s); latency conclusions need at least 5 samples.",
+      "evidence": {
+        "samples": 1
+      },
+      "id": "MDS-F003",
+      "subsystem": "sh-runtime",
+      "title": "Insufficient latency samples for sh-runtime::dispatch:SET_FPS"
+    },
+    {
+      "class": "UNVERIFIED",
+      "confidence": 0.5,
+      "detail": "only 2 sample(s); latency conclusions need at least 5 samples.",
+      "evidence": {
+        "samples": 2
+      },
+      "id": "MDS-F004",
+      "subsystem": "sh-runtime",
+      "title": "Insufficient latency samples for sh-runtime::dispatch:ADD_MEDIA_ASSET"
+    },
+    {
+      "class": "UNVERIFIED",
+      "confidence": 0.5,
+      "detail": "only 2 sample(s); latency conclusions need at least 5 samples.",
+      "evidence": {
+        "samples": 2
+      },
+      "id": "MDS-F005",
+      "subsystem": "sh-runtime",
+      "title": "Insufficient latency samples for sh-runtime::dispatch:APPLY_EFFECT"
+    },
+    {
+      "class": "UNVERIFIED",
+      "confidence": 0.5,
+      "detail": "only 3 sample(s); latency conclusions need at least 5 samples.",
+      "evidence": {
+        "samples": 3
+      },
+      "id": "MDS-F006",
+      "subsystem": "sh-runtime",
+      "title": "Insufficient latency samples for sh-runtime::dispatch:REMOVE_TRANSITION"
+    },
+    {
+      "class": "UNVERIFIED",
+      "confidence": 0.5,
+      "detail": "only 2 sample(s); latency conclusions need at least 5 samples.",
+      "evidence": {
+        "samples": 2
+      },
+      "id": "MDS-F007",
+      "subsystem": "sh-runtime",
+      "title": "Insufficient latency samples for sh-runtime::dispatch:ADD_UPLOAD"
+    },
+    {
+      "class": "UNVERIFIED",
+      "confidence": 0.5,
+      "detail": "only 1 sample(s); latency conclusions need at least 5 samples.",
+      "evidence": {
+        "samples": 1
+      },
+      "id": "MDS-F008",
+      "subsystem": "sh-runtime",
+      "title": "Insufficient latency samples for sh-runtime::dispatch:SET_CANVAS"
+    },
+    {
+      "class": "UNVERIFIED",
+      "confidence": 0.5,
+      "detail": "only 1 sample(s); latency conclusions need at least 5 samples.",
+      "evidence": {
+        "samples": 1
+      },
+      "id": "MDS-F009",
+      "subsystem": "sh-runtime",
+      "title": "Insufficient latency samples for sh-runtime::dispatch:SET_FONTS"
+    },
+    {
+      "class": "UNVERIFIED",
+      "confidence": 0.5,
+      "detail": "only 1 sample(s); latency conclusions need at least 5 samples.",
+      "evidence": {
+        "samples": 1
+      },
+      "id": "MDS-F010",
+      "subsystem": "sh-runtime",
+      "title": "Insufficient latency samples for sh-runtime::dispatch:UNLINK_CLIPS"
+    },
+    {
+      "class": "UNVERIFIED",
+      "confidence": 0.5,
+      "detail": "only 2 sample(s); latency conclusions need at least 5 samples.",
+      "evidence": {
+        "samples": 2
+      },
+      "id": "MDS-F011",
+      "subsystem": "sh-runtime",
+      "title": "Insufficient latency samples for sh-runtime::dispatch:RESOLVE_OVERWRITE"
+    },
+    {
+      "class": "UNVERIFIED",
+      "confidence": 0.5,
+      "detail": "only 4 sample(s); latency conclusions need at least 5 samples.",
+      "evidence": {
+        "samples": 4
+      },
+      "id": "MDS-F012",
+      "subsystem": "sh-runtime",
+      "title": "Insufficient latency samples for sh-runtime::dispatch:ADD_CLIP"
+    },
+    {
+      "class": "UNVERIFIED",
+      "confidence": 0.5,
+      "detail": "only 4 sample(s); latency conclusions need at least 5 samples.",
+      "evidence": {
+        "samples": 4
+      },
+      "id": "MDS-F013",
+      "subsystem": "sh-runtime",
+      "title": "Insufficient latency samples for sh-runtime::dispatch:MOVE_CLIP"
+    },
+    {
+      "class": "UNVERIFIED",
+      "confidence": 0.5,
+      "detail": "only 2 sample(s); latency conclusions need at least 5 samples.",
+      "evidence": {
+        "samples": 2
+      },
+      "id": "MDS-F014",
+      "subsystem": "sh-runtime",
+      "title": "Insufficient latency samples for sh-runtime::dispatch:ADD_TRACK"
+    },
+    {
+      "class": "RESOURCE_ANOMALY",
+      "confidence": 0.7,
+      "detail": "14 resource sample(s) recorded pressure tier 'critical'.",
+      "evidence": {
+        "samples": 14,
+        "tier": "critical"
+      },
+      "id": "MDS-F015",
+      "subsystem": "rs-oamr",
+      "title": "Memory pressure tier 'critical' observed"
+    }
+  ],
+  "note": "Includes all findings; CONFIRMED_DEFECT entries have direct recorded error/pixel evidence, MEASURED_BOTTLENECK entries meet the minimum sample threshold.",
+  "schema": "octavius.mds.regression_findings/1"
+}
