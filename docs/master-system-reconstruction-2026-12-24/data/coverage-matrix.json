@@ -1,0 +1,192 @@
+{
+ "generatedAt": "2026-12-24",
+ "universe": {
+  "sourceFiles": 3613,
+  "sourceLines": 1606613,
+  "note": "Source-code extensions from data/file-inventory.json; JSON fixtures and recorded test outputs are data, not implementation."
+ },
+ "areas": {
+  "apps/desktop": {
+   "sourceFiles": 280,
+   "sourceLines": 118416,
+   "regions": [
+    "ipc",
+    "sh-runtime",
+    "sh-preview",
+    "sh-delivery",
+    "sh-preview-cache",
+    "sh-browser",
+    "sh-ai-gateway",
+    "me-providers",
+    "me-ingest"
+   ],
+   "explicitlyCitedFiles": 92,
+   "citedSamples": [
+    "apps/desktop/src-tauri/src/media_providers/slots.rs",
+    "apps/desktop/src-tauri/src/app.rs",
+    "apps/desktop/src-tauri/src/models.rs",
+    "apps/desktop/src-tauri/src/playback_clock.rs",
+    "apps/desktop/src-tauri/src/commands/export.rs",
+    "apps/desktop/src-tauri/src/frame_stream.rs",
+    "apps/desktop/src-tauri/src/commands/preview_stream.rs",
+    "apps/desktop/src-tauri/src/commands/project.rs"
+   ],
+   "verdict": "mapped: area assigned to regions and at least one file cited as direct evidence"
+  },
+  "apps/editor-ui": {
+   "sourceFiles": 1331,
+   "sourceLines": 275188,
+   "regions": [
+    "ui-shell",
+    "ui-panels",
+    "ui-timeline",
+    "ui-player",
+    "fe-state",
+    "fe-bridge",
+    "fe-ai"
+   ],
+   "explicitlyCitedFiles": 227,
+   "citedSamples": [
+    "apps/editor-ui/src/features/editor/editor.tsx",
+    "apps/editor-ui/src/features/editor/panel-visibility-context.tsx",
+    "apps/editor-ui/src/features/editor/menu-bar.tsx",
+    "apps/editor-ui/src/features/editor/editing-toolbar.tsx",
+    "apps/editor-ui/src/features/editor/media-toolbar.tsx",
+    "apps/editor-ui/src/features/editor/control-item/floating-controls/floating-control.tsx",
+    "apps/editor-ui/src/features/editor/layout/editor-areas.tsx",
+    "apps/editor-ui/src/features/editor/layout/sidebar-panels.tsx"
+   ],
+   "verdict": "mapped: area assigned to regions and at least one file cited as direct evidence"
+  },
+  "connector": {
+   "sourceFiles": 23,
+   "sourceLines": 2801,
+   "regions": [
+    "connector"
+   ],
+   "explicitlyCitedFiles": 19,
+   "citedSamples": [
+    "connector/src/types/snapshot.ts",
+    "connector/src/types/transfer-plan.ts",
+    "connector/src/types/manifest.ts",
+    "connector/src/classifier/classifier.ts",
+    "connector/src/classifier/rules.ts",
+    "connector/src/classifier/bake-groups.ts",
+    "connector/src/writers/xmeml-writer.ts",
+    "connector/src/writers/srt-writer.ts"
+   ],
+   "verdict": "mapped: area assigned to regions and at least one file cited as direct evidence"
+  },
+  "rust/engine": {
+   "sourceFiles": 918,
+   "sourceLines": 311179,
+   "regions": [
+    "eng-core",
+    "eng-app",
+    "eng-format",
+    "eng-media",
+    "eng-preview-cache",
+    "pb-engine",
+    "pb-audio",
+    "ai-captions",
+    "ai-clipping",
+    "vcs"
+   ],
+   "explicitlyCitedFiles": 158,
+   "citedSamples": [
+    "rust/engine/crates/octavius-app/src/dispatch.rs",
+    "rust/engine/crates/octavius-playback/src/engine.rs",
+    "rust/engine/crates/octavius-playback/src/fast_path.rs",
+    "rust/engine/crates/octavius-preview-cache/src/store.rs",
+    "rust/engine/crates/octavius-format/src/recovery.rs",
+    "rust/engine/crates/octavius-core/src/model.rs",
+    "rust/engine/crates/octavius-core/src/commands.rs",
+    "rust/engine/crates/octavius-core/src/command_registry.rs"
+   ],
+   "verdict": "mapped: area assigned to regions and at least one file cited as direct evidence"
+  },
+  "rust/export": {
+   "sourceFiles": 559,
+   "sourceLines": 250068,
+   "regions": [
+    "ev-core",
+    "rd-cpu",
+    "gpu-exec",
+    "rg-graph",
+    "ex-runtime",
+    "ex-audio",
+    "ex-encode",
+    "ex-preflight",
+    "rs-oamr",
+    "rs-caches",
+    "ai-mask",
+    "me-decode"
+   ],
+   "explicitlyCitedFiles": 131,
+   "citedSamples": [
+    "rust/export/crates/decoder/src/types.rs",
+    "rust/export/crates/decoder/src/video_provider.rs",
+    "rust/export/crates/decoder/src/streaming/process.rs",
+    "rust/export/crates/decoder/src/streaming/windows.rs",
+    "rust/export/crates/decoder/src/gstreamer_provider.rs",
+    "rust/export/crates/decoder/src/decoder_policy.rs",
+    "rust/export/crates/decoder/src/ffmpeg/resolver.rs",
+    "rust/export/crates/decoder/src/ffmpeg/capabilities.rs"
+   ],
+   "verdict": "mapped: area assigned to regions and at least one file cited as direct evidence"
+  },
+  "rust/vendor": {
+   "sourceFiles": 59,
+   "sourceLines": 15329,
+   "regions": [
+    "tech-ext"
+   ],
+   "explicitlyCitedFiles": 1,
+   "citedSamples": [
+    "rust/vendor/cpal"
+   ],
+   "verdict": "mapped: area assigned to regions and at least one file cited as direct evidence"
+  },
+  "scripts": {
+   "sourceFiles": 4,
+   "sourceLines": 852,
+   "regions": [
+    "build-tooling"
+   ],
+   "explicitlyCitedFiles": 5,
+   "citedSamples": [
+    "scripts/ci/windows-release-gate.ps1",
+    "scripts/ci/vendored-deps-gate.mjs",
+    "scripts/generate-capabilities.mjs",
+    "scripts/generate-audio-matrix.ts",
+    "scripts"
+   ],
+   "verdict": "mapped: area assigned to regions and at least one file cited as direct evidence"
+  },
+  "tools": {
+   "sourceFiles": 35,
+   "sourceLines": 9793,
+   "regions": [
+    "build-tooling"
+   ],
+   "explicitlyCitedFiles": 0,
+   "citedSamples": [],
+   "verdict": "grouped: area assigned to regions, no file individually cited"
+  },
+  "verify": {
+   "sourceFiles": 72,
+   "sourceLines": 6629,
+   "regions": [
+    "build-tooling"
+   ],
+   "explicitlyCitedFiles": 4,
+   "citedSamples": [
+    "verify/bridge-wiring-gate.mjs",
+    "verify/timeline-parity.mjs",
+    "verify/production-csp-gate.mjs",
+    "verify/upload-store-facade-gate.mjs"
+   ],
+   "verdict": "mapped: area assigned to regions and at least one file cited as direct evidence"
+  }
+ }
+}
