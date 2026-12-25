@@ -1,0 +1,2666 @@
+{
+ "source": "docs/architecture-forensics-2026-12-23/MASTER_DEEP_ARCHITECTURE.md",
+ "subgraphs": [
+  {
+   "id": "L0",
+   "label": "L0 · PRODUCT POSITION · what a professional NLE for movies must deliver"
+  },
+  {
+   "id": "L0B",
+   "label": "L0B · PRODUCT SURFACES · the professional user's entry points"
+  },
+  {
+   "id": "L1",
+   "label": "L1 · FRONTEND · Next.js + React + TypeScript · apps/editor-ui"
+  },
+  {
+   "id": "L2",
+   "label": "L2 · IPC BOUNDARY · Tauri command surface"
+  },
+  {
+   "id": "L3",
+   "label": "L3 · SHELL RUNTIME · apps/desktop · src-tauri"
+  },
+  {
+   "id": "L4",
+   "label": "L4 · AUTHORITATIVE STATE · rust/engine"
+  },
+  {
+   "id": "L5",
+   "label": "L5 · MEDIA INGESTION · file to asset to timeline"
+  },
+  {
+   "id": "L6",
+   "label": "L6 · DECODE · frame providers"
+  },
+  {
+   "id": "L7",
+   "label": "L7 · EVALUATE · time to frame description"
+  },
+  {
+   "id": "L8",
+   "label": "L8 · RENDER AND GPU · wgpu"
+  },
+  {
+   "id": "L9",
+   "label": "L9 · DELIVERY · preview to screen"
+  },
+  {
+   "id": "L10",
+   "label": "L10 · EXPORT · frame to file"
+  },
+  {
+   "id": "L11",
+   "label": "L11 · AUDIO · live and export"
+  },
+  {
+   "id": "L12",
+   "label": "L12 · CACHES AND RESOURCES · the OAMR runtime"
+  },
+  {
+   "id": "L13",
+   "label": "L13 · EVIDENCE AND QUALIFICATION"
+  },
+  {
+   "id": "L14",
+   "label": "L14 · HOW TO READ THIS MAP"
+  },
+  {
+   "id": "L1C",
+   "label": "L1C · UI CONTROL SURFACE · verified from source"
+  },
+  {
+   "id": "L4C",
+   "label": "L4C · PROJECT SCHEMAS · octavius-core model.rs · 38 top-level types"
+  },
+  {
+   "id": "L10B",
+   "label": "L10B · AI · CAPTIONS · CLIPPING · BROWSER"
+  },
+  {
+   "id": "L12B",
+   "label": "L12B · CONCURRENCY AND EXECUTION · static mention counts"
+  },
+  {
+   "id": "L15",
+   "label": "L15 · TECHNOLOGY MAP · verified integrations"
+  },
+  {
+   "id": "L16",
+   "label": "L16 · OAMR RESOURCE REGISTRY"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "V_POS",
+   "label": "Professional NLE · movies and episodic<br/>multi-track · long timelines · finishing"
+  },
+  {
+   "id": "V_PREC",
+   "label": "PRECISION requirement<br/>frame-exact rational time · exact undo"
+  },
+  {
+   "id": "V_QUAL",
+   "label": "QUALITY requirement<br/>full FP16 working path · HDR · 10-bit"
+  },
+  {
+   "id": "V_PERF",
+   "label": "PERFORMANCE requirement<br/>30 and 60 FPS with real effect stacks"
+  },
+  {
+   "id": "V_REL",
+   "label": "RELIABILITY requirement<br/>4-hour projects · crash recovery"
+  },
+  {
+   "id": "P_IMPORT",
+   "label": "Media bin and import"
+  },
+  {
+   "id": "P_TIMELINE",
+   "label": "Timeline and trim tools"
+  },
+  {
+   "id": "P_MONITOR",
+   "label": "Program and Source monitor"
+  },
+  {
+   "id": "P_INSPECT",
+   "label": "Inspector · effects · keyframes · curves · color"
+  },
+  {
+   "id": "P_TEXT",
+   "label": "Text · captions · subtitles"
+  },
+  {
+   "id": "P_AUDIO",
+   "label": "Audio mixer · live session"
+  },
+  {
+   "id": "P_EXPORT",
+   "label": "Export and delivery"
+  },
+  {
+   "id": "P_PROJECT",
+   "label": "Project · save · versions · recovery"
+  },
+  {
+   "id": "UI_APP",
+   "label": "Next.js app router<br/>layout · page · edit · export"
+  },
+  {
+   "id": "UI_EDITOR",
+   "label": "editor.tsx · editor workspace"
+  },
+  {
+   "id": "UI_TSSTORE",
+   "label": "engine-core store.ts<br/>optimistic mirror + history"
+  },
+  {
+   "id": "UI_REDUCER",
+   "label": "engine-core reducer.ts<br/>same semantics as Rust reducer"
+  },
+  {
+   "id": "UI_CMDS",
+   "label": "commands part_01-03<br/>EditorCommand builders"
+  },
+  {
+   "id": "UI_FACADE",
+   "label": "bridge dispatch-facade.ts<br/>routes local + native"
+  },
+  {
+   "id": "UI_EVENTS",
+   "label": "native-event-bridge.ts<br/>Tauri invoke and events"
+  },
+  {
+   "id": "UI_REV",
+   "label": "native revision mirror<br/>debounce 120 ms · throttle 33 ms"
+  },
+  {
+   "id": "UI_CANVAS",
+   "label": "preview canvas · WebGPU"
+  },
+  {
+   "id": "UI_TIMELINE",
+   "label": "timeline.tsx + tracks layer<br/>virtualized horizontal viewport"
+  },
+  {
+   "id": "UI_PANEL",
+   "label": "project panel · media bin<br/>reads TS uploads"
+  },
+  {
+   "id": "UI_KF",
+   "label": "keyframe engine + curve graph<br/>WASM easing from ner-curves"
+  },
+  {
+   "id": "UI_CAPTION",
+   "label": "caption preview<br/>DOM + CSS layout"
+  },
+  {
+   "id": "UI_EXPORT",
+   "label": "export workspace + render adapters<br/>TWO live IPC adapters"
+  },
+  {
+   "id": "IPC_INVOKE",
+   "label": "invoke command string<br/>274 octavius commands registered"
+  },
+  {
+   "id": "IPC_REG",
+   "label": "generate_handler macro<br/>bridge gate 261 defined = 261 registered"
+  },
+  {
+   "id": "IPC_CHANNEL",
+   "label": "Channel frame delivery<br/>bounded in-flight bytes"
+  },
+  {
+   "id": "IPC_EVENTS",
+   "label": "events · project-changed · playback-tick<br/>playback-anchor · preview-frame<br/>preview-surface-state · export-done<br/>playback-ended"
+  },
+  {
+   "id": "SH_APP",
+   "label": "app.rs · Tauri builder + startup watchdog"
+  },
+  {
+   "id": "SH_STATE",
+   "label": "AppState · state core.rs<br/>Store · PlaybackEngine · Preview · Audio"
+  },
+  {
+   "id": "SH_GATE",
+   "label": "transport gate · no two clocks"
+  },
+  {
+   "id": "SH_CLOCK",
+   "label": "playback clock thread · 8 ms tick"
+  },
+  {
+   "id": "SH_PREROLL",
+   "label": "preroll · 500 ms max wait"
+  },
+  {
+   "id": "SH_SCHED",
+   "label": "FrameScheduler · AtomicU64<br/>newest wins · no queue"
+  },
+  {
+   "id": "SH_SNAP",
+   "label": "SnapshotCache · generation + revision<br/>stale-while-revalidate · 8 s budget"
+  },
+  {
+   "id": "SH_RING",
+   "label": "PreviewRing · 4-8 slots"
+  },
+  {
+   "id": "SH_DELIVERY",
+   "label": "delivery worker<br/>identity revalidate + deadline decide"
+  },
+  {
+   "id": "SH_SIDECAR",
+   "label": "presentation sidecar<br/>12 entries · 3 s TTL · 32 acks"
+  },
+  {
+   "id": "SH_SURFACE",
+   "label": "preview surface · wgpu native presenter"
+  },
+  {
+   "id": "SH_STREAM",
+   "label": "FrameStream · 64 MiB soft · 256 MiB hard"
+  },
+  {
+   "id": "SH_RWORK",
+   "label": "render worker · runs at sequence FPS deadline"
+  },
+  {
+   "id": "SH_BAKE",
+   "label": "preview_render · P-3 bake worker<br/>render → encode → validate → commit"
+  },
+  {
+   "id": "SH_BAKE_READ",
+   "label": "baked segment reader<br/>own ffmpeg child"
+  },
+  {
+   "id": "SH_SLOT",
+   "label": "media slot lock"
+  },
+  {
+   "id": "SH_PROV",
+   "label": "MediaProviderCache · decoder sessions"
+  },
+  {
+   "id": "SH_GOV",
+   "label": "resource governor thread · 500 ms<br/>samples machine · acts on tier change"
+  },
+  {
+   "id": "SH_TEL",
+   "label": "resource telemetry · PDH + GlobalMemoryStatusEx<br/>opt-in ring"
+  },
+  {
+   "id": "SH_PROC",
+   "label": "process lifecycle<br/>Windows job objects kill-on-close<br/>staging sweep on boot"
+  },
+  {
+   "id": "PB_SCAN",
+   "label": "BREAK · full scan every live frame<br/>collect_skipped walks all 2640 clips<br/>even when the frame cache hits"
+  },
+  {
+   "id": "PB_SNAPB",
+   "label": "BREAK · project_to_state rebuilds<br/>all 2640 snapshot clips on a render edit<br/>about 72 ms in debug"
+  },
+  {
+   "id": "PB_TEL",
+   "label": "LIMIT · telemetry ring holds 2048 samples<br/>500 ms each = about 17 minutes<br/>cannot cover a 4-hour run"
+  },
+  {
+   "id": "PB_BAKE",
+   "label": "UNPROVEN · bake isolation means<br/>governor step-down cannot reach the bake<br/>concurrent bake + playback not tested"
+  },
+  {
+   "id": "ST_RUST",
+   "label": "APP Store · parking_lot Mutex in AppState<br/>the single project writer on desktop"
+  },
+  {
+   "id": "ST_PROJECT",
+   "label": "Project model<br/>sequences · tracks · clips · media assets<br/>keyframes · history dates"
+  },
+  {
+   "id": "ST_HISTORY",
+   "label": "History · undo authority"
+  },
+  {
+   "id": "ST_DELTA",
+   "label": "compact path<br/>clip edits + param diffs"
+  },
+  {
+   "id": "ST_SNAP",
+   "label": "snapshot fallback<br/>whole Project JSON"
+  },
+  {
+   "id": "ST_BATCH",
+   "label": "batch accumulator<br/>gesture collapsed into one undo"
+  },
+  {
+   "id": "ST_REV",
+   "label": "revision · lineage_revision · epoch"
+  },
+  {
+   "id": "ST_SLICES",
+   "label": "changed_slices classifier<br/>over-approximated from command"
+  },
+  {
+   "id": "ST_CMD",
+   "label": "EditorCommand serde wire<br/>TS and Rust share the union"
+  },
+  {
+   "id": "ST_RED",
+   "label": "CORE reducer reduce.rs<br/>validates then mutates"
+  },
+  {
+   "id": "ST_VALID",
+   "label": "validate_publication_gate<br/>fail closed on load"
+  },
+  {
+   "id": "ST_REC",
+   "label": "FMT RecoverySession<br/>recovery journal"
+  },
+  {
+   "id": "ST_FILE",
+   "label": "FMT project file<br/>serde_json envelope + migrations"
+  },
+  {
+   "id": "ST_VCS",
+   "label": "VCS · SHA-256 content-addressed objects<br/>DAG · branch lines · three-way merge<br/>milestones · transaction journal"
+  },
+  {
+   "id": "PB_HIST",
+   "label": "BREAK · history snapshot fallback<br/>CAUSE · command has no compact inverse<br/>RESULT · whole Project cloned twice<br/>serialized to JSON and parsed back<br/>MEASURED 56.389 ms vs 4.345 ms dispatch<br/>history 866,240 B vs 2,494 B<br/>undo p50 79.745 ms vs 0.317 ms<br/>4-hour ops 96-152 ms · max 292.6 ms"
+  },
+  {
+   "id": "PB_DRIFT",
+   "label": "BREAK · undo float drift<br/>CAUSE · JSON round trip without<br/>exact float fidelity<br/>RESULT · project not byte-identical"
+  },
+  {
+   "id": "PB_VCS",
+   "label": "GAP · VCS disabled in the shell<br/>VCS_ENABLED = false at state core.rs:44<br/>34 registered VCS commands error out<br/>library complete · product not integrated"
+  },
+  {
+   "id": "MD_PICK",
+   "label": "file dialog · rfd"
+  },
+  {
+   "id": "MD_PROBE",
+   "label": "ffprobe + SHA-256<br/>probe_file · sha256_of_file"
+  },
+  {
+   "id": "MD_INGEST",
+   "label": "APP asset_store ingest<br/>streaming copy + SHA-256 in one pass"
+  },
+  {
+   "id": "MD_ASSET",
+   "label": "content-addressed asset<br/>project-N assets hash16.ext"
+  },
+  {
+   "id": "MD_LINKED",
+   "label": "large video at least 2 GiB<br/>linked · no copy · no hash"
+  },
+  {
+   "id": "MD_PREP",
+   "label": "PreparedMediaImport<br/>probe record + hash + storage mode"
+  },
+  {
+   "id": "MD_REGISTER",
+   "label": "commit_import_as<br/>ADD_MEDIA_ASSET into Store"
+  },
+  {
+   "id": "MD_THUMB",
+   "label": "media_thumb extract_thumbnail<br/>no production caller · dead"
+  },
+  {
+   "id": "MD_WAVE",
+   "label": "waveform peaks<br/>bounded window decode on demand"
+  },
+  {
+   "id": "MD_AUDIO_EXTRACT",
+   "label": "octavius_extract_audio<br/>ffmpeg to 48 kHz stereo WAV"
+  },
+  {
+   "id": "MD_DROP",
+   "label": "commit_external_drop<br/>not called by editor UI"
+  },
+  {
+   "id": "PB_PANEL",
+   "label": "BREAK · panel re-hashes and re-probes<br/>on every upload change<br/>full file SHA-256 + ffprobe again<br/>hash result is discarded<br/>RESULT · cost grows with library size<br/>NOT YET MEASURED"
+  },
+  {
+   "id": "PB_TWO",
+   "label": "DUPLICATION · Project.uploads AND<br/>Project.media_assets hold the same media<br/>both persisted · different readers"
+  },
+  {
+   "id": "PB_META",
+   "label": "DUPLICATION · metadata stored flat<br/>duration width height fps<br/>and again inside probe JSON"
+  },
+  {
+   "id": "PB_PERSIST",
+   "label": "DUPLICATION · localStorage autosave<br/>acs_project_v1 AND native project file"
+  },
+  {
+   "id": "PB_UNDO",
+   "label": "DUPLICATION · import dispatches are unbatched<br/>each can push a native undo entry"
+  },
+  {
+   "id": "PB_AUDIO_DEC",
+   "label": "DUPLICATION · audio decoded by<br/>extraction · waveform · mixer"
+  },
+  {
+   "id": "PB_WAVE3",
+   "label": "DUPLICATION · waveform cached<br/>in three layers · Rust · TS peaks · TS AudioData"
+  },
+  {
+   "id": "PB_PROBE_OVER",
+   "label": "DATA ISSUE · extracted audio replaces<br/>its probe with extracted_from only"
+  },
+  {
+   "id": "DC_WINDOW",
+   "label": "WindowLimiter · admission at spawn time<br/>typed CAPACITY_EXHAUSTED instead of eviction"
+  },
+  {
+   "id": "DC_ADAPT",
+   "label": "adaptive_live_stream_limit<br/>resolution · threads · bit depth · pressure<br/>1-4 per provider"
+  },
+  {
+   "id": "DC_GLOBAL",
+   "label": "global_live_stream_ceiling<br/>Normal 16 · Elevated 8 · Critical 4"
+  },
+  {
+   "id": "DC_FFMPEG",
+   "label": "ffmpeg.exe child process<br/>software decode"
+  },
+  {
+   "id": "DC_GST",
+   "label": "GStreamer pipeline provider"
+  },
+  {
+   "id": "DC_THREADS",
+   "label": "ffmpeg decode threads + reader thread<br/>+ pixel conversion"
+  },
+  {
+   "id": "DC_PIPE",
+   "label": "raw RGBA pipe to Rust reader"
+  },
+  {
+   "id": "DC_PREFETCH",
+   "label": "prefetch 8 frames per window"
+  },
+  {
+   "id": "DC_HWACCEL",
+   "label": "hardware decode surface<br/>still downloaded to CPU RGBA"
+  },
+  {
+   "id": "DC_SEG",
+   "label": "SegmentSequentialReader<br/>baked preview decode · own ffmpeg child"
+  },
+  {
+   "id": "PB_DEC",
+   "label": "BREAK · aggregate ceiling ignores CPU<br/>CAUSE · one constant 16/8/4 for every machine<br/>each stream costs about 3 threads<br/>on a 4-core 8-thread i5<br/>MEASURED p95 decode<br/>1 stream 18.5 ms · 4 streams 64 ms<br/>8 streams 142 ms · 12 streams 3577 ms<br/>seek p50 297 ms → 2790 ms"
+  },
+  {
+   "id": "PB_HW",
+   "label": "MEASURED · hardware decode = 0.21x<br/>CAUSE · frames must return to CPU RGBA"
+  },
+  {
+   "id": "EV_INDEX",
+   "label": "revision-keyed interval index<br/>candidate superset · shared evaluator"
+  },
+  {
+   "id": "EV_CLIP",
+   "label": "clip_eval · selection · transform<br/>compositing · crop · typography · masks"
+  },
+  {
+   "id": "EV_EFFECT",
+   "label": "effect_eval · enabled VideoPixel effects"
+  },
+  {
+   "id": "EV_KEY",
+   "label": "keyframe_eval · sample_track"
+  },
+  {
+   "id": "EV_CURVES",
+   "label": "ner_curves · easing authority<br/>segment_progress"
+  },
+  {
+   "id": "EV_MASK",
+   "label": "mask-intel · matte provider"
+  },
+  {
+   "id": "EV_TEXT",
+   "label": "TextRenderIR → typography layout<br/>rustybuzz shaping → Skia raster"
+  },
+  {
+   "id": "EV_TRANS",
+   "label": "transition_eval · after clips"
+  },
+  {
+   "id": "EV_TIME",
+   "label": "rational frame math<br/>time_ms = frame × den × 1000 / num"
+  },
+  {
+   "id": "PB_TEXT",
+   "label": "BREAK · text rebuilt every frame<br/>every word re-shaped · new TextBlob<br/>glyphs redrawn · no shaped-run cache<br/>RESULT · moving a caption costs<br/>the same as re-laying it out"
+  },
+  {
+   "id": "PB_KEY",
+   "label": "DUPLICATION · TS sampler + Rust sampler<br/>same semantics implemented twice<br/>easing shared through WASM"
+  },
+  {
+   "id": "PB_TRANS",
+   "label": "DUPLICATION · transition overlap<br/>computed three times per frame"
+  },
+  {
+   "id": "RG_BUILD",
+   "label": "RenderGraph builder<br/>rebuilt EVERY frame"
+  },
+  {
+   "id": "RG_VALIDATE",
+   "label": "graph validation"
+  },
+  {
+   "id": "RG_TOPO",
+   "label": "topological sort per frame"
+  },
+  {
+   "id": "GPU_EXEC",
+   "label": "wgpu executor · Rust<br/>execute_to_textures"
+  },
+  {
+   "id": "GPU_PASS",
+   "label": "passes · fullscreen · composite · blend<br/>WGSL shaders"
+  },
+  {
+   "id": "GPU_POOL",
+   "label": "texture pool · pressure-tier budget"
+  },
+  {
+   "id": "GPU_SHADER",
+   "label": "ShaderCache"
+  },
+  {
+   "id": "GPU_SUBMIT",
+   "label": "one command encoder · one submit per frame"
+  },
+  {
+   "id": "GPU_FP16",
+   "label": "RGBA16F linear premultiplied<br/>quality profile · no CPU fallback"
+  },
+  {
+   "id": "GPU_RGBA8",
+   "label": "RGBA8 sRGB fast profile"
+  },
+  {
+   "id": "GPU_READBACK",
+   "label": "readback ring · 4 slots<br/>map + poll wait · 10 s cap"
+  },
+  {
+   "id": "PB_GRAPH",
+   "label": "SUSPECTED · graph rebuild per frame<br/>CAUSE · no topology cache<br/>validate + topo sort every frame<br/>COST NOT YET MEASURED"
+  },
+  {
+   "id": "DL_DEADLINE",
+   "label": "deadline decide · present / drop / hold"
+  },
+  {
+   "id": "DL_DROP",
+   "label": "drop or hold keeps previous image"
+  },
+  {
+   "id": "DL_PRESENT",
+   "label": "native surface present<br/>GPU texture stays resident"
+  },
+  {
+   "id": "DL_READBACK",
+   "label": "canvas readback<br/>GPU to CPU"
+  },
+  {
+   "id": "DL_JS",
+   "label": "Tauri channel to JS<br/>then WebGPU upload"
+  },
+  {
+   "id": "DL_ACK",
+   "label": "ack / fetched accounting"
+  },
+  {
+   "id": "PB_CANVAS",
+   "label": "BREAK · canvas round trip<br/>GPU → CPU → JS → GPU<br/>31.64 MiB per 4K frame<br/>about 949 MiB per second each way at 30 FPS<br/>illustrative · not measured on Octavius"
+  },
+  {
+   "id": "PB_PROOF",
+   "label": "UNQUALIFIED · native preview<br/>PREVIEW_DEFAULT = NativeOnly<br/>PROOF_RECORDED = false"
+  },
+  {
+   "id": "EX_CMD",
+   "label": "octavius_export_start<br/>plus capabilities status cancel clear save"
+  },
+  {
+   "id": "EX_FREEZE",
+   "label": "freeze Project clone<br/>revision captured"
+  },
+  {
+   "id": "EX_QUEUE",
+   "label": "ExportManager · FIFO · one worker"
+  },
+  {
+   "id": "EX_PROJ1",
+   "label": "project_to_state<br/>render projection"
+  },
+  {
+   "id": "EX_PROJ2",
+   "label": "project_to_audio_snapshot<br/>audio + preflight projection<br/>transitions dropped"
+  },
+  {
+   "id": "EX_PRE",
+   "label": "preflight · two validators<br/>structure + capabilities + backend analysis"
+  },
+  {
+   "id": "EX_INIT",
+   "label": "GPU pipeline init<br/>device + pipelines"
+  },
+  {
+   "id": "EX_LOOP",
+   "label": "frame loop · sequential<br/>evaluate → render → readback → write"
+  },
+  {
+   "id": "EX_AUDIO",
+   "label": "render_audio_streaming<br/>bounded windows"
+  },
+  {
+   "id": "EX_MUX",
+   "label": "ffmpeg muxer · stdin rawvideo rgba"
+  },
+  {
+   "id": "EX_YUV",
+   "label": "ffmpeg swscale · RGB to YUV<br/>codec profile + color metadata"
+  },
+  {
+   "id": "EX_VALIDATE",
+   "label": "validate output<br/>probe + decode one middle frame"
+  },
+  {
+   "id": "EX_PROMOTE",
+   "label": "promote work file"
+  },
+  {
+   "id": "EX_SAVE",
+   "label": "octavius_export_save<br/>copy to destination"
+  },
+  {
+   "id": "EX_DONE",
+   "label": "octavius://export-done"
+  },
+  {
+   "id": "PB_SEQ",
+   "label": "BREAK · strictly sequential export<br/>no overlap of decode · upload · GPU<br/>readback · encoder<br/>MEASURED 40.47 ms per 720p multilayer frame<br/>= 24.7 FPS · 30 FPS budget 33.33 ms<br/>media fetch 15.48 ms · upload 7.98 ms<br/>compose 8.86 ms · readback 5.71 ms<br/>other 5.65 ms · effects 3.17 ms<br/>grading 1.17 ms<br/>upload + readback = 13.69 ms = 33.8 percent"
+  },
+  {
+   "id": "PB_INIT",
+   "label": "MEASURED · GPU init per export<br/>649-1535 ms"
+  },
+  {
+   "id": "PB_CANCEL",
+   "label": "BREAK · cancel only at frame boundaries<br/>frame context token is not linked<br/>to the job token"
+  },
+  {
+   "id": "PB_COPY",
+   "label": "INEFFICIENCY · work file copied again<br/>to the destination"
+  },
+  {
+   "id": "PB_SAVE",
+   "label": "SUSPECTED · save assumes .mp4<br/>worker may write .mov .webm .mkv<br/>not confirmed"
+  },
+  {
+   "id": "PB_AUDIO_PRE",
+   "label": "BREAK · audio pre-pass decodes<br/>each clip for peaks and loudness<br/>then streaming decodes it again"
+  },
+  {
+   "id": "PB_VALID_WIP",
+   "label": "FIXED IN WIP · 1440p/4K validator<br/>was decoding with the 1920 px preview cap<br/>now sets exact output geometry<br/>not committed yet"
+  },
+  {
+   "id": "PB_ROLL_WIP",
+   "label": "FIXED IN WIP · roll-edit clamp panic<br/>checked clamp returns Err on empty range<br/>not committed yet"
+  },
+  {
+   "id": "AU_IPC",
+   "label": "octavius_audio_* and audio_session_*<br/>36 commands"
+  },
+  {
+   "id": "AU_SESSION",
+   "label": "PB AudioSession<br/>render worker + PcmRing"
+  },
+  {
+   "id": "AU_PREP",
+   "label": "prepare_dry_clip<br/>decode → rubato resample to 48 kHz<br/>trim → rate → stereo → rack → volume pan fades"
+  },
+  {
+   "id": "AU_CACHE",
+   "label": "AudioClipReuseCache<br/>process-global · whole clips"
+  },
+  {
+   "id": "AU_MIX",
+   "label": "128-frame block mix<br/>additive"
+  },
+  {
+   "id": "AU_RACK",
+   "label": "live rack pass<br/>live-safe clips only"
+  },
+  {
+   "id": "AU_LIMITER",
+   "label": "MasterTruePeakLimiter<br/>ceiling tracks master volume"
+  },
+  {
+   "id": "AU_RATE",
+   "label": "windowed-sinc rate conversion<br/>live only · after limiter"
+  },
+  {
+   "id": "AU_RING",
+   "label": "PcmRing · lock-free"
+  },
+  {
+   "id": "AU_CPAL",
+   "label": "cpal device callback"
+  },
+  {
+   "id": "AU_EXPORT_STREAM",
+   "label": "render_audio_streaming<br/>production export"
+  },
+  {
+   "id": "AU_EXPORT_REF",
+   "label": "render_audio<br/>whole timeline buffered · legacy"
+  },
+  {
+   "id": "AU_LAB",
+   "label": "Audio Lab · octavius-audio-lab-core"
+  },
+  {
+   "id": "AU_DSP",
+   "label": "soundcraft-dsp chain<br>only used by Audio Lab"
+  },
+  {
+   "id": "PB_RACK",
+   "label": "DUPLICATION · live rack processes<br/>the same clip twice · offline + streaming"
+  },
+  {
+   "id": "PB_WINDOW",
+   "label": "INEFFICIENCY · window boundary<br/>re-decodes 250 ms on each side"
+  },
+  {
+   "id": "PB_PCM",
+   "label": "INEFFICIENCY · decoded PCM cloned<br/>on cache hit and again in render"
+  },
+  {
+   "id": "PB_MIX2",
+   "label": "DUPLICATION · two full mixers<br/>render_audio + render_audio_streaming<br/>parity is test-locked"
+  },
+  {
+   "id": "PB_SINK",
+   "label": "LEGACY · PreviewAudioSink still locked<br/>by transport while the session runs"
+  },
+  {
+   "id": "CA_PRESSURE",
+   "label": "PROTO resource_pressure<br/>ONE authority · Normal / Elevated / Critical"
+  },
+  {
+   "id": "CA_ACCOUNT",
+   "label": "subsystem accounting<br/>per-subsystem byte counters"
+  },
+  {
+   "id": "CA_POOL",
+   "label": "GPU texture pool"
+  },
+  {
+   "id": "CA_AUDIO_WIN",
+   "label": "audio export window"
+  },
+  {
+   "id": "CA_RENDER_CACHE",
+   "label": "renderer frame cache budget"
+  },
+  {
+   "id": "CA_FRAME",
+   "label": "FrameCache · 60 frames · 128 MiB"
+  },
+  {
+   "id": "CA_SNAP",
+   "label": "SnapshotCache · generation + revision"
+  },
+  {
+   "id": "CA_FAST",
+   "label": "FastPathCache"
+  },
+  {
+   "id": "CA_PREVIEW",
+   "label": "PCACHE persistent segment store<br/>index authoritative · startup reconcile"
+  },
+  {
+   "id": "CA_TABLE",
+   "label": "ChunkStatusTable · immutable snapshot"
+  },
+  {
+   "id": "CA_QUEUE",
+   "label": "bake queue · one queue all producers"
+  },
+  {
+   "id": "CA_MATTE",
+   "label": "MatteCache"
+  },
+  {
+   "id": "CA_TEMP",
+   "label": "TemporalFrameCache"
+  },
+  {
+   "id": "CA_DECAUD",
+   "label": "DecodedAudioCache · 128 MB LRU"
+  },
+  {
+   "id": "CA_SHADER",
+   "label": "ShaderCache"
+  },
+  {
+   "id": "CA_WAVE",
+   "label": "WaveformCache envelope"
+  },
+  {
+   "id": "CA_CONTENT",
+   "label": "ContentCache captions"
+  },
+  {
+   "id": "CA_TEL",
+   "label": "telemetry ring · 2048 samples"
+  },
+  {
+   "id": "CA_RB_ACC",
+   "label": "ReadbackRing accounting"
+  },
+  {
+   "id": "PB_MATTE_WIP",
+   "label": "FIXED IN WIP · MatteCache budget<br/>64 MiB · pressure tiers half and quarter<br/>LRU eviction · admission gate<br/>not committed yet"
+  },
+  {
+   "id": "PB_TEMP",
+   "label": "INEFFICIENCY · TemporalFrameCache<br/>clones the full frame on a hit"
+  },
+  {
+   "id": "PB_DECAUD",
+   "label": "INEFFICIENCY · DecodedAudioCache<br/>stores Arc but returns a deep clone"
+  },
+  {
+   "id": "PB_RBACC",
+   "label": "ACCOUNTING GAP · ReadbackRing<br/>in-flight buffers not counted<br/>together with parked slots"
+  },
+  {
+   "id": "T_EXEC",
+   "label": "EXECUTED TESTS · 2184 unit tests passed<br/>0 production-code failures confirmed<br/>3 ignored · 3 parallel audio failures<br/>they pass when serialized"
+  },
+  {
+   "id": "T_LIMIT",
+   "label": "LIMITATION · 2.15 GiB free RAM at start<br/>full release workspace build could not run<br/>pre-built binaries were used<br/>live Tauri and WebView2 session not tested<br/>binary provenance at HEAD not established"
+  },
+  {
+   "id": "Q_FP16",
+   "label": "UNPROVEN · 24.7 FPS was measured on Rgba8Fast<br/>the full FP16 quality path was not benchmarked"
+  },
+  {
+   "id": "Q_4H",
+   "label": "UNQUALIFIED · 4-hour fixture structure verified<br/>2640 clips · 16 tracks · 1760 effects<br/>377 masks · 528 keyframes · 960 captions<br/>912 video 768 audio 15 transitions<br/>playback and export NOT qualified<br/>16 media references are unbound"
+  },
+  {
+   "id": "Q_LONG",
+   "label": "HYGIENE · 619 source files over 400 lines<br/>max audio_session.rs 11467 lines"
+  },
+  {
+   "id": "Q_CYCLE",
+   "label": "HYGIENE · 12 TS import cycle groups"
+  },
+  {
+   "id": "Q_LOG",
+   "label": "HYGIENE · 991 console.log in production TS"
+  },
+  {
+   "id": "LG_OK",
+   "label": "WORKS AS DESIGNED"
+  },
+  {
+   "id": "LG_NOTE",
+   "label": "NEUTRAL COMPONENT"
+  },
+  {
+   "id": "LG_PROB",
+   "label": "CONFIRMED PROBLEM"
+  },
+  {
+   "id": "LG_CRIT",
+   "label": "CRITICAL · correctness or P0"
+  },
+  {
+   "id": "LG_MEAS",
+   "label": "MEASURED NUMBER"
+  },
+  {
+   "id": "LG_WARN",
+   "label": "CAUSE OR CONSEQUENCE"
+  },
+  {
+   "id": "LG_GAP",
+   "label": "UNPROVEN OR GAP"
+  },
+  {
+   "id": "LG_WIP",
+   "label": "FIXED IN WORKING TREE · NOT COMMITTED"
+  },
+  {
+   "id": "UIC_MENUBAR",
+   "label": "menu bar · Premiere-style<br/>File · Edit · Clip · Sequence<br/>Markers · Graphics and Titles<br/>View · Window · Help"
+  },
+  {
+   "id": "UIC_DIALOGS",
+   "label": "dialogs · Preferences<br/>Project Settings · Sequence Settings<br/>Keyboard Shortcuts"
+  },
+  {
+   "id": "UIC_TOOLS",
+   "label": "8 editing tools<br/>select · trackSelect · rippleEdit · razor<br/>pen · rectangle · hand · text<br/>shortcuts V A B C P R H T"
+  },
+  {
+   "id": "UIC_CONTEXT",
+   "label": "context menus<br/>clip · timeline · mask · effect<br/>project panel · monitor view"
+  },
+  {
+   "id": "UIC_PANELS",
+   "label": "panels<br/>project · source · program · timeline<br/>effect controls · text · keyframes<br/>curves · audio · export · browser"
+  },
+  {
+   "id": "UIC_ROUTE",
+   "label": "interaction routing<br/>handler → EditorCommand → dispatch facade"
+  },
+  {
+   "id": "SCH_PROJECT",
+   "label": "Project"
+  },
+  {
+   "id": "SCH_SEQ",
+   "label": "Sequence · CanvasSize · PixelAspect"
+  },
+  {
+   "id": "SCH_TRACK",
+   "label": "Track · TrackType · TrackGroup · AudioTrackFormat"
+  },
+  {
+   "id": "SCH_CLIP",
+   "label": "Clip · ClipType · Transform · TimeRange"
+  },
+  {
+   "id": "SCH_EFFECT",
+   "label": "AppliedEffect"
+  },
+  {
+   "id": "SCH_TRANS",
+   "label": "Transition · placement · alignment · easing · handles"
+  },
+  {
+   "id": "SCH_MARKER",
+   "label": "TimelineMarker · SourceMarker · MarkerColor"
+  },
+  {
+   "id": "SCH_MEDIA",
+   "label": "MediaAsset · UploadedFile · MediaProxy<br/>StoredMediaProbeV1 · AssetProvenance"
+  },
+  {
+   "id": "SCH_FONT",
+   "label": "FontData · GlobalGradingState"
+  },
+  {
+   "id": "SCH_UI",
+   "label": "UiState · ActiveTool · selection · playhead"
+  },
+  {
+   "id": "AI_GATEWAY",
+   "label": "shell AI gateway<br/>config · discover · generate · stream<br/>http · probe · stream sink · stats"
+  },
+  {
+   "id": "AI_PROVIDERS",
+   "label": "providers · credentials · security · trace"
+  },
+  {
+   "id": "AI_SDK",
+   "label": "frontend ai SDK + openai-compatible<br/>declared dependency"
+  },
+  {
+   "id": "CAP_PIPE",
+   "label": "CAP octavius-captions<br/>decode · quality · chunks · transcribe<br/>language · refine · validate · merge<br/>alignment · power words"
+  },
+  {
+   "id": "CLIP_PIPE",
+   "label": "octavius-clipping · 24 source files<br/>candidates · features · ranking · story<br/>composer · render · segment · timebase"
+  },
+  {
+   "id": "BROWSER",
+   "label": "embedded Chromium host<br/>CDP · perception · research<br/>38 browser commands"
+  },
+  {
+   "id": "MASK_AI",
+   "label": "MASK mask-intel segmentation<br/>MediaPipe tasks-vision declared"
+  },
+  {
+   "id": "CON_THREADS",
+   "label": "75 thread spawn sites"
+  },
+  {
+   "id": "CON_TOKIO",
+   "label": "15 tokio spawn sites"
+  },
+  {
+   "id": "CON_MUTEX",
+   "label": "387 Mutex mentions"
+  },
+  {
+   "id": "CON_RWLOCK",
+   "label": "10 RwLock mentions"
+  },
+  {
+   "id": "CON_MPSC",
+   "label": "70 mpsc channels"
+  },
+  {
+   "id": "CON_ONESHOT",
+   "label": "3 oneshot channels"
+  },
+  {
+   "id": "CON_CONDVAR",
+   "label": "57 Condvar mentions"
+  },
+  {
+   "id": "CON_ATOMIC64",
+   "label": "606 AtomicU64 mentions"
+  },
+  {
+   "id": "CON_ATOMICBOOL",
+   "label": "392 AtomicBool mentions"
+  },
+  {
+   "id": "CON_CANCEL",
+   "label": "89 CancellationToken mentions"
+  },
+  {
+   "id": "CON_NOTE",
+   "label": "counts are static source mentions<br/>across shell · export · playback<br/>not runtime instances"
+  },
+  {
+   "id": "TECH_FE",
+   "label": "Next 16 · React 19 · TypeScript 5<br/>Zustand · Radix · Tailwind 4"
+  },
+  {
+   "id": "TECH_TAURI",
+   "label": "Tauri 2 Rust shell"
+  },
+  {
+   "id": "TECH_WGPU",
+   "label": "wgpu 0.19 · WGSL shaders"
+  },
+  {
+   "id": "TECH_FFMPEG",
+   "label": "ffmpeg / ffprobe subprocess"
+  },
+  {
+   "id": "TECH_GST",
+   "label": "GStreamer 0.25"
+  },
+  {
+   "id": "TECH_SKIA",
+   "label": "Skia raster"
+  },
+  {
+   "id": "TECH_BZ",
+   "label": "rustybuzz 0.20 · ttf-parser · ab_glyph"
+  },
+  {
+   "id": "TECH_CPAL",
+   "label": "cpal 0.16 · vendored fork"
+  },
+  {
+   "id": "TECH_SYMPH",
+   "label": "Symphonia 0.5"
+  },
+  {
+   "id": "TECH_RUBATO",
+   "label": "rubato 0.14"
+  },
+  {
+   "id": "TECH_TOKIO",
+   "label": "tokio · full features"
+  },
+  {
+   "id": "TECH_SERDE",
+   "label": "serde · serde_json"
+  },
+  {
+   "id": "TECH_LOCK",
+   "label": "parking_lot 0.12"
+  },
+  {
+   "id": "TECH_WIN",
+   "label": "Windows APIs · job objects · PDH"
+  },
+  {
+   "id": "TECH_DECLARED",
+   "label": "declared but usage unverified<br/>Remotion · pg · kysely · socket.io<br/>MediaPipe tasks-vision · Google GenAI"
+  },
+  {
+   "id": "OAMR_AUTH",
+   "label": "resource_pressure authority"
+  },
+  {
+   "id": "OAMR_ACCT",
+   "label": "SubsystemAccounting per resource"
+  },
+  {
+   "id": "OAMR_GOV",
+   "label": "governor · 500 ms observation"
+  },
+  {
+   "id": "OAMR_ADMIT",
+   "label": "admission · request_memory_admission"
+  },
+  {
+   "id": "OAMR_TIERS",
+   "label": "tiers · Normal / Elevated / Critical"
+  },
+  {
+   "id": "OAMR_CONSUMERS",
+   "label": "consumers · decoder windows<br/>GPU pool · audio window · renderer cache<br/>matte cache"
+  },
+  {
+   "id": "OAMR_RECLAIM",
+   "label": "reclamation on tier change<br/>at most every 4 s"
+  }
+ ],
+ "edges": [
+  {
+   "from": "V_POS",
+   "to": "V_PREC",
+   "style": "-->"
+  },
+  {
+   "from": "V_POS",
+   "to": "V_QUAL",
+   "style": "-->"
+  },
+  {
+   "from": "V_POS",
+   "to": "V_PERF",
+   "style": "-->"
+  },
+  {
+   "from": "V_POS",
+   "to": "V_REL",
+   "style": "-->"
+  },
+  {
+   "from": "V_PERF",
+   "to": "PB_DEC",
+   "style": "-->"
+  },
+  {
+   "from": "V_PERF",
+   "to": "PB_SEQ",
+   "style": "-->"
+  },
+  {
+   "from": "V_PERF",
+   "to": "PB_HIST",
+   "style": "-->"
+  },
+  {
+   "from": "V_QUAL",
+   "to": "Q_FP16",
+   "style": "-->"
+  },
+  {
+   "from": "V_REL",
+   "to": "Q_4H",
+   "style": "-->"
+  },
+  {
+   "from": "V_PREC",
+   "to": "PB_DRIFT",
+   "style": "-->"
+  },
+  {
+   "from": "P_IMPORT",
+   "to": "UI_PANEL",
+   "style": "-->"
+  },
+  {
+   "from": "P_TIMELINE",
+   "to": "UI_TIMELINE",
+   "style": "-->"
+  },
+  {
+   "from": "P_MONITOR",
+   "to": "UI_CANVAS",
+   "style": "-->"
+  },
+  {
+   "from": "P_INSPECT",
+   "to": "UI_KF",
+   "style": "-->"
+  },
+  {
+   "from": "P_TEXT",
+   "to": "UI_CAPTION",
+   "style": "-->"
+  },
+  {
+   "from": "P_AUDIO",
+   "to": "AU_IPC",
+   "style": "-->"
+  },
+  {
+   "from": "P_EXPORT",
+   "to": "UI_EXPORT",
+   "style": "-->"
+  },
+  {
+   "from": "P_PROJECT",
+   "to": "EX_SAVE",
+   "style": "-->"
+  },
+  {
+   "from": "UI_APP",
+   "to": "UI_EDITOR",
+   "style": "-->"
+  },
+  {
+   "from": "UI_EDITOR",
+   "to": "UI_FACADE",
+   "style": "-->"
+  },
+  {
+   "from": "UI_TIMELINE",
+   "to": "UI_CMDS",
+   "style": "-->"
+  },
+  {
+   "from": "UI_KF",
+   "to": "UI_CMDS",
+   "style": "-->"
+  },
+  {
+   "from": "UI_CMDS",
+   "to": "UI_FACADE",
+   "style": "-->"
+  },
+  {
+   "from": "UI_FACADE",
+   "to": "UI_REDUCER",
+   "style": "-->"
+  },
+  {
+   "from": "UI_REDUCER",
+   "to": "UI_TSSTORE",
+   "style": "-->"
+  },
+  {
+   "from": "UI_TSSTORE",
+   "to": "UI_EDITOR",
+   "style": "-->"
+  },
+  {
+   "from": "UI_FACADE",
+   "to": "IPC_INVOKE",
+   "style": "-->"
+  },
+  {
+   "from": "UI_PANEL",
+   "to": "IPC_INVOKE",
+   "style": "-->"
+  },
+  {
+   "from": "UI_EXPORT",
+   "to": "IPC_INVOKE",
+   "style": "-->"
+  },
+  {
+   "from": "IPC_EVENTS",
+   "to": "UI_EVENTS",
+   "style": "-->"
+  },
+  {
+   "from": "UI_EVENTS",
+   "to": "UI_REV",
+   "style": "-->"
+  },
+  {
+   "from": "UI_REV",
+   "to": "UI_TSSTORE",
+   "style": "-->"
+  },
+  {
+   "from": "IPC_CHANNEL",
+   "to": "UI_CANVAS",
+   "style": "-->"
+  },
+  {
+   "from": "UI_CANVAS",
+   "to": "DL_ACK",
+   "style": "-->"
+  },
+  {
+   "from": "IPC_INVOKE",
+   "to": "SH_APP",
+   "style": "-->"
+  },
+  {
+   "from": "SH_APP",
+   "to": "IPC_REG",
+   "style": "-->"
+  },
+  {
+   "from": "IPC_REG",
+   "to": "SH_STATE",
+   "style": "-->"
+  },
+  {
+   "from": "SH_APP",
+   "to": "SH_PROC",
+   "style": "-->"
+  },
+  {
+   "from": "SH_STATE",
+   "to": "ST_RUST",
+   "style": "-->"
+  },
+  {
+   "from": "SH_STATE",
+   "to": "SH_CLOCK",
+   "style": "-->"
+  },
+  {
+   "from": "SH_STATE",
+   "to": "SH_GATE",
+   "style": "-->"
+  },
+  {
+   "from": "SH_GATE",
+   "to": "SH_CLOCK",
+   "style": "-->"
+  },
+  {
+   "from": "SH_CLOCK",
+   "to": "SH_PREROLL",
+   "style": "-->"
+  },
+  {
+   "from": "SH_PREROLL",
+   "to": "SH_RING",
+   "style": "-->"
+  },
+  {
+   "from": "SH_CLOCK",
+   "to": "SH_SCHED",
+   "style": "-->"
+  },
+  {
+   "from": "SH_SCHED",
+   "to": "SH_RWORK",
+   "style": "-->"
+  },
+  {
+   "from": "SH_RWORK",
+   "to": "SH_SNAP",
+   "style": "-->"
+  },
+  {
+   "from": "SH_RWORK",
+   "to": "SH_RING",
+   "style": "-->"
+  },
+  {
+   "from": "SH_RING",
+   "to": "SH_DELIVERY",
+   "style": "-->"
+  },
+  {
+   "from": "SH_DELIVERY",
+   "to": "SH_SIDECAR",
+   "style": "-->"
+  },
+  {
+   "from": "SH_DELIVERY",
+   "to": "DL_DEADLINE",
+   "style": "-->"
+  },
+  {
+   "from": "SH_DELIVERY",
+   "to": "SH_STREAM",
+   "style": "-->"
+  },
+  {
+   "from": "SH_STREAM",
+   "to": "IPC_CHANNEL",
+   "style": "-->"
+  },
+  {
+   "from": "SH_RWORK",
+   "to": "PB_SCAN",
+   "style": "-->"
+  },
+  {
+   "from": "SH_RWORK",
+   "to": "PB_SNAPB",
+   "style": "-->"
+  },
+  {
+   "from": "SH_PROV",
+   "to": "DC_WINDOW",
+   "style": "-->"
+  },
+  {
+   "from": "SH_SLOT",
+   "to": "MD_INGEST",
+   "style": "-->"
+  },
+  {
+   "from": "SH_BAKE",
+   "to": "SH_BAKE_READ",
+   "style": "-->"
+  },
+  {
+   "from": "SH_BAKE_READ",
+   "to": "SH_RING",
+   "style": "-->"
+  },
+  {
+   "from": "SH_BAKE",
+   "to": "CA_PREVIEW",
+   "style": "-->"
+  },
+  {
+   "from": "SH_BAKE",
+   "to": "PB_BAKE",
+   "style": "-->"
+  },
+  {
+   "from": "SH_GOV",
+   "to": "CA_PRESSURE",
+   "style": "-->"
+  },
+  {
+   "from": "SH_GOV",
+   "to": "SH_TEL",
+   "style": "-->"
+  },
+  {
+   "from": "SH_TEL",
+   "to": "CA_TEL",
+   "style": "-->"
+  },
+  {
+   "from": "SH_PROC",
+   "to": "DC_FFMPEG",
+   "style": "-->"
+  },
+  {
+   "from": "SH_PROC",
+   "to": "MD_AUDIO_EXTRACT",
+   "style": "-->"
+  },
+  {
+   "from": "SH_SURFACE",
+   "to": "UI_CANVAS",
+   "style": "-->"
+  },
+  {
+   "from": "ST_RUST",
+   "to": "ST_PROJECT",
+   "style": "-->"
+  },
+  {
+   "from": "ST_RUST",
+   "to": "ST_CMD",
+   "style": "-->"
+  },
+  {
+   "from": "ST_PROJECT",
+   "to": "ST_RED",
+   "style": "-->"
+  },
+  {
+   "from": "ST_CMD",
+   "to": "ST_RED",
+   "style": "-->"
+  },
+  {
+   "from": "ST_RED",
+   "to": "ST_REV",
+   "style": "-->"
+  },
+  {
+   "from": "ST_REV",
+   "to": "ST_SLICES",
+   "style": "-->"
+  },
+  {
+   "from": "ST_SLICES",
+   "to": "IPC_EVENTS",
+   "style": "-->"
+  },
+  {
+   "from": "ST_RUST",
+   "to": "ST_HISTORY",
+   "style": "-->"
+  },
+  {
+   "from": "ST_HISTORY",
+   "to": "ST_DELTA",
+   "style": "-->"
+  },
+  {
+   "from": "ST_HISTORY",
+   "to": "ST_SNAP",
+   "style": "-->"
+  },
+  {
+   "from": "ST_SNAP",
+   "to": "PB_HIST",
+   "style": "-->"
+  },
+  {
+   "from": "PB_HIST",
+   "to": "PB_DRIFT",
+   "style": "-->"
+  },
+  {
+   "from": "ST_RUST",
+   "to": "ST_BATCH",
+   "style": "-->"
+  },
+  {
+   "from": "ST_RUST",
+   "to": "ST_FILE",
+   "style": "-->"
+  },
+  {
+   "from": "ST_FILE",
+   "to": "ST_REC",
+   "style": "-->"
+  },
+  {
+   "from": "ST_FILE",
+   "to": "ST_VALID",
+   "style": "-->"
+  },
+  {
+   "from": "ST_VALID",
+   "to": "ST_RUST",
+   "style": "-->"
+  },
+  {
+   "from": "ST_RUST",
+   "to": "ST_VCS",
+   "style": "-->"
+  },
+  {
+   "from": "ST_VCS",
+   "to": "PB_VCS",
+   "style": "-.->"
+  },
+  {
+   "from": "ST_PROJECT",
+   "to": "EV_CLIP",
+   "style": "-->"
+  },
+  {
+   "from": "ST_RUST",
+   "to": "EX_FREEZE",
+   "style": "-->"
+  },
+  {
+   "from": "EX_SAVE",
+   "to": "ST_FILE",
+   "style": "-->"
+  },
+  {
+   "from": "MD_PICK",
+   "to": "MD_PROBE",
+   "style": "-->"
+  },
+  {
+   "from": "MD_PROBE",
+   "to": "MD_INGEST",
+   "style": "-->"
+  },
+  {
+   "from": "MD_INGEST",
+   "to": "MD_ASSET",
+   "style": "-->"
+  },
+  {
+   "from": "MD_ASSET",
+   "to": "MD_PREP",
+   "style": "-->"
+  },
+  {
+   "from": "MD_LINKED",
+   "to": "MD_PREP",
+   "style": "-->"
+  },
+  {
+   "from": "MD_PREP",
+   "to": "MD_REGISTER",
+   "style": "-->"
+  },
+  {
+   "from": "MD_REGISTER",
+   "to": "ST_RED",
+   "style": "-->"
+  },
+  {
+   "from": "MD_REGISTER",
+   "to": "MD_THUMB",
+   "style": "-->"
+  },
+  {
+   "from": "MD_REGISTER",
+   "to": "MD_WAVE",
+   "style": "-->"
+  },
+  {
+   "from": "MD_REGISTER",
+   "to": "MD_AUDIO_EXTRACT",
+   "style": "-->"
+  },
+  {
+   "from": "MD_AUDIO_EXTRACT",
+   "to": "MD_PREP",
+   "style": "-->"
+  },
+  {
+   "from": "MD_DROP",
+   "to": "ST_RED",
+   "style": "-->"
+  },
+  {
+   "from": "UI_PANEL",
+   "to": "PB_PANEL",
+   "style": "-->"
+  },
+  {
+   "from": "MD_REGISTER",
+   "to": "PB_TWO",
+   "style": "-->"
+  },
+  {
+   "from": "MD_REGISTER",
+   "to": "PB_META",
+   "style": "-->"
+  },
+  {
+   "from": "ST_FILE",
+   "to": "PB_PERSIST",
+   "style": "-->"
+  },
+  {
+   "from": "MD_REGISTER",
+   "to": "PB_UNDO",
+   "style": "-->"
+  },
+  {
+   "from": "MD_AUDIO_EXTRACT",
+   "to": "PB_AUDIO_DEC",
+   "style": "-->"
+  },
+  {
+   "from": "MD_AUDIO_EXTRACT",
+   "to": "PB_PROBE_OVER",
+   "style": "-->"
+  },
+  {
+   "from": "MD_WAVE",
+   "to": "PB_WAVE3",
+   "style": "-->"
+  },
+  {
+   "from": "MD_ASSET",
+   "to": "DC_FFMPEG",
+   "style": "-->"
+  },
+  {
+   "from": "MD_ASSET",
+   "to": "DC_SEG",
+   "style": "-->"
+  },
+  {
+   "from": "DC_WINDOW",
+   "to": "DC_ADAPT",
+   "style": "-->"
+  },
+  {
+   "from": "DC_ADAPT",
+   "to": "DC_GLOBAL",
+   "style": "-->"
+  },
+  {
+   "from": "DC_WINDOW",
+   "to": "DC_FFMPEG",
+   "style": "-->"
+  },
+  {
+   "from": "DC_WINDOW",
+   "to": "DC_GST",
+   "style": "-->"
+  },
+  {
+   "from": "DC_FFMPEG",
+   "to": "DC_THREADS",
+   "style": "-->"
+  },
+  {
+   "from": "DC_THREADS",
+   "to": "DC_PIPE",
+   "style": "-->"
+  },
+  {
+   "from": "DC_HWACCEL",
+   "to": "DC_PIPE",
+   "style": "-->"
+  },
+  {
+   "from": "DC_FFMPEG",
+   "to": "DC_PREFETCH",
+   "style": "-->"
+  },
+  {
+   "from": "DC_GLOBAL",
+   "to": "PB_DEC",
+   "style": "-->"
+  },
+  {
+   "from": "DC_THREADS",
+   "to": "PB_DEC",
+   "style": "-->"
+  },
+  {
+   "from": "DC_HWACCEL",
+   "to": "PB_HW",
+   "style": "-->"
+  },
+  {
+   "from": "SH_SNAP",
+   "to": "EV_INDEX",
+   "style": "-->"
+  },
+  {
+   "from": "EV_INDEX",
+   "to": "EV_CLIP",
+   "style": "-->"
+  },
+  {
+   "from": "EV_CLIP",
+   "to": "EV_EFFECT",
+   "style": "-->"
+  },
+  {
+   "from": "EV_CLIP",
+   "to": "EV_TEXT",
+   "style": "-->"
+  },
+  {
+   "from": "EV_CLIP",
+   "to": "EV_MASK",
+   "style": "-->"
+  },
+  {
+   "from": "EV_CLIP",
+   "to": "EV_TRANS",
+   "style": "-->"
+  },
+  {
+   "from": "EV_CLIP",
+   "to": "EV_TIME",
+   "style": "-->"
+  },
+  {
+   "from": "EV_EFFECT",
+   "to": "EV_KEY",
+   "style": "-->"
+  },
+  {
+   "from": "EV_KEY",
+   "to": "EV_CURVES",
+   "style": "-->"
+  },
+  {
+   "from": "EV_TEXT",
+   "to": "PB_TEXT",
+   "style": "-->"
+  },
+  {
+   "from": "EV_KEY",
+   "to": "PB_KEY",
+   "style": "-->"
+  },
+  {
+   "from": "EV_TRANS",
+   "to": "PB_TRANS",
+   "style": "-->"
+  },
+  {
+   "from": "EV_CLIP",
+   "to": "RG_BUILD",
+   "style": "-->"
+  },
+  {
+   "from": "RG_BUILD",
+   "to": "RG_VALIDATE",
+   "style": "-->"
+  },
+  {
+   "from": "RG_VALIDATE",
+   "to": "RG_TOPO",
+   "style": "-->"
+  },
+  {
+   "from": "RG_TOPO",
+   "to": "GPU_EXEC",
+   "style": "-->"
+  },
+  {
+   "from": "GPU_EXEC",
+   "to": "GPU_PASS",
+   "style": "-->"
+  },
+  {
+   "from": "GPU_EXEC",
+   "to": "GPU_POOL",
+   "style": "-->"
+  },
+  {
+   "from": "GPU_EXEC",
+   "to": "GPU_SHADER",
+   "style": "-->"
+  },
+  {
+   "from": "GPU_EXEC",
+   "to": "GPU_SUBMIT",
+   "style": "-->"
+  },
+  {
+   "from": "GPU_PASS",
+   "to": "GPU_FP16",
+   "style": "-->"
+  },
+  {
+   "from": "GPU_PASS",
+   "to": "GPU_RGBA8",
+   "style": "-->"
+  },
+  {
+   "from": "GPU_PASS",
+   "to": "GPU_READBACK",
+   "style": "-->"
+  },
+  {
+   "from": "RG_BUILD",
+   "to": "PB_GRAPH",
+   "style": "-->"
+  },
+  {
+   "from": "GPU_POOL",
+   "to": "CA_POOL",
+   "style": "-->"
+  },
+  {
+   "from": "DL_DEADLINE",
+   "to": "DL_DROP",
+   "style": "-->"
+  },
+  {
+   "from": "DL_DEADLINE",
+   "to": "DL_PRESENT",
+   "style": "-->"
+  },
+  {
+   "from": "DL_DEADLINE",
+   "to": "DL_READBACK",
+   "style": "-->"
+  },
+  {
+   "from": "DL_PRESENT",
+   "to": "SH_SURFACE",
+   "style": "-->"
+  },
+  {
+   "from": "DL_READBACK",
+   "to": "DL_JS",
+   "style": "-->"
+  },
+  {
+   "from": "DL_JS",
+   "to": "IPC_CHANNEL",
+   "style": "-->"
+  },
+  {
+   "from": "DL_JS",
+   "to": "UI_CANVAS",
+   "style": "-->"
+  },
+  {
+   "from": "UI_CANVAS",
+   "to": "DL_ACK",
+   "style": "-->"
+  },
+  {
+   "from": "DL_ACK",
+   "to": "SH_STREAM",
+   "style": "-->"
+  },
+  {
+   "from": "DL_DEADLINE",
+   "to": "PB_CANVAS",
+   "style": "-->"
+  },
+  {
+   "from": "DL_PRESENT",
+   "to": "PB_PROOF",
+   "style": "-->"
+  },
+  {
+   "from": "UI_EXPORT",
+   "to": "EX_CMD",
+   "style": "-->"
+  },
+  {
+   "from": "EX_CMD",
+   "to": "EX_FREEZE",
+   "style": "-->"
+  },
+  {
+   "from": "EX_FREEZE",
+   "to": "EX_QUEUE",
+   "style": "-->"
+  },
+  {
+   "from": "EX_QUEUE",
+   "to": "EX_PROJ1",
+   "style": "-->"
+  },
+  {
+   "from": "EX_QUEUE",
+   "to": "EX_PROJ2",
+   "style": "-->"
+  },
+  {
+   "from": "EX_PROJ1",
+   "to": "EX_PRE",
+   "style": "-->"
+  },
+  {
+   "from": "EX_PROJ2",
+   "to": "EX_PRE",
+   "style": "-->"
+  },
+  {
+   "from": "EX_PRE",
+   "to": "EX_INIT",
+   "style": "-->"
+  },
+  {
+   "from": "EX_INIT",
+   "to": "EX_LOOP",
+   "style": "-->"
+  },
+  {
+   "from": "EX_LOOP",
+   "to": "EV_INDEX",
+   "style": "-->"
+  },
+  {
+   "from": "EX_LOOP",
+   "to": "EX_MUX",
+   "style": "-->"
+  },
+  {
+   "from": "EX_AUDIO",
+   "to": "EX_MUX",
+   "style": "-->"
+  },
+  {
+   "from": "EX_MUX",
+   "to": "EX_YUV",
+   "style": "-->"
+  },
+  {
+   "from": "EX_YUV",
+   "to": "EX_VALIDATE",
+   "style": "-->"
+  },
+  {
+   "from": "EX_VALIDATE",
+   "to": "EX_PROMOTE",
+   "style": "-->"
+  },
+  {
+   "from": "EX_PROMOTE",
+   "to": "EX_SAVE",
+   "style": "-->"
+  },
+  {
+   "from": "EX_SAVE",
+   "to": "EX_DONE",
+   "style": "-->"
+  },
+  {
+   "from": "EX_LOOP",
+   "to": "PB_SEQ",
+   "style": "-->"
+  },
+  {
+   "from": "EX_INIT",
+   "to": "PB_INIT",
+   "style": "-->"
+  },
+  {
+   "from": "EX_LOOP",
+   "to": "PB_CANCEL",
+   "style": "-->"
+  },
+  {
+   "from": "EX_MUX",
+   "to": "PB_COPY",
+   "style": "-->"
+  },
+  {
+   "from": "EX_MUX",
+   "to": "PB_SAVE",
+   "style": "-->"
+  },
+  {
+   "from": "EX_AUDIO",
+   "to": "PB_AUDIO_PRE",
+   "style": "-->"
+  },
+  {
+   "from": "EX_VALIDATE",
+   "to": "PB_VALID_WIP",
+   "style": "-->"
+  },
+  {
+   "from": "EX_LOOP",
+   "to": "PB_ROLL_WIP",
+   "style": "-->"
+  },
+  {
+   "from": "GPU_READBACK",
+   "to": "EX_MUX",
+   "style": "-->"
+  },
+  {
+   "from": "GPU_RGBA8",
+   "to": "EX_MUX",
+   "style": "-->"
+  },
+  {
+   "from": "AU_IPC",
+   "to": "AU_SESSION",
+   "style": "-->"
+  },
+  {
+   "from": "AU_SESSION",
+   "to": "AU_PREP",
+   "style": "-->"
+  },
+  {
+   "from": "AU_PREP",
+   "to": "AU_CACHE",
+   "style": "-->"
+  },
+  {
+   "from": "AU_CACHE",
+   "to": "AU_MIX",
+   "style": "-->"
+  },
+  {
+   "from": "AU_MIX",
+   "to": "AU_RACK",
+   "style": "-->"
+  },
+  {
+   "from": "AU_RACK",
+   "to": "AU_LIMITER",
+   "style": "-->"
+  },
+  {
+   "from": "AU_LIMITER",
+   "to": "AU_RATE",
+   "style": "-->"
+  },
+  {
+   "from": "AU_RATE",
+   "to": "AU_RING",
+   "style": "-->"
+  },
+  {
+   "from": "AU_RING",
+   "to": "AU_CPAL",
+   "style": "-->"
+  },
+  {
+   "from": "AU_MIX",
+   "to": "PB_RACK",
+   "style": "-->"
+  },
+  {
+   "from": "AU_PREP",
+   "to": "PB_WINDOW",
+   "style": "-->"
+  },
+  {
+   "from": "AU_CACHE",
+   "to": "PB_PCM",
+   "style": "-->"
+  },
+  {
+   "from": "AU_EXPORT_STREAM",
+   "to": "PB_MIX2",
+   "style": "-->"
+  },
+  {
+   "from": "AU_EXPORT_REF",
+   "to": "PB_MIX2",
+   "style": "-->"
+  },
+  {
+   "from": "AU_SESSION",
+   "to": "PB_SINK",
+   "style": "-->"
+  },
+  {
+   "from": "AU_LAB",
+   "to": "AU_DSP",
+   "style": "-->"
+  },
+  {
+   "from": "CA_PRESSURE",
+   "to": "CA_POOL",
+   "style": "-->"
+  },
+  {
+   "from": "CA_PRESSURE",
+   "to": "CA_AUDIO_WIN",
+   "style": "-->"
+  },
+  {
+   "from": "CA_PRESSURE",
+   "to": "CA_RENDER_CACHE",
+   "style": "-->"
+  },
+  {
+   "from": "CA_PRESSURE",
+   "to": "DC_GLOBAL",
+   "style": "-->"
+  },
+  {
+   "from": "CA_PRESSURE",
+   "to": "CA_MATTE",
+   "style": "-->"
+  },
+  {
+   "from": "CA_ACCOUNT",
+   "to": "CA_PRESSURE",
+   "style": "-->"
+  },
+  {
+   "from": "CA_MATTE",
+   "to": "PB_MATTE_WIP",
+   "style": "-->"
+  },
+  {
+   "from": "CA_MATTE",
+   "to": "EV_MASK",
+   "style": "-->"
+  },
+  {
+   "from": "CA_TEMP",
+   "to": "PB_TEMP",
+   "style": "-->"
+  },
+  {
+   "from": "CA_DECAUD",
+   "to": "AU_CACHE",
+   "style": "-->"
+  },
+  {
+   "from": "CA_DECAUD",
+   "to": "PB_DECAUD",
+   "style": "-->"
+  },
+  {
+   "from": "CA_RB_ACC",
+   "to": "GPU_READBACK",
+   "style": "-->"
+  },
+  {
+   "from": "CA_RB_ACC",
+   "to": "PB_RBACC",
+   "style": "-->"
+  },
+  {
+   "from": "CA_TEL",
+   "to": "PB_TEL",
+   "style": "-->"
+  },
+  {
+   "from": "CA_FRAME",
+   "to": "SH_RWORK",
+   "style": "-->"
+  },
+  {
+   "from": "CA_SNAP",
+   "to": "SH_SNAP",
+   "style": "-->"
+  },
+  {
+   "from": "CA_TABLE",
+   "to": "SH_BAKE_READ",
+   "style": "-->"
+  },
+  {
+   "from": "CA_QUEUE",
+   "to": "SH_BAKE",
+   "style": "-->"
+  },
+  {
+   "from": "CA_PREVIEW",
+   "to": "SH_BAKE",
+   "style": "-->"
+  },
+  {
+   "from": "CA_WAVE",
+   "to": "MD_WAVE",
+   "style": "-->"
+  },
+  {
+   "from": "CA_CONTENT",
+   "to": "EV_TEXT",
+   "style": "-->"
+  },
+  {
+   "from": "CA_SHADER",
+   "to": "GPU_SHADER",
+   "style": "-->"
+  },
+  {
+   "from": "CA_FAST",
+   "to": "SH_RWORK",
+   "style": "-->"
+  },
+  {
+   "from": "T_EXEC",
+   "to": "PB_DEC",
+   "style": "-.->"
+  },
+  {
+   "from": "T_EXEC",
+   "to": "PB_HIST",
+   "style": "-.->"
+  },
+  {
+   "from": "T_EXEC",
+   "to": "PB_SEQ",
+   "style": "-.->"
+  },
+  {
+   "from": "T_EXEC",
+   "to": "PB_VALID_WIP",
+   "style": "-.->"
+  },
+  {
+   "from": "T_EXEC",
+   "to": "T_LIMIT",
+   "style": "-->"
+  },
+  {
+   "from": "T_LIMIT",
+   "to": "Q_FP16",
+   "style": "-->"
+  },
+  {
+   "from": "PB_SEQ",
+   "to": "Q_FP16",
+   "style": "-->"
+  },
+  {
+   "from": "Q_4H",
+   "to": "T_LIMIT",
+   "style": "-->"
+  },
+  {
+   "from": "Q_CYCLE",
+   "to": "UI_TSSTORE",
+   "style": "-.->"
+  },
+  {
+   "from": "Q_LONG",
+   "to": "ST_RED",
+   "style": "-.->"
+  },
+  {
+   "from": "Q_LOG",
+   "to": "UI_EDITOR",
+   "style": "-.->"
+  },
+  {
+   "from": "UIC_MENUBAR",
+   "to": "UIC_ROUTE",
+   "style": "-->"
+  },
+  {
+   "from": "UIC_DIALOGS",
+   "to": "UIC_ROUTE",
+   "style": "-->"
+  },
+  {
+   "from": "UIC_TOOLS",
+   "to": "UIC_ROUTE",
+   "style": "-->"
+  },
+  {
+   "from": "UIC_CONTEXT",
+   "to": "UIC_ROUTE",
+   "style": "-->"
+  },
+  {
+   "from": "UIC_PANELS",
+   "to": "UIC_ROUTE",
+   "style": "-->"
+  },
+  {
+   "from": "UIC_ROUTE",
+   "to": "UI_CMDS",
+   "style": "-->"
+  },
+  {
+   "from": "SCH_PROJECT",
+   "to": "ST_PROJECT",
+   "style": "-->"
+  },
+  {
+   "from": "SCH_SEQ",
+   "to": "ST_PROJECT",
+   "style": "-->"
+  },
+  {
+   "from": "SCH_TRACK",
+   "to": "ST_PROJECT",
+   "style": "-->"
+  },
+  {
+   "from": "SCH_CLIP",
+   "to": "ST_PROJECT",
+   "style": "-->"
+  },
+  {
+   "from": "SCH_EFFECT",
+   "to": "ST_PROJECT",
+   "style": "-->"
+  },
+  {
+   "from": "SCH_TRANS",
+   "to": "ST_PROJECT",
+   "style": "-->"
+  },
+  {
+   "from": "SCH_MARKER",
+   "to": "ST_PROJECT",
+   "style": "-->"
+  },
+  {
+   "from": "SCH_MEDIA",
+   "to": "ST_PROJECT",
+   "style": "-->"
+  },
+  {
+   "from": "SCH_FONT",
+   "to": "ST_PROJECT",
+   "style": "-->"
+  },
+  {
+   "from": "SCH_UI",
+   "to": "ST_PROJECT",
+   "style": "-->"
+  },
+  {
+   "from": "SCH_PROJECT",
+   "to": "ST_FILE",
+   "style": "-->"
+  },
+  {
+   "from": "SCH_MEDIA",
+   "to": "MD_PREP",
+   "style": "-->"
+  },
+  {
+   "from": "AI_GATEWAY",
+   "to": "AI_PROVIDERS",
+   "style": "-->"
+  },
+  {
+   "from": "AI_SDK",
+   "to": "AI_GATEWAY",
+   "style": "-.->"
+  },
+  {
+   "from": "P_TEXT",
+   "to": "CAP_PIPE",
+   "style": "-->"
+  },
+  {
+   "from": "CAP_PIPE",
+   "to": "EV_TEXT",
+   "style": "-->"
+  },
+  {
+   "from": "CLIP_PIPE",
+   "to": "MD_DROP",
+   "style": "-->"
+  },
+  {
+   "from": "BROWSER",
+   "to": "IPC_REG",
+   "style": "-->"
+  },
+  {
+   "from": "MASK_AI",
+   "to": "EV_MASK",
+   "style": "-->"
+  },
+  {
+   "from": "CON_THREADS",
+   "to": "SH_STATE",
+   "style": "-->"
+  },
+  {
+   "from": "CON_TOKIO",
+   "to": "EX_LOOP",
+   "style": "-->"
+  },
+  {
+   "from": "CON_MUTEX",
+   "to": "ST_RUST",
+   "style": "-->"
+  },
+  {
+   "from": "CON_RWLOCK",
+   "to": "CA_PREVIEW",
+   "style": "-->"
+  },
+  {
+   "from": "CON_MPSC",
+   "to": "SH_STREAM",
+   "style": "-->"
+  },
+  {
+   "from": "CON_ONESHOT",
+   "to": "SH_DELIVERY",
+   "style": "-->"
+  },
+  {
+   "from": "CON_CONDVAR",
+   "to": "AU_RING",
+   "style": "-->"
+  },
+  {
+   "from": "CON_ATOMIC64",
+   "to": "SH_SCHED",
+   "style": "-->"
+  },
+  {
+   "from": "CON_ATOMICBOOL",
+   "to": "SH_GATE",
+   "style": "-->"
+  },
+  {
+   "from": "CON_CANCEL",
+   "to": "PB_CANCEL",
+   "style": "-->"
+  },
+  {
+   "from": "CON_NOTE",
+   "to": "CON_THREADS",
+   "style": "-.->"
+  },
+  {
+   "from": "TECH_FE",
+   "to": "UI_APP",
+   "style": "-->"
+  },
+  {
+   "from": "TECH_TAURI",
+   "to": "SH_APP",
+   "style": "-->"
+  },
+  {
+   "from": "TECH_WGPU",
+   "to": "GPU_EXEC",
+   "style": "-->"
+  },
+  {
+   "from": "TECH_FFMPEG",
+   "to": "DC_FFMPEG",
+   "style": "-->"
+  },
+  {
+   "from": "TECH_FFMPEG",
+   "to": "EX_MUX",
+   "style": "-->"
+  },
+  {
+   "from": "TECH_GST",
+   "to": "DC_GST",
+   "style": "-->"
+  },
+  {
+   "from": "TECH_SKIA",
+   "to": "EV_TEXT",
+   "style": "-->"
+  },
+  {
+   "from": "TECH_BZ",
+   "to": "EV_TEXT",
+   "style": "-->"
+  },
+  {
+   "from": "TECH_CPAL",
+   "to": "AU_CPAL",
+   "style": "-->"
+  },
+  {
+   "from": "TECH_SYMPH",
+   "to": "AU_PREP",
+   "style": "-->"
+  },
+  {
+   "from": "TECH_RUBATO",
+   "to": "AU_PREP",
+   "style": "-->"
+  },
+  {
+   "from": "TECH_RUBATO",
+   "to": "EX_AUDIO",
+   "style": "-->"
+  },
+  {
+   "from": "TECH_TOKIO",
+   "to": "EX_LOOP",
+   "style": "-->"
+  },
+  {
+   "from": "TECH_SERDE",
+   "to": "ST_CMD",
+   "style": "-->"
+  },
+  {
+   "from": "TECH_LOCK",
+   "to": "ST_RUST",
+   "style": "-->"
+  },
+  {
+   "from": "TECH_WIN",
+   "to": "SH_PROC",
+   "style": "-->"
+  },
+  {
+   "from": "TECH_WIN",
+   "to": "SH_TEL",
+   "style": "-->"
+  },
+  {
+   "from": "TECH_DECLARED",
+   "to": "UI_EXPORT",
+   "style": "-.->"
+  },
+  {
+   "from": "OAMR_AUTH",
+   "to": "CA_PRESSURE",
+   "style": "-->"
+  },
+  {
+   "from": "OAMR_GOV",
+   "to": "SH_GOV",
+   "style": "-->"
+  },
+  {
+   "from": "OAMR_ACCT",
+   "to": "CA_ACCOUNT",
+   "style": "-->"
+  },
+  {
+   "from": "OAMR_ADMIT",
+   "to": "CA_PRESSURE",
+   "style": "-->"
+  },
+  {
+   "from": "OAMR_TIERS",
+   "to": "CA_PRESSURE",
+   "style": "-->"
+  },
+  {
+   "from": "OAMR_CONSUMERS",
+   "to": "CA_MATTE",
+   "style": "-->"
+  },
+  {
+   "from": "OAMR_RECLAIM",
+   "to": "SH_GOV",
+   "style": "-->"
+  }
+ ],
+ "counts": {
+  "subgraphs": 22,
+  "nodes": 271,
+  "edges": 296
+ }
+}
