@@ -90,6 +90,28 @@ mod tests {
             None
         );
     }
+
+    #[test]
+    fn env_token_satisfies_release_policy() {
+        let _guard = crate::session::ENV_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        struct RestoreEnv(Option<String>);
+        impl Drop for RestoreEnv {
+            fn drop(&mut self) {
+                match self.0.take() {
+                    Some(v) => std::env::set_var("NER_RUNTIME_TOKEN", v),
+                    None => std::env::remove_var("NER_RUNTIME_TOKEN"),
+                }
+            }
+        }
+        let _restore = RestoreEnv(std::env::var("NER_RUNTIME_TOKEN").ok());
+        std::env::set_var("NER_RUNTIME_TOKEN", "bootstrap-env-secret-token");
+        let loaded = load_auth_token();
+        assert_eq!(loaded.as_deref(), Some("bootstrap-env-secret-token"));
+        assert_eq!(
+            enforce_token_policy(loaded, true).expect("release accepts env token"),
+            Some("bootstrap-env-secret-token".to_string())
+        );
+    }
 }
 
 #[derive(serde::Deserialize)]
