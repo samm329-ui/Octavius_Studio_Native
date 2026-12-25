@@ -46,6 +46,7 @@ import { isNativeAuthority } from "./native-authority";
 import { isNativelyRoutable } from "./native-command-scope";
 import { isProjectSwitchInProgress } from "./project-switch";
 import { pvLog, pvWarn } from "./preview-diag";
+import { withMdsDispatchTrace } from "./mds-client";
 import {
 	nativeContentRouter,
 	type NativeContentRouter,
@@ -281,10 +282,11 @@ export function createEditorDispatcher(
 
 		if (!deps.isShell()) return Promise.resolve(null);
 
-		if (deps.router.dispatchFenced) {
+		const dispatchFenced = deps.router.dispatchFenced;
+		if (dispatchFenced) {
 			return trackNativeDispatch(
-				deps.router
-					.dispatchFenced(frozenCommand, {
+				withMdsDispatchTrace(frozenCommand.type, () =>
+					dispatchFenced.call(deps.router, frozenCommand, {
 						onResync: (envelope) => {
 							if (deps.hydrateEnvelope) {
 								deps.hydrateEnvelope(envelope.project);
@@ -296,7 +298,8 @@ export function createEditorDispatcher(
 								);
 							}
 						},
-					})
+					}),
+				)
 					.then((outcome): boolean | null => {
 						if (outcome.status === "offShell") return null;
 						if (outcome.status === "applied") {
@@ -340,7 +343,7 @@ export function createEditorDispatcher(
 			);
 		}
 
-		return trackNativeDispatch(deps.router.dispatch(frozenCommand).then((result) => {
+		return trackNativeDispatch(withMdsDispatchTrace(frozenCommand.type, () => deps.router.dispatch(frozenCommand)).then((result) => {
 			// PREVIEW_FIX 3.1: a `false` is the reducer declining the command.
 			// For render-affecting mutations that is a real divergence (the UI
 			// shows the optimistic value while Rust kept the old one), so it
@@ -483,7 +486,7 @@ async function mirrorOrderedBatch(
 		for (const command of commands) {
 			currentType =
 				(command as { type?: unknown }).type as string ?? currentType;
-			const applied = await router.dispatch(command);
+			const applied = await withMdsDispatchTrace(currentType, () => router.dispatch(command));
 			// A decline is NOT a transport failure (no throw), but it is still
 			// a divergence: the local leg applied while Rust refused (e.g. an
 			// ADD_CLIP whose lane never landed). Resolving `false` silently
