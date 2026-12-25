@@ -208,11 +208,11 @@ impl DirectoryMatteProvider {
             )));
         }
         let arc = Arc::new(frame);
-        let _ = self
-            .cache
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .put(set_id, layout.cache_key.clone(), Arc::clone(&arc));
+        // Never hold `self.cache` across `put`: OAMR hard-ceiling admission runs
+        // reclaimers inline, including the shell's `"matte_cache"` reclaimer which
+        // locks this same mutex. `put_shared` performs admission outside the lock
+        // and rechecks unique-Arc/replacement accounting before committing.
+        let _ = MatteCache::put_shared(&self.cache, set_id, layout.cache_key.clone(), Arc::clone(&arc));
         Ok(Some(arc))
     }
 }
