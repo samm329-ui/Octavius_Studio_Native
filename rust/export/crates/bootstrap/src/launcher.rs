@@ -30,16 +30,9 @@ pub fn run() -> Result<()> {
     println!("Starting Trimora Native Runtime...");
     println!("Port: {}", port);
 
-    // Start runtime process
-    let mut cmd = Command::new(&config.runtime_binary);
-    cmd.arg("--port").arg(port.to_string());
-    cmd.arg("--token").arg(&token);
-
-    #[cfg(target_os = "windows")]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
-    }
+    // Start runtime process. The token travels via NER_RUNTIME_TOKEN rather
+    // than `--token`, which `native-export-runtime`'s CLI does not accept.
+    let mut cmd = build_runtime_command(&config.runtime_binary, port, &token);
 
     let mut child = cmd.spawn().context("Failed to start runtime")?;
 
@@ -88,6 +81,54 @@ pub fn stop() -> Result<()> {
         println!("No runtime found.");
     }
     Ok(())
+}
+
+/// Build the runtime spawn command: only CLI flags accepted by
+/// `native-export-runtime` (`--port`) plus `NER_RUNTIME_TOKEN` in the child
+/// environment (read by `ner_runtime::config::load_auth_token`). Passing the
+/// token through env also keeps it out of process argv listings.
+fn build_runtime_command(
+    runtime_binary: &std::path::Path,
+    port: u16,
+    token: &str,
+) -> Command {
+    let mut cmd = Command::new(runtime_binary);
+    cmd.arg("--port").arg(port.to_string());
+    cmd.env("NER_RUNTIME_TOKEN", token);
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
+    }
+
+    cmd
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::ffi::OsStr;
+    use std::path::Path;
+
+    #[test]
+    fn runtime_command_passes_token_via_env_without_unsupported_cli_flag() {
+        let token = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        let cmd = build_runtime_command(Path::new("native-export-runtime"), 43210, token);
+
+        let args: Vec<&OsStr> = cmd.get_args().collect();
+        assert!(!args.iter().any(|a| *a == OsStr::new("--token")));
+        assert!(!args.iter().any(|a| a.to_string_lossy().contains(token)));
+        let port_flag = args.iter().position(|a| *a == OsStr::new("--port"));
+        assert_eq!(port_flag, Some(0), "expected --port in {args:?}");
+        assert_eq!(args.get(1).copied(), Some(OsStr::new("43210")));
+
+        let token_env = cmd
+            .get_envs()
+            .find(|(k, _)| *k == OsStr::new("NER_RUNTIME_TOKEN"))
+            .and_then(|(_, v)| v);
+        assert_eq!(token_env, Some(OsStr::new(token)));
+    }
 }
 
 fn generate_token() -> String {
