@@ -1,0 +1,41 @@
+{
+  "command": [
+    "cargo",
+    "test",
+    "-p",
+    "ner-gpu",
+    "--lib",
+    "readback_texture_cancellation_drops_mapped_buffer_and_reconciles_accounting",
+    "--",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "actual_command": [
+    "C:\\Users\\jishu\\.cargo\\bin\\cargo.EXE",
+    "test",
+    "-p",
+    "ner-gpu",
+    "--lib",
+    "readback_texture_cancellation_drops_mapped_buffer_and_reconciles_accounting",
+    "--",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\rust\\export",
+  "timeout_seconds": 900.0,
+  "source_before": "a6c135e19127b4a0668f3eaa41637161184c20c5c66627d1759996cd418ab124",
+  "start": "2026-12-25T22:29:33.224210+00:00",
+  "environment": {
+    "CARGO_TARGET_DIR": "D:\\octavius-v21-mission-target-9d826cb1",
+    "CARGO_BUILD_JOBS": "4",
+    "TAURI_CONFIG": null,
+    "OCTAVIUS_STORE_PROBE": null
+  },
+  "pid": 8588,
+  "exit_code": 0,
+  "end": "2026-12-25T22:32:10.696179+00:00",
+  "elapsed_seconds": 157.469,
+  "outcome": "pass",
+  "source_after": "a6c135e19127b4a0668f3eaa41637161184c20c5c66627d1759996cd418ab124",
+  "source_unchanged": true
+}
