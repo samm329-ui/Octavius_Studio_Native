@@ -1,0 +1,33 @@
+{
+  "command": [
+    "pnpm",
+    "exec",
+    "tsx",
+    "--test",
+    "tests/nested-batch-ownership.test.ts"
+  ],
+  "actual_command": [
+    "C:\\WINDOWS\\system32\\cmd.exe",
+    "/d",
+    "/s",
+    "/c",
+    "C:\\Users\\jishu\\AppData\\Roaming\\npm\\pnpm.CMD exec tsx --test tests/nested-batch-ownership.test.ts"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\apps\\editor-ui",
+  "timeout_seconds": 900.0,
+  "source_before": "ac5b16108adeaa7cbd281cc3efbde3e575f62221366c27852562526a3e8470fd",
+  "start": "2026-12-25T22:34:57.447599+00:00",
+  "environment": {
+    "CARGO_TARGET_DIR": "D:\\octavius-v21-mission-target-9d826cb1",
+    "CARGO_BUILD_JOBS": "2",
+    "TAURI_CONFIG": null,
+    "OCTAVIUS_STORE_PROBE": null
+  },
+  "pid": 14088,
+  "exit_code": 0,
+  "end": "2026-12-25T22:34:59.477514+00:00",
+  "elapsed_seconds": 2.031,
+  "outcome": "pass",
+  "source_after": "ac5b16108adeaa7cbd281cc3efbde3e575f62221366c27852562526a3e8470fd",
+  "source_unchanged": true
+}
