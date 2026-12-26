@@ -1,0 +1,30 @@
+{
+  "args": [
+    "cargo",
+    "test",
+    "-p",
+    "ner-evaluation",
+    "--lib",
+    "interval_index::tests"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\rust\\export",
+  "start": "2026-12-26T01:49:41.004202+05:30",
+  "budget_seconds": 600,
+  "log": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-closure-97jhtehh\\phase17-evaluation.log",
+  "cargo_target_dir": "D:\\octavius-closure-target-97jhtehh",
+  "pid": 29760,
+  "classification": "PASS",
+  "exit_code": 0,
+  "end": "2026-12-26T01:50:23.133904+05:30",
+  "duration_seconds": 42.14,
+  "rust_test_results": [
+    [
+      37,
+      0,
+      0,
+      0,
+      439
+    ]
+  ],
+  "node_test_counts": {}
+}
