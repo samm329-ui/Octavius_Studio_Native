@@ -8,7 +8,11 @@ import React from "react";
 import { engineStore, type Clip } from "../engine/engine-core";
 import { trimClipEdge } from "../engine/commands";
 import { clipIsReversed, clipSourceRate } from "../engine/trim-logic";
-import { nativeContentRouter } from "../bridge/native-content-driver";
+import { isNativeShell } from "../bridge/native-event-bridge";
+import { clipProjectionTarget, nativeProjectionTransactions } from "../bridge/native-projection-transactions";
+import { commitProjectionBatch } from "../bridge/native-projection-commit";
+import { isProjectSwitchInProgress } from "../bridge/project-switch";
+import { getLastSeenNativeRevision } from "../bridge/native-revision-mirror";
 
 interface StartClipTrimDragParams {
   clip: Clip;
@@ -27,13 +31,18 @@ export function startClipTrimDrag({
 }: StartClipTrimDragParams) {
   e.stopPropagation();
   e.preventDefault();
-  engineStore.beginBatch();
-  void nativeContentRouter.batchBegin().catch((error: unknown) => {
-    console.error("[timeline] native trim batch begin failed", error);
-  });
+  if (isProjectSwitchInProgress()) return;
+  const native = isNativeShell();
+  const transaction = native ? nativeProjectionTransactions.begin(
+    clipProjectionTarget(clip), getLastSeenNativeRevision(), "timeline", engineStore.getState().ui.activeTool === "rippleEdit",
+  ) : null;
+  const before = engineStore.captureForBatch();
+  if (!native) engineStore.beginBatch();
+  let lastCommand: ReturnType<typeof trimClipEdge> | null = null;
   const startClientX = e.clientX;
   const origTrim = { from: clip.trim.from, to: clip.trim.to };
   let raf = 0;
+  let finished = false;
   let pending: {
     clipId: string;
     edge: "left" | "right";
@@ -45,16 +54,21 @@ export function startClipTrimDrag({
   const flush = () => {
     raf = 0;
     if (!pending) return;
-    dispatch(
-      trimClipEdge(pending.clipId, pending.edge, pending.newTrim, {
+    const command = trimClipEdge(pending.clipId, pending.edge, pending.newTrim, {
         ripple: pending.ripple,
         recovery: pending.recovery,
-      }),
-    );
+      });
+    if (transaction) {
+      if (nativeProjectionTransactions.touch(transaction)) {
+        lastCommand = command;
+        engineStore.dispatch(command, { skipHistory: true });
+      }
+    } else dispatch(command);
     pending = null;
   };
 
   const onMove = (me: MouseEvent) => {
+    if (finished) return;
     const st = engineStore.getState();
     const fps = st.sequences[st.rootSequenceId]?.fps ?? 30;
     const frameMs = 1000 / fps;
@@ -80,19 +94,55 @@ export function startClipTrimDrag({
     if (!raf) raf = requestAnimationFrame(flush);
   };
 
-  const onUp = () => {
+  const detach = () => {
     window.removeEventListener("mousemove", onMove);
     window.removeEventListener("mouseup", onUp);
+    window.removeEventListener("blur", onUp);
+    window.removeEventListener("keydown", onKeyDown, true);
+  };
+  const onUp = () => {
+    if (finished) return;
+    finished = true;
+    detach();
     if (raf) {
       cancelAnimationFrame(raf);
       flush();
     }
-    engineStore.endBatch("Trim clip");
-    void nativeContentRouter.batchEnd().catch((error: unknown) => {
-      console.error("[timeline] native trim batch end failed", error);
-    });
+    if (!transaction) {
+      engineStore.endBatch("Trim clip");
+      return;
+    }
+    const commit = async () => {
+      try {
+        if (lastCommand && nativeProjectionTransactions.isLatest(transaction)) {
+          if (!await commitProjectionBatch(transaction, [lastCommand])) throw new Error("native trim was declined");
+        }
+      } catch (error) {
+        console.error("[timeline] native trim failed", error);
+      } finally {
+        nativeProjectionTransactions.request(transaction.projectGeneration);
+        nativeProjectionTransactions.settle(transaction);
+      }
+    };
+    void commit();
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || finished) return;
+    event.preventDefault();
+    event.stopPropagation();
+    finished = true;
+    detach();
+    if (raf) cancelAnimationFrame(raf);
+    pending = null;
+    if (transaction) {
+      nativeProjectionTransactions.cancel(transaction);
+      nativeProjectionTransactions.request(transaction.projectGeneration);
+      nativeProjectionTransactions.settle(transaction);
+    } else engineStore.cancelBatch(before);
   };
 
   window.addEventListener("mousemove", onMove);
   window.addEventListener("mouseup", onUp);
+  window.addEventListener("blur", onUp);
+  window.addEventListener("keydown", onKeyDown, true);
 }
