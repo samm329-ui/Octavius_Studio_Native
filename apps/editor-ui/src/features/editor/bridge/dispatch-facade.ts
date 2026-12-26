@@ -44,7 +44,9 @@
 import { isNativeShell } from "./native-event-bridge";
 import { isNativeAuthority } from "./native-authority";
 import { isNativelyRoutable } from "./native-command-scope";
-import { isProjectSwitchInProgress } from "./project-switch";
+import { getProjectSwitchGeneration, isProjectSwitchInProgress } from "./project-switch";
+import { nativeProjectionTransactions, type ProjectionTransaction } from "./native-projection-transactions";
+import { getLastSeenNativeRevision } from "./native-revision-mirror";
 import { pvLog, pvWarn } from "./preview-diag";
 import { withMdsDispatchTrace } from "./mds-client";
 import {
@@ -110,7 +112,7 @@ export interface FacadeDeps {
 	 * Reconcile a declined render-affecting command (re-hydrate + refresh).
 	 * Default re-reads authoritative Rust truth; tests inject a spy.
 	 */
-	reconcileDecline?: (commandType: string) => void;
+	reconcileDecline?: (commandType: string, generation?: number) => void;
 	/**
 	 * Hydrate directly from a canonical `ProjectEnvelope` after a fenced
 	 * divergence or uncertain-outcome resync.
@@ -130,12 +132,8 @@ const defaultDeps: FacadeDeps = {
 	// static edge stays hydrate → facade-free (this module never statically
 	// imports the hydrate module), and a failed import degrades to the
 	// decline report above rather than breaking dispatch.
-	reconcileDecline: (commandType: string) => {
-		void import("./native-authority-hydrate").then(
-			(hydrate) =>
-				hydrate.reconcileNativeDecline(commandType).catch(() => {}),
-			() => {},
-		);
+	reconcileDecline: (_commandType: string, generation?: number) => {
+		nativeProjectionTransactions.request(generation);
 	},
 };
 
@@ -151,13 +149,24 @@ const pendingNativeDispatches = new Set<Promise<boolean | null>>();
 
 function trackNativeDispatch(
 	tracked: Promise<boolean | null>,
+	transaction: ProjectionTransaction,
 ): Promise<boolean | null> {
 	pendingNativeDispatches.add(tracked);
 	const cleanup = () => {
 		pendingNativeDispatches.delete(tracked);
+		nativeProjectionTransactions.settle(transaction);
 	};
 	void tracked.then(cleanup, cleanup);
 	return tracked;
+}
+
+function commandProjectionTarget(command: EditorCommand): string {
+	const payload = (command as { payload?: Record<string, unknown> }).payload ?? {};
+	const clipId = typeof payload.clipId === "string" ? payload.clipId : null;
+	if (clipId && typeof payload.effectId === "string") return `effect:${clipId}:${payload.effectId}`;
+	if (clipId && typeof payload.property === "string") return `keyframe:${clipId}:${payload.property}`;
+	if (clipId) return `clip:${clipId}`;
+	return `command:${command.type}`;
 }
 
 /**
@@ -266,6 +275,7 @@ export function createEditorDispatcher(
 		// explicit preference is honoured exactly as before.
 		const localSkipHistory = deps.isAuthority() ? true : (opts?.skipHistory ?? false);
 		const frozenCommand = snapshotCommand(command);
+		const projectionGeneration = getProjectSwitchGeneration();
 		dispatchLocal(frozenCommand, { skipHistory: localSkipHistory });
 
 		// COMMAND SCOPE: a UI/runtime-only command (a live JS reference payload —
@@ -281,21 +291,20 @@ export function createEditorDispatcher(
 		if (!isNativelyRoutable(frozenCommand)) return Promise.resolve(null);
 
 		if (!deps.isShell()) return Promise.resolve(null);
+		const transaction = nativeProjectionTransactions.begin(commandProjectionTarget(frozenCommand), getLastSeenNativeRevision());
+		const transactionId = nativeProjectionTransactions.prepareCommit(transaction)!;
 
 		const dispatchFenced = deps.router.dispatchFenced;
 		if (dispatchFenced) {
 			return trackNativeDispatch(
 				withMdsDispatchTrace(frozenCommand.type, () =>
 					dispatchFenced.call(deps.router, frozenCommand, {
+						transactionId,
 						onResync: (envelope) => {
 							if (deps.hydrateEnvelope) {
 								deps.hydrateEnvelope(envelope.project);
 							} else {
-								void import("./native-authority-hydrate").then(
-									(hydrate) =>
-										hydrate.hydrateFromNativeProject(envelope.project).catch(() => {}),
-									() => {},
-								);
+								nativeProjectionTransactions.request(projectionGeneration);
 							}
 						},
 					}),
@@ -303,19 +312,21 @@ export function createEditorDispatcher(
 					.then((outcome): boolean | null => {
 						if (outcome.status === "offShell") return null;
 						if (outcome.status === "applied") {
+							nativeProjectionTransactions.recordReceipt(transaction, outcome.receipt.transaction, outcome.fence.revision, true);
 							if (isNativeShell()) {
 								pvLog(`dispatch ${command.type} native=applied rev=${outcome.fence.revision}`);
 							}
 							return true;
 						}
 						if (outcome.status === "noop") {
+							nativeProjectionTransactions.recordReceipt(transaction, outcome.receipt.transaction, outcome.fence.revision, false);
 							if (isRenderAffectingCommand(frozenCommand)) {
 								const decline = new Error(
 									`native declined ${command.type} (reducer returned noOp)`,
 								);
 								if (opts?.onNativeError) opts.onNativeError(decline);
 								else deps.reportError(decline);
-								deps.reconcileDecline?.(command.type);
+								deps.reconcileDecline?.(command.type, projectionGeneration);
 							}
 							return false;
 						}
@@ -328,7 +339,7 @@ export function createEditorDispatcher(
 						if (opts?.onNativeError) opts.onNativeError(err);
 						else deps.reportError(err);
 						if (!outcome.resynced && isRenderAffectingCommand(frozenCommand)) {
-							deps.reconcileDecline?.(frozenCommand.type);
+							deps.reconcileDecline?.(frozenCommand.type, projectionGeneration);
 						}
 						return outcome.status === "rejected" ? false : null;
 					})
@@ -336,10 +347,10 @@ export function createEditorDispatcher(
 						if (opts?.onNativeError) opts.onNativeError(error);
 						else deps.reportError(error);
 						if (isRenderAffectingCommand(frozenCommand)) {
-							deps.reconcileDecline?.(frozenCommand.type);
+							deps.reconcileDecline?.(frozenCommand.type, projectionGeneration);
 						}
 						return null;
-					}),
+					}), transaction,
 			);
 		}
 
@@ -361,7 +372,7 @@ export function createEditorDispatcher(
 				else deps.reportError(decline);
 				// A decline publishes no project-changed event: reconcile the
 				// optimistic mirror from authoritative truth and re-render.
-				deps.reconcileDecline?.(command.type);
+				deps.reconcileDecline?.(command.type, projectionGeneration);
 			} else if (isNativeShell()) {
 				pvLog(`dispatch ${command.type} native=${result === null ? "n/a" : result ? "applied" : "declined-noop"}`);
 			}
@@ -377,10 +388,10 @@ export function createEditorDispatcher(
 			// `.then` and `.catch` are mutually exclusive per promise, so
 			// reconciliation runs at most once per dispatch.
 			if (isRenderAffectingCommand(frozenCommand)) {
-				deps.reconcileDecline?.(frozenCommand.type);
+						deps.reconcileDecline?.(frozenCommand.type, projectionGeneration);
 			}
 			return null;
-		}));
+		}), transaction);
 	};
 }
 
@@ -444,7 +455,11 @@ export function createEditorBatchDispatcher(
 		if (routable.length === 0) return Promise.resolve(null);
 		if (!deps.isShell()) return Promise.resolve(null);
 
-		return trackNativeDispatch(mirrorOrderedBatch(deps, routable, opts));
+		const transaction = nativeProjectionTransactions.begin(
+			`batch:${routable.map(commandProjectionTarget).join("|")}`, getLastSeenNativeRevision(),
+		);
+		nativeProjectionTransactions.prepareCommit(transaction);
+		return trackNativeDispatch(mirrorOrderedBatch(deps, routable, opts, getProjectSwitchGeneration()), transaction);
 	};
 }
 
@@ -453,6 +468,7 @@ async function mirrorOrderedBatch(
 	deps: FacadeDeps,
 	commands: readonly EditorCommand[],
 	opts?: FacadeDispatchOpts,
+	generation?: number,
 ): Promise<boolean | null> {
 	const { router } = deps;
 	// `batch*` are absent only on injected test seams, where sequential
@@ -463,7 +479,11 @@ async function mirrorOrderedBatch(
 
 	if (router.batchCommands) {
 		try {
-			return await router.batchCommands(commands);
+			const applied = await router.batchCommands(commands);
+			if (applied !== true) {
+				deps.reconcileDecline?.(commands[0]?.type ?? "command", generation);
+			}
+			return applied;
 		} catch (error) {
 			if (opts?.onNativeError) opts.onNativeError(error);
 			else deps.reportError(error);
@@ -472,6 +492,7 @@ async function mirrorOrderedBatch(
 			// once, here in the catch (the success path never reconciles).
 			deps.reconcileDecline?.(
 				(commands[0] as { type?: unknown })?.type as string ?? "command",
+				generation,
 			);
 			return null;
 		}
@@ -509,6 +530,7 @@ async function mirrorOrderedBatch(
 				// the single-command path does.
 				deps.reconcileDecline?.(
 					(command as { type?: unknown }).type as string ?? "command",
+					generation,
 				);
 				return null;
 			}
@@ -528,7 +550,7 @@ async function mirrorOrderedBatch(
 		// EA-03: native state rolled back (or never landed) while every
 		// local leg above already applied — reconcile the mirror once.
 		// The decline path returns earlier and never reaches this catch.
-		deps.reconcileDecline?.(currentType);
+		deps.reconcileDecline?.(currentType, generation);
 		return null;
 	}
 }
