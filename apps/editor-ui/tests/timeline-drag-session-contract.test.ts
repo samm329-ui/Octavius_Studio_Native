@@ -37,7 +37,7 @@ test("D12: finalizeDrag closes the batch and mirrors inside a finally", () => {
 	assert.match(finalize, /\} finally \{/, "cleanup is guaranteed");
 	const cleanup = finalize.slice(finalize.indexOf("} finally {"));
 	assert.match(cleanup, /engineStore\.endBatch\("Move clip"\)/, "batch always closes");
-	assert.match(cleanup, /mirrorGestureToNative\(commands\)/, "native mirror always runs");
+	assert.match(cleanup, /mirrorGestureToNative\(commands, session\.transaction\)/, "native mirror retains the gesture identity");
 });
 
 // ── EA-04: drag-commit mirror recovery ─────────────────────────────────────
@@ -90,6 +90,23 @@ function makeMirrorDeps(results: Array<boolean | null | Error>) {
 }
 
 const dragCmds = () => [moveClip("c1", 100), moveClip("c2", 200), moveClip("c3", 300)];
+
+test("drag uses one mailbox batch and reconciles a rejected batch", async () => {
+	for (const outcome of [true, false, null, new Error("ipc")]) {
+		const { deps, events, reported, hydrated } = makeMirrorDeps([]);
+		const router = Object.assign(deps.router, {
+			batchCommands: async (commands: readonly unknown[]) => {
+				events.push(`batch:${commands.length}`);
+				if (outcome instanceof Error) throw outcome;
+				return outcome;
+			},
+		});
+		await mirrorGestureToNativeWithDeps(dragCmds(), { ...deps, router } as never);
+		assert.deepEqual(events, outcome === true ? ["batch:3"] : ["batch:3", "getProject", "hydrate"]);
+		assert.equal(reported.length, outcome === true ? 0 : 1);
+		assert.equal(hydrated.length, outcome === true ? 0 : 1);
+	}
+});
 
 test("EA-04: successful drag commits the batch and recovers nothing", async () => {
 	const { deps, events, reported, hydrated } = makeMirrorDeps([true, true, true]);
