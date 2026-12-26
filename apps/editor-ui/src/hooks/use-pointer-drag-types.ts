@@ -71,6 +71,8 @@ export interface IPointerDragOptions<T> {
   onMove?(state: IPointerDragData<T>): void;
   /** Called when dragging ends. */
   onEnd?(state: IPointerDragData<T>): void;
+  /** Optional rollback for pointer cancellation or Escape. Defaults to onEnd. */
+  onCancel?(state: IPointerDragData<T>): void;
   /** Called during pointerMove; return true to begin dragging. */
   dragPredicate?(state: IPointerDragData<T>): boolean;
 }
