@@ -1,0 +1,36 @@
+{
+  "command": [
+    "pnpm",
+    "exec",
+    "tsc",
+    "--noEmit",
+    "--incremental",
+    "false"
+  ],
+  "actual_command": [
+    "C:\\WINDOWS\\system32\\cmd.exe",
+    "/d",
+    "/s",
+    "/c",
+    "C:\\Users\\jishu\\AppData\\Roaming\\npm\\pnpm.CMD exec tsc --noEmit --incremental false"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\apps\\editor-ui",
+  "timeout_seconds": 240.0,
+  "source_before": "057f23bb47f8e94274c752e00145091310863adac7513727cad6847fae277ccb",
+  "start": "2026-12-25T22:48:36.971155+00:00",
+  "min_available_gib": 0.5,
+  "min_disk_gib": 2,
+  "environment": {
+    "CARGO_TARGET_DIR": "D:\\octavius-tauri-target",
+    "CARGO_BUILD_JOBS": null,
+    "TAURI_CONFIG": null,
+    "OCTAVIUS_STORE_PROBE": null
+  },
+  "pid": 29240,
+  "exit_code": 1,
+  "end": "2026-12-25T22:48:44.137108+00:00",
+  "elapsed_seconds": 7.172,
+  "outcome": "resource_guard",
+  "source_after": "057f23bb47f8e94274c752e00145091310863adac7513727cad6847fae277ccb",
+  "source_unchanged": true
+}
