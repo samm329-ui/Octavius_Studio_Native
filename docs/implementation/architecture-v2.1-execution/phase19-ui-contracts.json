@@ -1,0 +1,27 @@
+{
+  "args": [
+    "node",
+    "--import",
+    "tsx",
+    "--test",
+    "tests/native-projection-transactions.test.ts",
+    "tests/native-gesture-batch.test.ts",
+    "tests/timeline-drag-session-contract.test.ts",
+    "tests/timeline-trim-lifecycle.test.ts",
+    "tests/effect-param-coalescer.test.ts",
+    "tests/editor-dispatch-facade-contract.test.ts",
+    "tests/fenced-dispatch-contract.test.ts"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\apps\\editor-ui",
+  "start": "2026-12-26T01:54:24.683238+05:30",
+  "budget_seconds": 300,
+  "log": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-closure-97jhtehh\\phase19-ui-contracts.log",
+  "cargo_target_dir": "D:\\octavius-closure-target-97jhtehh",
+  "pid": 30004,
+  "classification": "PASS",
+  "exit_code": 0,
+  "end": "2026-12-26T01:54:28.445606+05:30",
+  "duration_seconds": 3.766,
+  "rust_test_results": [],
+  "node_test_counts": {}
+}
