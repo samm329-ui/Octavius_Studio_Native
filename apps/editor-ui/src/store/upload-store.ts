@@ -865,6 +865,12 @@ export async function addVideoWithAudioExtraction(
     let adoptedDurationSec: number | undefined;
     let adoptedSizeBytes: number | undefined;
     let adoptedContentHash: string | undefined;
+    // Native default: the audio companion references the ORIGINAL media asset.
+    // The audio engine range-decodes its audio stream (Symphonia, FFmpeg
+    // fallback) from the compressed source. This removes the eager whole-file
+    // PCM WAV sidecar, its disk write and its startup delay. The WAV branch
+    // below remains only as the off-shell/fallback path.
+    let audioCompanionUsesOriginalSource = false;
     const audioPrepT0 = performance.now();
 
     const nativeSourcePath =
@@ -872,7 +878,20 @@ export async function addVideoWithAudioExtraction(
       upload.filePath ||
       (sourceUrl.startsWith("http://asset.localhost") ? sourceUrl : undefined);
 
-    if (isNativeShell() && nativeSourcePath) {
+    if (isNativeShell() && nativeSourcePath && upload.nativePath && upload.id) {
+      // Reuse the already-registered video asset. No new asset row, no copy and
+      // no re-encode: clips are timestamped views over the same stored file.
+      extractedAudioUrl = sourceUrl;
+      extractedAudioNativePath = upload.nativePath;
+      extractedAudioAssetId = upload.id;
+      adoptedDisplayName = upload.fileName;
+      adoptedDurationSec = sourceDurationSec;
+      audioCompanionUsesOriginalSource = true;
+      recordTimelineMetric("audio-ready", performance.now() - audioPrepT0, extractedAudioAssetId);
+      window.dispatchEvent(
+        new CustomEvent("timeline-audio-ready", { detail: { assetId: extractedAudioAssetId } })
+      );
+    } else if (isNativeShell() && nativeSourcePath) {
       try {
         const { nativeMediaClient } = await import(
           "@/features/editor/bridge/native-media-client"
@@ -980,60 +999,72 @@ export async function addVideoWithAudioExtraction(
     const videoStartMs = videoClip.display.from ?? 0;
     const videoEndMs = videoClip.display.to ?? videoStartMs + sourceRange.durationMs;
 
-    // Mirror the natively registered wav asset into the TS store so the media
-    // library, persistence and reopen resolve the same identity the Rust reducer
-    // already holds (import_stored_media_as registered it under extractedAudioAssetId).
+    // A freshly extracted WAV is a new native asset, so mirror it into the TS
+    // store (media library, persistence, reopen). A direct-source companion
+    // reuses the existing video asset and must not duplicate its registry row.
     const finalDisplayName = adoptedDisplayName || `${upload.fileName} (Audio).wav`;
     const finalDurationSec = adoptedDurationSec ?? sourceDurationSec;
-    const wavAsset: MediaAsset = {
-      id: extractedAudioAssetId,
-      name: finalDisplayName,
-      kind: "audio",
-      duration: finalDurationSec,
-      nativePath: extractedAudioNativePath,
-      // F3 step 2: the reducer replaces by id, so the mirror must carry the
-      // storage identity or it would wipe the natively registered fields.
-      // Extracted WAVs are always managed ingests.
-      storageMode: "managed",
-      ...(adoptedContentHash ? { contentHash: adoptedContentHash } : {}),
-      ...(adoptedSizeBytes ? { sizeBytes: adoptedSizeBytes } : {}),
-    };
-    void dispatchEditorCommand(addMediaAssetCmd(wavAsset));
-    void dispatchEditorCommand(
-      addUploadCmd({
+    // Reusing the original source asset must NOT re-register it under the
+    // companion: that would relabel a video as audio and break the video
+    // clip's own media identity. Only a freshly extracted WAV is mirrored.
+    if (!audioCompanionUsesOriginalSource) {
+      const wavAsset: MediaAsset = {
         id: extractedAudioAssetId,
-        fileName: finalDisplayName,
-        filePath: extractedAudioNativePath,
-        fileSize: adoptedSizeBytes ?? 0,
-        contentType: "audio/wav",
-        type: "audio",
-        objectUrl: extractedAudioUrl,
-        nativePath: extractedAudioNativePath,
-        status: "completed",
-        progress: 100,
-        createdAt: Date.now(),
+        name: finalDisplayName,
+        kind: "audio",
         duration: finalDurationSec,
-      } as UploadedFile),
-    );
+        nativePath: extractedAudioNativePath,
+        // F3 step 2: the reducer replaces by id, so the mirror must carry the
+        // storage identity or it would wipe the natively registered fields.
+        // Extracted WAVs are always managed ingests.
+        storageMode: "managed",
+        ...(adoptedContentHash ? { contentHash: adoptedContentHash } : {}),
+        ...(adoptedSizeBytes ? { sizeBytes: adoptedSizeBytes } : {}),
+      };
+      void dispatchEditorCommand(addMediaAssetCmd(wavAsset));
+      void dispatchEditorCommand(
+        addUploadCmd({
+          id: extractedAudioAssetId,
+          fileName: finalDisplayName,
+          filePath: extractedAudioNativePath,
+          fileSize: adoptedSizeBytes ?? 0,
+          contentType: "audio/wav",
+          type: "audio",
+          objectUrl: extractedAudioUrl,
+          nativePath: extractedAudioNativePath,
+          status: "completed",
+          progress: 100,
+          createdAt: Date.now(),
+          duration: finalDurationSec,
+        } as UploadedFile),
+      );
+    }
 
-    // Item 4A: the extracted WAV covers only [sourceIn, sourceOut), so its own
-    // sample zero is the source in-point. `trim` is media-relative in every
-    // consumer (mixer, AudioSession, waveform) — writing the source in-point
-    // here would seek `in_ms` into a file that already starts there. Keep
-    // display aligned to the video; use the WAV's probed length as its source.
-    const audioWindow = resolveExtractedAudioWindow({
-      displayFromMs: videoStartMs,
-      displayToMs: videoEndMs,
-      assetDurationMs: adoptedDurationSec != null ? adoptedDurationSec * 1000 : null,
-    });
+    // Source-relative by construction: when the companion is the original
+    // media, trim is a timestamp into that file (sourceIn/sourceOut). A WAV
+    // slice, by contrast, starts at its own sample zero, so its media-relative
+    // trim starts at 0. Mixing these timebases is what double-seeks the audio.
+    const audioWindow = audioCompanionUsesOriginalSource
+      ? {
+          display: { from: videoStartMs, to: videoEndMs },
+          trim: { from: sourceRange.sourceInMs, to: sourceRange.sourceOutMs },
+          sourceDurationSec,
+          insertionIn: sourceRange.sourceInMs,
+          insertionOut: sourceRange.sourceOutMs,
+        }
+      : resolveExtractedAudioWindow({
+          displayFromMs: videoStartMs,
+          displayToMs: videoEndMs,
+          assetDurationMs: adoptedDurationSec != null ? adoptedDurationSec * 1000 : null,
+        });
     const audioClipId = nanoid();
     const audioClip: Clip = {
       id: audioClipId,
       type: "audio",
       trackId: audioTrack.id,
-      // The companion's media is the INGESTED wav, not the video upload. Never
-      // fall back to the video asset id: that misattributes bytes and breaks
-      // reopen/probe accounting for both clips.
+      // Direct-source companions intentionally share the video asset: both are
+      // timestamped views over one stored file. Only the WAV fallback has its
+      // own ingested asset identity.
       assetId: extractedAudioAssetId,
       name: upload.fileName,
       display: audioWindow.display,
@@ -1050,8 +1081,9 @@ export async function addVideoWithAudioExtraction(
         src: extractedAudioUrl,
         // Native identity for `octavius_media::resolve_clip_media` (preferred
         // over `src`, immune to asset-protocol scope/authorization failures).
-        // Always present: adoptExtractedAudioUrl throws rather than returning
-        // a blob fallback, so reaching here with no native path is impossible.
+        // Both paths guarantee a stored path: original source reuse carries
+        // the source's, and adoptExtractedAudioUrl throws rather than
+        // returning a blob-only fallback.
         nativePath: extractedAudioNativePath,
         width: 0, height: 0,
         name: upload.fileName,
