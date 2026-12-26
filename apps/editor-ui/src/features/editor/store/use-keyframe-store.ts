@@ -376,6 +376,11 @@ export function endKeyframeEdit(description?: string): void {
   keyframeGestureBatch.end(description);
 }
 
+/** Restore the snapshot captured before a cancelled keyframe gesture. */
+export function cancelKeyframeEdit(before: ReturnType<typeof engineStore.captureForBatch>): void {
+  keyframeGestureBatch.cancel(before);
+}
+
 /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
  * Keyframe clipboard (spec Â§28)
  * Copy sets are stored per source property; pasting is allowed across
