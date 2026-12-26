@@ -1,0 +1,37 @@
+{
+  "command": [
+    "cargo",
+    "test",
+    "-p",
+    "ner-audio",
+    "--lib",
+    "--",
+    "--test-threads=1"
+  ],
+  "actual_command": [
+    "C:\\Users\\jishu\\.cargo\\bin\\cargo.EXE",
+    "test",
+    "-p",
+    "ner-audio",
+    "--lib",
+    "--",
+    "--test-threads=1"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\rust\\export",
+  "timeout_seconds": 900.0,
+  "source_before": "a6c135e19127b4a0668f3eaa41637161184c20c5c66627d1759996cd418ab124",
+  "start": "2026-12-25T22:28:16.405028+00:00",
+  "environment": {
+    "CARGO_TARGET_DIR": "D:\\octavius-v21-mission-target-9d826cb1",
+    "CARGO_BUILD_JOBS": "4",
+    "TAURI_CONFIG": null,
+    "OCTAVIUS_STORE_PROBE": null
+  },
+  "pid": 11656,
+  "exit_code": 0,
+  "end": "2026-12-25T22:28:47.648924+00:00",
+  "elapsed_seconds": 31.25,
+  "outcome": "pass",
+  "source_after": "a6c135e19127b4a0668f3eaa41637161184c20c5c66627d1759996cd418ab124",
+  "source_unchanged": true
+}
