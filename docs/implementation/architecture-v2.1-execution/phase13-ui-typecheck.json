@@ -1,0 +1,20 @@
+{
+  "args": [
+    "pnpm.cmd",
+    "exec",
+    "tsc",
+    "--noEmit"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\apps\\editor-ui",
+  "start": "2026-12-26T01:42:42.615385+05:30",
+  "budget_seconds": 600,
+  "log": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-closure-97jhtehh\\phase13-ui-typecheck.log",
+  "cargo_target_dir": "D:\\octavius-closure-target-97jhtehh",
+  "pid": 33056,
+  "classification": "PASS",
+  "exit_code": 0,
+  "end": "2026-12-26T01:43:04.216219+05:30",
+  "duration_seconds": 21.593,
+  "rust_test_results": [],
+  "node_test_counts": {}
+}
