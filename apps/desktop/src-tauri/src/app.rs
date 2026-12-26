@@ -101,6 +101,8 @@ macro_rules! octavius_registered_commands {
         #[cfg(not(test))]
         octavius_dispatch_fenced,
         #[cfg(not(test))]
+        octavius_dispatch_batch_fenced,
+        #[cfg(not(test))]
         octavius_project_envelope,
         #[cfg(not(test))]
         octavius_transaction_status,
@@ -215,6 +217,7 @@ macro_rules! octavius_registered_commands {
         octavius_audio_diagnose,
         octavius_audio_waveform_bytes,
         octavius_audio_waveform_peaks,
+        octavius_audio_waveform_prepare,
         octavius_audio_analyze,
         #[cfg(not(test))]
         octavius_audio_lab_process,
