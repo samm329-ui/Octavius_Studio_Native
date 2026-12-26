@@ -69,9 +69,13 @@ pub struct MemoryResource {
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ChildResource {
     pub pid: u32,
+    #[serde(default)]
+    pub parent_pid: u32,
     pub name: String,
     pub cpu_time_ms: u64,
     pub working_set_bytes: u64,
+    #[serde(default)]
+    pub private_bytes: u64,
     pub peak_working_set_bytes: u64,
     pub exited: bool,
 }
@@ -280,6 +284,41 @@ pub fn capture_fresh() -> ResourceSample {
     #[cfg(not(windows))]
     {
         ResourceSample::default()
+    }
+}
+
+/// The process tree is sampled separately from GPU counters and frame telemetry.
+pub fn process_tree_private_bytes() -> Option<u64> {
+    #[cfg(windows)]
+    { platform::process_tree_private_bytes() }
+    #[cfg(not(windows))]
+    { None }
+}
+
+/// Return descendants of this application, including grandchildren such as
+/// WebView2 renderers. The process snapshot may contain unrelated processes.
+fn descendant_pids(root: u32, entries: &[(u32, u32, String)]) -> std::collections::HashSet<u32> {
+    let mut found = std::collections::HashSet::from([root]);
+    loop {
+        let before = found.len();
+        for (pid, parent, _) in entries {
+            if found.contains(parent) { found.insert(*pid); }
+        }
+        if found.len() == before { break; }
+    }
+    found.remove(&root);
+    found
+}
+
+#[cfg(test)]
+mod process_tree_tests {
+    use super::descendant_pids;
+
+    #[test]
+    fn includes_nested_webview_and_excludes_unrelated_decoders() {
+        let entries = vec![(4, 3, "renderer".into()), (3, 1, "webview".into()),
+            (2, 99, "ffmpeg".into()), (5, 4, "utility".into())];
+        assert_eq!(descendant_pids(1, &entries), [3, 4, 5].into_iter().collect());
     }
 }
 
