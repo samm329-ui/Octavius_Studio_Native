@@ -784,9 +784,8 @@ fn gpu_policy_disabled_never_attempts_gpu_initialization() {
     assert_eq!(ctx.gpu_init_elapsed_us(), None);
 }
 
-/// Phase 3B.2: the snapshot revision keys the interval-index cache on the
-/// persistent preview engine — one build per snapshot, one rebuild per new
-/// revision, and the unkeyed entry point keeps the reference behaviour.
+/// The persistent preview engine reuses structurally identical indexes across
+/// revisions and rebuilds when the structural signature requires it.
 #[test]
 fn snapshot_revision_keys_the_interval_index_cache() {
     let p = project_with_clip();
@@ -795,9 +794,9 @@ fn snapshot_revision_keys_the_interval_index_cache() {
     let font_store = Arc::new(FontStore::new());
     let cancel = Arc::new(AtomicBool::new(false));
     let mut ctx = PreviewRenderContext::new();
-    let mut render = |ctx: &mut PreviewRenderContext, revision: u64| {
+    let render = |ctx: &mut PreviewRenderContext, state: &ProjectState, revision: u64| {
         ctx.render_preview_cancellable_with_state_and_revision(
-            &state,
+            state,
             revision,
             scene_fps(&p),
             2000.0,
@@ -811,20 +810,28 @@ fn snapshot_revision_keys_the_interval_index_cache() {
         .unwrap()
         .expect("unflagged render must complete");
     };
-    render(&mut ctx, 7);
+    render(&mut ctx, &state, 7);
     assert_eq!(ctx.index_build_count(), 1);
-    render(&mut ctx, 7);
+    render(&mut ctx, &state, 7);
     assert_eq!(
         ctx.index_build_count(),
         1,
         "every frame of one snapshot reuses its index"
     );
-    render(&mut ctx, 8);
+    render(&mut ctx, &state, 8);
     assert_eq!(
         ctx.index_build_count(),
-        2,
-        "a new snapshot revision rebuilds the index"
+        1,
+        "an unchanged structure can reuse the index at a new revision"
     );
+    let mut changed = state.clone();
+    changed.tracks[0].hidden = !changed.tracks[0].hidden;
+    render(&mut ctx, &changed, 9);
+    assert_eq!(ctx.index_build_count(), 2, "track changes require a rebuild");
+    // A caller accidentally reusing a revision must also invalidate the index.
+    changed.clips[0].display.from += 1.0;
+    render(&mut ctx, &changed, 9);
+    assert_eq!(ctx.index_build_count(), 3, "same-revision structural changes rebuild");
 }
 
 /// Render helper shared by the sharing tests: one unflagged frame through
