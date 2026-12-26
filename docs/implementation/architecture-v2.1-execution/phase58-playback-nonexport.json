@@ -1,0 +1,31 @@
+{
+  "command": [
+    "python",
+    "-c",
+    "import subprocess,sys; sys.exit(subprocess.call(['cargo','test','-p','octavius-playback','--lib','--','--test-threads=1','--skip','export_chain::']))"
+  ],
+  "actual_command": [
+    "C:\\Program Files\\Python312\\python.EXE",
+    "-c",
+    "import subprocess,sys; sys.exit(subprocess.call(['cargo','test','-p','octavius-playback','--lib','--','--test-threads=1','--skip','export_chain::']))"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\rust\\engine",
+  "timeout_seconds": 600.0,
+  "source_before": "fd476aa7830622be43f5a89e7fb4baaeb73b49977ca12a6a800ae573c47784a7",
+  "start": "2026-12-26T00:43:18.523730+00:00",
+  "min_available_gib": 0.5,
+  "min_disk_gib": 2,
+  "environment": {
+    "CARGO_TARGET_DIR": "D:\\octavius-v21-mission-target-9d826cb1",
+    "CARGO_BUILD_JOBS": "2",
+    "TAURI_CONFIG": null,
+    "OCTAVIUS_STORE_PROBE": null
+  },
+  "pid": 152,
+  "exit_code": 1,
+  "end": "2026-12-26T00:50:20.020045+00:00",
+  "elapsed_seconds": 421.484,
+  "outcome": "resource_guard",
+  "source_after": "fd476aa7830622be43f5a89e7fb4baaeb73b49977ca12a6a800ae573c47784a7",
+  "source_unchanged": true
+}
