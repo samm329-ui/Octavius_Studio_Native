@@ -1,0 +1,3 @@
+{"elapsed": 0.0, "log_bytes": 0, "processes": [{"pid": 34292, "ppid": 24196, "name": "cargo.exe", "cpu": 0.0, "rss": 10821632}]}
+{"elapsed": 10.0, "log_bytes": 4813, "processes": [{"pid": 34292, "ppid": 24196, "name": "cargo.exe", "cpu": 0.015625, "rss": 11563008}, {"pid": 27168, "ppid": 34292, "name": "cargo.exe", "cpu": 0.625, "rss": 103698432}, {"pid": 15968, "ppid": 27168, "name": "rustc.exe", "cpu": 2.5625, "rss": 299352064}]}
+{"elapsed": 20.1, "log_bytes": 6557, "processes": [{"pid": 34292, "ppid": 24196, "name": "cargo.exe", "cpu": 0.015625, "rss": 11563008}, {"pid": 27168, "ppid": 34292, "name": "cargo.exe", "cpu": 0.640625, "rss": 98467840}, {"pid": 32432, "ppid": 27168, "name": "rustc.exe", "cpu": 4.765625, "rss": 481792000}]}
