@@ -57,7 +57,7 @@ fn hydrate_and_broadcast(
     state: &AppState,
     project: octavius_core::model::Project,
 ) -> Result<serde_json::Value, String> {
-    let (revision, changed) = {
+    let (revision, changed, audio_revision) = {
         let mut store = state.store.lock();
         store.replace_project(project);
         crate::commands::project::log_project_asset_drift(&store.project);
@@ -66,7 +66,7 @@ fn hydrate_and_broadcast(
     state.invalidate_render_caches();
     state.sync_project_assets()?;
     crate::commands::mattes::sync_preview_matte(state, true)?;
-    emit_project_changed(app, revision, changed);
+    emit_project_changed(app, revision, changed, audio_revision);
     state.kick_gpu_warm();
 
     let store = state.store.lock();
