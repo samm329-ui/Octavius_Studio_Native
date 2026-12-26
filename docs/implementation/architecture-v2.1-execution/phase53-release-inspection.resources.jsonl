@@ -1,0 +1,4 @@
+{"time": "2026-12-26T00:33:51.627112+00:00", "available_memory": 1597227008, "processes": [{"pid": 39872, "name": "powershell.exe", "rss": 2015232, "private": 434176, "cpu_seconds": 0.0}], "disk_free": 9639944192}
+{"time": "2026-12-26T00:33:52.634067+00:00", "available_memory": 1517977600, "processes": [{"pid": 39872, "name": "powershell.exe", "rss": 109182976, "private": 110714880, "cpu_seconds": 0.578125}], "disk_free": 9639944192}
+{"time": "2026-12-26T00:33:53.641464+00:00", "available_memory": 1546264576, "processes": [{"pid": 39872, "name": "powershell.exe", "rss": 83017728, "private": 83902464, "cpu_seconds": 1.390625}], "disk_free": 9639944192}
+{"time": "2026-12-26T00:33:54.642376+00:00", "available_memory": 1541636096, "processes": [{"pid": 39872, "name": "powershell.exe", "rss": 86908928, "private": 87793664, "cpu_seconds": 2.125}], "disk_free": 9639944192}
