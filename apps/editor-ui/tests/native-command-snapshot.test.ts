@@ -26,7 +26,7 @@ function makeCapturingInvoke() {
 		if (command === "octavius_project_envelope") {
 			return { fence: { epoch: "test-epoch", revision: 0 }, project: {} } as T;
 		}
-		if (command === "octavius_dispatch_fenced") {
+		if (command === "octavius_dispatch_fenced" || command === "octavius_dispatch_batch_fenced") {
 			return {
 				applied: true,
 				fence: { epoch: "test-epoch", revision: 1 },
@@ -63,8 +63,8 @@ test("D16: batchCommands snapshots at call time too", async () => {
 	(command as { payload: { clipIds: string[] } }).payload.clipIds.push("y");
 	await pending;
 
-	const dispatchCall = calls.find((c) => c.command === "octavius_dispatch_fenced" || c.command === "octavius_dispatch");
+	const dispatchCall = calls.find((c) => c.command === "octavius_dispatch_batch_fenced");
 	assert.ok(dispatchCall, "the batch dispatched the command");
-	const sent = (dispatchCall.args as { command: { payload: { clipIds: string[] } } }).command;
+	const sent = (dispatchCall.args as { commands: Array<{ payload: { clipIds: string[] } }> }).commands[0];
 	assert.deepEqual(sent.payload.clipIds, ["x"]);
 });
