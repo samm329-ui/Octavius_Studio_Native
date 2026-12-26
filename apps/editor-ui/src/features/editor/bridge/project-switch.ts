@@ -33,6 +33,12 @@
  */
 
 let switchDepth = 0;
+let switchGeneration = 0;
+
+/** Distinguishes pending work created before and after a project replacement. */
+export function getProjectSwitchGeneration(): number {
+	return switchGeneration;
+}
 
 /** True from the start of a project switch until its TS hydration completes. */
 export function isProjectSwitchInProgress(): boolean {
@@ -44,6 +50,7 @@ export function isProjectSwitchInProgress(): boolean {
  * Re-entrant (depth-counted); the barrier always clears, even on failure.
  */
 export async function runProjectSwitch<T>(transition: () => Promise<T>): Promise<T> {
+	switchGeneration += 1;
 	switchDepth += 1;
 	try {
 		return await transition();
