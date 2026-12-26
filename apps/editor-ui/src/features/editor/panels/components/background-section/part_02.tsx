@@ -1,6 +1,11 @@
 // Part 2 of the split module (mechanical; logic unchanged).
 import type { BackgroundSectionProps, BackgroundShadow, FillType } from "./part_01";
 import { ColorChip, HexInput } from "./part_01";
+import { StudioSelect } from "@/components/ui/studio-select";
+import {
+	TEXT_BOX_FILL_MODES,
+	TEXT_GLASS_CAPABILITY_NOTE,
+} from "../../text-effect-capabilities";
 import PanelSwitch from "../panel-switch";
 import {
 	Link2,
@@ -53,7 +58,6 @@ export const BackgroundSection: React.FC<BackgroundSectionProps> = ({
 	const bgRadiusTR = (details.boxRadiusTR as number) ?? bgRadius;
 	const bgRadiusBL = (details.boxRadiusBL as number) ?? bgRadius;
 	const bgRadiusBR = (details.boxRadiusBR as number) ?? bgRadius;
-	const bgBlur = (details.boxBlur as number) ?? 0;
 	const bgBorderWidth = (details.boxBorderWidth as number) ?? 0;
 	const bgBorderColor = (details.boxBorderColor as string) ?? "#ffffff";
 	const bgShadow: BackgroundShadow =
@@ -98,14 +102,16 @@ export const BackgroundSection: React.FC<BackgroundSectionProps> = ({
 		>
 					{/* Fill Type dropdown */}
 					<div className="flex items-center gap-1 px-1.5 py-0.5 hover:bg-white/5 rounded group">
-						<span className="text-[10px] text-muted-foreground w-12 flex-none truncate">
+						<span className="text-[11px] text-muted-foreground w-12 flex-none truncate">
 							Fill
 						</span>
 						<div className="flex-1 min-w-0">
-							<select
+							<StudioSelect
+								ariaLabel="Background fill type"
 								value={fillType}
-								onChange={(e) => {
-									const v = e.target.value as FillType;
+								options={TEXT_BOX_FILL_MODES}
+								onChange={(next) => {
+									const v = next as FillType;
 									onPropertyChange("boxStyle", v);
 									if (v === "gradient") {
 										// Stamp the gradient defaults on entry so
@@ -120,19 +126,14 @@ export const BackgroundSection: React.FC<BackgroundSectionProps> = ({
 										onPropertyChange("boxGradientAngle", details.boxGradientAngle ?? 90);
 									}
 								}}
-								className="h-6 w-full text-[10px] bg-zinc-900 border border-border/40 rounded px-1"
-							>
-								<option value="solid">Solid</option>
-								<option value="gradient">Gradient</option>
-								<option value="glass">Glass</option>
-							</select>
+							/>
 						</div>
 					</div>
 
 					{/* Color + Hex — solid mode */}
 					{fillType === "solid" && (
 						<div className="flex items-center gap-1.5 px-1.5 py-0.5">
-							<span className="text-[10px] text-muted-foreground w-12 flex-none">
+							<span className="text-[11px] text-muted-foreground w-12 flex-none">
 								Color
 							</span>
 							<ColorChip
@@ -143,6 +144,7 @@ export const BackgroundSection: React.FC<BackgroundSectionProps> = ({
 							<HexInput
 								value={bgColor}
 								onChange={(v) => onPropertyChange("boxColor", v)}
+								ariaLabel="Background color hex"
 							/>
 						</div>
 					)}
@@ -151,24 +153,23 @@ export const BackgroundSection: React.FC<BackgroundSectionProps> = ({
 					{fillType === "gradient" && (
 						<>
 							<div className="flex items-center gap-1 px-1.5 py-0.5 hover:bg-white/5 rounded group">
-								<span className="text-[10px] text-muted-foreground w-12 flex-none truncate">
+								<span className="text-[11px] text-muted-foreground w-12 flex-none truncate">
 									Type
 								</span>
 								<div className="flex-1 min-w-0">
-									<select
+									<StudioSelect
+										ariaLabel="Background gradient type"
 										value={bgGradientType}
-										onChange={(e) =>
-											onPropertyChange("boxGradientType", e.target.value)
-										}
-										className="h-6 w-full text-[10px] bg-zinc-900 border border-border/40 rounded px-1"
-									>
-										<option value="linear">Linear</option>
-										<option value="radial">Radial</option>
-									</select>
+										options={[
+											{ value: "linear", label: "Linear" },
+											{ value: "radial", label: "Radial" },
+										]}
+										onChange={(v) => onPropertyChange("boxGradientType", v)}
+									/>
 								</div>
 							</div>
 							<div className="flex items-center gap-1.5 px-1.5 py-0.5">
-								<span className="text-[10px] text-muted-foreground w-12 flex-none">
+								<span className="text-[11px] text-muted-foreground w-12 flex-none">
 									Color A
 								</span>
 								<ColorChip
@@ -179,10 +180,11 @@ export const BackgroundSection: React.FC<BackgroundSectionProps> = ({
 								<HexInput
 									value={bgGradientColorA}
 									onChange={(v) => onPropertyChange("boxGradientColorA", v)}
+									ariaLabel="Gradient start color hex"
 								/>
 							</div>
 							<div className="flex items-center gap-1.5 px-1.5 py-0.5">
-								<span className="text-[10px] text-muted-foreground w-12 flex-none">
+								<span className="text-[11px] text-muted-foreground w-12 flex-none">
 									Color B
 								</span>
 								<ColorChip
@@ -193,6 +195,7 @@ export const BackgroundSection: React.FC<BackgroundSectionProps> = ({
 								<HexInput
 									value={bgGradientColorB}
 									onChange={(v) => onPropertyChange("boxGradientColorB", v)}
+									ariaLabel="Gradient end color hex"
 								/>
 							</div>
 							{bgGradientType === "linear" && (
@@ -211,19 +214,16 @@ export const BackgroundSection: React.FC<BackgroundSectionProps> = ({
 						</>
 					)}
 
-					{/* Glass controls */}
+					{/* Glass has no native backdrop-sampling path. Keep the serialized
+						legacy value untouched, but do not offer a control that cannot
+						change the rendered result. */}
 					{fillType === "glass" && (
-						<SliderInputRow
-							label="Blur"
-							value={bgBlur}
-							min={0}
-							max={40}
-							step={1}
-							unit="px"
-							defaultValue={12}
-							onChange={(v) => onPropertyChange("boxBlur", v)}
-							onReset={() => onPropertyChange("boxBlur", 12)}
-						/>
+						<p
+							role="note"
+							className="mx-1.5 mt-1 rounded border border-white/10 bg-white/[0.03] px-2 py-1.5 text-[10px] leading-relaxed text-zinc-400"
+						>
+							{TEXT_GLASS_CAPABILITY_NOTE}
+						</p>
 					)}
 
 					<SliderInputRow
@@ -377,18 +377,6 @@ export const BackgroundSection: React.FC<BackgroundSectionProps> = ({
 					)}
 
 					<SliderInputRow
-						label="Blur"
-						value={bgBlur}
-						min={0}
-						max={40}
-						step={1}
-						unit="px"
-						defaultValue={0}
-						onChange={(v) => onPropertyChange("boxBlur", v)}
-						onReset={() => onPropertyChange("boxBlur", 0)}
-					/>
-
-					<SliderInputRow
 						label="Border"
 						value={bgBorderWidth}
 						min={0}
@@ -412,6 +400,7 @@ export const BackgroundSection: React.FC<BackgroundSectionProps> = ({
 							<HexInput
 								value={bgBorderColor}
 								onChange={(v) => onPropertyChange("boxBorderColor", v)}
+								ariaLabel="Border color hex"
 							/>
 						</div>
 					)}
