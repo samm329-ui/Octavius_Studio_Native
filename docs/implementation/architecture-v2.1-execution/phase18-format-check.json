@@ -1,0 +1,21 @@
+{
+  "args": [
+    "rustfmt",
+    "--check",
+    "--edition",
+    "2021",
+    "rust/engine/crates/octavius-audio-lab-core/src/work_budget.rs"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native",
+  "start": "2026-12-26T01:55:07.622092+05:30",
+  "budget_seconds": 120,
+  "log": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-closure-97jhtehh\\phase18-format-check.log",
+  "cargo_target_dir": "D:\\octavius-closure-target-97jhtehh",
+  "pid": 24308,
+  "classification": "PASS",
+  "exit_code": 0,
+  "end": "2026-12-26T01:55:07.702078+05:30",
+  "duration_seconds": 0.078,
+  "rust_test_results": [],
+  "node_test_counts": {}
+}
