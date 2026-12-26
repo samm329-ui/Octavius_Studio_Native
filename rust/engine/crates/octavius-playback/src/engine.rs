@@ -346,6 +346,21 @@ impl PlaybackEngine {
         positioned.max(0.0).min(upper_ms.max(0.0))
     }
 
+    /// Hold a playing transport at its current position without changing the
+    /// playing flag. Used while the audio session has not prepared the target
+    /// window: video must not advance ahead of audio and then be "corrected"
+    /// several seconds later. Repeated calls pin the same position; dropping
+    /// the hold simply lets the anchor advance again.
+    pub fn hold_playhead_at(&mut self, time_ms: f64) {
+        if !self.transport.playing {
+            return;
+        }
+        let time_ms = time_ms.max(0.0);
+        self.transport.playhead_ms = time_ms;
+        self.transport.anchor_playhead_ms = time_ms;
+        self.transport.anchor_instant = Some(std::time::Instant::now());
+    }
+
     /// Trim the running clock without starting a new transport transition.
     /// Audio callbacks advance in blocks and need a deadband. Limit the
     /// correction to a fraction of the 8 ms video clock sample period.
@@ -386,6 +401,25 @@ mod tests {
         assert_eq!(engine.transport.anchor_instant, original.anchor_instant);
         assert!(engine.transport.playing);
     }
+    #[test]
+    fn a_held_transport_stays_playing_at_the_pinned_position() {
+        let mut engine = PlaybackEngine::new();
+        engine.seek(4_000.0, 10_000.0);
+        engine.play(10_000.0);
+        let sequence = engine.transport.sequence;
+
+        engine.hold_playhead_at(4_500.0);
+        assert!(engine.transport.playing);
+        assert_eq!(engine.transport.sequence, sequence);
+        assert_eq!(engine.transport.anchor_playhead_ms, 4_500.0);
+        assert!((engine.current_playhead_ms(10_000.0) - 4_500.0).abs() < 1.0);
+
+        // Clearing the hold is just ceasing to pin: the .holding flag stays
+        // true (the play event was already emitted), and the clock resumes.
+        engine.hold_playhead_at(4_600.0);
+        assert!((engine.current_playhead_ms(10_000.0) - 4_600.0).abs() < 1.0);
+    }
+
     #[test]
     fn transport_stop_seek_step_and_pause_at_end() {
         let mut e = PlaybackEngine::new();
