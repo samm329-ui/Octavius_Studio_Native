@@ -17,9 +17,11 @@ import {
   useKeyframeStore,
   beginKeyframeEdit,
   endKeyframeEdit,
+  cancelKeyframeEdit,
   type PropertyId,
 } from "../../store/use-keyframe-store";
 import type { Keyframe } from "../../engine/keyframe-engine";
+import { engineStore } from "../../engine/engine-core";
 
 interface KeyframeTimelineLaneProps {
   clipId: string;
@@ -103,13 +105,13 @@ const KeyframeTimelineLane: React.FC<KeyframeTimelineLaneProps> = ({
   // One shared pointer-drag machine; per-keyframe identity travels as state.
   // Undo hardening (spec §27): a whole drag = ONE history entry.
   const gestureActiveRef = useRef(false);
+  const beforeGestureRef = useRef<ReturnType<typeof engineStore.captureForBatch> | null>(null);
   const { dragProps, isDragging, dragState } = usePointerDrag<{ kf: Keyframe }>({
     pointerDownStopPropagation: true,
     onBeforeStart: (data) => {
       const kf = data.state.kf;
       // Armed from pointerdown; a plain click disarms in onClick and a drag in
       // onEnd. Only an armed lane may close the gesture on unmount.
-      gestureActiveRef.current = true;
       onSelect();
       // Unified selection: clicking a diamond selects it AND moves the
       // playhead to its time so value editors target exactly this keyframe.
@@ -122,12 +124,21 @@ const KeyframeTimelineLane: React.FC<KeyframeTimelineLaneProps> = ({
     // on every pointerdown leaves it permanently open on a plain click, which
     // suppresses ALL global history recording (batchDepth never returns to 0).
     onStart: (data) => {
+      gestureActiveRef.current = true;
+      beforeGestureRef.current = engineStore.captureForBatch();
       beginKeyframeEdit();
       applyKeyframeMove(data); // AUDIT: first move must also move the keyframe
     },
     onMove: (data) => applyKeyframeMove(data),
     onEnd: () => {
+      if (!gestureActiveRef.current) return;
       endKeyframeEdit(`move keyframe (${property})`);
+      gestureActiveRef.current = false;
+      beforeGestureRef.current = null;
+    },
+    onCancel: () => {
+      if (beforeGestureRef.current) cancelKeyframeEdit(beforeGestureRef.current);
+      beforeGestureRef.current = null;
       gestureActiveRef.current = false;
     },
   });
@@ -139,7 +150,8 @@ const KeyframeTimelineLane: React.FC<KeyframeTimelineLaneProps> = ({
     () => () => {
       if (gestureActiveRef.current) {
         gestureActiveRef.current = false;
-        endKeyframeEdit(`move keyframe (${property})`);
+        if (beforeGestureRef.current) cancelKeyframeEdit(beforeGestureRef.current);
+        beforeGestureRef.current = null;
       }
     },
     [property],
