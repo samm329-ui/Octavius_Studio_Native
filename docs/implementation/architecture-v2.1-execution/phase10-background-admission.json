@@ -1,0 +1,32 @@
+{
+  "args": [
+    "cargo",
+    "test",
+    "-p",
+    "ner-protocol",
+    "--lib",
+    "background_admission_accounts_concurrency_and_releases_on_all_exits",
+    "--",
+    "--nocapture"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\rust\\export",
+  "start": "2026-12-26T01:22:04.964043+05:30",
+  "budget_seconds": 600,
+  "log": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-closure-97jhtehh\\phase10-background-admission.log",
+  "cargo_target_dir": "D:\\octavius-closure-target-97jhtehh",
+  "pid": 17980,
+  "classification": "PASS",
+  "exit_code": 0,
+  "end": "2026-12-26T01:22:15.317235+05:30",
+  "duration_seconds": 10.344,
+  "rust_test_results": [
+    [
+      1,
+      0,
+      0,
+      0,
+      68
+    ]
+  ],
+  "node_test_counts": {}
+}
