@@ -640,12 +640,8 @@ impl RenderGraphExecutor {
         if bytes > existing_bytes {
             let delta = (bytes - existing_bytes) as u64;
             if matches!(
-                ner_protocol::resource_pressure::request_memory_admission(
-                    "gpu_held_media",
-                    delta,
-                    ner_protocol::resource_pressure::AdmissionPriority::NonEssential,
-                ),
-                ner_protocol::resource_pressure::AdmissionOutcome::RejectedHardCeiling { .. }
+                ner_protocol::resource_pressure::check_memory_budget_no_reclaim(delta),
+                ner_protocol::resource_pressure::MemoryBudgetCheck::OverBudget { .. }
             ) {
                 return;
             }
