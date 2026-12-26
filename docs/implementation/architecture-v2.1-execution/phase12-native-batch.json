@@ -1,0 +1,30 @@
+{
+  "args": [
+    "cargo",
+    "test",
+    "-p",
+    "octavius-app",
+    "--lib",
+    "fenced_gesture_"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\rust\\engine",
+  "start": "2026-12-26T01:34:24.646335+05:30",
+  "budget_seconds": 900,
+  "log": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-closure-97jhtehh\\phase12-native-batch.log",
+  "cargo_target_dir": "D:\\octavius-closure-target-97jhtehh",
+  "pid": 39088,
+  "classification": "PASS",
+  "exit_code": 0,
+  "end": "2026-12-26T01:35:03.653205+05:30",
+  "duration_seconds": 39.0,
+  "rust_test_results": [
+    [
+      2,
+      0,
+      0,
+      0,
+      315
+    ]
+  ],
+  "node_test_counts": {}
+}
