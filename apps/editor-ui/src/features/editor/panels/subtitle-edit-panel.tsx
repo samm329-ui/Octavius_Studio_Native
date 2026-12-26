@@ -497,9 +497,11 @@ export default function SubtitleEditPanel({
 			<div className="flex flex-col gap-1 py-1">
 				{/*  TEXT + CAPTION PREVIEW  */}
 				<TextSection
+					key={firstClipId}
 					clipId={firstClipId}
 					details={resolvedDetails}
 					onPropertyChange={updateProp}
+						onPropertyPatch={updateProp}
 					showQuickStyles={false}
 					beforeContent={
 						<div className="border-b border-border/30 pb-2 mb-1">
