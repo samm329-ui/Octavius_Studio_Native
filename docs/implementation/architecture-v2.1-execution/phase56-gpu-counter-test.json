@@ -1,0 +1,49 @@
+{
+  "command": [
+    "python",
+    "D:\\Octavius_Studio_Native\\docs\\implementation\\architecture-v2.1-execution\\gpu-counter-probe.py",
+    "cargo",
+    "test",
+    "-p",
+    "ner-gpu",
+    "--lib",
+    "surface::tests::fp16_and_rgba8_blit_pipelines_build_on_real_device",
+    "--",
+    "--exact",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "actual_command": [
+    "C:\\Program Files\\Python312\\python.EXE",
+    "D:\\Octavius_Studio_Native\\docs\\implementation\\architecture-v2.1-execution\\gpu-counter-probe.py",
+    "cargo",
+    "test",
+    "-p",
+    "ner-gpu",
+    "--lib",
+    "surface::tests::fp16_and_rgba8_blit_pipelines_build_on_real_device",
+    "--",
+    "--exact",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\rust\\export",
+  "timeout_seconds": 120.0,
+  "source_before": "fd476aa7830622be43f5a89e7fb4baaeb73b49977ca12a6a800ae573c47784a7",
+  "start": "2026-12-26T00:38:34.284205+00:00",
+  "min_available_gib": 0.5,
+  "min_disk_gib": 2,
+  "environment": {
+    "CARGO_TARGET_DIR": "D:\\octavius-v21-mission-target-9d826cb1",
+    "CARGO_BUILD_JOBS": "2",
+    "TAURI_CONFIG": null,
+    "OCTAVIUS_STORE_PROBE": null
+  },
+  "pid": 29284,
+  "exit_code": 0,
+  "end": "2026-12-26T00:38:48.418617+00:00",
+  "elapsed_seconds": 14.14,
+  "outcome": "pass",
+  "source_after": "fd476aa7830622be43f5a89e7fb4baaeb73b49977ca12a6a800ae573c47784a7",
+  "source_unchanged": true
+}
