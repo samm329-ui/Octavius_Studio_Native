@@ -1,0 +1,35 @@
+{
+  "command": [
+    "cargo",
+    "run",
+    "-p",
+    "ner-evaluation",
+    "--example",
+    "timeline_scaling"
+  ],
+  "actual_command": [
+    "C:\\Users\\jishu\\.cargo\\bin\\cargo.EXE",
+    "run",
+    "-p",
+    "ner-evaluation",
+    "--example",
+    "timeline_scaling"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\rust\\export",
+  "timeout_seconds": 900.0,
+  "source_before": "ac5b16108adeaa7cbd281cc3efbde3e575f62221366c27852562526a3e8470fd",
+  "start": "2026-12-25T22:35:42.877521+00:00",
+  "environment": {
+    "CARGO_TARGET_DIR": "D:\\octavius-v21-mission-target-9d826cb1",
+    "CARGO_BUILD_JOBS": "2",
+    "TAURI_CONFIG": null,
+    "OCTAVIUS_STORE_PROBE": null
+  },
+  "pid": 21320,
+  "exit_code": 0,
+  "end": "2026-12-25T22:35:47.939343+00:00",
+  "elapsed_seconds": 5.062,
+  "outcome": "pass",
+  "source_after": "ac5b16108adeaa7cbd281cc3efbde3e575f62221366c27852562526a3e8470fd",
+  "source_unchanged": true
+}
