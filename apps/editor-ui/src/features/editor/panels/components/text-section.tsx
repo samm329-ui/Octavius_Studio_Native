@@ -20,9 +20,10 @@ import {
 	Star,
 	Check,
 } from "@/components/shared/premium-lucide";
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { FONT_CATEGORIES, FONT_DEFINITIONS } from "../../data/font-definitions";
 import { retokenizeCaptionText } from "../utils/caption-text";
+import { TextCompositionSession } from "../utils/text-composition";
 import { useFontLibrary } from "../../store/use-font-library";
 import { loadFonts } from "../../utils/fonts";
 import { engineStore } from "../../engine/engine-core";
@@ -58,6 +59,7 @@ interface TextSectionProps {
 	clipId: string;
 	details: Record<string, any>;
 	onPropertyChange: (property: string, value: any) => void;
+	onPropertyPatch?: (patch: Record<string, unknown>) => void;
 	showQuickStyles?: boolean;
 	beforeContent?: React.ReactNode;
 }
@@ -66,6 +68,7 @@ export const TextSection: React.FC<TextSectionProps> = ({
 	clipId,
 	details,
 	onPropertyChange,
+	onPropertyPatch,
 	showQuickStyles = true,
 	beforeContent,
 }) => {
@@ -83,10 +86,27 @@ export const TextSection: React.FC<TextSectionProps> = ({
 	} = useFontLibrary();
 	const [fontPickerOpen, setFontPickerOpen] = useState(false);
 	const [editorExpanded, setEditorExpanded] = useState(false);
+	const [compositionDraft, setCompositionDraft] = useState<string | null>(null);
+	const composition = useRef(new TextCompositionSession());
 
 	const fontFamily = details.fontFamily || "Inter Variable";
 	const fontSize = details.fontSize || 120;
 	const text = details.text ?? "Heading and some body";
+	const commitText = (newText: string) => {
+		const prevWords = (details.words as { word: string; start: number; end: number }[] | undefined) ?? [];
+		const display = clipId ? engineStore.getState().clips[clipId]?.display : undefined;
+		const { words, lineBreaks } = retokenizeCaptionText(
+			newText, prevWords,
+			display && Number.isFinite(display.from) && Number.isFinite(display.to)
+				? { from: display.from, to: display.to } : undefined,
+		);
+		if (onPropertyPatch) onPropertyPatch({ text: newText, words, lineBreaks });
+		else {
+			onPropertyChange("text", newText);
+			onPropertyChange("words", words);
+			onPropertyChange("lineBreaks", lineBreaks);
+		}
+	};
 	const fontWeight = String(details.fontWeight || "400");
 	const fontStyle = details.fontStyle || "normal";
 
@@ -189,24 +209,20 @@ export const TextSection: React.FC<TextSectionProps> = ({
 							</div>
 						</div>
 						<Textarea
-							value={text}
+							value={compositionDraft ?? text}
+							onCompositionStart={(e) => {
+								composition.current.start();
+								setCompositionDraft(e.currentTarget.value);
+							}}
+							onCompositionEnd={(e) => {
+								const value = composition.current.end(e.currentTarget.value, text);
+								setCompositionDraft(null);
+								if (value !== null) commitText(value);
+							}}
 							onChange={(e) => {
-								const newText = e.target.value;
-								const prevWords = (details.words as { word: string; start: number; end: number }[] | undefined) ?? [];
-								// The clip's own display window anchors timing for
-								// brand-new words; without it they chain after the
-								// last timed word (never NaN — CP-3).
-								const clipDisplay = clipId ? engineStore.getState().clips[clipId]?.display : undefined;
-								const { words, lineBreaks } = retokenizeCaptionText(
-									newText,
-									prevWords,
-									clipDisplay && Number.isFinite(clipDisplay.from) && Number.isFinite(clipDisplay.to)
-										? { from: clipDisplay.from, to: clipDisplay.to }
-										: undefined,
-								);
-								onPropertyChange("text", newText);
-								onPropertyChange("words", words);
-								onPropertyChange("lineBreaks", lineBreaks);
+								const result = composition.current.change(e.target.value, text);
+								if (result.draft !== undefined) setCompositionDraft(result.draft);
+								if (result.commit !== undefined) commitText(result.commit);
 							}}
 							className={cn(
 								"resize-none border border-white/[0.06] bg-[#1C1C21] px-2 py-1.5 text-[11px] leading-4 transition-colors focus-visible:border-[rgba(139,120,214,0.5)] focus-visible:ring-0",
