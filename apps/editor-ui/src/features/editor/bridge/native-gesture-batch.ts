@@ -32,20 +32,24 @@ export interface GestureBatchDeps {
 	isShell: () => boolean;
 	beginLocal: (before?: unknown) => void;
 	endLocal: (description?: string) => void;
-	cancelLocal: () => void;
+	cancelLocal: (before?: unknown) => void;
 	beginNative: () => Promise<unknown>;
 	endNative: () => Promise<unknown>;
-	cancelNative: () => Promise<unknown>;
+	cancelNative: (restore?: boolean) => Promise<unknown>;
+	/** Reconcile the local projection after an uncertain native batch. */
+	reconcileNative?: (error: unknown) => Promise<unknown> | void;
 }
 
 const defaultDeps: GestureBatchDeps = {
 	isShell: isNativeShell,
 	beginLocal: () => engineStore.beginBatch(),
 	endLocal: (description?: string) => engineStore.endBatch(description),
-	cancelLocal: () => engineStore.cancelBatch(),
+	cancelLocal: (before) => engineStore.cancelBatch(before as ReturnType<typeof engineStore.captureForBatch> | undefined),
 	beginNative: () => nativeContentRouter.batchBegin(),
 	endNative: () => nativeContentRouter.batchEnd(),
-	cancelNative: () => nativeContentRouter.batchCancel(false),
+	cancelNative: (restore = false) => nativeContentRouter.batchCancel(restore),
+	reconcileNative: () => import("./native-authority-hydrate")
+		.then(({ reconcileNativeDecline }) => reconcileNativeDecline("gesture batch")),
 };
 
 export interface GestureBatch {
@@ -54,7 +58,7 @@ export interface GestureBatch {
 	/** Close and record the gesture as ONE undo entry (no-op when closed). */
 	end: (description?: string) => void;
 	/** Abandon the bookkeeping, keeping applied values (no-op when closed). */
-	cancel: () => void;
+	cancel: (before?: unknown) => void;
 	/** True between `begin` and `end`/`cancel` (diagnostics and tests). */
 	isOpen: () => boolean;
 }
@@ -67,12 +71,32 @@ export function createGestureBatch(
 	deps: GestureBatchDeps = defaultDeps,
 ): GestureBatch {
 	let open = false;
+	let pending = 0;
+	let failure: { error: unknown } | undefined;
+	const reconcileIfClosed = (): void => {
+		if (open || pending !== 0 || !failure) return;
+		const { error } = failure;
+		failure = undefined;
+		try {
+			void Promise.resolve(deps.reconcileNative?.(error)).catch(console.error);
+		} catch (reconcileError) {
+			console.error("[gesture] native reconciliation failed", reconcileError);
+		}
+	};
 	const fireNative = (call: () => Promise<unknown>): void => {
 		if (!deps.isShell()) return;
-		void call().catch(() => {
-			// Batching is bookkeeping, not content: a failed begin/end must
-			// never break the gesture's edits (Lock 7: the dispatches already
-			// reported any failure of their own).
+		pending += 1;
+		let operation: Promise<unknown>;
+		try {
+			operation = call();
+		} catch (error) {
+			operation = Promise.reject(error);
+		}
+		void operation.catch((error: unknown) => {
+			failure ??= { error };
+		}).finally(() => {
+			pending -= 1;
+			reconcileIfClosed();
 		});
 	};
 	return {
@@ -87,12 +111,14 @@ export function createGestureBatch(
 			open = false;
 			deps.endLocal(description);
 			fireNative(deps.endNative);
+			reconcileIfClosed();
 		},
-		cancel: () => {
+		cancel: (before?: unknown) => {
 			if (!open) return;
 			open = false;
-			deps.cancelLocal();
-			fireNative(deps.cancelNative);
+			deps.cancelLocal(before);
+			fireNative(() => deps.cancelNative(before !== undefined));
+			reconcileIfClosed();
 		},
 		isOpen: () => open,
 	};
