@@ -36,13 +36,12 @@ import {
 } from "../engine/engine-core";
 import { addTrack, moveClip, resolveOverwrite, updateTrack } from "../engine/commands";
 import { snapEngine } from "../engine/subsystems/snap-engine";
-import {
-	nativeContentRouter,
-	type NativeContentRouter,
-} from "../bridge/native-content-driver";
-import { nativePersistenceClient } from "../bridge/native-persistence-client";
-import { hydrateFromNativeProject } from "../bridge/native-authority-hydrate";
+import type { NativeContentRouter } from "../bridge/native-content-driver";
 import { isNativeShell } from "../bridge/native-event-bridge";
+import { clipProjectionTarget, nativeProjectionTransactions, type ProjectionTransaction } from "../bridge/native-projection-transactions";
+import { commitProjectionBatch } from "../bridge/native-projection-commit";
+import { getProjectSwitchGeneration } from "../bridge/project-switch";
+import { getLastSeenNativeRevision } from "../bridge/native-revision-mirror";
 import { resolveDragTargetLane, moveLinkedClips } from "./timeline-drag-manager";
 import { trackPreviewManager } from "./track-preview-manager";
 import {
@@ -64,6 +63,7 @@ interface DragSession {
 	startTime: number;
 	startScrollLeft: number;
 	snapshot: Project;
+	transaction: ProjectionTransaction;
 }
 
 interface DragState {
@@ -98,11 +98,12 @@ export interface TimelineDragApi {
 export interface DragMirrorDeps {
 	router: Pick<
 		NativeContentRouter,
-		"dispatch" | "batchBegin" | "batchEnd" | "batchCancel"
+		"dispatch" | "batchCommands" | "batchBegin" | "batchEnd" | "batchCancel"
 	>;
 	getProject: () => Promise<Record<string, unknown> | null>;
 	hydrate: (project: Record<string, unknown>) => Promise<void>;
 	reportError: (error: unknown) => void;
+	requestReconciliation?: () => void;
 }
 
 /**
@@ -120,6 +121,26 @@ export async function mirrorGestureToNativeWithDeps(
 	commands: EditorCommand[],
 	deps: DragMirrorDeps,
 ): Promise<void> {
+	// Keep the complete gesture in one router mailbox operation so another
+	// gesture cannot enter the native undo batch between awaits.
+	if (deps.router.batchCommands) {
+		try {
+			if (await deps.router.batchCommands(commands) !== true) {
+				throw new Error("native drag batch was not applied");
+			}
+		} catch (error) {
+			deps.reportError(error);
+			if (deps.requestReconciliation) {
+				deps.requestReconciliation();
+				return;
+			}
+			try {
+				const project = await deps.getProject();
+				if (project) await deps.hydrate(project);
+			} catch (recoveryError) { deps.reportError(recoveryError); }
+		}
+		return;
+	}
 	try {
 		await deps.router.batchBegin();
 		for (const command of commands) {
@@ -134,6 +155,10 @@ export async function mirrorGestureToNativeWithDeps(
 	} catch (error) {
 		deps.reportError(error);
 		try { await deps.router.batchCancel(true); } catch { /* reported above */ }
+		if (deps.requestReconciliation) {
+			deps.requestReconciliation();
+			return;
+		}
 		// The local projection is optimistic; restore it from Rust truth so
 		// a failed commit cannot leave the two stores describing different
 		// timelines. Best-effort: the original failure is already reported.
@@ -145,16 +170,20 @@ export async function mirrorGestureToNativeWithDeps(
 }
 
 /** Mirror the committed gesture to Rust as one undoable batch. */
-function mirrorGestureToNative(commands: EditorCommand[]): void {
+async function mirrorGestureToNative(commands: EditorCommand[], transaction: ProjectionTransaction): Promise<void> {
 	if (commands.length === 0 || !isNativeShell()) return;
-	void mirrorGestureToNativeWithDeps(commands, {
-		router: nativeContentRouter,
-		getProject: () => nativePersistenceClient.getProject(),
-		hydrate: hydrateFromNativeProject,
-		reportError: (error) => {
-			console.error("[timeline] native drag commit failed", error);
-		},
-	});
+	try {
+		if (!await commitProjectionBatch(transaction, commands)) throw new Error("native drag was declined");
+	} catch (error) {
+		console.error("[timeline] native drag commit failed", error);
+		nativeProjectionTransactions.request(transaction.projectGeneration);
+	}
+}
+
+// Native gestures are scoped by ProjectionTransactions. The web-only history
+// batch must never absorb another native interaction's optimistic writes.
+function dispatchDragPreview(command: EditorCommand): void {
+	engineStore.dispatch(command, { skipHistory: isNativeShell() });
 }
 
 export function useTimelineDragSession(options: TimelineDragOptions): TimelineDragApi {
@@ -185,6 +214,7 @@ export function useTimelineDragSession(options: TimelineDragOptions): TimelineDr
 		const session = sessionRef.current;
 		const pointer = pointerRef.current;
 		if (!session || !pointer) return;
+		if (isNativeShell() && !nativeProjectionTransactions.touch(session.transaction)) return;
 		const state = engineStore.getState();
 		const clip = state.clips[session.clipId];
 		if (!clip) return;
@@ -244,8 +274,8 @@ export function useTimelineDragSession(options: TimelineDragOptions): TimelineDr
 			setState({ active: true, clipId: session.clipId });
 		}
 		didMoveRef.current = true;
-		engineStore.dispatch(moveClip(session.clipId, newStart, moveLane));
-		moveLinkedClips(state, clip, session.clipId, newStart, engineStore.dispatch, moveLane, pendingMirrorCmdsRef.current);
+		dispatchDragPreview(moveClip(session.clipId, newStart, moveLane));
+		moveLinkedClips(state, clip, session.clipId, newStart, dispatchDragPreview, moveLane, pendingMirrorCmdsRef.current);
 	}, [pixelsPerMs, snapEnabled, tracks, segmentHeights, timelineRef, previewState, displayTracks]);
 
 	const flushRef = useRef(flush);
@@ -314,7 +344,7 @@ export function useTimelineDragSession(options: TimelineDragOptions): TimelineDr
 			// would survive into this one and could snap to a boundary that
 			// no longer exists. Reset at the gesture boundary.
 			snapEngine.clearLock();
-			engineStore.beginBatch();
+			if (!isNativeShell()) engineStore.beginBatch();
 			pendingMirrorCmdsRef.current = [];
 			sessionRef.current = {
 				clipId,
@@ -323,6 +353,7 @@ export function useTimelineDragSession(options: TimelineDragOptions): TimelineDr
 				startTime: clip.display.from,
 				startScrollLeft: timelineRef.current?.scrollLeft ?? 0,
 				snapshot: engineStore.getState(),
+				transaction: nativeProjectionTransactions.begin(clipProjectionTarget(clip), getLastSeenNativeRevision(), "timeline"),
 			};
 			pointerRef.current = { x: e.clientX, y: e.clientY };
 			lastAppliedRef.current = null;
@@ -340,7 +371,17 @@ export function useTimelineDragSession(options: TimelineDragOptions): TimelineDr
 		if (!session) return;
 		sessionRef.current = null;
 		trackPreviewManager.clearAffordance();
-		engineStore.cancelBatch(session.snapshot);
+		if (session.transaction.projectGeneration === getProjectSwitchGeneration()) {
+			if (isNativeShell()) {
+				// A whole-project snapshot can erase another control's accepted edit.
+				// Restore from native truth after all active transactions settle.
+				nativeProjectionTransactions.cancel(session.transaction);
+				nativeProjectionTransactions.request(session.transaction.projectGeneration);
+			} else {
+				engineStore.cancelBatch(session.snapshot);
+			}
+		}
+		nativeProjectionTransactions.settle(session.transaction);
 		if (previewState.active) trackPreviewManager.collapse();
 		resetUi();
 	}, [previewState.active, resetUi]);
@@ -348,6 +389,16 @@ export function useTimelineDragSession(options: TimelineDragOptions): TimelineDr
 	const finalizeDrag = useCallback(() => {
 		const session = sessionRef.current;
 		if (!session) return;
+		if (session.transaction.projectGeneration !== getProjectSwitchGeneration()) {
+			sessionRef.current = null;
+			nativeProjectionTransactions.settle(session.transaction);
+			resetUi();
+			return;
+		}
+		if (isNativeShell() && !nativeProjectionTransactions.isLatest(session.transaction)) {
+			cancelDrag();
+			return;
+		}
 		// Land the very last pointer position before committing.
 		if (flushRafRef.current !== null) {
 			cancelAnimationFrame(flushRafRef.current);
@@ -398,8 +449,8 @@ export function useTimelineDragSession(options: TimelineDragOptions): TimelineDr
 				});
 				const add = addTrack(track);
 				const place = moveClip(clip.id, clip.display.from, track.id);
-				engineStore.dispatch(add);
-				engineStore.dispatch(place);
+				dispatchDragPreview(add);
+				dispatchDragPreview(place);
 				commands.push(add, place);
 
 				// Linked audio companions on a video-lane commit must DETACH and
@@ -424,15 +475,15 @@ export function useTimelineDragSession(options: TimelineDragOptions): TimelineDr
 						const addA = addTrack(pairedAudioTrack);
 						const pairVp = updateTrack(track.id, { pairedTrackId: pairedAudioTrack.id });
 						const pairAp = updateTrack(pairedAudioTrack.id, { pairedTrackId: track.id });
-						engineStore.dispatch(addA);
-						engineStore.dispatch(pairVp);
-						engineStore.dispatch(pairAp);
+						dispatchDragPreview(addA);
+						dispatchDragPreview(pairVp);
+						dispatchDragPreview(pairAp);
 						commands.push(addA, pairVp, pairAp);
 						for (const audioId of linkedAudioIds) {
 							const aClip = stateNow.clips[audioId];
 							if (aClip) {
 								const moveAudio = moveClip(audioId, aClip.display.from, pairedAudioTrack.id);
-								engineStore.dispatch(moveAudio);
+								dispatchDragPreview(moveAudio);
 								commands.push(moveAudio);
 							}
 						}
@@ -456,19 +507,22 @@ export function useTimelineDragSession(options: TimelineDragOptions): TimelineDr
 				// same algorithm natively (`resolve_overwrite_clips`) in the mirrored
 				// batch — both converge on the identical resolution, one command each.
 				const overwrite = resolveOverwrite([...movedIds]);
-				engineStore.dispatch(overwrite);
+				dispatchDragPreview(overwrite);
 				commands.push(overwrite);
 			}
 
 		} finally {
-			engineStore.endBatch("Move clip");
+			if (!isNativeShell()) engineStore.endBatch("Move clip");
 			if (previewState.active) trackPreviewManager.commit();
 			resetUi();
 			// Mirror whatever the gesture actually applied, even on failure: skipping
 			// it would leave Rust describing a different timeline.
-			mirrorGestureToNative(commands);
+			void mirrorGestureToNative(commands, session.transaction).finally(() => {
+				if (isNativeShell()) nativeProjectionTransactions.request(session.transaction.projectGeneration);
+				nativeProjectionTransactions.settle(session.transaction);
+			});
 		}
-	}, [previewState.active, tracks, segmentHeights, displayTracks, timelineRef, resetUi]);
+	}, [previewState.active, tracks, segmentHeights, displayTracks, timelineRef, resetUi, cancelDrag]);
 
 	// Latest-callback refs keep the window listeners bound exactly once per
 	// gesture, while always calling into the current props/closures.
