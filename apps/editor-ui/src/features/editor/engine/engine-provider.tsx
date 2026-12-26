@@ -130,28 +130,35 @@ export function useEngineSelector<T>(
     },
     [store, skipPlayhead, listenerName],
   );
-  const getSnapshot = useCallback(
-    () => (store ? store.getState() : EMPTY_PROJECT),
-    [store],
-  );
-  const state = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
-
-  // Preserve the old equality behavior: a shallow-equal selection keeps its
-  // previous reference, so subscribers do not re-render on every store change
-  // just because the selector returned a fresh array/object.
+  // Subscribe to the selection itself. Returning the entire project here
+  // wakes every panel on every project change, even when its selection is equal.
   const selectedRef = useRef<{ value: T } | null>(null);
-  let selected: T;
-  try {
-    selected = selector(state);
-  } catch {
-    // Same degraded read as before: a selector that cannot handle the live
-    // shape still gets a chance against the empty project.
-    selected = selector(EMPTY_PROJECT);
-  }
-  if (selectedRef.current === null || !shallowEqual(selectedRef.current.value, selected)) {
+  const getSnapshot = useMemo(() => {
+    let previousState: Project | undefined;
+    let previousSelection: { value: T } | undefined;
+    return () => {
+      const state = store ? store.getState() : EMPTY_PROJECT;
+      if (previousSelection && previousState === state) return previousSelection.value;
+      let selected: T;
+      try {
+        selected = selector(state);
+      } catch {
+        selected = selector(EMPTY_PROJECT);
+      }
+      const previous = previousSelection ?? selectedRef.current;
+      const result = previous && shallowEqual(previous.value, selected)
+        ? previous
+        : { value: selected };
+      previousState = state;
+      previousSelection = result;
+      return result.value;
+    };
+  }, [store, selector]);
+  const selected = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  useEffect(() => {
     selectedRef.current = { value: selected };
-  }
-  return selectedRef.current.value;
+  }, [selected]);
+  return selected;
 }
 
 export function useEngineDispatch() {
