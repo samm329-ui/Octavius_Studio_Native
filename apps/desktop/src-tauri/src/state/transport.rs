@@ -36,6 +36,47 @@ pub(crate) fn play_refusal_reason(upper_ms: f64) -> Option<&'static str> {
     }
 }
 
+/// Arm audio only when every clip overlapping the target already has PCM.
+/// Otherwise park the session at the target and let the preparation thread
+/// make it ready. The transport may keep moving; the clock retries this gate
+/// at its current position, so a missing window is never played as silence.
+pub(crate) fn arm_audio_session_if_ready(
+    session: &mut octavius_playback::audio_session::AudioSession,
+    time_ms: f64,
+) -> bool {
+    if session.audio_ready_at_ms(time_ms) {
+        session.play_at(time_ms);
+        session.is_playing()
+    } else {
+        if session.is_playing() {
+            session.pause();
+        }
+        session.seek_ms(time_ms);
+        session.set_buffering(true);
+        false
+    }
+}
+
+/// Per-tick buffer gate. While the transport plays, an unready target parks
+/// the audio session; once the target window lands, re-arm at the live
+/// position. This is the only place that resumes a session held for missing
+/// PCM, so a seek cannot leave it silently running.
+pub(crate) fn follow_audio_session_readiness(
+    session: &mut octavius_playback::audio_session::AudioSession,
+    time_ms: f64,
+) -> bool {
+    let ready = session.audio_ready_at_ms(time_ms);
+    if session.is_playing() && !ready {
+        session.pause();
+        session.set_buffering(true);
+    } else if !session.is_playing() && session.is_buffering() && ready {
+        // Only a session explicitly parked by this gate is resumed. A user
+        // pause or an underrun auto-pause must stay parked.
+        session.play_at(time_ms);
+    }
+    session.is_playing()
+}
+
 impl AppState {
     /// Stamp a new audio transition token. Called under `transport_gate` by
     /// every transport state change so async audio completions can tell that
@@ -225,7 +266,7 @@ impl AppState {
         // Phase 2 / Phase 10: start native audio from the new playhead.
         {
             if let Some(session) = self.audio_session.lock().as_mut() {
-                session.play_at(t.playhead_ms);
+                crate::state::transport::arm_audio_session_if_ready(session, t.playhead_ms);
             }
             // Phase 1b exclusivity: Program play pauses any Source
             // Monitor audition so exactly one session is audible.
@@ -254,19 +295,30 @@ impl AppState {
         // design, so re-arm only inside the session's audible range.
         if t.playing && audio_active && !audio_playing {
             let mut repaired = false;
+            let mut buffering = false;
             if let Some(session) = self.audio_session.lock().as_mut() {
                 if t.playhead_ms < session.duration_ms() {
-                    session.play_at(t.playhead_ms);
-                    repaired = session.is_playing();
+                    buffering = !session.audio_ready_at_ms(t.playhead_ms);
+                    repaired =
+                        crate::state::transport::arm_audio_session_if_ready(session, t.playhead_ms);
                 }
             }
-            tracing::warn!(
-                target: "native_preview",
-                playhead_ms = t.playhead_ms,
-                seq = t.sequence,
-                repaired,
-                "[NATIVE-PREVIEW][TRANSPORT] play left an active audio session parked",
-            );
+            if repaired {
+                tracing::warn!(
+                    target: "native_preview",
+                    playhead_ms = t.playhead_ms,
+                    seq = t.sequence,
+                    buffering,
+                    "[NATIVE-PREVIEW][TRANSPORT] play left an active audio session parked",
+                );
+            } else if buffering {
+                tracing::debug!(
+                    target: "native_preview",
+                    playhead_ms = t.playhead_ms,
+                    seq = t.sequence,
+                    "[NATIVE-PREVIEW][TRANSPORT] audio buffering target window",
+                );
+            }
         }
         tracing::info!(
             target: "native_preview",
@@ -426,15 +478,13 @@ impl AppState {
             }
         }
         {
-            // The session is authoritative. `play_at` is one atomic cursor +
-            // arm transition: it calls `seek_ms` (generation bump + ring
-            // flush = stale buffered samples invalidated) when the landed
-            // position differs, then arms from that exact position. A separate
-            // `seek_ms` followed by `play()` could publish a plan at a different
-            // cursor than the resume point and leave a parked session.
+            // The session is authoritative. When the destination window is
+            // ready this is one atomic cursor + arm transition. When it is
+            // still pending, park at the target instead: the clock's readiness
+            // gate resumes at the live transport position once PCM lands.
             if let Some(session) = self.audio_session.lock().as_mut() {
                 if t.playing {
-                    session.play_at(t.playhead_ms);
+                    crate::state::transport::arm_audio_session_if_ready(session, t.playhead_ms);
                 } else {
                     if session.is_playing() {
                         session.pause();
@@ -466,13 +516,16 @@ impl AppState {
         // seek even when the session resumed correctly.
         let (audio_active, audio_is_playing) = self.audio_armed_state();
         if t.playing && audio_active && !audio_is_playing {
-            // Repair the invariant inside the audible range. A silent tail
-            // after the last audio clip legitimately has no audio to arm.
+            // The clock retries an unready target once its PCM lands, so this
+            // is only an invariant warning when the window WAS ready and the
+            // session still failed to arm.
             let mut repaired = false;
+            let mut buffering = false;
             if let Some(session) = self.audio_session.lock().as_mut() {
                 if t.playhead_ms < session.duration_ms() {
-                    session.play_at(t.playhead_ms);
-                    repaired = session.is_playing();
+                    buffering = !session.audio_ready_at_ms(t.playhead_ms);
+                    repaired =
+                        crate::state::transport::arm_audio_session_if_ready(session, t.playhead_ms);
                 }
             }
             tracing::warn!(
@@ -481,6 +534,7 @@ impl AppState {
                 seq = t.sequence,
                 audio_seq = seq,
                 repaired,
+                buffering,
                 "[NATIVE-PREVIEW][TRANSPORT] seek-while-playing did not arm the audio session",
             );
         }
