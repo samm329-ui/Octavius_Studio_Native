@@ -1,0 +1,30 @@
+{
+  "args": [
+    "node",
+    "--import",
+    "tsx",
+    "--test",
+    "tests/native-audio-structure-invalidation.test.ts",
+    "tests/native-audio-split-contract.test.ts",
+    "tests/native-revision-mirror-contract.test.ts",
+    "tests/waveform-scale-invariance.test.ts",
+    "tests/native-gesture-batch.test.ts",
+    "tests/timeline-drag-session-contract.test.ts",
+    "tests/timeline-trim-lifecycle.test.ts",
+    "tests/effect-param-coalescer.test.ts",
+    "tests/editor-dispatch-facade-contract.test.ts",
+    "tests/fenced-dispatch-contract.test.ts"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\apps\\editor-ui",
+  "start": "2026-12-26T01:18:48.344509+05:30",
+  "budget_seconds": 180,
+  "log": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-closure-97jhtehh\\phase10-existing-ui.log",
+  "cargo_target_dir": "D:\\octavius-closure-target-97jhtehh",
+  "pid": 29856,
+  "classification": "PASS",
+  "exit_code": 0,
+  "end": "2026-12-26T01:18:50.508891+05:30",
+  "duration_seconds": 2.172,
+  "rust_test_results": [],
+  "node_test_counts": {}
+}
