@@ -1099,6 +1099,68 @@ fn play_never_reports_playing_with_an_active_session_parked_in_range() {
 }
 
 
+/// Stage 2: a seek into a window whose PCM is not prepared must park the
+/// session instead of advancing through silence. The clock gate re-arms only
+/// once that window becomes ready, and never overrides a user/underrun pause.
+#[test]
+fn unready_window_parks_audio_and_the_readiness_gate_only_resumes_its_own_hold() {
+    use octavius_playback::audio_chain::{
+        project_with_audio_clip, synthesize_sine, temp_assets, write_wav,
+    };
+
+    let dir = temp_assets("transport-unready-seek");
+    let samples = synthesize_sine(60_000.0, 48_000, 440.0, 660.0, 0.2);
+    write_wav(&dir.join("long.wav"), &samples, 48_000, 2).unwrap();
+    let project = project_with_audio_clip(
+        &dir,
+        "long.wav",
+        60_000.0,
+        serde_json::json!({"src": "long.wav", "volume": 100}),
+    );
+    let mut session = octavius_playback::audio_session::AudioSession::create(&project, &dir)
+        .expect("long audio session fixture");
+    assert!(
+        !session.audio_ready_at_ms(55_000.0),
+        "precondition: the far window is not ready at install"
+    );
+
+    // Arm the actual transport gate at the unready destination. It must not
+    // start normal playback; it parks the session and exposes the hold.
+    assert!(
+        !crate::state::transport::arm_audio_session_if_ready(&mut session, 55_000.0),
+        "an unready destination must not be armed as normal playback"
+    );
+    assert!(session.is_buffering());
+    assert!(!session.is_playing());
+
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    loop {
+        if session.audio_ready_at_ms(55_000.0) {
+            break;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "far window never became ready"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+
+    assert!(
+        crate::state::transport::follow_audio_session_readiness(&mut session, 55_000.0),
+        "the gate must re-arm the held session once PCM is ready"
+    );
+    session.pause();
+    assert!(
+        !session.is_buffering(),
+        "an explicit pause clears the hold"
+    );
+    assert!(
+        !crate::state::transport::follow_audio_session_readiness(&mut session, 55_000.0),
+        "the readiness gate must not override a pause it did not create"
+    );
+}
+
+
 /// P0 regression: each transport transition stamps a monotonic audio token
 /// that async audio completions can compare against.
 #[test]
