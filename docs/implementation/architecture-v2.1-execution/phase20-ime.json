@@ -1,0 +1,22 @@
+{
+  "args": [
+    "node",
+    "--import",
+    "tsx",
+    "--test",
+    "tests/text-composition.test.ts",
+    "tests/native-projection-transactions.test.ts"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\apps\\editor-ui",
+  "start": "2026-12-26T01:55:24.467578+05:30",
+  "budget_seconds": 300,
+  "log": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-closure-97jhtehh\\phase20-ime.log",
+  "cargo_target_dir": "D:\\octavius-closure-target-97jhtehh",
+  "pid": 22780,
+  "classification": "PASS",
+  "exit_code": 0,
+  "end": "2026-12-26T01:55:24.990921+05:30",
+  "duration_seconds": 0.532,
+  "rust_test_results": [],
+  "node_test_counts": {}
+}
