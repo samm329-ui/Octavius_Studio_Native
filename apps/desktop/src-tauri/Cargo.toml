@@ -51,7 +51,7 @@ futures-util = "0.3"
 # Timers only (first-byte timeout + cooperative cancel ticks while awaiting
 # stream headers). No runtime/macro features — Tauri owns the runtime.
 # fs + io-util for the native media fetch stager (GATE 10).
-tokio = { version = "1", features = ["time", "fs", "io-util"] }
+tokio = { version = "1", features = ["time", "fs", "io-util", "sync"] }
 # OS credential store backend (Windows Credential Manager / DPAPI).
 # NOTE: `windows-native` is REQUIRED — without it keyring silently falls back
 # to a per-entry in-memory mock (set succeeds, cross-entry get => NoEntry).
