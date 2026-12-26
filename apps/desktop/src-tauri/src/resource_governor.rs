@@ -165,7 +165,15 @@ fn run() {
     let mut last = ResourcePressureTier::Normal;
     let mut last_enforce = Instant::now();
     let mut applied_total: u64 = 0;
+    let mut last_process_sample: Option<Instant> = None;
     loop {
+        // Process enumeration stays off playback and admission threads.
+        if last_process_sample.map(|t| t.elapsed() >= Duration::from_secs(5)).unwrap_or(true) {
+            resource_pressure::publish_process_tree_private_bytes(
+                crate::resource_telemetry::process_tree_private_bytes(),
+            );
+            last_process_sample = Some(Instant::now());
+        }
         if let Some(headroom) = crate::resource_telemetry::system_headroom() {
             let forced = lever.as_ref().filter(|l| l.active()).map(|l| l.tier);
             if !lever_released && forced.is_none() {
