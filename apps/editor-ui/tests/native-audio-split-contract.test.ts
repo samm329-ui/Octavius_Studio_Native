@@ -69,16 +69,16 @@ test("adoptExtractedAudioUrl throws instead of degrading", () => {
 	);
 });
 
-test("the companion asset id is always the ingested wav, never the video row", () => {
+test("the companion's asset identity is explicit for both source reuse and WAV fallback", () => {
 	const src = code(read(UPLOAD_STORE));
 	assert.ok(
 		!src.includes("extractedAudioAssetId ?? upload.id"),
-		`${UPLOAD_STORE}: assetId must never fall back to the video upload id — ` +
-			`that misattributes the wav bytes to the mp4 row.`,
+		`${UPLOAD_STORE}: asset identity must be chosen explicitly, never by a silent ` +
+			`fallback expression that can misattribute the companion's bytes.`,
 	);
 	assert.ok(
 		src.includes("assetId: extractedAudioAssetId,"),
-		`${UPLOAD_STORE}: the audio clip must carry the wav's own ingested identity.`,
+		`${UPLOAD_STORE}: the audio clip must carry the identity chosen for its media path.`,
 	);
 });
 
@@ -109,24 +109,39 @@ test("the ingested wav is mirrored into the TS store under its own id", () => {
 	);
 });
 
-test("the audio companion's trim is WAV-relative, never source-relative", () => {
+test("native import prefers the original media as the audio companion (no WAV sidecar)", () => {
 	const src = code(read(UPLOAD_STORE));
-	const start = src.indexOf("const audioClipId = nanoid();");
-	const end = src.indexOf("void dispatchEditorCommand(addClip(audioClip, audioTrack.id))", start);
+	const branch = src.indexOf("audioCompanionUsesOriginalSource = true");
+	assert.ok(
+		branch > -1,
+		`${UPLOAD_STORE}: native video import must be able to reuse the original source ` +
+			`as its audio companion instead of eagerly converting it to WAV.`,
+	);
+	assert.ok(
+		src.includes("extractedAudioNativePath = upload.nativePath") &&
+			src.includes("extractedAudioAssetId = upload.id"),
+		`${UPLOAD_STORE}: direct-source companions must reuse the existing stored path/id, ` +
+			`not create a second native asset.`,
+	);
+});
+
+test("the companion's trim is source-relative for direct reuse, WAV-relative for fallback", () => {
+	const src = code(read(UPLOAD_STORE));
+	const start = src.indexOf("const audioWindow = audioCompanionUsesOriginalSource");
+	const end = src.indexOf("const audioClipId = nanoid();", start);
 	assert.ok(
 		start > -1 && end > start,
-		`${UPLOAD_STORE}: could not locate the audio-companion construction block`,
+		`${UPLOAD_STORE}: could not locate the companion timebase block`,
 	);
 	const block = src.slice(start, end);
 	assert.ok(
-		block.includes("trim: audioWindow.trim"),
-		`${UPLOAD_STORE}: the companion must take its trim from resolveExtractedAudioWindow — ` +
-			`the WAV starts at the source in-point, so media-relative trim must start at 0.`,
+		block.includes("trim: { from: sourceRange.sourceInMs, to: sourceRange.sourceOutMs }"),
+		`${UPLOAD_STORE}: a direct-source companion must address the same source timestamps ` +
+			`as the video clip.`,
 	);
 	assert.ok(
-		!block.includes("trim: { from: sourceRange.sourceInMs"),
-		`${UPLOAD_STORE}: the companion must not write the SOURCE in-point into trim — ` +
-			`the mixer/waveform would seek in_ms into a file that already starts there.`,
+		block.includes("resolveExtractedAudioWindow({"),
+		`${UPLOAD_STORE}: a WAV slice must still use its own sample-zero timebase.`,
 	);
 });
 
