@@ -31,10 +31,11 @@ import { isNativeShell } from "../bridge/native-event-bridge";
 import { isPreviewModeActive } from "../preview-mode";
 import { pvLog } from "../bridge/preview-diag";
 import { nativeAudioTransport } from "../bridge/native-audio-transport";
-import { getLastSeenNativeRevision } from "../bridge/native-revision-mirror";
+import { getLastSeenAudioRevision } from "../bridge/native-revision-mirror";
 import { engineStore } from "../engine/engine-core";
 import { recordExecution, reviseExecution } from "./native-execution-proof";
 import { isNativeTransportDriving } from "./native-transport-driver";
+import { getNativeTransport } from "./native-transport";
 
 export type NativeAudioIntent =
 	| { type: "play"; recover?: boolean }
@@ -44,6 +45,14 @@ export type NativeAudioIntent =
 
 let installed = false;
 let loadedRevision = -1;
+let knownAudioRevision = 0;
+let structureRebuildTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** The highest structural watermark observed from either the mirror or the
+ * editor's event subscriber, so listener ordering cannot expose an older one. */
+function audioRevisionWatermark(): number {
+	return Math.max(getLastSeenAudioRevision(), knownAudioRevision);
+}
 
 // An asynchronous standalone Play must belong to the latest audio intent.
 let audioIntent = 0;
@@ -95,7 +104,7 @@ let pendingAudioLoad: Promise<boolean> | null = null;
 let audioLoadCooldownUntilMs = 0;
 
 async function ensureFreshBuffer(followTransport: boolean): Promise<boolean> {
-	const currentRevision = getLastSeenNativeRevision();
+	const currentRevision = audioRevisionWatermark();
 	if (
 		loadedRevision === currentRevision &&
 		loadedRevision !== -1
@@ -103,7 +112,12 @@ async function ensureFreshBuffer(followTransport: boolean): Promise<boolean> {
 		return true;
 	}
 	if (pendingAudioLoad) {
-		return pendingAudioLoad;
+		// The in-flight load may be for a structural revision that is now
+		// superseded. Let it settle, but never report it fresh for the newer
+		// revision; the caller's next play (or the structural retry below)
+		// will create the replacement.
+		const result = await pendingAudioLoad;
+		return result && loadedRevision === currentRevision;
 	}
 	if (Date.now() < audioLoadCooldownUntilMs) {
 		return Promise.resolve(false);
@@ -113,10 +127,24 @@ async function ensureFreshBuffer(followTransport: boolean): Promise<boolean> {
 			// Empty string is the documented contract: the session create
 			// resolves "" to the active project's assets dir.
 			await nativeAudioTransport.sessionCreate("", followTransport);
+			if (audioRevisionWatermark() !== currentRevision) {
+				// A structural edit landed while `create` was resolving. The
+				// shell's own revision gate rejects the stale install; even if
+				// an older shell installed it, never bless it as current.
+				loadedRevision = -1;
+				return false;
+			}
 			loadedRevision = currentRevision;
 			audioLoadCooldownUntilMs = 0;
 			return true;
 		} catch (error: unknown) {
+			if (audioRevisionWatermark() !== currentRevision) {
+				// The shell correctly rejected a session for a plan that a
+				// newer edit already superseded. That is not a device/load
+				// failure: the coalesced rebuild must retry immediately.
+				loadedRevision = -1;
+				return false;
+			}
 			reportAudioError(error);
 			audioLoadCooldownUntilMs = Date.now() + 2000;
 			return false;
@@ -125,6 +153,57 @@ async function ensureFreshBuffer(followTransport: boolean): Promise<boolean> {
 		pendingAudioLoad = null;
 	});
 	return pendingAudioLoad;
+}
+
+/**
+ * Coalesce a structural rebuild. A retry is scheduled when a superseded
+ * in-flight create settles, and at the cooldown boundary after a hard failure
+ * so an unplayable plan does not spin the worker.
+ */
+function scheduleStructureRebuild(delayMs = 120): void {
+	if (structureRebuildTimer !== null || !installed) return;
+	structureRebuildTimer = setTimeout(() => {
+		structureRebuildTimer = null;
+		if (!installed) return;
+		// While playing, the replacement adopts the live transport atomically.
+		// While paused, prepare the same plan ahead of Play so the first
+		// audible gesture does not wait for the whole session decode.
+		const playing = getNativeTransport()?.playing ?? false;
+		void ensureFreshBuffer(playing).then((fresh) => {
+			if (fresh || !installed) return;
+			if (audioRevisionWatermark() === loadedRevision) return;
+			if (!playing && audioLoadCooldownUntilMs > Date.now()) return;
+			const cooldownLeft = audioLoadCooldownUntilMs - Date.now();
+			scheduleStructureRebuild(cooldownLeft > 0 ? cooldownLeft : 120);
+		});
+	}, delayMs);
+}
+
+/**
+ * Invalidate the active audio plan immediately on a structural edit.
+ *
+ * The old session is paused *before* the project change can continue playing
+ * deleted/split clips; a replacement is then coalesced from the newest
+ * revision. Continuous parameter updates never call this path.
+ */
+export function notifyNativeAudioStructure(audioRevision: number): void {
+	if (!Number.isFinite(audioRevision) || audioRevision <= knownAudioRevision) return;
+	knownAudioRevision = audioRevision;
+	loadedRevision = -1;
+	if (structureRebuildTimer !== null) {
+		clearTimeout(structureRebuildTimer);
+		structureRebuildTimer = null;
+	}
+	if (!installed) return;
+
+	// The plan that was playing no longer matches project truth. Silence it
+	// now rather than waiting for a rebuild or the next play.
+	void nativeAudioTransport.sessionPause().catch(reportAudioError);
+	audioIntent += 1;
+
+	// Prewarm even while paused: the next Play should not pay the full
+	// session-create cost. Revisions are coalesced through the same timer.
+	scheduleStructureRebuild();
 }
 
 /** Route an audio-transport intent to the native session.
@@ -228,6 +307,19 @@ export function driveNativeAudio(intent: NativeAudioIntent): Promise<boolean> {
 	}
 }
 
+/** Prepare the session while the editor is idle so the first Play does not
+ * have to pay for PCM window preparation before video can start.
+ *
+ * This deliberately does not arm or start the session. The play path still
+ * adopts the live transport position atomically; this only removes the
+ * predictable cold-start cost.
+ */
+export function prewarmNativeAudioSession(): void {
+	if (!installed || !isNativeShell()) return;
+	if (loadedRevision !== -1 || pendingAudioLoad) return;
+	void ensureFreshBuffer(false);
+}
+
 /** Install the native audio driver. No-op outside the shell. Returns a
  * teardown that releases the sink (pause) so disabling the bridge restores
  * the web path exactly.
@@ -244,6 +336,10 @@ export function uninstallNativeAudioDriver(): void {
 	if (!installed) return;
 	installed = false;
 	loadedRevision = -1;
+	if (structureRebuildTimer !== null) {
+		clearTimeout(structureRebuildTimer);
+		structureRebuildTimer = null;
+	}
 	// A play deferred on a buffer load must not survive teardown: the sink it
 	// would arm no longer belongs to this lifetime.
 	audioIntent += 1;
@@ -265,6 +361,10 @@ export function isNativeAudioDriving(): boolean {
  */
 export function markNativeAudioStale(): void {
 	loadedRevision = -1;
+	if (structureRebuildTimer !== null) {
+		clearTimeout(structureRebuildTimer);
+		structureRebuildTimer = null;
+	}
 }
 
 /** Mark the native session as current up to the latest revision.
@@ -273,10 +373,25 @@ export function markNativeAudioStale(): void {
  * doesn't need to destroy and re-create the session on next play.
  */
 export function markNativeAudioSessionCurrent(): void {
-	loadedRevision = getLastSeenNativeRevision();
+	const current = audioRevisionWatermark();
+	// A continuous parameter ack can only confirm the session that is already
+	// loaded. It must never resurrect a structurally invalidated session: if
+	// the structural watermark moved past `loadedRevision`, the next play (or
+	// coalesced rebuild) has to create the matching plan.
+	if (loadedRevision !== -1 && loadedRevision === current) return;
 }
 
 /** Read the currently recorded loaded revision (useful for tests and telemetry). */
 export function getNativeAudioLoadedRevision(): number {
 	return loadedRevision;
+}
+
+/** Test-only reset of module watermarks and any coalesced structural rebuild. */
+export function __resetNativeAudioDriverForTests(): void {
+	loadedRevision = -1;
+	knownAudioRevision = 0;
+	if (structureRebuildTimer !== null) {
+		clearTimeout(structureRebuildTimer);
+		structureRebuildTimer = null;
+	}
 }
