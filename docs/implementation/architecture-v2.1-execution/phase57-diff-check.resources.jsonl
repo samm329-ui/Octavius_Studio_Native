@@ -1,0 +1,1 @@
+{"time": "2026-12-26T00:41:45.208480+00:00", "available_memory": 819851264, "processes": [{"pid": 40072, "name": "git.exe", "rss": 6164480, "private": 1531904, "cpu_seconds": 0.015625}], "disk_free": 9639825408}
