@@ -1,0 +1,8 @@
+{"time": "2026-12-26T00:34:19.941159+00:00", "available_memory": 1682604032, "processes": [{"pid": 40044, "name": "pwsh.exe", "rss": 6696960, "private": 1306624, "cpu_seconds": 0.015625}], "disk_free": 9639927808}
+{"time": "2026-12-26T00:34:20.948593+00:00", "available_memory": 1634185216, "processes": [{"pid": 40044, "name": "pwsh.exe", "rss": 97910784, "private": 38629376, "cpu_seconds": 1.09375}], "disk_free": 9639927808}
+{"time": "2026-12-26T00:34:21.954033+00:00", "available_memory": 1578717184, "processes": [{"pid": 40044, "name": "pwsh.exe", "rss": 102014976, "private": 39596032, "cpu_seconds": 2.28125}], "disk_free": 9639927808}
+{"time": "2026-12-26T00:34:22.959622+00:00", "available_memory": 1503862784, "processes": [{"pid": 40044, "name": "pwsh.exe", "rss": 107008000, "private": 42926080, "cpu_seconds": 3.703125}], "disk_free": 9639927808}
+{"time": "2026-12-26T00:34:23.964472+00:00", "available_memory": 1465847808, "processes": [{"pid": 40044, "name": "pwsh.exe", "rss": 107212800, "private": 43614208, "cpu_seconds": 4.671875}], "disk_free": 9639923712}
+{"time": "2026-12-26T00:34:24.977011+00:00", "available_memory": 1433247744, "processes": [{"pid": 40044, "name": "pwsh.exe", "rss": 110485504, "private": 44515328, "cpu_seconds": 5.609375}], "disk_free": 9639923712}
+{"time": "2026-12-26T00:34:25.983315+00:00", "available_memory": 1392594944, "processes": [{"pid": 40044, "name": "pwsh.exe", "rss": 126496768, "private": 48099328, "cpu_seconds": 7.171875}], "disk_free": 9639923712}
+{"time": "2026-12-26T00:34:26.991307+00:00", "available_memory": 1386528768, "processes": [{"pid": 40044, "name": "pwsh.exe", "rss": 127995904, "private": 48103424, "cpu_seconds": 8.296875}], "disk_free": 9639923712}
