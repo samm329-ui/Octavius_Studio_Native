@@ -219,7 +219,10 @@ export interface NativeContentRouter {
 	 * Open a native undo batch: dispatches until `batchEnd` collapse into ONE
 	 * history entry (mirrors TS beginBatch). Resolves `null` off-shell.
 	 */
-	batchCommands?(commands: readonly EditorCommand[]): Promise<boolean | null>;
+	batchCommands?(commands: readonly EditorCommand[], options?: {
+		transactionId: string;
+		onReceipt?: (receipt: TransactionReceipt) => void;
+	}): Promise<boolean | null>;
 	batchBegin(): Promise<null>;
 	/**
 	 * Close a native undo batch. Safe without a matching begin (the Rust side
@@ -589,7 +592,8 @@ export function createNativeContentRouter(invokeNative: NativeInvoke): NativeCon
 		// Each command string below is a literal directly inside its invoke
 		// call on purpose: verify/bridge-wiring-gate.mjs scans source text for
 		// invoke("<command>"), and routing through a helper would blind it.
-		batchCommands: (commands) => {
+		batchCommands: (commands, options) => {
+			if (isProjectSwitchInProgress()) return Promise.resolve(null);
 			const routable = commands
 				.filter((command) => !isNativeUiOnly(command) && !isBlockedDuringPreview(command.type))
 				.map(snapshotCommand);
@@ -603,40 +607,27 @@ export function createNativeContentRouter(invokeNative: NativeInvoke): NativeCon
 						if (!env) return null;
 						confirmedFence = env.fence;
 					}
-					const begin = invokeNative<null>("octavius_batch_begin");
-					if (begin === null) return null;
-					await begin;
-					let last: boolean | null = null;
+					const transactionId = options?.transactionId ?? crypto.randomUUID();
 					try {
-						for (const command of routable) {
-							const pending = invokeNative<FencedDispatchResponse>(
-								"octavius_dispatch_fenced",
-								snapshotArgs({
-									transactionId: crypto.randomUUID(),
-									expectedFence: confirmedFence as unknown as Record<string, unknown>,
-									command: command as unknown as Record<string, unknown>,
-								}),
-							);
-							if (pending === null) return null;
-							const res = await pending;
-							last = res.applied;
-							if (!res.applied) {
-								throw new Error(`native declined ${(command as { type?: unknown }).type ?? "command"} (reducer returned noOp)`);
-							}
-						}
-						const end = invokeNative<null>("octavius_batch_end");
-						if (end !== null) await end;
-						// Refresh confirmedFence after batchEnd bumps revision.
-						confirmedFence = null;
-						const envAfter = invokeNative<ProjectEnvelope>("octavius_project_envelope");
-						if (envAfter !== null) {
-							confirmedFence = (await envAfter).fence;
-						}
-						return last;
+						const pending = invokeNative<FencedDispatchResponse>("octavius_dispatch_batch_fenced", {
+							transactionId, expectedFence: confirmedFence, commands: routable,
+						});
+						if (pending === null) return null;
+						const result = await pending;
+						confirmedFence = result.fence;
+						options?.onReceipt?.(result.receipt);
+						return result.applied;
 					} catch (error) {
 						confirmedFence = null;
-						const cancel = invokeNative<null>("octavius_batch_cancel", { restore: true });
-						if (cancel !== null) await cancel;
+						// A lost reply may follow a successful atomic commit. Query the
+						// same identity before reporting a failure to the gesture owner.
+						try {
+							const lookup = await invokeNative<ReceiptLookup>("octavius_transaction_status", { transactionId });
+							if (lookup && typeof lookup === "object" && "found" in lookup) {
+								options?.onReceipt?.(lookup.found);
+								return lookup.found.outcome === "committed";
+							}
+						} catch { /* canonical reconciliation handles an unknown outcome */ }
 						throw error;
 					}
 				},
