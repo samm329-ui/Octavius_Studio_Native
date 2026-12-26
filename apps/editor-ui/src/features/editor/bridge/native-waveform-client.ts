@@ -60,6 +60,21 @@ export interface NativeWaveformPeaks {
 		frames: number;
 		buckets: NativeWaveformPeakBucket[];
 	};
+	/** Optional source-grid channel statistics. The returned range can extend
+	 * beyond the viewport to complete a bucket. Counts are sample frames per
+	 * channel, and RMS is sqrt(sumSquares / sampleFrames). */
+	channelLevel?: {
+		sourceStartFrame: number;
+		sampleRate: number;
+		framesPerBucket: number;
+		channels: number;
+		buckets: Array<Array<{
+			min: number;
+			max: number;
+			sumSquares: number;
+			sampleFrames: number;
+		}>>;
+	};
 	cache: "hit" | "generated";
 }
 
@@ -81,6 +96,16 @@ export interface NativeWaveformClient {
 		buckets: number;
 		assetId?: string;
 	}): Promise<NativeWaveformPeaks | null>;
+	/**
+	 * Ask the native side to build one whole-asset fine envelope in the
+	 * background. Fire-and-forget: later viewport requests consume it from the
+	 * same bounded cache. Null off-shell.
+	 */
+	prepareWaveform(request: {
+		nativePath: string;
+		durationSec: number;
+		assetId?: string;
+	}): Promise<unknown | null>;
 }
 
 /**
@@ -112,6 +137,14 @@ export function createNativeWaveformClient(
 					startSec: request.startSec,
 					durationSec: request.durationSec,
 					buckets: request.buckets,
+					assetId: request.assetId ?? null,
+				}),
+			),
+		prepareWaveform: (request) =>
+			settle(
+				invoke<unknown>("octavius_audio_waveform_prepare", {
+					nativePath: request.nativePath,
+					durationSec: request.durationSec,
 					assetId: request.assetId ?? null,
 				}),
 			),
