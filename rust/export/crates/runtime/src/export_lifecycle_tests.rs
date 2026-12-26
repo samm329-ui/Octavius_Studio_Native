@@ -15,6 +15,93 @@ use crate::baseline_recovery_tests::{
     export_snapshot, export_with_config, ffmpeg, fixtures, probe, snapshot, src_clip, H, W,
 };
 
+/// Exercise the same reservation scope used by the desktop export worker around
+/// the real pipeline. This fixture does not invoke the Tauri command.
+#[tokio::test]
+async fn export_reservation_survives_render_and_releases_on_cancel_and_failure() {
+    use crate::events::{LogRecord, Outcome, Progress, Stage};
+    use ner_protocol::resource_pressure::{background_reserved_bytes, try_reserve_background};
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    const MIB: u64 = 1024 * 1024;
+    struct CancelDuringRender {
+        cancel: CancellationToken,
+        observed_reservation: AtomicBool,
+    }
+    impl EventSink for CancelDuringRender {
+        fn on_progress(&self, progress: Progress) {
+            if progress.stage == Stage::Rendering && progress.frame_index >= 10 {
+                self.observed_reservation
+                    .store(background_reserved_bytes() >= 32 * MIB, Ordering::Release);
+                self.cancel.cancel();
+            }
+        }
+        fn on_log(&self, _: LogRecord) {}
+        fn on_outcome(&self, _: Outcome) {}
+    }
+
+    let dir = tempfile::tempdir().expect("isolated export fixture");
+    let (video, _) = fixtures(dir.path());
+    let make_input = |source: &std::path::Path, name: &str| {
+        let snap = snapshot(vec![src_clip("video", "video", "v1", source)]);
+        PipelineInput {
+            job_id: name.into(),
+            state: ProjectState::from_snapshot(snap.clone()).expect("valid snapshot"),
+            snapshot: snap,
+            settings: ExportSettings {
+                width: W,
+                height: H,
+                fps: 30,
+                fps_num: 30,
+                fps_den: 1,
+                ..ExportSettings::default()
+            },
+            config: None,
+            assets_dir: dir.path().to_path_buf(),
+            output_path: dir.path().join(format!("{name}.mp4")),
+            diagnostic: false,
+            matte_provider: None,
+        }
+    };
+    let before = background_reserved_bytes();
+    let cancel = CancellationToken::new();
+    let sink = CancelDuringRender {
+        cancel: cancel.clone(),
+        observed_reservation: AtomicBool::new(false),
+    };
+    let cancelled = {
+        let _reservation = try_reserve_background(32 * MIB).expect("fixture admission");
+        assert!(
+            try_reserve_background(100 * MIB).is_none(),
+            "aggregate cap must reject overlap"
+        );
+        run_export_job(make_input(&video, "cancel"), &sink, &cancel).await
+    };
+    assert!(
+        matches!(cancelled, Err(ExportError::Cancelled)),
+        "{cancelled:?}"
+    );
+    assert!(
+        sink.observed_reservation.load(Ordering::Acquire),
+        "cancel must occur during reserved rendering"
+    );
+    assert_eq!(background_reserved_bytes(), before);
+    assert!(!dir.path().join("cancel.mp4").exists());
+
+    let failed = {
+        let _reservation = try_reserve_background(32 * MIB).expect("fixture readmission");
+        run_export_job(
+            make_input(&dir.path().join("missing.mp4"), "failure"),
+            &crate::events::NullSink,
+            &CancellationToken::new(),
+        )
+        .await
+    };
+    assert!(failed.is_err(), "missing source must fail");
+    assert_eq!(background_reserved_bytes(), before);
+    assert!(!dir.path().join("failure.mp4").exists());
+}
+
 /// The clean-room native H.264 backend was removed (dead-code Phase 2): its
 /// name is now refused by config validation as an unknown backend, never
 /// silently downgraded to FFmpeg. The ffmpeg/libx264 path is the only encoder.

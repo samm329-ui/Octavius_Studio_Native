@@ -1,0 +1,35 @@
+{
+  "command": [
+    "pnpm",
+    "exec",
+    "tauri",
+    "bundle",
+    "--ci"
+  ],
+  "actual_command": [
+    "C:\\WINDOWS\\system32\\cmd.exe",
+    "/d",
+    "/s",
+    "/c",
+    "C:\\Users\\jishu\\AppData\\Roaming\\npm\\pnpm.CMD exec tauri bundle --ci"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\apps\\desktop",
+  "timeout_seconds": 1800.0,
+  "source_before": "fe9c7e47691b79cda3d2fdb6938a91b6f9d80b270405874751caf1879933cc0d",
+  "start": "2026-12-26T00:01:13.658926+00:00",
+  "min_available_gib": 0.25,
+  "min_disk_gib": 2,
+  "environment": {
+    "CARGO_TARGET_DIR": "D:\\octavius-v21-mission-target-9d826cb1",
+    "CARGO_BUILD_JOBS": "1",
+    "TAURI_CONFIG": null,
+    "OCTAVIUS_STORE_PROBE": null
+  },
+  "pid": 27832,
+  "exit_code": 1,
+  "end": "2026-12-26T00:02:10.184233+00:00",
+  "elapsed_seconds": 56.531,
+  "outcome": "fail",
+  "source_after": "fe9c7e47691b79cda3d2fdb6938a91b6f9d80b270405874751caf1879933cc0d",
+  "source_unchanged": true
+}

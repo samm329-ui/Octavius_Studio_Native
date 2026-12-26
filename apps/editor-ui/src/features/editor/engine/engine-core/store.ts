@@ -285,6 +285,7 @@ export class EngineStore {
   private playheadSkip = new Set<StoreListener>();
   private batchDepth = 0;
   private batchBefore: Project | null = null;
+  private batchCheckpoints: Project[] = [];
 
   constructor(initialState?: Project) {
     this.state = initialState ?? createEmptyProject();
@@ -355,6 +356,14 @@ export class EngineStore {
 
     const next = reducer(this.state, command);
     if (next === this.state) return;
+
+    // A loaded project owns a new batch lifetime. An old gesture's later
+    // cancellation must not restore the outgoing project.
+    if (command.type === "LOAD_PROJECT") {
+      this.batchDepth = 0;
+      this.batchBefore = null;
+      this.batchCheckpoints = [];
+    }
 
     // Undo/Redo history must only contain timeline/document mutations.
     // Transient runtime/UI state (export progress, modal visibility), pure
@@ -433,12 +442,14 @@ export class EngineStore {
 
   beginBatch(): void {
     if (this.batchDepth === 0) this.batchBefore = this.state;
+    else this.batchCheckpoints.push(this.state);
     this.batchDepth++;
   }
 
   endBatch(description?: string): void {
     if (this.batchDepth <= 0) return;
     this.batchDepth--;
+    if (this.batchDepth > 0) this.batchCheckpoints.pop();
     if (this.batchDepth === 0 && this.batchBefore && this.batchBefore !== this.state) {
       let diffEntry: HistoryEntry | null = null;
       // The param-diff shortcut restores ONLY the effect's params — it cannot
@@ -544,10 +555,10 @@ export class EngineStore {
    */
   cancelBatch(restore?: Project): void {
     if (this.batchDepth <= 0) return;
-    // Decrement, never zero: an inner gesture cancel must not close the outer
-    // batch (timeline drag, AI task) that is still recording (F4).
+    // Restore the nested entry state without consuming the outer snapshot.
     this.batchDepth--;
-    if (restore) this.state = restore;
+    const checkpoint = this.batchDepth > 0 ? this.batchCheckpoints.pop() : undefined;
+    if (restore) this.state = checkpoint ?? restore;
     if (this.batchDepth === 0) this.batchBefore = null;
     if (restore) {
       this.notify(null);

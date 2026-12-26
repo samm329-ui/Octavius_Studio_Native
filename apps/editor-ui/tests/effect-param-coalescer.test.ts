@@ -163,6 +163,24 @@ test("unmount cancels the animation frame without losing the committed value", (
   assert.equal(emitted.length, 1, "no stale dispatch after the gesture ended");
 });
 
+test("keyboard changes open a gesture and repeated boundaries close it once", () => {
+  const frames = frameHarness();
+  const order: string[] = [];
+  const gesture = new EffectParamGesture({
+    onUpdate: () => order.push("flush"),
+    beginGesture: () => order.push("begin"),
+    endGesture: () => order.push("end"),
+    schedule: frames.schedule,
+    cancel: frames.cancel,
+  });
+  gesture.change(update("blur", 3));
+  gesture.begin();
+  gesture.commit("keyboard");
+  gesture.commit("duplicate");
+  gesture.dispose();
+  assert.deepEqual(order, ["begin", "flush", "end"]);
+});
+
 test("one drag is one undo entry: pointer-up, commit and unmount add no duplicates", () => {
   const trackId = Object.keys(engineStore.getState().tracks)[0];
   assert.ok(trackId, "the empty project has a track");

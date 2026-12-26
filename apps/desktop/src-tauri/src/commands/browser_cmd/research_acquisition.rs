@@ -761,9 +761,10 @@ pub(crate) fn commit_staged_import(
     let imported = import_media_file_with_provenance(&mut store, path, Some(provenance))
         .map_err(|error| format!("{error:#}"))?;
     let revision = store.revision();
+    let audio_revision = store.audio_revision();
     let changed = vec!["mediaAssets".to_string()];
     state.invalidate_render_caches();
-    emit_project_changed(app, revision, changed);
+    emit_project_changed(app, revision, changed, audio_revision);
     let ext = path
         .extension()
         .and_then(|value| value.to_str())
@@ -811,7 +812,7 @@ pub(crate) async fn octavius_browser_add_to_timeline(
             filename,
         )
     };
-    let (outcome, before, after, changed) = {
+    let (outcome, before, after, changed, audio_revision) = {
         let mut store = state.store.lock();
         if let Some(expected) = expected_revision {
             if store.revision() != expected {
@@ -848,14 +849,14 @@ pub(crate) async fn octavius_browser_add_to_timeline(
         };
         let outcome = octavius_app::timeline_ops::commit_external_drop(&mut store, &intent);
         store.end_batch();
-        let (after, changed) = revision_and_changed(&store);
-        (outcome, before, after, changed)
+        let (after, changed, audio_revision) = revision_and_changed(&store);
+        (outcome, before, after, changed, audio_revision)
     };
     if outcome.success {
         state.invalidate_render_caches();
     }
     if after != before {
-        emit_project_changed(&app, after, changed);
+        emit_project_changed(&app, after, changed, audio_revision);
     }
     let project = {
         let store = state.store.lock();

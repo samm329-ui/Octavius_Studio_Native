@@ -14,7 +14,7 @@ pub(crate) fn octavius_new_project(
     state: State<'_, AppState>,
     name: Option<String>,
 ) -> Result<serde_json::Value, String> {
-    let (revision, changed) = {
+    let (revision, changed, audio_revision) = {
         let mut store = state.store.lock();
         let fresh = Store::new(
             name.unwrap_or_else(|| "Untitled video".to_string())
@@ -36,7 +36,7 @@ pub(crate) fn octavius_new_project(
     // Its mattes live in that directory: re-seat the preview matte provider so
     // a matte mask in this project can never resolve against the last one.
     crate::commands::mattes::sync_preview_matte(&state, true)?;
-    emit_project_changed(&app, revision, changed);
+    emit_project_changed(&app, revision, changed, audio_revision);
     // The project is stable and previewable from here: warm the GPU off the
     // Play-critical path (no-op when already warm or CPU-forced).
     state.kick_gpu_warm();
@@ -234,7 +234,7 @@ pub(crate) fn octavius_project_load(
     let path_str = path.to_string_lossy().into_owned();
     let project_id = project.id.clone();
     let project_name = project.name.clone();
-    let (revision, changed) = {
+    let (revision, changed, audio_revision) = {
         let mut store = state.store.lock();
         store.replace_project(project);
         log_project_asset_drift(&store.project);
@@ -269,7 +269,7 @@ pub(crate) fn octavius_project_load(
     // Same for its staged mattes: the preview provider is rebuilt from this
     // project's references before the first frame renders.
     crate::commands::mattes::sync_preview_matte(&state, true)?;
-    emit_project_changed(&app, revision, changed);
+    emit_project_changed(&app, revision, changed, audio_revision);
     // Project identity is stable from here: warm the GPU off the
     // Play-critical path (no-op when already warm or CPU-forced).
     state.kick_gpu_warm();
@@ -310,7 +310,7 @@ pub(crate) fn octavius_project_hydrate(
         persistence_ops::load_project_from_value(&project).map_err(|e| format!("{e:#}"))?;
     materialize_loaded_project(&state, &mut project);
     super::media::allow_linked_video_sources(&app, &project);
-    let (revision, changed) = {
+    let (revision, changed, audio_revision) = {
         let mut store = state.store.lock();
         store.replace_project(project);
         log_project_asset_drift(&store.project);
@@ -325,7 +325,7 @@ pub(crate) fn octavius_project_hydrate(
     // And a different set of staged mattes: rebuild the preview provider from
     // the hydrated project's references.
     crate::commands::mattes::sync_preview_matte(&state, true)?;
-    emit_project_changed(&app, revision, changed);
+    emit_project_changed(&app, revision, changed, audio_revision);
     // Same as File Open: the store holds a stable project from here, so warm
     // the GPU off the Play-critical path (no-op when already warm).
     state.kick_gpu_warm();

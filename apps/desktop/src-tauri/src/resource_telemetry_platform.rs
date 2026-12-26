@@ -180,6 +180,7 @@ use ::windows::Win32::Foundation::{CloseHandle, FILETIME};
 
     fn child_processes() -> HashMap<u32, ChildResource> {
         let mut out = HashMap::new();
+        let mut entries = Vec::new();
         let snapshot = match unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) } {
             Ok(h) => h,
             Err(_) => return out,
@@ -197,23 +198,32 @@ use ::windows::Win32::Foundation::{CloseHandle, FILETIME};
                 .copied()
                 .collect::<Vec<u16>>();
             let name = String::from_utf16_lossy(&name_raw);
-            if name.to_ascii_lowercase().starts_with("ffmpeg") {
-                let pid = entry.th32ProcessID;
-                if let Some(mut usage) = process_usage(pid, name) {
-                    usage.exited = false;
-                    out.insert(pid, usage);
-                }
-            }
+            entries.push((entry.th32ProcessID, entry.th32ParentProcessID, name));
             ok = unsafe { Process32NextW(snapshot, &mut entry) }.is_ok();
         }
         unsafe { let _ = CloseHandle(snapshot); }
+        let descendants = descendant_pids(std::process::id(), &entries);
+        for (pid, parent, name) in entries {
+            if descendants.contains(&pid) {
+                if let Some(usage) = process_usage(pid, parent, name) {
+                    out.insert(pid, usage);
+                }
+            }
+        }
         out
     }
 
-    fn process_usage(pid: u32, name: String) -> Option<ChildResource> {
+    pub(super) fn process_tree_private_bytes() -> Option<u64> {
+        let root = memory().process_private_bytes;
+        if root == 0 { return None; }
+        Some(child_processes().values().fold(root, |total, child| total.saturating_add(child.private_bytes)))
+    }
+
+    fn process_usage(pid: u32, parent_pid: u32, name: String) -> Option<ChildResource> {
         let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.ok()?;
         let mut out = ChildResource {
             pid,
+            parent_pid,
             name,
             ..Default::default()
         };
@@ -235,6 +245,7 @@ use ::windows::Win32::Foundation::{CloseHandle, FILETIME};
             {
                 out.working_set_bytes = counters.WorkingSetSize as u64;
                 out.peak_working_set_bytes = counters.PeakWorkingSetSize as u64;
+                out.private_bytes = counters.PrivateUsage as u64;
             }
             let _ = CloseHandle(handle);
         }

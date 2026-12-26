@@ -57,6 +57,7 @@ export function usePointerDrag<T>(
       onStart,
       onMove,
       onEnd,
+      onCancel,
       dragPredicate
     } = optionsRef.current;
 
@@ -87,7 +88,9 @@ export function usePointerDrag<T>(
       if (stopPropagation) e.stopPropagation();
     };
 
+    let lastPointerEvent = infoRef.current.initialEvent;
     const handleMove = (e: PointerEvent) => {
+      lastPointerEvent = e;
       const data = getData(e);
 
       if (!infoRef.current.dragging) {
@@ -108,8 +111,20 @@ export function usePointerDrag<T>(
       // keeps swallowing pointermove forever.
       const data = infoRef.current.initialEvent ? getData(e) : undefined;
       if (infoRef.current.dragging && data !== undefined) {
-        onEnd?.(data);
+        if (onCancel) onCancel(data);
+        else onEnd?.(data);
       }
+      infoRef.current.dragging = false;
+      setDragState(undefined);
+      setIsDragging(false);
+      setIsStarted(false);
+    };
+
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || !onCancel || !infoRef.current.dragging || !lastPointerEvent) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (onCancel) onCancel(getData(lastPointerEvent));
       infoRef.current.dragging = false;
       setDragState(undefined);
       setIsDragging(false);
@@ -134,11 +149,13 @@ export function usePointerDrag<T>(
     document.addEventListener("pointermove", handleMove);
     document.addEventListener("pointerup", handleUp);
     document.addEventListener("pointercancel", handleCancel);
+    if (onCancel) document.addEventListener("keydown", handleEscape, true);
 
     return () => {
       document.removeEventListener("pointermove", handleMove);
       document.removeEventListener("pointerup", handleUp);
       document.removeEventListener("pointercancel", handleCancel);
+      if (onCancel) document.removeEventListener("keydown", handleEscape, true);
     };
   }, [isStarted]);
 

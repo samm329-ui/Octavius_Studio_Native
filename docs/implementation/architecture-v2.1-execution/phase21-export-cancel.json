@@ -1,0 +1,30 @@
+{
+  "args": [
+    "cargo",
+    "test",
+    "-p",
+    "ner-runtime",
+    "--lib",
+    "cancelled_matte_export_leaves_no_partial_output"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\rust\\export",
+  "start": "2026-12-26T01:56:11.504191+05:30",
+  "budget_seconds": 600,
+  "log": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-closure-97jhtehh\\phase21-export-cancel.log",
+  "cargo_target_dir": "D:\\octavius-closure-target-97jhtehh",
+  "pid": 29964,
+  "classification": "PASS",
+  "exit_code": 0,
+  "end": "2026-12-26T01:57:02.622197+05:30",
+  "duration_seconds": 51.11,
+  "rust_test_results": [
+    [
+      1,
+      0,
+      0,
+      0,
+      74
+    ]
+  ],
+  "node_test_counts": {}
+}

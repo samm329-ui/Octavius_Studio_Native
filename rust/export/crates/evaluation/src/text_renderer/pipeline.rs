@@ -113,7 +113,9 @@ pub fn render_text(
                 _ => !cfg!(test),
             }
         });
-        if on {
+        if on
+            && !crate::text_renderer::skia_paint::requires_legacy_painter(typography)
+        {
             crate::text_renderer::skia_paint::render_words_skia(
                 canvas,
                 canvas_w,

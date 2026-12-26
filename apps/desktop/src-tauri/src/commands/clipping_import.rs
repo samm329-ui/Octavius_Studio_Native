@@ -1,4 +1,4 @@
-﻿//! Timeline import half of the clipping subsystem.
+//! Timeline import half of the clipping subsystem.
 //! Inserts selected generated MP4s as ordinary project clips in one undo batch.
 
 use std::path::PathBuf;
@@ -50,7 +50,7 @@ pub(crate) fn octavius_clipping_import(
         }
     }
 
-    let (before, after, changed, clip_ids, error, rejections) = {
+    let (before, after, changed, audio_revision, clip_ids, error, rejections) = {
         let mut store = state.store.lock();
         if let Some(expected) = expected_revision {
             if store.revision() != expected {
@@ -147,15 +147,15 @@ pub(crate) fn octavius_clipping_import(
         } else {
             store.end_batch();
         }
-        let (after, changed) = revision_and_changed(&store);
-        (before, after, changed, clip_ids, failure, rejections)
+        let (after, changed, audio_revision) = revision_and_changed(&store);
+        (before, after, changed, audio_revision, clip_ids, failure, rejections)
     };
 
     if let Some(message) = error {
         // A rolled-back batch still bumps the store revision. Publish that
         // revision so the UI never drifts ahead of native authority.
         if after != before {
-            emit_project_changed(&app, after, changed);
+            emit_project_changed(&app, after, changed, audio_revision);
         }
         return Ok(ClippingImportResult {
             success: false,
@@ -167,7 +167,7 @@ pub(crate) fn octavius_clipping_import(
     }
     state.invalidate_render_caches();
     if after != before {
-        emit_project_changed(&app, after, changed);
+        emit_project_changed(&app, after, changed, audio_revision);
     }
     let project = {
         let store = state.store.lock();

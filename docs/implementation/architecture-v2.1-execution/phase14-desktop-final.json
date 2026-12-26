@@ -1,0 +1,20 @@
+{
+  "args": [
+    "cargo",
+    "build",
+    "--bin",
+    "octavius-tauri-shell"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\apps\\desktop\\src-tauri",
+  "start": "2026-12-26T01:43:12.610150+05:30",
+  "budget_seconds": 1200,
+  "log": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-closure-97jhtehh\\phase14-desktop-final.log",
+  "cargo_target_dir": "D:\\octavius-closure-target-97jhtehh",
+  "pid": 26760,
+  "classification": "FAIL",
+  "exit_code": 101,
+  "end": "2026-12-26T01:44:12.758765+05:30",
+  "duration_seconds": 60.156,
+  "rust_test_results": [],
+  "node_test_counts": {}
+}

@@ -577,7 +577,10 @@ fn process_output(
             / stream.sample_format.sample_size();
         let mut data = Data::from_parts(data, len, stream.sample_format);
         let sample_rate = stream.config.sample_rate;
-        let timestamp = match output_timestamp(stream, frames_available, sample_rate) {
+        // The first newly written frame follows the frames already queued.
+        // `frames_available` is free capacity, not playback latency.
+        let queued_frames = stream.max_frames_in_buffer.saturating_sub(frames_available);
+        let timestamp = match output_timestamp(stream, queued_frames, sample_rate) {
             Ok(ts) => ts,
             Err(err) => {
                 error_callback(err);
@@ -642,21 +645,20 @@ fn input_timestamp(
 
 /// Produce the output stream timestamp.
 ///
-/// `frames_available` is the number of frames available for writing as reported by subtracting the
-/// result of `GetCurrentPadding` from the maximum buffer size.
+/// `queued_frames` is the number of frames already waiting in the device buffer.
 ///
 /// `sample_rate` is the rate at which audio frames are processed by the device.
 ///
 /// TODO: The returned `playback` is an estimate that assumes audio is delivered immediately after
-/// `frames_available` are consumed. The reality is that there is likely a tiny amount of latency
+/// `queued_frames` are consumed. The reality is that there is likely a tiny amount of latency
 /// after this, but not sure how to determine this.
 fn output_timestamp(
     stream: &StreamInner,
-    frames_available: u32,
+    queued_frames: u32,
     sample_rate: crate::SampleRate,
 ) -> Result<crate::OutputStreamTimestamp, StreamError> {
     let callback = stream_instant(stream)?;
-    let buffer_duration = frames_to_duration(frames_available, sample_rate);
+    let buffer_duration = frames_to_duration(queued_frames, sample_rate);
     let playback = callback
         .add(buffer_duration)
         .expect("`playback` occurs beyond representation supported by `StreamInstant`");

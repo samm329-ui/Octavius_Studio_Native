@@ -27,8 +27,10 @@ test("AUDIT: undo batch opens only on a real drag, never on a plain click", () =
 	const onStart = code.slice(code.indexOf("onStart:"), code.indexOf("onMove:"));
 	assert.doesNotMatch(beforeStart, /beginKeyframeEdit/, "plain click must not open a batch");
 	assert.match(onStart, /beginKeyframeEdit/, "real drag must open the batch");
-	assert.match(code, /onEnd: \(\) => \{\s*endKeyframeEdit/);
-	assert.match(code, /onStart: \(data\) => \{\s*beginKeyframeEdit\(\);\s*applyKeyframeMove\(data\)/);
+	const onEnd = code.slice(code.indexOf("onEnd:"), code.indexOf("onCancel:"));
+	assert.match(onEnd, /if \(!gestureActiveRef\.current\) return;[\s\S]*endKeyframeEdit/);
+	assert.match(onStart, /beginKeyframeEdit\(\);[\s\S]*applyKeyframeMove\(data\)/);
+	assert.match(code.slice(code.indexOf("onCancel:")), /cancelKeyframeEdit\(beforeGestureRef\.current\)/);
 });
 
 test("interactify Moveable stays a documented domain exception", () => {

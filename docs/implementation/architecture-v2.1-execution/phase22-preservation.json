@@ -1,0 +1,19 @@
+{
+  "args": [
+    "python",
+    "-B",
+    "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-closure-97jhtehh\\verify_preservation.py"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native",
+  "start": "2026-12-26T01:59:21.270439+05:30",
+  "budget_seconds": 120,
+  "log": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-closure-97jhtehh\\phase22-preservation.log",
+  "cargo_target_dir": "D:\\octavius-closure-target-97jhtehh",
+  "pid": 34980,
+  "classification": "PASS",
+  "exit_code": 0,
+  "end": "2026-12-26T01:59:27.013830+05:30",
+  "duration_seconds": 5.75,
+  "rust_test_results": [],
+  "node_test_counts": {}
+}

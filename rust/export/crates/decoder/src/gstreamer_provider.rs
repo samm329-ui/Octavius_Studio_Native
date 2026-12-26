@@ -37,7 +37,7 @@ use crate::{
 };
 use ner_color::source::{ConversionBackend, DecodedColorMetadata};
 use ner_protocol::resource_pressure::{
-    request_memory_admission, AdmissionOutcome, AdmissionPriority,
+    check_memory_budget_no_reclaim, MemoryBudgetCheck,
 };
 
 const APPSINK_MAX_BUFFERS: u32 = 2;
@@ -1862,13 +1862,8 @@ impl GStreamerVideoProvider {
         if self.still_memo_bytes.load(Ordering::Relaxed) + bytes > MEMO_BYTE_BUDGET {
             return;
         }
-        // Admission outside the cache lock: a reclaimer invoked by the
-        // pressure policy must never wait on a lock this thread holds.
-        if let AdmissionOutcome::RejectedHardCeiling { .. } = request_memory_admission(
-            "ner_decoder::gstreamer_still_memo",
-            bytes as u64,
-            AdmissionPriority::NonEssential,
-        ) {
+        // Cache retention must not reclaim globally from a decode path.
+        if matches!(check_memory_budget_no_reclaim(bytes as u64), MemoryBudgetCheck::OverBudget { .. }) {
             return;
         }
         let mut map = self.still_memo.lock().unwrap();
@@ -1952,11 +1947,7 @@ impl GStreamerVideoProvider {
         if self.memo_bytes.load(Ordering::Relaxed) + bytes > MEMO_BYTE_BUDGET {
             return;
         }
-        if let AdmissionOutcome::RejectedHardCeiling { .. } = request_memory_admission(
-            "ner_decoder::gstreamer_memo",
-            bytes as u64,
-            AdmissionPriority::NonEssential,
-        ) {
+        if matches!(check_memory_budget_no_reclaim(bytes as u64), MemoryBudgetCheck::OverBudget { .. }) {
             return;
         }
         map.insert(key, frame.clone());

@@ -11,7 +11,7 @@
 
 "use client";
 
-import { useState, useEffect, useMemo, memo } from "react";
+import { useState, useEffect, useMemo, memo, useRef } from "react";
 import {
   getAudioData,
   getWaveformPortion,
@@ -23,6 +23,15 @@ import {
   nativeWaveformClient,
   NativeWaveformPeaks,
 } from "../../bridge/native-waveform-client";
+import {
+  MAX_SOURCE_TILES,
+  WAVEFORM_TILE_SEC,
+  sampleWaveformTiles,
+  type WaveformBucket,
+  type WaveformTile,
+} from "./waveform-envelope";
+import { mdsRecordPoint } from "../../bridge/mds-client";
+import { clipIsReversed } from "../../engine/trim-logic";
 
 const MIN_SAMPLES = 32;
 const MAX_SAMPLES = 800;
@@ -95,20 +104,30 @@ function loadAudioData(src: string): Promise<AudioData | null> {
   return p;
 }
 
-/** One drawable column. Native peaks are min/max; the web fallback only has
- * a mean |amplitude|, which it promotes into a symmetric min/max pair. */
-interface WaveformBucket {
-  min: number;
-  max: number;
-  peak: number;
-  rms: number;
-}
-
 /** Bounded cache of native envelopes, keyed by asset + window + resolution.
  * Generated asynchronously in Rust; a zoom/scroll window is a few KiB. */
 const nativePeaksCache = new Map<string, NativeWaveformPeaks>();
-const NATIVE_PEAKS_CACHE_MAX = 128;
+const NATIVE_PEAKS_CACHE_MAX = 384;
 const nativePeaksLoading = new Map<string, Promise<NativeWaveformPeaks | null>>();
+
+/** Wait for a genuine idle slice, with a bounded fallback for webviews that
+ * do not expose requestIdleCallback. Long audio work happens in Rust, so this
+ * only governs when the small IPC request is issued. */
+function whenIdle(): Promise<void> {
+  return new Promise((resolve) => {
+    const host = window as unknown as {
+      requestIdleCallback?: (
+        callback: () => void,
+        options?: { timeout: number },
+      ) => number;
+    };
+    if (typeof host.requestIdleCallback === "function") {
+      host.requestIdleCallback(() => resolve(), { timeout: 4_000 });
+      return;
+    }
+    window.setTimeout(resolve, 250);
+  });
+}
 
 function loadNativeWaveformPeaks(
   nativePath: string,
@@ -174,14 +193,8 @@ function webEnvelope(
       numberOfSamples: buckets,
       normalize: false,
     });
-    let max = 0;
-    for (const s of rawSamples) {
-      const a = Math.abs(s.amplitude || 0);
-      if (a > max) max = a;
-    }
-    const mult = max > 0 ? 1 / max : 0;
     return rawSamples.map((s) => {
-      const a = Math.abs(s.amplitude || 0) * mult;
+      const a = Math.min(1, Math.abs(s.amplitude || 0));
       return { min: -a, max: a, peak: a, rms: a };
     });
   } catch (err) {
@@ -202,14 +215,27 @@ const AudioWaveform = memo(function AudioWaveform({
   height,
 }: AudioWaveformProps) {
   const clip = useEngineSelector((s) => s.clips[clipId]);
-  const [envelope, setEnvelope] = useState<WaveformBucket[]>([]);
+  const [tiles, setTiles] = useState<WaveformTile[]>([]);
+  const firstPaintRecorded = useRef<string | null>(null);
 
   const src = (clip?.details?.src as string) || "";
   const nativePath = (clip?.details?.nativePath as string) || "";
   const assetId = (clip?.assetId as string) || undefined;
   const trimStartSec = (clip?.trim.from ?? 0) / 1000;
+  const trimEndSec = (clip?.trim.to ?? 0) / 1000;
+  // The waveform is indexed in MEDIA time. Display length differs from this
+  // span whenever playback rate/timeRemap is not 1x, so it must not be used to
+  // select source tiles.
+  const sourceDurationSec = Math.max(0, trimEndSec - trimStartSec);
   const displayDurationSec =
     ((clip?.display.to ?? 0) - (clip?.display.from ?? 0)) / 1000;
+  const reversed = clip ? clipIsReversed(clip) : false;
+  // Full source length, not just the current trim: after the visible tiles
+  // are painted, the rest can be prepared at idle so later reveals are hits.
+  const assetDurationSec = Math.max(
+    clip?.sourceDuration ?? 0,
+    (clip?.trim.to ?? 0) / 1000,
+  );
   const bucketCount = Math.min(
     MAX_SAMPLES,
     Math.max(MIN_SAMPLES, Math.floor(width || 0)),
@@ -217,64 +243,151 @@ const AudioWaveform = memo(function AudioWaveform({
 
   useEffect(() => {
     let cancelled = false;
-    // Native authority first: Rust decodes the stored file once, caches a
-    // fine envelope, and returns only this window's peaks. The asset-protocol
-    // `src` for the same file may 403, so it is only a fallback.
+    setTiles([]);
+    if (!clipId || sourceDurationSec <= 0 || displayDurationSec <= 0) return;
+
+    // Native progressive path: request fixed source tiles one after another.
+    // Each tile paints immediately, and every tile is an independent cache
+    // entry keyed on the asset rather than the clip's current trim split.
     if (nativePath && isNativeShell()) {
-      loadNativeWaveformPeaks(
-        nativePath,
-        trimStartSec,
-        displayDurationSec,
-        bucketCount,
-        assetId,
-      ).then((peaks) => {
-        if (cancelled) return;
-        if (peaks?.level?.buckets?.length) {
-          setEnvelope(peaks.level.buckets);
-          return;
+      const tileSec = Math.max(
+        WAVEFORM_TILE_SEC,
+        sourceDurationSec / MAX_SOURCE_TILES,
+      );
+      const firstTile = Math.floor(trimStartSec / tileSec) * tileSec;
+      const tileCount = Math.max(
+        1,
+        Math.ceil((trimEndSec - firstTile) / tileSec),
+      );
+      const tilesPerSecond = bucketCount / sourceDurationSec;
+      const tileBuckets = Math.max(1, Math.ceil(tileSec * tilesPerSecond));
+      let next = 0;
+      const pump = async () => {
+        while (!cancelled && next < tileCount) {
+          const startSec = firstTile + next * tileSec;
+          next += 1;
+          const view = await loadNativeWaveformPeaks(
+            nativePath,
+            startSec,
+            tileSec,
+            tileBuckets,
+            assetId,
+          );
+          if (cancelled || !view?.level?.buckets?.length) continue;
+          const tile: WaveformTile = {
+            startSec: view.startSec,
+            endSec: view.endSec,
+            buckets: view.level.buckets,
+          };
+          setTiles((previous) => {
+            if (previous.some((entry) => Math.abs(entry.startSec - tile.startSec) < 1e-6)) {
+              return previous;
+            }
+            return [...previous, tile];
+          });
         }
-        if (!src) {
-          setEnvelope([]);
-          return;
-        }
-        loadAudioData(src).then((data) => {
-          if (!cancelled) {
-            setEnvelope(webEnvelope(data, trimStartSec, displayDurationSec, bucketCount));
-          }
-        });
-      });
+      };
+      if (assetDurationSec > displayDurationSec + 1) {
+        // Priority: visible tiles above always issue first. Only after they
+        // settle does the whole source get prepared, and only while this
+        // component is still mounted on the same clip.
+        void pump()
+          .then(async () => {
+            if (cancelled) return;
+            await whenIdle();
+            if (cancelled) return;
+            await nativeWaveformClient.prepareWaveform({
+              nativePath,
+              durationSec: assetDurationSec,
+              ...(assetId ? { assetId } : {}),
+            });
+          })
+          .catch((err) => {
+            console.warn(
+              "[AudioWaveform] native waveform precompute failed:",
+              nativePath,
+              err,
+            );
+          });
+      } else {
+        void pump();
+      }
       return () => {
         cancelled = true;
       };
     }
-    if (!src) {
-      setEnvelope([]);
-      return;
-    }
+
+    if (!src) return;
     loadAudioData(src).then((data) => {
-      if (!cancelled) {
-        setEnvelope(webEnvelope(data, trimStartSec, displayDurationSec, bucketCount));
+      if (cancelled || !data) return;
+      const envelope = webEnvelope(data, trimStartSec, sourceDurationSec, bucketCount);
+      if (envelope.length > 0) {
+        setTiles([
+          {
+            startSec: trimStartSec,
+            endSec: trimEndSec,
+            buckets: envelope,
+          },
+        ]);
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [nativePath, src, assetId, trimStartSec, displayDurationSec, bucketCount]);
+  }, [
+    clipId,
+    nativePath,
+    src,
+    assetId,
+    trimStartSec,
+    trimEndSec,
+    sourceDurationSec,
+    displayDurationSec,
+    reversed,
+    assetDurationSec,
+    bucketCount,
+  ]);
 
   const samples = useMemo(() => {
-    if (!clip || width <= 0 || envelope.length === 0) return [];
-    let max = 0;
-    for (const bucket of envelope) {
-      const peak = bucket.peak || Math.max(Math.abs(bucket.min), Math.abs(bucket.max));
-      if (peak > max) max = peak;
-    }
-    const mult = max > 0 ? 1 / max : 0;
-    return envelope.map((bucket, index) => ({
-      index,
-      amplitude:
-        (bucket.peak || Math.max(Math.abs(bucket.min), Math.abs(bucket.max))) * mult,
-    }));
-  }, [envelope, clip, width]);
+    if (width <= 0 || tiles.length === 0) return [];
+    return sampleWaveformTiles(
+      tiles,
+      trimStartSec,
+      sourceDurationSec,
+      bucketCount,
+      reversed,
+    ).map((amplitude, index) => ({ index, amplitude }));
+  }, [tiles, width, bucketCount, trimStartSec, sourceDurationSec, reversed]);
+
+  // One point per clip, after the browser has had a frame to paint the first
+  // visible samples. This reuses the existing MDS timeline path and gives the
+  // runtime gate an insertion-to-first-pixel timestamp without adding another
+  // diagnostics channel. The effect only observes rendering; it never gates it.
+  useEffect(() => {
+    if (samples.length === 0 || firstPaintRecorded.current === clipId) return;
+    let secondFrame = 0;
+    const firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => {
+        firstPaintRecorded.current = clipId;
+        mdsRecordPoint("ui-timeline", "waveform_first_paint", {
+          detail: [
+            "source=audio_waveform",
+            `clip=${clipId}`,
+            `asset=${assetId ?? "none"}`,
+            `native=${nativePath ? 1 : 0}`,
+            `visible_buckets=${samples.length}`,
+            `tiles=${tiles.length}`,
+            `trim_start_ms=${(trimStartSec * 1_000).toFixed(1)}`,
+            `display_ms=${(displayDurationSec * 1_000).toFixed(1)}`,
+          ].join(" "),
+        });
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      if (secondFrame) window.cancelAnimationFrame(secondFrame);
+    };
+  }, [assetId, clipId, displayDurationSec, nativePath, samples.length, tiles.length, trimStartSec]);
 
   const maxH = height * 0.42;
   const cy = height / 2;

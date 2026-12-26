@@ -255,107 +255,70 @@ function stripComments(text: string): string {
     .replace(/(^|[^:])\/\/.*$/gm, "$1 ");
 }
 
-/** Throws if the paste handler does not wrap its whole fan-out in one batch. */
+/** Verify command construction and the single local/native batch boundary. */
 function assertPasteFanOutIsBatched(code: string): void {
-  const handlerStart = code.indexOf("const handlePaste");
-  if (handlerStart === -1) {
-    throw new Error("handlePaste not found in timeline.tsx (renamed? update this guard)");
-  }
-  // The handler body ends at the next top-level `const handle…` callback.
-  const nextHandler = code.indexOf("const handleCut", handlerStart);
-  if (nextHandler === -1) throw new Error("handleCut not found — cannot bound handlePaste");
-  const handler = code.slice(handlerStart, nextHandler);
-
-  const begin = handler.indexOf("beginBatch()");
-  const end = handler.indexOf("endBatch(");
-  if (begin === -1) throw new Error("handlePaste no longer calls beginBatch() — a paste costs N undo steps");
-  if (end === -1) throw new Error("handlePaste no longer calls endBatch() — the batch would never close");
-  if (begin > end) throw new Error("endBatch() closes before beginBatch() opens — malformed batch");
-
-  const loop = handler.indexOf("addClip(");
-  if (loop === -1) throw new Error("handlePaste no longer dispatches addClip — did the paste path move?");
-
-  // Two distinct escapes, and they need separate checks: `loop` is the FIRST
-  // addClip (catches one before the batch), `lastAdd` is the LAST (catches one
-  // after it). Checking only one of them leaves the other escape invisible —
-  // and a single "begin must precede the loop" test subsumes the first check
-  // entirely, which is how this guard originally shipped with a dead branch.
-  if (loop < begin) {
-    throw new Error("an addClip runs before beginBatch() — it would be its own undo entry");
-  }
-  const lastAdd = handler.lastIndexOf("addClip(");
-  if (lastAdd > end) {
-    throw new Error("an addClip runs after endBatch() — it would be its own undo entry");
-  }
+  const start = code.indexOf("const handlePaste");
+  const end = code.indexOf("const handleCut", start);
+  if (start < 0 || end < 0) throw new Error("paste handler not found");
+  const handler = code.slice(start, end);
+  if (/engineStore\.dispatch\s*\(/.test(handler)) throw new Error("paste bypasses the facade");
+  const add = handler.indexOf("addClip(");
+  const push = handler.indexOf("nativeCmds.push(cmd)");
+  const begin = handler.indexOf("engineStore.beginBatch()");
+  const dispatch = handler.indexOf("dispatchEditorCommands(nativeCmds)");
+  const close = handler.indexOf('engineStore.endBatch("Paste clips")');
+  if (!(add >= 0 && push > add && begin > push && dispatch > begin && close > dispatch))
+    throw new Error("paste must construct commands and dispatch them once inside the local batch");
+  if ((handler.match(/dispatchEditorCommands\(/g) ?? []).length !== 1)
+    throw new Error("paste must submit one native batch");
+  if (!handler.includes("engineStore.cancelBatch(before)"))
+    throw new Error("paste must restore the synchronous local batch on failure");
+  if (/nativeContentRouter\.batch(?:Begin|Cancel|End)\(/.test(handler))
+    throw new Error("paste must not use a shared native batch");
 }
 
 const REAL_TIMELINE = stripComments(readFileSync(TIMELINE, "utf8"));
 
-test("handlePaste still wraps its addClip fan-out in a batch", () => {
+test("paste submits one atomic native batch with a labelled local undo entry", () => {
   assertPasteFanOutIsBatched(REAL_TIMELINE);
 });
 
-test("the paste batch label is preserved (it names the undo step in the UI)", () => {
-  assert.ok(
-    /endBatch\(\s*["']Paste clips["']\s*\)/.test(REAL_TIMELINE),
-    'handlePaste should close its batch with endBatch("Paste clips") so the undo step is labelled',
-  );
+test("paste guard detects escaped writes and missing boundaries", () => {
+  for (const replacement of [
+    'engineStore.dispatch(addClip(escapedClip, tid));\n    const handlePaste',
+    'const handlePaste',
+  ]) {
+    const changed = REAL_TIMELINE.replace("const handlePaste", replacement);
+    if (replacement.includes("dispatch")) {
+      // Put the escaped write inside the handler, where the guard can inspect it.
+      const inside = REAL_TIMELINE.replace("const handlePaste = useCallback(() => {",
+        "const handlePaste = useCallback(() => {\n engineStore.dispatch(addClip(escapedClip, tid));");
+      assert.throws(() => assertPasteFanOutIsBatched(inside), /bypasses the facade/);
+    } else {
+      const missing = changed.replace("dispatchEditorCommands(nativeCmds)", "undefined");
+      assert.throws(() => assertPasteFanOutIsBatched(missing), /dispatch them once/);
+    }
+  }
 });
 
-test("the guard FIRES when the batch is removed from the handler", () => {
-  // Negative test for the guard itself. Without this, a guard that never throws
-  // is indistinguishable from a call site that is genuinely correct.
-  const unbatched = REAL_TIMELINE.replace(/engineStore\.beginBatch\(\);/g, "");
-  assert.throws(
-    () => assertPasteFanOutIsBatched(unbatched),
-    /no longer calls beginBatch/,
-    "removing beginBatch must be caught",
-  );
-
-  const unclosed = REAL_TIMELINE.replace(/engineStore\.endBatch\("Paste clips"\);/g, "");
-  assert.throws(
-    () => assertPasteFanOutIsBatched(unclosed),
-    /no longer calls endBatch/,
-    "removing endBatch must be caught",
-  );
+test("a commented-out paste dispatch cannot satisfy the guard", () => {
+  const commented = REAL_TIMELINE.replace("dispatchEditorCommands(nativeCmds)",
+    "/* dispatchEditorCommands(nativeCmds) */ undefined");
+  assert.throws(() => assertPasteFanOutIsBatched(stripComments(commented)), /dispatch them once/);
 });
 
-test("the guard FIRES when an addClip escapes the batch window", () => {
-  // Escape 1: an addClip before the batch opens.
-  const before = REAL_TIMELINE.replace(
-    "const handlePaste = useCallback(() => {",
-    "const handlePaste = useCallback(() => {\n    engineStore.dispatch(addClip(escapedClip, tid));",
-  );
-  assert.throws(
-    () => assertPasteFanOutIsBatched(before),
-    /runs before beginBatch/,
-    "an addClip before beginBatch must be caught",
-  );
-
-  // Escape 2: an addClip after the batch closes. This is the one a single
-  // ordering check misses, so it gets its own case.
-  const after = REAL_TIMELINE.replace(
-    'engineStore.endBatch("Paste clips");',
-    'engineStore.endBatch("Paste clips");\n    engineStore.dispatch(addClip(escapedClip, tid));',
-  );
-  assert.throws(
-    () => assertPasteFanOutIsBatched(after),
-    /runs after endBatch/,
-    "an addClip after endBatch must be caught",
-  );
-});
-
-test("the guard does NOT count a batch mentioned only in a comment", () => {
-  // Same rule as the bridge gate: prose is not a call. If the guard scanned raw
-  // text, a comment describing the batch would satisfy it after the real call
-  // was deleted.
-  const commented = REAL_TIMELINE.replace(
-    /engineStore\.beginBatch\(\);/,
-    "/* engineStore.beginBatch(); was here */",
-  );
-  assert.throws(
-    () => assertPasteFanOutIsBatched(stripComments(commented)),
-    /no longer calls beginBatch/,
-    "a commented-out beginBatch must not satisfy the guard",
-  );
+test("paste guard rejects missing local boundaries and shared native batches", () => {
+  for (const [original, replacement, error] of [
+    ["engineStore.beginBatch()", "undefined", /local batch/],
+    ['engineStore.endBatch("Paste clips")', "undefined", /local batch/],
+    ["engineStore.cancelBatch(before)", "undefined", /restore/],
+    ["dispatchEditorCommands(nativeCmds)", "nativeContentRouter.batchBegin()", /local batch/],
+  ] as const) {
+    const changed = REAL_TIMELINE.replace(original, replacement);
+    assert.notEqual(changed, REAL_TIMELINE);
+    assert.throws(() => assertPasteFanOutIsBatched(changed), error);
+  }
+  const shared = REAL_TIMELINE.replace("engineStore.beginBatch()",
+    "nativeContentRouter.batchBegin(); engineStore.beginBatch()");
+  assert.throws(() => assertPasteFanOutIsBatched(shared), /shared native batch/);
 });

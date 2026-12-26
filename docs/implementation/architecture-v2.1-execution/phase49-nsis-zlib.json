@@ -1,0 +1,41 @@
+{
+  "command": [
+    "node",
+    "D:/Octavius_Studio_Native/apps/desktop/node_modules/@tauri-apps/cli/tauri.js",
+    "bundle",
+    "--ci",
+    "--bundles",
+    "nsis",
+    "--config",
+    "D:/Octavius_Studio_Native/docs/implementation/architecture-v2.1-execution/tauri-nsis-zlib-override.json"
+  ],
+  "actual_command": [
+    "C:\\Program Files\\nodejs\\node.EXE",
+    "D:/Octavius_Studio_Native/apps/desktop/node_modules/@tauri-apps/cli/tauri.js",
+    "bundle",
+    "--ci",
+    "--bundles",
+    "nsis",
+    "--config",
+    "D:/Octavius_Studio_Native/docs/implementation/architecture-v2.1-execution/tauri-nsis-zlib-override.json"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\apps\\desktop",
+  "timeout_seconds": 1800.0,
+  "source_before": "fe9c7e47691b79cda3d2fdb6938a91b6f9d80b270405874751caf1879933cc0d",
+  "start": "2026-12-26T00:23:58.055480+00:00",
+  "min_available_gib": 0.25,
+  "min_disk_gib": 2,
+  "environment": {
+    "CARGO_TARGET_DIR": "D:\\octavius-v21-package-zlib-9d826cb1",
+    "CARGO_BUILD_JOBS": "1",
+    "TAURI_CONFIG": null,
+    "OCTAVIUS_STORE_PROBE": null
+  },
+  "pid": 37140,
+  "exit_code": 1,
+  "end": "2026-12-26T00:24:37.371484+00:00",
+  "elapsed_seconds": 39.313,
+  "outcome": "fail",
+  "source_after": "fe9c7e47691b79cda3d2fdb6938a91b6f9d80b270405874751caf1879933cc0d",
+  "source_unchanged": true
+}

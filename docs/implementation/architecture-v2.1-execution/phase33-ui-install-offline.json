@@ -1,0 +1,34 @@
+{
+  "command": [
+    "pnpm",
+    "install",
+    "--offline",
+    "--frozen-lockfile"
+  ],
+  "actual_command": [
+    "C:\\WINDOWS\\system32\\cmd.exe",
+    "/d",
+    "/s",
+    "/c",
+    "C:\\Users\\jishu\\AppData\\Roaming\\npm\\pnpm.CMD install --offline --frozen-lockfile"
+  ],
+  "cwd": "D:\\octavius-v21-ui-9d826cb1\\apps\\editor-ui",
+  "timeout_seconds": 900.0,
+  "source_before": "fe9c7e47691b79cda3d2fdb6938a91b6f9d80b270405874751caf1879933cc0d",
+  "start": "2026-12-25T23:05:28.048329+00:00",
+  "min_available_gib": 0.5,
+  "min_disk_gib": 2,
+  "environment": {
+    "CARGO_TARGET_DIR": "D:\\octavius-tauri-target",
+    "CARGO_BUILD_JOBS": null,
+    "TAURI_CONFIG": null,
+    "OCTAVIUS_STORE_PROBE": null
+  },
+  "pid": 40680,
+  "exit_code": 1,
+  "end": "2026-12-25T23:05:30.080678+00:00",
+  "elapsed_seconds": 2.032,
+  "outcome": "fail",
+  "source_after": "fe9c7e47691b79cda3d2fdb6938a91b6f9d80b270405874751caf1879933cc0d",
+  "source_unchanged": true
+}

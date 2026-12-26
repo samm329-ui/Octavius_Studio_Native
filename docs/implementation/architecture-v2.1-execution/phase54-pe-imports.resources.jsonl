@@ -1,0 +1,1 @@
+{"time": "2026-12-26T00:33:57.037691+00:00", "available_memory": 1647542272, "processes": [{"pid": 40832, "name": "python.exe", "rss": 3678208, "private": 2342912, "cpu_seconds": 0.015625}], "disk_free": 9639936000}

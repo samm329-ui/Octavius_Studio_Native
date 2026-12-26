@@ -158,9 +158,11 @@ const TextPropertiesPanel: React.FC = () => {
 			{/* Scrollable Content */}
 			<div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar">
 				<TextSection
+					key={clipId}
 					clipId={clipId}
 					details={details}
 					onPropertyChange={dispatchEdit}
+					onPropertyPatch={dispatchEdit}
 				/>
 
 				<PresetsSection

@@ -173,6 +173,7 @@ export const EffectsSection: React.FC<EffectsSectionProps> = ({
 									<HexInput
 										value={l.color}
 										onChange={(v) => patchShadowLayer(i, { color: v })}
+										ariaLabel={`Shadow layer ${i + 1} color hex`}
 									/>
 								</div>
 								<SliderInputRow
@@ -262,6 +263,7 @@ export const EffectsSection: React.FC<EffectsSectionProps> = ({
 									<HexInput
 										value={l.color}
 										onChange={(v) => patchGlowLayer(i, { color: v })}
+										ariaLabel={`Glow layer ${i + 1} color hex`}
 									/>
 								</div>
 								<SliderInputRow
@@ -351,6 +353,7 @@ export const EffectsSection: React.FC<EffectsSectionProps> = ({
 									<HexInput
 										value={l.color}
 										onChange={(v) => patchStrokeLayer(i, { color: v })}
+										ariaLabel={`Stroke layer ${i + 1} color hex`}
 									/>
 								</div>
 								<SliderInputRow

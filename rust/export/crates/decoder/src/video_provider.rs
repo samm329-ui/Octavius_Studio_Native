@@ -592,8 +592,8 @@ impl VideoProvider {
         frame: VideoFrame,
     ) -> bool {
         use ner_protocol::resource_pressure::{
-            current_pressure_tier, request_memory_admission, AdmissionOutcome,
-            AdmissionPriority, ResourcePressureTier,
+            current_pressure_tier, check_memory_budget_no_reclaim, MemoryBudgetCheck,
+            ResourcePressureTier,
         };
         let incoming = frame.data.capacity();
         let replaced = {
@@ -603,12 +603,8 @@ impl VideoProvider {
         let delta = incoming.saturating_sub(replaced);
         if delta > 0
             && matches!(
-                request_memory_admission(
-                    "video_provider_memo",
-                    delta as u64,
-                    AdmissionPriority::NonEssential,
-                ),
-                AdmissionOutcome::RejectedHardCeiling { .. }
+                check_memory_budget_no_reclaim(delta as u64),
+                MemoryBudgetCheck::OverBudget { .. }
             )
         {
             // Rejected: existing entries and accounting stay untouched.

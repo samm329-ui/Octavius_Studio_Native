@@ -1,0 +1,32 @@
+{
+  "command": [
+    "pnpm",
+    "build:tauri"
+  ],
+  "actual_command": [
+    "C:\\WINDOWS\\system32\\cmd.exe",
+    "/d",
+    "/s",
+    "/c",
+    "C:\\Users\\jishu\\AppData\\Roaming\\npm\\pnpm.CMD build:tauri"
+  ],
+  "cwd": "D:\\octavius-v21-ui-9d826cb1\\apps\\editor-ui",
+  "timeout_seconds": 2400.0,
+  "source_before": "fe9c7e47691b79cda3d2fdb6938a91b6f9d80b270405874751caf1879933cc0d",
+  "start": "2026-12-25T23:06:55.117171+00:00",
+  "min_available_gib": 0.5,
+  "min_disk_gib": 2,
+  "environment": {
+    "CARGO_TARGET_DIR": "D:\\octavius-tauri-target",
+    "CARGO_BUILD_JOBS": null,
+    "TAURI_CONFIG": null,
+    "OCTAVIUS_STORE_PROBE": null
+  },
+  "pid": 35916,
+  "exit_code": 1,
+  "end": "2026-12-25T23:07:16.496762+00:00",
+  "elapsed_seconds": 21.375,
+  "outcome": "resource_guard",
+  "source_after": "fe9c7e47691b79cda3d2fdb6938a91b6f9d80b270405874751caf1879933cc0d",
+  "source_unchanged": true
+}

@@ -1,0 +1,32 @@
+{
+  "args": [
+    "cargo",
+    "test",
+    "-p",
+    "octavius-playback",
+    "--lib",
+    "--features",
+    "audio-device",
+    "device_rate_conversion_uses_device_clock"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\rust\\engine",
+  "start": "2026-12-26T01:50:31.879526+05:30",
+  "budget_seconds": 600,
+  "log": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-closure-97jhtehh\\phase17-device-resampler.log",
+  "cargo_target_dir": "D:\\octavius-closure-target-97jhtehh",
+  "pid": 22912,
+  "classification": "PASS",
+  "exit_code": 0,
+  "end": "2026-12-26T01:52:01.614836+05:30",
+  "duration_seconds": 89.735,
+  "rust_test_results": [
+    [
+      1,
+      0,
+      0,
+      0,
+      311
+    ]
+  ],
+  "node_test_counts": {}
+}

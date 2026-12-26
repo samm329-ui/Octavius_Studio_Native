@@ -33,7 +33,31 @@ export const SCOPE_HEADERS: Record<string, { title: string; tag?: string }> = {
   histogram: { title: "Histogram" },
 };
 
+function useVideoScopesState() {
+  const [pos, setPos] = useState({ x: 80, y: 80 });
+  const [size, setSize] = useState({ width: 600, height: 500 });
+  const [layout, setLayout] = useState<LayoutMode>("2x2");
+  const [showSettings, setShowSettings] = useState(false);
+  const [scopes, setScopes] = useState<ScopeConfig[]>([
+    { id: "waveform", label: "Waveform (Luma)", enabled: true },
+    { id: "rgbParade", label: "RGB Parade", enabled: true },
+    { id: "vectorscope", label: "Vectorscope YUV", enabled: true },
+    { id: "histogram", label: "Histogram", enabled: false },
+  ]);
+  return { pos, setPos, size, setSize, layout, setLayout, showSettings, setShowSettings, scopes, setScopes };
+}
+
 export default function VideoScopesPanel() {
+  const showVideoScopes = useEngineSelector((s) => s.ui?.showVideoScopes ?? false);
+  const { panelVisibility } = usePanelVisibility();
+  // Keep layout and scope choices when hidden, while releasing the panel's
+  // frame capture, playback subscription and window listeners.
+  const state = useVideoScopesState();
+  return showVideoScopes || panelVisibility.videoScopes ? <VisibleVideoScopesPanel state={state} /> : null;
+}
+
+function VisibleVideoScopesPanel({ state }: { state: ReturnType<typeof useVideoScopesState> }) {
+  const { pos, setPos, size, setSize, layout, setLayout, showSettings, setShowSettings, scopes, setScopes } = state;
   const showVideoScopes = useEngineSelector((s) => s.ui?.showVideoScopes ?? false);
   const isPlaying = useEngineSelector((s) => s.ui?.isPlaying ?? false);
   const { panelVisibility, setPanelVisible, togglePanelAnimated } = usePanelVisibility();
@@ -45,20 +69,6 @@ export default function VideoScopesPanel() {
     e.stopPropagation();
     setSelectedPanel("videoScopes");
   }, [setSelectedPanel]);
-
-  // Panel position and size
-  const [pos, setPos] = useState({ x: 80, y: 80 });
-  const [size, setSize] = useState({ width: 600, height: 500 });
-  const [layout, setLayout] = useState<LayoutMode>("2x2");
-  const [showSettings, setShowSettings] = useState(false);
-
-  // Scope toggles
-  const [scopes, setScopes] = useState<ScopeConfig[]>([
-    { id: "waveform", label: "Waveform (Luma)", enabled: true },
-    { id: "rgbParade", label: "RGB Parade", enabled: true },
-    { id: "vectorscope", label: "Vectorscope YUV", enabled: true },
-    { id: "histogram", label: "Histogram", enabled: false },
-  ]);
 
   // Canvas refs
   const canvasRefs = useRef<Map<string, HTMLCanvasElement>>(new Map());
@@ -214,6 +224,10 @@ export default function VideoScopesPanel() {
           pendingCapture = false;
           runCapture();
         }
+      }).catch(() => {
+        // A failed capture must not permanently suppress later frame updates.
+        inflight = false;
+        pendingCapture = false;
       });
     };
 

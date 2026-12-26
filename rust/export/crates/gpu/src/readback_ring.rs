@@ -24,7 +24,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use ner_protocol::resource_pressure::{
-    request_memory_admission, register_reclaimer_guard, AdmissionOutcome, AdmissionPriority,
+    check_memory_budget_no_reclaim, register_reclaimer_guard, MemoryBudgetCheck,
     ReclaimerGuard, ResourcePressureTier, SubsystemAccounting, SubsystemMemory,
 };
 
@@ -321,14 +321,8 @@ impl ReadbackRing {
             }
         }
 
-        // A readback is required to complete the in-flight analysis request:
-        // ask for admission as Essential (reclaim first, never reject), then
-        // let the lower-cost `park` path reject retention when over budget.
-        let _ = request_memory_admission(
-            "readback_ring_acquire",
-            buffer_size,
-            AdmissionPriority::Essential,
-        );
+        // This buffer is required by the current render. Optional retention
+        // is checked on release without running global reclamation here.
         let buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("readback"),
             size: buffer_size,
@@ -389,11 +383,7 @@ impl ReadbackRing {
             self.release_in_flight_and_sync(released_bytes);
             return;
         }
-        let slot_bytes = (slot.padded_row_pitch as u64).saturating_mul(slot.height as u64);
-        if matches!(
-            request_memory_admission("readback_ring_park", slot_bytes, AdmissionPriority::NonEssential),
-            AdmissionOutcome::RejectedHardCeiling { .. }
-        ) {
+        if matches!(check_memory_budget_no_reclaim(0), MemoryBudgetCheck::OverBudget { .. }) {
             drop(slot);
             self.release_in_flight_and_sync(released_bytes);
             return;

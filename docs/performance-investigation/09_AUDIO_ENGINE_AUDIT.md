@@ -14,6 +14,10 @@
 - **Source**: `apps/desktop/src-tauri/src/commands/audio.rs:56-65`
 - **Technical Cause**: Blocks a Tokio async runtime worker thread instead of using `spawn_blocking`.
 
+> **Current remediation plan:** `19_AUDIO_ARCHITECTURE_FORENSIC_AUDIT.md` supersedes
+> this historical audit for the Stage 0–5 remediation order, exit gates and
+> telemetry. Use it with `docs/performance-investigation/19_AUDIO_ARCHITECTURE_FORENSIC_AUDIT.md`.
+
 ### AUD-003 — `AudioAnalysisEngine` Polls `octavius_audio_session_tap` at 20 Hz via `rAF`
 - **Status**: CONFIRMED (Controlled)
 - **Source**: `apps/editor-ui/src/features/editor/panels/audio-analysis-engine.ts:122-130`

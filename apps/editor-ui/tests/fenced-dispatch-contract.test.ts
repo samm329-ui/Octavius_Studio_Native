@@ -145,7 +145,7 @@ test("dispatchFenced queries receipt on timeout and resynchronizes when outcome 
 	assert.deepEqual(resynced, [{ name: "Recovered" }]);
 });
 
-test("batchCommands routes members through octavius_dispatch_fenced and refreshes fence after batchEnd", async () => {
+test("batchCommands sends one atomic request and retains the returned fence", async () => {
 	const epoch = "44444444-4444-4444-8444-444444444444";
 	let serverRev = 1;
 	const calls: string[] = [];
@@ -155,10 +155,10 @@ test("batchCommands routes members through octavius_dispatch_fenced and refreshe
 		if (cmd === "octavius_project_envelope") {
 			return Promise.resolve({ fence: { epoch, revision: serverRev }, project: {} } as unknown as T);
 		}
-		if (cmd === "octavius_batch_begin") {
-			return Promise.resolve(null as unknown as T);
-		}
-		if (cmd === "octavius_dispatch_fenced") {
+		if (cmd === "octavius_dispatch_batch_fenced") {
+			assert.equal((args?.commands as unknown[]).length, 2);
+			assert.deepEqual(args?.expectedFence, { epoch, revision: 1 });
+			serverRev = 2;
 			const res: FencedDispatchResponse = {
 				applied: true,
 				fence: { epoch, revision: serverRev },
@@ -174,10 +174,6 @@ test("batchCommands routes members through octavius_dispatch_fenced and refreshe
 			};
 			return Promise.resolve(res as unknown as T);
 		}
-		if (cmd === "octavius_batch_end") {
-			serverRev = 2;
-			return Promise.resolve(null as unknown as T);
-		}
 		throw new Error(`unexpected command ${cmd}`);
 	});
 
@@ -185,10 +181,6 @@ test("batchCommands routes members through octavius_dispatch_fenced and refreshe
 	assert.equal(applied, true);
 	assert.deepEqual(calls, [
 		"octavius_project_envelope",
-		"octavius_batch_begin",
-		"octavius_dispatch_fenced",
-		"octavius_dispatch_fenced",
-		"octavius_batch_end",
-		"octavius_project_envelope",
+		"octavius_dispatch_batch_fenced",
 	]);
 });

@@ -373,7 +373,6 @@ export const calculateTextStyles = (
 	const boxRadiusTR = ((details as any).boxRadiusTR as number) ?? boxRadius;
 	const boxRadiusBL = ((details as any).boxRadiusBL as number) ?? boxRadius;
 	const boxRadiusBR = ((details as any).boxRadiusBR as number) ?? boxRadius;
-	const boxBlur = ((details as any).boxBlur as number) ?? 0;
 	const boxBorderWidth = ((details as any).boxBorderWidth as number) ?? 0;
 	const boxBorderColor =
 		((details as any).boxBorderColor as string) ?? "#ffffff";
@@ -382,7 +381,7 @@ export const calculateTextStyles = (
 	const boxGradientColorB = (details as any).boxGradientColorB as string | undefined;
 	const boxGradientAngle = ((details as any).boxGradientAngle as number) ?? 90;
 	const isTransparent = !boxColor || boxColor === "transparent" || boxColor.trim() === "";
-	// Solid fill only — gradient/glass handled via backgroundImage/backdropFilter
+	// Solid fill only — gradient/glass handled via backgroundImage.
 	const boxRgba = useBoxBackground && !isTransparent && boxStyle === "solid"
 		? applyOpacityToColor(boxColor!, boxOpacity)
 		: useBoxBackground && boxStyle === "glass" && !isTransparent
@@ -393,9 +392,6 @@ export const calculateTextStyles = (
 		? boxGradientType === "radial"
 			? `radial-gradient(circle, ${boxGradientColorA}, ${boxGradientColorB})`
 			: `linear-gradient(${boxGradientAngle}deg, ${boxGradientColorA}, ${boxGradientColorB})`
-		: undefined;
-	const boxBackdrop = useBoxBackground && (boxBlur > 0 || boxStyle === "glass")
-		? `blur(${boxStyle === "glass" ? Math.max(boxBlur, 12) : boxBlur}px)`
 		: undefined;
 
 	// Gradient fill: `background-clip: text` + transparent fill means CSS
@@ -438,8 +434,6 @@ export const calculateTextStyles = (
 			? `${boxRadiusTL}px ${boxRadiusTR}px ${boxRadiusBR}px ${boxRadiusBL}px`
 			: undefined,
 		border: useBoxBackground && boxBorderWidth > 0 ? `${boxBorderWidth}px solid ${boxBorderColor}` : undefined,
-		backdropFilter: boxBackdrop,
-		WebkitBackdropFilter: boxBackdrop,
 		fontFamily: shared.fontFamily,
 		fontWeight: shared.fontWeight,
 		fontStyle: shared.fontStyle,

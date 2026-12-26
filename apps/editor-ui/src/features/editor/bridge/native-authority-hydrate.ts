@@ -44,6 +44,21 @@ export async function hydrateFromNativeProject(
 	project: Record<string, unknown>,
 ): Promise<void> {
 	fenceProjectSwitch();
+	await applyNativeProject(project);
+}
+
+/** Reconcile an edit without advancing the project-switch mailbox epoch. */
+export function reconcileNativeProjection(
+	project: Record<string, unknown>,
+	isCurrent: () => boolean,
+): void {
+	if (!isCurrent()) return;
+	void applyNativeProject(project).catch((error: unknown) => {
+		console.error("[native-projection] hydrate failed", error);
+	});
+}
+
+async function applyNativeProject(project: Record<string, unknown>): Promise<void> {
 	engineStore.dispatch(
 		{ type: "LOAD_PROJECT", payload: { project } } as never,
 		{ skipHistory: true },

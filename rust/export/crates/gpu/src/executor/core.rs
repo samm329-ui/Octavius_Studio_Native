@@ -431,13 +431,11 @@ impl RenderGraphExecutor {
         {
             return false;
         }
+        // Pool retention is optional. Never run global reclaimers while
+        // returning a render target to its owner-local pool.
         if matches!(
-            ner_protocol::resource_pressure::request_memory_admission(
-                "gpu_texture_pool",
-                tex_bytes as u64,
-                ner_protocol::resource_pressure::AdmissionPriority::NonEssential,
-            ),
-            ner_protocol::resource_pressure::AdmissionOutcome::RejectedHardCeiling { .. }
+            ner_protocol::resource_pressure::check_memory_budget_no_reclaim(tex_bytes as u64),
+            ner_protocol::resource_pressure::MemoryBudgetCheck::OverBudget { .. }
         ) {
             return false;
         }

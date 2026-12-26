@@ -54,9 +54,25 @@ export interface NativeSessionStats {
 	windowFailed?: number;
 	retainedWindowBytes?: number;
 	windowBudgetBytes?: number;
+	wholeClipTotal?: number;
+	wholeClipShort?: number;
+	wholeClipPlaybackRate?: number;
+	wholeClipKeyframeAutomation?: number;
+	wholeClipRangeEffects?: number;
+	wholeClipEstimatedBytes?: number;
 	windowEvictions?: number;
 	prepCancellations?: number;
 	lastWindowPrepMs?: number;
+	/** Stage 0: monotonic plan generation, and whether all audio content at
+	 *  the effective prep target is ready. `playheadAudioTargets === 0`
+	 *  means silence is expected at that position. */
+	planGeneration?: number;
+	playheadAudioFrame?: number;
+	playheadAudioTargets?: number;
+	playheadAudioReady?: boolean;
+	/** True while the transport is playing but the audio session is parked
+	 *  waiting for the destination window's PCM. */
+	buffering?: boolean;
 	/** PRA-08-FU1 Phase B: worker conversion rate + cursor counters. */
 	playbackRate?: number;
 	sourceFrames?: number;
@@ -100,6 +116,12 @@ export interface NativeAudioPrepStats {
 	windowFailed?: number;
 	retainedWindowBytes?: number;
 	windowBudgetBytes?: number;
+	wholeClipTotal?: number;
+	wholeClipShort?: number;
+	wholeClipPlaybackRate?: number;
+	wholeClipKeyframeAutomation?: number;
+	wholeClipRangeEffects?: number;
+	wholeClipEstimatedBytes?: number;
 	windowEvictions?: number;
 	prepCancellations?: number;
 	lastWindowPrepMs?: number;

@@ -27,7 +27,12 @@ import { noteNativeProjectRevision } from "./player/native-preview-revision";
 import { scheduleMattePreviewStage } from "./rotoscope/bridge/matte-preview-stager";
 import { refreshNativeHistoryState } from "./bridge/native-history-state";
 import { performUndo, performRedo } from "./bridge/native-history-actions";
-import { installNativeAudioDriver, uninstallNativeAudioDriver } from "./player/native-audio-driver";
+import {
+	installNativeAudioDriver,
+	notifyNativeAudioStructure,
+	prewarmNativeAudioSession,
+	uninstallNativeAudioDriver,
+} from "./player/native-audio-driver";
 import { FONTS, BUNDLED_FONTS } from "./data/fonts";
 import { SECONDARY_FONT, SECONDARY_FONT_URL } from "./constants/constants";
 import { loadFonts, toFontData } from "./utils/fonts";
@@ -197,6 +202,12 @@ function EditorShell() {
 		const unmirror = installNativeRevisionMirror();
 		const unRevision = subscribeNativeProjectChanged((payload) => {
 			noteNativeProjectRevision(payload.changed);
+			// Structural audio changes pause the old mix immediately and
+			// coalesce a replacement; continuous parameter revisions leave the
+			// audio watermark untouched and never reach this path.
+			if (typeof payload.audio_revision === "number") {
+				notifyNativeAudioStructure(payload.audio_revision);
+			}
 			// Which matte frames the renderer must hold follows the clips: a
 			// move, a trim or a speed change asks for different source
 			// timestamps. Re-plan the preview staging for exactly those slices
@@ -214,8 +225,13 @@ function EditorShell() {
 			console.error("[editor] native history seed refresh failed", error);
 		});
 		installNativeAudioDriver();
+		// Start the predictable PCM windows after the editor has painted, so
+		// the first Play does not run video for seconds while audio is still
+		// being prepared.
+		const prewarm = window.setTimeout(prewarmNativeAudioSession, 800);
 		stage5Telemetry.startFrameCollector();
 		return () => {
+			window.clearTimeout(prewarm);
 			stage5Telemetry.stopFrameCollector();
 			uninstallNativeAudioDriver();
 			unRevision();

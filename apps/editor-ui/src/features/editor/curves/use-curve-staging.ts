@@ -21,6 +21,10 @@ import { setKeyframeTrack } from "../engine/commands";
 import { nativeContentRouter } from "../bridge/native-content-driver";
 import { defaultUnifiedParamScheduler } from "../bridge/command-mailbox";
 import { dispatchEditorCommand } from "../bridge/dispatch-facade";
+import { isNativeShell } from "../bridge/native-event-bridge";
+import { nativeProjectionTransactions, type ProjectionTransaction } from "../bridge/native-projection-transactions";
+import { getLastSeenNativeRevision } from "../bridge/native-revision-mirror";
+import { commitProjectionBatch } from "../bridge/native-projection-commit";
 import type { KeyframeTrack, Keyframe, InterpolationType, EasingPresetRef } from "../engine/keyframe-engine";
 import {
   updateKeyframeHandle as applyHandle,
@@ -75,6 +79,28 @@ export function useCurveStaging(
   // Keep staged in sync when committed changes externally (undo/load) and we're not mid-batch
   const batchOpenRef = useRef(false);
   const batchBeforeRef = useRef<ReturnType<typeof engineStore.captureForBatch> | null>(null);
+  const transactionRef = useRef<ProjectionTransaction | null>(null);
+
+  const discardNativeDraft = useCallback(() => {
+    const transaction = transactionRef.current;
+    if (!transaction) return;
+    transactionRef.current = null;
+    nativeProjectionTransactions.cancel(transaction);
+    nativeProjectionTransactions.request(transaction.projectGeneration);
+    nativeProjectionTransactions.settle(transaction);
+  }, []);
+
+  const writeTrack = useCallback((track: KeyframeTrack) => {
+    if (!clipId || !property) return;
+    const transaction = transactionRef.current;
+    if (transaction) {
+      if (nativeProjectionTransactions.touch(transaction)) {
+        engineStore.dispatch(setKeyframeTrack(clipId, property, track), { skipHistory: true });
+      }
+    } else {
+      void dispatchEditorCommand(setKeyframeTrack(clipId, property, track)).catch(console.error);
+    }
+  }, [clipId, property]);
 
   const mirrorNativeBatch = useCallback((operation: Promise<unknown>, action: string) => {
     void operation
@@ -94,22 +120,31 @@ export function useCurveStaging(
     setActivePairIndex(0);
     // Abort any open batch from previous property
     if (batchOpenRef.current) {
-      engineStore.cancelBatch(batchBeforeRef.current ?? undefined);
-      mirrorNativeBatch(nativeContentRouter.batchCancel(true), "batch cancel");
+      if (transactionRef.current) discardNativeDraft();
+      else {
+        engineStore.cancelBatch(batchBeforeRef.current ?? undefined);
+        mirrorNativeBatch(nativeContentRouter.batchCancel(true), "batch cancel");
+      }
       batchOpenRef.current = false;
       batchBeforeRef.current = null;
     }
-  }, [clipId, property, mirrorNativeBatch]);
+  }, [clipId, property, mirrorNativeBatch, discardNativeDraft]);
 
   // Open a batch on first staged mutation; keep it open until commit/revert
   const ensureBatch = useCallback(() => {
     if (!batchOpenRef.current) {
-      batchBeforeRef.current = engineStore.captureForBatch();
-      engineStore.beginBatch();
-      mirrorNativeBatch(nativeContentRouter.batchBegin(), "batch begin");
+      if (isNativeShell() && clipId && property) {
+        transactionRef.current = nativeProjectionTransactions.begin(
+          `keyframe:${clipId}:${property}`, getLastSeenNativeRevision(),
+        );
+      } else {
+        batchBeforeRef.current = engineStore.captureForBatch();
+        engineStore.beginBatch();
+        mirrorNativeBatch(nativeContentRouter.batchBegin(), "batch begin");
+      }
       batchOpenRef.current = true;
     }
-  }, [mirrorNativeBatch]);
+  }, [mirrorNativeBatch, clipId, property]);
 
   const displayTrack = staged ?? committed;
   const hasStaged = staged !== null;
@@ -124,11 +159,8 @@ export function useCurveStaging(
     const track = pendingTrackRef.current;
     pendingTrackRef.current = null;
     if (!track || !clipId || !property) return;
-    mirrorNativeBatch(
-      dispatchEditorCommand(setKeyframeTrack(clipId, property, track)),
-      "track update",
-    );
-  }, [clipId, property, mirrorNativeBatch]);
+    writeTrack(track);
+  }, [clipId, property, writeTrack]);
 
   const syncToEngine = useCallback(
     (track: KeyframeTrack) => {
@@ -151,12 +183,9 @@ export function useCurveStaging(
     const track = pendingTrackRef.current;
     pendingTrackRef.current = null;
     if (track && clipId && property) {
-      mirrorNativeBatch(
-        dispatchEditorCommand(setKeyframeTrack(clipId, property, track)),
-        "track update (flush)",
-      );
+      writeTrack(track);
     }
-  }, [clipId, property, mirrorNativeBatch]);
+  }, [clipId, property, writeTrack]);
 
   const stageHandle = useCallback(
     (keyframeId: string, side: "in" | "out", dx: number, dy: number) => {
@@ -235,14 +264,34 @@ export function useCurveStaging(
     (label = "curve edit") => {
       if (!batchOpenRef.current) return;
       flushSync();
-      engineStore.endBatch(label);
-      mirrorNativeBatch(nativeContentRouter.batchEnd(), "batch end");
+      const transaction = transactionRef.current;
+      const track = stagedRef.current;
+      if (transaction && clipId && property) {
+        transactionRef.current = null;
+        const commitNative = async () => {
+          try {
+            if (track && nativeProjectionTransactions.isLatest(transaction)) {
+              const applied = await commitProjectionBatch(transaction, [setKeyframeTrack(clipId, property, track)]);
+              if (applied !== true) throw new Error("native curve edit was declined");
+            }
+          } catch (error) {
+            console.error("[curve-staging] native commit failed", error);
+          } finally {
+            nativeProjectionTransactions.request(transaction.projectGeneration);
+            nativeProjectionTransactions.settle(transaction);
+          }
+        };
+        void commitNative();
+      } else {
+        engineStore.endBatch(label);
+        mirrorNativeBatch(nativeContentRouter.batchEnd(), "batch end");
+      }
       batchOpenRef.current = false;
       batchBeforeRef.current = null;
       stagedRef.current = null;
       setStaged(null);
     },
-    [mirrorNativeBatch],
+    [mirrorNativeBatch, flushSync, clipId, property],
   );
 
   const revert = useCallback(() => {
@@ -256,14 +305,17 @@ export function useCurveStaging(
       setStaged(null);
       return;
     }
-    const before = batchBeforeRef.current;
-    engineStore.cancelBatch(before ?? undefined);
-    mirrorNativeBatch(nativeContentRouter.batchCancel(true), "batch cancel");
+    if (transactionRef.current) discardNativeDraft();
+    else {
+      const before = batchBeforeRef.current;
+      engineStore.cancelBatch(before ?? undefined);
+      mirrorNativeBatch(nativeContentRouter.batchCancel(true), "batch cancel");
+    }
     batchOpenRef.current = false;
     batchBeforeRef.current = null;
     stagedRef.current = null;
     setStaged(null);
-  }, [mirrorNativeBatch]);
+  }, [mirrorNativeBatch, discardNativeDraft]);
 
   const resetToCommitted = useCallback(() => {
     if (!committed) return;
@@ -283,12 +335,15 @@ export function useCurveStaging(
       }
       pendingTrackRef.current = null;
       if (batchOpenRef.current) {
-        engineStore.cancelBatch(batchBeforeRef.current ?? undefined);
-        mirrorNativeBatch(nativeContentRouter.batchCancel(true), "batch cancel");
+        if (transactionRef.current) discardNativeDraft();
+        else {
+          engineStore.cancelBatch(batchBeforeRef.current ?? undefined);
+          mirrorNativeBatch(nativeContentRouter.batchCancel(true), "batch cancel");
+        }
         batchOpenRef.current = false;
       }
     };
-  }, [mirrorNativeBatch]);
+  }, [mirrorNativeBatch, discardNativeDraft]);
 
   return {
     displayTrack,

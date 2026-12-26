@@ -3,13 +3,29 @@ use anyhow::{Context, Result};
 use std::path::Path;
 use std::process::Command as StdCommand;
 use std::process::Stdio;
-use symphonia::core::audio::{AudioBufferRef, Signal};
+use symphonia::core::audio::{AudioBufferRef, Signal, SignalSpec};
 use symphonia::core::codecs::{Decoder, DecoderOptions};
 use symphonia::core::formats::FormatOptions;
 use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
 use symphonia::core::probe::Hint;
 use tracing::{debug, info, warn};
+
+/// Decoded buffers are authoritative when container codec parameters omit or
+/// misreport the channel layout. Reject midstream changes rather than treating
+/// interleaved samples as a different number of source frames.
+pub fn observe_decoded_audio_geometry(
+    buffer: &AudioBufferRef<'_>, geometry: &mut Option<SignalSpec>,
+) -> Result<()> {
+    let spec = *buffer.spec();
+    anyhow::ensure!(spec.rate > 0 && spec.channels.count() > 0, "invalid decoded audio geometry");
+    if let Some(previous) = geometry {
+        anyhow::ensure!(*previous == spec, "decoded audio geometry changed midstream");
+    } else {
+        *geometry = Some(spec);
+    }
+    Ok(())
+}
 
 // ─── AudioProvider (symphonia, with an ffmpeg fallback) ──────────────────────
 
@@ -67,13 +83,13 @@ impl AudioProvider {
             .iter()
             .find(|t| t.codec_params.sample_rate.is_some())
             .context("No audio track found")?;
+        let track_id = track.id;
         let codec_params = track.codec_params.clone();
-        let sample_rate = codec_params.sample_rate.unwrap_or(48000);
-        let channels = codec_params.channels.map(|c| c.count() as u16).unwrap_or(2);
         let mut decoder: Box<dyn Decoder> = symphonia::default::get_codecs()
             .make(&codec_params, &DecoderOptions::default())
             .context("Failed to create audio decoder")?;
         let mut all_samples: Vec<f32> = Vec::new();
+        let mut geometry = None;
 
         loop {
             let packet = match format.next_packet() {
@@ -88,14 +104,21 @@ impl AudioProvider {
                     break;
                 }
             };
+            if packet.track_id() != track_id { continue; }
             match decoder.decode(&packet) {
-                Ok(audio_buf) => extract_samples(&audio_buf, &mut all_samples),
+                Ok(audio_buf) => {
+                    observe_decoded_audio_geometry(&audio_buf, &mut geometry)?;
+                    extract_samples(&audio_buf, &mut all_samples)?;
+                }
                 Err(e) => {
                     warn!("Audio decode error: {}", e);
                 }
             }
         }
 
+        let spec = geometry.context("No decoded audio frames")?;
+        let sample_rate = spec.rate;
+        let channels = u16::try_from(spec.channels.count()).context("too many audio channels")?;
         let duration_secs = all_samples.len() as f64 / (sample_rate as f64 * channels as f64);
         info!(
             "Audio decoded: {}Hz, {}ch, {:.1}s",
@@ -138,7 +161,7 @@ pub fn decode_audio_via_ffmpeg(path: &Path) -> Result<DecodedAudio> {
 
     // Geometry first: raw PCM carries no header, so the sample rate and channel
     // count have to come from the container's own header.
-    let (sample_rate, channels) = probe_audio_geometry(path)?;
+    let (sample_rate, channels) = probe_audio_geometry(path, 0)?;
 
     let mut cmd = StdCommand::new(&ffmpeg);
     crate::ffmpeg::no_window::no_window(&mut cmd);
@@ -149,6 +172,8 @@ pub fn decode_audio_via_ffmpeg(path: &Path) -> Result<DecodedAudio> {
         .arg("-i")
         .arg(path)
         .arg("-vn")
+        .arg("-map")
+        .arg("0:a:0")
         .arg("-f")
         .arg("f32le")
         .arg("-acodec")
@@ -206,12 +231,115 @@ pub fn decode_audio_via_ffmpeg(path: &Path) -> Result<DecodedAudio> {
     })
 }
 
+/// Range-aware sibling of [`decode_audio_via_ffmpeg`]. It seeks in the input
+/// (`-ss` before `-i`) and bounds the output (`-t`), so decoding a 30-second
+/// window of a multi-hour recording does not materialise the whole file.
+///
+/// `-ss` before `-i` is ffmpeg's accurate transcode seek: it decodes and
+/// discards until the target instead of starting at the nearest keyframe.
+pub fn decode_audio_range_via_ffmpeg(
+    path: &Path,
+    start_sec: f64,
+    duration_sec: Option<f64>,
+) -> Result<DecodedAudio> {
+    decode_audio_range_via_ffmpeg_on_stream(path, start_sec, duration_sec, 0)
+}
+
+/// Decode an explicitly selected audio-stream ordinal (0 is the first audio
+/// stream). Probe and output mapping must refer to the same stream.
+pub fn decode_audio_range_via_ffmpeg_on_stream(
+    path: &Path,
+    start_sec: f64,
+    duration_sec: Option<f64>,
+    audio_stream: usize,
+) -> Result<DecodedAudio> {
+    decode_audio_range_via_ffmpeg_cancellable(path, start_sec, duration_sec, audio_stream, &|| false)
+}
+
+pub fn decode_audio_range_via_ffmpeg_cancellable(
+    path: &Path, start_sec: f64, duration_sec: Option<f64>, audio_stream: usize,
+    cancel: &dyn Fn() -> bool,
+) -> Result<DecodedAudio> {
+    anyhow::ensure!(!cancel(), "audio decode cancelled");
+    let ffmpeg = find_ffmpeg()?;
+    let (sample_rate, channels) = probe_audio_geometry(path, audio_stream)?;
+
+    let mut cmd = StdCommand::new(&ffmpeg);
+    crate::ffmpeg::no_window::no_window(&mut cmd);
+    cmd.arg("-hide_banner").arg("-loglevel").arg("error");
+    if start_sec > 0.0 {
+        cmd.arg("-ss").arg(format!("{start_sec:.6}"));
+    }
+    cmd.arg("-i").arg(path);
+    if let Some(duration) = duration_sec {
+        if duration > 0.0 {
+            // The pinned FFmpeg can stop at the previous codec packet boundary
+            // with -t. Trim decoded samples instead so short ranges retain their
+            // requested frame count whenever the source contains those frames.
+            let frames = (duration * f64::from(sample_rate)).round() as u64;
+            cmd.arg("-af").arg(format!("atrim=end_sample={frames}"));
+        }
+    }
+    let mut child = cmd
+        .arg("-vn")
+        .arg("-map")
+        .arg(format!("0:a:{audio_stream}"))
+        .arg("-f")
+        .arg("f32le")
+        .arg("-acodec")
+        .arg("pcm_f32le")
+        .arg("pipe:1")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| anyhow::anyhow!("failed to spawn ffmpeg for audio range decode: {e}"))?;
+
+    let (raw, status, stderr_text) = crate::ffmpeg::collect_piped_child_output(
+        &mut child,
+        Vec::new(),
+        4 * 1024 * 1024 * 1024,
+        AUDIO_DECODE_TIMEOUT,
+        cancel,
+        "audio-range-decode",
+        path,
+    )
+    .context("failed to collect ffmpeg audio range decode output")?;
+
+    let frame_bytes = std::mem::size_of::<f32>();
+    let usable = raw.len() - (raw.len() % frame_bytes);
+    if usable < frame_bytes {
+        let detail = if stderr_text.trim().is_empty() {
+            format!("ffmpeg produced no audio samples for range (status {status})")
+        } else {
+            format!(
+                "ffmpeg produced no audio samples for range: {}",
+                stderr_text.trim()
+            )
+        };
+        return Err(anyhow::anyhow!(detail));
+    }
+    let samples: Vec<f32> = raw[..usable]
+        .chunks_exact(frame_bytes)
+        .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+        .collect();
+    let duration_secs = samples.len() as f64 / (sample_rate as f64 * channels as f64);
+    debug!(
+        "Audio range decoded via ffmpeg: {}Hz, {}ch, {:.1}s at {:.3}s",
+        sample_rate, channels, duration_secs, start_sec
+    );
+    Ok(DecodedAudio {
+        sample_rate,
+        channels,
+        data: samples,
+    })
+}
+
 /// Read an audio stream's sample rate and channel count with ffprobe.
 ///
 /// Falls back to the container's first stream, and to 48 kHz stereo when even
 /// that is absent, because the resampler downstream can fix a rate but cannot
 /// invent a channel count.
-fn probe_audio_geometry(path: &Path) -> Result<(u32, u16)> {
+fn probe_audio_geometry(path: &Path, audio_stream: usize) -> Result<(u32, u16)> {
     let ffprobe = find_ffprobe()?;
     let mut cmd = StdCommand::new(&ffprobe);
     crate::ffmpeg::no_window::no_window(&mut cmd);
@@ -222,7 +350,7 @@ fn probe_audio_geometry(path: &Path) -> Result<(u32, u16)> {
         .arg("json")
         .arg("-show_streams")
         .arg("-select_streams")
-        .arg("a:0")
+        .arg(format!("a:{audio_stream}"))
         .arg(path)
         .output()
         .map_err(|e| anyhow::anyhow!("failed to run ffprobe on {}: {e}", path.display()))?;
@@ -263,7 +391,7 @@ fn probe_audio_geometry(path: &Path) -> Result<(u32, u16)> {
     Ok((sample_rate, channels))
 }
 
-fn extract_samples(audio_buf: &AudioBufferRef, out: &mut Vec<f32>) {
+fn extract_samples(audio_buf: &AudioBufferRef, out: &mut Vec<f32>) -> Result<()> {
     match audio_buf {
         AudioBufferRef::F32(buf) => {
             let ch_count = buf.spec().channels.count();
@@ -302,7 +430,8 @@ fn extract_samples(audio_buf: &AudioBufferRef, out: &mut Vec<f32>) {
             }
         }
         _ => {
-            warn!("Unsupported audio format");
+            anyhow::bail!("Unsupported decoded audio format");
         }
     }
+    Ok(())
 }

@@ -1,0 +1,45 @@
+{
+  "command": [
+    "cargo",
+    "test",
+    "-p",
+    "ner-runtime",
+    "--lib",
+    "baseline_recovery_tests::gpu_preview_and_export_media_meet_psnr_gate",
+    "--",
+    "--exact",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "actual_command": [
+    "C:\\Users\\jishu\\.cargo\\bin\\cargo.EXE",
+    "test",
+    "-p",
+    "ner-runtime",
+    "--lib",
+    "baseline_recovery_tests::gpu_preview_and_export_media_meet_psnr_gate",
+    "--",
+    "--exact",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\rust\\export",
+  "timeout_seconds": 900.0,
+  "source_before": "e27872150cceb7b100a00dee3a5172cfacc960442d094a1f190baa7961db9f6d",
+  "start": "2026-12-25T22:44:38.056553+00:00",
+  "min_available_gib": 0.5,
+  "min_disk_gib": 2,
+  "environment": {
+    "CARGO_TARGET_DIR": "D:\\octavius-v21-mission-target-9d826cb1",
+    "CARGO_BUILD_JOBS": "2",
+    "TAURI_CONFIG": null,
+    "OCTAVIUS_STORE_PROBE": "D:\\octavius-v21-mission-target-9d826cb1\\debug\\examples\\editor_bridge_probe.exe"
+  },
+  "pid": 27964,
+  "exit_code": 0,
+  "end": "2026-12-25T22:45:00.247337+00:00",
+  "elapsed_seconds": 22.188,
+  "outcome": "pass",
+  "source_after": "e27872150cceb7b100a00dee3a5172cfacc960442d094a1f190baa7961db9f6d",
+  "source_unchanged": true
+}

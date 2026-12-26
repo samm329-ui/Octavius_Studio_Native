@@ -279,6 +279,175 @@ pub fn changed_slices(cmd: &EditorCommand) -> Vec<String> {
     slices.iter().map(|s| (*s).to_string()).collect()
 }
 
+/// Does this command change the *structural* audio plan (clip media, timeline
+/// geometry, effect/transition topology, track membership) rather than only a
+/// continuous parameter that the active `AudioSession` accepts live?
+///
+/// This is deliberately a separate question from [`changed_slices`]: a volume
+/// or effect-parameter update must still publish a content revision so the
+/// project mirror and undo history stay correct, but it must **not** make the
+/// current audio session structurally stale — its live parameter RPC already
+/// reached the active plan. Conversely a split/delete/effect add must never be
+/// mistaken for a continuous ack.
+///
+/// The fallback is conservative (`true`): a command nobody has classified is
+/// assumed to change the plan, so a future audio-relevant command cannot
+/// silently leave stale audio playing.
+pub fn audio_plan_changed(cmd: &EditorCommand) -> bool {
+    use EditorCommand::*;
+    match cmd {
+        // Continuous live paths. Keyframe edits and effect parameter updates
+        // are reconciled by `AudioParamSyncController`; the plan's topology is
+        // unchanged.
+        UpdateEffect { .. }
+        | SetKeyframeTrack { .. }
+        | RemoveKeyframeTrack { .. }
+        | SetKeyframeTracks { .. }
+        | RemoveKeyframeTracks { .. }
+        | ClearKeyframesForClip { .. }
+        | KeyframeAdd { .. }
+        | KeyframeUpdate { .. }
+        | KeyframeRemove { .. }
+        | KeyframeMove { .. } => false,
+
+        // An `UpdateClip` is continuous only when its payload is limited to
+        // live audio fields. Geometry, source identity and the applied-effect
+        // list are structural.
+        UpdateClip {
+            display,
+            trim,
+            appliedEffects,
+            assetId,
+            details,
+            ..
+        } => {
+            display.is_some()
+                || trim.is_some()
+                || appliedEffects.is_some()
+                || assetId.is_some()
+                || details.as_ref().is_some_and(|d| {
+                    d.as_object().is_none_or(|o| {
+                        o.keys()
+                            .any(|k| !matches!(k.as_str(), "volume" | "pan"))
+                    })
+                })
+        }
+
+        // Clipboard-buffer operations do not mutate the project.
+        CopySelection { .. } | EffectCopy { .. } | EffectCopyAll { .. } => false,
+
+        // Non-audio view/project metadata. These may republish a content
+        // revision, but the native mix plan stays byte-for-byte valid.
+        | SetSelection { .. }
+        | SetZoom { .. }
+        | SetScroll { .. }
+        | SetProjectName { .. }
+        | SetLayout(_)
+        | SetGlobalGrading { .. }
+        | SetClipRotoscopeFlags { .. }
+        | SetRotoscopePanelOpen { .. }
+        | SetRotoscopePanelPosition { .. }
+        | SetTextBehindRotoscope { .. }
+        | SetAudioGraphPanelOpen { .. }
+        | SetAudioGraphPanelPosition { .. }
+        | SetCropTarget { .. }
+        | SetCropArea { .. }
+        | SetCropSrc { .. }
+        | SetCropElement { .. }
+        | SetCropState { .. }
+        | ClearCrop
+        | SetExportState { .. }
+        | SetFolderState { .. }
+        | SetTool { .. }
+        | AddUpload { .. }
+        | UpdateUpload { .. }
+        | RemoveUpload { .. }
+        | ClearUploads
+        | AddFolder { .. }
+        | RemoveFolder { .. }
+        | RenameFolder { .. }
+        | MoveFileToFolder { .. }
+        | AddMediaAsset { .. }
+        | AttachProxy { .. }
+        | DetachProxy { .. }
+        | SetProxyActive { .. }
+        | SetUploadModal { .. }
+        | SetFonts { .. }
+        | SetBackground { .. }
+        | SetViewTimeline { .. }
+        | SetClipLabel { .. }
+        | AddMarker { .. }
+        | RemoveMarker { .. }
+        | UpdateMarker { .. }
+        | MoveMarker { .. }
+        | ClearMarkers
+        | AddSourceMarker { .. }
+        | UpdateSourceMarker { .. }
+        | RemoveSourceMarker { .. }
+        | ApplySegmentCache { .. }
+        | InvalidateSegmentCache { .. }
+        | SetGuides { .. }
+        | MaskAdd { .. }
+        | MaskUpdate { .. }
+        | MaskRemove { .. }
+        | MaskAssetCreate { .. }
+        | MaskAssetUpdate { .. }
+        | MaskAssetDelete { .. }
+        | MaskAssetDuplicate { .. }
+        | MaskAssetLink { .. }
+        | MaskAssetUnlink { .. }
+        | ShapeAdd { .. }
+        | SetCanvas { .. }
+        | SetFps { .. } => false,
+
+        // Audio-plan structure: clip/source/geometry/topology, track
+        // membership and inserts, effect-chain membership and transitions.
+        AddTrack { .. }
+        | RemoveTrack { .. }
+        | UpdateTrack { .. }
+        | InsertTrackAbove { .. }
+        | InsertTrackBelow { .. }
+        | SetTrackEffects { .. }
+        | CloneClipToNewLane { .. }
+        | AddClip { .. }
+        | OverwriteClip { .. }
+        | ResolveOverwrite { .. }
+        | RollClip { .. }
+        | SlipClip { .. }
+        | SlideClip { .. }
+        | DeleteClip { .. }
+        | ClearAll
+        | SplitClip { .. }
+        | CloneClip { .. }
+        | LinkClips { .. }
+        | UnlinkClips { .. }
+        | MergeClips { .. }
+        | UnmergeClip { .. }
+        | MoveClip { .. }
+        | TrimClip { .. }
+        | TrimClipEdge { .. }
+        | ApplyEffect { .. }
+        | RemoveEffect { .. }
+        | ToggleEffect { .. }
+        | ApplyTransition { .. }
+        | RemoveTransition { .. }
+        | UpdateTransition { .. }
+        | RippleDelete { .. }
+        | PasteAtPlayhead { .. }
+        | CutSelection { .. }
+        | EffectPaste { .. }
+        | UpdateMediaAssetSourceReview { .. }
+        | SetProjectMasterVolume { .. }
+        | SetSequenceSettings { .. }
+        | LoadProject(_)
+        | Undo
+        | Redo => true,
+
+        // Unknown/new commands are conservatively structural.
+        _ => true,
+    }
+}
+
 /// Commands that mirror transport/view state at frame rate and therefore must
 /// **not** invalidate the frame cache or publish `octavius://project-changed`.
 ///
@@ -334,8 +503,8 @@ pub fn is_view_only(cmd: &EditorCommand) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use octavius_core::commands::{add_clip, set_playhead, set_selection, EditorCommand};
-    use octavius_core::model::{Clip, MediaAsset};
+    use octavius_core::commands::{add_clip, set_playhead, set_selection, EditorCommand, TrimEdge};
+    use octavius_core::model::{Clip, MediaAsset, TimeRange};
 
     /// Build a clip through serde rather than a struct literal: `Clip` grows
     /// fields as the TS type does, and a literal would make this fixture break
@@ -450,6 +619,96 @@ mod tests {
             }))
             .expect("sample asset must deserialize")
         }));
+    }
+
+    /// Stage 1: structural audio changes and continuous live parameter updates
+    /// must remain different classes even though both publish a project revision.
+    #[test]
+    fn audio_plan_classifier_separates_structure_from_continuous_updates() {
+        assert!(audio_plan_changed(&add_clip(sample_clip(), Some("t1".into()))));
+        assert!(audio_plan_changed(&EditorCommand::DeleteClip {
+            clipIds: vec!["c1".into()],
+        }));
+        assert!(audio_plan_changed(&EditorCommand::SplitClip {
+            clipId: "c1".into(),
+            splitTimeMs: 500.0,
+            temporaryIds: None,
+        }));
+        assert!(audio_plan_changed(&EditorCommand::ApplyEffect {
+            clipId: "c1".into(),
+            effect: serde_json::from_value(serde_json::json!({
+                "id": "e1",
+                "kind": "gain",
+                "enabled": true,
+                "params": {}
+            }))
+            .expect("effect"),
+        }));
+        assert!(audio_plan_changed(&EditorCommand::RemoveEffect {
+            clipId: "c1".into(),
+            effectId: "e1".into(),
+        }));
+        assert!(audio_plan_changed(&EditorCommand::ToggleEffect {
+            clipId: "c1".into(),
+            effectId: "e1".into(),
+            enabled: false,
+        }));
+        assert!(audio_plan_changed(&EditorCommand::SetTrackEffects {
+            trackId: "t1".into(),
+            effects: vec![],
+        }));
+        assert!(audio_plan_changed(&EditorCommand::TrimClip {
+            clipId: "c1".into(),
+            display: TimeRange {
+                from: 0.0,
+                to: 500.0,
+            },
+            trim: None,
+        }));
+        assert!(audio_plan_changed(&EditorCommand::TrimClipEdge {
+            clipId: "c1".into(),
+            edge: TrimEdge::Right,
+            newTrim: TimeRange {
+                from: 0.0,
+                to: 500.0,
+            },
+            ripple: false,
+            recovery: None,
+        }));
+
+        assert!(!audio_plan_changed(&EditorCommand::UpdateEffect {
+            clipId: "c1".into(),
+            effectId: "e1".into(),
+            params: serde_json::json!({ "gain": 0.5 }),
+        }));
+        assert!(!audio_plan_changed(&EditorCommand::SetKeyframeTrack {
+            clipId: "c1".into(),
+            property: "volume".into(),
+            track: serde_json::json!([]),
+        }));
+    }
+
+    /// A volume-only clip patch is continuous; a geometry or source patch is
+    /// structural. Treating the former as structure would pause audio on every
+    /// slider move.
+    #[test]
+    fn update_clip_is_classified_by_its_written_fields() {
+        let continuous: EditorCommand = serde_json::from_value(serde_json::json!({
+            "type": "UPDATE_CLIP",
+            "payload": { "clipId": "c1", "details": { "volume": 80 } }
+        }))
+        .expect("continuous clip update");
+        assert!(!audio_plan_changed(&continuous));
+
+        let structural: EditorCommand = serde_json::from_value(serde_json::json!({
+            "type": "UPDATE_CLIP",
+            "payload": {
+                "clipId": "c1",
+                "display": { "from": 0.0, "to": 2000.0 }
+            }
+        }))
+        .expect("structural clip update");
+        assert!(audio_plan_changed(&structural));
     }
 
     /// `is_view_only` is documented as a superset of `is_transport_mirror`;

@@ -113,6 +113,11 @@ pub(crate) enum DriftAction {
 pub(crate) const DRIFT_TRIM_WINDOW_MS: f64 = 250.0;
 pub(crate) const DRIFT_RESEEK_WINDOW_MS: f64 = 1000.0;
 
+/// A missing/decode-failed audio window must not freeze the editor forever.
+/// Hold video at the audio position for this long, then degrade to silent
+/// video and let the ordinary recovery path keep retrying in the background.
+const AUDIO_READY_HOLD_TIMEOUT_MS: u64 = 3000;
+
 /// Map one raw drift sample to the published observation: the measured
 /// value in microseconds plus its validity flag. An absent sample stays
 /// invalid instead of masquerading as a measured zero.
@@ -363,137 +368,167 @@ fn diag_t_us() -> u64 {
 /// Body of the playback clock, split out so the spawn site can wrap it in the
 /// diagnostic panic guard without changing what it does.
 fn playback_clock_main(app: tauri::AppHandle, stop: tokio_util::sync::CancellationToken) {
-        // Fixed cadence while playing: 8 ms (~120 Hz internal) ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â higher
-        // than the previous 16 ms because the per-tick work is now trivial
-        // (no reducer pass). The playhead is continuous regardless, but the
-        // higher cadence gives the preview scheduler and audio-drift check
-        // more samples per second. While paused the loop parks on the
-        // preview waker instead (zero wakeups until a transition).
-        let tick_interval = std::time::Duration::from_millis(8);
-        let mut next_tick = std::time::Instant::now() + tick_interval;
-        let mut last_emitted_playing: Option<bool> = None;
-        // The 8 ms cadence above stays internal (scheduler publish + audio
-        // drift correction). The `playback-tick` IPC event is only the
-        // browser's reconciliation channel now that it derives motion from
-        // transition anchors on rAF ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ~30 Hz is plenty and keeps 120 evals/s
-        // off the WebView thread.
-        let mut tick_count: u64 = 0;
-        // ~10 Hz store write ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â matches the TS throttle the React timeline
-        // ruler already expects. The 8 ms clock samples 12ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â per write.
-        const STORE_WRITE_INTERVAL_MS: u64 = 100;
-        let mut last_store_write = std::time::Instant::now()
-            .checked_sub(std::time::Duration::from_millis(STORE_WRITE_INTERVAL_MS))
-            .unwrap_or_else(std::time::Instant::now);
-        // PRA-08: rate limit for invalid-clock audio recovery attempts
-        // (a stalled session whose plan is still building must not be
-        // reseeked every 8 ms tick — recovery is due at most 4×/s).
-        let mut last_audio_recovery = std::time::Instant::now()
-            .checked_sub(std::time::Duration::from_millis(250))
-            .unwrap_or_else(std::time::Instant::now);
-        // TEMP DIAGNOSTIC: last observed clock sample, so the first valid
-        // sample after a gap is logged once as a timeline edge.
-        let mut diag_last_sample: Option<f64> = None;
+    // Fixed cadence while playing: 8 ms (~120 Hz internal) ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â higher
+    // than the previous 16 ms because the per-tick work is now trivial
+    // (no reducer pass). The playhead is continuous regardless, but the
+    // higher cadence gives the preview scheduler and audio-drift check
+    // more samples per second. While paused the loop parks on the
+    // preview waker instead (zero wakeups until a transition).
+    let tick_interval = std::time::Duration::from_millis(8);
+    let mut next_tick = std::time::Instant::now() + tick_interval;
+    let mut last_emitted_playing: Option<bool> = None;
+    // The 8 ms cadence above stays internal (scheduler publish + audio
+    // drift correction). The `playback-tick` IPC event is only the
+    // browser's reconciliation channel now that it derives motion from
+    // transition anchors on rAF ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ~30 Hz is plenty and keeps 120 evals/s
+    // off the WebView thread.
+    let mut tick_count: u64 = 0;
+    // ~10 Hz store write ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â matches the TS throttle the React timeline
+    // ruler already expects. The 8 ms clock samples 12ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â per write.
+    const STORE_WRITE_INTERVAL_MS: u64 = 100;
+    let mut last_store_write = std::time::Instant::now()
+        .checked_sub(std::time::Duration::from_millis(STORE_WRITE_INTERVAL_MS))
+        .unwrap_or_else(std::time::Instant::now);
+    // PRA-08: rate limit for invalid-clock audio recovery attempts
+    // (a stalled session whose plan is still building must not be
+    // reseeked every 8 ms tick — recovery is due at most 4×/s).
+    let mut last_audio_recovery = std::time::Instant::now()
+        .checked_sub(std::time::Duration::from_millis(250))
+        .unwrap_or_else(std::time::Instant::now);
+    // TEMP DIAGNOSTIC: last observed clock sample, so the first valid
+    // sample after a gap is logged once as a timeline edge.
+    let mut diag_last_sample: Option<f64> = None;
+    // When the audio target first became unavailable. Cleared once PCM is
+    // ready or the position no longer expects audio.
+    let mut audio_hold_since: Option<std::time::Instant> = None;
 
-        loop {
-            if stop.is_cancelled() {
-                break;
-            }
-            let state = app.state::<AppState>();
+    loop {
+        if stop.is_cancelled() {
+            break;
+        }
+        let state = app.state::<AppState>();
 
-            // A historical VCS preview owns transport. Freeze the live clock
-            // entirely: no advance, no store mirror, no tick events. The next
-            // tick budget is reset so exit resumes without a burst.
-            let preview_active = state.historical_preview.lock().is_some();
-            if preview_active {
-                next_tick = std::time::Instant::now() + tick_interval;
-                std::thread::sleep(tick_interval);
-                continue;
-            }
-
-            // Idle park: while paused there is nothing to sample, publish,
-            // or emit, so block instead of waking every 8 ms. The gate
-            // snapshots the waker generation BEFORE reading the run
-            // conditions, so an arm/notify that lands at the boundary cannot
-            // be slept through (see `run_parked_playback_clock`).
-            //
-            // Only `transport_play` / `transport_sync_from_store(playing)`
-            // resume the cadence (both notify); the pause-at-end flip below
-            // parks on its next iteration without needing a notify.
-            if !state.playback.lock().transport.playing
-                && run_parked_playback_clock(state.inner())
-            {
-                // After promotion the engine is playing; after abandonment
-                // nothing is. Re-anchor pacing and force the transition edge
-                // below to re-emit `SetPlaying` + anchor on resume — the
-                // promotion itself dispatches into the store, so the flip is
-                // the clock's view of it, not a second dispatch.
-                next_tick = std::time::Instant::now() + tick_interval;
-                last_emitted_playing = None;
-                continue;
-            }
-
-            // Deadline-aware sleep: rest until `next_tick`, no debt.
-            let now = std::time::Instant::now();
-            if let Some(remaining) = next_tick.checked_duration_since(now) {
-                if !remaining.is_zero() {
-                    std::thread::sleep(remaining);
-                }
-            }
-            if stop.is_cancelled() {
-                break;
-            }
+        // A historical VCS preview owns transport. Freeze the live clock
+        // entirely: no advance, no store mirror, no tick events. The next
+        // tick budget is reset so exit resumes without a burst.
+        let preview_active = state.historical_preview.lock().is_some();
+        if preview_active {
             next_tick = std::time::Instant::now() + tick_interval;
+            std::thread::sleep(tick_interval);
+            continue;
+        }
 
-            let upper = content_upper_ms(state.inner());
-            let fps = crate::commands::content_frame_rate(state.inner());
-            // P0 deadline integration: publish a REAL audio-master flag and a
-            // REAL A/V drift sample for the presentation decision. PRA-08
-            // extended the same block from trim-only-at-1x to a unified
-            // reconciliation (see `drift_action`): trim at 1x, bounded
-            // reseek beyond the window at any rate / across loop wraps,
-            // and rate-limited recovery when no valid audio clock sample
-            // exists while transport plays (stalled session). The block
-            // runs under try_lock and never parks the clock.
-            let mut audio_master_now = false;
-            let mut drift_us_now = 0i64;
-            let mut drift_valid_now = false;
-            if let Some(_transition) = state.transport_gate.try_lock() {
-                if let Some(session) = state.audio_session.lock().as_mut() {
-                    let mut playback = state.playback.lock();
-                    let video_ms = playback.current_playhead_ms(upper);
-                    if playback.transport.playing && video_ms < upper {
-                        let rate = playback.transport.playback_rate;
-                        let looping = playback.is_looping_within(upper);
-                        let loop_span_ms = playback.effective_loop_span_ms(upper);
-                        let clock_drift_ms =
-                            session.clock_playhead_ms().map(|audio_ms| audio_ms - video_ms);
-                        // TEMP DIAGNOSTIC: edge-triggered first valid clock sample
-                        // (session installed / clock recovered), with both sides.
-                        if clock_drift_ms.is_some() && diag_last_sample.is_none() {
-                            let drift = clock_drift_ms.unwrap_or(0.0);
-                            tracing::debug!(
-                                target: "native_preview",
-                                video_ms,
-                                audio_ms = video_ms + drift,
-                                drift_ms = drift,
-                                t_us = diag_t_us(),
-                                "[DIAG] audio.clock.first-sample"
-                            );
+        // Idle park: while paused there is nothing to sample, publish,
+        // or emit, so block instead of waking every 8 ms. The gate
+        // snapshots the waker generation BEFORE reading the run
+        // conditions, so an arm/notify that lands at the boundary cannot
+        // be slept through (see `run_parked_playback_clock`).
+        //
+        // Only `transport_play` / `transport_sync_from_store(playing)`
+        // resume the cadence (both notify); the pause-at-end flip below
+        // parks on its next iteration without needing a notify.
+        if !state.playback.lock().transport.playing && run_parked_playback_clock(state.inner()) {
+            // After promotion the engine is playing; after abandonment
+            // nothing is. Re-anchor pacing and force the transition edge
+            // below to re-emit `SetPlaying` + anchor on resume — the
+            // promotion itself dispatches into the store, so the flip is
+            // the clock's view of it, not a second dispatch.
+            next_tick = std::time::Instant::now() + tick_interval;
+            last_emitted_playing = None;
+            continue;
+        }
+
+        // Deadline-aware sleep: rest until `next_tick`, no debt.
+        let now = std::time::Instant::now();
+        if let Some(remaining) = next_tick.checked_duration_since(now) {
+            if !remaining.is_zero() {
+                std::thread::sleep(remaining);
+            }
+        }
+        if stop.is_cancelled() {
+            break;
+        }
+        next_tick = std::time::Instant::now() + tick_interval;
+
+        let upper = content_upper_ms(state.inner());
+        let fps = crate::commands::content_frame_rate(state.inner());
+        // P0 deadline integration: publish a REAL audio-master flag and a
+        // REAL A/V drift sample for the presentation decision. PRA-08
+        // extended the same block from trim-only-at-1x to a unified
+        // reconciliation (see `drift_action`): trim at 1x, bounded
+        // reseek beyond the window at any rate / across loop wraps,
+        // and rate-limited recovery when no valid audio clock sample
+        // exists while transport plays (stalled session). The block
+        // runs under try_lock and never parks the clock.
+        let mut audio_master_now = false;
+        let mut drift_us_now = 0i64;
+        let mut drift_valid_now = false;
+        if let Some(_transition) = state.transport_gate.try_lock() {
+            if let Some(session) = state.audio_session.lock().as_mut() {
+                let mut playback = state.playback.lock();
+                let video_ms = playback.current_playhead_ms(upper);
+                if playback.transport.playing && video_ms < upper {
+                    // Buffer gate: a target window that is still missing
+                    // parks the session. Once it lands, re-arm at the live
+                    // transport position. Never let the cursor advance
+                    // through a silent, unprepared window.
+                    let expecting_audio = session.is_active() && video_ms < session.duration_ms();
+                    let audio_ready = session.audio_ready_at_ms(video_ms);
+                    let audio_held = if expecting_audio && !audio_ready {
+                        let since = *audio_hold_since.get_or_insert_with(std::time::Instant::now);
+                        let held = since.elapsed()
+                            < std::time::Duration::from_millis(AUDIO_READY_HOLD_TIMEOUT_MS);
+                        if held {
+                            // Do not let video run ahead and then "correct"
+                            // it seconds later. Hold the transport at the
+                            // position the session is buffering at; play
+                            // resumes here once PCM is ready.
+                            playback.hold_playhead_at(video_ms);
                         }
-                        diag_last_sample = clock_drift_ms;
-                        // Phase B: matched when the worker conversion rate
-                        // equals the transport rate (set via set_rate /
-                        // mirror / sync / session play paths).
-                        let rate_matched = (session.playback_rate() - rate).abs() < 0.01;
-                        // Publish the raw measured drift on every tick
-                        // that has a sample, whatever action follows; only
-                        // the Trim branch may claim audio mastery below.
-                        // Reseek publishes the pre-seek value flagged valid
-                        // but not master, so pollers see real magnitudes
-                        // instead of a zero that hides divergence.
-                        let (sample_us, sample_valid) = drift_observation(clock_drift_ms);
-                        drift_us_now = sample_us;
-                        drift_valid_now = sample_valid;
+                        held
+                    } else {
+                        audio_hold_since = None;
+                        false
+                    };
+                    crate::state::transport::follow_audio_session_readiness(session, video_ms);
+                    let rate = playback.transport.playback_rate;
+                    let looping = playback.is_looping_within(upper);
+                    let loop_span_ms = playback.effective_loop_span_ms(upper);
+                    let clock_drift_ms = if audio_held {
+                        None
+                    } else {
+                        session
+                            .clock_playhead_ms()
+                            .map(|audio_ms| audio_ms - video_ms)
+                    };
+                    // TEMP DIAGNOSTIC: edge-triggered first valid clock sample
+                    // (session installed / clock recovered), with both sides.
+                    if clock_drift_ms.is_some() && diag_last_sample.is_none() {
+                        let drift = clock_drift_ms.unwrap_or(0.0);
+                        tracing::debug!(
+                            target: "native_preview",
+                            video_ms,
+                            audio_ms = video_ms + drift,
+                            drift_ms = drift,
+                            t_us = diag_t_us(),
+                            "[DIAG] audio.clock.first-sample"
+                        );
+                    }
+                    diag_last_sample = clock_drift_ms;
+                    // Phase B: matched when the worker conversion rate
+                    // equals the transport rate (set via set_rate /
+                    // mirror / sync / session play paths).
+                    let rate_matched = (session.playback_rate() - rate).abs() < 0.01;
+                    // Publish the raw measured drift on every tick
+                    // that has a sample, whatever action follows; only
+                    // the Trim branch may claim audio mastery below.
+                    // Reseek publishes the pre-seek value flagged valid
+                    // but not master, so pollers see real magnitudes
+                    // instead of a zero that hides divergence.
+                    let (sample_us, sample_valid) = drift_observation(clock_drift_ms);
+                    drift_us_now = sample_us;
+                    drift_valid_now = sample_valid;
+                    if !audio_held {
                         match drift_action(
                             rate,
                             looping,
@@ -525,7 +560,9 @@ fn playback_clock_main(app: tauri::AppHandle, stop: tokio_util::sync::Cancellati
                                 // Audio was just re-seeked to video; the
                                 // pre-seek drift is transient and must not
                                 // be advertised as master evidence.
-                                session.play_at(video_ms);
+                                crate::state::transport::follow_audio_session_readiness(
+                                    session, video_ms,
+                                );
                             }
                             DriftAction::Recover => {
                                 if last_audio_recovery.elapsed()
@@ -537,7 +574,9 @@ fn playback_clock_main(app: tauri::AppHandle, stop: tokio_util::sync::Cancellati
                                         target: "native_preview", video_ms,
                                         "audio.clock-recovery",
                                     );
-                                    session.play_at(video_ms);
+                                    crate::state::transport::follow_audio_session_readiness(
+                                        session, video_ms,
+                                    );
                                 }
                             }
                             DriftAction::None => {}
@@ -545,195 +584,199 @@ fn playback_clock_main(app: tauri::AppHandle, stop: tokio_util::sync::Cancellati
                     }
                 }
             }
-            // No valid sample this tick (paused, transitioning, no session, or
-            // a re-seek) clears master so a stale reading cannot be reused.
-            state.audio_clock_master.store(audio_master_now, Ordering::Relaxed);
-            state.av_drift_us.store(drift_us_now, Ordering::Relaxed);
-            state.av_drift_valid.store(drift_valid_now, Ordering::Relaxed);
-
-            // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ 1. Sample the engine (anchor-based, continuous) ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
-            let t0 = std::time::Instant::now();
-            let (playing, current_playhead, hit_end) = {
-                let pb = state.playback.lock();
-                let playing = pb.transport.playing;
-                if !playing {
-                    (false, pb.transport.playhead_ms, false)
-                } else {
-                    // The sampler already folds a looping transport into the
-                    // mark-in/out range, so `cp` never runs to `upper` while a
-                    // usable loop is armed. The guard below is the same
-                    // predicate `tick` uses; without it, a loop whose out-point
-                    // sits beyond the content end would still pause here.
-                    let cp = pb.current_playhead_ms(upper);
-                    let hit_end = !pb.is_looping_within(upper) && cp >= upper;
-                    (true, cp, hit_end)
-                }
-            };
-
-            // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ 2. Pause-at-end (anchor model) ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
-            //
-            // The legacy `pb.tick(dt, upper)` paused at the boundary and
-            // re-anchored; here we replicate that without mutating per-tick.
-            // On the tick that crosses the boundary, the engine is flipped
-            // to paused, the anchor is dropped, and the next tick falls into
-            // the !playing branch.
-            let next_playing = if hit_end { false } else { playing };
-            let effective_playhead = if hit_end { upper } else { current_playhead };
-            trace_perf(state.inner(), "clock.sample", t0);
-
-            // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ 3. Push the frame the renderer should target ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
-            //
-            // The scheduler is the lock-free "newest-frame-wins" signal the
-            // render worker reads. Publishing it here means the render worker
-            // always targets the same value the playback-tick reports ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â no
-            // separate, laggy read on the render thread.
-            //
-            // The hand-off lives in `publish_desired_preview_frame` so a test
-            // can reach it; do NOT inline it again. Reading `preview` twice in
-            // one statement deadlocks the clock and permanently wedges the
-            // whole preview surface.
-            let key = publish_desired_preview_frame(state.inner(), effective_playhead, fps);
-            // Phase 0 frame-identity trace (diagnostic only): the first link
-            // in the desired ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ rendered ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ decoded ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ delivered chain. No
-            // behavior change ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â the 8 ms cadence stays a transport clock,
-            // never a render cadence.
-            trace_counter(state.inner(), "clock.tick");
-            preview_diag::diag().clock_tick((effective_playhead * 1000.0).round() as i64);
-            tracing::debug!(
-                target: "native_preview",
-                playhead_ms = effective_playhead,
-                desired_frame = key.frame_index,
-                fps = fps.as_f64(),
-                "clock.tick",
-            );
-
-            // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ 4. Store writes ONLY on transitions + throttled cadence ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
-            //
-            // `SetPlaying` is a no-op while the flag is unchanged; we skip
-            // the dispatch on every tick after the first. `SetPlayhead`
-            // stays accurate at 10 Hz for the timeline ruler; the
-            // compositor / preview reads `current_playhead_ms` directly
-            // through the playback-tick event, never the store.
-            let playing_flipped = last_emitted_playing != Some(next_playing);
-            let now = std::time::Instant::now();
-            let store_due =
-                now.duration_since(last_store_write).as_millis() as u64 >= STORE_WRITE_INTERVAL_MS;
-
-            if playing_flipped {
-                let mut s = state.store.lock();
-                s.dispatch(EditorCommand::SetPlaying {
-                    playing: next_playing,
-                });
-            }
-            if playing_flipped || store_due {
-                let mut s = state.store.lock();
-                s.dispatch(EditorCommand::SetPlayhead {
-                    timeMs: effective_playhead,
-                });
-                last_store_write = now;
-            }
-
-            // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ 4b. Emit the monotonic-time anchor on transitions ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
-            //
-            // The browser derives the visible playhead from this anchor on
-            // every rAF ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â it does NOT depend on how often Rust emits the
-            // playback-tick. Sent ONLY on transitions (play / pause /
-            // seek / pause-at-end) so the IPC cost is paid once per state
-            // change, not 60-120 times per second.
-            //
-            // We do NOT serialize the anchor's wall-clock origin (Rust's
-            // monotonic `Instant` and the browser's `performance.now()` are
-            // unrelated). Instead the browser stamps `performance.now()`
-            // when the message arrives and uses the delta on every rAF.
-            if playing_flipped {
-                let anchor_t = state.playback.lock().transport;
-                let anchor = PlaybackAnchor {
-                    sequence: anchor_t.sequence,
-                    anchor_playhead_ms: anchor_t.anchor_playhead_ms,
-                    // Field kept for future cross-process wall-clock use;
-                    // ignored by the browser today (which uses its own rAF
-                    // origin). See comment above.
-                    anchor_epoch_ms: 0.0,
-                    playback_rate: anchor_t.playback_rate,
-                    playing: anchor_t.playing,
-                    // Loop fields travel with the anchor so the browser derives
-                    // the same wrapped position the engine does; without them the
-                    // rAF playhead would run past the out point while frames and
-                    // the store wrap.
-                    loop_enabled: anchor_t.loop_enabled,
-                    loop_in_ms: anchor_t.loop_in_ms,
-                    // Effective out-point: the browser fold must shorten a
-                    // loop beyond the content end exactly like the engine.
-                    loop_out_ms: anchor_t.loop_out_ms.min(upper.max(0.0)),
-                };
-                let _ = app.emit("octavius://playback-anchor", anchor);
-            }
-
-            // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ 5. Apply pause-at-end flip into the engine ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
-            //
-            // Re-lock the engine and commit the boundary crossing: drop the
-            // anchor, set `playing = false`. Done AFTER the store dispatch so
-            // the React subscribers see playing=false before the engine
-            // observes the new state ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â same order as `transport_tick`.
-            //
-            // The automatic end transition is also an explicit preview
-            // generation boundary (supersede in-flight live renders), parks
-            // native audio at the final frame, and emits a dedicated
-            // `playback-ended` signal: a coalesced or missed tick must never
-            // leave the UI believing playback continues past content end.
-            let ended_transition = hit_end && playing;
-            if ended_transition {
-                state.playback.lock().pause_at_end(upper);
-                if let Some(s) = state.audio_session.lock().as_mut() {
-                    s.pause();
-                }
-                state.audio.lock().pause();
-                state.bump_preview_generation();
-                let ended = state.playback.lock().transport;
-                let _ = app.emit(
-                    "octavius://playback-ended",
-                    PlaybackEnded {
-                        sequence: ended.sequence,
-                        playhead_ms: upper.max(0.0),
-                        playback_rate: ended.playback_rate,
-                    },
-                );
-                tracing::info!(
-                    target: "native_preview",
-                    playhead_ms = upper.max(0.0),
-                    duration_ms = upper.max(0.0),
-                    sequence = ended.sequence,
-                    "[NATIVE-PREVIEW][TRANSPORT] pause-at-end",
-                );
-            }
-            last_emitted_playing = Some(next_playing);
-            // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ 7. Emit the wire-shape transport ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
-            //
-            // We synthesize a PlaybackTransport with the post-tick playing
-            // flag and the continuous playhead (NOT the legacy `playhead_ms`
-            // field ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â the renderer would have already advanced past it).
-            // Emitted on transitions and every 4th tick (~30 Hz): the browser
-            // derives per-frame motion from the anchor, so this event only
-            // reconciles drift and delivers the final paused position.
-            tick_count = tick_count.wrapping_add(1);
-            let emit_tick = playing_flipped || ended_transition || tick_count.is_multiple_of(4);
-            let transport = state.playback.lock().transport;
-            let t = TransportState {
-                sequence: transport.sequence,
-                playing: next_playing,
-                playhead_ms: effective_playhead,
-                playback_rate: transport.playback_rate,
-                loop_enabled: transport.loop_enabled,
-                loop_in_ms: transport.loop_in_ms,
-                // Keep the wire shape consistent with the engine's effective
-                // bound so the UI never sees an out-point past content end.
-                loop_out_ms: transport.loop_out_ms.min(upper.max(0.0)),
-                anchor_playhead_ms: transport.anchor_playhead_ms,
-                anchor_instant: transport.anchor_instant,
-            };
-            if emit_tick {
-                let _ = app.emit("octavius://playback-tick", PlaybackTransport::from(t));
-            }
         }
-}
+        // No valid sample this tick (paused, transitioning, no session, or
+        // a re-seek) clears master so a stale reading cannot be reused.
+        state
+            .audio_clock_master
+            .store(audio_master_now, Ordering::Relaxed);
+        state.av_drift_us.store(drift_us_now, Ordering::Relaxed);
+        state
+            .av_drift_valid
+            .store(drift_valid_now, Ordering::Relaxed);
 
+        // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ 1. Sample the engine (anchor-based, continuous) ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
+        let t0 = std::time::Instant::now();
+        let (playing, current_playhead, hit_end) = {
+            let pb = state.playback.lock();
+            let playing = pb.transport.playing;
+            if !playing {
+                (false, pb.transport.playhead_ms, false)
+            } else {
+                // The sampler already folds a looping transport into the
+                // mark-in/out range, so `cp` never runs to `upper` while a
+                // usable loop is armed. The guard below is the same
+                // predicate `tick` uses; without it, a loop whose out-point
+                // sits beyond the content end would still pause here.
+                let cp = pb.current_playhead_ms(upper);
+                let hit_end = !pb.is_looping_within(upper) && cp >= upper;
+                (true, cp, hit_end)
+            }
+        };
+
+        // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ 2. Pause-at-end (anchor model) ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
+        //
+        // The legacy `pb.tick(dt, upper)` paused at the boundary and
+        // re-anchored; here we replicate that without mutating per-tick.
+        // On the tick that crosses the boundary, the engine is flipped
+        // to paused, the anchor is dropped, and the next tick falls into
+        // the !playing branch.
+        let next_playing = if hit_end { false } else { playing };
+        let effective_playhead = if hit_end { upper } else { current_playhead };
+        trace_perf(state.inner(), "clock.sample", t0);
+
+        // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ 3. Push the frame the renderer should target ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
+        //
+        // The scheduler is the lock-free "newest-frame-wins" signal the
+        // render worker reads. Publishing it here means the render worker
+        // always targets the same value the playback-tick reports ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â no
+        // separate, laggy read on the render thread.
+        //
+        // The hand-off lives in `publish_desired_preview_frame` so a test
+        // can reach it; do NOT inline it again. Reading `preview` twice in
+        // one statement deadlocks the clock and permanently wedges the
+        // whole preview surface.
+        let key = publish_desired_preview_frame(state.inner(), effective_playhead, fps);
+        // Phase 0 frame-identity trace (diagnostic only): the first link
+        // in the desired ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ rendered ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ decoded ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ delivered chain. No
+        // behavior change ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â the 8 ms cadence stays a transport clock,
+        // never a render cadence.
+        trace_counter(state.inner(), "clock.tick");
+        preview_diag::diag().clock_tick((effective_playhead * 1000.0).round() as i64);
+        tracing::debug!(
+            target: "native_preview",
+            playhead_ms = effective_playhead,
+            desired_frame = key.frame_index,
+            fps = fps.as_f64(),
+            "clock.tick",
+        );
+
+        // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ 4. Store writes ONLY on transitions + throttled cadence ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
+        //
+        // `SetPlaying` is a no-op while the flag is unchanged; we skip
+        // the dispatch on every tick after the first. `SetPlayhead`
+        // stays accurate at 10 Hz for the timeline ruler; the
+        // compositor / preview reads `current_playhead_ms` directly
+        // through the playback-tick event, never the store.
+        let playing_flipped = last_emitted_playing != Some(next_playing);
+        let now = std::time::Instant::now();
+        let store_due =
+            now.duration_since(last_store_write).as_millis() as u64 >= STORE_WRITE_INTERVAL_MS;
+
+        if playing_flipped {
+            let mut s = state.store.lock();
+            s.dispatch(EditorCommand::SetPlaying {
+                playing: next_playing,
+            });
+        }
+        if playing_flipped || store_due {
+            let mut s = state.store.lock();
+            s.dispatch(EditorCommand::SetPlayhead {
+                timeMs: effective_playhead,
+            });
+            last_store_write = now;
+        }
+
+        // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ 4b. Emit the monotonic-time anchor on transitions ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
+        //
+        // The browser derives the visible playhead from this anchor on
+        // every rAF ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â it does NOT depend on how often Rust emits the
+        // playback-tick. Sent ONLY on transitions (play / pause /
+        // seek / pause-at-end) so the IPC cost is paid once per state
+        // change, not 60-120 times per second.
+        //
+        // We do NOT serialize the anchor's wall-clock origin (Rust's
+        // monotonic `Instant` and the browser's `performance.now()` are
+        // unrelated). Instead the browser stamps `performance.now()`
+        // when the message arrives and uses the delta on every rAF.
+        if playing_flipped {
+            let anchor_t = state.playback.lock().transport;
+            let anchor = PlaybackAnchor {
+                sequence: anchor_t.sequence,
+                anchor_playhead_ms: anchor_t.anchor_playhead_ms,
+                // Field kept for future cross-process wall-clock use;
+                // ignored by the browser today (which uses its own rAF
+                // origin). See comment above.
+                anchor_epoch_ms: 0.0,
+                playback_rate: anchor_t.playback_rate,
+                playing: anchor_t.playing,
+                // Loop fields travel with the anchor so the browser derives
+                // the same wrapped position the engine does; without them the
+                // rAF playhead would run past the out point while frames and
+                // the store wrap.
+                loop_enabled: anchor_t.loop_enabled,
+                loop_in_ms: anchor_t.loop_in_ms,
+                // Effective out-point: the browser fold must shorten a
+                // loop beyond the content end exactly like the engine.
+                loop_out_ms: anchor_t.loop_out_ms.min(upper.max(0.0)),
+            };
+            let _ = app.emit("octavius://playback-anchor", anchor);
+        }
+
+        // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ 5. Apply pause-at-end flip into the engine ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
+        //
+        // Re-lock the engine and commit the boundary crossing: drop the
+        // anchor, set `playing = false`. Done AFTER the store dispatch so
+        // the React subscribers see playing=false before the engine
+        // observes the new state ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â same order as `transport_tick`.
+        //
+        // The automatic end transition is also an explicit preview
+        // generation boundary (supersede in-flight live renders), parks
+        // native audio at the final frame, and emits a dedicated
+        // `playback-ended` signal: a coalesced or missed tick must never
+        // leave the UI believing playback continues past content end.
+        let ended_transition = hit_end && playing;
+        if ended_transition {
+            state.playback.lock().pause_at_end(upper);
+            if let Some(s) = state.audio_session.lock().as_mut() {
+                s.pause();
+            }
+            state.audio.lock().pause();
+            state.bump_preview_generation();
+            let ended = state.playback.lock().transport;
+            let _ = app.emit(
+                "octavius://playback-ended",
+                PlaybackEnded {
+                    sequence: ended.sequence,
+                    playhead_ms: upper.max(0.0),
+                    playback_rate: ended.playback_rate,
+                },
+            );
+            tracing::info!(
+                target: "native_preview",
+                playhead_ms = upper.max(0.0),
+                duration_ms = upper.max(0.0),
+                sequence = ended.sequence,
+                "[NATIVE-PREVIEW][TRANSPORT] pause-at-end",
+            );
+        }
+        last_emitted_playing = Some(next_playing);
+        // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ 7. Emit the wire-shape transport ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
+        //
+        // We synthesize a PlaybackTransport with the post-tick playing
+        // flag and the continuous playhead (NOT the legacy `playhead_ms`
+        // field ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â the renderer would have already advanced past it).
+        // Emitted on transitions and every 4th tick (~30 Hz): the browser
+        // derives per-frame motion from the anchor, so this event only
+        // reconciles drift and delivers the final paused position.
+        tick_count = tick_count.wrapping_add(1);
+        let emit_tick = playing_flipped || ended_transition || tick_count.is_multiple_of(4);
+        let transport = state.playback.lock().transport;
+        let t = TransportState {
+            sequence: transport.sequence,
+            playing: next_playing,
+            playhead_ms: effective_playhead,
+            playback_rate: transport.playback_rate,
+            loop_enabled: transport.loop_enabled,
+            loop_in_ms: transport.loop_in_ms,
+            // Keep the wire shape consistent with the engine's effective
+            // bound so the UI never sees an out-point past content end.
+            loop_out_ms: transport.loop_out_ms.min(upper.max(0.0)),
+            anchor_playhead_ms: transport.anchor_playhead_ms,
+            anchor_instant: transport.anchor_instant,
+        };
+        if emit_tick {
+            let _ = app.emit("octavius://playback-tick", PlaybackTransport::from(t));
+        }
+    }
+}

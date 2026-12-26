@@ -1,0 +1,2 @@
+{"elapsed": 0.1, "log_bytes": 0, "processes": [{"pid": 22096, "ppid": 29652, "name": "cmd.exe", "cpu": 0.0, "rss": 3821568}]}
+{"elapsed": 10.1, "log_bytes": 0, "processes": [{"pid": 22096, "ppid": 29652, "name": "cmd.exe", "cpu": 0.03125, "rss": 7561216}, {"pid": 21304, "ppid": 22096, "name": "node.exe", "cpu": 0.515625, "rss": 75194368}, {"pid": 25664, "ppid": 21304, "name": "cmd.exe", "cpu": 0.015625, "rss": 7655424}, {"pid": 35544, "ppid": 25664, "name": "node.exe", "cpu": 13.609375, "rss": 848973824}]}

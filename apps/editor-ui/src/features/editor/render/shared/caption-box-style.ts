@@ -4,10 +4,11 @@ import type { CSSProperties } from "react";
  * Shared caption box style computation.
  *
  * The box model (solid / gradient / glass fill, padding, radius, border,
- * backdrop blur, drop shadow) is computed ONCE here so the player renderer,
- * the edit-panel preview and the export evaluation all produce identical
- * pixels. Pure function - no DOM, no React runtime - so it is safe to use
- * from headless evaluation code.
+ * drop shadow) is computed ONCE here so the player renderer, the edit-panel
+ * preview and the export evaluation all produce identical pixels. Backdrop
+ * blur is intentionally absent: the native renderer has no backdrop-sampling
+ * pass, so offering it only in the browser preview broke preview/export
+ * parity. Pure function - no DOM, no React runtime.
  */
 
 export interface CaptionBoxShadow {
@@ -38,7 +39,8 @@ export interface CaptionBoxInputs {
   radiusTR: number;
   radiusBR: number;
   radiusBL: number;
-  blur: number;
+  /** Deprecated compatibility input; the native exporter ignores it. */
+  blur?: number;
   borderWidth?: number;
   borderColor?: string;
   shadow?: CaptionBoxShadow;
@@ -160,7 +162,6 @@ export function buildCaptionBoxStyle(inputs: CaptionBoxInputs): CSSProperties {
     radiusTR,
     radiusBR,
     radiusBL,
-    blur,
     borderWidth,
     borderColor,
     shadow,
@@ -199,17 +200,10 @@ export function buildCaptionBoxStyle(inputs: CaptionBoxInputs): CSSProperties {
         )}`
       : undefined;
 
-  const blurOn = blur > 0 || fillType === "glass";
-  const backdropFilter = blurOn
-    ? `blur(${fillType === "glass" ? Math.max(blur, 12) : blur}px)`
-    : undefined;
-
   return {
     backgroundColor,
     backgroundImage,
     boxShadow,
-    backdropFilter,
-    WebkitBackdropFilter: backdropFilter,
     borderRadius: `${rounded(radiusTL)}px ${rounded(radiusTR)}px ${rounded(
       radiusBR,
     )}px ${rounded(radiusBL)}px`,

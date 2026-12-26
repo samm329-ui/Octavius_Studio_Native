@@ -10,8 +10,13 @@ pub fn compute_z_index(project: &ProjectState, clip: &Clip) -> i32 {
         .tracks
         .iter()
         .find(|t| t.id == clip.track_id)
-        .map(|t| t.order as i32)
+        .map(|t| t.order)
         .unwrap_or(0);
+    compute_z_index_for_order(clip, track_order)
+}
+
+pub(crate) fn compute_z_index_for_order(clip: &Clip, track_order: u32) -> i32 {
+    let track_order = track_order as i32;
     let is_adjustment = clip.clip_type == SnapshotClipType::Adjustment;
     if is_adjustment {
         track_order * 1000 + 500

@@ -38,6 +38,17 @@ pub fn evaluate_clip(
     frame_idx: u64,
     is_representative: bool,
 ) -> Option<EvaluatedClip> {
+    evaluate_clip_with_dependencies(project, clip, ctx, frame_idx, is_representative, None)
+}
+
+pub(crate) fn evaluate_clip_with_dependencies(
+    project: &ProjectState,
+    clip: &Clip,
+    ctx: &FrameContext,
+    frame_idx: u64,
+    is_representative: bool,
+    dependencies: Option<&crate::dependency_view::DependencyView>,
+) -> Option<EvaluatedClip> {
     let in_display_range = ctx.time_ms >= clip.display.from && ctx.time_ms < clip.display.to;
 
     // ── Transition-aware timing ──────────────────────────────────────────
@@ -49,18 +60,25 @@ pub fn evaluate_clip(
     let mut effective_trim_from = clip.trim.from;
     let mut in_transition_window = false;
 
-    for t in &project.transitions {
+    let transition_indices = dependencies.map(|view| view.transitions(&clip.id));
+    let transition_count = transition_indices.map_or(project.transitions.len(), <[usize]>::len);
+    for n in 0..transition_count {
+        let t = &project.transitions[transition_indices.map_or(n, |indices| indices[n])];
         // Zero and float dust both mean "no transition" (see
         // transition_eval::MIN_TRANSITION_DURATION_MS): skip before the
         // window math so a dust transition can never stretch visibility.
         if t.duration_ms < transition_eval::MIN_TRANSITION_DURATION_MS {
             continue;
         }
-        let outgoing = project.clips.iter().find(|c| c.id == t.outgoing_clip_id);
+        let find_clip = |id: &str| match dependencies {
+            Some(view) => view.clip(project, id),
+            None => project.clips.iter().find(|c| c.id == id),
+        };
+        let outgoing = find_clip(&t.outgoing_clip_id);
         let incoming = t
             .incoming_clip_id
             .as_ref()
-            .and_then(|id| project.clips.iter().find(|c| c.id == *id));
+            .and_then(|id| find_clip(id));
 
         let is_outgoing = t.outgoing_clip_id == clip.id;
         let is_incoming = t.incoming_clip_id.as_deref() == Some(&clip.id);
@@ -91,7 +109,11 @@ pub fn evaluate_clip(
         return None;
     }
 
-    let z_index = compute_z_index(project, clip);
+    let track = match dependencies {
+        Some(view) => view.track(project, &clip.track_id),
+        None => project.tracks.iter().find(|t| t.id == clip.track_id),
+    };
+    let z_index = compositing::compute_z_index_for_order(clip, track.map_or(0, |t| t.order));
 
     let clip_type = match clip.clip_type {
         SnapshotClipType::Video => ClipType::Video,
@@ -149,7 +171,6 @@ pub fn evaluate_clip(
         })
         .collect();
 
-    let track = project.tracks.iter().find(|t| t.id == clip.track_id);
     // D-02: hidden visual tracks contribute no pixels to preview or export.
     if track.is_some_and(|t| t.hidden) && clip.clip_type != SnapshotClipType::Audio {
         return None;

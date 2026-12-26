@@ -307,3 +307,67 @@ fn test_audio_mixer_fades_affect_samples() {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The native timeline may place a muted video clip and an audio companion
+/// that both reference the ORIGINAL video container. The audio engine must
+/// decode the container's audio stream at the requested trim offset without a
+/// pre-extracted WAV sidecar. This is the regression guard for that policy.
+#[test]
+fn video_clip_decodes_embedded_audio_from_the_original_container() {
+    let dir = unique_temp_dir();
+    let wav = write_pcm16_wav(&dir, "tone.wav", 2.0, 0.25);
+    let mp4 = dir.join("tone.mp4");
+    let encoded = std::process::Command::new("ffmpeg")
+        .args([
+            "-y",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=black:s=64x64:d=2",
+            "-i",
+        ])
+        .arg(&wav)
+        .args([
+            "-shortest",
+            "-c:v",
+            "mpeg4",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "128k",
+        ])
+        .arg(&mp4)
+        .status();
+    // FFmpeg is optional in some developer environments; the production decode
+    // chain has a separate bounded-fallback test suite.
+    if !encoded.as_ref().is_ok_and(|s| s.success()) {
+        let _ = std::fs::remove_dir_all(&dir);
+        return;
+    }
+
+    let mut clip = make_audio_clip("video1", 0.0, 500.0, 500.0, 1000.0, "tone.mp4");
+    clip.clip_type = "video".into();
+    let mut snap = empty_snapshot();
+    snap.clips = vec![clip];
+
+    let result = AudioMixer::new(48000, 2)
+        .render_audio(&snap, &dir)
+        .expect("render video clip audio");
+    assert!(
+        result.samples.len() >= 48000,
+        "expected a 0.5 s stereo render, got {} samples",
+        result.samples.len()
+    );
+    let peak = result
+        .samples
+        .iter()
+        .fold(0.0f32, |acc, sample| acc.max(sample.abs()));
+    assert!(
+        peak > 0.05,
+        "original-container video audio decoded to silence (peak={peak})"
+    );
+
+    let _ = std::fs::remove_dir_all(&dir);
+}

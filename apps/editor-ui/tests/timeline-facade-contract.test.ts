@@ -55,31 +55,21 @@ test("region 1: context-menu commits route through the facade dispatch", () => {
 
 test("region 1: context-menu paste mirrors in ONE native batch", () => {
 	const src = readFileSync(TL_SRC, "utf8");
-	assert.ok(
-		src.includes("batchBegin") && src.includes("batchEnd"),
-		"timeline handlePaste must wrap its ADD_CLIP loop in a native batch (one entry, not N)",
-	);
-	assert.ok(
-		src.includes("batchCancel"),
-		"timeline handlePaste must cancel (restore) the native batch on failure",
-	);
+	const paste = codeOnly(src.slice(src.indexOf("const handlePaste"), src.indexOf("const handleCut")));
+	assert.equal((paste.match(/dispatchEditorCommands\(/g) ?? []).length, 1);
+	assert.match(paste, /dispatchEditorCommands\(nativeCmds\)/);
+	assert.doesNotMatch(paste, /nativeContentRouter\.batch(?:Begin|End|Cancel)/);
 });
 
-test("region 2: drag and trim gestures open/close native batches", () => {
-	// Per-move/per-flush dispatches already flow through the facade; without a
-	// native batch each would burn its own native history entry while the local
-	// gesture costs one. Gesture count: paste + trim + clip-drag = 3 opens.
-	const src = readFileSync(TL_SRC, "utf8");
-	const opens = src.split("batchBegin()").length - 1;
-	const closes = src.split("batchEnd(").length - 1;
-	assert.ok(
-		opens >= 3,
-		`expected native batch opens for paste+trim+drag, found ${opens}`,
-	);
-	assert.ok(
-		closes >= 3,
-		`every native batch must be closed, found ${closes} closes for ${opens} opens`,
-	);
+test("region 2: drag and trim commit scoped native batches", () => {
+	const drag = codeOnly(readFileSync(DRAG_SRC, "utf8"));
+	const trim = codeOnly(readFileSync(join(HERE, "../src/features/editor/timeline/timeline-trim-handler.ts"), "utf8"));
+	for (const source of [drag, trim]) {
+		assert.match(source, /nativeProjectionTransactions\.begin\(/);
+		assert.match(source, /commitProjectionBatch\(/);
+		assert.match(source, /nativeProjectionTransactions\.cancel\(/);
+		assert.match(source, /nativeProjectionTransactions\.settle\(/);
+	}
 });
 
 test("region 2: gesture commits route through the facade, not direct store", () => {
@@ -138,7 +128,7 @@ test("region 3: drag lane-switch is a destination-lane single pass (Rust commit_
 	// And exactly one dispatch per flush tick: a second leg would be the old
 	// two-pass jitter coming back.
 	assert.equal(
-		(flushBody.match(/engineStore\.dispatch\(/g) ?? []).length,
+		(flushBody.match(/dispatchDragPreview\(moveClip\(/g) ?? []).length,
 		1,
 		"the flush must issue one local move per tick (the commit mirrors natively as one batch)",
 	);

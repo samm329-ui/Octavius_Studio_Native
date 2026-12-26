@@ -325,6 +325,32 @@ fn bake_chunk(
         }
     }
 
+    // Reserve estimated scratch capacity on the background worker before
+    // opening the encoder or GPU context. The bake owns its scheduling.
+    let estimated_bytes = u64::from(context.profile.width)
+        .saturating_mul(u64::from(context.profile.height))
+        .saturating_mul(4 * 4)
+        .clamp(8 * 1024 * 1024, 96 * 1024 * 1024);
+    let admission_start = Instant::now();
+    let mut reported_wait = false;
+    let _reservation = loop {
+        if job.is_cancelled() || shared.stop.load(Ordering::Acquire) {
+            return BakeOutcome::Cancelled;
+        }
+        if let Some(reservation) = ner_protocol::resource_pressure::try_reserve_background(estimated_bytes) {
+            break reservation;
+        }
+        if admission_start.elapsed() >= Duration::from_secs(30) {
+            return failure_outcome(shared, chunk, "resource_pressure",
+                "Preview preparation could not obtain background capacity. Retry when memory is available.", total);
+        }
+        if !reported_wait {
+            publish(shared, chunk.frames, chunk.key.short_hash(), "queued", 0, total, None);
+            reported_wait = true;
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    };
+
     // ---------- 6. Render + encode.
     let temp = shared.store.temp_path(&job.id, chunk.frames);
     let mut encoder = match PreviewSegmentEncoder::open(

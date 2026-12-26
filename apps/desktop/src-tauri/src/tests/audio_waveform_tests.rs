@@ -4,7 +4,8 @@
 use std::sync::Arc;
 
 use crate::commands::audio::{
-    waveform_cache_budget_bytes, waveform_cache_key, CachedWaveformPeaks, WaveformCache,
+    slice_cached_waveform_window, waveform_cache_budget_bytes, waveform_cache_key,
+    CachedWaveformPeaks, WaveformCache,
 };
 use crate::*;
 
@@ -28,6 +29,7 @@ fn one_cached_fine_envelope_serves_multiple_windows_without_redecoding() {
         cache.insert(
             key.clone(),
             Arc::new(CachedWaveformPeaks {
+                channel_level: None,
                 sample_rate: 48_000,
                 start_sec: 0.0,
                 duration_secs: 0.1,
@@ -70,6 +72,7 @@ fn a_stale_fine_envelope_is_not_reused_after_a_new_asset_version() {
     app.waveform_peaks.lock().insert(
         old_key.clone(),
         Arc::new(CachedWaveformPeaks {
+                channel_level: None,
             sample_rate: 48_000,
             start_sec: 0.0,
             duration_secs: 0.005,
@@ -80,10 +83,42 @@ fn a_stale_fine_envelope_is_not_reused_after_a_new_asset_version() {
     assert!(app.waveform_peaks.lock().get(&new_key).is_none());
 }
 
+#[test]
+fn whole_asset_envelope_slices_exactly_for_viewports() {
+    // 4 s at 8 kHz: first half quiet, second half loud.
+    let mut samples = vec![0.25f32; 32_000];
+    samples[16_000..].fill(0.8);
+    let fine = ner_audio::analysis::waveform::waveform_level(&[samples], 32_000, 256);
+    let entry = CachedWaveformPeaks {
+                channel_level: None,
+        sample_rate: 8_000,
+        start_sec: 0.0,
+        duration_secs: 4.0,
+        fine,
+    };
+
+    let (early, early_start, early_end) =
+        slice_cached_waveform_window(&entry, 0, 1_000, 64).expect("early viewport");
+    let (late, late_start, late_end) =
+        slice_cached_waveform_window(&entry, 2_000, 3_000, 64).expect("late viewport");
+    assert_eq!((early.frames, early.buckets.len()), (8_000, 64));
+    assert_eq!((late.frames, late.buckets.len()), (8_000, 64));
+    assert!((early_start - 0.0).abs() < 1e-9);
+    assert!((early_end - 1.0).abs() < 1e-9);
+    assert!((late_start - 2.0).abs() < 1e-9);
+    assert!((late_end - 3.0).abs() < 1e-9);
+    assert!((early.buckets[0].peak - 0.25).abs() < 0.01);
+    assert!((late.buckets[0].peak - 0.8).abs() < 0.01);
+
+    // A window outside the cached asset must not be silently clamped.
+    assert!(slice_cached_waveform_window(&entry, 3_500, 4_500, 64).is_none());
+}
+
 // ── PRA-04: bounded waveform cache ─────────────────────────────────────
 
 fn synthetic_entry(buckets: usize) -> Arc<CachedWaveformPeaks> {
     Arc::new(CachedWaveformPeaks {
+                channel_level: None,
         sample_rate: 48_000,
         start_sec: 0.0,
         duration_secs: 1.0,

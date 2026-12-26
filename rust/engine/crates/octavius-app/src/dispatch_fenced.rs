@@ -14,7 +14,7 @@ use octavius_core::history::finish_clip_edit;
 use octavius_core::model::Project;
 use octavius_core::reducer::reduce;
 
-use crate::changed_slices::{changed_slices, SLICE_PROJECT};
+use crate::changed_slices::{audio_plan_changed, changed_slices, SLICE_PROJECT};
 use crate::dispatch::Store;
 
 pub const MAX_RECEIPTS: usize = 256;
@@ -153,6 +153,78 @@ fn hash_json_canonical(value: &serde_json::Value, hasher: &mut DefaultHasher) {
 }
 
 impl Store {
+    /// Apply a gesture under one store lock and one history boundary. Legacy
+    /// open batches cannot be joined because they have no transaction owner.
+    pub fn dispatch_batch_fenced(
+        &mut self,
+        tx_id: Uuid,
+        expected: RevisionFence,
+        commands: Vec<EditorCommand>,
+    ) -> Result<TransactionReceipt, StoreError> {
+        let mut hasher = DefaultHasher::new();
+        commands.len().hash(&mut hasher);
+        for command in &commands {
+            canonical_payload_digest(command).hash(&mut hasher);
+        }
+        let digest = hasher.finish();
+        const TAG: &str = "EDIT_GESTURE_BATCH";
+        if let Some(receipt) = self.receipts.iter().find(|r| r.transaction == tx_id) {
+            return if receipt.command_tag == TAG && receipt.payload_digest == digest && receipt.base == expected {
+                Ok(receipt.clone())
+            } else {
+                Err(StoreError::IdReused)
+            };
+        }
+        let actual = self.fence();
+        if expected != actual {
+            return Err(StoreError::StateDiverged { expected, actual });
+        }
+        self.assert_lineage_valid()?;
+        if self.in_batch() {
+            return Err(StoreError::BatchInProgress);
+        }
+        // History navigation and project lifecycle commands cannot be rolled
+        // back with a content gesture. Reject them before touching the store.
+        if commands.iter().any(|command| {
+            let cap = command_capability(command);
+            !matches!(cap.operation_class, OperationClass::Content | OperationClass::PersistentUi)
+                || matches!(command, EditorCommand::Undo | EditorCommand::Redo
+                    | EditorCommand::CopySelection { .. } | EditorCommand::PasteAtPlayhead { .. }
+                    | EditorCommand::CutSelection { .. } | EditorCommand::EffectCopy { .. }
+                    | EditorCommand::EffectCopyAll { .. } | EditorCommand::EffectPaste { .. })
+        }) {
+            let receipt = TransactionReceipt {
+                transaction: tx_id, command_tag: TAG.to_string(), payload_digest: digest,
+                base: expected, result: Some(actual), id_mappings: Vec::new(),
+                outcome: ReceiptOutcome::Rejected { reason: "unsupported command in edit gesture".into() },
+            };
+            self.record_receipt(receipt.clone());
+            return Ok(receipt);
+        }
+        let previous_changed = self.last_changed.clone();
+        let previous_audio_revision = self.audio_revision;
+        self.begin_batch();
+        let applied = !commands.is_empty() && commands.into_iter().all(|command| self.dispatch(command));
+        if applied {
+            self.end_batch();
+        } else {
+            // The lock is held throughout. No other edit can be present in
+            // this snapshot, and a rejected gesture does not advance fences.
+            self.cancel_batch(true);
+            self.revision = actual.revision;
+            self.lineage_revision = actual.revision;
+            self.audio_revision = previous_audio_revision;
+            self.last_changed = previous_changed;
+        }
+        let receipt = TransactionReceipt {
+            transaction: tx_id, command_tag: TAG.to_string(), payload_digest: digest,
+            base: expected, result: Some(self.fence()), id_mappings: Vec::new(),
+            outcome: if applied { ReceiptOutcome::Committed } else { ReceiptOutcome::NoOp },
+        };
+        self.record_receipt(receipt.clone());
+        Ok(receipt)
+    }
+
     pub fn epoch(&self) -> Uuid {
         self.epoch
     }
@@ -258,10 +330,10 @@ impl Store {
             }
             OperationClass::NonUndoableContent => {
                 let slices = changed_slices(&cmd);
+                let audio_structural = audio_plan_changed(&cmd);
                 let ok = reduce(&mut self.project, cmd);
                 if ok && self.batch_depth == 0 {
-                    self.revision += 1;
-                    self.lineage_revision = self.revision;
+                    self.bump_revision(audio_structural);
                     if !slices.is_empty() {
                         self.last_changed = slices;
                     }
@@ -278,12 +350,12 @@ impl Store {
                     self.effect_clipboard.clear();
                     self.batch_depth = 0;
                     self.batch_before = None;
+                    self.batch_checkpoints.clear();
                     self.batch_edits = None;
                     self.batch_poisoned = false;
                     self.receipts.clear();
                     self.pending_approvals.clear();
-                    self.revision += 1;
-                    self.lineage_revision = self.revision;
+                    self.bump_revision(true);
                     self.last_changed = vec![SLICE_PROJECT.to_string()];
                 }
                 ok
@@ -293,14 +365,14 @@ impl Store {
                     handled
                 } else {
                     let slices = changed_slices(&cmd);
+                    let audio_structural = audio_plan_changed(&cmd);
                     if self.batch_depth == 0 {
                         if let Some(capture) = capture_clip_edit(&self.project, &cmd) {
                             let ok = reduce(&mut self.project, cmd);
                             if ok {
                                 if let Some(edit) = finish_clip_edit(&self.project, capture) {
                                     self.history.push_clip_edit(edit);
-                                    self.revision += 1;
-                                    self.lineage_revision = self.revision;
+                                    self.bump_revision(audio_structural);
                                     if !slices.is_empty() {
                                         self.last_changed = slices;
                                     }
@@ -312,8 +384,7 @@ impl Store {
                             let ok = reduce(&mut self.project, cmd);
                             if ok {
                                 self.history.push(&before);
-                                self.revision += 1;
-                                self.lineage_revision = self.revision;
+                                self.bump_revision(audio_structural);
                                 if !slices.is_empty() {
                                     self.last_changed = slices;
                                 }
@@ -403,8 +474,10 @@ impl Store {
     pub fn rollback_batch(&mut self) -> RevisionFence {
         if self.batch_depth > 0 {
             self.batch_depth = 0;
+            self.batch_checkpoints.clear();
             self.batch_edits = None;
             self.batch_poisoned = false;
+            self.batch_audio_structural = false;
             if let Some(before) = self.batch_before.take() {
                 self.project = before;
             }
@@ -470,6 +543,57 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rejected_gesture_identity_cannot_be_reused_for_a_different_payload() {
+        use octavius_core::commands::set_project_name;
+        let mut store = Store::new("original");
+        let base = store.fence();
+        let id = Uuid::new_v4();
+        let rejected = store.dispatch_batch_fenced(id, base, vec![EditorCommand::Undo]).unwrap();
+        assert!(matches!(rejected.outcome, ReceiptOutcome::Rejected { .. }));
+        assert_eq!(store.dispatch_batch_fenced(id, base, vec![EditorCommand::Undo]).unwrap(), rejected);
+        assert_eq!(store.dispatch_batch_fenced(id, base, vec![set_project_name("changed")]), Err(StoreError::IdReused));
+        assert_eq!(store.project.name, "original");
+    }
+
+    #[test]
+    fn fenced_gesture_is_atomic_idempotent_and_undoable() {
+        use octavius_core::commands::set_project_name;
+        let mut store = Store::new("original");
+        let base = store.fence();
+        let failed = store.dispatch_batch_fenced(Uuid::new_v4(), base, vec![
+            set_project_name("temporary"),
+            EditorCommand::DeleteClip { clipIds: vec!["missing".into()] },
+        ]).unwrap();
+        assert_eq!(failed.outcome, ReceiptOutcome::NoOp);
+        assert_eq!(store.project.name, "original");
+        assert_eq!(store.fence(), base);
+        let tx = Uuid::new_v4();
+        let commands = vec![set_project_name("one"), set_project_name("two")];
+        let accepted = store.dispatch_batch_fenced(tx, base, commands.clone()).unwrap();
+        assert_eq!(accepted.outcome, ReceiptOutcome::Committed);
+        assert_eq!(store.project.name, "two");
+        assert_eq!(store.dispatch_batch_fenced(tx, base, commands).unwrap(), accepted);
+        let undone = store.undo_fenced(accepted.result.unwrap()).unwrap();
+        assert_eq!(store.project.name, "original");
+        store.redo_fenced(undone).unwrap();
+        assert_eq!(store.project.name, "two");
+    }
+
+    #[test]
+    fn fenced_gesture_never_joins_an_unowned_batch_or_stale_fence() {
+        use octavius_core::commands::set_project_name;
+        let mut store = Store::new("original");
+        let base = store.fence();
+        store.begin_batch();
+        store.dispatch(set_project_name("other gesture"));
+        assert_eq!(store.dispatch_batch_fenced(Uuid::new_v4(), base, vec![set_project_name("bad")]), Err(StoreError::BatchInProgress));
+        assert_eq!(store.project.name, "other gesture");
+        store.end_batch();
+        assert!(matches!(store.dispatch_batch_fenced(Uuid::new_v4(), base, vec![set_project_name("stale")]), Err(StoreError::StateDiverged { .. })));
+        assert_eq!(store.project.name, "other gesture");
+    }
     use octavius_core::commands::{set_playhead, set_project_name};
 
     #[test]

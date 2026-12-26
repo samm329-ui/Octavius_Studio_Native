@@ -1,6 +1,13 @@
 use crate::*;
 use super::perf::*;
-use octavius_playback::scene::{warm_priority_admitted, WarmIdentity, WarmRequest};
+use octavius_playback::scene::{warm_priority_admitted, WarmIdentity, WarmPriority, WarmRequest};
+
+/// Estimate the transient decode work for optional render-ahead priming.
+/// Current-frame and transition recovery keep their existing admission policy.
+/// Retained decoder buffers remain accounted for by their decoder owners.
+fn background_warm_estimate(priority: WarmPriority) -> Option<u64> {
+    (priority == WarmPriority::RenderAhead).then_some(64 * 1024 * 1024)
+}
 
 /// Identity verdict for one warm request, shared by the pre-lookup and
 /// pre-preparation checks.
@@ -215,6 +222,19 @@ pub(crate) fn spawn_decode_warmer(app: tauri::AppHandle) {
                             continue;
                         }
                     }
+                    // Optional ahead work competes with other background jobs.
+                    // Keep this reservation on the warmer thread only. The
+                    // live render path never waits for admission or reclamation.
+                    let _reservation = match background_warm_estimate(request.priority) {
+                        Some(bytes) => match ner_protocol::resource_pressure::try_reserve_background(bytes) {
+                            Some(reservation) => Some(reservation),
+                            None => {
+                                state.warm_requests.note_pressure_suppressed();
+                                continue;
+                            }
+                        },
+                        None => None,
+                    };
                     // Non-consuming prime (see above): safe to run
                     // concurrently with the live tick on the same provider.
                     // The return type is `()`, so provider-internal failure is
@@ -560,7 +580,16 @@ pub(crate) fn ensure_snapshot_with_budget(
 mod tests {
     use super::*;
     use ner_protocol::resource_pressure::ResourcePressureTier;
-    use octavius_playback::scene::WarmPriority;
+
+    #[test]
+    fn only_optional_render_ahead_uses_background_reservations() {
+        assert_eq!(background_warm_estimate(WarmPriority::CurrentFrame), None);
+        assert_eq!(background_warm_estimate(WarmPriority::Transition), None);
+        assert_eq!(
+            background_warm_estimate(WarmPriority::RenderAhead),
+            Some(64 * 1024 * 1024)
+        );
+    }
 
     fn request(priority: WarmPriority, identity: WarmIdentity) -> WarmRequest {
         WarmRequest::identified("provider-key", 100.0, priority, identity)

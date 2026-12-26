@@ -1,0 +1,39 @@
+{
+  "command": [
+    "pnpm",
+    "exec",
+    "node",
+    "--import",
+    "tsx",
+    "--test",
+    "--test-concurrency=1",
+    "tests/scoped-cancellation-integration.test.ts",
+    "tests/clipboard-batch-contract.test.ts"
+  ],
+  "actual_command": [
+    "C:\\WINDOWS\\system32\\cmd.exe",
+    "/d",
+    "/s",
+    "/c",
+    "C:\\Users\\jishu\\AppData\\Roaming\\npm\\pnpm.CMD exec node --import tsx --test --test-concurrency=1 tests/scoped-cancellation-integration.test.ts tests/clipboard-batch-contract.test.ts"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\apps\\editor-ui",
+  "timeout_seconds": 180.0,
+  "source_before": "fd476aa7830622be43f5a89e7fb4baaeb73b49977ca12a6a800ae573c47784a7",
+  "start": "2026-12-26T00:26:37.476572+00:00",
+  "min_available_gib": 0.5,
+  "min_disk_gib": 2,
+  "environment": {
+    "CARGO_TARGET_DIR": "D:\\octavius-tauri-target",
+    "CARGO_BUILD_JOBS": null,
+    "TAURI_CONFIG": null,
+    "OCTAVIUS_STORE_PROBE": "D:\\octavius-v21-mission-target-9d826cb1\\debug\\examples\\editor_bridge_probe.exe"
+  },
+  "pid": 6428,
+  "exit_code": 0,
+  "end": "2026-12-26T00:26:40.511657+00:00",
+  "elapsed_seconds": 3.031,
+  "outcome": "pass",
+  "source_after": "fd476aa7830622be43f5a89e7fb4baaeb73b49977ca12a6a800ae573c47784a7",
+  "source_unchanged": true
+}

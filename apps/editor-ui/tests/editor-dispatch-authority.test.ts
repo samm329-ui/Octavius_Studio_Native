@@ -56,7 +56,6 @@ const ALLOWED_DIRECT_DISPATCH: Record<string, number> = {
 	// replay every ADD_CLIP outside that batch, and the Rust reducer
 	// declines an ADD_CLIP whose lane does not exist yet.
 	"menu-bar.tsx": 2,
-	"timeline/timeline.tsx": 2,
 	// The move gesture: the per-frame flush is a LOCAL projection only (a
 	// dispatch per animation frame would mean 60 native batches a second), and
 	// `finalizeDrag` mirrors the committed commands to Rust as ONE batch
@@ -69,7 +68,6 @@ const ALLOWED_DIRECT_DISPATCH: Record<string, number> = {
 	// and then replayed to Rust in ONE native batch via `replayRecordedBatch`.
 	// The two direct dispatches are that local batch, not an unmirrored bypass.
 	"panels/source-monitor/source-edit.ts": 2,
-	"timeline/timeline-drag-session.ts": 8, // 4 = moveClip/overwrite/preview lanes; +4 = paired-audio lane creation at the video-ghost commit (create paired A{1..n}, pair both directions, move the linked audio there)
 	// The throttled playhead / transport ECHO of the clock the native side already owns:
 	// mirroring it back would re-anchor the Rust clock and cancel in-flight
 	// preview renders at the echo rate. `native-transport-driver` holds three
@@ -91,6 +89,14 @@ const ALLOWED_DIRECT_DISPATCH: Record<string, number> = {
 };
 
 const DISPATCH_PATTERN = /engineStore\.dispatch\(/g;
+
+// These local drafts are committed through scoped native projection batches.
+// Keep the exception limited to the exact call sites and verify their shape.
+const LOCAL_DRAFTS: Record<string, string> = {
+	"curves/use-curve-staging.ts": "engineStore.dispatch(setKeyframeTrack(clipId, property, track), { skipHistory: true })",
+	"timeline/timeline-drag-session.ts": "engineStore.dispatch(command, { skipHistory: isNativeShell() })",
+	"timeline/timeline-trim-handler.ts": "engineStore.dispatch(command, { skipHistory: true })",
+};
 
 function listSourceFiles(dir: string, out: string[] = []): string[] {
 	for (const entry of readdirSync(dir)) {
@@ -115,6 +121,12 @@ test("no production editor source dispatches outside the audited allow-list", ()
 		const matches = text.match(DISPATCH_PATTERN);
 		if (!matches || matches.length === 0) continue;
 		const rel = relative(EDITOR_ROOT, file).split(sep).join("/");
+		if (LOCAL_DRAFTS[rel]) {
+			assert.equal(matches.length, 1, `${rel} must have exactly one local draft dispatch`);
+			assert.ok(text.includes(LOCAL_DRAFTS[rel]), `${rel} must suppress native-authority history`);
+			assert.match(text, /nativeProjectionTransactions|commitProjectionBatch/, `${rel} needs a scoped commit`);
+			continue;
+		}
 		counts.set(rel, matches.length);
 	}
 

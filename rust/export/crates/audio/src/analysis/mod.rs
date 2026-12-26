@@ -20,6 +20,7 @@
 //!   sentinel numbers (except `-inf` dB, which is the correct measurement for
 //!   digital silence and is what every existing graph already handles).
 
+pub mod channel_waveform;
 pub mod detect;
 pub mod loudness;
 pub mod spectrum;

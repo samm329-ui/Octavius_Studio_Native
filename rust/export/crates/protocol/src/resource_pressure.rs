@@ -396,6 +396,15 @@ static DELIVERY_HELD_FRAME_BYTES: AtomicU64 = AtomicU64::new(0);
 
 static SOFT_CEILING_BYTES: AtomicU64 = AtomicU64::new(DEFAULT_SOFT_CEILING_BYTES);
 static HARD_CEILING_BYTES: AtomicU64 = AtomicU64::new(DEFAULT_HARD_CEILING_BYTES);
+static PROCESS_TREE_PRIVATE_BYTES: AtomicU64 = AtomicU64::new(0);
+
+pub fn publish_process_tree_private_bytes(bytes: Option<u64>) {
+    PROCESS_TREE_PRIVATE_BYTES.store(bytes.unwrap_or(0), Ordering::Release);
+}
+
+fn process_tree_budget(total_physical: u64) -> u64 {
+    (total_physical / 4).clamp(512 * 1024 * 1024, 8 * 1024 * 1024 * 1024)
+}
 static RECLAIMS_TRIGGERED: AtomicU64 = AtomicU64::new(0);
 static BYTES_RECLAIMED_TOTAL: AtomicU64 = AtomicU64::new(0);
 static NEXT_RECLAIMER_ID: AtomicU64 = AtomicU64::new(1);
@@ -442,6 +451,14 @@ impl SubsystemAccounting {
     pub fn get(&self) -> u64 {
         self.bytes.load(Ordering::Relaxed)
     }
+
+    /// Add bytes owned by an independently completing background job.
+    pub fn add(&self, bytes: u64) {
+        if bytes != 0 {
+            self.bytes.fetch_add(bytes, Ordering::AcqRel);
+            add_subsystem_bytes(self.subsystem, bytes);
+        }
+    }
 }
 
 impl Drop for SubsystemAccounting {
@@ -481,6 +498,9 @@ pub struct GlobalResourceSnapshot {
     /// The last published machine headroom. `None` before the first sample,
     /// which is a fact worth reporting rather than papering over with zeros.
     pub system_headroom: Option<SystemHeadroom>,
+    /// Independent process-tree private commit, when sampled. It is never
+    /// added to the tracked subsystem bytes.
+    pub process_tree_private_bytes: Option<u64>,
     pub soft_ceiling_bytes: u64,
     pub hard_ceiling_bytes: u64,
     pub pressure_events_total: u64,
@@ -816,6 +836,153 @@ pub enum AdmissionOutcome {
     },
 }
 
+/// An atomic-only budget observation. This does not reserve bytes and cannot
+/// reclaim memory. Owners must enforce their own local limits after checking.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MemoryBudgetCheck {
+    WithinBudget,
+    OverBudget { total_bytes: u64, requested_bytes: u64, hard_ceiling_bytes: u64 },
+}
+
+fn memory_budget_check(total: u64, requested: u64, hard: u64) -> MemoryBudgetCheck {
+    if total.saturating_add(requested) <= hard {
+        MemoryBudgetCheck::WithinBudget
+    } else {
+        MemoryBudgetCheck::OverBudget {
+            total_bytes: total,
+            requested_bytes: requested,
+            hard_ceiling_bytes: hard,
+        }
+    }
+}
+
+/// Observe tracked pressure without locking, invoking reclaimers or recording
+/// events. Deadline-sensitive owners must use preallocated local capacity.
+pub fn check_memory_budget_no_reclaim(requested_bytes: u64) -> MemoryBudgetCheck {
+    memory_budget_check(
+        aggregate_memory_snapshot().total_bytes,
+        requested_bytes,
+        HARD_CEILING_BYTES.load(Ordering::Relaxed),
+    )
+}
+
+static BACKGROUND_RESERVATIONS: AtomicU64 = AtomicU64::new(0);
+// Shared ceiling for background and explicitly user-initiated work.
+static ALL_WORK_RESERVATIONS: AtomicU64 = AtomicU64::new(0);
+
+struct ReservationCounter {
+    bytes: u64,
+    counter: &'static AtomicU64,
+}
+
+impl Drop for ReservationCounter {
+    fn drop(&mut self) { self.counter.fetch_sub(self.bytes, Ordering::AcqRel); }
+}
+
+/// A short-lived estimate for optional background work. This is separate from
+/// owned-byte accounting and is released when the worker actually exits.
+pub struct BackgroundReservation {
+    bytes: u64,
+    counter: &'static AtomicU64,
+    _overall: Option<ReservationCounter>,
+}
+
+impl Drop for BackgroundReservation {
+    fn drop(&mut self) {
+        self.counter.fetch_sub(self.bytes, Ordering::AcqRel);
+    }
+}
+
+/// Best-effort noncritical admission. Never locks or invokes reclaimers.
+/// Domain owners retain scheduling, cancellation and their own memory limits.
+pub fn try_reserve_background(bytes: u64) -> Option<BackgroundReservation> {
+    let physical = SYS_TOTAL_PHYS.load(Ordering::Relaxed);
+    let private = PROCESS_TREE_PRIVATE_BYTES.load(Ordering::Acquire);
+    let mut reservation = reserve_background_with(
+        &BACKGROUND_RESERVATIONS,
+        bytes,
+        aggregate_memory_snapshot().total_bytes,
+        HARD_CEILING_BYTES.load(Ordering::Relaxed),
+        (private > 0 && physical > 0).then(|| (private, process_tree_budget(physical))),
+        system_pressure_tier(),
+    )?;
+    reservation._overall = Some(reserve_work_with(
+        &ALL_WORK_RESERVATIONS, bytes, aggregate_memory_snapshot().total_bytes,
+        HARD_CEILING_BYTES.load(Ordering::Relaxed),
+        (private > 0 && physical > 0).then(|| (private, process_tree_budget(physical))),
+        system_pressure_tier(),
+    )?);
+    Some(reservation)
+}
+
+/// Admission for an explicitly requested, potentially large foreground job.
+/// It shares the hard and process ceilings with background work. The owner
+/// controls cancellation and its own maximum job size.
+pub struct ForegroundReservation { _counter: ReservationCounter }
+
+pub fn try_reserve_foreground(bytes: u64) -> Option<ForegroundReservation> {
+    let physical = SYS_TOTAL_PHYS.load(Ordering::Relaxed);
+    let private = PROCESS_TREE_PRIVATE_BYTES.load(Ordering::Acquire);
+    reserve_work_with(
+        &ALL_WORK_RESERVATIONS, bytes, aggregate_memory_snapshot().total_bytes,
+        HARD_CEILING_BYTES.load(Ordering::Relaxed),
+        (private > 0 && physical > 0).then(|| (private, process_tree_budget(physical))),
+        system_pressure_tier(),
+    ).map(|counter| ForegroundReservation { _counter: counter })
+}
+
+fn reserve_work_with(
+    counter: &'static AtomicU64, bytes: u64, total: u64, hard: u64,
+    process: Option<(u64, u64)>, tier: ResourcePressureTier,
+) -> Option<ReservationCounter> {
+    if tier == ResourcePressureTier::Critical { return None; }
+    let mut reserved = counter.load(Ordering::Acquire);
+    for _ in 0..4 {
+        let next = reserved.checked_add(bytes)?;
+        if total.saturating_add(next) > hard || process.is_some_and(|(private, limit)| private.saturating_add(next) > limit) {
+            return None;
+        }
+        match counter.compare_exchange_weak(reserved, next, Ordering::AcqRel, Ordering::Acquire) {
+            Ok(_) => return Some(ReservationCounter { bytes, counter }),
+            Err(current) => reserved = current,
+        }
+    }
+    None
+}
+
+/// The same bounded admission operation is used with isolated counters in tests.
+fn reserve_background_with(
+    counter: &'static AtomicU64,
+    bytes: u64,
+    total: u64,
+    hard: u64,
+    process: Option<(u64, u64)>,
+    tier: ResourcePressureTier,
+) -> Option<BackgroundReservation> {
+    const MAX_BACKGROUND_BYTES: u64 = 128 * 1024 * 1024;
+    if tier == ResourcePressureTier::Critical { return None; }
+    let mut reserved = counter.load(Ordering::Acquire);
+    for _ in 0..4 {
+        let next = reserved.checked_add(bytes)?;
+        if next > MAX_BACKGROUND_BYTES || total.saturating_add(next) > hard
+            || process.is_some_and(|(private, limit)| private.saturating_add(next) > limit) {
+            return None;
+        }
+        match counter.compare_exchange_weak(
+            reserved, next, Ordering::AcqRel, Ordering::Acquire,
+        ) {
+            Ok(_) => return Some(BackgroundReservation { bytes, counter, _overall: None }),
+            Err(current) => reserved = current,
+        }
+    }
+    None
+}
+
+/// Estimated bytes currently reserved by optional background workers.
+pub fn background_reserved_bytes() -> u64 {
+    BACKGROUND_RESERVATIONS.load(Ordering::Acquire)
+}
+
 /// Request admission against the global hard resource ceiling (768 MiB default
 /// for tracked subsystem budgets; does not cap OS process RAM or physical VRAM).
 /// At hard pressure, runs safe reclamation first, recalculates accounted memory,
@@ -882,6 +1049,10 @@ pub fn global_resource_snapshot() -> GlobalResourceSnapshot {
         tier: current_pressure_tier(),
         accounted_tier: accounted_pressure_tier(),
         system_headroom: system_headroom(),
+        process_tree_private_bytes: match PROCESS_TREE_PRIVATE_BYTES.load(Ordering::Acquire) {
+            0 => None,
+            bytes => Some(bytes),
+        },
         soft_ceiling_bytes: SOFT_CEILING_BYTES.load(Ordering::Relaxed),
         hard_ceiling_bytes: HARD_CEILING_BYTES.load(Ordering::Relaxed),
         pressure_events_total: PRESSURE_COUNT.load(Ordering::Relaxed),
@@ -984,6 +1155,68 @@ pub fn try_zeroed_bytes(tag: &'static str, len: usize) -> Result<Vec<u8>, Alloca
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn background_admission_accounts_concurrency_and_releases_on_all_exits() {
+        static RESERVED: AtomicU64 = AtomicU64::new(0);
+        const MIB: u64 = 1024 * 1024;
+        let reserve = |bytes, total, tier| {
+            reserve_background_with(&RESERVED, bytes, total, 256 * MIB, None, tier)
+        };
+        assert!(reserve(1, 0, ResourcePressureTier::Critical).is_none());
+        assert!(reserve(2 * MIB, 255 * MIB, ResourcePressureTier::Normal).is_none());
+        let soft = reserve(8 * MIB, 0, ResourcePressureTier::Elevated).unwrap();
+        assert_eq!(RESERVED.load(Ordering::Acquire), 8 * MIB);
+        drop(soft);
+        assert!(reserve_background_with(&RESERVED, MIB, 0, 256 * MIB,
+            Some((10 * MIB, 10 * MIB)), ResourcePressureTier::Normal).is_none());
+
+        let barrier = std::sync::Barrier::new(9);
+        std::thread::scope(|scope| {
+            let mut workers = Vec::new();
+            for _ in 0..8 {
+                let barrier = &barrier;
+                workers.push(scope.spawn(move || {
+                    let permit = reserve_background_with(&RESERVED, 32 * MIB, 0,
+                        256 * MIB, None, ResourcePressureTier::Normal);
+                    barrier.wait();
+                    barrier.wait();
+                    drop(permit);
+                }));
+            }
+            barrier.wait();
+            assert!(RESERVED.load(Ordering::Acquire) <= 128 * MIB);
+            assert!(reserve(129 * MIB, 0, ResourcePressureTier::Normal).is_none());
+            barrier.wait();
+            for worker in workers { worker.join().unwrap(); }
+        });
+        assert_eq!(RESERVED.load(Ordering::Acquire), 0);
+        let failure = std::panic::catch_unwind(|| {
+            let _permit = reserve(64 * MIB, 0, ResourcePressureTier::Normal).unwrap();
+            panic!("simulated worker failure");
+        });
+        assert!(failure.is_err());
+        assert_eq!(RESERVED.load(Ordering::Acquire), 0);
+        let _next = reserve(128 * MIB, 0, ResourcePressureTier::Normal).unwrap();
+        assert!(reserve(1, 0, ResourcePressureTier::Normal).is_none());
+    }
+
+    #[test]
+    fn foreground_and_background_share_the_work_ceiling() {
+        static TOTAL: AtomicU64 = AtomicU64::new(0);
+        const MIB: u64 = 1024 * 1024;
+        let reserve = |bytes, tier| reserve_work_with(&TOTAL, bytes, 32 * MIB, 256 * MIB, None, tier);
+        assert!(reserve(MIB, ResourcePressureTier::Critical).is_none());
+        let foreground = reserve(160 * MIB, ResourcePressureTier::Normal).unwrap();
+        let background = reserve(64 * MIB, ResourcePressureTier::Elevated).unwrap();
+        assert_eq!(TOTAL.load(Ordering::Acquire), 224 * MIB);
+        assert!(reserve(MIB, ResourcePressureTier::Normal).is_none());
+        drop(foreground);
+        assert_eq!(TOTAL.load(Ordering::Acquire), 64 * MIB);
+        assert!(reserve_work_with(&TOTAL, MIB, 0, 256 * MIB, Some((100 * MIB, 120 * MIB)), ResourcePressureTier::Normal).is_none());
+        drop(background);
+        assert_eq!(TOTAL.load(Ordering::Acquire), 0);
+    }
 
     #[test]
     fn every_tracked_subsystem_has_a_registered_reclaimer_or_a_documented_exemption() {

@@ -90,22 +90,24 @@ fn decode_trimmed(
     path: &Path,
     in_ms: Option<f64>,
     out_ms: Option<f64>,
+    expected_geometry: (u32, u16),
 ) -> Result<AudioBuffer, String> {
     let mixer = ner_audio::AudioMixer::new(48_000, 2);
-    let decoded = mixer
-        .decode_audio_file(path)
+    let start_ms = in_ms.filter(|v| v.is_finite()).unwrap_or(0.0).max(0.0);
+    let limit_ms = start_ms + 1_800_001.0;
+    let end_ms = out_ms.filter(|v| v.is_finite()).unwrap_or(limit_ms).min(limit_ms);
+    if end_ms <= start_ms {
+        return Err("empty clip range for Audio Lab (trim covers no audio)".to_string());
+    }
+    let (decoded, _) = mixer.decode_audio_range(path, start_ms, Some(end_ms))
         .map_err(|e| format!("audio decode failed: {e:#}"))?;
+    if (decoded.sample_rate, decoded.channels) != expected_geometry {
+        return Err("Audio Lab source geometry changed after admission; retry the operation".into());
+    }
     let channels = (decoded.channels.max(1)) as usize;
-    let sr = decoded.sample_rate as f64;
     let total_frames = decoded.samples.len() / channels;
-    let start = in_ms
-        .map(|v| ((v / 1000.0) * sr) as usize)
-        .unwrap_or(0)
-        .min(total_frames);
-    let end = out_ms
-        .map(|v| ((v / 1000.0) * sr) as usize)
-        .unwrap_or(total_frames)
-        .min(total_frames);
+    let start = 0;
+    let end = total_frames;
     if end <= start {
         return Err("empty clip range for Audio Lab (trim covers no audio)".to_string());
     }
@@ -135,6 +137,28 @@ fn encode_wav(buf: &AudioBuffer) -> Result<Vec<u8>, String> {
             .with_bit_depth(craft_audio::BitDepth::Float32),
     )
     .map_err(|e| format!("wav encode failed: {e}"))
+}
+
+struct LabReservation {
+    _permit: ner_protocol::resource_pressure::ForegroundReservation,
+    geometry: (u32, u16),
+}
+
+fn reserve_lab_work(path: &Path, in_ms: Option<f64>, out_ms: Option<f64>)
+    -> Result<LabReservation, String>
+{
+    let geometry = ner_audio::AudioMixer::probe_decode_geometry(path)
+        .map_err(|e| format!("cannot probe Audio Lab source: {e:#}"))?;
+    let start = in_ms.filter(|v| v.is_finite()).unwrap_or(0.0).max(0.0);
+    let duration = out_ms.filter(|v| v.is_finite()).map(|end| (end - start).min(1_800_001.0))
+        .unwrap_or(1_800_001.0);
+    let estimate = octavius_audio_lab_core::work_budget::estimated_working_set(geometry.0, geometry.1, duration)?;
+    // Audio Lab is a user-requested whole-buffer job. It shares the hard
+    // ceiling with background reservations and remains single-flight.
+    let permit = ner_protocol::resource_pressure::try_reserve_foreground(estimate)
+        .ok_or_else(|| format!("Audio Lab needs an estimated {} MiB; select a shorter range or retry under lower memory pressure", estimate.div_ceil(1024 * 1024)))?;
+    tracing::info!(estimated_bytes = estimate, rate = geometry.0, channels = geometry.1, "Audio Lab work admitted");
+    Ok(LabReservation { _permit: permit, geometry })
 }
 
 /// True peak measured on the encoded-then-decoded bytes (the standalone
@@ -199,8 +223,9 @@ pub(crate) async fn octavius_audio_lab_process(
         let state = app.state::<AppState>();
         let shell_state: &AppState = &state;
         let (dir, resolved) = resolve_lab_source(shell_state, &native_path)?;
+        let reservation = reserve_lab_work(&resolved, in_ms, out_ms)?;
         let (size, mtime_ns, _canonical) = source_fingerprint(&resolved)?;
-        let buf = decode_trimmed(&resolved, in_ms, out_ms)?;
+        let buf = decode_trimmed(&resolved, in_ms, out_ms, reservation.geometry)?;
         let out = process_buffer(buf, &fx_state)?;
         let bytes = encode_wav(&out.audition)?;
         let true_peak_exported = exported_true_peak(&bytes, out.true_peak_after);
@@ -326,7 +351,8 @@ pub(crate) async fn octavius_audio_lab_apply(
             }
         }
 
-        let buf = decode_trimmed(&resolved, in_ms, out_ms)?;
+        let reservation = reserve_lab_work(&resolved, in_ms, out_ms)?;
+        let buf = decode_trimmed(&resolved, in_ms, out_ms, reservation.geometry)?;
         let out = process_buffer(buf, &fx_state)?;
         let bytes = encode_wav(&out.cleaned)?;
 

@@ -377,6 +377,45 @@ pub(crate) struct ShapedGlyph {
     pub(crate) adv: f32,
 }
 
+// FontStore returns immutable 'static font data. Its address and length thus
+// identify the actual face for the lifetime of this cache, including when a
+// family is reloaded. Color and opacity do not affect shaping.
+type ShapeKey = (usize, usize, String, u32, u16);
+thread_local! {
+    static SHAPES: std::cell::RefCell<(u64, usize, HashMap<ShapeKey, (u64, usize, Vec<ShapedGlyph>)>)> =
+        std::cell::RefCell::new((0, 0, HashMap::new()));
+}
+
+pub(crate) fn shape_text_cached(
+    bytes: &'static [u8], text: &str, px: f32, weight: u16,
+) -> Option<Vec<ShapedGlyph>> {
+    const MAX_BYTES: usize = 4 * 1024 * 1024;
+    const MAX_ENTRIES: usize = 512;
+    let key = (bytes.as_ptr() as usize, bytes.len(), text.to_string(), px.to_bits(), weight);
+    if let Some(glyphs) = SHAPES.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        cache.0 = cache.0.wrapping_add(1);
+        let seq = cache.0;
+        cache.2.get_mut(&key).map(|entry| { entry.0 = seq; entry.2.clone() })
+    }) { return Some(glyphs); }
+    let glyphs = shape_text_rustybuzz(bytes, text, px, weight)?;
+    let size = text.len().saturating_add(glyphs.capacity().saturating_mul(std::mem::size_of::<ShapedGlyph>()))
+        .saturating_add(std::mem::size_of::<ShapeKey>() + 3 * std::mem::size_of::<usize>());
+    if size <= MAX_BYTES {
+        SHAPES.with(|cache| {
+            let mut cache = cache.borrow_mut();
+            while cache.2.len() >= MAX_ENTRIES || cache.1.saturating_add(size) > MAX_BYTES {
+                let Some(oldest) = cache.2.iter().min_by_key(|(_, entry)| entry.0).map(|(k, _)| k.clone()) else { break };
+                if let Some((_, bytes, _)) = cache.2.remove(&oldest) { cache.1 = cache.1.saturating_sub(bytes); }
+            }
+            let seq = cache.0;
+            cache.1 += size;
+            cache.2.insert(key, (seq, size, glyphs.clone()));
+        });
+    }
+    Some(glyphs)
+}
+
 /// Shape `text` with `rustybuzz` at `px` em-pixels and `weight` (applying the
 /// `wght` variation axis when present on variable fonts). Shared between
 /// `FontStore::measure_styled` and `skia_paint` so layout measurement and
@@ -447,7 +486,7 @@ impl TextMeasurer for FontStore {
     ) -> f64 {
         if !use_legacy_measuring() {
             if let Some(bytes) = self.font_bytes_for(family, weight, style) {
-                if let Some(glyphs) = shape_text_rustybuzz(bytes, text, font_size as f32, weight) {
+                if let Some(glyphs) = shape_text_cached(bytes, text, font_size as f32, weight) {
                     return glyphs.iter().map(|g| g.adv as f64).sum();
                 }
             }
@@ -520,6 +559,20 @@ pub(crate) fn parse_color(hex: &str) -> Option<[u8; 4]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shape_cache_uses_face_text_size_and_weight() {
+        SHAPES.with(|cache| *cache.borrow_mut() = (0, 0, HashMap::new()));
+        let bytes = fallback_font_bytes();
+        let first = shape_text_cached(bytes, "Hello", 24.0, 400).unwrap();
+        let second = shape_text_cached(bytes, "Hello", 24.0, 400).unwrap();
+        assert_eq!(first.len(), second.len());
+        SHAPES.with(|cache| assert_eq!(cache.borrow().2.len(), 1));
+        shape_text_cached(bytes, "Hello", 25.0, 400).unwrap();
+        shape_text_cached(bytes, "World", 24.0, 400).unwrap();
+        shape_text_cached(bytes, "Hello", 24.0, 700).unwrap();
+        SHAPES.with(|cache| assert_eq!(cache.borrow().2.len(), 4));
+    }
 
     fn inter_store() -> FontStore {
         let mut store = FontStore::new();

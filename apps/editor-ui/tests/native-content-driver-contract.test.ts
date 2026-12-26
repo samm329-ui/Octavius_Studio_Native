@@ -65,7 +65,7 @@ function recordingInvoke(
 		if (command === "octavius_project_envelope") {
 			return Promise.resolve({ fence: { epoch: "test-epoch", revision: 0 }, project: {} } as unknown as T);
 		}
-		if (command === "octavius_dispatch_fenced") {
+		if (command === "octavius_dispatch_fenced" || command === "octavius_dispatch_batch_fenced") {
 			return Promise.resolve({
 				applied: result,
 				fence: { epoch: "test-epoch", revision: 1 },
@@ -133,10 +133,10 @@ test("native batches execute as one queued transaction", async () => {
 	assert.equal(result, true);
 	assert.deepEqual(
 		calls.map((call) => call.command),
-		["octavius_project_envelope", "octavius_batch_begin", "octavius_dispatch_fenced", "octavius_dispatch_fenced", "octavius_batch_end", "octavius_project_envelope"],
+		["octavius_project_envelope", "octavius_dispatch_batch_fenced"],
 	);
 	assert.deepEqual(
-		calls.slice(2, 4).map((call) => (call.args?.command as { type: string }).type),
+		(calls[1].args?.commands as Array<{ type: string }>).map((command) => command.type),
 		["ADD_TRACK", "ADD_CLIP"],
 	);
 });
@@ -161,14 +161,14 @@ test("a keyframe gesture keeps begin → moves → end order through the mailbox
 	);
 });
 
-test("native batches roll back when a command is declined", async () => {
+test("native batches report a declined atomic transaction without a shared batch", async () => {
 	const calls: Call[] = [];
 	const router = createNativeContentRouter(((command, args) => {
 		calls.push({ command, args });
 		if (command === "octavius_project_envelope") {
 			return Promise.resolve({ fence: { epoch: "test-epoch", revision: 0 }, project: {} });
 		}
-		if (command === "octavius_dispatch_fenced") {
+		if (command === "octavius_dispatch_batch_fenced") {
 			return Promise.resolve({
 				applied: false,
 				fence: { epoch: "test-epoch", revision: 0 },
@@ -182,13 +182,10 @@ test("native batches roll back when a command is declined", async () => {
 	const clip = { id: "clip-2", trackId: track.id } as unknown as Clip;
 
 	if (!router.batchCommands) throw new Error("batchCommands is required");
-	await assert.rejects(
-		router.batchCommands([addTrack(track), addClip(clip, track.id)]),
-		/native declined ADD_TRACK/,
-	);
+	assert.equal(await router.batchCommands([addTrack(track), addClip(clip, track.id)]), false);
 	assert.deepEqual(
 		calls.map((call) => call.command),
-		["octavius_project_envelope", "octavius_batch_begin", "octavius_dispatch_fenced", "octavius_batch_cancel"],
+		["octavius_project_envelope", "octavius_dispatch_batch_fenced"],
 	);
 });
 

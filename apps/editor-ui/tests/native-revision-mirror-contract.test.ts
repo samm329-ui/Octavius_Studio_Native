@@ -24,6 +24,7 @@ import assert from "node:assert/strict";
 
 import {
 	installNativeRevisionMirror,
+	getLastSeenAudioRevision,
 	getLastSeenNativeRevision,
 	getLastSeenChangedSlices,
 	lastChangeWasWholeProject,
@@ -126,6 +127,36 @@ test("a malformed or empty `changed` degrades to the whole-project token", async
 	fire({ revision: 3, changed: undefined });
 	await new Promise((r) => setTimeout(r, 0));
 	assert.deepEqual([...getLastSeenChangedSlices()], [WHOLE_PROJECT_SLICE]);
+	__resetRevisionMirrorForTests();
+});
+
+test("continuous revisions do not advance the audio structure watermark", async () => {
+	__resetRevisionMirrorForTests();
+	const handlers = new Map<string, (payload: unknown) => void>();
+	const deps: RevisionMirrorDeps = {
+		listen: (event, handler) => {
+			handlers.set(event, handler as (payload: unknown) => void);
+			return () => handlers.delete(event);
+		},
+		refreshHistory: () => Promise.resolve(null),
+	};
+	installNativeRevisionMirror(deps);
+	const fire = (payload: unknown) =>
+		handlers.get("octavius://project-changed")!(payload as never);
+
+	fire({ revision: 1, changed: ["clips"], audio_revision: 1 });
+	fire({ revision: 2, changed: ["clips"], audio_revision: 1 });
+	await new Promise((r) => setTimeout(r, 0));
+	assert.equal(getLastSeenNativeRevision(), 2);
+	assert.equal(
+		getLastSeenAudioRevision(),
+		1,
+		"a continuous parameter revision must not move the audio watermark",
+	);
+
+	fire({ revision: 3, changed: ["clips"], audio_revision: 2 });
+	await new Promise((r) => setTimeout(r, 0));
+	assert.equal(getLastSeenAudioRevision(), 2);
 	__resetRevisionMirrorForTests();
 });
 

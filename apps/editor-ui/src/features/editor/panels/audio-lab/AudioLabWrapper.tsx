@@ -74,6 +74,17 @@ interface SavedAudioLab {
 
 export function AudioLabPanelWrapper() {
 	const { panelVisibility, setPanelVisible } = usePanelVisibility();
+	useEffect(() => {
+		const open = () => setPanelVisible("audioLab", true);
+		window.addEventListener("octavius:open-audio-lab", open);
+		return () => window.removeEventListener("octavius:open-audio-lab", open);
+	}, [setPanelVisible]);
+	return panelVisibility.audioLab ? <VisibleAudioLabPanel /> : null;
+}
+
+// The hidden host has no project-store subscriptions or panel work.
+function VisibleAudioLabPanel() {
+	const { panelVisibility, setPanelVisible } = usePanelVisibility();
 	const clip = useEngineSelector(selectActiveClip);
 	const selection = useEngineSelector(selectSelection);
 	const uploads = useEngineSelector((s) => s.uploads);
@@ -91,14 +102,6 @@ export function AudioLabPanelWrapper() {
 	);
 
 	const visible = panelVisibility.audioLab;
-	// Fallback opener: entry points also dispatch this event; the wrapper
-	// opens through its OWN context instance, so no provider mismatch or
-	// stale handler closure can swallow the click.
-	useEffect(() => {
-		const open = () => setPanelVisible("audioLab", true);
-		window.addEventListener("octavius:open-audio-lab", open);
-		return () => window.removeEventListener("octavius:open-audio-lab", open);
-	}, [setPanelVisible]);
 	useEffect(() => {
 		if (visible) {
 			// Diagnostic trace (remove after the panel-appearance issue is closed).

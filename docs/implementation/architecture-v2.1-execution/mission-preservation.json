@@ -1,0 +1,610 @@
+{
+  "branch": "production-readiness",
+  "head": "b48757c94b56c7bf84d8af3a6b9149dbc9fe3595",
+  "baseline_branch": "production-readiness",
+  "baseline_head": "b48757c94b56c7bf84d8af3a6b9149dbc9fe3595",
+  "staged_patch_matches": true,
+  "baseline_staged_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "current_staged_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "baseline_unstaged_patch_sha256": "7dc22d8f3e0b657476781c89eb3cea7261f1d435b8b9de0778bbae2d4d955974",
+  "current_unstaged_patch_sha256": "fdb96e750638fc3fa49e0c4d0c6e7b2f058fbc94affaa9e65ab9b3cf2915a77b",
+  "changed_tracked_diff_sections": [
+    {
+      "diff_header": "diff --git a/apps/editor-ui/src/features/editor/engine/engine-core/store.ts b/apps/editor-ui/src/features/editor/engine/engine-core/store.ts",
+      "baseline_section_sha256": null,
+      "current_section_sha256": "06dc944a04a062be08d9fe27c697851ea75dabe2f92e4fa891e2d9ffc945a1d4"
+    },
+    {
+      "diff_header": "diff --git a/apps/editor-ui/src/features/editor/timeline/timeline.tsx b/apps/editor-ui/src/features/editor/timeline/timeline.tsx",
+      "baseline_section_sha256": null,
+      "current_section_sha256": "f65ce79812b71ad0f28839d84c18aaf15538a1680d6dca8aedd353974de1b443"
+    },
+    {
+      "diff_header": "diff --git a/apps/editor-ui/tests/animation-gestures.test.ts b/apps/editor-ui/tests/animation-gestures.test.ts",
+      "baseline_section_sha256": null,
+      "current_section_sha256": "2c6660fa07dc9dca4edc3e1f6bc33b59ceb3efc1564cad4d6bccb5e7676e8dba"
+    },
+    {
+      "diff_header": "diff --git a/apps/editor-ui/tests/clipboard-batch-contract.test.ts b/apps/editor-ui/tests/clipboard-batch-contract.test.ts",
+      "baseline_section_sha256": null,
+      "current_section_sha256": "a0e34fc3e65da4586c3d18702adf552c5ba90f8779b729e2332499dbbee11181"
+    },
+    {
+      "diff_header": "diff --git a/apps/editor-ui/tests/editor-dispatch-authority.test.ts b/apps/editor-ui/tests/editor-dispatch-authority.test.ts",
+      "baseline_section_sha256": null,
+      "current_section_sha256": "77ab47ef2489ae74cada33dafa0dc46e81bd0597aa3fe9a9a74f69324fb9d362"
+    },
+    {
+      "diff_header": "diff --git a/apps/editor-ui/tests/native-command-snapshot.test.ts b/apps/editor-ui/tests/native-command-snapshot.test.ts",
+      "baseline_section_sha256": null,
+      "current_section_sha256": "3baf86521d9f3288c58db57098a59d0743c7ec23340c65926312dbd2b8b1b4ed"
+    },
+    {
+      "diff_header": "diff --git a/apps/editor-ui/tests/native-content-driver-contract.test.ts b/apps/editor-ui/tests/native-content-driver-contract.test.ts",
+      "baseline_section_sha256": null,
+      "current_section_sha256": "e48d7aafd443bb0ddcf196bfd6df5d24284a7de7c6305fa057232fc268cb3046"
+    },
+    {
+      "diff_header": "diff --git a/apps/editor-ui/tests/timeline-facade-contract.test.ts b/apps/editor-ui/tests/timeline-facade-contract.test.ts",
+      "baseline_section_sha256": null,
+      "current_section_sha256": "ff75ec61279957d33367e5711629525624fdc9824d297cba2532abf7127636dc"
+    },
+    {
+      "diff_header": "diff --git a/rust/engine/crates/octavius-app/src/dispatch.rs b/rust/engine/crates/octavius-app/src/dispatch.rs",
+      "baseline_section_sha256": "31feb9f877ea81eae201f637b3263bddc68b43ab303bc9ec7b61e2de0de1de52",
+      "current_section_sha256": "a0959550c5d3ef4e297c463ad03929f8de4e1fe4ac57d344e0b1ea21aed8f205"
+    },
+    {
+      "diff_header": "diff --git a/rust/engine/crates/octavius-app/src/dispatch_fenced.rs b/rust/engine/crates/octavius-app/src/dispatch_fenced.rs",
+      "baseline_section_sha256": "509f80d24f20b27971b2866b4ce3e53fea2dd003a3b8f5ac5599ee2729f90efb",
+      "current_section_sha256": "48f5cda305100480c52324c4c636cd985d2dfb6dae8c17c8fae6460b08b0e53f"
+    },
+    {
+      "diff_header": "diff --git a/rust/engine/crates/octavius-playback/src/scene/tests.rs b/rust/engine/crates/octavius-playback/src/scene/tests.rs",
+      "baseline_section_sha256": null,
+      "current_section_sha256": "31d516511edba64bc2af7d1598c0eb51b5d39999fef9e301c434c0d59d048600"
+    }
+  ],
+  "new_untracked_files": [
+    {
+      "path": "apps/editor-ui/tests/nested-batch-ownership.test.ts",
+      "sha256": "fd8b0df5f33ca5ebf8d60c16b31052a7cbe215c362c30eff7142249fb20eee98"
+    },
+    {
+      "path": "apps/editor-ui/tests/scoped-cancellation-integration.test.ts",
+      "sha256": "a709fd7b823df070f5c13780638caa3e54796a6db913ed60b3521cdaef622894"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/IMPLEMENTATION_INVENTORY.md",
+      "sha256": "9df4cb44361b12df7d551a9f97a33d91f0a0d312f501675e30389d0a631d887f"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/MISSION_PHASES.md",
+      "sha256": "efd5ecd49cb253b7576cfa2949c5db9319a56cefaff8b99a92f33f1ca84f73b4"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/MISSION_PROGRESS.md",
+      "sha256": "719ba82cb552b5663ccbaf13be4bedb21cf88666a315cb4684d33c2f73179099"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/PRESERVATION_REPORT.md",
+      "sha256": "6382549631393289e07ca73f84ec02db0111b9933409055705451755ba6cf8fe"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/V21_COMPLETION_VERDICT.md",
+      "sha256": "f50c8b007a24bac99319bf16db9066bf5f8395a10697d78c51a6f54509377247"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/gpu-counter-probe.ps1",
+      "sha256": "8980d516bace44b5c1b98e28dabbbfb89584f546d4e84a1c05203d0ba9dd9fac"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/gpu-counter-probe.py",
+      "sha256": "22a4b9c3ab64255fc22174fe1d7d3fe5ad7dd9ed95728784063993b3ce1b777d"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/inspect-pe-imports.py",
+      "sha256": "947268a77e2983722f4b88af2ff9cf71dc9113dbb7a99ba30baa50d2a60c2861"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/inspect-release.ps1",
+      "sha256": "991a475b61f34259eb4aaff35d52b99db3feada6947dbe83ede3a20dcec0b7ab"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/mission-baseline.json",
+      "sha256": "a0714db0939de24582c2934db4eeca6c90a954987d897248061b533c2f883e4b"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/mission-preservation.json",
+      "sha256": null,
+      "note": "Self-referential report hash omitted"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/mission-resource-summary.json",
+      "sha256": "8e02a235bfa6dbe7013af80bf8a28f0b4de2ccf636f39e0306af5036decabaa5"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/mission-runner.py",
+      "sha256": "2e7963694c0e8bdfb82cb6589e7a948e2ef7fc221ff04c0ca815c18aa0ec7695"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase26-nested-ui.json",
+      "sha256": "9c61226701997639976ddee2cb477e021984918108888c939f6036ad24eafa65"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase26-nested-ui.resources.jsonl",
+      "sha256": "2fccaa2fa4464c501ef81597126a625ba811fb28390fb6bb47f08327ea757084"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase26-store-suite.json",
+      "sha256": "dccee087934dbc1abe9ff3ae3503fe76409c1003098643433af83d516a993390"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase26-store-suite.resources.jsonl",
+      "sha256": "73e874d6ec6c70a19d45ed04705dc3f6465031c7b70db9d7e5083334fb1fa618"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase26-ui-types.json",
+      "sha256": "63e3eb0de95d8502b5fcc1fccd645d0c617828c90af1780f3244f3238265cc1c"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase26-ui-types.resources.jsonl",
+      "sha256": "a98d6408a3e1365ea7275a37b4c820e27d3aa0640b0bc8334ab0b4e69667a4d2"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase27-audio.json",
+      "sha256": "ce668e4ebb22e1f82f9bf9f3ed466e37eeb9f9f5e6b6c65ebce1c0f41683060b"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase27-audio.resources.jsonl",
+      "sha256": "0862d245d7ce7f3f291c8240d1688fd49b1263e2d5b669609f34f208de91d10c"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase27-evaluation.json",
+      "sha256": "f645fdfaaef6f64dababb57a5d8d3871bd92c82bd9a076a04b591d3fef44f433"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase27-evaluation.resources.jsonl",
+      "sha256": "254eb29a000f108b32f79f6d0c133b856d9b9e3f5d9f77ee1fd7c81c9d70040d"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase27-gpu-lifecycle.json",
+      "sha256": "7fa13a81a7c89ab11a63a262f6fd5a2fd8e31d41b29fd1971fd7c57902706871"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase27-gpu-lifecycle.resources.jsonl",
+      "sha256": "53c68aba16b8fda01372aecb17f2dff17cf347ea50ca7e28d5c062375c49256f"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase27-nested-ui.json",
+      "sha256": "c3229b51cc01968c85b40714e13b21f590d2fd55b2ed5209b3aa75f0ea3ab2bc"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase27-nested-ui.resources.jsonl",
+      "sha256": "6d7936762e434a8ca0a4ebce2f77e66887bdd4e9c48705be9ea7b984443de9be"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase27-playback.json",
+      "sha256": "232cc46e12d92b44a8fe7b60e101e909f67937d59788c4c90374010335e3dcd9"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase27-playback.resources.jsonl",
+      "sha256": "4b6a9a0b1b7d8c752a84f93e4a03bbd006cabde342421c4189e65d9c0e5a4250"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase28-cache-contract.json",
+      "sha256": "49b1337bfbdd0ce9a3042f0837c235174081e44c9eb2fe15f3e6bc5d6429bc16"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase28-cache-contract.resources.jsonl",
+      "sha256": "d36f513c12fe96e417748f2a444802edc207b506c5c9eaf5458d76728e0bce91"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase28-export-lifecycle.json",
+      "sha256": "91af64fa6bd324b7212f3ab403b12b5c27026df19bf0d5507780c58c47741a40"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase28-export-lifecycle.resources.jsonl",
+      "sha256": "b6ec3b5e79496e26e844b6a70ee725710685a122032424d455c9c91f083b4123"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase28-gpu-adapter.json",
+      "sha256": "b330d1d6623dd7f1ccfb9c60d23c3a5295467357ff6401dbe9fbfbb9b1888e27"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase28-gpu-adapter.resources.jsonl",
+      "sha256": "43b6b6a42cca09752c525976ddfad065e16b67b3dba46e0de02dd9a7b4e57c1a"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase28-nested-ui.json",
+      "sha256": "c8036aecbffe07c7043fec9c8c9a16dfd274a55436e4a29fcac9b350e1959ce2"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase28-nested-ui.resources.jsonl",
+      "sha256": "21a5e83a02c722c87efcd208d90c9240bf6e4e46fccd9e6ad372d460fc316cd7"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase28-store-integration.json",
+      "sha256": "5a29a760894804c897d92e79e785563e8b25de22c934aa79955f602fe60888eb"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase28-store-integration.resources.jsonl",
+      "sha256": "58efadf4257806efafd943a062343a64ff41c71c8e3b0d1fd9681b555be8c7c5"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase28-store-probe-build.json",
+      "sha256": "ee247324f7d9e4f47e76dd383d4a16e594ec589b5e5756c042679ce53db7485b"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase28-store-probe-build.resources.jsonl",
+      "sha256": "f63d4393ca95f7c62656fbfc0a54d9b6fad45229213047dee13ae7c8c5e163dc"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase28-timeline-scaling.json",
+      "sha256": "4036dbdc1380e47e0f33dbb2737d422a0cc4ea59ff9d0a7c68b8425f84f42340"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase28-timeline-scaling.resources.jsonl",
+      "sha256": "df9471b8ad7540c13842430836f8364858efd31a4d7655bdde638c870b38a670"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase28-ui-types.json",
+      "sha256": "a3976f90bfb8662d9d92bfb02f88413454acf86f4178945ac8ab097042d411ea"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase28-ui-types.resources.jsonl",
+      "sha256": "0d10068891dbe2e3c12aca7c724fa69676f14347d50b09fe14a194523d583d2b"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase29-export-color-parity.json",
+      "sha256": "6946a225d8608d7664e0fc03db52a0e054843d8ff2c32c233f9f31ed088d952a"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase29-export-color-parity.resources.jsonl",
+      "sha256": "db826e22d4ff01f83d7a2802d727b30ba4d2d8ac00873869fb7f393b2d6a4cdb"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase29-export-gpu-parity.json",
+      "sha256": "5507b76f3cf6f704d218b395f09e7f7c5baca5ef37b379c1600dddacf4486d77"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase29-export-gpu-parity.resources.jsonl",
+      "sha256": "d8981811d089ecf56d70e412fcd0647b8d612627252cd7114d209c5f69b826eb"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase29-store-integration.json",
+      "sha256": "9f789585cb9a04f721a9d1d0fac7dd116469e811c6d3ac32c77d8f5d7e499d40"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase29-store-integration.resources.jsonl",
+      "sha256": "32f608eb8b35c3177063241064ff6e862ed6641faf1a6fe2286b612329f23e12"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase29-ui-suite.json",
+      "sha256": "475d3106bfb566c2fec34e122ad1e7a03dcfe9c85ded8aca5d0283417be5b026"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase29-ui-suite.resources.jsonl",
+      "sha256": "0256caaca6adde2d4136fdf3bb102208205b39d5ee9911c428ea1de5a62e0637"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase29-ui-types.json",
+      "sha256": "2a5b3197251da78e0e7c597d71d0a8074af6977b2fb7ba9f05701f5bde309ca5"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase29-ui-types.resources.jsonl",
+      "sha256": "2a9ebc56a0ff5e8079ca141187a0612300c1e305c39293b40d6ab6337dde04be"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase30-contract-recheck.json",
+      "sha256": "1515f2b0010934a2a3d6e4341874fa3b9b12e8d14b50b3bc56cca0d227350e6e"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase30-contract-recheck.resources.jsonl",
+      "sha256": "0bcee06107432765a4a77f65e9e04ba5465f74036f6ba714dec6bb557616aa34"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase30-ui-types.json",
+      "sha256": "0a0e8dfe9ca88588b7a73a48ac751cc4703fcb84b498c02bf62cfba347990824"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase30-ui-types.resources.jsonl",
+      "sha256": "625cf1565b451ae9264d61c73cb8ff71e29d8d545ef153f3d5d22d57240ca140"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase31-ui-suite.json",
+      "sha256": "f6cae4d7f4ba0903f68b5d522ded179d896de17d09a7d6633891960c43ac3db8"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase31-ui-suite.resources.jsonl",
+      "sha256": "020b090e879f4a29d82c4c88686cb5fe26bddf1f86dbacbf5969af8232c47137"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase31-ui-types.json",
+      "sha256": "5c2f22a077ebe6ee11dd0b3784ad9e9ed2e819b2a676b2db727d73e70fc0df45"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase31-ui-types.resources.jsonl",
+      "sha256": "3087676670e91e401ce4e0da8308f07cc60c5c2bf2d320fb194510bb99c5455f"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase32-playback.json",
+      "sha256": "62e16e9f425dc16df9f3358565ceb636703ce81e863ac50ff48ce84ff772653f"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase32-playback.resources.jsonl",
+      "sha256": "598f848bf6a20121c8a21a34976b4b604a9c15455b054cf6f202145c819d9b1a"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase32-ui-types-bounded.json",
+      "sha256": "0e9aacdd9738e5c52ca112660c1529604bf408da20f743c9b97101fc9e51bb07"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase32-ui-types-bounded.resources.jsonl",
+      "sha256": "9ad6a292c4969cfe2ec57f9f5bf9da701accd79b16be6e7d9fc311cfb4a4ac4d"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase33-ui-install-offline.json",
+      "sha256": "5cd4631be9f56e42141eb329b37757efb29329514510bc9e19707823c12b4ad4"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase33-ui-install-offline.resources.jsonl",
+      "sha256": "c6bae9219c89d2227382e4ed775d8f2f31305bdce251d8f9f3ba66733b931014"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase34-ui-install.json",
+      "sha256": "6883c898956f73f9cc6669a84528030e30099d5bd42804f496265484db363bb4"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase34-ui-install.resources.jsonl",
+      "sha256": "bf1d3420556bcfb868836008c138b97f16b5800315d44817d54f23a4805dbae4"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase35-ui-release.json",
+      "sha256": "c86b7632a5420649e9c935443362a7a66d809ea531974bf21c443ee36487baf0"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase35-ui-release.resources.jsonl",
+      "sha256": "8d4805c051f4fc94117710af0d8b7a57fb12173becb09053721b9c1e09bbdd57"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase36-ui-release-retry.json",
+      "sha256": "80feb251d7d50119e2d5b0e519930c43a3c8f292d8c6acac3dd4c5a160ff6211"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase36-ui-release-retry.resources.jsonl",
+      "sha256": "8ece38e62ff33dbca35cb8bbafcafd2cd430a88630851cc1f045e44273ddd00a"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase37-ui-webpack.json",
+      "sha256": "8a1a6f2c83ef38d31015aa09ae9a7b6d87f5f8cebc6a016913af606413b20601"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase37-ui-webpack.resources.jsonl",
+      "sha256": "b57b56747f63d2872700d720565ceee09a8b42739b32a24a398e1ecb6325dd1b"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase38-ui-stage.json",
+      "sha256": "c44e40b145839a7b30d05b43ad392f60b9086b6ac6b6e9391ef12c4d0d97c94b"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase38-ui-stage.resources.jsonl",
+      "sha256": "601ccc4558dd55a20ac3a05c31374006412c6acfa750c9509bf73a0e2f827e19"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase39-native-release.json",
+      "sha256": "a4f3232f34f157478aff98e44261d683be6c9a1d58dc73d67e81012614119bd6"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase39-native-release.resources.jsonl",
+      "sha256": "47181bbd14e6a249f70a513e36c4b97340337a1c9b437bcf8a0b00d10f5d6741"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase40-tauri-bundle-help.json",
+      "sha256": "69511b12da0e031792844a4f340e0baf442fa97ff3c531c2b54e762cd9c7bb29"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase40-tauri-bundle-help.resources.jsonl",
+      "sha256": "06d1ba340e6fa1b22ffa5caa5dca2d1f22ccea5eee009cfc40fe394b7faff276"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase41-tauri-bundle.json",
+      "sha256": "49491d245193632a7c49e2fcb239db3b1442e0ea83be13eccb526beb6f3a2a4e"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase41-tauri-bundle.resources.jsonl",
+      "sha256": "ec0d927880c745e1330eb7c1c5c46b4001f0209d53c1736334f80180f16c4e3d"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase42-tauri-bundle-retry.json",
+      "sha256": "9e340bfc78fe1f1580277a0092a2dc8d49b8a8e845b63cc97dc4dff8033404a9"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase42-tauri-bundle-retry.resources.jsonl",
+      "sha256": "a13b697231501462021c4123702649cac2eac557a872ad6d5621fde1d5ab4a62"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase43-tauri-bundle-default.json",
+      "sha256": "015d09d0f910dfacda70311b9a7380ef67559dc062d3aaf0f3f2a4d2eefcac44"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase43-tauri-bundle-default.resources.jsonl",
+      "sha256": "ded666a59cb6b9c71680168f64e0e0e7aee7a56b4477e56bcc0412a2ef6fadad"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase44-nsis-bundle.json",
+      "sha256": "6cda8267f88b2971846f70b66f46e00b39428b370080dd35cc683afc3ab4bc60"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase44-nsis-bundle.resources.jsonl",
+      "sha256": "b56d7c1a079eccdc629edaa7a293d8d24415d75761077a38aec02a3f7d01c4ca"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase45-nsis-bundle-retry.json",
+      "sha256": "c82f1a6957d026cad1c65dec6574636a4b9a6edede44727dcf1e24b0a90a4dfd"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase45-nsis-bundle-retry.resources.jsonl",
+      "sha256": "c0196ea82ada8faae171b169a70b7174506de8c067a35bed9f8a704842733518"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase46-release-probe-build.json",
+      "sha256": "1fdb72d98da0eb06796342aac369ed960e3cd2ee352df6c9b19c168db816d5d6"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase46-release-probe-build.resources.jsonl",
+      "sha256": "50da2df8783114736d567e029c62b486dad72e341d71b00f522daa5a104030f1"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase47-nsis-package.json",
+      "sha256": "ead5744a3f053e2b19156adeec459da28ff51d093ea1480e0e22d1e18b814914"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase47-nsis-package.resources.jsonl",
+      "sha256": "456fa0d645962982fda9104fe7996ddc0698508a65edb46f2884c7b61ed15852"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase48-msi-package.json",
+      "sha256": "14b28dc9c8248297081242598df863ca78445fc5c00fc1545fd53a1003627ae6"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase48-msi-package.resources.jsonl",
+      "sha256": "4830031b7650060a354ce8e04bf48e40b80262e40dd71157238074d6f58a7ae4"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase49-nsis-zlib.json",
+      "sha256": "a99bec8b7d476b84d37d5e1eb56c1dfa72f0421d2d9346b57713f06f021e5ca2"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase49-nsis-zlib.resources.jsonl",
+      "sha256": "ae3b065e0ed793ec59ebccc28a051616526d374030d05d5a18e13bb4411d5ca1"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase50-scoped-regression.json",
+      "sha256": "bff7cf6fc3e92290442a3001c7ea0d2dc7f998ddef8912587bf49ed249656ef1"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase50-scoped-regression.resources.jsonl",
+      "sha256": "b7e2aa25a37762068da9a3b03d187215e42dcdeeae786a0771df705b81c77b4d"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase51-ui-types-final.json",
+      "sha256": "4c02a768a7206c3e00da9f504463b96e05bc26682fdb3a33243b3f178108e84c"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase51-ui-types-final.resources.jsonl",
+      "sha256": "332b619d96f9e3c0cfe09b882ae7049b01af07b08249521ec7b8b704eb50e76e"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase52-ui-suite-final.json",
+      "sha256": "c935b5df6693b51e5b7b51ca5598123aced462c529346b8c57f5792af0d6695f"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase52-ui-suite-final.resources.jsonl",
+      "sha256": "2839e1b8647f9fa296dc55dedb85af76c03d0015fb21da7d2b6249f98e20980f"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase53-release-inspection.json",
+      "sha256": "9ecac5f0fda35d60623a6f27b32a0f0ee5ea8377b50ac636dd3407ef0ff4682f"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase53-release-inspection.resources.jsonl",
+      "sha256": "0a10cdf8a87809475c0a7e8d1af9b0adc86b137ccbbee187ffe0559e0890dcd6"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase54-pe-imports.json",
+      "sha256": "4c679b1546267c5d77207104d1505af2e8c1042071c86c3eb608b7dc3ab09075"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase54-pe-imports.resources.jsonl",
+      "sha256": "1b209ebed1c7deab74363486ffd9d1003b5944c1f714b05abbc5d1af9a98e4b4"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase55-release-inspection-retry.json",
+      "sha256": "a94e56e85a879179fb51ce5d8b8ee0bf8a4f911c82a159a1e8b692667d7adc36"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase55-release-inspection-retry.resources.jsonl",
+      "sha256": "b125c427ed002692c8e4d097720c3aed45ff76a3e82e926e774a06d9e3b55ffb"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase56-gpu-counter-raw.jsonl",
+      "sha256": "218905d9010a2fe9d9002fd1ab27432d702df1711018f4ce2a4dc1692d047e05"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase56-gpu-counter-test.json",
+      "sha256": "1df15f0bcfa5a72a153e95313fbc4f1be5889638e9d5fd6faf07cbacf97a6d33"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase56-gpu-counter-test.resources.jsonl",
+      "sha256": "fa15e903a9e2bf56637936ce1d71f66b49d1e6b3d415d6daf16aa2bd5892ff77"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase57-diff-check.json",
+      "sha256": "2dc7b595f5e240b49172e99cb6cbf874b333664005196569abdbc3ce29d1e6d6"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase57-diff-check.resources.jsonl",
+      "sha256": "5c58c3d8196dca1263be3c32d334bc5334d471391376c0aaacde66a03faa630d"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase58-playback-nonexport.json",
+      "sha256": "429f8240a61482481d161645688a77201a1ccc3229c5233f2bc725c58fcaee20"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase58-playback-nonexport.resources.jsonl",
+      "sha256": "c055f540934f7b36acfb4da21f65e3639ba783974fdde03433f50eef12e2eadf"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase59-playback-render.json",
+      "sha256": "2eae1a2a316191993350d171e4fed41c86a7d22572f2ad529e614eaec1e29cbb"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/phase59-playback-render.resources.jsonl",
+      "sha256": "0e0539098e7df2c973205e0909a598b124f921d94106c4ebb68148f9cbc19eed"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/render-mission-phase-index.py",
+      "sha256": "241d0ff6a18cd78e2517f998ed5ed4f616f95e21d9cad5913f05fd3c21670152"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/stage-isolated-frontend.mjs",
+      "sha256": "55b5e9483b8ae9830e9c0f2ae241921b665db013ea81e63ce143579cf5c32e88"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/summarize-mission-resources.py",
+      "sha256": "a94012f807e471a52ae336238e6fbfd15a8e488eb43fc1de1e6771f4bf7fc7d1"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/tauri-bundle-override.json",
+      "sha256": "9867187f2bb20eb7946c44e90f03e7647fc396afd0aea194e1e8bcae856e73a3"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/tauri-nsis-zlib-override.json",
+      "sha256": "42896a87bc8115f821cb21ab996baa9a5734385acacef37b16365bc5a90a62d9"
+    },
+    {
+      "path": "docs/implementation/architecture-v2.1-execution/verify-mission-preservation.py",
+      "sha256": "7d3cf8ab9e051c53c9f639f64f655fa84dfdc4018edc61bf14f1acf1e7510097"
+    },
+    {
+      "path": "rust/engine/vendor/transit/TRANSIT-ATTRIBUTION.md",
+      "sha256": "1343464ae5a68d9182e129e873dd7fda5edfa53f255ae9da9c80aea846b9f252"
+    },
+    {
+      "path": "rust/export/crates/evaluation/examples/timeline_scaling.rs",
+      "sha256": "578d03dda82221ee5607b6850dff87091be421cbe62f49985725d3964d90c65b"
+    }
+  ],
+  "protected_verification": {
+    "protected_count": 1127,
+    "protected_changes": [],
+    "executable_changes": {}
+  },
+  "baseline_executables": {
+    "D:\\octavius-tauri-target\\debug\\octavius-tauri-shell.exe": "4df84b445c267daa65f6e7f685ffdd13efc27b979f6665f97a321a6d1618dde7",
+    "D:\\octavius-closure-target-97jhtehh\\debug\\octavius-tauri-shell.exe": "a026d5fd6aa03718b432ac5d36500d859db7070969a78f0c44b9eb569e1276d0",
+    "D:\\octavius-integration-target-d0f65a9a\\debug\\octavius-tauri-shell.exe": "8b471f33e91c6d772f6b86325b5f957f1620047e2b965dc8c7f07556af56b2fb"
+  },
+  "limitations": "Baseline content hashes cover protected paths and named executables. Other pre-existing untracked files were inventoried by name only."
+}

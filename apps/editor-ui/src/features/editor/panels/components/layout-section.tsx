@@ -4,6 +4,7 @@ import PanelSwitch from "./panel-switch";
 import React from "react";
 import { SliderInputRow } from "./slider-input-row";
 import { SectionShell } from "@/components/ui/section-renderer";
+import { StudioSelect } from "@/components/ui/studio-select";
 
 interface LayoutSectionProps {
 	details: Record<string, any>;
@@ -67,20 +68,21 @@ export const LayoutSection: React.FC<LayoutSectionProps> = ({
 	return (
 		<SectionShell title="Layout" defaultOpen>
 					<div className="flex items-center gap-1 py-0.5 hover:bg-white/5 rounded group">
-						<span className="text-[10px] text-muted-foreground w-12 flex-none truncate">
+						<span className="text-[11px] text-muted-foreground w-12 flex-none truncate">
 							Mode
 						</span>
 						<div className="flex-1 min-w-0">
-							<select
+							<StudioSelect
+								ariaLabel="Caption layout mode"
 								value={layoutMode}
-								onChange={(e) =>
-									writeBehavior({ layoutMode: e.target.value as LayoutMode })
+								options={[
+									{ value: "straight", label: "Straight" },
+									{ value: "break", label: "Break" },
+								]}
+								onChange={(next) =>
+									writeBehavior({ layoutMode: next as LayoutMode })
 								}
-								className="h-6 w-full text-[10px] bg-zinc-900 border border-border/40 rounded px-1"
-							>
-								<option value="straight">Straight</option>
-								<option value="break">Break</option>
-							</select>
+							/>
 						</div>
 					</div>
 
@@ -112,20 +114,21 @@ export const LayoutSection: React.FC<LayoutSectionProps> = ({
 					{layoutMode === "break" && (
 						<>
 							<div className="flex items-center gap-1 py-0.5 hover:bg-white/5 rounded group">
-								<span className="text-[10px] text-muted-foreground w-12 flex-none truncate">
+								<span className="text-[11px] text-muted-foreground w-12 flex-none truncate">
 									Break
 								</span>
 								<div className="flex-1 min-w-0">
-									<select
+									<StudioSelect
+										ariaLabel="Caption break mode"
 										value={breakMode}
-										onChange={(e) =>
-											writeBehavior({ breakMode: e.target.value as BreakMode })
+										options={[
+											{ value: "centre", label: "Centre" },
+											{ value: "splash", label: "Splash" },
+										]}
+										onChange={(next) =>
+											writeBehavior({ breakMode: next as BreakMode })
 										}
-										className="h-6 w-full text-[10px] bg-zinc-900 border border-border/40 rounded px-1"
-									>
-										<option value="centre">Centre</option>
-										<option value="splash">Splash</option>
-									</select>
+									/>
 								</div>
 							</div>
 
