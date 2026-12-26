@@ -1736,6 +1736,31 @@ pub struct AudioMixer {
 }
 
 impl AudioMixer {
+    /// Probe the same default audio stream selected by the range decoder.
+    /// Fall back to the FFmpeg geometry probe for unsupported containers.
+    pub fn probe_decode_geometry(path: &Path) -> Result<(u32, u16)> {
+        let probe = || -> Result<(u32, u16)> {
+            let file = File::open(path)?;
+            let stream = MediaSourceStream::new(Box::new(file), Default::default());
+            let mut hint = Hint::new();
+            if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+                hint.with_extension(ext);
+            }
+            let probed = symphonia::default::get_probe().format(
+                &hint, stream, &FormatOptions::default(), &MetadataOptions::default(),
+            )?;
+            let reader = probed.format;
+            let track = select_audio_track(reader.tracks(), reader.default_track().map(|t| t.id))
+                .context("no audio track")?;
+            let rate = track.codec_params.sample_rate.context("unknown audio rate")?;
+            let channels = track.codec_params.channels.context("unknown audio channels")?.count();
+            let channels = u16::try_from(channels).context("too many audio channels")?;
+            anyhow::ensure!(rate > 0 && channels > 0, "invalid audio geometry");
+            Ok((rate, channels))
+        };
+        probe().or_else(|_| SourceReader::probe_ffmpeg_params(path))
+    }
+
     pub fn new(target_sample_rate: u32, target_channels: u16) -> Self {
         Self {
             target_sample_rate,
@@ -2660,10 +2685,8 @@ impl AudioMixer {
             .make(&codec_params, &DecoderOptions::default())
             .context("Failed to create decoder")?;
 
-        let sample_rate = codec_params.sample_rate.unwrap_or(44100);
-        let channels = codec_params.channels.map(|c| c.count() as u16).unwrap_or(2);
-
         let mut samples: Vec<f32> = Vec::new();
+        let mut geometry = None;
 
         loop {
             let packet = match format_reader.next_packet() {
@@ -2685,6 +2708,7 @@ impl AudioMixer {
 
             match decoder.decode(&packet) {
                 Ok(audio_buf) => {
+                    ner_decoder::observe_decoded_audio_geometry(&audio_buf, &mut geometry)?;
                     self.extract_samples(&audio_buf, &mut samples)?;
                 }
                 Err(symphonia::core::errors::Error::DecodeError(ref msg)) => {
@@ -2697,6 +2721,9 @@ impl AudioMixer {
             }
         }
 
+        let spec = geometry.context("No decoded audio frames")?;
+        let sample_rate = spec.rate;
+        let channels = u16::try_from(spec.channels.count()).context("too many audio channels")?;
         let duration_secs = if sample_rate > 0 {
             samples.len() as f64 / (sample_rate as f64 * channels as f64)
         } else {
@@ -2717,59 +2744,142 @@ impl AudioMixer {
     ///
     /// A1: Symphonia first, then the shared FFmpeg fallback. Containers it
     /// cannot probe (TS/AVI) or whose first track is video used to fail into
-    /// silence; the fallback decodes the whole file and slices the requested
-    /// window so a valid file can no longer become a silent clip.
+    /// silence; the fallback now seeks into the source and decodes only the
+    /// requested window, then trims it to the exact sample boundary.
     pub fn decode_audio_range(
         &self,
         path: &Path,
         start_ms: f64,
         end_ms: Option<f64>,
     ) -> Result<(DecodedAudioData, f64)> {
-        match self.decode_audio_range_symphonia(path, start_ms, end_ms) {
-            Ok(decoded) => Ok(decoded),
-            Err(symphonia_err) => {
-                debug!(
-                    "symphonia could not decode range of {} ({symphonia_err:#}); retrying via ffmpeg",
-                    path.display()
-                );
-                Self::decode_audio_range_ffmpeg(path, start_ms, end_ms).with_context(|| {
-                    format!(
-                        "Failed to decode audio range {} (in-process decoder: {symphonia_err:#})",
-                        path.display()
-                    )
-                })
+        let (audio, start, _) = self.decode_audio_range_with_policy(
+            path, start_ms, end_ms, AudioDecoderPolicy::Auto,
+        )?;
+        Ok((audio, start))
+    }
+
+    /// Diagnostic selection uses the same decoders as normal playback.
+    /// Forced modes never silently fall back to the other implementation.
+    pub fn decode_audio_range_with_policy(
+        &self,
+        path: &Path,
+        start_ms: f64,
+        end_ms: Option<f64>,
+        policy: AudioDecoderPolicy,
+    ) -> Result<(DecodedAudioData, f64, AudioDecodeReport)> {
+        self.decode_audio_range_selected(path, start_ms, end_ms, policy, None, &|| false)
+    }
+
+    /// Compare backends using the same zero-based audio-stream ordinal.
+    pub fn decode_audio_range_on_stream_with_policy(
+        &self,
+        path: &Path,
+        start_ms: f64,
+        end_ms: Option<f64>,
+        policy: AudioDecoderPolicy,
+        audio_stream: usize,
+    ) -> Result<(DecodedAudioData, f64, AudioDecodeReport)> {
+        self.decode_audio_range_selected(path, start_ms, end_ms, policy, Some(audio_stream), &|| false)
+    }
+
+    /// Range decoding with cooperative cancellation, including FFmpeg child cleanup.
+    pub fn decode_audio_range_cancellable(
+        &self, path: &Path, start_ms: f64, end_ms: f64, cancel: &dyn Fn() -> bool,
+    ) -> Result<(DecodedAudioData, f64)> {
+        let (audio, start, _) = self.decode_audio_range_selected(
+            path, start_ms, Some(end_ms), AudioDecoderPolicy::Auto, None, cancel,
+        )?;
+        Ok((audio, start))
+    }
+
+    fn decode_audio_range_selected(
+        &self, path: &Path, start_ms: f64, end_ms: Option<f64>,
+        policy: AudioDecoderPolicy, audio_stream: Option<usize>, cancel: &dyn Fn() -> bool,
+    ) -> Result<(DecodedAudioData, f64, AudioDecodeReport)> {
+        anyhow::ensure!(!cancel(), "audio decode cancelled");
+        let selected_stream = std::cell::Cell::new(audio_stream);
+        let report = |backend: &'static str, fallback_reason| AudioDecodeReport {
+            backend, fallback_reason,
+            audio_stream: Some(selected_stream.get().unwrap_or(0)),
+        };
+        let symphonia = || self.decode_audio_range_symphonia(path, start_ms, end_ms, audio_stream, cancel, &selected_stream);
+        let ffmpeg = || Self::decode_audio_range_ffmpeg_selected(path, start_ms, end_ms, selected_stream.get().unwrap_or(0), cancel);
+        match policy {
+            AudioDecoderPolicy::SymphoniaOnly => {
+                let (audio, start) = symphonia()?;
+                Ok((audio, start, report("symphonia", None)))
             }
+            AudioDecoderPolicy::FfmpegOnly => {
+                let (audio, start) = ffmpeg()?;
+                Ok((audio, start, report("ffmpeg", None)))
+            }
+            AudioDecoderPolicy::Auto => match symphonia() {
+                Ok((audio, start)) => Ok((audio, start, report("symphonia", None))),
+                Err(error) => {
+                    anyhow::ensure!(!cancel(), "audio decode cancelled");
+                    let reason = format!("{error:#}");
+                    let (audio, start) = ffmpeg()
+                        .with_context(|| format!("Failed to decode audio range {} (in-process decoder: {reason})", path.display()))?;
+                    Ok((audio, start, report("ffmpeg", Some(reason))))
+                }
+            },
         }
     }
 
-    /// Slice a range out of the full-file FFmpeg decode. Only used as the
-    /// fallback for containers/codecs Symphonia does not carry.
+    /// Range-aware FFmpeg fallback for containers/codecs Symphonia does not
+    /// carry. The previous implementation decoded the entire file and sliced
+    /// PCM in memory, making seek/range cost scale with unrelated file length.
     fn decode_audio_range_ffmpeg(
         path: &Path,
         start_ms: f64,
         end_ms: Option<f64>,
     ) -> Result<(DecodedAudioData, f64)> {
-        let decoded = ner_decoder::decode_audio_via_ffmpeg(path)?;
+        Self::decode_audio_range_ffmpeg_selected(path, start_ms, end_ms, 0, &|| false)
+    }
+
+    fn decode_audio_range_ffmpeg_selected(
+        path: &Path, start_ms: f64, end_ms: Option<f64>, audio_stream: usize, cancel: &dyn Fn() -> bool,
+    ) -> Result<(DecodedAudioData, f64)> {
+        let start_ms = start_ms.max(0.0);
+        let duration_sec = end_ms.map(|end| ((end - start_ms).max(0.0)) / 1000.0);
+        let decoded = ner_decoder::decode_audio_range_via_ffmpeg_cancellable(
+            path,
+            start_ms / 1000.0,
+            duration_sec,
+            audio_stream,
+            cancel,
+        )?;
         let sample_rate = decoded.sample_rate;
         let channels = decoded.channels as usize;
         if sample_rate == 0 || channels == 0 {
             anyhow::bail!("ffmpeg returned no audio stream for {}", path.display());
         }
-        let total_frames = decoded.data.len() / channels;
-        let start_frame = (((start_ms.max(0.0) / 1000.0) * sample_rate as f64).round() as usize)
-            .min(total_frames);
-        let end_frame = end_ms
+        // Keep the fallback's end boundary sample-exact even if the encoder
+        // emitted a partial final frame.
+        let available_frames = decoded.data.len() / channels;
+        let wanted_frames = end_ms
             .map(|end| {
-                (((end.max(0.0) / 1000.0) * sample_rate as f64).round() as usize)
-                    .min(total_frames)
+                (((end.max(start_ms) - start_ms) / 1000.0) * sample_rate as f64).round()
+                    as usize
             })
-            .unwrap_or(total_frames)
-            .max(start_frame);
-        let samples = decoded.data[start_frame * channels..end_frame * channels].to_vec();
+            .unwrap_or(available_frames)
+            .min(available_frames);
+        let samples = decoded.data[..wanted_frames * channels].to_vec();
         let duration_secs =
             samples.len() as f64 / (sample_rate as f64 * channels as f64);
+        let actual_start_frame =
+            ((start_ms / 1000.0) * sample_rate as f64).round() as usize;
         let actual_start_ms =
-            start_frame as f64 * 1000.0 / sample_rate as f64;
+            actual_start_frame as f64 * 1000.0 / sample_rate as f64;
+        info!(
+            target: "ner_audio::decode",
+            path = %path.display(),
+            start_ms,
+            end_ms = end_ms.unwrap_or(-1.0),
+            frames = wanted_frames,
+            bytes = samples.len() * std::mem::size_of::<f32>(),
+            "ffmpeg range fallback decoded"
+        );
         Ok((
             DecodedAudioData {
                 sample_rate,
@@ -2786,11 +2896,11 @@ impl AudioMixer {
         path: &Path,
         start_ms: f64,
         end_ms: Option<f64>,
+        audio_stream: Option<usize>,
+        cancel: &dyn Fn() -> bool,
+        selected_stream: &std::cell::Cell<Option<usize>>,
     ) -> Result<(DecodedAudioData, f64)> {
         let start_ms = start_ms.max(0.0);
-        if start_ms <= 0.0 && end_ms.is_none() {
-            return Ok((self.decode_audio_file(path)?, 0.0));
-        }
 
         let file = File::open(path).with_context(|| format!("Failed to open audio file: {:?}", path))?;
         let mss = MediaSourceStream::new(Box::new(file), Default::default());
@@ -2804,12 +2914,13 @@ impl AudioMixer {
             .context("Failed to probe audio format")?;
 
         let mut format_reader = probed.format;
-        let track = select_audio_track(
-            format_reader.tracks(),
-            format_reader.default_track().map(|track| track.id),
-        )
+        let track = match audio_stream {
+            Some(index) => format_reader.tracks().iter().filter(|t| is_audio_track(t)).nth(index),
+            None => select_audio_track(format_reader.tracks(), format_reader.default_track().map(|track| track.id)),
+        }
         .context("No audio tracks found")?;
         let track_id = track.id;
+        selected_stream.set(format_reader.tracks().iter().filter(|t| is_audio_track(t)).position(|t| t.id == track_id));
         let codec_params = track.codec_params.clone();
         let time_base = codec_params.time_base;
 
@@ -2817,8 +2928,7 @@ impl AudioMixer {
             .make(&codec_params, &DecoderOptions::default())
             .context("Failed to create decoder")?;
 
-        let sample_rate = codec_params.sample_rate.unwrap_or(44100);
-        let channels = codec_params.channels.map(|c| c.count() as u16).unwrap_or(2);
+        let mut geometry = None;
 
         let mut seeked = false;
         if start_ms > 500.0 {
@@ -2843,6 +2953,7 @@ impl AudioMixer {
         let stop_ms = end_ms.map(|e| e + 250.0);
 
         loop {
+            anyhow::ensure!(!cancel(), "audio decode cancelled");
             let packet = match format_reader.next_packet() {
                 Ok(p) => p,
                 Err(symphonia::core::errors::Error::IoError(ref e))
@@ -2869,6 +2980,7 @@ impl AudioMixer {
             }
             match decoder.decode(&packet) {
                 Ok(audio_buf) => {
+                    ner_decoder::observe_decoded_audio_geometry(&audio_buf, &mut geometry)?;
                     if actual_start_ms.is_none() {
                         actual_start_ms = Some(if seeked {
                             packet_ms.unwrap_or(0.0)
@@ -2888,6 +3000,30 @@ impl AudioMixer {
             }
         }
 
+        // Packet seeks may land before the requested sample. Return the same
+        // source-frame interval as the FFmpeg path, including for seeks that
+        // start at the beginning of a packet or of the file.
+        let sample_rate = geometry.map_or(codec_params.sample_rate.unwrap_or(44100), |s| s.rate);
+        let channels = match geometry {
+            Some(spec) => u16::try_from(spec.channels.count()).context("too many audio channels")?,
+            None => codec_params.channels.map(|c| c.count() as u16).unwrap_or(2),
+        };
+        let packet_start_ms = actual_start_ms.unwrap_or(0.0);
+        let packet_start_frame = (packet_start_ms * f64::from(sample_rate) / 1000.0).round() as i64;
+        let requested_start = (start_ms * f64::from(sample_rate) / 1000.0).round() as i64;
+        if !samples.is_empty() && packet_start_frame > requested_start {
+            anyhow::bail!("audio seek landed after the requested source frame");
+        }
+        let channel_count = usize::from(channels).max(1);
+        let available = samples.len() / channel_count;
+        let skip = requested_start.saturating_sub(packet_start_frame).max(0) as usize;
+        let skip = skip.min(available);
+        let count = end_ms.map(|end| {
+            let end_frame = (end.max(start_ms) * f64::from(sample_rate) / 1000.0).round() as i64;
+            end_frame.saturating_sub(requested_start).max(0) as usize
+        }).unwrap_or(available - skip).min(available - skip);
+        samples.copy_within(skip * channel_count..(skip + count) * channel_count, 0);
+        samples.truncate(count * channel_count);
         let duration_secs = if sample_rate > 0 {
             samples.len() as f64 / (sample_rate as f64 * channels as f64)
         } else {
@@ -2901,7 +3037,7 @@ impl AudioMixer {
                 samples,
                 duration_secs,
             },
-            actual_start_ms.unwrap_or(0.0),
+            requested_start as f64 * 1000.0 / f64::from(sample_rate.max(1)),
         ))
     }
 
@@ -2952,7 +3088,7 @@ impl AudioMixer {
                 }
             }
             _ => {
-                warn!("Unsupported audio format in buffer");
+                anyhow::bail!("Unsupported decoded audio format");
             }
         }
         Ok(())
@@ -3267,6 +3403,61 @@ impl AudioMixer {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AudioDecoderPolicy {
+    Auto,
+    SymphoniaOnly,
+    FfmpegOnly,
+}
+
+#[derive(Debug, Clone)]
+pub struct AudioDecodeReport {
+    pub backend: &'static str,
+    pub fallback_reason: Option<String>,
+    /// Explicit zero-based audio ordinal, or None for the in-process default.
+    pub audio_stream: Option<usize>,
+}
+
+/// Diagnostic statistics computed on demand, outside the playback callback.
+#[derive(Debug, Clone, Copy)]
+pub struct AudioRangeMetrics {
+    pub sample_rate: u32,
+    pub channels: u16,
+    pub start_frame: u64,
+    pub sample_frames: u64,
+    pub peak: f32,
+    pub rms: f64,
+    pub non_finite_samples: u64,
+    pub large_adjacent_jumps: u64,
+}
+
+impl DecodedAudioData {
+    pub fn range_metrics(&self, start_ms: f64) -> AudioRangeMetrics {
+        let channels = usize::from(self.channels).max(1);
+        let mut peak = 0.0_f32;
+        let mut energy = 0.0_f64;
+        let mut finite = 0_u64;
+        let mut non_finite = 0_u64;
+        let mut jumps = 0_u64;
+        for (index, &sample) in self.samples.iter().enumerate() {
+            if !sample.is_finite() { non_finite += 1; continue; }
+            peak = peak.max(sample.abs());
+            energy += f64::from(sample) * f64::from(sample);
+            finite += 1;
+            if index >= channels && (sample - self.samples[index - channels]).abs() > 1.0 {
+                jumps += 1;
+            }
+        }
+        AudioRangeMetrics {
+            sample_rate: self.sample_rate, channels: self.channels,
+            start_frame: (start_ms.max(0.0) * f64::from(self.sample_rate) / 1000.0).round() as u64,
+            sample_frames: (self.samples.len() / channels) as u64,
+            peak, rms: if finite == 0 { 0.0 } else { (energy / finite as f64).sqrt() },
+            non_finite_samples: non_finite, large_adjacent_jumps: jumps,
+        }
+    }
+}
+
 /// Decoded interleaved PCM plus its source format.
 #[derive(Debug, Clone)]
 pub struct DecodedAudioData {
@@ -3478,6 +3669,98 @@ mod tests {
         let s3 = decoded_cache_stats();
         assert_eq!(s3.entries, 0);
         assert_eq!(s3.bytes, 0);
+    }
+
+    #[test]
+    fn decoder_policy_reports_backend_and_preserves_pcm() {
+        let dir = std::env::temp_dir().join(format!("octavius-decoder-policy-{}-{}",
+            std::process::id(), std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        std::fs::create_dir(&dir).unwrap();
+        let wav = dir.join("fixture.wav");
+        write_sine_wav(&wav);
+        let mixer = AudioMixer::new(48_000, 2);
+        let (auto, start, report) = mixer.decode_audio_range_on_stream_with_policy(
+            &wav, 100.0, Some(200.0), AudioDecoderPolicy::Auto, 0,
+        ).unwrap();
+        let (sym, sym_start, _) = mixer.decode_audio_range_on_stream_with_policy(
+            &wav, 100.0, Some(200.0), AudioDecoderPolicy::SymphoniaOnly, 0,
+        ).unwrap();
+        assert_eq!(report.backend, "symphonia");
+        assert_eq!(report.audio_stream, Some(0));
+        assert!(report.fallback_reason.is_none());
+        assert_eq!(start, sym_start);
+        assert_eq!(auto.samples, sym.samples);
+        if ner_decoder::find_ffmpeg().is_ok() {
+            let (ff, ff_start, report) = mixer.decode_audio_range_on_stream_with_policy(
+                &wav, 100.0, Some(200.0), AudioDecoderPolicy::FfmpegOnly, 0,
+            ).unwrap();
+            assert_eq!(report.backend, "ffmpeg");
+            assert_eq!(ff.sample_rate, sym.sample_rate);
+            assert_eq!(ff.channels, sym.channels);
+            assert!((ff_start - sym_start).abs() <= 1.0);
+            assert!((ff.samples.len() as i64 - sym.samples.len() as i64).abs() <= i64::from(ff.channels) * 2);
+            let a = sym.range_metrics(sym_start);
+            let b = ff.range_metrics(ff_start);
+            assert_eq!(a.start_frame, b.start_frame);
+            assert_eq!(a.non_finite_samples + b.non_finite_samples, 0);
+            assert!((a.rms - b.rms).abs() < 0.001);
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn selected_audio_stream_matches_across_decoders() {
+        let Ok(ffmpeg) = ner_decoder::find_ffmpeg() else { return; };
+        let dir = std::env::temp_dir().join(format!("octavius-stream-selection-{}-{}",
+            std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let media = dir.join("two-streams.m4a");
+        let status = std::process::Command::new(ffmpeg)
+            .args(["-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=44100:duration=0.5",
+                "-f", "lavfi", "-i", "sine=frequency=880:sample_rate=44100:duration=0.5", "-map", "0:a", "-map", "1:a", "-c:a", "aac"])
+            .arg(&media).status().unwrap();
+        assert!(status.success());
+        let mixer = AudioMixer::new(48_000, 2);
+        let full = mixer.decode_audio_file_symphonia(&media).unwrap();
+        assert_eq!(full.channels, 1);
+        assert_eq!(full.sample_rate, 44_100);
+        assert!(full.samples.len() >= 22_000);
+        let crossings = |audio: &DecodedAudioData| {
+            let channels = usize::from(audio.channels).max(1);
+            audio.samples.chunks_exact(channels).map(|s| s[0]).collect::<Vec<_>>()
+                .windows(2).filter(|w| w[0] <= 0.0 && w[1] > 0.0).count()
+        };
+        let mut counts = Vec::new();
+        for stream in 0..2 {
+            let (sym, sym_start, sym_report) = mixer.decode_audio_range_on_stream_with_policy(
+                &media, 100.0, Some(300.0), AudioDecoderPolicy::SymphoniaOnly, stream).unwrap();
+            let (ff, ff_start, ff_report) = mixer.decode_audio_range_on_stream_with_policy(
+                &media, 100.0, Some(300.0), AudioDecoderPolicy::FfmpegOnly, stream).unwrap();
+            let (_, _, auto_report) = mixer.decode_audio_range_on_stream_with_policy(
+                &media, 100.0, Some(300.0), AudioDecoderPolicy::Auto, stream).unwrap();
+            assert_eq!(sym_report.audio_stream, Some(stream));
+            assert_eq!(ff_report.audio_stream, Some(stream));
+            assert_eq!(auto_report.audio_stream, Some(stream));
+            assert_eq!(sym.channels, ff.channels);
+            assert_eq!(sym.sample_rate, ff.sample_rate);
+            assert_eq!(sym.samples.len(), 8_820);
+            assert_eq!(ff.samples.len(), 8_820);
+            let sym_metrics = sym.range_metrics(sym_start);
+            let ff_metrics = ff.range_metrics(ff_start);
+            eprintln!("stream={stream} sym={sym_report:?} {sym_metrics:?} ff={ff_report:?} {ff_metrics:?} auto={auto_report:?}");
+            assert_eq!(sym_metrics.start_frame, ff_metrics.start_frame);
+            assert_eq!(sym_metrics.non_finite_samples + ff_metrics.non_finite_samples, 0);
+            assert!((sym_metrics.rms - ff_metrics.rms).abs() < 0.01);
+            assert!((sym_metrics.peak - ff_metrics.peak).abs() < 0.02);
+            assert!((crossings(&sym) as i64 - crossings(&ff) as i64).abs() <= 2,
+                "stream={stream} sym_crossings={} ff_crossings={} sym_rate={} ff_rate={} sym_channels={} ff_channels={} sym_frames={} ff_frames={}",
+                crossings(&sym), crossings(&ff), sym.sample_rate, ff.sample_rate, sym.channels, ff.channels,
+                sym.samples.len() / usize::from(sym.channels).max(1), ff.samples.len() / usize::from(ff.channels).max(1));
+            counts.push(crossings(&sym));
+        }
+        assert!(counts[1] > counts[0] * 17 / 10 && counts[1] < counts[0] * 23 / 10);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -3729,6 +4012,141 @@ mod tests {
             / second_half.len() as f64)
             .sqrt();
         assert!(rms > 0.2, "second-half RMS {rms} too low — pipe died mid-stream?");
+    }
+
+    #[test]
+    fn ffmpeg_range_fallback_is_seeked_and_matches_the_full_decode_slice() {
+        if ner_decoder::find_ffmpeg().is_err() {
+            return;
+        }
+        let dir = std::env::temp_dir().join("ner-audio-range-fallback");
+        std::fs::create_dir_all(&dir).unwrap();
+        let wav = dir.join("long-tone.wav");
+        write_wav_stereo(&wav, 48_000, 576_000, 440.0, 16000);
+        let full = ner_decoder::decode_audio_via_ffmpeg(&wav).expect("full decode");
+        let (range, actual_start_ms) =
+            AudioMixer::decode_audio_range_ffmpeg(&wav, 2_000.0, Some(3_500.0))
+                .expect("range decode");
+        assert_eq!(range.sample_rate, full.sample_rate);
+        assert_eq!(range.channels, full.channels);
+        let start_frame =
+            ((actual_start_ms / 1000.0) * range.sample_rate as f64).round() as usize;
+        let frames = range.samples.len() / usize::from(range.channels);
+        assert_eq!(start_frame, 96_000, "2 s at 48 kHz");
+        assert_eq!(frames, 72_000, "1.5 s at 48 kHz");
+        let channels = usize::from(range.channels);
+        let expected = &full.data[start_frame * channels..(start_frame + frames) * channels];
+        assert_eq!(
+            &range.samples,
+            expected,
+            "seeked ffmpeg samples must match the corresponding full-decode slice"
+        );
+    }
+
+    #[test]
+    fn wma_range_fallback_decodes_the_requested_window() {
+        let Some(ffmpeg) = ner_decoder::find_ffmpeg().ok() else {
+            return;
+        };
+        let dir = std::env::temp_dir().join("ner-audio-range-wma");
+        std::fs::create_dir_all(&dir).unwrap();
+        let wma = dir.join("long-tone.wma");
+        let status = std::process::Command::new(&ffmpeg)
+            .args([
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=frequency=440:sample_rate=48000:duration=6:amplitude=0.5",
+                "-ac",
+                "2",
+                "-c:a",
+                "wmav2",
+            ])
+            .arg(&wma)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status();
+        if !status.map(|s| s.success()).unwrap_or(false) {
+            return;
+        }
+        // Symphonia does not implement ASF/WMA, so this must use the FFmpeg
+        // fallback. Ask for one second in the middle of the file.
+        let mixer = AudioMixer::new(48_000, 2);
+        let (range, actual_start_ms) =
+            mixer
+                .decode_audio_range(&wma, 2_000.0, Some(3_000.0))
+                .expect("WMA range decode");
+        assert_eq!(range.sample_rate, 48_000);
+        assert_eq!(range.channels, 2);
+        assert!(
+            (actual_start_ms - 2_000.0).abs() < 30.0,
+            "range must start at the requested source time, got {actual_start_ms}"
+        );
+        let frames = range.samples.len() / 2;
+        assert!(
+            frames.abs_diff(48_000) <= 2_048,
+            "one second at 48 kHz, got {frames} frames"
+        );
+        let rms = (range.samples.iter().map(|s| (*s as f64) * (*s as f64)).sum::<f64>()
+            / range.samples.len().max(1) as f64)
+            .sqrt();
+        assert!(rms > 0.05, "range fallback produced silence (rms {rms})");
+    }
+
+    /// Stage 4 explicitly names AC-3: a codec Symphonia cannot decode, forced
+    /// through the FFmpeg path, must still seek to the requested source time
+    /// and decode the requested duration without whole-file cost.
+    #[test]
+    fn ac3_range_fallback_is_seeked_and_audible() {
+        let Some(ffmpeg) = ner_decoder::find_ffmpeg().ok() else {
+            return;
+        };
+        let dir = std::env::temp_dir().join("ner-audio-range-ac3");
+        std::fs::create_dir_all(&dir).unwrap();
+        let ac3 = dir.join("long-tone.ac3");
+        let status = std::process::Command::new(&ffmpeg)
+            .args([
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=frequency=440:sample_rate=48000:duration=6:amplitude=0.5",
+                "-ac",
+                "2",
+                "-c:a",
+                "ac3",
+                "-b:a",
+                "192k",
+            ])
+            .arg(&ac3)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status();
+        if !status.map(|s| s.success()).unwrap_or(false) {
+            return;
+        }
+        // Symphonia does not implement AC-3, so this must take the FFmpeg
+        // range fallback. Ask for one second in the middle of the file.
+        let mixer = AudioMixer::new(48_000, 2);
+        let (range, actual_start_ms) = mixer
+            .decode_audio_range(&ac3, 2_000.0, Some(3_000.0))
+            .expect("AC-3 range decode");
+        assert_eq!(range.sample_rate, 48_000);
+        assert_eq!(range.channels, 2);
+        assert!(
+            (actual_start_ms - 2_000.0).abs() < 40.0,
+            "range must start at the requested source time, got {actual_start_ms}"
+        );
+        let frames = range.samples.len() / 2;
+        assert!(
+            frames.abs_diff(48_000) <= 2_048,
+            "one second at 48 kHz, got {frames} frames"
+        );
+        let rms = (range.samples.iter().map(|s| (*s as f64) * (*s as f64)).sum::<f64>()
+            / range.samples.len().max(1) as f64)
+            .sqrt();
+        assert!(rms > 0.05, "range fallback produced silence (rms {rms})");
     }
 
     #[test]
@@ -4819,6 +5237,102 @@ mod decoded_cache_accounting_tests {
         assert_eq!(snap.decoded_audio_cache_bytes as usize, sum);
         assert!(snap.total_bytes >= snap.decoded_audio_cache_bytes);
         assert_eq!(stats.bytes, sum);
+    }
+
+    fn write_27m_marker_wav(path: &Path) {
+        const RATE: u32 = 8_000;
+        const MINUTES: usize = 27;
+        let frames = RATE as usize * 60 * MINUTES;
+        let mut samples = vec![0.0f32; frames];
+        for minute in 0..MINUTES {
+            let start = minute * 60 * RATE as usize;
+            let hz = 200.0 + 20.0 * minute as f64;
+            for i in 0..(RATE as usize / 4) {
+                let t = i as f64 / RATE as f64;
+                samples[start + i] =
+                    (2.0 * std::f64::consts::PI * hz * t).sin() as f32 * 0.8;
+            }
+        }
+        let bytes = frames * 2;
+        let mut data = Vec::with_capacity(44 + bytes);
+        data.extend_from_slice(b"RIFF");
+        data.extend_from_slice(&((36 + bytes) as u32).to_le_bytes());
+        data.extend_from_slice(b"WAVEfmt ");
+        data.extend_from_slice(&16u32.to_le_bytes());
+        data.extend_from_slice(&1u16.to_le_bytes());
+        data.extend_from_slice(&1u16.to_le_bytes());
+        data.extend_from_slice(&RATE.to_le_bytes());
+        data.extend_from_slice(&(RATE * 2).to_le_bytes());
+        data.extend_from_slice(&2u16.to_le_bytes());
+        data.extend_from_slice(&16u16.to_le_bytes());
+        data.extend_from_slice(b"data");
+        data.extend_from_slice(&(bytes as u32).to_le_bytes());
+        for s in samples {
+            data.extend_from_slice(&((s * 20_000.0) as i16).to_le_bytes());
+        }
+        std::fs::write(path, data).unwrap();
+    }
+
+    /// Stage 3 cold measurement on the same 27-minute fixture as the Stage 0
+    /// session harness: first 10 s window versus the whole-asset envelope.
+    /// This measures native decode + envelope work, not webview paint. The
+    /// gap between the first-window time and the full-asset time is the
+    /// amount the progressive first paint avoids.
+    #[test]
+    #[ignore = "writes a 27-minute fixture and times cold waveform decode"]
+    fn stage3_cold_waveform_timing_27m() {
+        let path = std::env::temp_dir().join("ner-audio-stage3-cold-27m.wav");
+        write_27m_marker_wav(&path);
+
+        let started = std::time::Instant::now();
+        let (first, first_rate, first_start) = crate::analysis::decode_range_to_waveform(
+            &path,
+            0.0,
+            10.0,
+            256,
+            &|| false,
+        )
+        .expect("first waveform window");
+        let first_ms = started.elapsed().as_secs_f64() * 1000.0;
+
+        let started = std::time::Instant::now();
+        let (whole, whole_rate, whole_start) = crate::analysis::decode_range_to_waveform(
+            &path,
+            0.0,
+            27.0 * 60.0,
+            256,
+            &|| false,
+        )
+        .expect("whole-asset waveform envelope");
+        let whole_ms = started.elapsed().as_secs_f64() * 1000.0;
+
+        eprintln!(
+            "STAGE3 first_window_ms={first_ms:.1} whole_asset_ms={whole_ms:.1} \
+             speedup={:.1}x first_buckets={} whole_buckets={} whole_bytes={} \
+             first_peak={:.3}",
+            whole_ms / first_ms.max(0.001),
+            first.buckets.len(),
+            whole.buckets.len(),
+            whole.buckets.len()
+                * std::mem::size_of::<crate::analysis::waveform::PeakBucket>(),
+            first.buckets.iter().map(|b| b.peak).fold(0.0f32, f32::max)
+        );
+        assert_eq!(first_rate, 8_000);
+        assert_eq!(whole_rate, 8_000);
+        assert_eq!(first_start, 0.0);
+        assert_eq!(whole_start, 0.0);
+        assert_eq!(first.frames, 80_000);
+        assert_eq!(whole.frames, 12_960_000);
+        // Uniform bucket widths are rounded at 8 kHz/256 Hz (~31 frames), so
+        // the whole-asset envelope is at least the nominal resolution; the
+        // per-32 s window rounding can add a few percent, never a coarser
+        // envelope than requested.
+        let nominal = 27 * 60 * 256;
+        assert!(whole.buckets.len() >= nominal);
+        assert!(whole.buckets.len() < nominal * 11 / 10);
+        assert!(first.buckets.iter().map(|b| b.peak).fold(0.0f32, f32::max) > 0.4);
+
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]
