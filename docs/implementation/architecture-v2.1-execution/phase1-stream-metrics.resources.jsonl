@@ -1,0 +1,2 @@
+{"elapsed": 0.0, "log_bytes": 0, "processes": [{"pid": 34156, "ppid": 37340, "name": "cargo.exe", "cpu": 0.0, "rss": 3899392}]}
+{"elapsed": 10.0, "log_bytes": 3332, "processes": [{"pid": 34156, "ppid": 37340, "name": "cargo.exe", "cpu": 0.015625, "rss": 11464704}, {"pid": 26756, "ppid": 34156, "name": "cargo.exe", "cpu": 0.640625, "rss": 27521024}, {"pid": 25128, "ppid": 26756, "name": "powershell.exe", "cpu": 0.234375, "rss": 79654912}, {"pid": 30516, "ppid": 25128, "name": "ner_audio-1b060d6439f03173.exe", "cpu": 0.671875, "rss": 5099520}]}
