@@ -240,12 +240,12 @@ pub(crate) fn octavius_dispatch(
             | EditorCommand::SetPlaying { .. }
             | EditorCommand::SetPlaybackRate { .. }
     );
-    let (applied, before, after, changed) = {
+    let (applied, before, after, changed, audio_revision) = {
         let mut store = state.store.lock();
         let before = store.revision();
         let applied = store.dispatch(cmd);
-        let (after, changed) = revision_and_changed(&store);
-        (applied, before, after, changed)
+        let (after, changed, audio_revision) = revision_and_changed(&store);
+        (applied, before, after, changed, audio_revision)
     };
     if applied && mirror_transport {
         // The content store just moved transport truth outside the transport
@@ -314,7 +314,7 @@ pub(crate) fn octavius_dispatch(
         }
     }
     if after != before {
-        emit_project_changed(&app, after, changed);
+        emit_project_changed(&app, after, changed, audio_revision);
     }
     Ok(applied)
 }
@@ -449,18 +449,18 @@ pub(crate) fn octavius_track_mask_cancel(
 /// Undo the last undoable gesture on the managed store.
 #[tauri::command]
 pub(crate) fn octavius_undo(app: tauri::AppHandle, state: State<'_, AppState>) -> bool {
-    let (ok, revision, changed) = {
+    let (ok, revision, changed, audio_revision) = {
         let mut store = state.store.lock();
         let ok = store.undo();
-        let (revision, changed) = revision_and_changed(&store);
-        (ok, revision, changed)
+        let (revision, changed, audio_revision) = revision_and_changed(&store);
+        (ok, revision, changed, audio_revision)
     };
     if ok {
         // Phase 11: restored content invalidates every cached frame. Undo is a
         // CONTENT boundary, not a transport boundary — retarget an armed
         // preroll at the restored identity instead of dropping the play intent.
         state.supersede_preview_for_history_restore();
-        emit_project_changed(&app, revision, changed);
+        emit_project_changed(&app, revision, changed, audio_revision);
     }
     ok
 }
@@ -468,18 +468,18 @@ pub(crate) fn octavius_undo(app: tauri::AppHandle, state: State<'_, AppState>) -
 /// Redo the last undone gesture on the managed store.
 #[tauri::command]
 pub(crate) fn octavius_redo(app: tauri::AppHandle, state: State<'_, AppState>) -> bool {
-    let (ok, revision, changed) = {
+    let (ok, revision, changed, audio_revision) = {
         let mut store = state.store.lock();
         let ok = store.redo();
-        let (revision, changed) = revision_and_changed(&store);
-        (ok, revision, changed)
+        let (revision, changed, audio_revision) = revision_and_changed(&store);
+        (ok, revision, changed, audio_revision)
     };
     if ok {
         // Phase 11: restored content invalidates every cached frame. Redo is a
         // CONTENT boundary, not a transport boundary — retarget an armed
         // preroll at the restored identity instead of dropping the play intent.
         state.supersede_preview_for_history_restore();
-        emit_project_changed(&app, revision, changed);
+        emit_project_changed(&app, revision, changed, audio_revision);
     }
     ok
 }
@@ -500,12 +500,12 @@ pub(crate) fn octavius_batch_begin(state: State<'_, AppState>) {
 /// gesture (an empty batch changes nothing).
 #[tauri::command]
 pub(crate) fn octavius_batch_end(app: tauri::AppHandle, state: State<'_, AppState>) {
-    let (before, after, changed) = {
+    let (before, after, changed, audio_revision) = {
         let mut store = state.store.lock();
         let before = store.revision();
         store.end_batch();
-        let (after, changed) = revision_and_changed(&store);
-        (before, after, changed)
+        let (after, changed, audio_revision) = revision_and_changed(&store);
+        (before, after, changed, audio_revision)
     };
     if after != before {
         if is_render_relevant(&changed) {
@@ -513,7 +513,7 @@ pub(crate) fn octavius_batch_end(app: tauri::AppHandle, state: State<'_, AppStat
             // preroll rather than superseding the play intent.
             state.supersede_preview_for_history_restore();
         }
-        emit_project_changed(&app, after, changed);
+        emit_project_changed(&app, after, changed, audio_revision);
     }
 }
 
@@ -522,12 +522,12 @@ pub(crate) fn octavius_batch_end(app: tauri::AppHandle, state: State<'_, AppStat
 /// bookkeeping and keeps whatever the batch already applied.
 #[tauri::command]
 pub(crate) fn octavius_batch_cancel(app: tauri::AppHandle, state: State<'_, AppState>, restore: bool) {
-    let (before, after, changed) = {
+    let (before, after, changed, audio_revision) = {
         let mut store = state.store.lock();
         let before = store.revision();
         store.cancel_batch(restore);
-        let (after, changed) = revision_and_changed(&store);
-        (before, after, changed)
+        let (after, changed, audio_revision) = revision_and_changed(&store);
+        (before, after, changed, audio_revision)
     };
     if after != before {
         if is_render_relevant(&changed) {
@@ -535,7 +535,7 @@ pub(crate) fn octavius_batch_cancel(app: tauri::AppHandle, state: State<'_, AppS
             // preroll rather than superseding the play intent.
             state.supersede_preview_for_history_restore();
         }
-        emit_project_changed(&app, after, changed);
+        emit_project_changed(&app, after, changed, audio_revision);
     }
 }
 
@@ -554,12 +554,12 @@ pub(crate) fn octavius_batch_cancel(app: tauri::AppHandle, state: State<'_, AppS
 /// `octavius://project-changed` when the store actually advanced.
 pub(crate) fn dispatch_content(app: &tauri::AppHandle, state: &State<'_, AppState>, cmd: EditorCommand) -> bool {
     let type_name = command_type_name(&cmd);
-    let (applied, before, after, changed) = {
+    let (applied, before, after, changed, audio_revision) = {
         let mut store = state.store.lock();
         let before = store.revision();
         let applied = store.dispatch(cmd);
-        let (after, changed) = revision_and_changed(&store);
-        (applied, before, after, changed)
+        let (after, changed, audio_revision) = revision_and_changed(&store);
+        (applied, before, after, changed, audio_revision)
     };
     if applied {
         // A content edit can change any frame, so drop all coverage.
@@ -571,7 +571,7 @@ pub(crate) fn dispatch_content(app: &tauri::AppHandle, state: &State<'_, AppStat
     }
     log_dispatch_outcome("content", &type_name, applied, before, after, &changed);
     if after != before {
-        emit_project_changed(app, after, changed);
+        emit_project_changed(app, after, changed, audio_revision);
     }
     applied
 }
@@ -829,6 +829,48 @@ pub(crate) struct FencedDispatchResponse {
     pub changed: Vec<String>,
 }
 
+/// One native lock and one history boundary for a completed editing gesture.
+/// No IPC-level begin/cancel can accidentally roll back another control.
+#[tauri::command]
+pub(crate) fn octavius_dispatch_batch_fenced(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    transaction_id: String,
+    expected_fence: octavius_app::dispatch_fenced::RevisionFence,
+    commands: Vec<serde_json::Value>,
+) -> Result<FencedDispatchResponse, crate::error_envelope::CommandErrorEnvelope> {
+    use crate::error_envelope::{CommandErrorCode, CommandErrorEnvelope};
+    use octavius_app::dispatch_fenced::ReceiptOutcome;
+
+    let invalid = |message: String| CommandErrorEnvelope::new(CommandErrorCode::InvalidInput, message, false);
+    if state.historical_preview.lock().is_some() {
+        return Err(invalid("editing is disabled during historical preview".into()));
+    }
+    let tx_id = uuid::Uuid::parse_str(transaction_id.trim())
+        .map_err(|e| invalid(format!("invalid transactionId: {e}")))?;
+    let mut parsed = Vec::with_capacity(commands.len());
+    for command in commands {
+        validate_settings_wire(&command, &wire_command_type(&command)).map_err(&invalid)?;
+        parsed.push(serde_json::from_value::<EditorCommand>(command)
+            .map_err(|e| invalid(format!("invalid batch command: {e:#}")))?);
+    }
+    let (receipt, before, fence, changed, audio_revision) = {
+        let mut store = state.store.lock();
+        let before = store.revision();
+        let receipt = store.dispatch_batch_fenced(tx_id, expected_fence, parsed)
+            .map_err(CommandErrorEnvelope::from)?;
+        let fence = store.fence();
+        let (_, changed, audio_revision) = revision_and_changed(&store);
+        (receipt, before, fence, changed, audio_revision)
+    };
+    let applied = receipt.outcome == ReceiptOutcome::Committed;
+    if fence.revision != before {
+        if is_render_relevant(&changed) { state.note_preview_content_edit(); }
+        emit_project_changed(&app, fence.revision, changed.clone(), audio_revision);
+    }
+    Ok(FencedDispatchResponse { applied, fence, receipt, changed })
+}
+
 /// Authoritative project + revision fence snapshot read under one store lock.
 #[tauri::command]
 pub(crate) fn octavius_project_envelope(
@@ -921,15 +963,15 @@ pub(crate) fn octavius_dispatch_fenced(
         .map(|s| s.with_ids(format!("cmd:{wire_type}"), format!("tx:{transaction_id}")))
     };
 
-    let (receipt, before, after, fence, changed) = {
+    let (receipt, before, after, fence, changed, audio_revision) = {
         let mut store = state.store.lock();
         let before = store.revision();
         let receipt = store
             .dispatch_fenced(tx_id, expected_fence, cmd)
             .map_err(CommandErrorEnvelope::from)?;
         let fence = store.fence();
-        let (after, changed) = revision_and_changed(&store);
-        (receipt, before, after, fence, changed)
+        let (after, changed, audio_revision) = revision_and_changed(&store);
+        (receipt, before, after, fence, changed, audio_revision)
     };
 
     let applied = receipt.outcome == ReceiptOutcome::Committed;
@@ -963,7 +1005,7 @@ pub(crate) fn octavius_dispatch_fenced(
         }
     }
     if after != before {
-        emit_project_changed(&app, after, changed.clone());
+        emit_project_changed(&app, after, changed.clone(), audio_revision);
     }
     Ok(FencedDispatchResponse {
         applied,
