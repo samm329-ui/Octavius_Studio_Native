@@ -21,7 +21,16 @@ use octavius_core::model::{create_empty_project, AppliedEffect, Clip, Project};
 use octavius_core::reducer::reduce;
 use octavius_core::command_registry::command_semantics;
 
-use crate::changed_slices::{changed_slices, SLICE_PROJECT};
+use crate::changed_slices::{audio_plan_changed, changed_slices, SLICE_PROJECT};
+
+/// State at entry to a nested legacy batch. The outer snapshot remains owned
+/// by the outer batch until it closes.
+#[derive(Debug)]
+pub(crate) struct BatchCheckpoint {
+    project: Project,
+    edits: Option<Vec<ClipEdit>>,
+    audio_structural: bool,
+}
 
 /// Engine store: project + undo history with TS-exact dispatch ordering.
 ///
@@ -44,6 +53,7 @@ pub struct Store {
     pub effect_clipboard: Vec<AppliedEffect>,
     pub(crate) batch_depth: usize,
     pub(crate) batch_before: Option<Project>,
+    pub(crate) batch_checkpoints: Vec<BatchCheckpoint>,
     /// Bounded edits accumulated for the current gesture.
     ///
     /// `Some` while every undoable member so far has an exact inverse; `None`
@@ -56,6 +66,11 @@ pub struct Store {
     /// Transport-only mirrors never bump it. The shell publishes it with
     /// `octavius://project-changed` so React mirrors know when to re-read.
     pub(crate) revision: u64,
+    /// Audio-plan structure revision. Bumped only when a mutation can change
+    /// the clip/effect/transition topology (or source identity), never by a
+    /// volume/effect-param/keyframe update that the active audio session
+    /// already accepted live. The shell publishes this alongside `revision`.
+    pub(crate) audio_revision: u64,
     /// Lock 3 changed slices for the LAST mutation that bumped `revision`.
     /// Over-approximated from the command variant (see [`changed_slices`]);
     /// `["project"]` for the whole-project mutations (load / undo / redo /
@@ -64,6 +79,9 @@ pub struct Store {
     pub(crate) epoch: uuid::Uuid,
     pub(crate) lineage_revision: u64,
     pub(crate) batch_poisoned: bool,
+    /// Member audio structure flag while a gesture batch is open. Continuous
+    /// parameter batches stay off the audio-rebuild path.
+    pub(crate) batch_audio_structural: bool,
     pub(crate) receipts: std::collections::VecDeque<crate::dispatch_fenced::TransactionReceipt>,
     pub(crate) pending_approvals:
         std::collections::HashMap<uuid::Uuid, crate::dispatch_fenced::PendingTransitionApproval>,
@@ -79,8 +97,11 @@ impl Store {
             effect_clipboard: Vec::new(),
             batch_depth: 0,
             batch_before: None,
+            batch_checkpoints: Vec::new(),
             batch_edits: None,
+            batch_audio_structural: false,
             revision: 0,
+            audio_revision: 0,
             last_changed: Vec::new(),
             epoch: uuid::Uuid::new_v4(),
             lineage_revision: 0,
@@ -177,8 +198,7 @@ impl Store {
                 } else {
                     self.history.push(&self.project);
                 }
-                self.revision += 1;
-                self.lineage_revision = self.revision;
+                self.bump_revision(false);
                 self.last_changed = slices;
             } else {
                 // An applied effect update inside a batch has no
@@ -193,6 +213,10 @@ impl Store {
             return true;
         }
         let slices = changed_slices(&cmd);
+        let audio_structural = audio_plan_changed(&cmd);
+        if self.batch_depth > 0 && audio_structural {
+            self.batch_audio_structural = true;
+        }
         if self.batch_depth == 0 {
             // Cheapest exact representation first. A clip insert/delete keeps
             // only the touched clips, so an ordinary structural edit costs
@@ -204,8 +228,7 @@ impl Store {
                 }
                 if let Some(edit) = finish_clip_edit(&self.project, capture) {
                     self.history.push_clip_edit(edit);
-                    self.revision += 1;
-                    self.lineage_revision = self.revision;
+                    self.bump_revision(audio_structural);
                     self.last_changed = slices;
                 }
                 // If the command reduced but changed nothing (e.g. deleting an
@@ -218,8 +241,7 @@ impl Store {
                 return false;
             }
             self.history.push(&before);
-            self.revision += 1;
-            self.lineage_revision = self.revision;
+            self.bump_revision(audio_structural);
             self.last_changed = slices;
         } else {
             if let Some(capture) = capture_clip_edit(&self.project, &cmd) {
@@ -426,10 +448,12 @@ impl Store {
             return false;
         };
         clip.applied_effects.extend(appended);
+        if self.batch_depth > 0 {
+            self.batch_audio_structural = true;
+        }
         if self.batch_depth == 0 {
             self.history.push(&before);
-            self.revision += 1;
-            self.lineage_revision = self.revision;
+            self.bump_revision(true);
             self.last_changed = vec![SLICE_PROJECT.to_string()];
         }
         true
@@ -449,6 +473,13 @@ impl Store {
         if self.batch_depth == 0 {
             self.batch_before = Some(self.project.clone());
             self.batch_edits = Some(Vec::new());
+            self.batch_audio_structural = false;
+        } else {
+            self.batch_checkpoints.push(BatchCheckpoint {
+                project: self.project.clone(),
+                edits: self.batch_edits.clone(),
+                audio_structural: self.batch_audio_structural,
+            });
         }
         self.batch_depth += 1;
     }
@@ -465,6 +496,9 @@ impl Store {
             return;
         }
         self.batch_depth -= 1;
+        if self.batch_depth > 0 {
+            self.batch_checkpoints.pop();
+        }
         if self.batch_depth == 0 {
             if let Some(before) = self.batch_before.take() {
                 if before != self.project {
@@ -569,10 +603,12 @@ impl Store {
                             self.history.push(&before);
                         }
                     }
-                    self.revision += 1;
-                    self.lineage_revision = self.revision;
                     // A gesture spans arbitrary commands; report the whole
                     // project rather than guess the union of member slices.
+                    // Audio structure is remembered per member so a volume
+                    // drag does not rebuild the mix.
+                    let audio_structural = self.batch_audio_structural;
+                    self.bump_revision(audio_structural);
                     self.last_changed = vec![SLICE_PROJECT.to_string()];
                 }
             }
@@ -586,13 +622,27 @@ impl Store {
         if self.batch_depth == 0 {
             return;
         }
-        // TL-N06: decrement one level; only clear batch state when outermost closes.
+        // A nested cancellation must never consume the outer batch's snapshot.
         self.batch_depth -= 1;
+        if self.batch_depth > 0 {
+            if let Some(checkpoint) = self.batch_checkpoints.pop() {
+                if restore && self.project != checkpoint.project {
+                    self.project = checkpoint.project;
+                    self.bump_revision(true);
+                    self.last_changed = vec![SLICE_PROJECT.to_string()];
+                    self.batch_edits = checkpoint.edits;
+                    self.batch_audio_structural = checkpoint.audio_structural;
+                } else if restore {
+                    self.batch_edits = checkpoint.edits;
+                    self.batch_audio_structural = checkpoint.audio_structural;
+                }
+            }
+            return;
+        }
         if restore {
             if let Some(before) = self.batch_before.take() {
                 self.project = before;
-                self.revision += 1;
-                self.lineage_revision = self.revision;
+                self.bump_revision(true);
                 self.last_changed = vec![SLICE_PROJECT.to_string()];
             }
         } else if self.batch_depth == 0 {
@@ -600,6 +650,7 @@ impl Store {
         }
         if self.batch_depth == 0 {
             self.batch_edits = None;
+            self.batch_audio_structural = false;
         }
     }
 
@@ -621,8 +672,7 @@ impl Store {
         }
         let ok = self.history.undo(&mut self.project);
         if ok {
-            self.revision += 1;
-            self.lineage_revision = self.revision;
+            self.bump_revision(true);
             self.last_changed = vec![SLICE_PROJECT.to_string()];
         }
         ok
@@ -634,8 +684,7 @@ impl Store {
         }
         let ok = self.history.redo(&mut self.project);
         if ok {
-            self.revision += 1;
-            self.lineage_revision = self.revision;
+            self.bump_revision(true);
             self.last_changed = vec![SLICE_PROJECT.to_string()];
         }
         ok
@@ -654,6 +703,12 @@ impl Store {
     /// project JSON the last `get_project` returned is stale.
     pub fn revision(&self) -> u64 {
         self.revision
+    }
+
+    /// Audio-plan structure revision. Continuous parameters do not advance
+    /// this while they do advance [`Store::revision`].
+    pub fn audio_revision(&self) -> u64 {
+        self.audio_revision
     }
 
     /// Lock 3 changed slices for the last revision bump.
@@ -679,14 +734,24 @@ impl Store {
         self.effect_clipboard.clear();
         self.batch_depth = 0;
         self.batch_before = None;
+        self.batch_checkpoints.clear();
         self.batch_edits = None;
         self.batch_poisoned = false;
         self.epoch = uuid::Uuid::new_v4();
         self.receipts.clear();
         self.pending_approvals.clear();
+        self.bump_revision(true);
+        self.last_changed = vec![SLICE_PROJECT.to_string()];
+    }
+
+    /// Bump the content revision and, for audio-plan structure changes, the
+    /// independent audio-structure watermark the shell publishes.
+    pub(crate) fn bump_revision(&mut self, audio_structural: bool) {
         self.revision += 1;
         self.lineage_revision = self.revision;
-        self.last_changed = vec![SLICE_PROJECT.to_string()];
+        if audio_structural {
+            self.audio_revision += 1;
+        }
     }
 }
 
@@ -1576,6 +1641,89 @@ mod tests {
         assert_eq!(s.project.clips["a"].name, "renamed");
         assert!(s.undo());
         assert_eq!(s.project.clone(), before);
+    }
+
+    /// Stage 1: continuous parameter updates advance content revision but not
+    /// the audio-structure watermark; deleting the clip advances both.
+    #[test]
+    fn audio_revision_moves_only_for_structural_audio_edits() {
+        let mut s = seeded_two_lanes();
+        let content_before = s.revision();
+        let audio_before = s.audio_revision();
+
+        let volume_only = EditorCommand::UpdateClip {
+            clipId: "a".into(),
+            details: Some(serde_json::json!({ "volume": 42 })),
+            transform: None,
+            display: None,
+            trim: None,
+            name: None,
+            appliedEffects: None,
+            assetId: None,
+        };
+        assert!(s.dispatch(volume_only));
+        assert!(s.revision() > content_before);
+        assert_eq!(
+            s.audio_revision(),
+            audio_before,
+            "a live volume update must not invalidate the audio plan"
+        );
+
+        let content_after_volume = s.revision();
+        assert!(s.dispatch(EditorCommand::DeleteClip {
+            clipIds: vec!["a".into()],
+        }));
+        assert!(s.revision() > content_after_volume);
+        assert_eq!(
+            s.audio_revision(),
+            audio_before + 1,
+            "deleting a clip is a structural audio change"
+        );
+    }
+
+    #[test]
+    fn parameter_batch_keeps_audio_revision_while_structural_batch_moves_it() {
+        let mut s = seeded_two_lanes();
+        let audio_before = s.audio_revision();
+        s.begin_batch();
+        assert!(s.dispatch(EditorCommand::UpdateClip {
+            clipId: "a".into(),
+            details: Some(serde_json::json!({ "volume": 55 })),
+            transform: None,
+            display: None,
+            trim: None,
+            name: None,
+            appliedEffects: None,
+            assetId: None,
+        }));
+        s.end_batch();
+        assert_eq!(
+            s.audio_revision(),
+            audio_before,
+            "a continuous gesture must not rebuild the mix"
+        );
+
+        let audio_before_structural = s.audio_revision();
+        s.begin_batch();
+        assert!(s.dispatch(EditorCommand::UpdateClip {
+            clipId: "a".into(),
+            details: Some(serde_json::json!({ "volume": 55 })),
+            transform: None,
+            display: None,
+            trim: None,
+            name: None,
+            appliedEffects: None,
+            assetId: None,
+        }));
+        assert!(s.dispatch(EditorCommand::DeleteClip {
+            clipIds: vec!["a".into()],
+        }));
+        s.end_batch();
+        assert_eq!(
+            s.audio_revision(),
+            audio_before_structural + 1,
+            "a gesture containing a structural edit must rebuild once"
+        );
     }
 
     #[test]
@@ -2944,6 +3092,24 @@ mod tests {
         assert_eq!(s.batch_depth, 1, "TL-N06: inner cancel_batch decrements one level");
         s.cancel_batch(false);
         assert_eq!(s.batch_depth, 0);
+    }
+
+    #[test]
+    fn nested_cancel_preserves_outer_batch_and_its_history() {
+        use octavius_core::commands::set_project_name;
+        let mut store = Store::new("original");
+        store.begin_batch();
+        assert!(store.dispatch(set_project_name("outer")));
+        store.begin_batch();
+        assert!(store.dispatch(set_project_name("inner")));
+        store.cancel_batch(true);
+        assert_eq!(store.project.name, "outer");
+        assert!(store.in_batch());
+        store.end_batch();
+        assert!(store.undo());
+        assert_eq!(store.project.name, "original");
+        assert!(store.redo());
+        assert_eq!(store.project.name, "outer");
     }
 
     #[test]
