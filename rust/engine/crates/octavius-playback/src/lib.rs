@@ -15,6 +15,8 @@ pub mod audio_session;
 pub mod audio_sink;
 pub mod param_mailbox;
 pub mod pcm_ring;
+mod device_clock;
+mod device_resampler;
 #[cfg(test)]
 mod color_chain;
 pub mod effect_chain;
