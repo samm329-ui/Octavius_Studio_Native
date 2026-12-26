@@ -1,0 +1,41 @@
+{
+  "command": [
+    "pwsh",
+    "-NoProfile",
+    "-File",
+    "docs/implementation/architecture-v2.1-execution/inspect-release.ps1",
+    "-Executable",
+    "D:\\octavius-v21-mission-candidate-9d826cb1\\octavius-tauri-shell.exe",
+    "-Msi",
+    "D:\\octavius-v21-package-msi-9d826cb1\\release\\bundle\\msi\\Octavius Studio_0.1.0_x64_en-US.msi"
+  ],
+  "actual_command": [
+    "C:\\Program Files\\WindowsApps\\OpenAI.CodexPrimaryRuntime.v26-1218-836-0_26.1218.836.0_x64__3k8sg7r9htsxt\\dependencies\\native\\powershell\\pwsh.EXE",
+    "-NoProfile",
+    "-File",
+    "docs/implementation/architecture-v2.1-execution/inspect-release.ps1",
+    "-Executable",
+    "D:\\octavius-v21-mission-candidate-9d826cb1\\octavius-tauri-shell.exe",
+    "-Msi",
+    "D:\\octavius-v21-package-msi-9d826cb1\\release\\bundle\\msi\\Octavius Studio_0.1.0_x64_en-US.msi"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native",
+  "timeout_seconds": 300.0,
+  "source_before": "fd476aa7830622be43f5a89e7fb4baaeb73b49977ca12a6a800ae573c47784a7",
+  "start": "2026-12-26T00:34:19.926670+00:00",
+  "min_available_gib": 0.5,
+  "min_disk_gib": 2,
+  "environment": {
+    "CARGO_TARGET_DIR": "D:\\octavius-tauri-target",
+    "CARGO_BUILD_JOBS": null,
+    "TAURI_CONFIG": null,
+    "OCTAVIUS_STORE_PROBE": null
+  },
+  "pid": 40044,
+  "exit_code": 0,
+  "end": "2026-12-26T00:34:27.992586+00:00",
+  "elapsed_seconds": 8.079,
+  "outcome": "pass",
+  "source_after": "fd476aa7830622be43f5a89e7fb4baaeb73b49977ca12a6a800ae573c47784a7",
+  "source_unchanged": true
+}
