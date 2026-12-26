@@ -10,7 +10,7 @@ use std::time::Instant;
 use skia_safe::{Color4f, Data, Font, Paint, PathBuilder, Point, Shader, Surface, TileMode};
 
 use super::blur_raster::blur_alpha_mask_f32;
-use super::font_store::{shape_text_rustybuzz, FontStore, ShapedGlyph};
+use super::font_store::{shape_text_cached, FontStore, ShapedGlyph};
 use crate::types::*;
 
 thread_local! {
@@ -80,14 +80,14 @@ fn typeface_for(bytes: &'static [u8], weight: u16) -> Option<skia_safe::Typeface
 }
 
 fn shape_word(
-    bytes: &[u8],
+    bytes: &'static [u8],
     text: &str,
     px: f32,
     weight: u16,
     letter_spacing: f32,
     word_spacing: f32,
 ) -> (Vec<ShapedGlyph>, f32) {
-    let Some(mut out) = shape_text_rustybuzz(bytes, text, px, weight) else {
+    let Some(mut out) = shape_text_cached(bytes, text, px, weight) else {
         return (Vec::new(), 0.0);
     };
     let ls = if letter_spacing.is_finite() { letter_spacing } else { 0.0 };
@@ -338,10 +338,88 @@ fn gradient_paint(grad: &TextGradient, bbox: (f32, f32, f32, f32), alpha: f32) -
     Some(p)
 }
 
+/// True when the frame uses a feature the Skia word painter does not yet
+/// reproduce. The caller must then use the legacy painter.
+///
+/// The production path used to return after `render_words_skia`, silently
+/// dropping per-word animated transforms, box shadows, the legacy single
+/// stroke/glow fields, and the second glow pass used by per-word glow.
+/// Keep this list explicit: every entry is a parity hole that is covered by
+/// the legacy-path regression suite but not by the Skia tests.
+pub(super) fn requires_legacy_painter(typography: &EvaluatedTypography) -> bool {
+    if !typography.shadow_layers.is_empty() {
+        return true;
+    }
+    // Legacy paints all word backplates and glyph-effect layers before the
+    // glyph pass. Skia paints word-by-word, which changes compositing for
+    // overlapping words, so effect/backplate frames stay authoritative in the
+    // legacy painter until that two-pass order is ported.
+    if !typography.glow_layers.is_empty() || !typography.glyph_shadow_layers.is_empty() {
+        return true;
+    }
+    // Legacy consolidates style decoration into continuous line runs; Skia
+    // still paints each word's decoration separately.
+    if !typography.text_decoration.eq_ignore_ascii_case("none") {
+        return true;
+    }
+    if typography.words.iter().any(|w| {
+        w.underline
+            || w.strikethrough
+            || w.decoration_override
+                .as_deref()
+                .is_some_and(|d| !d.is_empty() && !d.eq_ignore_ascii_case("none"))
+            || w.blur > 0.0
+            || w.anim_blur != 0.0
+            || w.skew_x_deg != 0.0
+            || w.skew_y_deg != 0.0
+            || w.anim_offset_x != 0.0
+            || w.anim_offset_y != 0.0
+    }) {
+        return true;
+    }
+    if typography.words.iter().any(|w| {
+        w.word_box.as_ref().is_some_and(|b| b.enabled)
+            || w.background_color.is_some()
+            || w.background_color_override.is_some()
+    }) {
+        return true;
+    }
+    if typography.glow_layers.is_empty() && typography.glow.is_some() {
+        return true;
+    }
+    if typography.stroke_layers.is_empty() && typography.stroke.is_some() {
+        return true;
+    }
+    if typography.words.iter().any(|w| {
+        w.word_glow.is_some()
+            || w.word_shadow.is_some()
+            || w.word_box.as_ref().and_then(|b| b.shadow).is_some()
+    }) {
+        return true;
+    }
+    let Some(dynamic) = &typography.dynamic else { return false };
+    if dynamic.container_opacity != 1.0
+        || dynamic.container_scale != 1.0
+        || dynamic.container_translate_x != 0.0
+        || dynamic.container_translate_y != 0.0
+        || dynamic.container_rotation_deg != 0.0
+        || dynamic.container_reveal_x.is_some()
+    {
+        return true;
+    }
+    dynamic.words.iter().any(|w| {
+        w.opacity != 1.0
+            || w.scale != 1.0
+            || w.translate_x != 0.0
+            || w.translate_y != 0.0
+            || w.rotation_deg != 0.0
+    })
+}
+
 /// Render all words with the Skia backend onto `canvas` (straight RGBA).
-/// Limitations (v1 spike): per-word box backgrounds, decorations, and
-/// reveal wipes fall back to flat fill behavior; group box already painted
-/// by the caller before this branch.
+/// Per-word reveal wipes are supported. Group box is already painted by the
+/// caller. Unsupported frames are routed to the legacy painter by
+/// `requires_legacy_painter`.
 pub fn render_words_skia(
     canvas: &mut [u8],
     canvas_w: u32,
@@ -741,6 +819,98 @@ mod tests {
     fn px(canvas: &[u8], w: usize, x: usize, y: usize) -> [u8; 4] {
         let i = (y * w + x) * 4;
         [canvas[i], canvas[i + 1], canvas[i + 2], canvas[i + 3]]
+    }
+
+    #[test]
+    fn skia_guard_allows_static_and_reveal_only() {
+        let typo = test_typography(test_word());
+        assert!(!requires_legacy_painter(&typo));
+
+        let mut reveal = test_typography(test_word());
+        let mut dyn_state = TypographyDynamicState::default();
+        dyn_state.words = vec![WordRenderState {
+            reveal_x: Some(0.5),
+            ..Default::default()
+        }];
+        reveal.dynamic = Some(dyn_state);
+        assert!(!requires_legacy_painter(&reveal));
+    }
+
+    #[test]
+    fn skia_guard_rejects_animated_transforms() {
+        let mut typo = test_typography(test_word());
+        let mut dyn_state = TypographyDynamicState::default();
+        dyn_state.words = vec![WordRenderState {
+            translate_x: 1.0,
+            ..Default::default()
+        }];
+        typo.dynamic = Some(dyn_state);
+        assert!(requires_legacy_painter(&typo));
+
+        let mut container = test_typography(test_word());
+        let mut dyn_state = TypographyDynamicState::default();
+        dyn_state.container_scale = 1.1;
+        container.dynamic = Some(dyn_state);
+        assert!(requires_legacy_painter(&container));
+    }
+
+    #[test]
+    fn skia_guard_rejects_unsupported_effect_sources() {
+        let mut stroke = test_typography(test_word());
+        stroke.stroke = Some(Stroke {
+            width: 2.0,
+            color: [255, 255, 255, 255],
+        });
+        assert!(requires_legacy_painter(&stroke));
+
+        let mut glow = test_typography(test_word());
+        glow.glow = Some(Glow {
+            amount: 1.0,
+            radius: 4.0,
+            color: [255, 255, 255, 255],
+        });
+        assert!(requires_legacy_painter(&glow));
+
+        let mut box_shadow = test_typography(test_word());
+        box_shadow.shadow_layers = vec![BoxShadow {
+            x: 1.0,
+            y: 1.0,
+            blur: 2.0,
+            color: [0, 0, 0, 255],
+        }];
+        assert!(requires_legacy_painter(&box_shadow));
+
+        let mut word = test_word();
+        word.word_glow = Some(Glow {
+            amount: 1.0,
+            radius: 4.0,
+            color: [255, 255, 255, 255],
+        });
+        assert!(requires_legacy_painter(&test_typography(word)));
+
+        let mut style_glow = test_typography(test_word());
+        style_glow.glow_layers = vec![Glow {
+            amount: 1.0,
+            radius: 4.0,
+            color: [255, 255, 255, 255],
+        }];
+        assert!(requires_legacy_painter(&style_glow));
+
+        let mut backplate = test_typography(test_word());
+        backplate.words[0].background_color = Some("#000000".to_string());
+        assert!(requires_legacy_painter(&backplate));
+
+        let mut skew = test_typography(test_word());
+        skew.words[0].skew_x_deg = 12.0;
+        assert!(requires_legacy_painter(&skew));
+
+        let mut blur = test_typography(test_word());
+        blur.words[0].anim_blur = 4.0;
+        assert!(requires_legacy_painter(&blur));
+
+        let mut decoration = test_typography(test_word());
+        decoration.words[0].underline = true;
+        assert!(requires_legacy_painter(&decoration));
     }
 
     #[test]
