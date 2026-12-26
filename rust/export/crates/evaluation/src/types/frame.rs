@@ -1,6 +1,7 @@
 use super::*;
 use std::collections::HashMap;
 
+#[derive(Clone)]
 pub struct MergedClipEntry {
     pub id: String,
     pub clip_type: ClipType,
@@ -69,6 +70,7 @@ impl Default for EvaluatedFrame {
     }
 }
 
+#[derive(Clone)]
 pub struct EvaluatedClip {
     pub clip_id: String,
     pub clip_type: ClipType,
@@ -124,6 +126,7 @@ pub enum ClipType {
 /// the preview's `player/items/shape.tsx` (solid rect + background color +
 /// border radius via `calculateContainerStyles`).
 
+#[derive(Clone)]
 pub struct Crop {
     pub top: f64,
     pub right: f64,
@@ -154,6 +157,7 @@ pub fn provider_key_for(src: &str, clip_id: &str) -> String {
     format!("{src}\u{1}{clip_id}")
 }
 
+#[derive(Clone)]
 pub struct MediaRef {
     pub src: String,
     /// Opaque provider-map token naming the decoder CURSOR for this clip. Stable
