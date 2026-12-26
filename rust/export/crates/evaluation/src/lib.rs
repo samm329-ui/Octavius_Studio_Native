@@ -1,9 +1,11 @@
 pub mod animation_eval;
 
 pub mod canonical;
+mod clip_cache;
 
 pub mod clip_eval;
 pub mod cursor_slots;
+mod dependency_view;
 pub mod diag;
 pub mod effect_domain;
 pub mod effect_eval;
@@ -46,6 +48,7 @@ fn should_log_frame(frame_idx: u64) -> bool {
 
 pub struct EvaluationEngine {
     cancel: Option<Arc<AtomicBool>>,
+    clip_cache: clip_cache::ClipEvaluationCache,
     /// One-entry revision-keyed interval-index snapshot (Phase 3 / 3A).
     /// The structural guard (clip/transition counts) turns a caller
     /// reusing a revision across different states into a rebuild, never
@@ -61,19 +64,41 @@ struct CachedIndex {
     revision: u64,
     /// Exact structural signature of the state this index was built from.
     ///
-    /// DEBUG/CI VERIFIER ONLY (Phase 3B.1): release builds do not construct
-    /// it (O(N) per call) and trust the authoritative revision contract
-    /// documented on [`EvaluationEngine::evaluate_indexed`]. A matching
-    /// revision with a different signature is always a rebuild, never a
-    /// stale serve.
+    /// Captured once per revision to permit reuse across parameter-only edits.
+    /// Debug builds also verify the signature on repeated calls.
     signature: Option<interval_index::IndexSignature>,
     index: Arc<interval_index::TimelineIntervalIndex>,
+    changes: Option<Vec<interval_index::TimelineChangeDescriptor>>,
+}
+
+/// A borrow-bound evaluation view. Rust prevents mutation of the project for
+/// the session's lifetime, so frame evaluation can reuse its verified index.
+pub struct EvaluationSession<'a> {
+    engine: &'a EvaluationEngine,
+    project: &'a ProjectState,
+    revision: u64,
+    index: Arc<interval_index::TimelineIntervalIndex>,
+    identity: u64,
+}
+
+impl EvaluationSession<'_> {
+    pub fn evaluate(&self, ctx: &FrameContext) -> EvaluatedFrame {
+        self.engine.evaluate_with_index(self.project, ctx, Some(self.revision),
+            Some(Arc::clone(&self.index)), Some(self.identity))
+            .expect("uncancelled evaluation cannot observe cancellation")
+    }
 }
 
 impl EvaluationEngine {
+    pub fn bind_snapshot<'a>(&'a self, project: &'a ProjectState, revision: u64) -> EvaluationSession<'a> {
+        static NEXT_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        let identity = NEXT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        EvaluationSession { engine: self, project, revision, index: self.index_for(project, revision), identity }
+    }
     pub fn new() -> Self {
         Self {
             cancel: None,
+            clip_cache: Default::default(),
             index_cache: std::sync::Mutex::new(None),
             index_builds: std::sync::atomic::AtomicU64::new(0),
         }
@@ -84,6 +109,14 @@ impl EvaluationEngine {
     /// compiled) prove reuse vs rebuild with it.
     pub fn index_build_count(&self) -> u64 {
         self.index_builds.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// Changes applied to the cached index for this revision. None means the
+    /// full builder was used or the requested revision is no longer cached.
+    pub fn timeline_changes_for(&self, revision: u64) -> Option<Vec<interval_index::TimelineChangeDescriptor>> {
+        self.index_cache.lock().unwrap_or_else(|p| p.into_inner()).as_ref()
+            .filter(|cached| cached.revision == revision)
+            .and_then(|cached| cached.changes.clone())
     }
 
     /// Attach cooperative cancellation. The flag is checked between clips and
@@ -141,7 +174,9 @@ impl EvaluationEngine {
     /// - export: a per-job value, because one `EvaluationEngine` is created
     ///   inside and confined to one export job over an immutable
     ///   `ProjectState`.
-    /// Debug builds additionally verify an exact structural signature; a
+    /// A new revision is checked for an identical structural signature so
+    /// parameter-only edits can retain the index. Debug builds additionally
+    /// verify the signature on repeated calls. A
     /// mismatch warns and rebuilds.
     pub fn evaluate_indexed(
         &self,
@@ -163,39 +198,25 @@ impl EvaluationEngine {
         self.evaluate_with_revision(project, ctx, Some(revision))
     }
 
-    /// The cached index for `revision`, rebuilt when the revision changes
-    /// or when the state's structure no longer matches the cached one
-    /// (a caller reusing a revision across different states).
+    /// Reuse the immutable index across revisions only when its structural
+    /// inputs match. Revisions can be reused by independent project snapshots,
+    /// so verify the structural signature even when the numeric revision matches.
     fn index_for(
         &self,
         project: &ProjectState,
         revision: u64,
     ) -> Arc<interval_index::TimelineIntervalIndex> {
-        // Captured BEFORE the lock from the SAME state that would be built:
-        // a concurrent caller can never publish an index whose signature was
-        // read from a different snapshot. Release builds skip the O(N)
-        // construction entirely and trust the revision contract above.
-        // Explicit conditional compilation (Phase 3B.1.1), not `cfg!` plus
-        // optimizer constant folding: in release the construction expression
-        // is not part of the compiled code at all, and the field stays `None`
-        // so nothing is retained either.
-        #[cfg(debug_assertions)]
-        let signature = Some(interval_index::IndexSignature::of(project));
-        #[cfg(not(debug_assertions))]
-        let signature: Option<interval_index::IndexSignature> = None;
         let mut guard = self
             .index_cache
             .lock()
             .unwrap_or_else(|p| p.into_inner());
-        if let Some(cached) = guard.as_ref() {
-            let signature_matches = match (&signature, &cached.signature) {
-                (Some(current), Some(cached)) => current == cached,
-                // Release: the revision is the whole key.
-                (None, _) => true,
-                // Debug never trusts a signature-less entry.
-                (Some(_), None) => false,
-            };
-            if cached.revision == revision && signature_matches {
+        let signature = Some(interval_index::IndexSignature::of(project));
+        if let Some(cached) = guard.as_mut() {
+            if cached.signature == signature {
+                if cached.revision != revision {
+                    cached.changes = Some(Vec::new());
+                }
+                cached.revision = revision;
                 return Arc::clone(&cached.index);
             }
             #[cfg(debug_assertions)]
@@ -206,6 +227,15 @@ impl EvaluationEngine {
                      different structure; rebuilding instead of serving stale"
                 );
             }
+            if cached.revision != revision {
+                if let (Some(old), Some(new)) = (&cached.signature, &signature) {
+                    if let Some((index, changes)) = cached.index.try_update(old, new, project) {
+                        let index = Arc::new(index);
+                        *cached = CachedIndex { revision, signature, index: Arc::clone(&index), changes: Some(changes) };
+                        return index;
+                    }
+                }
+            }
         }
         let index = Arc::new(interval_index::TimelineIntervalIndex::build(project));
         self.index_builds
@@ -214,6 +244,7 @@ impl EvaluationEngine {
             revision,
             signature,
             index: Arc::clone(&index),
+            changes: None,
         });
         index
     }
@@ -227,6 +258,14 @@ impl EvaluationEngine {
         project: &ProjectState,
         ctx: &FrameContext,
         revision: Option<u64>,
+    ) -> Option<EvaluatedFrame> {
+        let index = revision.map(|revision| self.index_for(project, revision));
+        self.evaluate_with_index(project, ctx, revision, index, None)
+    }
+
+    fn evaluate_with_index(
+        &self, project: &ProjectState, ctx: &FrameContext, revision: Option<u64>,
+        index: Option<Arc<interval_index::TimelineIntervalIndex>>, session: Option<u64>,
     ) -> Option<EvaluatedFrame> {
         let frame_idx = ctx.frame_index;
 
@@ -252,10 +291,7 @@ impl EvaluationEngine {
         // Reference path: every clip. Indexed path: the revision-keyed index's
         // candidate superset, in project order. Both hand the candidates to
         // the SAME `evaluate_clip`, so the exact result cannot differ.
-        let candidates: Option<Vec<u32>> = revision.map(|revision| {
-            self.index_for(project, revision)
-                .active_candidates(ctx.time_ms)
-        });
+        let candidates: Option<Vec<u32>> = index.as_ref().map(|index| index.active_candidates(ctx.time_ms));
         let mut clips: Vec<EvaluatedClip> = Vec::with_capacity(
             candidates
                 .as_ref()
@@ -266,9 +302,17 @@ impl EvaluationEngine {
                 if self.is_cancelled() {
                     return false;
                 }
-                if let Some(evaluated) =
-                    clip_eval::evaluate_clip(project, clip, ctx, frame_idx, is_representative)
-                {
+                let evaluate = || clip_eval::evaluate_clip_with_dependencies(
+                    project, clip, ctx, frame_idx, is_representative,
+                    index.as_ref().map(|index| index.dependencies()),
+                );
+                let evaluated = match (revision, index.as_ref()) {
+                    (Some(revision), Some(index)) => self.clip_cache.evaluate(
+                        project, clip, ctx, revision, index.dependencies(), session, evaluate,
+                    ),
+                    _ => evaluate(),
+                };
+                if let Some(evaluated) = evaluated {
                     clips.push(evaluated);
                 }
                 true
