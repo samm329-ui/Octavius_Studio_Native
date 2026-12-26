@@ -1,0 +1,2 @@
+{"time": "2026-12-25T23:05:28.065999+00:00", "available_memory": 2232971264, "processes": [{"pid": 40680, "name": "cmd.exe", "rss": 4055040, "private": 2826240, "cpu_seconds": 0.0}], "disk_free": 19063574528}
+{"time": "2026-12-25T23:05:29.078855+00:00", "available_memory": 1988370432, "processes": [{"pid": 40680, "name": "cmd.exe", "rss": 9121792, "private": 7839744, "cpu_seconds": 0.015625}, {"pid": 35220, "name": "node.exe", "rss": 234323968, "private": 300560384, "cpu_seconds": 1.921875}], "disk_free": 19062886400}
