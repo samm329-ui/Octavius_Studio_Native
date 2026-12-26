@@ -25,7 +25,7 @@ use std::collections::{HashMap, VecDeque};
 
 use ner_protocol::rendering_profile::RenderingProfile;
 use ner_protocol::resource_pressure::{
-    current_pressure_tier, request_memory_admission, AdmissionOutcome, AdmissionPriority,
+    current_pressure_tier, check_memory_budget_no_reclaim, MemoryBudgetCheck,
     ResourcePressureTier, SubsystemAccounting, SubsystemMemory,
 };
 
@@ -533,12 +533,8 @@ impl FrameCache {
                 let added = png_len.saturating_sub(old_png_len);
                 if added > 0
                     && matches!(
-                        request_memory_admission(
-                            "frame_cache_set_encoded",
-                            added as u64,
-                            AdmissionPriority::NonEssential
-                        ),
-                        AdmissionOutcome::RejectedHardCeiling { .. }
+                        check_memory_budget_no_reclaim(added as u64),
+                        MemoryBudgetCheck::OverBudget { .. }
                     )
                 {
                     // Keep the previously cached encoding; do not publish an
@@ -588,12 +584,8 @@ impl FrameCache {
         if incoming > existing_bytes {
             let delta = (incoming - existing_bytes) as u64;
             if matches!(
-                request_memory_admission(
-                    "frame_cache_insert",
-                    delta,
-                    AdmissionPriority::NonEssential
-                ),
-                AdmissionOutcome::RejectedHardCeiling { .. }
+                check_memory_budget_no_reclaim(delta),
+                MemoryBudgetCheck::OverBudget { .. }
             ) {
                 return false;
             }
