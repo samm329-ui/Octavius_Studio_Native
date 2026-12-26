@@ -1,0 +1,30 @@
+{
+  "args": [
+    "cargo",
+    "test",
+    "-p",
+    "octavius-playback",
+    "--lib",
+    "callback_paths_do_not_call_blocking_or_global_admission_apis"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\rust\\engine",
+  "start": "2026-12-26T01:52:01.708272+05:30",
+  "budget_seconds": 600,
+  "log": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-closure-97jhtehh\\phase17-callback-safety.log",
+  "cargo_target_dir": "D:\\octavius-closure-target-97jhtehh",
+  "pid": 29624,
+  "classification": "PASS",
+  "exit_code": 0,
+  "end": "2026-12-26T01:52:30.138523+05:30",
+  "duration_seconds": 28.422,
+  "rust_test_results": [
+    [
+      1,
+      0,
+      0,
+      0,
+      310
+    ]
+  ],
+  "node_test_counts": {}
+}
