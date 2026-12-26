@@ -841,12 +841,8 @@ impl StreamingVideoProvider {
     pub(crate) fn memoize(&self, frame_idx: i64, frame: VideoFrame) {
         let bytes = frame.data.len();
         if matches!(
-            ner_protocol::resource_pressure::request_memory_admission(
-                "decoder_memo",
-                bytes as u64,
-                ner_protocol::resource_pressure::AdmissionPriority::NonEssential,
-            ),
-            ner_protocol::resource_pressure::AdmissionOutcome::RejectedHardCeiling { .. }
+            ner_protocol::resource_pressure::check_memory_budget_no_reclaim(bytes as u64),
+            ner_protocol::resource_pressure::MemoryBudgetCheck::OverBudget { .. }
         ) {
             return;
         }
