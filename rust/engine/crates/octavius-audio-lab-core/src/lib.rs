@@ -9,6 +9,7 @@
 
 pub mod cleanup;
 pub mod process;
+pub mod work_budget;
 
 pub use craft_audio::AudioBuffer;
 use soundcraft_dsp::meter::LoudnessMeter;
