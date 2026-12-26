@@ -41,6 +41,9 @@ pub struct RingStats {
 pub struct PcmRing {
     /// Interleaved stereo samples, `capacity_frames * 2` entries, as raw f32 bits.
     buf: Box<[AtomicU32]>,
+    /// Source-frame advance (fixed point ×256) of each output frame.
+    /// Published with the samples so rate changes cannot reinterpret queued audio.
+    rates: Box<[AtomicU32]>,
     capacity_frames: u64,
     /// Monotonic count of frames consumed (consumer-side).
     read: AtomicU64,
@@ -62,6 +65,7 @@ impl PcmRing {
         buf.resize_with(cap as usize * 2, || AtomicU32::new(0));
         Self {
             buf: buf.into_boxed_slice(),
+            rates: (0..cap).map(|_| AtomicU32::new(256)).collect(),
             capacity_frames: cap,
             read: AtomicU64::new(0),
             write: AtomicU64::new(0),
@@ -73,6 +77,10 @@ impl PcmRing {
 
     pub fn capacity_frames(&self) -> usize {
         self.capacity_frames as usize
+    }
+
+    pub fn allocated_bytes(&self) -> u64 {
+        ((self.buf.len() + self.rates.len()) * std::mem::size_of::<AtomicU32>()) as u64
     }
 
     /// Frames currently queued (producer − consumer). Monotonic counters make
@@ -110,6 +118,10 @@ impl PcmRing {
     /// the number of frames actually written. Never writes into occupied
     /// space; callers must pre-check `available_write_frames` for a whole block.
     pub fn write_block(&self, pcm: &[f32]) -> usize {
+        self.write_block_at_rate(pcm, 256)
+    }
+
+    pub fn write_block_at_rate(&self, pcm: &[f32], rate_x256: u64) -> usize {
         debug_assert!(pcm.len() % 2 == 0, "interleaved stereo input");
         let want = (pcm.len() / 2) as u64;
         if want == 0 {
@@ -123,6 +135,7 @@ impl PcmRing {
             let idx = ((w + k) % cap) as usize * 2;
             self.buf[idx].store(pcm[k as usize * 2].to_bits(), Ordering::Relaxed);
             self.buf[idx + 1].store(pcm[k as usize * 2 + 1].to_bits(), Ordering::Relaxed);
+            self.rates[((w + k) % cap) as usize].store(rate_x256.clamp(1, u32::MAX as u64) as u32, Ordering::Relaxed);
         }
         self.write.store(w + n, Ordering::Release);
         self.update_high_water(self.occupancy_frames());
@@ -136,6 +149,10 @@ impl PcmRing {
     /// Callers (single consumer) handle the empty case by zero-filling the
     /// remainder of the device buffer and calling [`PcmRing::add_underrun`].
     pub fn read_frame(&self) -> Option<[f32; 2]> {
+        self.read_frame_with_rate().map(|(frame, _)| frame)
+    }
+
+    pub fn read_frame_with_rate(&self) -> Option<([f32; 2], u64)> {
         let r = self.read.load(Ordering::Acquire);
         let w = self.write.load(Ordering::Acquire);
         if r >= w {
@@ -144,8 +161,23 @@ impl PcmRing {
         let idx = (r % self.capacity_frames) as usize * 2;
         let l = f32::from_bits(self.buf[idx].load(Ordering::Acquire));
         let rr = f32::from_bits(self.buf[idx + 1].load(Ordering::Acquire));
+        let rate = self.rates[(r % self.capacity_frames) as usize].load(Ordering::Relaxed) as u64;
         self.read.store(r + 1, Ordering::Release);
-        Some([l, rr])
+        Some(([l, rr], rate))
+    }
+
+    /// Inspect the next frame while the single consumer owns the ring.
+    pub(crate) fn peek_frame_at(&self, offset: usize) -> Option<[f32; 2]> {
+        let r = self.read.load(Ordering::Acquire);
+        let frame = r.saturating_add(offset as u64);
+        if frame >= self.write.load(Ordering::Acquire) {
+            return None;
+        }
+        let idx = (frame % self.capacity_frames) as usize * 2;
+        Some([
+            f32::from_bits(self.buf[idx].load(Ordering::Relaxed)),
+            f32::from_bits(self.buf[idx + 1].load(Ordering::Relaxed)),
+        ])
     }
 
     /// Non-destructive tap reader (Phase 5): peeks up to `count` most recent
@@ -214,6 +246,17 @@ impl PcmRing {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rate_stamps_survive_a_change_and_wrap() {
+        let ring = PcmRing::new(3);
+        assert_eq!(ring.write_block_at_rate(&[1.0, 1.0, 2.0, 2.0], 128), 2);
+        assert_eq!(ring.read_frame_with_rate(), Some(([1.0, 1.0], 128)));
+        assert_eq!(ring.write_block_at_rate(&[3.0, 3.0, 4.0, 4.0], 512), 2);
+        assert_eq!(ring.read_frame_with_rate(), Some(([2.0, 2.0], 128)));
+        assert_eq!(ring.read_frame_with_rate(), Some(([3.0, 3.0], 512)));
+        assert_eq!(ring.read_frame_with_rate(), Some(([4.0, 4.0], 512)));
+    }
 
     fn frame(n: u32) -> [f32; 2] {
         [n as f32, -(n as f32)]
