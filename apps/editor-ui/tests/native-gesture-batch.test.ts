@@ -82,6 +82,27 @@ test("cancel closes both legs without recording and blocks a later end", () => {
 	]);
 });
 
+test("cancel with a snapshot restores both sides of the gesture", () => {
+	const { deps, calls } = recordingDeps();
+	const before = { revision: 7 };
+	const batch = createGestureBatch({
+		...deps,
+		cancelLocal: (snapshot) => {
+			assert.equal(snapshot, before);
+			calls.push("restoreLocal");
+		},
+		cancelNative: (restore) => {
+			assert.equal(restore, true);
+			calls.push("restoreNative");
+			return Promise.resolve();
+		},
+	});
+	batch.begin();
+	batch.cancel(before);
+	batch.end();
+	assert.deepEqual(calls, ["beginLocal", "beginNative", "restoreLocal", "restoreNative"]);
+});
+
 test("a rejected native leg is swallowed and the gesture still closes", async () => {
 	const calls: string[] = [];
 	const batch = createGestureBatch({
@@ -107,4 +128,21 @@ test("a web build never touches the native legs", () => {
 	batch.begin();
 	batch.end("gesture");
 	assert.deepEqual(calls, ["beginLocal", "endLocal:gesture"]);
+});
+
+test("native failure reconciles once after the gesture closes and operations settle", async () => {
+	const { deps } = recordingDeps();
+	const failures: unknown[] = [];
+	const error = new Error("begin failed");
+	const batch = createGestureBatch({
+		...deps,
+		beginNative: () => Promise.reject(error),
+		reconcileNative: (failure) => { failures.push(failure); },
+	});
+	batch.begin();
+	await new Promise((resolve) => setImmediate(resolve));
+	assert.deepEqual(failures, []);
+	batch.end();
+	await new Promise((resolve) => setImmediate(resolve));
+	assert.deepEqual(failures, [error]);
 });
