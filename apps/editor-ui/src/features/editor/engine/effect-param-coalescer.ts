@@ -189,6 +189,7 @@ export interface EffectParamGestureOptions extends EffectParamCoalescerOptions {
  */
 export class EffectParamGesture {
 	private readonly coalescer: EffectParamCoalescer;
+	private open = false;
 	private readonly beginGesture: () => void;
 	private readonly endGesture: (label: string) => void;
 
@@ -210,11 +211,15 @@ export class EffectParamGesture {
 
 	/** Open the gesture batch. */
 	begin(): void {
+		if (this.open) return;
+		this.open = true;
 		this.beginGesture();
 	}
 
 	/** Queue one parameter change for the current frame. */
 	change(update: EffectParamUpdate): void {
+		// Keyboard edits can arrive without a pointer-down.
+		this.begin();
 		this.coalescer.queue(update);
 	}
 
@@ -225,7 +230,10 @@ export class EffectParamGesture {
 	 */
 	commit(label: string): void {
 		this.coalescer.flush();
-		this.endGesture(label);
+		if (this.open) {
+			this.open = false;
+			this.endGesture(label);
+		}
 	}
 
 	/**
@@ -244,7 +252,10 @@ export class EffectParamGesture {
 	 */
 	dispose(label = "interrupted effect parameter gesture"): number {
 		const flushed = this.coalescer.flushAndCancel();
-		this.endGesture(label);
+		if (this.open) {
+			this.open = false;
+			this.endGesture(label);
+		}
 		return flushed;
 	}
 }
