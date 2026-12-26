@@ -1,0 +1,35 @@
+{
+  "command": [
+    "pnpm",
+    "exec",
+    "tsx",
+    "--test",
+    "tests/native-store-integration.test.ts"
+  ],
+  "actual_command": [
+    "C:\\WINDOWS\\system32\\cmd.exe",
+    "/d",
+    "/s",
+    "/c",
+    "C:\\Users\\jishu\\AppData\\Roaming\\npm\\pnpm.CMD exec tsx --test tests/native-store-integration.test.ts"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\apps\\editor-ui",
+  "timeout_seconds": 900.0,
+  "source_before": "e27872150cceb7b100a00dee3a5172cfacc960442d094a1f190baa7961db9f6d",
+  "start": "2026-12-25T22:43:59.677161+00:00",
+  "min_available_gib": 0.5,
+  "min_disk_gib": 2,
+  "environment": {
+    "CARGO_TARGET_DIR": "D:\\octavius-v21-mission-target-9d826cb1",
+    "CARGO_BUILD_JOBS": "2",
+    "TAURI_CONFIG": null,
+    "OCTAVIUS_STORE_PROBE": "D:\\octavius-v21-mission-target-9d826cb1\\debug\\examples\\editor_bridge_probe.exe"
+  },
+  "pid": 37140,
+  "exit_code": 0,
+  "end": "2026-12-25T22:44:01.703277+00:00",
+  "elapsed_seconds": 2.016,
+  "outcome": "pass",
+  "source_after": "e27872150cceb7b100a00dee3a5172cfacc960442d094a1f190baa7961db9f6d",
+  "source_unchanged": true
+}
