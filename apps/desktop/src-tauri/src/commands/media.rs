@@ -1311,12 +1311,12 @@ pub(crate) fn octavius_drop_media(
 ) -> Result<DropMediaResult, String> {
     let intent: DropIntent =
         serde_json::from_value(intent).map_err(|e| format!("invalid drop intent: {e:#}"))?;
-    let (outcome, before, after, changed) = {
+    let (outcome, before, after, changed, audio_revision) = {
         let mut store = state.store.lock();
         let before = store.revision();
         let outcome = octavius_app::timeline_ops::commit_external_drop(&mut store, &intent);
-        let (after, changed) = revision_and_changed(&store);
-        (outcome, before, after, changed)
+        let (after, changed, audio_revision) = revision_and_changed(&store);
+        (outcome, before, after, changed, audio_revision)
     };
     // A content edit can change any frame, so drop all coverage ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â same rule as
     // `octavius_dispatch`. A rejected drop changed nothing, so it must NOT
@@ -1325,7 +1325,7 @@ pub(crate) fn octavius_drop_media(
         state.invalidate_render_caches();
     }
     if after != before {
-        emit_project_changed(&app, after, changed);
+        emit_project_changed(&app, after, changed, audio_revision);
     }
     let project = {
         let store = state.store.lock();
