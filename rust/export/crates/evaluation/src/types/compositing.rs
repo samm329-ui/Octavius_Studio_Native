@@ -31,6 +31,7 @@ pub fn parse_hex_color(hex: &str) -> Option<[u8; 4]> {
     }
 }
 
+#[derive(Clone)]
 pub struct EvaluatedTransform {
     pub x: f64,
     pub y: f64,
@@ -45,6 +46,7 @@ pub struct EvaluatedTransform {
     pub flip_y: bool,
 }
 
+#[derive(Clone)]
 pub struct EvaluatedCompositing {
     pub opacity: f64,
     pub blend_mode: BlendMode,
@@ -188,6 +190,7 @@ impl PipelineStage {
 /// pixel radii, etc.) into this struct exactly once, so renderers never
 /// parse browser JSON keys themselves.
 
+#[derive(Clone)]
 pub struct EvaluatedEffect {
     pub effect_id: String,
     pub kind: String,
