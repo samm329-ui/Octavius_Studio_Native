@@ -1184,83 +1184,7 @@ fn spawn_export_worker(app: tauri::AppHandle) {
             .to_string_lossy()
             .into_owned();
 
-        // Canonical pipeline inputs. `state` is the render source of truth
-        // (full transitions via the scene bridge ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â the audio-snapshot writer
-        // drops them); the audio snapshot feeds the mixer + preflight audit.
-        // fps/dims are unified here so `snapshot.total_frames` matches the
-        // rendered frame count.
-        // EA-02: exact rational rate frozen at submission.
-        let (fps_num, fps_den) = ner_protocol::messages::canonical_frame_rate(
-            req.fps_num.max(1),
-            req.fps_den.max(1),
-        );
-        let fps_f64 = f64::from(fps_num) / f64::from(fps_den);
-        let mut state = octavius_playback::scene::project_to_state(&project);
-        let mut snapshot = octavius_playback::audio_export::project_to_audio_snapshot(&project);
-        let width = if req.width > 0 {
-            req.width
-        } else {
-            state.width
-        };
-        let height = if req.height > 0 {
-            req.height
-        } else {
-            state.height
-        };
-        // G-A: honor mark-in/mark-out exactly like the WS snapshot builder
-        // (editor-ui snapshot.ts:64-68): the window defaults to
-        // [0, effective duration] (Phase 4 D5) and the frame range is
-        // derived from the unified fps. The runtime loop offsets evaluation
-        // time by `start_frame` and the audio mix is sliced to the same
-        // window, so the exported duration is the marked range, not the
-        // full project.
-        // EA-01: the window resolves from the submitted snapshot above
-        // (explicit range, else that snapshot's marks, clamped to its
-        // effective duration) — never from live project state.
-        let (start_frame, end_frame, total) = resolve_export_window(
-            &project,
-            job.range_in_ms,
-            job.range_out_ms,
-            fps_num,
-            fps_den,
-            state.duration_ms,
-        );
-        // Derived exact-ratio float for the snapshot/evaluator surfaces; the
-        // authoritative rate remains (fps_num, fps_den) in settings (EA-02).
-        snapshot.fps = fps_f64;
-        snapshot.start_frame = start_frame;
-        snapshot.end_frame = end_frame;
-        snapshot.total_frames = total;
-        snapshot.width = width;
-        snapshot.height = height;
-        state.fps = fps_f64;
-        let settings = ner_protocol::messages::ExportSettings {
-            width,
-            height,
-            // Legacy rounded integer for older consumers; pair is authoritative.
-            fps: fps_f64.round().max(1.0) as u32,
-            fps_num,
-            fps_den,
-            // The format the user chose at the command boundary, not a
-            // hardcoded H.264/MP4. This is the line that makes the choice real.
-            codec: req.codec,
-            container: req.container,
-            audio: req.audio_codec,
-            quality: req.quality,
-            color_range: ner_protocol::messages::ColorRange::Full,
-            // Wave 2C-3/4: the canonical config's profile (or the legacy
-            // default) reaches the production renderer for this job.
-            rendering_profile: req.rendering_profile,
-        };
-        // Browser rotoscope mattes are staged as files before submission.
-        // Build the provider from the SAME project snapshot this job claimed;
-        // the pipeline validates every referenced set before rendering and
-        // fails the job when staging is missing or incomplete.
-        let matte_provider = {
-            let st = app.state::<AppState>();
-            let base = st.assets_base.lock().clone();
-            crate::commands::mattes::provider_for_project(&base, &project)
-        };
+        // Register cancellation before waiting for noncritical preparation.
         let cancel = tokio_util::sync::CancellationToken::new();
         {
             let st = app.state::<AppState>();
@@ -1268,41 +1192,141 @@ fn spawn_export_worker(app: tauri::AppHandle) {
             q.cancel_tokens.insert(job_id.clone(), cancel.clone());
         }
         let watchdog = super::export_watchdog::ExportWatchdog::new();
-        watchdog.spawn(
-            app.clone(),
-            job_id.clone(),
-            job_name.clone(),
-            output.clone(),
-            cancel.clone(),
-        );
-        let sink = WorkerSink {
-            app: app.clone(),
-            job_id: job_id.clone(),
-            job_name: job_name.clone(),
-            cancel: cancel.clone(),
-            watchdog: watchdog.clone(),
-        };
-        // The worker thread owns the queue; the pipeline owns execution.
-        // `block_on` enters Tauri's runtime without blocking IPC handling.
-        let summary = match matte_provider {
-            Ok(matte_provider) => {
-                let input = ner_runtime::PipelineInput {
-                    job_id: job_id.clone(),
-                    snapshot,
-                    state,
-                    settings,
-                    config: req.config.clone(),
-                    assets_dir: req.asset_dir.clone(),
-                    output_path: PathBuf::from(&output),
-                    diagnostic: false,
-                    matte_provider,
-                };
-                tauri::async_runtime::block_on(ner_runtime::run_export_job(
-                    input, &sink, &cancel,
-                ))
+        let summary = (|| -> std::result::Result<_, ner_runtime::ExportError> {
+            let estimate = (16_u64 * 1024 * 1024)
+                .saturating_add((project.clips.len() as u64).saturating_mul(8192))
+                .min(96 * 1024 * 1024);
+            let admission_start = std::time::Instant::now();
+            // Own the estimated admission through rendering, encoding and
+            // promotion. The worker's scope releases it on every exit.
+            let _reservation = loop {
+                if cancel.is_cancelled() {
+                    return Err(ner_runtime::ExportError::Cancelled);
+                }
+                if let Some(reservation) = ner_protocol::resource_pressure::try_reserve_background(estimate) {
+                    break reservation;
+                }
+                if admission_start.elapsed() >= std::time::Duration::from_secs(30) {
+                    return Err(ner_runtime::ExportError::PreflightBlocked(
+                        "Background capacity is unavailable. Retry when memory is available.".into(),
+                    ));
+                }
+                std::thread::sleep(std::time::Duration::from_millis(250));
+            };
+
+            // Canonical pipeline inputs. `state` is the render source of truth
+            // (full transitions via the scene bridge ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â the audio-snapshot writer
+            // drops them); the audio snapshot feeds the mixer + preflight audit.
+            // fps/dims are unified here so `snapshot.total_frames` matches the
+            // rendered frame count.
+            // EA-02: exact rational rate frozen at submission.
+            let (fps_num, fps_den) = ner_protocol::messages::canonical_frame_rate(
+                req.fps_num.max(1),
+                req.fps_den.max(1),
+            );
+            let fps_f64 = f64::from(fps_num) / f64::from(fps_den);
+            let mut state = octavius_playback::scene::project_to_state(&project);
+            let mut snapshot = octavius_playback::audio_export::project_to_audio_snapshot(&project);
+            let width = if req.width > 0 {
+                req.width
+            } else {
+                state.width
+            };
+            let height = if req.height > 0 {
+                req.height
+            } else {
+                state.height
+            };
+            // G-A: honor mark-in/mark-out exactly like the WS snapshot builder
+            // (editor-ui snapshot.ts:64-68): the window defaults to
+            // [0, effective duration] (Phase 4 D5) and the frame range is
+            // derived from the unified fps. The runtime loop offsets evaluation
+            // time by `start_frame` and the audio mix is sliced to the same
+            // window, so the exported duration is the marked range, not the
+            // full project.
+            // EA-01: the window resolves from the submitted snapshot above
+            // (explicit range, else that snapshot's marks, clamped to its
+            // effective duration) — never from live project state.
+            let (start_frame, end_frame, total) = resolve_export_window(
+                &project,
+                job.range_in_ms,
+                job.range_out_ms,
+                fps_num,
+                fps_den,
+                state.duration_ms,
+            );
+            // Derived exact-ratio float for the snapshot/evaluator surfaces; the
+            // authoritative rate remains (fps_num, fps_den) in settings (EA-02).
+            snapshot.fps = fps_f64;
+            snapshot.start_frame = start_frame;
+            snapshot.end_frame = end_frame;
+            snapshot.total_frames = total;
+            snapshot.width = width;
+            snapshot.height = height;
+            state.fps = fps_f64;
+            let settings = ner_protocol::messages::ExportSettings {
+                width,
+                height,
+                // Legacy rounded integer for older consumers; pair is authoritative.
+                fps: fps_f64.round().max(1.0) as u32,
+                fps_num,
+                fps_den,
+                // The format the user chose at the command boundary, not a
+                // hardcoded H.264/MP4. This is the line that makes the choice real.
+                codec: req.codec,
+                container: req.container,
+                audio: req.audio_codec,
+                quality: req.quality,
+                color_range: ner_protocol::messages::ColorRange::Full,
+                // Wave 2C-3/4: the canonical config's profile (or the legacy
+                // default) reaches the production renderer for this job.
+                rendering_profile: req.rendering_profile,
+            };
+            // Browser rotoscope mattes are staged as files before submission.
+            // Build the provider from the SAME project snapshot this job claimed;
+            // the pipeline validates every referenced set before rendering and
+            // fails the job when staging is missing or incomplete.
+            let matte_provider = {
+                let st = app.state::<AppState>();
+                let base = st.assets_base.lock().clone();
+                crate::commands::mattes::provider_for_project(&base, &project)
+            };
+            watchdog.spawn(
+                app.clone(),
+                job_id.clone(),
+                job_name.clone(),
+                output.clone(),
+                cancel.clone(),
+            );
+            let sink = WorkerSink {
+                app: app.clone(),
+                job_id: job_id.clone(),
+                job_name: job_name.clone(),
+                cancel: cancel.clone(),
+                watchdog: watchdog.clone(),
+            };
+            // The worker thread owns the queue; the pipeline owns execution.
+            // `block_on` enters Tauri's runtime without blocking IPC handling.
+            match matte_provider {
+                Ok(matte_provider) => {
+                    let input = ner_runtime::PipelineInput {
+                        job_id: job_id.clone(),
+                        snapshot,
+                        state,
+                        settings,
+                        config: req.config.clone(),
+                        assets_dir: req.asset_dir.clone(),
+                        output_path: PathBuf::from(&output),
+                        diagnostic: false,
+                        matte_provider,
+                    };
+                    tauri::async_runtime::block_on(ner_runtime::run_export_job(
+                        input, &sink, &cancel,
+                    ))
+                }
+                Err(message) => Err(ner_runtime::ExportError::MissingMatteStaging(message)),
             }
-            Err(message) => Err(ner_runtime::ExportError::MissingMatteStaging(message)),
-        };
+        })();
 
         // Settle the job and emit exactly one terminal event.
         let st = app.state::<AppState>();
