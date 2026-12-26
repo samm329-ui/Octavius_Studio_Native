@@ -2,6 +2,9 @@
 
 use crate::*;
 
+#[path = "waveform_store.rs"]
+mod waveform_store;
+
 // ---------------------------------------------------------------------------
 // Native audio sink ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Phase 10.
 //
@@ -208,6 +211,60 @@ pub struct AudioSessionInfo {
     pub failed_clips: usize,
 }
 
+/// Stage 0 instrumentation: one read-only observation of the live session at
+/// a user-visible command boundary. This deliberately reuses the existing
+/// stats/readiness snapshot instead of adding a second diagnostics store.
+fn record_audio_session_point(
+    op: &'static str,
+    session: &octavius_playback::audio_session::AudioSession,
+    prefix: &str,
+) {
+    if !crate::mds::fast_active() {
+        return;
+    }
+    let stats = session.stream_stats();
+    let detail = format!(
+        "{prefix} playing={} playhead_ms={:.1} plan_generation={} \
+         playhead_audio_frame={} playhead_audio_targets={} playhead_audio_ready={} \
+         prep_ready_clips={} prep_pending_clips={} prep_failed_clips={} \
+         prep_current_clip={} window_ready={} window_pending={} window_evicted={} \
+         window_failed={} window_total={} window_evictions={} \
+         retained_window_bytes={} window_budget_bytes={} prep_cancellations={} \
+         last_window_prep_ms={:.2} underruns={} underrun_autopaused={} \
+         device_status={} rerenders_in_flight={}",
+        session.is_playing(),
+        session.playhead_ms(),
+        stats.plan_generation,
+        stats.playhead_audio_frame,
+        stats.playhead_audio_targets,
+        stats.playhead_audio_ready,
+        stats.prep_ready_clips,
+        stats.prep_pending_clips,
+        stats.prep_failed_clips,
+        stats.prep_current_clip.as_deref().unwrap_or("-"),
+        stats.window_ready,
+        stats.window_pending,
+        stats.window_evicted,
+        stats.window_failed,
+        stats.window_total,
+        stats.window_evictions,
+        stats.retained_window_bytes,
+        stats.window_budget_bytes,
+        stats.prep_cancellations,
+        stats.last_window_prep_ms,
+        stats.underruns,
+        stats.underrun_autopaused,
+        stats.device_status,
+        stats.rerenders_in_flight,
+    );
+    crate::mds::record_point(
+        octavius_mds::schema::EventKind::Point,
+        octavius_mds::schema::Subsystem::PbAudio,
+        op,
+        Some(detail),
+    );
+}
+
 /// Create (or replace) the native audio session for the active project.
 /// Decodes + racks every audible clip once. Opens no device until play.
 #[tauri::command]
@@ -223,6 +280,10 @@ pub(crate) async fn octavius_audio_session_create(
     // a session installed after a newer play/seek/stop cannot arm from the
     // stale intent that started the create.
     let audio_seq = state.audio_transition_seq.load(Ordering::Acquire);
+    // Audio-plan structure watermark at the start of preparation. A
+    // structural edit while the session decodes must not install the now
+    // stale mix; continuous parameter edits intentionally do not move this.
+    let audio_revision = state.store.lock().audio_revision();
     let (project, dir, report) = resolve_project_media(&state, &assets_dir)?;
     let diag_resolve = diag_t0.elapsed();
     let project_id = project.id.clone();
@@ -270,6 +331,11 @@ pub(crate) async fn octavius_audio_session_create(
             if store.project.id != project_id {
                 return Err("audio session superseded by a project change".into());
             }
+            if store.audio_revision() != audio_revision {
+                return Err(
+                    "audio session superseded by a structural audio change".into(),
+                );
+            }
             (select_duration(&store.project), store.project.ui.playhead_time)
         };
         let mut slot = state.audio_session.lock();
@@ -285,7 +351,7 @@ pub(crate) async fn octavius_audio_session_create(
             let playback = state.playback.lock();
             let time_ms = playback.current_playhead_ms(upper);
             if playback.transport.playing && time_ms < upper {
-                session.play_at(time_ms);
+                crate::state::transport::arm_audio_session_if_ready(&mut session, time_ms);
             } else {
                 session.seek_ms(time_ms);
             }
@@ -313,6 +379,34 @@ pub(crate) async fn octavius_audio_session_create(
         duration_ms = info.duration_ms,
         "[NATIVE-PREVIEW][AUDIO] session created",
     );
+    crate::mds::record_point(
+        octavius_mds::schema::EventKind::Lifecycle,
+        octavius_mds::schema::Subsystem::PbAudio,
+        "audio.session.create",
+        Some(format!(
+            "resolve_us={} create_us={} rate_us={} install_us={} total_us={} \
+             clip_count={} duration_ms={:.1} ready_clips={} pending_clips={} failed_clips={} \
+             window_total={} window_ready={} window_pending={} window_evicted={} \
+             window_failed={} retained_window_bytes={} window_budget_bytes={}",
+            diag_resolve.as_micros() as u64,
+            (diag_create - diag_resolve).as_micros() as u64,
+            (diag_rate - diag_create).as_micros() as u64,
+            (diag_install - diag_rate).as_micros() as u64,
+            diag_install.as_micros() as u64,
+            info.clip_count,
+            info.duration_ms,
+            prep_at_install.ready_clips,
+            prep_at_install.pending_clips,
+            prep_at_install.failed_clips,
+            prep_at_install.window_total,
+            prep_at_install.window_ready,
+            prep_at_install.window_pending,
+            prep_at_install.window_evicted,
+            prep_at_install.window_failed,
+            prep_at_install.retained_window_bytes,
+            prep_at_install.window_budget_bytes,
+        )),
+    );
     Ok(info)
 }
 
@@ -337,11 +431,17 @@ pub(crate) async fn octavius_audio_session_play(
         // PRA-08-FU1 Phase B: never play at a stale conversion rate.
         let rate_now = state.playback.lock().transport.playback_rate;
         session.set_playback_rate(rate_now);
-        if let Some(time_ms) = target {
-            session.play_at(time_ms);
-        } else {
-            session.play();
-        }
+        let at_ms = target.unwrap_or_else(|| session.playhead_ms());
+        crate::state::transport::arm_audio_session_if_ready(session, at_ms);
+        record_audio_session_point(
+            "audio.session.play",
+            session,
+            &format!(
+                "target_ms={} follow_transport={}",
+                target.map(|ms| format!("{ms:.1}")).unwrap_or_else(|| "-".into()),
+                follow_transport.unwrap_or(false),
+            ),
+        );
     }
     Ok(())
 }
@@ -369,6 +469,11 @@ pub(crate) async fn octavius_audio_session_seek(
     let _transition = state.transport_gate.lock();
     if let Some(session) = state.audio_session.lock().as_mut() {
         session.seek_ms(time_ms);
+        record_audio_session_point(
+            "audio.session.seek",
+            session,
+            &format!("target_ms={time_ms:.1}"),
+        );
     }
     Ok(())
 }
@@ -761,6 +866,8 @@ pub struct WaveformPeaksView {
     /// Source time the returned window actually ends at.
     pub end_sec: f64,
     pub level: ner_audio::analysis::WaveformLevel,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub channel_level: Option<ner_audio::analysis::channel_waveform::ChannelWaveformLevel>,
     /// `hit` (cached fine envelope) or `generated` (decoded this call).
     pub cache: String,
     /// Cache-owned bytes after this call (PRA-04 accounting; excludes
@@ -769,6 +876,24 @@ pub struct WaveformPeaksView {
     #[serde(default)]
     pub cache_owned_bytes: u64,
     /// Entries retained by the cache after this call.
+    #[serde(default)]
+    pub cache_entries: usize,
+}
+
+/// Result of the background whole-asset waveform precompute.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WaveformPrepareView {
+    #[serde(default)]
+    pub prepared: bool,
+    #[serde(default)]
+    pub already_cached: bool,
+    #[serde(default)]
+    pub too_long: bool,
+    #[serde(default)]
+    pub duration_secs: f64,
+    #[serde(default)]
+    pub cache_owned_bytes: u64,
     #[serde(default)]
     pub cache_entries: usize,
 }
@@ -784,6 +909,106 @@ pub(crate) struct CachedWaveformPeaks {
     pub duration_secs: f64,
     /// Fine envelope covering ONLY the decoded window, starting at `start_sec`.
     pub fine: ner_audio::analysis::WaveformLevel,
+    pub channel_level: Option<ner_audio::analysis::channel_waveform::ChannelWaveformLevel>,
+}
+
+type WaveformJobResult = Result<std::sync::Arc<CachedWaveformPeaks>, String>;
+type WaveformJobCell = std::sync::Arc<tokio::sync::OnceCell<WaveformJobResult>>;
+
+// Visible requests have reserved capacity independent of idle whole-asset work.
+static WAVEFORM_VISIBLE: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+static WAVEFORM_BACKGROUND: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+static WAVEFORM_JOBS: std::sync::LazyLock<
+    parking_lot::Mutex<std::collections::HashMap<String, WaveformJobCell>>,
+> = std::sync::LazyLock::new(Default::default);
+
+struct CancelWaveformOnDrop(tokio_util::sync::CancellationToken);
+
+struct WaveformGenerationGuard<'a> {
+    state: &'a AppState,
+    key: String,
+}
+
+impl Drop for WaveformGenerationGuard<'_> {
+    fn drop(&mut self) {
+        self.state.waveform_generation.lock().remove(&self.key);
+    }
+}
+impl Drop for CancelWaveformOnDrop {
+    fn drop(&mut self) { self.0.cancel(); }
+}
+
+async fn visible_waveform_job(
+    key: String,
+    work: impl FnOnce(tokio_util::sync::CancellationToken) -> Result<CachedWaveformPeaks, String>
+        + Send + 'static,
+) -> WaveformJobResult {
+    let cell = {
+        let mut jobs = WAVEFORM_JOBS.lock();
+        if let Some(cell) = jobs.get(&key) { cell.clone() } else {
+            // Abandoned initializers may leave an uninitialized cell behind.
+            jobs.retain(|_, cell| std::sync::Arc::strong_count(cell) > 1);
+            if jobs.len() >= 64 { return Err("waveform analysis queue is full".into()); }
+            let cell = std::sync::Arc::new(tokio::sync::OnceCell::new());
+            jobs.insert(key.clone(), cell.clone());
+            cell
+        }
+    };
+    let result = cell.get_or_init(|| async move {
+        let permit = tokio::time::timeout(
+            std::time::Duration::from_secs(5), WAVEFORM_VISIBLE.acquire(),
+        ).await.map_err(|_| "waveform analysis queue timed out".to_string())?
+            .map_err(|_| "waveform analysis queue closed".to_string())?;
+        let cancel = tokio_util::sync::CancellationToken::new();
+        let _guard = CancelWaveformOnDrop(cancel.clone());
+        tauri::async_runtime::spawn_blocking(move || {
+            let _permit = permit;
+            work(cancel).map(std::sync::Arc::new)
+        }).await.map_err(|e| format!("waveform worker failed: {e}"))?
+    }).await.clone();
+    let mut jobs = WAVEFORM_JOBS.lock();
+    if jobs.get(&key).is_some_and(|current| std::sync::Arc::ptr_eq(current, &cell)) {
+        jobs.remove(&key);
+    }
+    result
+}
+
+/// Slice a cached envelope — usually the whole-asset one — down to the source
+/// window requested by the timeline. Returns `None` when the entry does not
+/// cover the window, so the caller falls back to a bounded window decode.
+/// Frame positions are derived from milliseconds so every viewport request
+/// gets the same source alignment regardless of the cache entry's span.
+pub(crate) fn slice_cached_waveform_window(
+    entry: &CachedWaveformPeaks,
+    window_start_ms: i64,
+    window_end_ms: i64,
+    buckets: usize,
+) -> Option<(ner_audio::analysis::WaveformLevel, f64, f64)> {
+    let sample_rate = entry.sample_rate.max(1) as f64;
+    let full_start_sec = entry.start_sec;
+    let full_end_sec = full_start_sec + entry.fine.frames as f64 / sample_rate;
+    let full_start_ms = (full_start_sec * 1000.0).floor() as i64;
+    let full_end_ms = (full_end_sec * 1000.0).ceil() as i64;
+    if window_start_ms < full_start_ms || window_end_ms > full_end_ms {
+        return None;
+    }
+    let start_frame = (((window_start_ms as f64 / 1000.0) - full_start_sec) * sample_rate)
+        .round()
+        .max(0.0) as usize;
+    let end_frame = ((((window_end_ms as f64 / 1000.0) - full_start_sec) * sample_rate)
+        .round()
+        .max(0.0) as usize)
+        .min(entry.fine.frames);
+    if end_frame <= start_frame {
+        return None;
+    }
+    let level =
+        ner_audio::analysis::waveform::slice_and_merge(&entry.fine, start_frame, end_frame, buckets);
+    Some((
+        level,
+        full_start_sec + start_frame as f64 / sample_rate,
+        full_start_sec + end_frame as f64 / sample_rate,
+    ))
 }
 
 /// Fine buckets per second of source. 662 s at 256/s is ~169k buckets (~2.7
@@ -825,8 +1050,14 @@ pub(crate) fn waveform_cache_budget_bytes(ram_bytes: u64) -> u64 {
 /// Actual cache-owned bytes for one entry: allocated bucket storage
 /// (capacity, not length), the key string, and the entry struct itself.
 fn cached_entry_bytes(key: &str, entry: &CachedWaveformPeaks) -> u64 {
+    let channel_bytes = entry.channel_level.as_ref().map_or(0, |level| {
+        let outer = level.buckets.capacity().saturating_mul(std::mem::size_of::<Vec<ner_audio::analysis::channel_waveform::ChannelPeakBucket>>());
+        let inner = level.buckets.iter().map(|b| b.capacity().saturating_mul(std::mem::size_of::<ner_audio::analysis::channel_waveform::ChannelPeakBucket>())).sum::<usize>();
+        outer.saturating_add(inner) as u64
+    });
     (entry.fine.buckets.capacity() as u64)
         .saturating_mul(std::mem::size_of::<ner_audio::analysis::waveform::PeakBucket>() as u64)
+        .saturating_add(channel_bytes)
         .saturating_add(key.len() as u64)
         .saturating_add(std::mem::size_of::<CachedWaveformPeaks>() as u64)
 }
@@ -1124,6 +1355,14 @@ pub(crate) fn waveform_cache_key(canonical: &str, len: u64, mtime_ns: u128) -> S
     )
 }
 
+/// Cache key for the optional whole-asset fine envelope. Kept separate from
+/// the per-window keys so a viewport request can either consume the whole
+/// asset or decode only its own span; the asset-identity prefix still makes
+/// `WaveformCache::remove_asset` invalidate both together.
+fn waveform_full_cache_key(asset_key: &str) -> String {
+    format!("{asset_key}|full")
+}
+
 /// Native waveform peaks for a zoom/scroll window of one stored asset.
 ///
 /// Decoding is done on a blocking worker (a full-length WAV can take seconds)
@@ -1143,6 +1382,13 @@ pub(crate) async fn octavius_audio_waveform_peaks(
     // TEMP DIAGNOSTIC: total time for one waveform window request (cache hit
     // or decode+envelope), so the waveform workstream gets real numbers.
     let diag_t0 = std::time::Instant::now();
+    let mds_span = crate::mds::begin_span(
+        octavius_mds::schema::EventKind::CacheOp,
+        octavius_mds::schema::Subsystem::PbAudio,
+        "waveform_peaks",
+        None,
+        None,
+    );
     let dir = state.sync_project_assets()?;
     let project = {
         let store = state.store.lock();
@@ -1174,70 +1420,92 @@ pub(crate) async fn octavius_audio_waveform_peaks(
         ((start_sec.max(0.0) + duration_sec.max(0.0)) * 1000.0).round() as i64;
     let key = format!("{asset_key}|{window_start_ms}|{window_end_ms}");
 
+    // Stage 3: if the idle whole-asset envelope is ready, every viewport is a
+    // slice of it. This is a cache hit only when the whole envelope actually
+    // covers the requested window; otherwise the bounded per-window decode
+    // below remains the fallback.
+    let full_key = waveform_full_cache_key(&asset_key);
+    // Drop the cache guard before slicing or reading accounting below. An
+    // if-let scrutinee temporary can otherwise retain the mutex throughout
+    // the body and deadlock the second lock acquisition on a cache hit.
+    let full_entry = { state.waveform_peaks.lock().get(&full_key) };
+    if let Some(entry) = full_entry {
+        if let Some((level, slice_start_sec, slice_end_sec)) = slice_cached_waveform_window(
+            &entry,
+            window_start_ms,
+            window_end_ms,
+            buckets,
+        ) {
+            let (cache_owned_bytes, cache_entries) = {
+                let cache = state.waveform_peaks.lock();
+                (cache.owned_bytes(), cache.len())
+            };
+            let cache_state = "hit";
+            if let Some(s) = mds_span {
+                s.with_ids(format!("asset_key:{asset_key}"), String::new())
+                    .with_detail(format!(
+                        "cache={cache_state}:full window_ms={window_start_ms}..{window_end_ms} \
+                         buckets={buckets} elapsed_us={} cache_entries={cache_entries} \
+                         cache_owned_bytes={cache_owned_bytes}",
+                        diag_t0.elapsed().as_micros() as u64
+                    ))
+                    .finish_ok();
+            }
+            tracing::debug!(
+                target: "native_preview",
+                subsystem = "waveform_diag",
+                cache = "hit_full",
+                buckets,
+                start_sec,
+                duration_sec,
+                elapsed_us = diag_t0.elapsed().as_micros() as u64,
+                cache_owned_bytes,
+                cache_entries,
+                "[DIAG] waveform.peaks"
+            );
+            return Ok(WaveformPeaksView {
+                asset_id: asset_id.unwrap_or_else(|| canonical),
+                analysis_version: ner_audio::analysis::ANALYSIS_VERSION,
+                sample_rate: entry.sample_rate,
+                duration_secs: entry.duration_secs,
+                start_sec: slice_start_sec,
+                end_sec: slice_end_sec,
+                channel_level: entry.channel_level.as_ref().map(|c| {
+                    let start = ((slice_start_sec - entry.start_sec) * f64::from(entry.sample_rate)).round().max(0.0) as u64;
+                    let end = ((slice_end_sec - entry.start_sec) * f64::from(entry.sample_rate)).round().max(0.0) as u64;
+                    c.view(start, end, buckets)
+                }),
+                level,
+                cache: cache_state.to_string(),
+                cache_owned_bytes,
+                cache_entries,
+            });
+        }
+    }
+
     let cached = state.waveform_peaks.lock().get(&key);
     let was_hit = cached.is_some();
     let entry = match cached {
         Some(entry) => entry,
         None => {
-            // Cancel a superseded decode for this same window. Only the same
-            // window key is cancelled, so independent clips never interfere.
-            let generation_slot = {
-                let mut map = state.waveform_generation.lock();
-                map.entry(key.clone())
-                    .or_insert_with(|| {
-                        std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0))
-                    })
-                    .clone()
-            };
-            let generation =
-                generation_slot.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
             let decode_path = path.clone();
             let window_start_sec = window_start_ms as f64 / 1000.0;
             let window_end_sec = window_end_ms as f64 / 1000.0;
-            let asset_duration =
-                wav_duration_secs(&path, metadata.len()).unwrap_or(window_end_sec);
-            crate::resource_telemetry::log_memory_boundary("waveform_peaks_decode:before");
-            let generated = tauri::async_runtime::spawn_blocking(move || {
-                crate::resource_telemetry::log_memory_boundary("waveform_peaks_decode:worker_enter");
-                let cancel = move || {
-                    generation_slot.load(std::sync::atomic::Ordering::Relaxed) != generation
-                };
-                // Windowed decode: only the requested span is read, so the first
-                // waveform for a range no longer requires decoding the whole
-                // file. Bounded 32 s windows keep peak memory constant.
-                let (fine, sample_rate, actual_start) =
-                    ner_audio::analysis::decode_range_to_waveform(
-                        &decode_path,
-                        window_start_sec,
-                        window_end_sec,
-                        WAVEFORM_FINE_BUCKETS_PER_SEC,
-                        &cancel,
-                    )
-                    .map_err(|e| format!("waveform decode failed: {e:#}"))?;
-                crate::resource_telemetry::log_memory_boundary("waveform_peaks_decode:worker_decoded");
-                Ok::<_, String>(CachedWaveformPeaks {
-                    sample_rate,
-                    start_sec: actual_start,
-                    duration_secs: asset_duration,
-                    fine,
+            let asset_duration = wav_duration_secs(&path, metadata.len()).unwrap_or(window_end_sec);
+            let generated = visible_waveform_job(key.clone(), move |cancel| {
+                let channel_level = waveform_store::load_or_analyze(
+                    &decode_path, window_start_sec, window_end_sec,
+                    WAVEFORM_FINE_BUCKETS_PER_SEC, true, &|| cancel.is_cancelled(),
+                )?;
+                let sample_rate = channel_level.sample_rate;
+                let actual_start = channel_level.source_start_frame as f64 / f64::from(sample_rate);
+                let fine = channel_level.combined();
+                Ok(CachedWaveformPeaks {
+                    sample_rate, start_sec: actual_start, duration_secs: asset_duration,
+                    fine, channel_level: Some(channel_level),
                 })
-            })
-            .await
-            .map_err(|e| format!("waveform worker failed: {e}"))??;
-            // PRA-04: insert under the cache lock (budget accounting +
-            // eviction are atomic); the returned Arc serves this caller
-            // even when the entry is oversized and deliberately unretained.
-            // A cancelled decode never reaches here (it errors above), so a
-            // superseded request cannot populate stale cache data. The
-            // generation slot is dropped now that this decode is complete:
-            // anyone who already fetched the Arc shares the same object,
-            // and later requests start a fresh slot (see WaveformCache).
-            let entry = state
-                .waveform_peaks
-                .lock()
-                .insert(key.clone(), std::sync::Arc::new(generated));
-            state.waveform_generation.lock().remove(&key);
-            entry
+            }).await?;
+            state.waveform_peaks.lock().insert(key.clone(), generated)
         }
     };
 
@@ -1268,6 +1536,17 @@ pub(crate) async fn octavius_audio_waveform_peaks(
         cache_entries,
         "[DIAG] waveform.peaks"
     );
+    if let Some(s) = mds_span {
+        s.with_ids(format!("asset_key:{asset_key}"), String::new())
+            .with_detail(format!(
+                "cache={cache_state} window_ms={window_start_ms}..{window_end_ms} \
+                 buckets={buckets} requested_start_sec={start_sec:.3} \
+                 requested_duration_sec={duration_sec:.3} elapsed_us={} \
+                 cache_entries={cache_entries} cache_owned_bytes={cache_owned_bytes}",
+                diag_t0.elapsed().as_micros() as u64
+            ))
+            .finish_ok();
+    }
     Ok(WaveformPeaksView {
         asset_id: asset_id.unwrap_or_else(|| canonical),
         analysis_version: ner_audio::analysis::ANALYSIS_VERSION,
@@ -1275,8 +1554,191 @@ pub(crate) async fn octavius_audio_waveform_peaks(
         duration_secs: entry.duration_secs,
         start_sec: entry.start_sec,
         end_sec: window_end,
+        channel_level: entry.channel_level.as_ref().map(|c| c.view(0, entry.fine.frames as u64, buckets)),
         level,
         cache: cache_state.to_string(),
+        cache_owned_bytes,
+        cache_entries,
+    })
+}
+
+/// Build one whole-asset fine waveform envelope asynchronously.
+///
+/// Stage 3: the viewport path deliberately delivers fixed windows so the first
+/// paint never waits for the whole source. Once those windows are painted (or
+/// the editor is idle), this command fills the missing whole-asset envelope so
+/// scrubbing, zooming, and splitting do not each pay a fresh decode. It uses
+/// the same `decode_range_to_waveform` decoder as every window, stores under
+/// the existing byte budget, and is keyed by asset identity + size + mtime.
+///
+/// Fire-and-forget from the UI: the command holds no presentation path and no
+/// IPC payload beyond the small result struct. If an asset is longer than the
+/// waveform cache can retain at fine resolution, it refuses up front rather
+/// than decoding data that would be immediately evicted.
+#[tauri::command]
+pub(crate) async fn octavius_audio_waveform_prepare(
+    state: State<'_, AppState>,
+    native_path: String,
+    duration_secs: f64,
+    asset_id: Option<String>,
+) -> Result<WaveformPrepareView, String> {
+    let dir = state.sync_project_assets()?;
+    let project = {
+        let store = state.store.lock();
+        store.project.clone()
+    };
+    let path = media_providers::resolve_waveform_asset_path_for(
+        &project,
+        &native_path,
+        &dir,
+        asset_id.as_deref(),
+    )
+    .map_err(|error| error.to_string())?;
+    let metadata = std::fs::metadata(&path)
+        .map_err(|e| format!("cannot stat the stored waveform: {e}"))?;
+    let mtime_ns = metadata
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let canonical = std::fs::canonicalize(&path)
+        .map(|p| p.to_string_lossy().into_owned())
+        .unwrap_or_else(|_| path.to_string_lossy().into_owned());
+    let asset_key = waveform_cache_key(&canonical, metadata.len(), mtime_ns);
+    let full_key = waveform_full_cache_key(&asset_key);
+
+    if !duration_secs.is_finite() || duration_secs <= 0.0 {
+        return Err("waveform precompute requires a positive duration".to_string());
+    }
+    let actual_duration = wav_duration_secs(&path, metadata.len())
+        .filter(|d| *d > 0.0)
+        .unwrap_or(duration_secs);
+    let budget_seconds = {
+        let cache = state.waveform_peaks.lock();
+        // Account conservatively for up to eight channel statistics plus the
+        // combined compatibility bucket and per-bucket vector overhead.
+        let bytes_per_sec = WAVEFORM_FINE_BUCKETS_PER_SEC as u64
+            * (std::mem::size_of::<ner_audio::analysis::waveform::PeakBucket>()
+                + std::mem::size_of::<Vec<ner_audio::analysis::channel_waveform::ChannelPeakBucket>>()
+                + 8 * std::mem::size_of::<ner_audio::analysis::channel_waveform::ChannelPeakBucket>()) as u64;
+        (cache.budget_bytes().saturating_mul(3) / 4) / bytes_per_sec.max(1)
+    };
+    if actual_duration > budget_seconds as f64 {
+        return Ok(WaveformPrepareView {
+            prepared: false,
+            already_cached: false,
+            too_long: true,
+            duration_secs: actual_duration,
+            cache_owned_bytes: 0,
+            cache_entries: 0,
+        });
+    }
+
+    let already_cached = state.waveform_peaks.lock().get(&full_key).is_some();
+    if !already_cached {
+        // One producer per asset. A second idle trigger returns immediately;
+        // the first one will finish the same entry.
+        let mut map = state.waveform_generation.lock();
+        if map.contains_key(&full_key) {
+            return Ok(WaveformPrepareView {
+                prepared: false,
+                already_cached: false,
+                too_long: false,
+                duration_secs: actual_duration,
+                cache_owned_bytes: 0,
+                cache_entries: 0,
+            });
+        }
+        map.insert(
+            full_key.clone(),
+            std::sync::Arc::new(std::sync::atomic::AtomicU64::new(1)),
+        );
+    } else {
+        return Ok(WaveformPrepareView {
+            prepared: true,
+            already_cached: true,
+            too_long: false,
+            duration_secs: actual_duration,
+            cache_owned_bytes: 0,
+            cache_entries: 0,
+        });
+    }
+
+    let _generation_guard = WaveformGenerationGuard { state: &state, key: full_key.clone() };
+    let mds_span = crate::mds::begin_span(
+        octavius_mds::schema::EventKind::CacheOp,
+        octavius_mds::schema::Subsystem::PbAudio,
+        "waveform_prepare",
+        None,
+        None,
+    );
+    let started = std::time::Instant::now();
+    let permit = WAVEFORM_BACKGROUND.try_acquire()
+        .map_err(|_| "background waveform analysis is busy".to_string())?;
+    // Hold the estimate until the blocking worker exits, even if the caller
+    // is cancelled. Visible work retains its independent queue.
+    let reservation = ner_protocol::resource_pressure::try_reserve_background(64 * 1024 * 1024)
+        .ok_or_else(|| "background waveform analysis deferred under memory pressure".to_string())?;
+    let cancel = tokio_util::sync::CancellationToken::new();
+    let _cancel_guard = CancelWaveformOnDrop(cancel.clone());
+    let decode_path = path.clone();
+    let decode_duration = actual_duration;
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        let _reservation = reservation;
+        crate::resource_telemetry::log_memory_boundary("waveform_prepare:worker_enter");
+        let _permit = permit;
+        let channel_level = waveform_store::load_or_analyze(
+                &decode_path,
+                0.0,
+                decode_duration,
+                WAVEFORM_FINE_BUCKETS_PER_SEC,
+                false,
+                &|| cancel.is_cancelled(),
+            )
+            .map_err(|e| format!("waveform precompute failed: {e:#}"))?;
+        let sample_rate = channel_level.sample_rate;
+        let actual_start = channel_level.source_start_frame as f64 / f64::from(sample_rate);
+        let fine = channel_level.combined();
+        crate::resource_telemetry::log_memory_boundary("waveform_prepare:worker_decoded");
+        Ok::<_, String>(CachedWaveformPeaks {
+            sample_rate,
+            start_sec: actual_start,
+            duration_secs: decode_duration,
+            fine,
+            channel_level: Some(channel_level),
+        })
+    })
+    .await;
+    let generated = match result {
+        Ok(inner) => inner?,
+        Err(e) => return Err(format!("waveform precompute worker failed: {e}")),
+    };
+    let generated = std::sync::Arc::new(generated);
+    state
+        .waveform_peaks
+        .lock()
+        .insert(full_key.clone(), std::sync::Arc::clone(&generated));
+    let (cache_owned_bytes, cache_entries) = {
+        let cache = state.waveform_peaks.lock();
+        (cache.owned_bytes(), cache.len())
+    };
+    let kept = state.waveform_peaks.lock().get(&full_key).is_some();
+    if let Some(s) = mds_span {
+        s.with_ids(format!("asset_key:{asset_key}"), String::new())
+            .with_detail(format!(
+                "cache=prepared duration_sec={actual_duration:.3} kept={kept} \
+                 elapsed_us={} cache_entries={cache_entries} \
+                 cache_owned_bytes={cache_owned_bytes}",
+                started.elapsed().as_micros() as u64
+            ))
+            .finish_ok();
+    }
+    Ok(WaveformPrepareView {
+        prepared: true,
+        already_cached: false,
+        too_long: false,
+        duration_secs: actual_duration,
         cache_owned_bytes,
         cache_entries,
     })
