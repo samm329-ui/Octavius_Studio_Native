@@ -56,6 +56,27 @@ test("shared box style folds rgba solid colours (previously ignored)", () => {
 	assert.equal(style.backgroundColor, "rgba(0, 0, 0, 0.375)");
 });
 
+test("box fills do not emit browser-only backdrop blur (native parity)", () => {
+	for (const fillType of ["glass", "solid"] as const) {
+		const style: any = buildCaptionBoxStyle({
+			enabled: true,
+			fillType,
+			solidColor: "#000000",
+			solidOpacity: 0.8,
+			padX: 10,
+			padY: 5,
+			radiusTL: 4,
+			radiusTR: 4,
+			radiusBR: 4,
+			radiusBL: 4,
+			// Legacy serialized value; the native caption renderer ignores it.
+			blur: 12,
+		});
+		assert.equal(style.backdropFilter, undefined);
+		assert.equal(style.WebkitBackdropFilter, undefined);
+	}
+});
+
 test("player text styles: outline-only emits text stroke; stroke wins when both present", () => {
 	const outlineOnly: any = calculateTextStyles({
 		effects: {
