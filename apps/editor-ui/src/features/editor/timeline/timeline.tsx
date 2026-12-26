@@ -21,6 +21,7 @@ import {
   setSelection, setPlayhead, addClip, removeTrack, updateTransition,
 } from "../engine/commands";
 import { nativeContentRouter } from "../bridge/native-content-driver";
+import { dispatchEditorCommands } from "../bridge/dispatch-facade";
 import { nativePersistenceClient } from "../bridge/native-persistence-client";
 import { hydrateFromNativeProject } from "../bridge/native-authority-hydrate";
 import { isNativeShell } from "../bridge/native-event-bridge";
@@ -245,7 +246,6 @@ const Timeline: React.FC<TimelineProps> = ({ audioOnly = false }) => {
     const minFrom = Math.min(...buffered.map((c) => c.display.from));
     const newIds: string[] = [];
     const nativeCmds: EditorCommand[] = [];
-    engineStore.beginBatch();
     for (const src of buffered) {
       const newId = nanoid();
       const newFrom = Math.max(0, src.display.from + (playhead - minFrom));
@@ -253,30 +253,23 @@ const Timeline: React.FC<TimelineProps> = ({ audioOnly = false }) => {
       const newTo = newFrom + dur;
       const clip: Clip = { ...JSON.parse(JSON.stringify(src)), id: newId, display: { from: newFrom, to: newTo }, linkGroupId: undefined as any } as Clip;
       const cmd = addClip(clip, src.trackId);
-      engineStore.dispatch(cmd);
       nativeCmds.push(cmd);
       newIds.push(newId);
     }
-    engineStore.endBatch("Paste clips");
     const selectCmd = newIds.length ? setSelection(newIds) : null;
-    if (selectCmd) engineStore.dispatch(selectCmd);
-    void (async () => {
-      try {
-        await nativeContentRouter.batchBegin();
-        for (const cmd of nativeCmds) {
-          const applied = await nativeContentRouter.dispatch(cmd);
-          // D25: a decline mid-paste must roll the native batch back rather
-          // than leave a silently partial mirror.
-          if (applied === false) {
-            throw new Error("native declined a paste command");
-          }
-        }
-        if (selectCmd) await nativeContentRouter.dispatch(selectCmd);
-        await nativeContentRouter.batchEnd();
-      } catch {
-        try { await nativeContentRouter.batchCancel(true); } catch { /* ignore */ }
-      }
-    })();
+    if (selectCmd) nativeCmds.push(selectCmd);
+    // The local grouping is synchronous. Native application uses one fenced
+    // batch, so a failed paste cannot cancel another control's edits.
+    const before = engineStore.captureForBatch();
+    engineStore.beginBatch();
+    try {
+      const applied = dispatchEditorCommands(nativeCmds);
+      engineStore.endBatch("Paste clips");
+      void applied;
+    } catch (error) {
+      engineStore.cancelBatch(before);
+      console.error("[timeline] paste failed", error);
+    }
   }, []);
 
   const handleCut = useCallback(() => {
