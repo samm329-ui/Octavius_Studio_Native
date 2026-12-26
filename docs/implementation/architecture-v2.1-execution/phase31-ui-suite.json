@@ -1,0 +1,38 @@
+{
+  "command": [
+    "pnpm",
+    "exec",
+    "node",
+    "--import",
+    "tsx",
+    "--test",
+    "--test-concurrency=1",
+    "tests/*.test.ts"
+  ],
+  "actual_command": [
+    "C:\\WINDOWS\\system32\\cmd.exe",
+    "/d",
+    "/s",
+    "/c",
+    "C:\\Users\\jishu\\AppData\\Roaming\\npm\\pnpm.CMD exec node --import tsx --test --test-concurrency=1 tests/*.test.ts"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\apps\\editor-ui",
+  "timeout_seconds": 1200.0,
+  "source_before": "fe9c7e47691b79cda3d2fdb6938a91b6f9d80b270405874751caf1879933cc0d",
+  "start": "2026-12-25T22:50:43.379489+00:00",
+  "min_available_gib": 0.5,
+  "min_disk_gib": 2,
+  "environment": {
+    "CARGO_TARGET_DIR": "D:\\octavius-v21-mission-target-9d826cb1",
+    "CARGO_BUILD_JOBS": "2",
+    "TAURI_CONFIG": null,
+    "OCTAVIUS_STORE_PROBE": "D:\\octavius-v21-mission-target-9d826cb1\\debug\\examples\\editor_bridge_probe.exe"
+  },
+  "pid": 30732,
+  "exit_code": 0,
+  "end": "2026-12-25T22:56:34.047339+00:00",
+  "elapsed_seconds": 350.671,
+  "outcome": "pass",
+  "source_after": "fe9c7e47691b79cda3d2fdb6938a91b6f9d80b270405874751caf1879933cc0d",
+  "source_unchanged": true
+}
