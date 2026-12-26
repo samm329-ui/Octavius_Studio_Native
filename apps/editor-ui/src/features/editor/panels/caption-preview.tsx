@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { calculateTextStyles, resolveStrokePaintLayers, resolveSharedTextStyle } from "../player/styles";
@@ -247,7 +247,6 @@ export default function CaptionPreview({
 	const boxRadiusTR = (details.boxRadiusTR as number) ?? boxRadius;
 	const boxRadiusBL = (details.boxRadiusBL as number) ?? boxRadius;
 	const boxRadiusBR = (details.boxRadiusBR as number) ?? boxRadius;
-	const boxBlur = (details.boxBlur as number) ?? 0;
 	const boxBorderWidth = (details.boxBorderWidth as number) ?? 0;
 	const boxBorderColor = (details.boxBorderColor as string) ?? "#ffffff";
 	const boxFillType = (details.boxStyle as string) ?? "solid";
@@ -274,7 +273,6 @@ export default function CaptionPreview({
 		radiusTR: boxRadiusTR,
 		radiusBR: boxRadiusBR,
 		radiusBL: boxRadiusBL,
-		blur: boxBlur,
 		borderWidth: boxBorderWidth,
 		borderColor: boxBorderColor,
 		shadow: boxShadow,
@@ -632,12 +630,6 @@ export default function CaptionPreview({
 															? `${wbg.boxBorderWidth}px solid ${wbg.boxBorderColor ?? "#ffffff"}`
 															: undefined,
 														boxShadow: bsCss,
-														backdropFilter: wbg.boxBlur > 0 || wFillType === "glass"
-															? `blur(${wFillType === "glass" ? Math.max(wbg.boxBlur ?? 0, 12) : wbg.boxBlur}px)`
-															: undefined,
-														WebkitBackdropFilter: wbg.boxBlur > 0 || wFillType === "glass"
-															? `blur(${wFillType === "glass" ? Math.max(wbg.boxBlur ?? 0, 12) : wbg.boxBlur}px)`
-															: undefined,
 													};
 												}
 												return {};
