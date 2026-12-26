@@ -40,6 +40,12 @@ import { refreshNativeHistoryState } from "./native-history-state";
 export interface NativeProjectChanged {
 	revision: number;
 	changed: string[];
+	/**
+	 * Audio-plan structure watermark. Advances only for structural audio
+	 * changes; continuous effect/volume/keyframe updates leave it unchanged.
+	 * Optional so older fixtures and events remain readable.
+	 */
+	audio_revision?: number;
 }
 
 /** The whole-project slice token: every other slice must be assumed stale. */
@@ -61,6 +67,7 @@ const defaultDeps: RevisionMirrorDeps = {
 };
 
 let lastSeenRevision = 0;
+let lastSeenAudioRevision = 0;
 let lastSeenSlices: string[] = [];
 
 export type NativeProjectChangedListener = (
@@ -89,6 +96,15 @@ export function getLastSeenNativeRevision(): number {
 }
 
 /**
+ * The newest audio-plan structure revision. Continuous volume/effect/keyframe
+ * updates deliberately do not advance this, so the audio driver never rebuilds
+ * a live session for a slider.
+ */
+export function getLastSeenAudioRevision(): number {
+	return lastSeenAudioRevision;
+}
+
+/**
  * The slices reported for the newest observed revision. Empty until the
  * first event. Read-only: callers must not mutate the returned array.
  */
@@ -112,6 +128,7 @@ export function lastChangeTouchedSlice(slice: string): boolean {
 /** Test-only reset for the module revision watermark. */
 export function __resetRevisionMirrorForTests(): void {
 	lastSeenRevision = 0;
+	lastSeenAudioRevision = 0;
 	lastSeenSlices = [];
 }
 
@@ -142,10 +159,17 @@ export function installNativeRevisionMirror(
 		if (!payload || typeof payload.revision !== "number") return;
 		if (payload.revision <= lastSeenRevision) return;
 		lastSeenRevision = payload.revision;
+		if (typeof payload.audio_revision === "number") {
+			lastSeenAudioRevision = payload.audio_revision;
+		}
 		lastSeenSlices = normaliseSlices(payload.changed);
 		for (const listener of [...projectChangedListeners]) {
 			try {
-				listener({ revision: payload.revision, changed: lastSeenSlices });
+				listener({
+					revision: payload.revision,
+					changed: lastSeenSlices,
+					audio_revision: lastSeenAudioRevision,
+				});
 			} catch {
 				// A preview-refresh listener must never break history sync.
 			}
