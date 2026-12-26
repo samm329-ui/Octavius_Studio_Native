@@ -200,6 +200,10 @@ pub struct UndoRedoState {
 pub struct ProjectChanged {
     pub revision: u64,
     pub changed: Vec<String>,
+    /// Independent audio-plan structure watermark. Continuous parameter
+    /// updates advance `revision` but not this field, so the player never
+    /// destroys a live session because a slider moved.
+    pub audio_revision: u64,
 }
 
 /// Read the Lock 3 `(revision, changed)` pair under ONE lock hold, so a
@@ -207,11 +211,15 @@ pub struct ProjectChanged {
 ///
 /// Generic over the guard type: the store uses a `parking_lot` mutex, so
 /// `Deref<Target = Store>` is the only requirement.
-pub(crate) fn revision_and_changed<G>(store: &G) -> (u64, Vec<String>)
+pub(crate) fn revision_and_changed<G>(store: &G) -> (u64, Vec<String>, u64)
 where
     G: std::ops::Deref<Target = Store>,
 {
-    (store.revision(), store.last_changed())
+    (
+        store.revision(),
+        store.last_changed(),
+        store.audio_revision(),
+    )
 }
 
 /// Publish one `octavius://project-changed` event. Best-effort by design: a
@@ -221,10 +229,19 @@ where
 /// `changed` is read from the store BEFORE the lock is dropped, at the same
 /// instant as `revision`, so the pair can never tear (a revision published
 /// with a different mutation's slices).
-pub(crate) fn emit_project_changed(app: &tauri::AppHandle, revision: u64, changed: Vec<String>) {
+pub(crate) fn emit_project_changed(
+    app: &tauri::AppHandle,
+    revision: u64,
+    changed: Vec<String>,
+    audio_revision: u64,
+) {
     let _ = app.emit(
         "octavius://project-changed",
-        ProjectChanged { revision, changed },
+        ProjectChanged {
+            revision,
+            changed,
+            audio_revision,
+        },
     );
 }
 
