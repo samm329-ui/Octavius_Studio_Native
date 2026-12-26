@@ -1,0 +1,41 @@
+{
+  "command": [
+    "node",
+    "D:/Octavius_Studio_Native/apps/desktop/node_modules/@tauri-apps/cli/tauri.js",
+    "bundle",
+    "--ci",
+    "--features",
+    "tauri/custom-protocol",
+    "--config",
+    "D:/Octavius_Studio_Native/docs/implementation/architecture-v2.1-execution/tauri-bundle-override.json"
+  ],
+  "actual_command": [
+    "C:\\Program Files\\nodejs\\node.EXE",
+    "D:/Octavius_Studio_Native/apps/desktop/node_modules/@tauri-apps/cli/tauri.js",
+    "bundle",
+    "--ci",
+    "--features",
+    "tauri/custom-protocol",
+    "--config",
+    "D:/Octavius_Studio_Native/docs/implementation/architecture-v2.1-execution/tauri-bundle-override.json"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\apps\\desktop\\src-tauri",
+  "timeout_seconds": 1800.0,
+  "source_before": "fe9c7e47691b79cda3d2fdb6938a91b6f9d80b270405874751caf1879933cc0d",
+  "start": "2026-12-26T00:00:38.891130+00:00",
+  "min_available_gib": 0.25,
+  "min_disk_gib": 2,
+  "environment": {
+    "CARGO_TARGET_DIR": "D:\\octavius-v21-mission-target-9d826cb1",
+    "CARGO_BUILD_JOBS": "1",
+    "TAURI_CONFIG": null,
+    "OCTAVIUS_STORE_PROBE": null
+  },
+  "pid": 28900,
+  "exit_code": 1,
+  "end": "2026-12-26T00:00:39.926427+00:00",
+  "elapsed_seconds": 1.031,
+  "outcome": "fail",
+  "source_after": "fe9c7e47691b79cda3d2fdb6938a91b6f9d80b270405874751caf1879933cc0d",
+  "source_unchanged": true
+}
