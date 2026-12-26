@@ -1,0 +1,550 @@
+{
+  "notes": [
+    "Samples are approximately one second apart. Short-lived processes may be missed.",
+    "Private bytes and RSS are summed over the sampled process tree. RSS may double-count shared pages.",
+    "CPU is the maximum observed cumulative CPU time per PID, divided by approximate sample duration.",
+    "The runner itself and unrelated processes are excluded. Phase 56 collected GPU counters but matched no test PID; GPU memory remains unverified. Physical device timing was not sampled."
+  ],
+  "phases": [
+    {
+      "phase": "phase26-nested-ui",
+      "outcome": "fail",
+      "samples": 2,
+      "peak_tree_private_mib": 251.0,
+      "peak_tree_rss_mib": 232.1,
+      "min_system_available_mib": 871.6,
+      "sampled_cpu_seconds": 0.8,
+      "approx_cpu_core_equivalents": 0.78
+    },
+    {
+      "phase": "phase26-store-suite",
+      "outcome": "pass",
+      "samples": 29,
+      "peak_tree_private_mib": 918.5,
+      "peak_tree_rss_mib": 577.6,
+      "min_system_available_mib": 389.0,
+      "sampled_cpu_seconds": 24.0,
+      "approx_cpu_core_equivalents": 0.86
+    },
+    {
+      "phase": "phase26-ui-types",
+      "outcome": "pass",
+      "samples": 29,
+      "peak_tree_private_mib": 1601.6,
+      "peak_tree_rss_mib": 1507.1,
+      "min_system_available_mib": 398.5,
+      "sampled_cpu_seconds": 39.4,
+      "approx_cpu_core_equivalents": 1.41
+    },
+    {
+      "phase": "phase27-audio",
+      "outcome": "pass",
+      "samples": 31,
+      "peak_tree_private_mib": 678.6,
+      "peak_tree_rss_mib": 483.2,
+      "min_system_available_mib": 1741.0,
+      "sampled_cpu_seconds": 27.2,
+      "approx_cpu_core_equivalents": 0.91
+    },
+    {
+      "phase": "phase27-evaluation",
+      "outcome": "pass",
+      "samples": 31,
+      "peak_tree_private_mib": 1207.4,
+      "peak_tree_rss_mib": 721.9,
+      "min_system_available_mib": 1418.1,
+      "sampled_cpu_seconds": 39.1,
+      "approx_cpu_core_equivalents": 1.3
+    },
+    {
+      "phase": "phase27-gpu-lifecycle",
+      "outcome": "pass",
+      "samples": 156,
+      "peak_tree_private_mib": 1828.8,
+      "peak_tree_rss_mib": 1618.5,
+      "min_system_available_mib": 1066.9,
+      "sampled_cpu_seconds": 517.8,
+      "approx_cpu_core_equivalents": 3.34
+    },
+    {
+      "phase": "phase27-nested-ui",
+      "outcome": "pass",
+      "samples": 2,
+      "peak_tree_private_mib": 392.3,
+      "peak_tree_rss_mib": 294.2,
+      "min_system_available_mib": 1579.3,
+      "sampled_cpu_seconds": 1.0,
+      "approx_cpu_core_equivalents": 0.97
+    },
+    {
+      "phase": "phase27-playback",
+      "outcome": "fail",
+      "samples": 541,
+      "peak_tree_private_mib": 2863.2,
+      "peak_tree_rss_mib": 2572.0,
+      "min_system_available_mib": 16.4,
+      "sampled_cpu_seconds": 671.3,
+      "approx_cpu_core_equivalents": 1.24
+    },
+    {
+      "phase": "phase28-cache-contract",
+      "outcome": "pass",
+      "samples": 46,
+      "peak_tree_private_mib": 1246.8,
+      "peak_tree_rss_mib": 790.2,
+      "min_system_available_mib": 1231.8,
+      "sampled_cpu_seconds": 70.1,
+      "approx_cpu_core_equivalents": 1.56
+    },
+    {
+      "phase": "phase28-export-lifecycle",
+      "outcome": "pass",
+      "samples": 41,
+      "peak_tree_private_mib": 1448.1,
+      "peak_tree_rss_mib": 761.6,
+      "min_system_available_mib": 666.5,
+      "sampled_cpu_seconds": 36.7,
+      "approx_cpu_core_equivalents": 0.92
+    },
+    {
+      "phase": "phase28-gpu-adapter",
+      "outcome": "pass",
+      "samples": 5,
+      "peak_tree_private_mib": 178.5,
+      "peak_tree_rss_mib": 203.5,
+      "min_system_available_mib": 1375.9,
+      "sampled_cpu_seconds": 1.4,
+      "approx_cpu_core_equivalents": 0.34
+    },
+    {
+      "phase": "phase28-nested-ui",
+      "outcome": "pass",
+      "samples": 2,
+      "peak_tree_private_mib": 274.9,
+      "peak_tree_rss_mib": 253.9,
+      "min_system_available_mib": 1800.3,
+      "sampled_cpu_seconds": 0.8,
+      "approx_cpu_core_equivalents": 0.75
+    },
+    {
+      "phase": "phase28-store-integration",
+      "outcome": "pass",
+      "samples": 2,
+      "peak_tree_private_mib": 272.4,
+      "peak_tree_rss_mib": 252.8,
+      "min_system_available_mib": 1232.0,
+      "sampled_cpu_seconds": 0.8,
+      "approx_cpu_core_equivalents": 0.78
+    },
+    {
+      "phase": "phase28-store-probe-build",
+      "outcome": "pass",
+      "samples": 9,
+      "peak_tree_private_mib": 676.1,
+      "peak_tree_rss_mib": 346.4,
+      "min_system_available_mib": 1074.6,
+      "sampled_cpu_seconds": 7.3,
+      "approx_cpu_core_equivalents": 0.91
+    },
+    {
+      "phase": "phase28-timeline-scaling",
+      "outcome": "pass",
+      "samples": 5,
+      "peak_tree_private_mib": 477.7,
+      "peak_tree_rss_mib": 317.7,
+      "min_system_available_mib": 1636.6,
+      "sampled_cpu_seconds": 1.9,
+      "approx_cpu_core_equivalents": 0.47
+    },
+    {
+      "phase": "phase28-ui-types",
+      "outcome": "pass",
+      "samples": 28,
+      "peak_tree_private_mib": 1598.6,
+      "peak_tree_rss_mib": 1577.1,
+      "min_system_available_mib": 585.1,
+      "sampled_cpu_seconds": 37.5,
+      "approx_cpu_core_equivalents": 1.39
+    },
+    {
+      "phase": "phase29-export-color-parity",
+      "outcome": "pass",
+      "samples": 21,
+      "peak_tree_private_mib": 1190.7,
+      "peak_tree_rss_mib": 838.6,
+      "min_system_available_mib": 732.7,
+      "sampled_cpu_seconds": 13.0,
+      "approx_cpu_core_equivalents": 0.65
+    },
+    {
+      "phase": "phase29-export-gpu-parity",
+      "outcome": "pass",
+      "samples": 22,
+      "peak_tree_private_mib": 1180.5,
+      "peak_tree_rss_mib": 808.6,
+      "min_system_available_mib": 661.4,
+      "sampled_cpu_seconds": 13.6,
+      "approx_cpu_core_equivalents": 0.65
+    },
+    {
+      "phase": "phase29-store-integration",
+      "outcome": "pass",
+      "samples": 2,
+      "peak_tree_private_mib": 344.7,
+      "peak_tree_rss_mib": 284.1,
+      "min_system_available_mib": 1212.8,
+      "sampled_cpu_seconds": 1.1,
+      "approx_cpu_core_equivalents": 1.14
+    },
+    {
+      "phase": "phase29-ui-suite",
+      "outcome": "fail",
+      "samples": 280,
+      "peak_tree_private_mib": 623.8,
+      "peak_tree_rss_mib": 592.9,
+      "min_system_available_mib": 653.6,
+      "sampled_cpu_seconds": 81.4,
+      "approx_cpu_core_equivalents": 0.29
+    },
+    {
+      "phase": "phase29-ui-types",
+      "outcome": "resource_guard",
+      "samples": 12,
+      "peak_tree_private_mib": 1125.6,
+      "peak_tree_rss_mib": 1112.9,
+      "min_system_available_mib": 437.6,
+      "sampled_cpu_seconds": 17.7,
+      "approx_cpu_core_equivalents": 1.61
+    },
+    {
+      "phase": "phase30-contract-recheck",
+      "outcome": "fail",
+      "samples": 5,
+      "peak_tree_private_mib": 318.1,
+      "peak_tree_rss_mib": 262.4,
+      "min_system_available_mib": 911.0,
+      "sampled_cpu_seconds": 2.5,
+      "approx_cpu_core_equivalents": 0.63
+    },
+    {
+      "phase": "phase30-ui-types",
+      "outcome": "resource_guard",
+      "samples": 8,
+      "peak_tree_private_mib": 946.3,
+      "peak_tree_rss_mib": 923.7,
+      "min_system_available_mib": 301.3,
+      "sampled_cpu_seconds": 10.4,
+      "approx_cpu_core_equivalents": 1.48
+    },
+    {
+      "phase": "phase31-ui-suite",
+      "outcome": "pass",
+      "samples": 348,
+      "peak_tree_private_mib": 399.1,
+      "peak_tree_rss_mib": 423.2,
+      "min_system_available_mib": 1088.5,
+      "sampled_cpu_seconds": 57.5,
+      "approx_cpu_core_equivalents": 0.17
+    },
+    {
+      "phase": "phase31-ui-types",
+      "outcome": "resource_guard",
+      "samples": 19,
+      "peak_tree_private_mib": 1413.8,
+      "peak_tree_rss_mib": 1390.0,
+      "min_system_available_mib": 324.7,
+      "sampled_cpu_seconds": 28.2,
+      "approx_cpu_core_equivalents": 1.57
+    },
+    {
+      "phase": "phase32-playback",
+      "outcome": "resource_guard",
+      "samples": 431,
+      "peak_tree_private_mib": 2851.0,
+      "peak_tree_rss_mib": 2103.2,
+      "min_system_available_mib": 83.1,
+      "sampled_cpu_seconds": 423.9,
+      "approx_cpu_core_equivalents": 0.99
+    },
+    {
+      "phase": "phase32-ui-types-bounded",
+      "outcome": "fail",
+      "samples": 24,
+      "peak_tree_private_mib": 956.5,
+      "peak_tree_rss_mib": 946.5,
+      "min_system_available_mib": 527.2,
+      "sampled_cpu_seconds": 51.8,
+      "approx_cpu_core_equivalents": 2.25
+    },
+    {
+      "phase": "phase33-ui-install-offline",
+      "outcome": "fail",
+      "samples": 2,
+      "peak_tree_private_mib": 294.1,
+      "peak_tree_rss_mib": 232.2,
+      "min_system_available_mib": 1896.3,
+      "sampled_cpu_seconds": 1.9,
+      "approx_cpu_core_equivalents": 1.94
+    },
+    {
+      "phase": "phase34-ui-install",
+      "outcome": "pass",
+      "samples": 50,
+      "peak_tree_private_mib": 1068.5,
+      "peak_tree_rss_mib": 962.7,
+      "min_system_available_mib": 767.9,
+      "sampled_cpu_seconds": 77.1,
+      "approx_cpu_core_equivalents": 1.57
+    },
+    {
+      "phase": "phase35-ui-release",
+      "outcome": "resource_guard",
+      "samples": 22,
+      "peak_tree_private_mib": 1941.7,
+      "peak_tree_rss_mib": 1934.4,
+      "min_system_available_mib": 271.7,
+      "sampled_cpu_seconds": 49.5,
+      "approx_cpu_core_equivalents": 2.36
+    },
+    {
+      "phase": "phase36-ui-release-retry",
+      "outcome": "fail",
+      "samples": 16,
+      "peak_tree_private_mib": 1395.2,
+      "peak_tree_rss_mib": 1399.3,
+      "min_system_available_mib": 821.9,
+      "sampled_cpu_seconds": 41.2,
+      "approx_cpu_core_equivalents": 2.75
+    },
+    {
+      "phase": "phase37-ui-webpack",
+      "outcome": "pass",
+      "samples": 103,
+      "peak_tree_private_mib": 2346.0,
+      "peak_tree_rss_mib": 1651.7,
+      "min_system_available_mib": 359.7,
+      "sampled_cpu_seconds": 167.7,
+      "approx_cpu_core_equivalents": 1.64
+    },
+    {
+      "phase": "phase38-ui-stage",
+      "outcome": "pass",
+      "samples": 1,
+      "peak_tree_private_mib": 4.8,
+      "peak_tree_rss_mib": 8.0,
+      "min_system_available_mib": 1695.9,
+      "sampled_cpu_seconds": 0,
+      "approx_cpu_core_equivalents": null
+    },
+    {
+      "phase": "phase39-native-release",
+      "outcome": "pass",
+      "samples": 2828,
+      "peak_tree_private_mib": 3661.3,
+      "peak_tree_rss_mib": 2172.0,
+      "min_system_available_mib": 187.8,
+      "sampled_cpu_seconds": 2385.4,
+      "approx_cpu_core_equivalents": 0.84
+    },
+    {
+      "phase": "phase40-tauri-bundle-help",
+      "outcome": "pass",
+      "samples": 1,
+      "peak_tree_private_mib": 1.5,
+      "peak_tree_rss_mib": 1.9,
+      "min_system_available_mib": 1579.5,
+      "sampled_cpu_seconds": 0,
+      "approx_cpu_core_equivalents": null
+    },
+    {
+      "phase": "phase41-tauri-bundle",
+      "outcome": "fail",
+      "samples": 1,
+      "peak_tree_private_mib": 1.5,
+      "peak_tree_rss_mib": 1.9,
+      "min_system_available_mib": 1480.5,
+      "sampled_cpu_seconds": 0,
+      "approx_cpu_core_equivalents": null
+    },
+    {
+      "phase": "phase42-tauri-bundle-retry",
+      "outcome": "fail",
+      "samples": 1,
+      "peak_tree_private_mib": 3.5,
+      "peak_tree_rss_mib": 1.9,
+      "min_system_available_mib": 1096.8,
+      "sampled_cpu_seconds": 0,
+      "approx_cpu_core_equivalents": null
+    },
+    {
+      "phase": "phase43-tauri-bundle-default",
+      "outcome": "fail",
+      "samples": 56,
+      "peak_tree_private_mib": 660.8,
+      "peak_tree_rss_mib": 448.9,
+      "min_system_available_mib": 832.4,
+      "sampled_cpu_seconds": 2.8,
+      "approx_cpu_core_equivalents": 0.05
+    },
+    {
+      "phase": "phase44-nsis-bundle",
+      "outcome": "fail",
+      "samples": 1,
+      "peak_tree_private_mib": 2.9,
+      "peak_tree_rss_mib": 4.1,
+      "min_system_available_mib": 1337.2,
+      "sampled_cpu_seconds": 0,
+      "approx_cpu_core_equivalents": null
+    },
+    {
+      "phase": "phase45-nsis-bundle-retry",
+      "outcome": "fail",
+      "samples": 3,
+      "peak_tree_private_mib": 254.1,
+      "peak_tree_rss_mib": 255.1,
+      "min_system_available_mib": 1124.6,
+      "sampled_cpu_seconds": 0.7,
+      "approx_cpu_core_equivalents": 0.37
+    },
+    {
+      "phase": "phase46-release-probe-build",
+      "outcome": "pass",
+      "samples": 602,
+      "peak_tree_private_mib": 4233.1,
+      "peak_tree_rss_mib": 2499.1,
+      "min_system_available_mib": 8.4,
+      "sampled_cpu_seconds": 544.9,
+      "approx_cpu_core_equivalents": 0.91
+    },
+    {
+      "phase": "phase47-nsis-package",
+      "outcome": "fail",
+      "samples": 100,
+      "peak_tree_private_mib": 661.5,
+      "peak_tree_rss_mib": 450.0,
+      "min_system_available_mib": 766.4,
+      "sampled_cpu_seconds": 5.5,
+      "approx_cpu_core_equivalents": 0.06
+    },
+    {
+      "phase": "phase48-msi-package",
+      "outcome": "pass",
+      "samples": 403,
+      "peak_tree_private_mib": 659.5,
+      "peak_tree_rss_mib": 448.1,
+      "min_system_available_mib": 518.6,
+      "sampled_cpu_seconds": 259.2,
+      "approx_cpu_core_equivalents": 0.64
+    },
+    {
+      "phase": "phase49-nsis-zlib",
+      "outcome": "fail",
+      "samples": 39,
+      "peak_tree_private_mib": 58.4,
+      "peak_tree_rss_mib": 151.2,
+      "min_system_available_mib": 1256.8,
+      "sampled_cpu_seconds": 3.9,
+      "approx_cpu_core_equivalents": 0.1
+    },
+    {
+      "phase": "phase50-scoped-regression",
+      "outcome": "pass",
+      "samples": 3,
+      "peak_tree_private_mib": 309.2,
+      "peak_tree_rss_mib": 239.4,
+      "min_system_available_mib": 1512.9,
+      "sampled_cpu_seconds": 1.3,
+      "approx_cpu_core_equivalents": 0.67
+    },
+    {
+      "phase": "phase51-ui-types-final",
+      "outcome": "pass",
+      "samples": 42,
+      "peak_tree_private_mib": 1428.2,
+      "peak_tree_rss_mib": 1306.5,
+      "min_system_available_mib": 324.3,
+      "sampled_cpu_seconds": 57.0,
+      "approx_cpu_core_equivalents": 1.39
+    },
+    {
+      "phase": "phase52-ui-suite-final",
+      "outcome": "pass",
+      "samples": 344,
+      "peak_tree_private_mib": 289.3,
+      "peak_tree_rss_mib": 310.0,
+      "min_system_available_mib": 1208.9,
+      "sampled_cpu_seconds": 55.8,
+      "approx_cpu_core_equivalents": 0.16
+    },
+    {
+      "phase": "phase53-release-inspection",
+      "outcome": "fail",
+      "samples": 4,
+      "peak_tree_private_mib": 105.6,
+      "peak_tree_rss_mib": 104.1,
+      "min_system_available_mib": 1447.7,
+      "sampled_cpu_seconds": 2.1,
+      "approx_cpu_core_equivalents": 0.71
+    },
+    {
+      "phase": "phase54-pe-imports",
+      "outcome": "pass",
+      "samples": 1,
+      "peak_tree_private_mib": 2.2,
+      "peak_tree_rss_mib": 3.5,
+      "min_system_available_mib": 1571.2,
+      "sampled_cpu_seconds": 0.0,
+      "approx_cpu_core_equivalents": null
+    },
+    {
+      "phase": "phase55-release-inspection-retry",
+      "outcome": "pass",
+      "samples": 8,
+      "peak_tree_private_mib": 45.9,
+      "peak_tree_rss_mib": 122.1,
+      "min_system_available_mib": 1322.3,
+      "sampled_cpu_seconds": 8.3,
+      "approx_cpu_core_equivalents": 1.19
+    },
+    {
+      "phase": "phase56-gpu-counter-test",
+      "outcome": "pass",
+      "samples": 14,
+      "peak_tree_private_mib": 191.4,
+      "peak_tree_rss_mib": 296.2,
+      "min_system_available_mib": 1099.9,
+      "sampled_cpu_seconds": 5.5,
+      "approx_cpu_core_equivalents": 0.42
+    },
+    {
+      "phase": "phase57-diff-check",
+      "outcome": "pass",
+      "samples": 1,
+      "peak_tree_private_mib": 1.5,
+      "peak_tree_rss_mib": 5.9,
+      "min_system_available_mib": 781.9,
+      "sampled_cpu_seconds": 0.0,
+      "approx_cpu_core_equivalents": null
+    },
+    {
+      "phase": "phase58-playback-nonexport",
+      "outcome": "resource_guard",
+      "samples": 419,
+      "peak_tree_private_mib": 462.1,
+      "peak_tree_rss_mib": 397.5,
+      "min_system_available_mib": 474.6,
+      "sampled_cpu_seconds": 398.9,
+      "approx_cpu_core_equivalents": 0.95
+    },
+    {
+      "phase": "phase59-playback-render",
+      "outcome": "pass",
+      "samples": 4,
+      "peak_tree_private_mib": 96.0,
+      "peak_tree_rss_mib": 138.1,
+      "min_system_available_mib": 904.2,
+      "sampled_cpu_seconds": 1.5,
+      "approx_cpu_core_equivalents": 0.52
+    }
+  ]
+}
