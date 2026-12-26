@@ -133,7 +133,7 @@ pub fn index_revision_for_job(job_id: &str) -> u64 {
 }
 
 pub fn frame_time_ms(start_frame: u64, frame_idx: u64, fps_num: u32, fps_den: u32) -> f64 {
-    let frames = (start_frame + frame_idx) as i128;
+    let frames = i128::from(start_frame) + i128::from(frame_idx);
     let numer = frames * i128::from(fps_den.max(1)) * 1000;
     numer as f64 / f64::from(fps_num.max(1))
 }
@@ -425,7 +425,14 @@ pub async fn run_export_job(
                     .map_err(|e| anyhow::anyhow!(e))
             },
         );
+        // BufWriter's Drop discards flush errors. Never mux a truncated mix
+        // after a successful streaming render.
+        let flush_result = std::io::Write::flush(&mut writer);
         drop(writer);
+        if let Err(error) = flush_result {
+            let _ = std::fs::remove_file(&raw_path);
+            return Err(ExportError::Io(error));
+        }
         match stats {
             Ok(st) => {
                 // AU-3: missing/undecodable AUDIO-ONLY clips fail the
@@ -513,6 +520,7 @@ pub async fn run_export_job(
     // Per-job index identity: this engine never outlives this job's
     // immutable project state (see `index_revision_for_job`).
     let index_revision = index_revision_for_job(&job_id);
+    let evaluation = eval_engine.bind_snapshot(&project, index_revision);
 
     ner_forensic::property_trace::begin_job(&job_id);
     for clip in &project.clips {
@@ -848,7 +856,7 @@ pub async fn run_export_job(
         };
         let evaluated = {
             let _timer = crate::profile::StageGuard::new("graph_eval");
-            eval_engine.evaluate_indexed(&project, &ctx, index_revision)
+            evaluation.evaluate(&ctx)
         };
         if crate::export_diag::diag_enabled() && (frame_idx == 0 || frame_idx % 15 == 0) {
             if let Ok(diag_graph) = pipeline.graph_for(&evaluated) {
@@ -1085,6 +1093,10 @@ pub async fn run_export_job(
         }
         {
             let _timer = crate::profile::StageGuard::new("atomic_promotion");
+            if cancel.is_cancelled() {
+                crate::validate::discard_temp(&work_path);
+                return Err(ExportError::Cancelled);
+            }
             crate::validate::promote_output(&work_path, &output_path)?;
         }
         output_size
