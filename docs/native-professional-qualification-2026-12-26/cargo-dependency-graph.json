@@ -1,0 +1,4547 @@
+{
+  "scope": "Shell and reachable engine/export path dependencies, including optional, build, dev and target-specific declarations. External and vendor dependencies are terminal. No resolved feature graph or runtime reachability implied.",
+  "packages": [
+    {
+      "manifest": "apps/desktop/src-tauri/Cargo.toml",
+      "name": "octavius-tauri-shell",
+      "version": "0.1.0",
+      "features": {
+        "vcs-test": []
+      }
+    },
+    {
+      "manifest": "rust/engine/crates/craft-audio/Cargo.toml",
+      "name": "craft-audio",
+      "version": "0.1.0",
+      "features": {
+        "aac-decode": [
+          "craft-media/bitstream"
+        ],
+        "aac-encode": [
+          "craft-media/bitstream",
+          "craft-media/isobmff"
+        ],
+        "ac3-decode": [
+          "craft-media/bitstream"
+        ],
+        "ac3-encode": [
+          "craft-media/bitstream"
+        ],
+        "adpcm": [
+          "craft-media/bitstream"
+        ],
+        "alac-decode": [],
+        "alac-encode": [
+          "craft-media/isobmff"
+        ],
+        "decode": [
+          "decode-native",
+          "symphonia"
+        ],
+        "decode-native": [
+          "aac-decode",
+          "alac-decode",
+          "opus-decode",
+          "ac3-decode",
+          "mpa-decode",
+          "mp3-decode",
+          "vorbis-decode",
+          "craft-media/isobmff",
+          "craft-media/matroska",
+          "craft-media/ogg",
+          "dep:log",
+          "dep:craft-xml"
+        ],
+        "dsd": [],
+        "eac3-encode": [
+          "craft-media/bitstream"
+        ],
+        "encode": [
+          "lossless-encode",
+          "aac-encode",
+          "alac-encode",
+          "ac3-encode",
+          "eac3-encode",
+          "mp3-encode",
+          "opus-encode",
+          "vorbis-encode"
+        ],
+        "flac-decode": [],
+        "flac-encode": [
+          "craft-media/bitstream"
+        ],
+        "g722": [],
+        "g726": [],
+        "gsm": [
+          "gsm-decode",
+          "gsm-encode"
+        ],
+        "gsm-decode": [],
+        "gsm-encode": [],
+        "lossless-encode": [
+          "pcm-encode",
+          "flac-encode"
+        ],
+        "mp3-decode": [
+          "mpa-decode"
+        ],
+        "mp3-encode": [
+          "craft-media/bitstream"
+        ],
+        "mpa-decode": [
+          "craft-media/bitstream"
+        ],
+        "mpa-encode": [
+          "mpa-decode",
+          "mp3-encode"
+        ],
+        "opus-decode": [],
+        "opus-encode": [],
+        "pcm-encode": [],
+        "peaks": [],
+        "qoa": [
+          "qoa-decode",
+          "qoa-encode"
+        ],
+        "qoa-decode": [],
+        "qoa-encode": [],
+        "rayon": [
+          "dep:rayon"
+        ],
+        "s302m": [],
+        "sbc": [],
+        "serde": [
+          "dep:serde",
+          "craft-media/serde"
+        ],
+        "symphonia": [
+          "decode-native",
+          "dep:symphonia"
+        ],
+        "vmd-decode": [],
+        "vorbis-decode": [
+          "craft-media/ogg"
+        ],
+        "vorbis-encode": [
+          "craft-media/ogg"
+        ]
+      }
+    },
+    {
+      "manifest": "rust/engine/crates/craft-media/Cargo.toml",
+      "name": "craft-media",
+      "version": "0.1.0",
+      "features": {
+        "avi": [],
+        "bink": [],
+        "bitstream": [],
+        "default": [
+          "isobmff"
+        ],
+        "isobmff": [
+          "bitstream",
+          "dep:thiserror"
+        ],
+        "matroska": [],
+        "mpegts": [],
+        "mxf": [
+          "dep:chrono"
+        ],
+        "ogg": [],
+        "serde": [
+          "dep:serde"
+        ],
+        "vmd": []
+      }
+    },
+    {
+      "manifest": "rust/engine/crates/craft-xml/Cargo.toml",
+      "name": "craft-xml",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/engine/crates/octavius-app/Cargo.toml",
+      "name": "octavius-app",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/engine/crates/octavius-audio-lab-core/Cargo.toml",
+      "name": "octavius-audio-lab-core",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/engine/crates/octavius-captions/Cargo.toml",
+      "name": "octavius-captions",
+      "version": "0.1.0",
+      "features": {
+        "backend-llama": [],
+        "backend-whisper": [
+          "dep:whisper-rs"
+        ],
+        "content-cache": [],
+        "default": [],
+        "jsonl-logs": [],
+        "model-download": [
+          "dep:reqwest"
+        ]
+      }
+    },
+    {
+      "manifest": "rust/engine/crates/octavius-clipping/Cargo.toml",
+      "name": "octavius-clipping",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/engine/crates/octavius-core/Cargo.toml",
+      "name": "octavius-core",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/engine/crates/octavius-format/Cargo.toml",
+      "name": "octavius-format",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/engine/crates/octavius-media/Cargo.toml",
+      "name": "octavius-media",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/engine/crates/octavius-playback/Cargo.toml",
+      "name": "octavius-playback",
+      "version": "0.1.0",
+      "features": {
+        "audio-device": [
+          "cpal"
+        ],
+        "cpal": [
+          "dep:cpal"
+        ],
+        "default": [],
+        "legacy-audio-sink": [
+          "audio-device"
+        ]
+      }
+    },
+    {
+      "manifest": "rust/engine/crates/octavius-preview-cache/Cargo.toml",
+      "name": "octavius-preview-cache",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/engine/crates/octavius-vcs/Cargo.toml",
+      "name": "octavius-vcs",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/engine/crates/rnnoise/Cargo.toml",
+      "name": "rnnoise",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/engine/crates/soundcraft-dsp/Cargo.toml",
+      "name": "soundcraft-dsp",
+      "version": "0.21.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/export/crates/audio/Cargo.toml",
+      "name": "ner-audio",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/export/crates/color/Cargo.toml",
+      "name": "ner-color",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/export/crates/curves/Cargo.toml",
+      "name": "ner-curves",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/export/crates/decoder/Cargo.toml",
+      "name": "ner-decoder",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/export/crates/effects/Cargo.toml",
+      "name": "ner-effects",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/export/crates/encoder/Cargo.toml",
+      "name": "ner-encoder",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/export/crates/evaluation/Cargo.toml",
+      "name": "ner-evaluation",
+      "version": "0.1.0",
+      "features": {
+        "default": [
+          "skia-paint"
+        ],
+        "skia-paint": [
+          "dep:skia-safe"
+        ]
+      }
+    },
+    {
+      "manifest": "rust/export/crates/forensic/Cargo.toml",
+      "name": "ner-forensic",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/export/crates/gpu/Cargo.toml",
+      "name": "ner-gpu",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/export/crates/mask-intel/Cargo.toml",
+      "name": "ner-mask-intel",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/export/crates/mds/Cargo.toml",
+      "name": "octavius-mds",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/export/crates/muxer/Cargo.toml",
+      "name": "ner-muxer",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/export/crates/preflight/Cargo.toml",
+      "name": "ner-preflight",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/export/crates/protocol/Cargo.toml",
+      "name": "ner-protocol",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/export/crates/render-graph/Cargo.toml",
+      "name": "ner-render-graph",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/export/crates/renderer/Cargo.toml",
+      "name": "ner-renderer",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/export/crates/runtime/Cargo.toml",
+      "name": "ner-runtime",
+      "version": "0.1.0",
+      "features": {}
+    },
+    {
+      "manifest": "rust/export/crates/snapshot/Cargo.toml",
+      "name": "ner-snapshot",
+      "version": "0.1.0",
+      "features": {}
+    }
+  ],
+  "edges": [
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "anyhow",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "base64",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "bytemuck",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": "rust/engine/crates/craft-audio/Cargo.toml",
+      "name": "craft-audio",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "pcm-encode"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "futures-util",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "hex",
+      "rename": null,
+      "kind": "build",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "hex",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "keyring",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "windows-native"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": "rust/export/crates/audio/Cargo.toml",
+      "name": "ner-audio",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": "rust/export/crates/decoder/Cargo.toml",
+      "name": "ner-decoder",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": "rust/export/crates/evaluation/Cargo.toml",
+      "name": "ner-evaluation",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": "rust/export/crates/gpu/Cargo.toml",
+      "name": "ner-gpu",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": "rust/export/crates/mask-intel/Cargo.toml",
+      "name": "ner-mask-intel",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": "rust/export/crates/muxer/Cargo.toml",
+      "name": "ner-muxer",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": "rust/export/crates/protocol/Cargo.toml",
+      "name": "ner-protocol",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": "rust/export/crates/renderer/Cargo.toml",
+      "name": "ner-renderer",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": "rust/export/crates/runtime/Cargo.toml",
+      "name": "ner-runtime",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": "rust/engine/crates/octavius-app/Cargo.toml",
+      "name": "octavius-app",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": "rust/engine/crates/octavius-audio-lab-core/Cargo.toml",
+      "name": "octavius-audio-lab-core",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": "rust/engine/crates/octavius-captions/Cargo.toml",
+      "name": "octavius-captions",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "backend-whisper",
+        "model-download"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": "rust/engine/crates/octavius-clipping/Cargo.toml",
+      "name": "octavius-clipping",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": "rust/engine/crates/octavius-core/Cargo.toml",
+      "name": "octavius-core",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": "rust/engine/crates/octavius-format/Cargo.toml",
+      "name": "octavius-format",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": "rust/export/crates/mds/Cargo.toml",
+      "name": "octavius-mds",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": "rust/engine/crates/octavius-media/Cargo.toml",
+      "name": "octavius-media",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": "rust/engine/crates/octavius-playback/Cargo.toml",
+      "name": "octavius-playback",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "audio-device"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": "rust/engine/crates/octavius-preview-cache/Cargo.toml",
+      "name": "octavius-preview-cache",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": "rust/engine/crates/octavius-vcs/Cargo.toml",
+      "name": "octavius-vcs",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "parking_lot",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "png",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "raw-window-handle",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "reqwest",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "json",
+        "stream",
+        "multipart"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "rfd",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "sha2",
+      "rename": null,
+      "kind": "build",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "sha2",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "sysinfo",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "tauri",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [
+        "test"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "tauri",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "protocol-asset"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "tauri-build",
+      "rename": null,
+      "kind": "build",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "tauri-plugin-dialog",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "tauri-plugin-fs",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "tokio",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "time",
+        "fs",
+        "io-util",
+        "sync"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "tokio-util",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "tracing",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "tracing-subscriber",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "env-filter"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "tungstenite",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "uuid",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "v4",
+        "serde"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "webview2-com",
+      "rename": null,
+      "kind": "normal",
+      "target": "cfg(windows)",
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "wgpu",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "windows",
+      "rename": null,
+      "kind": "normal",
+      "target": "cfg(windows)",
+      "optional": false,
+      "features": [
+        "Win32_Graphics_Gdi",
+        "Win32_Graphics_Dwm",
+        "Win32_Graphics_Dxgi",
+        "Win32_Security",
+        "Win32_Storage_FileSystem",
+        "Win32_System_Com",
+        "Win32_System_Diagnostics_ToolHelp",
+        "Win32_System_ProcessStatus",
+        "Win32_System_SystemInformation",
+        "Win32_System_Threading",
+        "Win32_System_JobObjects",
+        "Win32_UI_HiDpi",
+        "Win32_UI_Shell",
+        "Win32_UI_WindowsAndMessaging",
+        "Win32_UI_Input_KeyboardAndMouse",
+        "Win32_Foundation"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "apps/desktop/src-tauri/Cargo.toml",
+      "to": null,
+      "name": "zeroize",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/craft-audio/Cargo.toml",
+      "to": "rust/engine/crates/craft-media/Cargo.toml",
+      "name": "craft-media",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/craft-audio/Cargo.toml",
+      "to": "rust/engine/crates/craft-xml/Cargo.toml",
+      "name": "craft-xml",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": true,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/craft-audio/Cargo.toml",
+      "to": null,
+      "name": "log",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": true,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/craft-audio/Cargo.toml",
+      "to": null,
+      "name": "rayon",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": true,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/craft-audio/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": true,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/craft-audio/Cargo.toml",
+      "to": null,
+      "name": "symphonia",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": true,
+      "features": [
+        "mp3",
+        "flac",
+        "vorbis",
+        "ogg",
+        "wav",
+        "pcm",
+        "aiff",
+        "isomp4",
+        "aac",
+        "alac",
+        "adpcm",
+        "caf",
+        "mkv"
+      ],
+      "default_features": false
+    },
+    {
+      "from": "rust/engine/crates/craft-audio/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/craft-media/Cargo.toml",
+      "to": null,
+      "name": "chrono",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": true,
+      "features": [
+        "std"
+      ],
+      "default_features": false
+    },
+    {
+      "from": "rust/engine/crates/craft-media/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": true,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/craft-media/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": true,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/craft-xml/Cargo.toml",
+      "to": null,
+      "name": "quick-xml",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": false
+    },
+    {
+      "from": "rust/engine/crates/craft-xml/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/craft-xml/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-app/Cargo.toml",
+      "to": null,
+      "name": "anyhow",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-app/Cargo.toml",
+      "to": "rust/engine/crates/octavius-core/Cargo.toml",
+      "name": "octavius-core",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-app/Cargo.toml",
+      "to": "rust/engine/crates/octavius-format/Cargo.toml",
+      "name": "octavius-format",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-app/Cargo.toml",
+      "to": "rust/export/crates/mds/Cargo.toml",
+      "name": "octavius-mds",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-app/Cargo.toml",
+      "to": "rust/engine/crates/octavius-media/Cargo.toml",
+      "name": "octavius-media",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-app/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-app/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-app/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-app/Cargo.toml",
+      "to": null,
+      "name": "uuid",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "v4",
+        "serde"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-audio-lab-core/Cargo.toml",
+      "to": "rust/engine/crates/craft-audio/Cargo.toml",
+      "name": "craft-audio",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "decode-native",
+        "pcm-encode",
+        "peaks",
+        "serde"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-audio-lab-core/Cargo.toml",
+      "to": "rust/engine/crates/rnnoise/Cargo.toml",
+      "name": "rnnoise",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-audio-lab-core/Cargo.toml",
+      "to": null,
+      "name": "rustfft",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-audio-lab-core/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-audio-lab-core/Cargo.toml",
+      "to": "rust/engine/crates/soundcraft-dsp/Cargo.toml",
+      "name": "soundcraft-dsp",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-captions/Cargo.toml",
+      "to": null,
+      "name": "anyhow",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-captions/Cargo.toml",
+      "to": null,
+      "name": "hound",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-captions/Cargo.toml",
+      "to": null,
+      "name": "num-complex",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-captions/Cargo.toml",
+      "to": null,
+      "name": "regex",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-captions/Cargo.toml",
+      "to": null,
+      "name": "reqwest",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": true,
+      "features": [
+        "blocking",
+        "rustls-tls"
+      ],
+      "default_features": false
+    },
+    {
+      "from": "rust/engine/crates/octavius-captions/Cargo.toml",
+      "to": null,
+      "name": "rustfft",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-captions/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-captions/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-captions/Cargo.toml",
+      "to": null,
+      "name": "sha2",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-captions/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-captions/Cargo.toml",
+      "to": null,
+      "name": "tracing",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-captions/Cargo.toml",
+      "to": null,
+      "name": "whisper-rs",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": true,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-clipping/Cargo.toml",
+      "to": null,
+      "name": "md-5",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-clipping/Cargo.toml",
+      "to": "rust/engine/crates/octavius-core/Cargo.toml",
+      "name": "octavius-core",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-clipping/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-clipping/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-clipping/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-clipping/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-core/Cargo.toml",
+      "to": "rust/export/crates/curves/Cargo.toml",
+      "name": "ner-curves",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-core/Cargo.toml",
+      "to": "rust/export/crates/snapshot/Cargo.toml",
+      "name": "ner-snapshot",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-core/Cargo.toml",
+      "to": null,
+      "name": "parking_lot",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-core/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-core/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-core/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-core/Cargo.toml",
+      "to": null,
+      "name": "uuid",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "v4",
+        "serde"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-format/Cargo.toml",
+      "to": null,
+      "name": "anyhow",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-format/Cargo.toml",
+      "to": null,
+      "name": "flate2",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-format/Cargo.toml",
+      "to": "rust/engine/crates/octavius-core/Cargo.toml",
+      "name": "octavius-core",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-format/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-format/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-format/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-format/Cargo.toml",
+      "to": null,
+      "name": "uuid",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "v4",
+        "serde"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-format/Cargo.toml",
+      "to": null,
+      "name": "windows-sys",
+      "rename": null,
+      "kind": "normal",
+      "target": "cfg(windows)",
+      "optional": false,
+      "features": [
+        "Win32_Foundation",
+        "Win32_Storage_FileSystem",
+        "Win32_System_Threading"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-media/Cargo.toml",
+      "to": null,
+      "name": "anyhow",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-media/Cargo.toml",
+      "to": "rust/export/crates/decoder/Cargo.toml",
+      "name": "ner-decoder",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-media/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-media/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-media/Cargo.toml",
+      "to": null,
+      "name": "sha2",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-media/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-media/Cargo.toml",
+      "to": null,
+      "name": "uuid",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "v4",
+        "serde"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-playback/Cargo.toml",
+      "to": null,
+      "name": "anyhow",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-playback/Cargo.toml",
+      "to": null,
+      "name": "cpal",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": true,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-playback/Cargo.toml",
+      "to": "rust/export/crates/audio/Cargo.toml",
+      "name": "ner-audio",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-playback/Cargo.toml",
+      "to": "rust/export/crates/decoder/Cargo.toml",
+      "name": "ner-decoder",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-playback/Cargo.toml",
+      "to": "rust/export/crates/encoder/Cargo.toml",
+      "name": "ner-encoder",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-playback/Cargo.toml",
+      "to": "rust/export/crates/evaluation/Cargo.toml",
+      "name": "ner-evaluation",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-playback/Cargo.toml",
+      "to": "rust/export/crates/gpu/Cargo.toml",
+      "name": "ner-gpu",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-playback/Cargo.toml",
+      "to": "rust/export/crates/mask-intel/Cargo.toml",
+      "name": "ner-mask-intel",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-playback/Cargo.toml",
+      "to": "rust/export/crates/muxer/Cargo.toml",
+      "name": "ner-muxer",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-playback/Cargo.toml",
+      "to": "rust/export/crates/protocol/Cargo.toml",
+      "name": "ner-protocol",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-playback/Cargo.toml",
+      "to": "rust/export/crates/renderer/Cargo.toml",
+      "name": "ner-renderer",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-playback/Cargo.toml",
+      "to": "rust/export/crates/snapshot/Cargo.toml",
+      "name": "ner-snapshot",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-playback/Cargo.toml",
+      "to": "rust/engine/crates/octavius-core/Cargo.toml",
+      "name": "octavius-core",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-playback/Cargo.toml",
+      "to": "rust/engine/crates/octavius-format/Cargo.toml",
+      "name": "octavius-format",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-playback/Cargo.toml",
+      "to": "rust/engine/crates/octavius-media/Cargo.toml",
+      "name": "octavius-media",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-playback/Cargo.toml",
+      "to": null,
+      "name": "parking_lot",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-playback/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-playback/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-playback/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-preview-cache/Cargo.toml",
+      "to": "rust/export/crates/decoder/Cargo.toml",
+      "name": "ner-decoder",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-preview-cache/Cargo.toml",
+      "to": "rust/export/crates/evaluation/Cargo.toml",
+      "name": "ner-evaluation",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-preview-cache/Cargo.toml",
+      "to": "rust/export/crates/protocol/Cargo.toml",
+      "name": "ner-protocol",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-preview-cache/Cargo.toml",
+      "to": "rust/export/crates/snapshot/Cargo.toml",
+      "name": "ner-snapshot",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-preview-cache/Cargo.toml",
+      "to": "rust/engine/crates/octavius-core/Cargo.toml",
+      "name": "octavius-core",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-preview-cache/Cargo.toml",
+      "to": "rust/engine/crates/octavius-media/Cargo.toml",
+      "name": "octavius-media",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-preview-cache/Cargo.toml",
+      "to": "rust/engine/crates/octavius-playback/Cargo.toml",
+      "name": "octavius-playback",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-preview-cache/Cargo.toml",
+      "to": null,
+      "name": "parking_lot",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-preview-cache/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-preview-cache/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-preview-cache/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-vcs/Cargo.toml",
+      "to": null,
+      "name": "anyhow",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-vcs/Cargo.toml",
+      "to": null,
+      "name": "bitflags",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "serde"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-vcs/Cargo.toml",
+      "to": null,
+      "name": "flate2",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-vcs/Cargo.toml",
+      "to": null,
+      "name": "hex",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-vcs/Cargo.toml",
+      "to": "rust/engine/crates/octavius-core/Cargo.toml",
+      "name": "octavius-core",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-vcs/Cargo.toml",
+      "to": "rust/engine/crates/octavius-format/Cargo.toml",
+      "name": "octavius-format",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-vcs/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-vcs/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-vcs/Cargo.toml",
+      "to": null,
+      "name": "sha2",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-vcs/Cargo.toml",
+      "to": null,
+      "name": "tempfile",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-vcs/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/octavius-vcs/Cargo.toml",
+      "to": null,
+      "name": "uuid",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "v4",
+        "serde"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/rnnoise/Cargo.toml",
+      "to": null,
+      "name": "cc",
+      "rename": null,
+      "kind": "build",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/soundcraft-dsp/Cargo.toml",
+      "to": null,
+      "name": "log",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/soundcraft-dsp/Cargo.toml",
+      "to": null,
+      "name": "proptest",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/soundcraft-dsp/Cargo.toml",
+      "to": null,
+      "name": "rustfft",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/soundcraft-dsp/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive",
+        "rc"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/engine/crates/soundcraft-dsp/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [
+        "float_roundtrip"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/audio/Cargo.toml",
+      "to": null,
+      "name": "anyhow",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/audio/Cargo.toml",
+      "to": null,
+      "name": "bytes",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/audio/Cargo.toml",
+      "to": "rust/export/crates/curves/Cargo.toml",
+      "name": "ner-curves",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/audio/Cargo.toml",
+      "to": "rust/export/crates/decoder/Cargo.toml",
+      "name": "ner-decoder",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/audio/Cargo.toml",
+      "to": "rust/export/crates/protocol/Cargo.toml",
+      "name": "ner-protocol",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/audio/Cargo.toml",
+      "to": null,
+      "name": "rubato",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/audio/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/audio/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/audio/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/audio/Cargo.toml",
+      "to": null,
+      "name": "symphonia",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "all"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/audio/Cargo.toml",
+      "to": null,
+      "name": "tracing",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/color/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/color/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/curves/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/curves/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/curves/Cargo.toml",
+      "to": null,
+      "name": "tempfile",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/curves/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/decoder/Cargo.toml",
+      "to": null,
+      "name": "anyhow",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/decoder/Cargo.toml",
+      "to": null,
+      "name": "async-trait",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/decoder/Cargo.toml",
+      "to": null,
+      "name": "bytes",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/decoder/Cargo.toml",
+      "to": null,
+      "name": "gstreamer",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/decoder/Cargo.toml",
+      "to": null,
+      "name": "gstreamer-app",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/decoder/Cargo.toml",
+      "to": null,
+      "name": "gstreamer-video",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/decoder/Cargo.toml",
+      "to": null,
+      "name": "image",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/decoder/Cargo.toml",
+      "to": "rust/export/crates/color/Cargo.toml",
+      "name": "ner-color",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/decoder/Cargo.toml",
+      "to": "rust/export/crates/protocol/Cargo.toml",
+      "name": "ner-protocol",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/decoder/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/decoder/Cargo.toml",
+      "to": null,
+      "name": "sha2",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/decoder/Cargo.toml",
+      "to": null,
+      "name": "symphonia",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "all"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/decoder/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/decoder/Cargo.toml",
+      "to": null,
+      "name": "tokio",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "full"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/decoder/Cargo.toml",
+      "to": null,
+      "name": "tracing",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/encoder/Cargo.toml",
+      "to": null,
+      "name": "anyhow",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/encoder/Cargo.toml",
+      "to": null,
+      "name": "bytes",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/encoder/Cargo.toml",
+      "to": "rust/export/crates/color/Cargo.toml",
+      "name": "ner-color",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/encoder/Cargo.toml",
+      "to": "rust/export/crates/protocol/Cargo.toml",
+      "name": "ner-protocol",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/encoder/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/encoder/Cargo.toml",
+      "to": null,
+      "name": "tracing",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/evaluation/Cargo.toml",
+      "to": null,
+      "name": "ab_glyph",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/evaluation/Cargo.toml",
+      "to": null,
+      "name": "hex",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/evaluation/Cargo.toml",
+      "to": null,
+      "name": "image",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/evaluation/Cargo.toml",
+      "to": "rust/export/crates/color/Cargo.toml",
+      "name": "ner-color",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/evaluation/Cargo.toml",
+      "to": "rust/export/crates/curves/Cargo.toml",
+      "name": "ner-curves",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/evaluation/Cargo.toml",
+      "to": "rust/export/crates/effects/Cargo.toml",
+      "name": "ner-effects",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/evaluation/Cargo.toml",
+      "to": "rust/export/crates/forensic/Cargo.toml",
+      "name": "ner-forensic",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/evaluation/Cargo.toml",
+      "to": "rust/export/crates/mask-intel/Cargo.toml",
+      "name": "ner-mask-intel",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/evaluation/Cargo.toml",
+      "to": "rust/export/crates/protocol/Cargo.toml",
+      "name": "ner-protocol",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/evaluation/Cargo.toml",
+      "to": "rust/export/crates/render-graph/Cargo.toml",
+      "name": "ner-render-graph",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/evaluation/Cargo.toml",
+      "to": "rust/export/crates/renderer/Cargo.toml",
+      "name": "ner-renderer",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/evaluation/Cargo.toml",
+      "to": "rust/export/crates/snapshot/Cargo.toml",
+      "name": "ner-snapshot",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/evaluation/Cargo.toml",
+      "to": null,
+      "name": "rustybuzz",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/evaluation/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/evaluation/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/evaluation/Cargo.toml",
+      "to": null,
+      "name": "sha2",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/evaluation/Cargo.toml",
+      "to": null,
+      "name": "skia-safe",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": true,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/evaluation/Cargo.toml",
+      "to": null,
+      "name": "tokio",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [
+        "full"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/evaluation/Cargo.toml",
+      "to": null,
+      "name": "tracing",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/evaluation/Cargo.toml",
+      "to": null,
+      "name": "tracing-subscriber",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [
+        "env-filter",
+        "json"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/evaluation/Cargo.toml",
+      "to": null,
+      "name": "ttf-parser",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/forensic/Cargo.toml",
+      "to": null,
+      "name": "anyhow",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/forensic/Cargo.toml",
+      "to": null,
+      "name": "image",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/forensic/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/forensic/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/forensic/Cargo.toml",
+      "to": null,
+      "name": "tracing",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/gpu/Cargo.toml",
+      "to": null,
+      "name": "anyhow",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/gpu/Cargo.toml",
+      "to": null,
+      "name": "bytemuck",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/gpu/Cargo.toml",
+      "to": null,
+      "name": "image",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/gpu/Cargo.toml",
+      "to": null,
+      "name": "naga",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [
+        "wgsl-in"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/gpu/Cargo.toml",
+      "to": "rust/export/crates/color/Cargo.toml",
+      "name": "ner-color",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/gpu/Cargo.toml",
+      "to": "rust/export/crates/decoder/Cargo.toml",
+      "name": "ner-decoder",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/gpu/Cargo.toml",
+      "to": "rust/export/crates/evaluation/Cargo.toml",
+      "name": "ner-evaluation",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/gpu/Cargo.toml",
+      "to": "rust/export/crates/forensic/Cargo.toml",
+      "name": "ner-forensic",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/gpu/Cargo.toml",
+      "to": "rust/export/crates/mask-intel/Cargo.toml",
+      "name": "ner-mask-intel",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/gpu/Cargo.toml",
+      "to": "rust/export/crates/protocol/Cargo.toml",
+      "name": "ner-protocol",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/gpu/Cargo.toml",
+      "to": "rust/export/crates/render-graph/Cargo.toml",
+      "name": "ner-render-graph",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/gpu/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/gpu/Cargo.toml",
+      "to": null,
+      "name": "tokio",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [
+        "full"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/gpu/Cargo.toml",
+      "to": null,
+      "name": "tokio",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "full"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/gpu/Cargo.toml",
+      "to": null,
+      "name": "tokio-util",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/gpu/Cargo.toml",
+      "to": null,
+      "name": "tracing",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/gpu/Cargo.toml",
+      "to": null,
+      "name": "wgpu",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/mask-intel/Cargo.toml",
+      "to": null,
+      "name": "hex",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/mask-intel/Cargo.toml",
+      "to": null,
+      "name": "libloading",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/mask-intel/Cargo.toml",
+      "to": "rust/export/crates/protocol/Cargo.toml",
+      "name": "ner-protocol",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/mask-intel/Cargo.toml",
+      "to": null,
+      "name": "ort",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "load-dynamic",
+        "directml"
+      ],
+      "default_features": false
+    },
+    {
+      "from": "rust/export/crates/mask-intel/Cargo.toml",
+      "to": null,
+      "name": "ort-sys",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "load-dynamic",
+        "directml"
+      ],
+      "default_features": false
+    },
+    {
+      "from": "rust/export/crates/mask-intel/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/mask-intel/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/mask-intel/Cargo.toml",
+      "to": null,
+      "name": "sha2",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/mask-intel/Cargo.toml",
+      "to": null,
+      "name": "tempfile",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/mask-intel/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/mds/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/mds/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/muxer/Cargo.toml",
+      "to": null,
+      "name": "anyhow",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/muxer/Cargo.toml",
+      "to": null,
+      "name": "bytes",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/muxer/Cargo.toml",
+      "to": null,
+      "name": "image",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/muxer/Cargo.toml",
+      "to": null,
+      "name": "mp4",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/muxer/Cargo.toml",
+      "to": "rust/export/crates/decoder/Cargo.toml",
+      "name": "ner-decoder",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/muxer/Cargo.toml",
+      "to": "rust/export/crates/encoder/Cargo.toml",
+      "name": "ner-encoder",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/muxer/Cargo.toml",
+      "to": "rust/export/crates/protocol/Cargo.toml",
+      "name": "ner-protocol",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/muxer/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/muxer/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/muxer/Cargo.toml",
+      "to": null,
+      "name": "tempfile",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/muxer/Cargo.toml",
+      "to": null,
+      "name": "tokio-util",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/muxer/Cargo.toml",
+      "to": null,
+      "name": "tracing",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/preflight/Cargo.toml",
+      "to": "rust/export/crates/evaluation/Cargo.toml",
+      "name": "ner-evaluation",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/preflight/Cargo.toml",
+      "to": "rust/export/crates/gpu/Cargo.toml",
+      "name": "ner-gpu",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/preflight/Cargo.toml",
+      "to": "rust/export/crates/protocol/Cargo.toml",
+      "name": "ner-protocol",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/preflight/Cargo.toml",
+      "to": "rust/export/crates/renderer/Cargo.toml",
+      "name": "ner-renderer",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/preflight/Cargo.toml",
+      "to": "rust/export/crates/snapshot/Cargo.toml",
+      "name": "ner-snapshot",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/preflight/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/preflight/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/preflight/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/preflight/Cargo.toml",
+      "to": null,
+      "name": "tracing",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/protocol/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/protocol/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/protocol/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/protocol/Cargo.toml",
+      "to": null,
+      "name": "uuid",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "v4"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/render-graph/Cargo.toml",
+      "to": null,
+      "name": "anyhow",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/render-graph/Cargo.toml",
+      "to": "rust/export/crates/evaluation/Cargo.toml",
+      "name": "ner-evaluation",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/render-graph/Cargo.toml",
+      "to": "rust/export/crates/forensic/Cargo.toml",
+      "name": "ner-forensic",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/render-graph/Cargo.toml",
+      "to": "rust/export/crates/mask-intel/Cargo.toml",
+      "name": "ner-mask-intel",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/render-graph/Cargo.toml",
+      "to": "rust/export/crates/protocol/Cargo.toml",
+      "name": "ner-protocol",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/render-graph/Cargo.toml",
+      "to": "rust/export/crates/snapshot/Cargo.toml",
+      "name": "ner-snapshot",
+      "rename": null,
+      "kind": "dev",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/render-graph/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive",
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/render-graph/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/render-graph/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/render-graph/Cargo.toml",
+      "to": null,
+      "name": "tracing",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/renderer/Cargo.toml",
+      "to": null,
+      "name": "ab_glyph",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/renderer/Cargo.toml",
+      "to": null,
+      "name": "anyhow",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/renderer/Cargo.toml",
+      "to": null,
+      "name": "image",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/renderer/Cargo.toml",
+      "to": "rust/export/crates/color/Cargo.toml",
+      "name": "ner-color",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/renderer/Cargo.toml",
+      "to": "rust/export/crates/decoder/Cargo.toml",
+      "name": "ner-decoder",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/renderer/Cargo.toml",
+      "to": "rust/export/crates/effects/Cargo.toml",
+      "name": "ner-effects",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/renderer/Cargo.toml",
+      "to": "rust/export/crates/evaluation/Cargo.toml",
+      "name": "ner-evaluation",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/renderer/Cargo.toml",
+      "to": "rust/export/crates/forensic/Cargo.toml",
+      "name": "ner-forensic",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/renderer/Cargo.toml",
+      "to": "rust/export/crates/gpu/Cargo.toml",
+      "name": "ner-gpu",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/renderer/Cargo.toml",
+      "to": "rust/export/crates/mask-intel/Cargo.toml",
+      "name": "ner-mask-intel",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/renderer/Cargo.toml",
+      "to": "rust/export/crates/protocol/Cargo.toml",
+      "name": "ner-protocol",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/renderer/Cargo.toml",
+      "to": "rust/export/crates/render-graph/Cargo.toml",
+      "name": "ner-render-graph",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/renderer/Cargo.toml",
+      "to": "rust/export/crates/snapshot/Cargo.toml",
+      "name": "ner-snapshot",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/renderer/Cargo.toml",
+      "to": null,
+      "name": "rayon",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/renderer/Cargo.toml",
+      "to": null,
+      "name": "reqwest",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "blocking"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/renderer/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/renderer/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/renderer/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/renderer/Cargo.toml",
+      "to": null,
+      "name": "tracing",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/renderer/Cargo.toml",
+      "to": null,
+      "name": "wgpu",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "anyhow",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "axum",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "multipart"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "bytes",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "clap",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "dirs",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "futures",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "hex",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "image",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "multer",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": "rust/export/crates/audio/Cargo.toml",
+      "name": "ner-audio",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": "rust/export/crates/decoder/Cargo.toml",
+      "name": "ner-decoder",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": "rust/export/crates/encoder/Cargo.toml",
+      "name": "ner-encoder",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": "rust/export/crates/evaluation/Cargo.toml",
+      "name": "ner-evaluation",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": "rust/export/crates/forensic/Cargo.toml",
+      "name": "ner-forensic",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": "rust/export/crates/gpu/Cargo.toml",
+      "name": "ner-gpu",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": "rust/export/crates/mask-intel/Cargo.toml",
+      "name": "ner-mask-intel",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": "rust/export/crates/muxer/Cargo.toml",
+      "name": "ner-muxer",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": "rust/export/crates/preflight/Cargo.toml",
+      "name": "ner-preflight",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": "rust/export/crates/protocol/Cargo.toml",
+      "name": "ner-protocol",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": "rust/export/crates/render-graph/Cargo.toml",
+      "name": "ner-render-graph",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": "rust/export/crates/renderer/Cargo.toml",
+      "name": "ner-renderer",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": "rust/export/crates/snapshot/Cargo.toml",
+      "name": "ner-snapshot",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "once_cell",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "parking_lot",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "reqwest",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "blocking"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "serde",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "derive"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "sha2",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "tempfile",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "tokio",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "full"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "tokio-tungstenite",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "tokio-util",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "toml",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "tracing",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "tracing-subscriber",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "env-filter",
+        "json"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "url",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "uuid",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [
+        "v4"
+      ],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/runtime/Cargo.toml",
+      "to": null,
+      "name": "zip",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/snapshot/Cargo.toml",
+      "to": null,
+      "name": "anyhow",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/snapshot/Cargo.toml",
+      "to": "rust/export/crates/curves/Cargo.toml",
+      "name": "ner-curves",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/snapshot/Cargo.toml",
+      "to": "rust/export/crates/protocol/Cargo.toml",
+      "name": "ner-protocol",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/snapshot/Cargo.toml",
+      "to": null,
+      "name": "serde_json",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/snapshot/Cargo.toml",
+      "to": null,
+      "name": "thiserror",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    },
+    {
+      "from": "rust/export/crates/snapshot/Cargo.toml",
+      "to": null,
+      "name": "tracing",
+      "rename": null,
+      "kind": "normal",
+      "target": null,
+      "optional": false,
+      "features": [],
+      "default_features": true
+    }
+  ],
+  "errors": []
+}
