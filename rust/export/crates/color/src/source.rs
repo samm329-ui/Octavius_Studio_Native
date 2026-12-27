@@ -244,6 +244,8 @@ pub enum ConversionChoice<T> {
     /// The source tag was absent or unspecified and the backend used its own
     /// default (the measured default is recorded).
     BackendDefault(T),
+    /// The source is already RGB and no YUV matrix conversion was needed.
+    Identity,
     /// The source tag was outside the supported set, or the backend's choice
     /// was not established by measurement. No value is invented.
     Unverified,
@@ -253,7 +255,7 @@ impl<T: Copy> ConversionChoice<T> {
     pub fn value(&self) -> Option<T> {
         match self {
             ConversionChoice::SourceTag(v) | ConversionChoice::BackendDefault(v) => Some(*v),
-            ConversionChoice::Unverified => None,
+            ConversionChoice::Identity | ConversionChoice::Unverified => None,
         }
     }
 }
