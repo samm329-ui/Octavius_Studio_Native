@@ -1,0 +1,2520 @@
+{
+  "baseline": "IPC names from master reconstruction surface; TypeScript syntax references only",
+  "registeredNames": 296,
+  "namesWithLiteralReferences": 224,
+  "namesWithoutLiteralReferences": 72,
+  "dynamicCalls": 9,
+  "references": {
+    "octavius_ai_activate_provider": [
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_01.ts",
+        "line": 327,
+        "owner": "gatewayActivateProvider",
+        "context": "transport.invoke"
+      }
+    ],
+    "octavius_ai_cancel": [
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_02.ts",
+        "line": 182,
+        "owner": "gatewayStream",
+        "context": "transport\n\t\t\t\t.invoke"
+      }
+    ],
+    "octavius_ai_clear": [
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_01.ts",
+        "line": 337,
+        "owner": "gatewayClear",
+        "context": "transport.invoke"
+      }
+    ],
+    "octavius_ai_configure": [
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_01.ts",
+        "line": 309,
+        "owner": "gatewayConfigure",
+        "context": "transport.invoke"
+      }
+    ],
+    "octavius_ai_discover": [
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_02.ts",
+        "line": 192,
+        "owner": "gatewayDiscover",
+        "context": "transport.invoke"
+      }
+    ],
+    "octavius_ai_generate": [
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_01.ts",
+        "line": 359,
+        "owner": "gatewayGenerate",
+        "context": "transport.invoke"
+      }
+    ],
+    "octavius_ai_status": [
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_01.ts",
+        "line": 295,
+        "owner": "gatewayStatus",
+        "context": "transport.invoke"
+      }
+    ],
+    "octavius_ai_stream": [
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_02.ts",
+        "line": 147,
+        "owner": "done",
+        "context": "transport.invoke"
+      }
+    ],
+    "octavius_ai_stream_probe": [
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_02.ts",
+        "line": 222,
+        "owner": "gatewayAgentProbe",
+        "context": "transport.invoke"
+      }
+    ],
+    "octavius_ai_test": [
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_02.ts",
+        "line": 203,
+        "owner": "gatewayTest",
+        "context": "transport.invoke"
+      }
+    ],
+    "octavius_ai_trace": [
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/runtime/ai-trace.ts",
+        "line": 68,
+        "owner": "result",
+        "context": "invoke"
+      }
+    ],
+    "octavius_ai_trace_path": [
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/runtime/ai-trace.ts",
+        "line": 97,
+        "owner": "result",
+        "context": "invoke"
+      }
+    ],
+    "octavius_assets_init": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-media-client.ts",
+        "line": 187,
+        "owner": "createNativeMediaClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_analyze": [
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/media-effects/audio-and-masks.ts",
+        "line": 198,
+        "owner": "ME_AUDIO_MASKS",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-analysis-client.ts",
+        "line": 181,
+        "owner": "pending",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_diagnose": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-readback-client.ts",
+        "line": 178,
+        "owner": "createNativeReadbackClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_effect_curve": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+        "line": 524,
+        "owner": "createNativeAudioTransport",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_is_active": [],
+    "octavius_audio_lab_apply": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-lab-client.ts",
+        "line": 110,
+        "owner": "pending",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_lab_process": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-lab-client.ts",
+        "line": 99,
+        "owner": "pending",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_load": [],
+    "octavius_audio_pause": [],
+    "octavius_audio_play": [],
+    "octavius_audio_playhead": [],
+    "octavius_audio_seek": [],
+    "octavius_audio_session_clip_preview": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+        "line": 540,
+        "owner": "createNativeAudioTransport",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_session_create": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+        "line": 352,
+        "owner": "createNativeAudioTransport",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_session_dispose": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+        "line": 548,
+        "owner": "createNativeAudioTransport",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_session_is_active": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
+        "line": 583,
+        "owner": "IPC_TRACE_EXCLUDE",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+        "line": 371,
+        "owner": "createNativeAudioTransport",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_session_is_playing": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
+        "line": 584,
+        "owner": "IPC_TRACE_EXCLUDE",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+        "line": 374,
+        "owner": "createNativeAudioTransport",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_session_is_rerendering": [],
+    "octavius_audio_session_pause": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+        "line": 361,
+        "owner": "createNativeAudioTransport",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_session_play": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+        "line": 359,
+        "owner": "createNativeAudioTransport",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_session_playhead": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
+        "line": 582,
+        "owner": "IPC_TRACE_EXCLUDE",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+        "line": 368,
+        "owner": "createNativeAudioTransport",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_session_prep_stats": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+        "line": 520,
+        "owner": "createNativeAudioTransport",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_session_seek": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+        "line": 365,
+        "owner": "createNativeAudioTransport",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_session_set_clip_keyframes": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+        "line": 411,
+        "owner": "createNativeAudioTransport",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_session_set_clip_pan": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+        "line": 419,
+        "owner": "createNativeAudioTransport",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_session_set_clip_range_effects": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+        "line": 474,
+        "owner": "createNativeAudioTransport",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_session_set_clip_volume": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+        "line": 394,
+        "owner": "createNativeAudioTransport",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_session_set_effect_param": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+        "line": 384,
+        "owner": "createNativeAudioTransport",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_session_set_track_effect_param": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+        "line": 428,
+        "owner": "createNativeAudioTransport",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_session_set_volume": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+        "line": 402,
+        "owner": "createNativeAudioTransport",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_session_stats": [
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/media-effects/audio-and-masks.ts",
+        "line": 214,
+        "owner": "ME_AUDIO_MASKS",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+        "line": 517,
+        "owner": "createNativeAudioTransport",
+        "context": "invoke"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts",
+        "line": 159,
+        "owner": "collectNativeTelemetry",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_audio_session_tap": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+        "line": 498,
+        "owner": "p",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_session_track_tap": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts",
+        "line": 452,
+        "owner": "p",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_set_fade": [],
+    "octavius_audio_set_volume": [],
+    "octavius_audio_waveform_bytes": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-waveform-client.ts",
+        "line": 127,
+        "owner": "createNativeWaveformClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_waveform_peaks": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-waveform-client.ts",
+        "line": 135,
+        "owner": "createNativeWaveformClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_audio_waveform_prepare": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-waveform-client.ts",
+        "line": 145,
+        "owner": "createNativeWaveformClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_batch_begin": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+        "line": 638,
+        "owner": "pending",
+        "context": "invoke"
+      }
+    ],
+    "octavius_batch_cancel": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+        "line": 654,
+        "owner": "pending",
+        "context": "invoke"
+      }
+    ],
+    "octavius_batch_end": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+        "line": 645,
+        "owner": "pending",
+        "context": "invoke"
+      }
+    ],
+    "octavius_browser_act": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 786,
+        "owner": "pending",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 644,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 659,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 674,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 689,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 705,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 721,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 737,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 752,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 768,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 784,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 799,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      }
+    ],
+    "octavius_browser_add_to_timeline": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 1005,
+        "owner": "pending",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 340,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      }
+    ],
+    "octavius_browser_auth_prompt": [],
+    "octavius_browser_authorize": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 984,
+        "owner": "pending",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 294,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      }
+    ],
+    "octavius_browser_clear_session": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 567,
+        "owner": "browserService",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_browser_close": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 565,
+        "owner": "browserService",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 24,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      }
+    ],
+    "octavius_browser_command": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 455,
+        "owner": "pending",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 39,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 54,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 69,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 84,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 99,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 114,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 129,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 144,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 159,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 174,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 189,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 219,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 234,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 249,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 279,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 309,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      }
+    ],
+    "octavius_browser_diag_events": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-diagnostics.ts",
+        "line": 67,
+        "owner": "pending",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_browser_diag_snapshot": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-diagnostics.ts",
+        "line": 53,
+        "owner": "pending",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_browser_diagnostics": [],
+    "octavius_browser_host_destroy": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 1196,
+        "owner": "pending",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_browser_host_ensure": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 1064,
+        "owner": "pending",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_browser_host_geometry_proof": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 1138,
+        "owner": "pending",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_browser_host_runtime_version": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 1181,
+        "owner": "pending",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 356,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      }
+    ],
+    "octavius_browser_host_session_info": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 1146,
+        "owner": "pending",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_browser_host_set_bounds": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 1080,
+        "owner": "pending",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_browser_host_set_surface": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 1107,
+        "owner": "pending",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_browser_host_set_visible": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 1114,
+        "owner": "pending",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_browser_host_window_state": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 1168,
+        "owner": "pending",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_browser_import_download": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 992,
+        "owner": "pending",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 324,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      }
+    ],
+    "octavius_browser_list_sessions": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 571,
+        "owner": "pending",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_browser_open": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 560,
+        "owner": "pending",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 9,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      }
+    ],
+    "octavius_browser_perceive": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 754,
+        "owner": "pending",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_browser_research_acquire": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 728,
+        "owner": "pending",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 467,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 515,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      }
+    ],
+    "octavius_browser_research_discover": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 648,
+        "owner": "pending",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 404,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      }
+    ],
+    "octavius_browser_research_expand": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 634,
+        "owner": "pending",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 388,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      }
+    ],
+    "octavius_browser_research_fulfill": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 704,
+        "owner": "pending",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 483,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      }
+    ],
+    "octavius_browser_research_resume": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 687,
+        "owner": "pending",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 451,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      }
+    ],
+    "octavius_browser_research_start": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 623,
+        "owner": "pending",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 372,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      }
+    ],
+    "octavius_browser_research_status": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 656,
+        "owner": "pending",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 419,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      }
+    ],
+    "octavius_browser_research_takeover": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 669,
+        "owner": "pending",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 435,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      }
+    ],
+    "octavius_browser_set_popup_policy": [],
+    "octavius_browser_spawn_matrix": [],
+    "octavius_browser_spawn_reproducer": [],
+    "octavius_browser_status": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 555,
+        "owner": "pending",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_browser_stop": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 577,
+        "owner": "browserService",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 264,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      }
+    ],
+    "octavius_browser_window_front": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 601,
+        "owner": "browserService",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_browser_window_minimize": [
+      {
+        "file": "apps/editor-ui/src/features/browser-agent/browser-agent-client.ts",
+        "line": 598,
+        "owner": "browserService",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_cache_clear": [],
+    "octavius_cache_invalidate": [],
+    "octavius_cache_set_capacity": [],
+    "octavius_cache_stats": [],
+    "octavius_cache_tier": [],
+    "octavius_cancel_import": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-media-client.ts",
+        "line": 173,
+        "owner": "createNativeMediaClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_captions_cancel_download": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-captions-client.ts",
+        "line": 118,
+        "owner": "cancelCaptionDownload",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_captions_cancel_generate": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-captions-client.ts",
+        "line": 154,
+        "owner": "cancelCaptionGeneration",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_captions_download": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-captions-client.ts",
+        "line": 111,
+        "owner": "downloadCaptionModels",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_captions_generate": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-captions-client.ts",
+        "line": 141,
+        "owner": "generateCaptionsNative",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_captions_import": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-captions-client.ts",
+        "line": 127,
+        "owner": "importCaptionModel",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_captions_probe": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-captions-client.ts",
+        "line": 99,
+        "owner": "probeCaptions",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_captions_status": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-captions-client.ts",
+        "line": 103,
+        "owner": "captionModels",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_clipboard_copy": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+        "line": 661,
+        "owner": "pending",
+        "context": "invoke"
+      }
+    ],
+    "octavius_clipboard_cut": [],
+    "octavius_clipboard_paste": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+        "line": 665,
+        "owner": "pending",
+        "context": "invoke"
+      }
+    ],
+    "octavius_clipping_cancel": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts",
+        "line": 156,
+        "owner": "cancelClipping",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts",
+        "line": 156,
+        "owner": "cancelClipping",
+        "context": "settle"
+      }
+    ],
+    "octavius_clipping_delete": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts",
+        "line": 174,
+        "owner": "deleteClipping",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts",
+        "line": 174,
+        "owner": "deleteClipping",
+        "context": "settle"
+      }
+    ],
+    "octavius_clipping_import": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts",
+        "line": 183,
+        "owner": "importClipping",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts",
+        "line": 188,
+        "owner": "importClipping",
+        "context": "settle"
+      }
+    ],
+    "octavius_clipping_results": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts",
+        "line": 168,
+        "owner": "clippingResults",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts",
+        "line": 169,
+        "owner": "clippingResults",
+        "context": "settle"
+      }
+    ],
+    "octavius_clipping_start": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts",
+        "line": 147,
+        "owner": "startClipping",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts",
+        "line": 151,
+        "owner": "startClipping",
+        "context": "settle"
+      }
+    ],
+    "octavius_clipping_status": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts",
+        "line": 161,
+        "owner": "clippingStatus",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts",
+        "line": 162,
+        "owner": "clippingStatus",
+        "context": "settle"
+      }
+    ],
+    "octavius_clock_anchor": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts",
+        "line": 138,
+        "owner": "anchor",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_clock_probe": [],
+    "octavius_compute_scopes": [],
+    "octavius_dispatch": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+        "line": 469,
+        "owner": "pending",
+        "context": "invoke"
+      }
+    ],
+    "octavius_dispatch_batch_fenced": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+        "line": 612,
+        "owner": "pending",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_dispatch_fenced": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+        "line": 534,
+        "owner": "pending",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_drop_media": [],
+    "octavius_effect_copy": [],
+    "octavius_effect_copy_all": [],
+    "octavius_effect_paste": [],
+    "octavius_evaluate_scene": [],
+    "octavius_evaluate_scene_at_playhead": [],
+    "octavius_export_cancel": [
+      {
+        "file": "apps/editor-ui/src/features/editor/export-workspace/export-client.ts",
+        "line": 188,
+        "owner": "cancelExport",
+        "context": "invoke"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/render/tauri-export-adapter.ts",
+        "line": 216,
+        "owner": "pending",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_export_capabilities": [
+      {
+        "file": "apps/editor-ui/src/features/editor/export-workspace/export-client.ts",
+        "line": 172,
+        "owner": "fetchCapabilities",
+        "context": "invoke"
+      }
+    ],
+    "octavius_export_clear": [],
+    "octavius_export_save": [
+      {
+        "file": "apps/editor-ui/src/features/editor/download-progress-modal.tsx",
+        "line": 54,
+        "owner": "pending",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_export_start": [
+      {
+        "file": "apps/editor-ui/src/features/editor/export-workspace/export-client.ts",
+        "line": 184,
+        "owner": "startExport",
+        "context": "invoke"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/render/tauri-export-adapter.ts",
+        "line": 139,
+        "owner": "jobId",
+        "context": "invoke"
+      }
+    ],
+    "octavius_export_status": [
+      {
+        "file": "apps/editor-ui/src/features/editor/export-workspace/export-client.ts",
+        "line": 178,
+        "owner": "fetchExportStatus",
+        "context": "invoke"
+      }
+    ],
+    "octavius_extract_audio": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-media-client.ts",
+        "line": 180,
+        "owner": "createNativeMediaClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_get_media": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-media-client.ts",
+        "line": 175,
+        "owner": "createNativeMediaClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_get_project": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts",
+        "line": 221,
+        "owner": "createNativePersistenceClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_import_media": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-media-client.ts",
+        "line": 170,
+        "owner": "createNativeMediaClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_ingest_blob_abort": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-media-client.ts",
+        "line": 199,
+        "owner": "createNativeMediaClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_ingest_blob_chunk": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-media-client.ts",
+        "line": 195,
+        "owner": "createNativeMediaClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_ingest_blob_finish": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-media-client.ts",
+        "line": 203,
+        "owner": "createNativeMediaClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_ingest_blob_start": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-media-client.ts",
+        "line": 190,
+        "owner": "createNativeMediaClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_keyframe_add": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+        "line": 669,
+        "owner": "pending",
+        "context": "invoke"
+      }
+    ],
+    "octavius_keyframe_move": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+        "line": 699,
+        "owner": "pending",
+        "context": "invoke"
+      }
+    ],
+    "octavius_keyframe_remove": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+        "line": 690,
+        "owner": "pending",
+        "context": "invoke"
+      }
+    ],
+    "octavius_keyframe_update": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+        "line": 680,
+        "owner": "pending",
+        "context": "invoke"
+      }
+    ],
+    "octavius_mask_add": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+        "line": 715,
+        "owner": "pending",
+        "context": "invoke"
+      }
+    ],
+    "octavius_mask_invalidate_range": [],
+    "octavius_mask_refine_matte": [],
+    "octavius_mask_remove": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+        "line": 740,
+        "owner": "pending",
+        "context": "invoke"
+      }
+    ],
+    "octavius_mask_segment_frame": [
+      {
+        "file": "apps/editor-ui/src/features/editor/control-item/common/mask-intelligent-controls.tsx",
+        "line": 67,
+        "owner": "handleGenerateMatte",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/player/object-selection-overlay.tsx",
+        "line": 87,
+        "owner": "res",
+        "context": "(invokeNative as <T>(cmd: string, args: Record<string, unknown>) => Promise<T> | null)"
+      }
+    ],
+    "octavius_mask_track_sequence": [
+      {
+        "file": "apps/editor-ui/src/features/editor/control-item/common/mask-tracking-run.ts",
+        "line": 335,
+        "owner": "res",
+        "context": "(invokeNative as <T>(cmd: string, args: Record<string, unknown>) => Promise<T> | null)"
+      }
+    ],
+    "octavius_mask_update": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+        "line": 724,
+        "owner": "pending",
+        "context": "invoke"
+      }
+    ],
+    "octavius_matte_preview_sync": [
+      {
+        "file": "apps/editor-ui/src/features/editor/rotoscope/bridge/matte-preview-stager.ts",
+        "line": 85,
+        "owner": "defaultDeps",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_matte_stage_abort": [
+      {
+        "file": "apps/editor-ui/src/features/editor/rotoscope/bridge/matte-preview-stager.ts",
+        "line": 84,
+        "owner": "defaultDeps",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/rotoscope/bridge/matte-stage-client.ts",
+        "line": 228,
+        "owner": "abortStagingIds",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_matte_stage_append": [
+      {
+        "file": "apps/editor-ui/src/features/editor/rotoscope/bridge/matte-stage-client.ts",
+        "line": 290,
+        "owner": "append",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_matte_stage_begin": [
+      {
+        "file": "apps/editor-ui/src/features/editor/rotoscope/bridge/matte-stage-client.ts",
+        "line": 250,
+        "owner": "begin",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_matte_stage_finish": [
+      {
+        "file": "apps/editor-ui/src/features/editor/rotoscope/bridge/matte-stage-client.ts",
+        "line": 299,
+        "owner": "finish",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_mds_alloc_ids": [],
+    "octavius_mds_alloc_span": [],
+    "octavius_mds_analyze": [],
+    "octavius_mds_annotate": [],
+    "octavius_mds_clock_sync": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
+        "line": 218,
+        "owner": "pending",
+        "context": "rawInvoke"
+      }
+    ],
+    "octavius_mds_flush": [],
+    "octavius_mds_mark": [],
+    "octavius_mds_note_runtime_activity": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
+        "line": 776,
+        "owner": "pending",
+        "context": "rawInvoke"
+      }
+    ],
+    "octavius_mds_pause": [],
+    "octavius_mds_record_events": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
+        "line": 353,
+        "owner": "pending",
+        "context": "rawInvoke"
+      }
+    ],
+    "octavius_mds_record_interaction": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
+        "line": 727,
+        "owner": "pending",
+        "context": "rawInvoke"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
+        "line": 767,
+        "owner": "pending",
+        "context": "rawInvoke"
+      }
+    ],
+    "octavius_mds_record_visual_state": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
+        "line": 782,
+        "owner": "pending",
+        "context": "rawInvoke"
+      }
+    ],
+    "octavius_mds_registry": [],
+    "octavius_mds_request_deep": [],
+    "octavius_mds_resume": [],
+    "octavius_mds_self_check": [],
+    "octavius_mds_snapshot": [],
+    "octavius_mds_start": [],
+    "octavius_mds_status": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
+        "line": 246,
+        "owner": "pending",
+        "context": "rawInvoke"
+      }
+    ],
+    "octavius_mds_stop": [],
+    "octavius_media_fetch": [
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/tools/media-search-tools/part_02.ts",
+        "line": 234,
+        "owner": "nativeFetch",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_media_search": [
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/tools/media-search-tools/part_01.ts",
+        "line": 76,
+        "owner": "nativeSearch",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_media_slot_metrics": [],
+    "octavius_media_slot_metrics_reset": [],
+    "octavius_new_project": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts",
+        "line": 217,
+        "owner": "createNativePersistenceClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_perf_snapshot": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts",
+        "line": 158,
+        "owner": "collectNativeTelemetry",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_pick_media": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-media-client.ts",
+        "line": 160,
+        "owner": "createNativeMediaClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_ping": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-event-bridge.ts",
+        "line": 125,
+        "owner": "reportBootReady",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_playback_get_transport": [
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-transport-driver.ts",
+        "line": 243,
+        "owner": "createNativeTransportRouter",
+        "context": "timed"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-transport-driver.ts",
+        "line": 243,
+        "owner": "createNativeTransportRouter",
+        "context": "invoke"
+      }
+    ],
+    "octavius_playback_pause": [
+      {
+        "file": "apps/editor-ui/src/features/editor/export-workspace/use-export-workspace.ts",
+        "line": 342,
+        "owner": "togglePlay",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-transport-driver.ts",
+        "line": 181,
+        "owner": "createNativeTransportRouter",
+        "context": "timed"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-transport-driver.ts",
+        "line": 181,
+        "owner": "createNativeTransportRouter",
+        "context": "invoke"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-transport-driver.ts",
+        "line": 186,
+        "owner": "createNativeTransportRouter",
+        "context": "timed"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-transport-driver.ts",
+        "line": 186,
+        "owner": "createNativeTransportRouter",
+        "context": "invoke"
+      }
+    ],
+    "octavius_playback_play": [
+      {
+        "file": "apps/editor-ui/src/features/editor/export-workspace/use-export-workspace.ts",
+        "line": 342,
+        "owner": "togglePlay",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-transport-driver.ts",
+        "line": 179,
+        "owner": "createNativeTransportRouter",
+        "context": "timed"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-transport-driver.ts",
+        "line": 179,
+        "owner": "createNativeTransportRouter",
+        "context": "invoke"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-transport-driver.ts",
+        "line": 187,
+        "owner": "createNativeTransportRouter",
+        "context": "timed"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-transport-driver.ts",
+        "line": 187,
+        "owner": "createNativeTransportRouter",
+        "context": "invoke"
+      }
+    ],
+    "octavius_playback_seek": [
+      {
+        "file": "apps/editor-ui/src/features/editor/export-workspace/use-export-workspace.ts",
+        "line": 332,
+        "owner": "seek",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-transport-driver.ts",
+        "line": 196,
+        "owner": "createNativeTransportRouter",
+        "context": "timed"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-transport-driver.ts",
+        "line": 198,
+        "owner": "createNativeTransportRouter",
+        "context": "invoke"
+      }
+    ],
+    "octavius_playback_set_loop": [
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-transport-driver.ts",
+        "line": 233,
+        "owner": "createNativeTransportRouter",
+        "context": "timed"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-transport-driver.ts",
+        "line": 234,
+        "owner": "createNativeTransportRouter",
+        "context": "invoke"
+      }
+    ],
+    "octavius_playback_set_rate": [
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-transport-driver.ts",
+        "line": 227,
+        "owner": "createNativeTransportRouter",
+        "context": "timed"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-transport-driver.ts",
+        "line": 227,
+        "owner": "createNativeTransportRouter",
+        "context": "invoke"
+      }
+    ],
+    "octavius_playback_step_frame": [
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-transport-driver.ts",
+        "line": 212,
+        "owner": "pending",
+        "context": "timed"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-transport-driver.ts",
+        "line": 213,
+        "owner": "pending",
+        "context": "invoke"
+      }
+    ],
+    "octavius_playback_stop": [
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-transport-driver.ts",
+        "line": 223,
+        "owner": "createNativeTransportRouter",
+        "context": "timed"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-transport-driver.ts",
+        "line": 223,
+        "owner": "createNativeTransportRouter",
+        "context": "invoke"
+      }
+    ],
+    "octavius_playback_sync_from_store": [
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-transport-driver.ts",
+        "line": 249,
+        "owner": "createNativeTransportRouter",
+        "context": "timed"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-transport-driver.ts",
+        "line": 250,
+        "owner": "createNativeTransportRouter",
+        "context": "invoke"
+      }
+    ],
+    "octavius_playback_tick": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
+        "line": 578,
+        "owner": "IPC_TRACE_EXCLUDE",
+        "context": "declaration-or-data"
+      }
+    ],
+    "octavius_preview_ack": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
+        "line": 579,
+        "owner": "IPC_TRACE_EXCLUDE",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx",
+        "line": 415,
+        "owner": "init",
+        "context": "internals\n\t\t\t\t\t\t\t\t.invoke"
+      }
+    ],
+    "octavius_preview_attach_stream": [
+      {
+        "file": "apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx",
+        "line": 527,
+        "owner": "binding",
+        "context": "internals.invoke"
+      }
+    ],
+    "octavius_preview_config": [
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-preview-driver.ts",
+        "line": 165,
+        "owner": "createNativePreviewRouter",
+        "context": "invoke"
+      }
+    ],
+    "octavius_preview_decode_diagnosis": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-readback-client.ts",
+        "line": 180,
+        "owner": "createNativeReadbackClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_preview_detach_stream": [
+      {
+        "file": "apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx",
+        "line": 327,
+        "owner": "init",
+        "context": "internals.invoke"
+      }
+    ],
+    "octavius_preview_diag": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
+        "line": 581,
+        "owner": "IPC_TRACE_EXCLUDE",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-readback-client.ts",
+        "line": 184,
+        "owner": "createNativeReadbackClient",
+        "context": "invoke"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts",
+        "line": 157,
+        "owner": "collectNativeTelemetry",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_preview_diagnostics": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-readback-client.ts",
+        "line": 176,
+        "owner": "createNativeReadbackClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_preview_fetched": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
+        "line": 580,
+        "owner": "IPC_TRACE_EXCLUDE",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx",
+        "line": 491,
+        "owner": "onFrame",
+        "context": "internals\n\t\t\t\t\t\t\t.invoke"
+      }
+    ],
+    "octavius_preview_get_config": [],
+    "octavius_preview_perf_export": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/preview-perf-transport.ts",
+        "line": 407,
+        "owner": "createPreviewPerfTransport",
+        "context": "invoke"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/preview-perf-transport.ts",
+        "line": 410,
+        "owner": "createPreviewPerfTransport",
+        "context": "required"
+      }
+    ],
+    "octavius_preview_perf_reset": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/preview-perf-transport.ts",
+        "line": 417,
+        "owner": "createPreviewPerfTransport",
+        "context": "invoke"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/preview-perf-transport.ts",
+        "line": 419,
+        "owner": "createPreviewPerfTransport",
+        "context": "required"
+      }
+    ],
+    "octavius_preview_perf_snapshot": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/preview-perf-transport.ts",
+        "line": 397,
+        "owner": "createPreviewPerfTransport",
+        "context": "invoke"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/preview-perf-transport.ts",
+        "line": 398,
+        "owner": "createPreviewPerfTransport",
+        "context": "required"
+      }
+    ],
+    "octavius_preview_presentation_status": [],
+    "octavius_preview_readback": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-readback-client.ts",
+        "line": 174,
+        "owner": "createNativeReadbackClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_preview_render_cancel": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-preview-render-client.ts",
+        "line": 123,
+        "owner": "createNativePreviewRenderClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_preview_render_clear": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-preview-render-client.ts",
+        "line": 128,
+        "owner": "createNativePreviewRenderClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_preview_render_generate": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-preview-render-client.ts",
+        "line": 116,
+        "owner": "createNativePreviewRenderClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_preview_render_set_enabled": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-preview-render-client.ts",
+        "line": 112,
+        "owner": "createNativePreviewRenderClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_preview_render_status": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-preview-render-client.ts",
+        "line": 126,
+        "owner": "createNativePreviewRenderClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_preview_stream_status": [],
+    "octavius_preview_surface_attach": [
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts",
+        "line": 144,
+        "owner": "attached",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_preview_surface_detach": [
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts",
+        "line": 183,
+        "owner": "useNativeSurfaceGeometry",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts",
+        "line": 186,
+        "owner": "useNativeSurfaceGeometry",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_preview_surface_geometry_proof": [
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts",
+        "line": 134,
+        "owner": "report",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_preview_surface_set_bounds": [
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts",
+        "line": 122,
+        "owner": "bounds",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_preview_surface_set_visible": [
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts",
+        "line": 150,
+        "owner": "visible",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts",
+        "line": 178,
+        "owner": "hidden",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_preview_surface_status": [
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts",
+        "line": 52,
+        "owner": "pending",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_probe_media": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-media-client.ts",
+        "line": 167,
+        "owner": "createNativeMediaClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_project_envelope": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+        "line": 476,
+        "owner": "pending",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+        "line": 506,
+        "owner": "envPending",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+        "line": 516,
+        "owner": "envPending",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+        "line": 604,
+        "owner": "envPending",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_project_hydrate": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts",
+        "line": 226,
+        "owner": "createNativePersistenceClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_project_io_begin": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts",
+        "line": 196,
+        "owner": "createNativePersistenceClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_project_load": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts",
+        "line": 210,
+        "owner": "createNativePersistenceClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_project_save": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts",
+        "line": 199,
+        "owner": "createNativePersistenceClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_project_save_copy": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts",
+        "line": 202,
+        "owner": "createNativePersistenceClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_project_save_current": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts",
+        "line": 205,
+        "owner": "createNativePersistenceClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_record_timeline_metric": [
+      {
+        "file": "apps/editor-ui/src/store/upload-store.ts",
+        "line": 75,
+        "owner": "recordTimelineMetric",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_redo": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-history-client.ts",
+        "line": 71,
+        "owner": "createNativeHistoryClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_render_frame": [
+      {
+        "file": "apps/editor-ui/src/features/editor/export-workspace/export-client.ts",
+        "line": 206,
+        "owner": "renderPreviewFrame",
+        "context": "invoke"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/player/native-preview-driver.ts",
+        "line": 199,
+        "owner": "createNativePreviewRouter",
+        "context": "invoke"
+      }
+    ],
+    "octavius_research_extract": [
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 547,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/tools/research-tools.ts",
+        "line": 54,
+        "owner": "pending",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_resource_telemetry_export": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts",
+        "line": 156,
+        "owner": "collectNativeTelemetry",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_resource_telemetry_start": [],
+    "octavius_resource_telemetry_stop": [],
+    "octavius_resource_telemetry_summary": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
+        "line": 585,
+        "owner": "IPC_TRACE_EXCLUDE",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts",
+        "line": 155,
+        "owner": "collectNativeTelemetry",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_runtime_status": [],
+    "octavius_shape_add": [],
+    "octavius_snap_begin": [],
+    "octavius_snap_end": [],
+    "octavius_snap_evaluate": [],
+    "octavius_source_ack": [
+      {
+        "file": "apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx",
+        "line": 398,
+        "owner": "init",
+        "context": "internals.invoke"
+      }
+    ],
+    "octavius_source_attach_stream": [
+      {
+        "file": "apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx",
+        "line": 523,
+        "owner": "binding",
+        "context": "internals.invoke"
+      }
+    ],
+    "octavius_source_close": [
+      {
+        "file": "apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts",
+        "line": 224,
+        "owner": "useSourceMonitorStore",
+        "context": "invoke"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts",
+        "line": 247,
+        "owner": "useSourceMonitorStore",
+        "context": "invoke"
+      }
+    ],
+    "octavius_source_detach_stream": [
+      {
+        "file": "apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx",
+        "line": 323,
+        "owner": "init",
+        "context": "internals.invoke"
+      }
+    ],
+    "octavius_source_fetched": [
+      {
+        "file": "apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx",
+        "line": 484,
+        "owner": "onFrame",
+        "context": "internals\n\t\t\t\t\t\t\t.invoke"
+      }
+    ],
+    "octavius_source_open": [
+      {
+        "file": "apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts",
+        "line": 173,
+        "owner": "res",
+        "context": "invoke"
+      }
+    ],
+    "octavius_source_pause": [
+      {
+        "file": "apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts",
+        "line": 275,
+        "owner": "snap",
+        "context": "invoke"
+      }
+    ],
+    "octavius_source_play": [
+      {
+        "file": "apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts",
+        "line": 260,
+        "owner": "useSourceMonitorStore",
+        "context": "invoke"
+      }
+    ],
+    "octavius_source_seek": [
+      {
+        "file": "apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts",
+        "line": 302,
+        "owner": "snap",
+        "context": "invoke"
+      }
+    ],
+    "octavius_source_status": [
+      {
+        "file": "apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts",
+        "line": 110,
+        "owner": "startPolling",
+        "context": "invoke"
+      }
+    ],
+    "octavius_source_step_frame": [
+      {
+        "file": "apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts",
+        "line": 316,
+        "owner": "snap",
+        "context": "invoke"
+      }
+    ],
+    "octavius_store_revision": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-history-client.ts",
+        "line": 81,
+        "owner": "createNativeHistoryClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_system_telemetry": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/preview-perf-transport.ts",
+        "line": 424,
+        "owner": "createPreviewPerfTransport",
+        "context": "invoke"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/preview-perf-transport.ts",
+        "line": 425,
+        "owner": "createPreviewPerfTransport",
+        "context": "required"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts",
+        "line": 160,
+        "owner": "collectNativeTelemetry",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_timeline_metrics": [],
+    "octavius_track_forward_selection": [
+      {
+        "file": "apps/editor-ui/src/features/editor/engine/track-forward-selection.ts",
+        "line": 32,
+        "owner": "ids",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_track_mask": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-mask-tracking-client.ts",
+        "line": 117,
+        "owner": "pending",
+        "context": "invoke"
+      }
+    ],
+    "octavius_track_mask_cancel": [],
+    "octavius_transaction_status": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+        "line": 480,
+        "owner": "pending",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+        "line": 568,
+        "owner": "statusPending",
+        "context": "invokeNative"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+        "line": 625,
+        "owner": "lookup",
+        "context": "invokeNative"
+      }
+    ],
+    "octavius_undo": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-history-client.ts",
+        "line": 69,
+        "owner": "createNativeHistoryClient",
+        "context": "invoke"
+      }
+    ],
+    "octavius_undo_redo_state": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-history-client.ts",
+        "line": 75,
+        "owner": "state",
+        "context": "invoke"
+      }
+    ],
+    "octavius_vcs_abandon_conflict": [],
+    "octavius_vcs_cherry_pick": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+        "line": 422,
+        "owner": "res",
+        "context": "invokeVcs"
+      }
+    ],
+    "octavius_vcs_combine_branches": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+        "line": 407,
+        "owner": "res",
+        "context": "invokeVcs"
+      }
+    ],
+    "octavius_vcs_compare_versions": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+        "line": 288,
+        "owner": "res",
+        "context": "invokeVcs"
+      }
+    ],
+    "octavius_vcs_create_branch": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+        "line": 309,
+        "owner": "res",
+        "context": "invokeVcs"
+      }
+    ],
+    "octavius_vcs_create_milestone": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+        "line": 439,
+        "owner": "res",
+        "context": "invokeVcs"
+      }
+    ],
+    "octavius_vcs_current_state": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+        "line": 255,
+        "owner": "res",
+        "context": "invokeVcs"
+      }
+    ],
+    "octavius_vcs_delete_milestone": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+        "line": 452,
+        "owner": "res",
+        "context": "invokeVcs"
+      }
+    ],
+    "octavius_vcs_discard_recovery_candidate": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+        "line": 487,
+        "owner": "res",
+        "context": "invokeVcs"
+      }
+    ],
+    "octavius_vcs_garbage_collect": [],
+    "octavius_vcs_get_graph": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+        "line": 275,
+        "owner": "res",
+        "context": "invokeVcs"
+      }
+    ],
+    "octavius_vcs_historical_export": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+        "line": 380,
+        "owner": "res",
+        "context": "invokeVcs"
+      }
+    ],
+    "octavius_vcs_history_page": [],
+    "octavius_vcs_list_blocking_transactions": [],
+    "octavius_vcs_list_milestones": [],
+    "octavius_vcs_list_versions": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+        "line": 280,
+        "owner": "res",
+        "context": "invokeVcs"
+      }
+    ],
+    "octavius_vcs_preview_begin": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+        "line": 343,
+        "owner": "res",
+        "context": "invokeVcs"
+      }
+    ],
+    "octavius_vcs_preview_end": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+        "line": 364,
+        "owner": "res",
+        "context": "invokeVcs"
+      }
+    ],
+    "octavius_vcs_preview_frame": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+        "line": 355,
+        "owner": "res",
+        "context": "invokeVcs"
+      }
+    ],
+    "octavius_vcs_preview_version": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+        "line": 333,
+        "owner": "res",
+        "context": "invokeVcs"
+      }
+    ],
+    "octavius_vcs_recover_candidate": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+        "line": 478,
+        "owner": "res",
+        "context": "invokeVcs"
+      }
+    ],
+    "octavius_vcs_render_dependency_manifest": [],
+    "octavius_vcs_resolve_conflict": [],
+    "octavius_vcs_restore_version": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+        "line": 323,
+        "owner": "res",
+        "context": "invokeVcs"
+      }
+    ],
+    "octavius_vcs_revert_commit": [],
+    "octavius_vcs_rollback_branch": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+        "line": 463,
+        "owner": "res",
+        "context": "invokeVcs"
+      }
+    ],
+    "octavius_vcs_save_version": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+        "line": 264,
+        "owner": "res",
+        "context": "invokeVcs"
+      }
+    ],
+    "octavius_vcs_scan_recovery": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+        "line": 473,
+        "owner": "res",
+        "context": "invokeVcs"
+      }
+    ],
+    "octavius_vcs_switch_branch": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+        "line": 296,
+        "owner": "res",
+        "context": "invokeVcs"
+      }
+    ],
+    "octavius_vcs_trigger_recovery_snapshot": [
+      {
+        "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+        "line": 496,
+        "owner": "res",
+        "context": "invokeVcs"
+      }
+    ],
+    "octavius_vcs_unprotect_milestone": [],
+    "octavius_vcs_update_milestone": [],
+    "octavius_vcs_verify_integrity": [],
+    "octavius_vcs_verify_render_dependencies": [],
+    "octavius_versions": [],
+    "octavius_web_search": [
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts",
+        "line": 563,
+        "owner": "RESEARCH_BROWSER_CAPABILITIES",
+        "context": "declaration-or-data"
+      },
+      {
+        "file": "apps/editor-ui/src/features/editor/ai/tools/web-search-tools.ts",
+        "line": 47,
+        "owner": "pending",
+        "context": "invokeNative"
+      }
+    ]
+  },
+  "dynamic": [
+    {
+      "file": "apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_01.ts",
+      "line": 137,
+      "owner": "invoke",
+      "callee": "internals.invoke",
+      "argument": "command"
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
+      "line": 143,
+      "owner": "rawInvoke",
+      "callee": "internals.invoke",
+      "argument": "command"
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
+      "line": 431,
+      "owner": "pending",
+      "callee": "invokeNative",
+      "argument": "command"
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/bridge/native-invoke.ts",
+      "line": 87,
+      "owner": "pending",
+      "callee": "internals.invoke",
+      "argument": "command"
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts",
+      "line": 38,
+      "owner": "invokeVcs",
+      "callee": "invokeNative",
+      "argument": "command"
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/export-workspace/header.tsx",
+      "line": 15,
+      "owner": "windowCommand",
+      "callee": "invokeNative",
+      "argument": "command"
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/export-workspace/use-export-workspace.ts",
+      "line": 342,
+      "owner": "togglePlay",
+      "callee": "invokeNative",
+      "argument": "playing ? \"octavius_playback_pause\" : \"octavius_playback_play\""
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-actions.ts",
+      "line": 114,
+      "owner": "invokeSourceMonitor",
+      "callee": "internals.invoke",
+      "argument": "cmd"
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/render/tauri-export-adapter.ts",
+      "line": 112,
+      "owner": "pending",
+      "callee": "invokeNative",
+      "argument": "cmd"
+    }
+  ]
+}
