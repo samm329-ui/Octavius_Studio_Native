@@ -72,6 +72,7 @@ export default function AutoCutSilencePanel({
 	const [previewRegions, setPreviewRegions] = useState<PreviewRegion[]>([]);
 	const [error, setError] = useState<string | null>(null);
 	const [peaks, setPeaks] = useState<Float32Array | null>(null);
+	const [analysisGeneration, setAnalysisGeneration] = useState<number | null>(null);
 
 
 	// Get clip from engine store
@@ -102,13 +103,12 @@ export default function AutoCutSilencePanel({
 		setFadeOutMs(0);
 
 		try {
+			if (!clip) throw new Error("Clip not found.");
 			const measured = await measureClipSpeechWindows(
-				{
-					assetId: clip?.assetId,
-					details: clip?.details as Record<string, unknown> | undefined,
-				},
+				clip,
 				clipDurationMs || 0,
 			);
+			setAnalysisGeneration(measured.projectGeneration);
 			setPeaks(measured.peaks);
 			setProgress(60);
 			setStatusText("Detecting speech islands...");
@@ -124,11 +124,7 @@ export default function AutoCutSilencePanel({
 
 			setResult(analysisResult);
 			setPreviewRegions(
-				buildPreviewRegions(
-					analysisResult,
-					clip?.display?.from,
-					clip?.display?.to,
-				),
+				buildPreviewRegions(analysisResult),
 			);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Analysis failed.");
@@ -175,11 +171,7 @@ export default function AutoCutSilencePanel({
 			derivedThresholdDb: thresholdDb,
 		};
 
-		const newRegions = buildPreviewRegions(
-			newResult,
-			clip?.display?.from,
-			clip?.display?.to,
-		);
+		const newRegions = buildPreviewRegions(newResult);
 
 		setPreviewRegions((prev) =>
 			newRegions.map((nr) => {
@@ -259,37 +251,20 @@ export default function AutoCutSilencePanel({
 		for (const region of removeRegions) {
 			// PLAY-001A: each audition step is a real seek — route through
 			// the pathway so transport/audio/monitor follow the playhead.
-			seekToTimeMs((cmd) => { engineStore.dispatch(cmd); }, region.startMs);
+			seekToTimeMs((cmd) => { engineStore.dispatch(cmd); }, clip.display.from + region.startMs);
 			await new Promise((r) => setTimeout(r, 120));
 		}
 
-		// The cut is ONE user gesture: it must cost one undo entry on both
-		// stacks and reach the native store as ONE ordered batch. The local
-		// begin/end pair gives the browser build a single history entry; the
-		// facade's batch dispatcher replays the same commands, in order,
-		// inside a single native transaction.
-		engineStore.beginBatch();
 		try {
-			await applyAutoCutSilence(
-				{
-					id: clip.id,
-					display: clip.display,
-					trim: clip.trim,
-					trackId: clip.trackId,
-					name: clip.name || "",
-					type: clip.type,
-					details: clip.details as Record<string, unknown>,
-					linkGroupId: clip.linkGroupId,
-				},
-				cutPlan,
-				engineStore,
-			);
-		} finally {
-			engineStore.endBatch("Auto Cut Silence");
+      if (cutPlan.cutCount > 0 && (analysisGeneration === null || !await applyAutoCutSilence(clip, cutPlan, engineStore, analysisGeneration)))
+				throw new Error("The cut was not applied. Analyze the clip again.");
+		} catch (e) {
+			setError(e instanceof Error ? e.message : String(e));
+			return;
 		}
 
 		onClose();
-	}, [clip, result, cutPlan, onClose]);
+	}, [clip, result, cutPlan, onClose, analysisGeneration]);
 
 	// â”€â”€ Error states â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 	if (!clip) {
