@@ -364,3 +364,21 @@ fn capability_token_contains_no_path_material() {
     assert!(!response.token.contains("secret"), "token must be opaque");
     assert_eq!(response.display, "secret.octavius");
 }
+
+
+#[test]
+fn project_replacement_invalidates_dialog_save_tokens() {
+    let app = headless_app();
+    let state = app.state::<AppState>();
+    let target = std::env::temp_dir().join(format!("octavius-stale-save-{}.octavius", uuid::Uuid::new_v4()));
+    let token = issue(state.inner(), target.clone(), ProjectIoOperation::Save);
+    let project = state.store.lock().project.clone();
+    let payload = serde_json::to_value(project).unwrap();
+    crate::commands::project::octavius_project_hydrate(
+        app.handle().clone(), app.state::<AppState>(), payload
+    ).expect("same-ID hydrate");
+    let result = tauri::async_runtime::block_on(octavius_project_save(app.state::<AppState>(), token));
+    assert!(result.is_err(), "old dialog must not authorize a new project");
+    assert!(!target.exists());
+    assert!(state.current_project_path.lock().is_none());
+}
