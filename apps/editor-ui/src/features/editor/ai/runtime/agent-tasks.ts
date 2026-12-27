@@ -819,6 +819,11 @@ function projectToolResult(name: string, result: unknown): unknown {
 	return result;
 }
 
+// These operations need independent fenced ownership. The current task
+// envelope holds a legacy batch across awaits, so it cannot safely invoke
+// them until task-level isolation and history are qualified.
+const TASK_OWNERSHIP_GATED_TOOLS = new Set(["remove_silence", "trim_clip"]);
+
 /**
  * Wrap a ToolSet so every execute() is tracked by the active task. The first
  * mutating tool opens the engine batch; task end commits it as one undo entry.
@@ -836,6 +841,12 @@ function projectToolResult(name: string, result: unknown): unknown {
 		wrapped[name] = {
 			...tool,
 			execute: async (...args: unknown[]) => {
+				if (TASK_OWNERSHIP_GATED_TOOLS.has(name)) {
+					return {
+						ok: false, verified: false,
+						error: "This operation is unavailable until agent task ownership is qualified. Use the timeline controls.",
+					} as never;
+				}
 				const metadata = toolMetadata(name);
 				const isBoundary = TASK_BOUNDARY_TOOLS.has(name);
 				if (isBoundary && runtime.activeTask) {
