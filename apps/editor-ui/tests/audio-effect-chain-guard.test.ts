@@ -124,3 +124,32 @@ test("LOAD_PROJECT leaves an all-valid project unchanged", () => {
 	assert.equal(e.enabled, true);
 	assert.equal(e.params.__quarantine, undefined);
 });
+
+test("quick adjustment aliases survive hydration and subsequent effect edits", () => {
+  const clip = baseClip("a1", [
+    audioEffect("saturate_owned", "saturate", true, { saturation: 75 }),
+    audioEffect("blur_owned", "blur", true, { radius: 12 }),
+    audioEffect("brightness_owned", "brightness", true, { brightness: 150 }),
+    audioEffect("disabled", "blur", false, { radius: 3 }),
+    audioEffect("unknown", "unknown-kind", true, {}),
+  ]);
+  const store = new EngineStore(createEmptyProject());
+  store.dispatch({ type: "LOAD_PROJECT", payload: { project: projectWith([clip]) } });
+  const effects = store.getState().clips["a1"].appliedEffects;
+  assert.deepEqual(effects.map((e) => [e.id, e.kind, e.enabled]), [
+    ["saturate_owned", "saturate", true],
+    ["blur_owned", "blur", true],
+    ["brightness_owned", "brightness", true],
+    ["disabled", "blur", false],
+    ["unknown", "unknown-kind", false],
+  ]);
+  assert.equal(effects[0].params.saturation, 75);
+  assert.equal(effects[1].params.radius, 12);
+  assert.equal(effects[0].params.__quarantine, undefined);
+  assert.equal(effects[1].params.__quarantine, undefined);
+  store.dispatch({
+    type: "APPLY_EFFECT",
+    payload: { clipId: "a1", effect: audioEffect("new-blur", "blur", true, { radius: 5 }) },
+  });
+  assert.equal(store.getState().clips["a1"].appliedEffects.at(-1)?.id, "new-blur");
+});
