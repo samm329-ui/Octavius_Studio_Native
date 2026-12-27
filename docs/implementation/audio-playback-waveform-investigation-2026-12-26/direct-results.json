@@ -1,0 +1,36 @@
+[
+  {
+    "label": "seek-windows-direct",
+    "command": [
+      "D:\\octavius-v21-mission-target-9d826cb1\\debug\\deps\\octavius_playback-c8fae641aaa24ef5.exe",
+      "phase_a2_rapid_seeks_do_not_starve_windows",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 18.361305475234985
+  },
+  {
+    "label": "pause-resume-direct",
+    "command": [
+      "D:\\octavius-v21-mission-target-9d826cb1\\debug\\deps\\octavius_playback-c8fae641aaa24ef5.exe",
+      "stage_e_pause_seek_pause_resume_matches_fresh_seek_play",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.8784120082855225
+  },
+  {
+    "label": "diagnostics-held",
+    "command": [
+      "D:\\octavius-v21-mission-target-9d826cb1\\debug\\deps\\octavius_playback-c8fae641aaa24ef5.exe",
+      "audio_session::audio_session_probe::held_destination_must_eventually_prepare",
+      "--nocapture",
+      "--test-threads=1",
+      "--ignored"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 3.3686437606811523
+  }
+]
