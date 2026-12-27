@@ -120,6 +120,10 @@ pub struct SessionInfo {
     pub duration_ms: f64,
 }
 
+#[cfg(test)]
+#[path = "audio_session_probe.rs"]
+mod audio_session_probe;
+
 /// One clip's post-rack/post-volume/post-fade PCM, ready to be summed. Held in
 /// an `Arc` so a live parameter update can swap a whole clip's audio without
 /// ever mutating PCM the callback may be reading.
@@ -1066,9 +1070,34 @@ fn prep_window_job(
     if let Ok(mut c) = shared.prep_current.lock() {
         *c = Some(clip_id.clone());
     }
+    // Opt-in control/worker diagnostics. No logging occurs in the device callback.
+    static AUDIO_DIAGNOSTICS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let diagnostics = *AUDIO_DIAGNOSTICS.get_or_init(|| {
+        std::env::var_os("OCTAVIUS_AUDIO_DIAGNOSTICS").is_some()
+    });
+    if diagnostics {
+        eprintln!("{}", serde_json::json!({
+            "audio_event": "window_prepare_start", "session": format!("{:p}", Arc::as_ptr(shared)),
+            "clip": clip_id, "window": win_idx, "revision": revision,
+            "generation": shared.generation.load(Ordering::Relaxed),
+            "priority_frame": priority,
+            "source_start_ms": (clip_def.trim.from + win_idx as f64 * WINDOW_MS - WINDOW_PAD_MS).max(clip_def.trim.from),
+            "source_end_ms": (clip_def.trim.from + (win_idx + 1) as f64 * WINDOW_MS + WINDOW_PAD_MS).min(clip_def.trim.to),
+            "session_rate": SESSION_RATE
+        }));
+    }
     let t0 = std::time::Instant::now();
     let outcome = prepare_audio_window(snapshot, &clip_def, assets_dir, win_idx, total_windows, &overlay_effects);
     let elapsed = t0.elapsed();
+    if diagnostics {
+        let frames = outcome.as_ref().ok().map(|(_, _, l, _)| l.len());
+        eprintln!("{}", serde_json::json!({
+            "audio_event": "window_prepare_end", "session": format!("{:p}", Arc::as_ptr(shared)),
+            "clip": clip_id, "window": win_idx, "revision": revision,
+            "frames": frames, "elapsed_ms": elapsed.as_secs_f64() * 1000.0,
+            "error": outcome.as_ref().err().map(ToString::to_string)
+        }));
+    }
     match outcome {
         Ok((dry_l, dry_r, rend_l, rend_r)) if !rend_l.is_empty() => {
             let rendered = Arc::new(RenderedClip { l: rend_l, r: rend_r });
@@ -2868,6 +2897,17 @@ impl AudioSession {
         }
         self.shared.last_device_pcm_ms.store(0, Ordering::Release);
         self.shared.release_consumer();
+    }
+
+    /// Retarget background preparation while the transport is held. This only
+    /// changes worker priority; it does not invalidate queued PCM or rebuild
+    /// the render plan. The control thread owns this call.
+    pub fn request_preparation_at_ms(&self, time_ms: f64) {
+        if !time_ms.is_finite() || self.is_playing() {
+            return;
+        }
+        let frame = (time_ms.max(0.0) / 1000.0 * SESSION_RATE as f64).round() as u64;
+        self.shared.prep_priority_frame.store(frame, Ordering::Relaxed);
     }
 
     /// Reposition the session cursor (ms). Queued audio is invalidated
@@ -6541,15 +6581,9 @@ fn mix_block_clip(
                         clip.post.fade_out_ms,
                         SESSION_RATE as f64,
                     );
-                    if clip.pan_current.abs() >= 1e-6 {
-                        let angle = ((clip.pan_current + 1.0) * std::f64::consts::FRAC_PI_4) as f32;
-                        let lg = angle.cos();
-                        let rg = angle.sin();
-                        for k in 0..count {
-                            l[k] *= lg;
-                            r[k] *= rg;
-                        }
-                    }
+                    ner_audio::rack::automation_helpers::apply_pan(
+                        &mut l[..count], &mut r[..count], clip.pan_current,
+                    );
                     for k in 0..count {
                         let (sl, sr) = clip.alc.push(l[k], r[k]);
                         if clip.track_mono {
@@ -7493,6 +7527,18 @@ mod tests {
         session.arm_transport(true);
         let out = session.render_into(2, 4800);
         assert!(peak(&out) < 1e-6, "muted track must be silent");
+    }
+
+    #[test]
+    fn disabled_audio_track_is_not_mixed() {
+        let _cache_lock = decode_cache_test_lock();
+        let dir = temp_assets("session-disabled");
+        let mut project = project_with_gain(&dir, "beep.wav", 200.0, 0.0, 0.0, 100.0, 0.0, 0.0);
+        project.tracks.get_mut("a1").unwrap().hidden = true;
+        let mut session = AudioSession::create(&project, &dir).unwrap();
+        assert_eq!(session.clip_count(), 0);
+        session.arm_transport(true);
+        assert!(peak(&session.render_into(2, 4800)) < 1e-6);
     }
 
     /// PRA-08-FU1 Phase A: with a zero synchronous-preparation budget the
