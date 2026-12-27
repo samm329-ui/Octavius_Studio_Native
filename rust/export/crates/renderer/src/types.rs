@@ -481,9 +481,7 @@ impl TemporalFrameCache {
     /// cache or its accounting when growth is rejected at the hard
     /// memory ceiling; the caller still holds its own frame copy.
     pub(crate) fn put(&mut self, key: (String, i64), frame: ner_decoder::VideoFrame) -> bool {
-        use ner_protocol::resource_pressure::{
-            request_memory_admission, AdmissionOutcome, AdmissionPriority,
-        };
+        use ner_protocol::resource_pressure::try_reserve_foreground;
         let incoming = frame.data.capacity();
         let replaced_bytes = self
             .entries
@@ -491,18 +489,15 @@ impl TemporalFrameCache {
             .find(|(k, _)| *k == key)
             .map_or(0, |(_, f)| f.data.capacity());
         let delta = incoming.saturating_sub(replaced_bytes);
-        if delta > 0
-            && matches!(
-                request_memory_admission(
-                    "temporal_frame_cache_insert",
-                    delta as u64,
-                    AdmissionPriority::NonEssential,
-                ),
-                AdmissionOutcome::RejectedHardCeiling { .. }
-            )
-        {
-            return false;
-        }
+        // Hold admission until retained-byte accounting has been published.
+        let _permit = if delta > 0 {
+            let Some(permit) = try_reserve_foreground(delta as u64) else {
+                return false;
+            };
+            Some(permit)
+        } else {
+            None
+        };
         if let Some(pos) = self.entries.iter().position(|(k, _)| k == &key) {
             self.entries.remove(pos);
         }
@@ -512,7 +507,6 @@ impl TemporalFrameCache {
             .saturating_add(incoming);
         self.entries.push_back((key, frame));
         self.evict_if_needed();
-        self.accounting.set(self.resident_bytes as u64);
         true
     }
 
@@ -537,6 +531,7 @@ impl TemporalFrameCache {
             };
             self.resident_bytes = self.resident_bytes.saturating_sub(evicted.data.capacity());
         }
+        self.accounting.set(self.resident_bytes as u64);
     }
 }
 
@@ -896,10 +891,8 @@ mod temporal_cache_accounting_tests {
         cache.byte_budget = 1200;
         assert!(cache.put(("a".to_string(), 0), frame(500)));
         assert!(cache.put(("b".to_string(), 0), frame(500)));
-        // Force Critical via the SYSTEM signal (admission reads only
-        // the accounted total, so the put below is still admitted and
-        // the halved byte budget is what evicts). Restore BEFORE
-        // asserting: a panic here must not poison later tests.
+        // Critical pressure denies new foreground reservations. Existing
+        // retained frames still obey the reduced cache budget.
         let dry = ner_protocol::resource_pressure::SystemHeadroom {
             total_physical_bytes: 8 * 1024 * 1024 * 1024,
             available_physical_bytes: 0,
@@ -908,11 +901,10 @@ mod temporal_cache_accounting_tests {
         let critical = ner_protocol::resource_pressure::ResourcePressureTier::Critical;
         ner_protocol::resource_pressure::publish_system_headroom_with(dry, Some(critical));
         let tier = ner_protocol::resource_pressure::publish_system_headroom_with(
-            dry,
-            Some(critical),
+            dry, Some(critical),
         );
-        assert_eq!(tier, critical, "latch must rise after 2 samples");
         let inserted = cache.put(("c".to_string(), 0), frame(500));
+        cache.evict_if_needed();
         // Fall back to Normal (4 samples) before any assert.
         let healthy = ner_protocol::resource_pressure::SystemHeadroom {
             total_physical_bytes: 8 * 1024 * 1024 * 1024,
@@ -925,7 +917,8 @@ mod temporal_cache_accounting_tests {
                 Some(ner_protocol::resource_pressure::ResourcePressureTier::Normal),
             );
         }
-        assert!(inserted);
+        assert_eq!(tier, critical);
+        assert!(!inserted, "critical pressure must reject growth");
         assert!(
             cache.resident_bytes() <= 600,
             "Critical halves the byte budget, resident={}",
@@ -1058,12 +1051,13 @@ mod temporal_cache_accounting_tests {
         assert!(cache.put(("b".to_string(), 0), frame(500)));
         publish_system_tier(ner_protocol::resource_pressure::ResourcePressureTier::Critical);
         let inserted_c = cache.put(("c".to_string(), 0), frame(500));
+        cache.evict_if_needed();
         publish_system_tier(ner_protocol::resource_pressure::ResourcePressureTier::Normal);
-        assert!(inserted_c);
-        assert_eq!(cache.resident_bytes(), 500, "halved budget evicted a+b");
+        assert!(!inserted_c, "critical pressure rejects growth");
+        assert_eq!(cache.resident_bytes(), 500, "halved budget evicted a");
         assert!(cache.put(("d".to_string(), 0), frame(500)));
         assert!(cache.put(("e".to_string(), 0), frame(500)));
-        // Budget restored to 1200: c+d+e=1500 evicts only c, leaving 1000.
+        // Budget restored to 1200: b+d+e=1500 evicts only b, leaving 1000.
         // (Still-halved 600 would leave at most 500.)
         assert_eq!(cache.resident_bytes(), 1000);
         assert_eq!(cache.entries.len(), 2);
