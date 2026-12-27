@@ -11,6 +11,53 @@ use symphonia::core::meta::MetadataOptions;
 use symphonia::core::probe::Hint;
 use tracing::{debug, info, warn};
 
+/// Preserve container timestamp gaps when producing sequential PCM.
+pub const AUDIO_TIMESTAMP_FILTER: &str = "aresample=async=1:min_hard_comp=0.000001:first_pts=0";
+
+/// Append a decoded packet on its source-frame timeline. Container packet
+/// timestamps can contain gaps or overlaps even when the codec emits a fixed
+/// number of samples. Concatenation alone shifts all following source ranges.
+pub fn append_timed_audio_packet(
+    samples: &mut Vec<f32>, origin_frame: u64, packet_frame: Option<u64>,
+    rate: u32, channels: usize, tolerance_frames: u64,
+    append: impl FnOnce(&mut Vec<f32>) -> Result<()>,
+) -> Result<()> {
+    anyhow::ensure!(channels > 0 && rate > 0, "invalid audio geometry");
+    let expected = origin_frame.saturating_add((samples.len() / channels) as u64);
+    let actual = packet_frame.unwrap_or(expected);
+    let gap = actual.saturating_sub(expected);
+    if gap > tolerance_frames {
+        // Reject corrupt timestamps rather than allocating an unbounded gap.
+        anyhow::ensure!(gap <= u64::from(rate) * 60, "audio timestamp gap exceeds 60 seconds");
+        let additional = usize::try_from(gap)?.checked_mul(channels)
+            .context("audio timestamp gap overflow")?;
+        samples.try_reserve(additional).context("cannot allocate audio timestamp gap")?;
+        samples.resize(samples.len() + additional, 0.0);
+        debug!(gap_frames = gap, "preserving audio timestamp gap");
+    }
+    let overlap = if expected.saturating_sub(actual) > tolerance_frames {
+        expected - actual
+    } else { 0 };
+    let before = samples.len();
+    append(samples)?;
+    let available = (samples.len() - before) / channels;
+    let discard = usize::try_from(overlap).unwrap_or(usize::MAX).min(available) * channels;
+    if discard > 0 {
+        let end = samples.len();
+        samples.copy_within(before + discard..end, before);
+        samples.truncate(end - discard);
+    }
+    Ok(())
+}
+
+/// Timestamp quantization can be coarser than a sample in some containers.
+pub fn audio_timestamp_tolerance(time_base: Option<symphonia::core::units::TimeBase>, rate: u32) -> u64 {
+    time_base.map(|tb| {
+        let t = tb.calc_time(1);
+        ((t.seconds as f64 + t.frac) * f64::from(rate)).ceil() as u64
+    }).unwrap_or(1).max(1)
+}
+
 /// Decoded buffers are authoritative when container codec parameters omit or
 /// misreport the channel layout. Reject midstream changes rather than treating
 /// interleaved samples as a different number of source frames.
@@ -83,8 +130,13 @@ impl AudioProvider {
             .iter()
             .find(|t| t.codec_params.sample_rate.is_some())
             .context("No audio track found")?;
+        // AAC priming differs between the two demuxer/decoder paths.
+        // Use the qualified FFmpeg origin until packet trim is preserved here.
+        anyhow::ensure!(track.codec_params.codec != symphonia::core::codecs::CODEC_TYPE_AAC,
+            "AAC requires the priming-aware FFmpeg decoder");
         let track_id = track.id;
         let codec_params = track.codec_params.clone();
+        let time_base = codec_params.time_base;
         let mut decoder: Box<dyn Decoder> = symphonia::default::get_codecs()
             .make(&codec_params, &DecoderOptions::default())
             .context("Failed to create audio decoder")?;
@@ -108,7 +160,18 @@ impl AudioProvider {
             match decoder.decode(&packet) {
                 Ok(audio_buf) => {
                     observe_decoded_audio_geometry(&audio_buf, &mut geometry)?;
-                    extract_samples(&audio_buf, &mut all_samples)?;
+                    let spec = audio_buf.spec();
+                    let rate = spec.rate;
+                    let channels = spec.channels.count();
+                    let packet_frame = time_base.map(|tb| {
+                        let t = tb.calc_time(packet.ts());
+                        ((t.seconds as f64 + t.frac) * f64::from(rate)).round() as u64
+                    });
+                    append_timed_audio_packet(
+                        &mut all_samples, 0, packet_frame, rate, channels,
+                        audio_timestamp_tolerance(time_base, rate),
+                        |out| extract_samples(&audio_buf, out),
+                    )?;
                 }
                 Err(e) => {
                     warn!("Audio decode error: {}", e);
@@ -138,6 +201,9 @@ impl AudioProvider {
     }
 }
 
+/// Wedge bound for one whole-file ffmpeg audio decode (see call site).
+const AUDIO_DECODE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
+
 /// Decode any audio file ffmpeg can read into interleaved `f32` PCM.
 ///
 /// This is the general audio decoder, used as the fallback when symphonia
@@ -153,15 +219,12 @@ impl AudioProvider {
 /// keeps this single-shot with no temp-path or cleanup concerns, and `-vn`
 /// guarantees only the audio stream is taken even for files that also carry a
 /// picture track.
-/// Wedge bound for one whole-file ffmpeg audio decode (see call site).
-const AUDIO_DECODE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
-
 pub fn decode_audio_via_ffmpeg(path: &Path) -> Result<DecodedAudio> {
     let ffmpeg = find_ffmpeg()?;
 
     // Geometry first: raw PCM carries no header, so the sample rate and channel
     // count have to come from the container's own header.
-    let (sample_rate, channels) = probe_audio_geometry(path, 0)?;
+    let (sample_rate, channels, _) = probe_audio_geometry(path, 0)?;
 
     let mut cmd = StdCommand::new(&ffmpeg);
     crate::ffmpeg::no_window::no_window(&mut cmd);
@@ -174,6 +237,8 @@ pub fn decode_audio_via_ffmpeg(path: &Path) -> Result<DecodedAudio> {
         .arg("-vn")
         .arg("-map")
         .arg("0:a:0")
+        .arg("-af")
+        .arg(AUDIO_TIMESTAMP_FILTER)
         .arg("-f")
         .arg("f32le")
         .arg("-acodec")
@@ -231,12 +296,9 @@ pub fn decode_audio_via_ffmpeg(path: &Path) -> Result<DecodedAudio> {
     })
 }
 
-/// Range-aware sibling of [`decode_audio_via_ffmpeg`]. It seeks in the input
-/// (`-ss` before `-i`) and bounds the output (`-t`), so decoding a 30-second
-/// window of a multi-hour recording does not materialise the whole file.
-///
-/// `-ss` before `-i` is ffmpeg's accurate transcode seek: it decodes and
-/// discards until the target instead of starting at the nearest keyframe.
+/// Range-aware sibling of [`decode_audio_via_ffmpeg`]. AAC is decoded from
+/// its origin before sample trimming to preserve priming. Other codecs use
+/// input seeking and a bounded output filter.
 pub fn decode_audio_range_via_ffmpeg(
     path: &Path,
     start_sec: f64,
@@ -262,24 +324,38 @@ pub fn decode_audio_range_via_ffmpeg_cancellable(
 ) -> Result<DecodedAudio> {
     anyhow::ensure!(!cancel(), "audio decode cancelled");
     let ffmpeg = find_ffmpeg()?;
-    let (sample_rate, channels) = probe_audio_geometry(path, audio_stream)?;
+    anyhow::ensure!(start_sec.is_finite() && start_sec >= 0.0, "invalid audio start");
+    anyhow::ensure!(duration_sec.is_none_or(|d| d.is_finite() && d >= 0.0), "invalid audio duration");
+    let (sample_rate, channels, codec) = probe_audio_geometry(path, audio_stream)?;
+    if duration_sec == Some(0.0) {
+        return Ok(DecodedAudio { sample_rate, channels, data: Vec::new() });
+    }
+    // Input-side AAC seeks can omit decoder priming. Decode from the
+    // beginning and trim on the same sample timeline as the full decode.
+    let origin_trim = codec.as_deref() == Some("aac") && start_sec > 0.0;
 
     let mut cmd = StdCommand::new(&ffmpeg);
     crate::ffmpeg::no_window::no_window(&mut cmd);
     cmd.arg("-hide_banner").arg("-loglevel").arg("error");
-    if start_sec > 0.0 {
+    if start_sec > 0.0 && !origin_trim {
         cmd.arg("-ss").arg(format!("{start_sec:.6}"));
     }
     cmd.arg("-i").arg(path);
-    if let Some(duration) = duration_sec {
-        if duration > 0.0 {
-            // The pinned FFmpeg can stop at the previous codec packet boundary
-            // with -t. Trim decoded samples instead so short ranges retain their
-            // requested frame count whenever the source contains those frames.
-            let frames = (duration * f64::from(sample_rate)).round() as u64;
-            cmd.arg("-af").arg(format!("atrim=end_sample={frames}"));
+    // Preserve source timestamps, including container gaps, before trimming.
+    let mut filter = String::from(AUDIO_TIMESTAMP_FILTER);
+    if origin_trim {
+        let start = (start_sec * f64::from(sample_rate)).round() as u64;
+        filter.push_str(&format!(",atrim=start_sample={start}"));
+        if let Some(duration) = duration_sec {
+            let count = (duration * f64::from(sample_rate)).round() as u64;
+            filter.push_str(&format!(":end_sample={}", start.saturating_add(count)));
         }
+        filter.push_str(",asetpts=PTS-STARTPTS");
+    } else if let Some(duration) = duration_sec {
+        let frames = (duration * f64::from(sample_rate)).round() as u64;
+        filter.push_str(&format!(",atrim=end_sample={frames}"));
     }
+    cmd.arg("-af").arg(filter);
     let mut child = cmd
         .arg("-vn")
         .arg("-map")
@@ -339,7 +415,7 @@ pub fn decode_audio_range_via_ffmpeg_cancellable(
 /// Falls back to the container's first stream, and to 48 kHz stereo when even
 /// that is absent, because the resampler downstream can fix a rate but cannot
 /// invent a channel count.
-fn probe_audio_geometry(path: &Path, audio_stream: usize) -> Result<(u32, u16)> {
+fn probe_audio_geometry(path: &Path, audio_stream: usize) -> Result<(u32, u16, Option<String>)> {
     let ffprobe = find_ffprobe()?;
     let mut cmd = StdCommand::new(&ffprobe);
     crate::ffmpeg::no_window::no_window(&mut cmd);
@@ -388,7 +464,8 @@ fn probe_audio_geometry(path: &Path, audio_stream: usize) -> Result<(u32, u16)> 
         .filter(|c| *c > 0)
         .unwrap_or(2) as u16;
 
-    Ok((sample_rate, channels))
+    let codec = stream.get("codec_name").and_then(|v| v.as_str()).map(str::to_owned);
+    Ok((sample_rate, channels, codec))
 }
 
 fn extract_samples(audio_buf: &AudioBufferRef, out: &mut Vec<f32>) -> Result<()> {
@@ -434,4 +511,26 @@ fn extract_samples(audio_buf: &AudioBufferRef, out: &mut Vec<f32>) -> Result<()>
         }
     }
     Ok(())
+}
+
+
+#[cfg(test)]
+mod timed_packet_tests {
+    use super::*;
+
+    #[test]
+    fn preserves_gap_and_trims_overlapping_packet_frames() {
+        let mut samples = Vec::new();
+        append_timed_audio_packet(&mut samples, 0, Some(0), 1000, 2, 1, |out| {
+            out.extend_from_slice(&[1.0, 1.0, 2.0, 2.0]); Ok(())
+        }).unwrap();
+        append_timed_audio_packet(&mut samples, 0, Some(5), 1000, 2, 1, |out| {
+            out.extend_from_slice(&[3.0, 3.0, 4.0, 4.0]); Ok(())
+        }).unwrap();
+        append_timed_audio_packet(&mut samples, 0, Some(6), 1000, 2, 0, |out| {
+            out.extend_from_slice(&[8.0, 8.0, 9.0, 9.0]); Ok(())
+        }).unwrap();
+        assert_eq!(samples, vec![1.0, 1.0, 2.0, 2.0, 0.0, 0.0, 0.0, 0.0,
+            0.0, 0.0, 3.0, 3.0, 4.0, 4.0, 9.0, 9.0]);
+    }
 }
