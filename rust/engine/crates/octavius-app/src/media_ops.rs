@@ -265,6 +265,27 @@ pub fn prepare_linked_video_import(
     prepare_media_import(path, None, ImportSource::LinkedVideo, cancel)
 }
 
+fn stored_media_probe(media: octavius_media::media_probe::MediaProbe) -> Result<StoredMediaProbeV1> {
+    Ok(StoredMediaProbeV1 {
+        schema_version: 1,
+        duration_ms: media.duration_ms,
+        width: media.width,
+        height: media.height,
+        fps: media.fps,
+        sample_rate: media.sample_rate,
+        channels: media.channels,
+        format_name: media.format_name,
+        video_codec: media.video_codec,
+        audio_codec: media.audio_codec,
+        rotation_deg: media.rotation_deg,
+        vfr: media.vfr,
+        extra: std::collections::BTreeMap::from([
+            ("sourceProbe".to_string(), serde_json::Value::from("ffprobe")),
+            ("sourceStreams".to_string(), serde_json::to_value(&media.source_streams)?),
+        ]),
+    })
+}
+
 fn prepare_media_import(
     path: &Path,
     provenance: Option<AssetProvenance>,
@@ -333,21 +354,7 @@ fn prepare_media_import(
             fps: record.fps,
             rotation_deg: record.rotation_deg,
             vfr: record.vfr,
-            probe: Some(StoredMediaProbeV1 {
-                schema_version: 1,
-                duration_ms: media.duration_ms,
-                width: media.width,
-                height: media.height,
-                fps: media.fps,
-                sample_rate: media.sample_rate,
-                channels: media.channels,
-                format_name: media.format_name,
-                video_codec: media.video_codec,
-                audio_codec: media.audio_codec,
-                rotation_deg: media.rotation_deg,
-                vfr: media.vfr,
-                extra: Default::default(),
-            }),
+            probe: Some(stored_media_probe(media)?),
             hash,
             size_bytes: file_size_bytes(path),
             path: path.to_path_buf(),
@@ -944,6 +951,53 @@ mod tests {
             "1.5s",
             "the native media row must still render the human label"
         );
+    }
+
+    #[test]
+    #[ignore = "requires disposable RGB and tagged YUV fixtures in OCTAVIUS_METADATA_FIXTURES"]
+    fn source_stream_metadata_real_import_roundtrip() {
+        let directory = std::path::PathBuf::from(
+            std::env::var_os("OCTAVIUS_METADATA_FIXTURES").expect("fixture directory")
+        );
+        for (name, format, bits, alpha) in [
+            ("rgb8.png", "rgb24", 8, false),
+            ("rgb16.png", "rgb48be", 16, false),
+            ("tagged.mkv", "yuv444p10le", 10, false),
+        ] {
+            let prepared = prepare_import_with_provenance(&directory.join(name), None, None, None).unwrap();
+            let mut store = Store::new("source-metadata-fixture");
+            commit_import(&mut store, prepared).unwrap();
+            let project_json = serde_json::to_string(&store.project).unwrap();
+            let reopened: octavius_core::Project = serde_json::from_str(&project_json).unwrap();
+            let probe = reopened.media_assets[0].probe.as_ref().unwrap();
+            let stream = &probe["sourceStreams"][0];
+            assert_eq!(stream["pixelFormat"], format, "{name}");
+            assert_eq!(stream["componentBits"], bits, "{name}");
+            assert_eq!(stream["hasAlpha"], alpha, "{name}");
+            if name == "tagged.mkv" {
+                assert_eq!(stream["colorSpace"], "bt709");
+                assert_eq!(stream["colorRange"], "tv");
+            }
+        }
+    }
+
+    #[test]
+    fn source_stream_metadata_survives_stored_probe_roundtrip() {
+        let streams: Vec<octavius_media::media_probe::SourceStreamProbe> = serde_json::from_value(
+            serde_json::json!([{"index": 0, "kind": "video", "codec": "exr",
+                "pixelFormat": "gbrapf16le", "componentBits": 16, "hasAlpha": true,
+                "colorTransfer": "linear", "timeBase": "1/24"}])
+        ).unwrap();
+        let media = octavius_media::media_probe::MediaProbe {
+            source_streams: streams, ..Default::default()
+        };
+        let stored = stored_media_probe(media).unwrap();
+        let json = serde_json::to_value(&stored).unwrap();
+        let reopened: StoredMediaProbeV1 = serde_json::from_value(json.clone()).unwrap();
+        assert_eq!(reopened, stored);
+        assert_eq!(json["sourceProbe"], "ffprobe");
+        assert_eq!(json["sourceStreams"][0]["componentBits"], 16);
+        assert_eq!(json["sourceStreams"][0]["hasAlpha"], true);
     }
 
     #[test]
