@@ -51,9 +51,12 @@ import { pvLog, pvWarn } from "./preview-diag";
 import { withMdsDispatchTrace } from "./mds-client";
 import {
 	nativeContentRouter,
+	NativeBatchNotCommitted,
 	type NativeContentRouter,
+	type RevisionFence,
+	type TransactionReceipt,
 } from "./native-content-driver";
-import type { EditorCommand } from "../engine/engine-core";
+import type { EditorCommand, Project } from "../engine/engine-core";
 import { engineStore } from "../engine/engine-core";
 import { isBlockedDuringPreview } from "../preview-mode";
 
@@ -559,3 +562,107 @@ async function mirrorOrderedBatch(
 export const dispatchEditorCommands = createEditorBatchDispatcher((command, opts) =>
 	engineStore.dispatch(command, opts),
 );
+
+/** Native-authority content only. No optimistic local commands or local history. */
+export type OwnedBatchResult =
+  | { status: "committed"; receipt: TransactionReceipt }
+  | { status: "notCommitted"; receipt?: TransactionReceipt }
+  | { status: "notSubmitted"; reason: string }
+  | { status: "unknown"; transactionId: string };
+
+export async function submitOwnedNativeBatch(
+  commands: readonly EditorCommand[], fence: RevisionFence,
+): Promise<OwnedBatchResult> {
+  if (!isNativeAuthority() || isProjectSwitchInProgress() || !nativeContentRouter.batchCommands ||
+      !commands.length || commands.some(c => !isNativelyRoutable(c) || isBlockedDuringPreview(c.type))) {
+    return { status: "notSubmitted", reason: "Native batch unavailable or blocked." };
+  }
+  const transactionId = crypto.randomUUID();
+  const box: { receipt?: TransactionReceipt } = {};
+  try {
+    await nativeContentRouter.batchCommands(commands, {
+      transactionId, expectedFence: { ...fence }, onReceipt: r => { box.receipt = r; },
+    });
+  } catch (error) {
+    if (error instanceof NativeBatchNotCommitted) return { status: "notCommitted" };
+    return { status: "unknown", transactionId };
+  }
+  const r = box.receipt;
+  if (!r || r.transaction !== transactionId || r.base.epoch !== fence.epoch ||
+      r.base.revision !== fence.revision) return { status: "unknown", transactionId };
+  if (r.outcome === "committed" && r.result) return { status: "committed", receipt: r };
+  if (r.outcome === "noOp" || (typeof r.outcome === "object" && "rejected" in r.outcome))
+    return { status: "notCommitted", receipt: r };
+  return { status: "unknown", transactionId };
+}
+
+// The comparison deliberately includes all clip data and the collections used
+// to resolve media, links, transitions, keyframes and ripple targets.
+const editKeys = ["id", "rootSequenceId", "sequences", "clips", "tracks",
+  "transitions", "keyframesByClip", "keyframes", "assets", "effects",
+  "uploads", "mediaAssets"] as const;
+
+export function stableEditJson(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))
+      : v) ?? "undefined";
+}
+function editSignature(project: Record<string, unknown> | Project): string {
+  const p = project as unknown as Record<string, unknown>;
+  return stableEditJson(editKeys.map(k => [k, p[k]]));
+}
+export interface OwnedEditSnapshot {
+  project: Project;
+  localState: Project;
+  signature: string;
+  generation: number;
+  fence: RevisionFence | null;
+}
+export function isOwnedEditCurrent(owner: OwnedEditSnapshot): boolean {
+  return !isProjectSwitchInProgress() && !engineStore.isBatchOpen() &&
+    owner.generation === getProjectSwitchGeneration() &&
+    owner.signature === editSignature(engineStore.getState());
+}
+export async function captureOwnedEditSnapshot(): Promise<OwnedEditSnapshot | null> {
+  if (isProjectSwitchInProgress() || engineStore.isBatchOpen() ||
+      (isNativeAuthority() && engineStore.canRecordHistory())) return null;
+  const local = engineStore.getState();
+  const owner: OwnedEditSnapshot = {
+    project: local, localState: local, signature: editSignature(local),
+    generation: getProjectSwitchGeneration(), fence: null,
+  };
+  if (!isNativeAuthority()) return owner;
+  const envelope = await nativeContentRouter.getProjectEnvelope?.();
+  if (!envelope || !isOwnedEditCurrent(owner) ||
+      editSignature(envelope.project) !== owner.signature) return null;
+  owner.project = envelope.project as unknown as Project;
+  owner.fence = { ...envelope.fence };
+  return owner;
+}
+
+/** Apply canonical state only if no local update occurred since capture.
+ * A later local edit must be resolved by the normal projection owner.
+ */
+export async function reconcileOwnedEdit(owner: OwnedEditSnapshot): Promise<void> {
+  // Audition seeks may change only the playhead. Every other local field
+  // must still match the captured state before a full projection is applied.
+  const withoutPlayhead = (p: Project) => stableEditJson({ ...p, ui: { ...p.ui, playheadTime: 0 } });
+  const original = withoutPlayhead(owner.localState);
+  const current = () => !isProjectSwitchInProgress() && !engineStore.isBatchOpen() &&
+    !engineStore.canRecordHistory() && getProjectSwitchGeneration() === owner.generation &&
+    withoutPlayhead(engineStore.getState()) === original;
+  if (!owner.fence || !current()) return;
+  try {
+    const envelope = await nativeContentRouter.getProjectEnvelope?.();
+    if (!envelope || envelope.fence.epoch !== owner.fence.epoch || !current()) return;
+    const { reconcileNativeProjection } = await import("./native-authority-hydrate");
+    if (current()) {
+      const project = envelope.project as unknown as Project;
+      const playheadTime = engineStore.getState().ui.playheadTime;
+      reconcileNativeProjection({ ...project, ui: { ...project.ui, playheadTime } }, current);
+    }
+  } catch (error) {
+    console.error("[owned edit] canonical refresh failed", error);
+  }
+}
