@@ -616,10 +616,13 @@ const WebGPUPreviewCanvas: React.FC<WebGPUPreviewCanvasProps> = ({
 	}, []);
 
 	// Repaint when the display mode changes (letterbox without a new frame).
+	// Zoom is a CSS transform on the monitor, so the transformed box — and the
+	// backing store — changes without a ResizeObserver content-box event.
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		const r = rendererRef.current;
 		if (!canvas || !r) return;
+		r.resize();
 		r.redraw(computeBlitUniforms(canvas, refs.current));
 	}, [displayMode, customScale, sequenceWidth, sequenceHeight, pixelAspectNum, pixelAspectDen]);
 
