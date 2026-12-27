@@ -301,8 +301,17 @@ pub(crate) struct Shared {
 
 
 
+/// One retained canonical response, released with its stream or next request.
+pub(crate) struct CanonicalHeld {
+    pub(crate) request_bits: u64,
+    pub(crate) frame: VideoFrame,
+    pub(crate) _accounting: ner_protocol::resource_pressure::SubsystemAccounting,
+}
+
 /// One live ffmpeg child plus its reader plumbing.
 pub(crate) struct Stream {
+    pub(crate) canonical_last_request: Option<u64>,
+    pub(crate) canonical_held: Option<CanonicalHeld>,
     pub(crate) child: Child,
     pub(crate) reader: Option<JoinHandle<()>>,
     pub(crate) stderr: Option<JoinHandle<()>>,
@@ -352,6 +361,9 @@ pub struct StreamingVideoProvider {
     /// transport remains RGBA8; `get_canonical_frame` uses this to select the
     /// 16-bit RGBA decode path for high-bit-depth sources.
     pub(crate) source_bit_depth: u8,
+    pub(crate) source_alpha: ner_color::frame::AlphaMode,
+    /// Source stat bound to the probed geometry and colour metadata.
+    pub(crate) source_stat: (u64, u64),
     pub(crate) path: PathBuf,
     pub(crate) cache: Mutex<HashMap<i64, VideoFrame>>,
     pub(crate) cache_size: usize,
