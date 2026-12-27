@@ -9,7 +9,7 @@ use std::{
     time::SystemTime,
 };
 
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 const MAX_CHUNK: u64 = 32 * 1024 * 1024;
 const DISK_BUDGET: u64 = 512 * 1024 * 1024;
 static STORE_LOCK: LazyLock<parking_lot::Mutex<()>> = LazyLock::new(Default::default);
