@@ -1,0 +1,35 @@
+[
+  {
+    "label": "video-plan",
+    "command": [
+      "D:\\octavius-v21-mission-target-9d826cb1\\debug\\deps\\octavius_playback-c8fae641aaa24ef5.exe",
+      "fast_path::tests::single_plain_video_compiles",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.09563279151916504
+  },
+  {
+    "label": "video-frames",
+    "command": [
+      "D:\\octavius-v21-mission-target-9d826cb1\\debug\\deps\\octavius_playback-c8fae641aaa24ef5.exe",
+      "export_chain::tests::encode_project_frames_emits_one_chunk_per_frame_for_250ms_at_30fps",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 4.734029054641724
+  },
+  {
+    "label": "video-clock",
+    "command": [
+      "D:\\octavius-v21-mission-target-9d826cb1\\debug\\deps\\octavius_playback-c8fae641aaa24ef5.exe",
+      "engine::tests::seek_then_play_rebases_clock_at_new_position",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.08134984970092773
+  }
+]
