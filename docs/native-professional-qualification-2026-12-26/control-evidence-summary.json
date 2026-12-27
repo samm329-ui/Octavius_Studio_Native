@@ -1,0 +1,13 @@
+{
+  "counts": {
+    "attributes": 2164,
+    "route: jsx candidate": 1411,
+    "with command candidates": 189,
+    "with unresolved calls": 2133,
+    "truncated": 101,
+    "test-adapter interactions": 38,
+    "route: no indexed route": 67,
+    "route: module candidate": 686
+  },
+  "note": "JSX attributes include callbacks and hidden branches. Source routes and command candidates do not prove execution. Keyboard and handlerless controls have separate inventories."
+}
