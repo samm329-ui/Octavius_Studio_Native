@@ -3,28 +3,26 @@
  *
  * Builds timeline clip(s) from the active source entry + patching
  * resolution, plans via the pure planners (`timeline/source-insert.ts`,
- * `timeline/timeline-overwrite.ts`), then applies ONE atomic batch:
- * local beginBatch/endBatch (one undo entry) + native replay inside one
- * native batch with cancel-restore on decline (audio-range-ops pattern;
- * verbatim replay is safe here — every command carries explicit ids, no
- * SPLIT_CLIP minting). Validation happens before any dispatch: a locked
- * or mismatched destination rejects with zero commands applied.
+ * `timeline/timeline-overwrite.ts`), then submits one fenced batch.
+ * Planning uses the pure reducer for explicit placement IDs. Validation
+ * happens before submission, and a stale project rejects the batch.
  * Source selection/playhead focus is preserved after the edit.
  */
 
 import {
-	engineStore,
 	nanoid,
+	reducer,
 	type Clip,
 	type EditorCommand,
 	type UploadedFile,
 } from "../../engine/engine-core";
 import { addClip } from "../../engine/commands";
 import { preferredMediaSrc } from "../../bridge/native-asset-url";
-import { nativeContentRouter } from "../../bridge/native-content-driver";
-import { nativePersistenceClient } from "../../bridge/native-persistence-client";
-import { hydrateFromNativeProject } from "../../bridge/native-authority-hydrate";
-import { replayRecordedBatch } from "../../engine/audio-range-replay";
+import {
+	captureOwnedEditSnapshot, dispatchEditorCommands, isOwnedEditCurrent, submitOwnedNativeBatch,
+} from "../../bridge/dispatch-facade";
+import { isNativeShell } from "../../bridge/native-event-bridge";
+import { nativeProjectionTransactions } from "../../bridge/native-projection-transactions";
 import { planInsertCommands } from "../../timeline/source-insert";
 import { planOverwriteCommands } from "../../timeline/timeline-overwrite";
 import {
@@ -168,7 +166,9 @@ export async function executeSourceEdit(
 	entry: OpenSourceEntry,
 	patching: PatchingState,
 ): Promise<SourceEditResult> {
-	const state = engineStore.getState();
+	const owner = await captureOwnedEditSnapshot();
+	if (!owner || !isOwnedEditCurrent(owner)) return { ok: false, error: "ProjectChanged: retry the source edit" };
+	const state = owner.project;
 	const upload = (state.uploads ?? []).find((u) => u.id === entry.assetId);
 	if (!upload) {
 		return { ok: false, error: "MediaMissing: source asset is not in the project library" };
@@ -216,52 +216,38 @@ export async function executeSourceEdit(
 	}
 
 	const collected: EditorCommand[] = [];
-	engineStore.beginBatch();
 	try {
 		const initial: EditorCommand[] =
 			kind === "insert" && insertPlan?.ok
 				? insertPlan.commands
 				: clips.map((c) => addClip(c, c.trackId));
-		for (const cmd of initial) {
-			collected.push(cmd);
-			engineStore.dispatch(cmd);
-		}
+		collected.push(...initial);
 		if (kind === "overwrite") {
+			// Placement IDs are explicit. Run the pure reducer to plan the
+			// subsequent overwrite without opening a shared batch.
+			const placed = initial.reduce(reducer, state);
 			const planned = planOverwriteCommands(
-				engineStore.getState(),
+				placed,
 				clips.map((c) => c.id),
 			);
-			for (const cmd of planned) {
-				collected.push(cmd);
-				engineStore.dispatch(cmd);
-			}
+			collected.push(...planned);
 		}
-	} finally {
-		engineStore.endBatch(kind === "insert" ? "Insert source clip" : "Overwrite source clip");
-	}
-
-	try {
-		await replayRecordedBatch(collected, new Map(), {
-			beginBatch: () => nativeContentRouter.batchBegin(),
-			endBatch: () => nativeContentRouter.batchEnd(),
-			cancelBatch: (restore) => nativeContentRouter.batchCancel(restore),
-			dispatchNative: (cmd) => nativeContentRouter.dispatch(cmd),
-			fetchNativeClips: async () => {
-				const project = await nativePersistenceClient.getProject();
-				return (project?.clips ?? {}) as Record<string, Clip>;
-			},
-		});
+		if (!isOwnedEditCurrent(owner)) return { ok: false, error: "ProjectChanged: retry the source edit" };
+		if (isNativeShell()) {
+			if (!owner.fence) return { ok: false, error: "Native ownership is unavailable" };
+			const result = await submitOwnedNativeBatch(collected, owner.fence);
+			if (result.status !== "committed")
+				return { ok: false, error: result.status === "unknown"
+					? `Source edit outcome unknown. Check transaction ${result.transactionId} before retrying.`
+					: "Source edit was not committed. Retry against the current project." };
+			nativeProjectionTransactions.request(owner.generation);
+		} else {
+			await dispatchEditorCommands(collected);
+		}
 	} catch (err) {
-		console.error("[source-edit] native mirror failed", err);
-		try {
-			const project = await nativePersistenceClient.getProject();
-			if (project) await hydrateFromNativeProject(project);
-		} catch {
-			/* hydrate is best-effort; the reported error stands */
-		}
 		return {
 			ok: false,
-			error: `NativeMirrorFailed: ${err instanceof Error ? err.message : String(err)}`,
+			error: `SourceEditFailed: ${err instanceof Error ? err.message : String(err)}`,
 		};
 	}
 
