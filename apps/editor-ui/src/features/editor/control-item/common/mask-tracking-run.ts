@@ -102,7 +102,7 @@ export function buildFrameTimes(
 	const times: number[] = [];
 	if (direction === "forward") {
 		const end = Math.min(timing.durationMs, startLocalMs + MAX_TRACK_WINDOW_MS);
-		for (let t = startLocalMs; t <= end + 1e-6; t += frameMs) {
+		for (let t = startLocalMs; t <= end + 1e-6 && t < timing.durationMs; t += frameMs) {
 			times.push(Math.round(t * 1000) / 1000);
 			if (times.length >= MAX_TRACK_FRAMES) break;
 		}
@@ -297,6 +297,11 @@ export async function trackVosMask(
 	direction: MaskTrackDirection = "forward",
 	onProgress?: (progress: MaskTrackProgress) => void,
 ): Promise<VosTrackRunOutcome> {
+	if (direction === "both") {
+		return { frames: 0, matteSetId: "", matteVersion: 1, lastTrackedFrame: -1,
+			lostReason: null, confidence: null, cancelled: false,
+			error: "Bidirectional neural tracking is not supported.", direction };
+	}
 	const timing = readClipTiming(clipId);
 	if (!timing) {
 		return { frames: 0, matteSetId: "", matteVersion: 1, lastTrackedFrame: -1, lostReason: null, confidence: null, cancelled: false, error: "Clip not found", direction };
@@ -348,6 +353,13 @@ export async function trackVosMask(
 			return { frames: 0, matteSetId: "", matteVersion: 1, lastTrackedFrame: -1, lostReason: null, confidence: null, cancelled: false, error: "Native VOS engine unavailable", direction };
 		}
 
+		if (res.cancelled || res.state?.toLowerCase() === "failed") {
+			return {
+				frames: 0, matteSetId: "", matteVersion: 1, lastTrackedFrame: -1,
+				lostReason: res.lostReason, confidence: null, cancelled: res.cancelled,
+				error: res.cancelled ? null : (res.lostReason ?? "Mask tracking failed"), direction,
+			};
+		}
 		return {
 			frames: times.length,
 			matteSetId: res.matteSetId,
