@@ -87,6 +87,8 @@ macro_rules! octavius_registered_commands {
         octavius_assets_init,
         #[cfg(not(test))]
         octavius_import_media,
+        #[cfg(not(test))]
+        octavius_prepare_relink_media,
         octavius_cancel_import,
         #[cfg(not(test))]
         octavius_extract_audio,
@@ -124,6 +126,7 @@ macro_rules! octavius_registered_commands {
         octavius_undo_redo_state,
         octavius_get_project,
         octavius_store_revision,
+        octavius_store_fence,
         octavius_get_media,
         octavius_runtime_status,
         octavius_playback_play,
