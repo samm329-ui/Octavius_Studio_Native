@@ -1,0 +1,2208 @@
+{
+  "note": "Candidate links only. Registry parsing excludes complex entries; factories returning other factories and imported callbacks may be missed. Control matches are syntactic, without symbol resolution.",
+  "counts": {
+    "commands": 122,
+    "withFactories": 94,
+    "withControlCandidates": 15
+  },
+  "records": {
+    "ADD_TRACK": {
+      "registryKind": "ts_content",
+      "registryLine": 262,
+      "registryTarget": "reducer::tracks",
+      "factories": [
+        {
+          "name": "addTrack",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 142
+        }
+      ],
+      "rustVariant": "AddTrack",
+      "rustCommandLine": 97,
+      "controlCandidates": [
+        {
+          "file": "apps/editor-ui/src/features/editor/media-toolbar.tsx",
+          "line": 279,
+          "event": "onClick",
+          "offset": 11153
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/media-toolbar.tsx",
+          "line": 284,
+          "event": "onClick",
+          "offset": 11330
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/menu-item/captions.tsx",
+          "line": 269,
+          "event": "onClick",
+          "offset": 9704
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/menu-item/texts.tsx",
+          "line": 145,
+          "event": "onClick",
+          "offset": 5523
+        }
+      ]
+    },
+    "REMOVE_TRACK": {
+      "registryKind": "ts_content",
+      "registryLine": 263,
+      "registryTarget": "reducer::tracks",
+      "factories": [
+        {
+          "name": "removeTrack",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 146
+        }
+      ],
+      "rustVariant": "RemoveTrack",
+      "rustCommandLine": 110,
+      "controlCandidates": [
+        {
+          "file": "apps/editor-ui/src/features/editor/timeline/timeline.tsx",
+          "line": 707,
+          "event": "onDrop",
+          "offset": 33804
+        }
+      ]
+    },
+    "UPDATE_TRACK": {
+      "registryKind": "ts_content",
+      "registryLine": 264,
+      "registryTarget": "reducer::tracks",
+      "factories": [
+        {
+          "name": "updateTrack",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 150
+        }
+      ],
+      "rustVariant": "UpdateTrack",
+      "rustCommandLine": 112,
+      "controlCandidates": [
+        {
+          "file": "apps/editor-ui/src/features/editor/timeline/track-headers/part_02.tsx",
+          "line": 313,
+          "event": "onClick",
+          "offset": 13748
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/timeline/track-headers/part_02.tsx",
+          "line": 325,
+          "event": "onClick",
+          "offset": 14564
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/timeline/track-headers/part_02.tsx",
+          "line": 338,
+          "event": "onClick",
+          "offset": 15249
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/timeline/track-headers/part_02.tsx",
+          "line": 352,
+          "event": "onClick",
+          "offset": 15913
+        }
+      ]
+    },
+    "INSERT_TRACK_ABOVE": {
+      "registryKind": "ts_content",
+      "registryLine": 265,
+      "registryTarget": "reducer::tracks",
+      "factories": [
+        {
+          "name": "insertTrackAbove",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 223
+        }
+      ],
+      "rustVariant": "InsertTrackAbove",
+      "rustCommandLine": 130,
+      "controlCandidates": []
+    },
+    "INSERT_TRACK_BELOW": {
+      "registryKind": "ts_content",
+      "registryLine": 266,
+      "registryTarget": "reducer::tracks",
+      "factories": [
+        {
+          "name": "insertTrackBelow",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 227
+        }
+      ],
+      "rustVariant": "InsertTrackBelow",
+      "rustCommandLine": 132,
+      "controlCandidates": []
+    },
+    "CLONE_CLIP_TO_NEW_LANE": {
+      "registryKind": "ts_content",
+      "registryLine": 267,
+      "registryTarget": "reducer::clips",
+      "factories": [
+        {
+          "name": "cloneClipToNewLane",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 19
+        }
+      ],
+      "rustVariant": "CloneClipToNewLane",
+      "rustCommandLine": 134,
+      "controlCandidates": []
+    },
+    "ADD_CLIP": {
+      "registryKind": "ts_content",
+      "registryLine": 269,
+      "registryTarget": "reducer::clips",
+      "factories": [
+        {
+          "name": "addClip",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+          "line": 8
+        }
+      ],
+      "rustVariant": "AddClip",
+      "rustCommandLine": 136,
+      "controlCandidates": [
+        {
+          "file": "apps/editor-ui/src/features/editor/media-toolbar.tsx",
+          "line": 279,
+          "event": "onClick",
+          "offset": 11153
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/media-toolbar.tsx",
+          "line": 284,
+          "event": "onClick",
+          "offset": 11330
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/menu-item/captions.tsx",
+          "line": 269,
+          "event": "onClick",
+          "offset": 9704
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/menu-item/texts.tsx",
+          "line": 145,
+          "event": "onClick",
+          "offset": 5523
+        }
+      ]
+    },
+    "OVERWRITE_CLIP": {
+      "registryKind": "test_only",
+      "registryLine": 270,
+      "registryTarget": "reducer::clips",
+      "factories": [],
+      "rustVariant": "OverwriteClip",
+      "rustCommandLine": 142,
+      "controlCandidates": []
+    },
+    "RESOLVE_OVERWRITE": {
+      "registryKind": "ts_content",
+      "registryLine": 273,
+      "registryTarget": "reducer::clips",
+      "factories": [
+        {
+          "name": "resolveOverwrite",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 433
+        }
+      ],
+      "rustVariant": "ResolveOverwrite",
+      "rustCommandLine": 148,
+      "controlCandidates": []
+    },
+    "ROLL_CLIP": {
+      "registryKind": "test_only",
+      "registryLine": 274,
+      "registryTarget": "reducer::clips",
+      "factories": [],
+      "rustVariant": "RollClip",
+      "rustCommandLine": 150,
+      "controlCandidates": []
+    },
+    "SLIP_CLIP": {
+      "registryKind": "test_only",
+      "registryLine": 275,
+      "registryTarget": "reducer::clips",
+      "factories": [],
+      "rustVariant": "SlipClip",
+      "rustCommandLine": 156,
+      "controlCandidates": []
+    },
+    "SLIDE_CLIP": {
+      "registryKind": "test_only",
+      "registryLine": 276,
+      "registryTarget": "reducer::clips",
+      "factories": [],
+      "rustVariant": "SlideClip",
+      "rustCommandLine": 161,
+      "controlCandidates": []
+    },
+    "DELETE_CLIP": {
+      "registryKind": "ts_content",
+      "registryLine": 277,
+      "registryTarget": "reducer::clips",
+      "factories": [
+        {
+          "name": "deleteClips",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+          "line": 16
+        }
+      ],
+      "rustVariant": "DeleteClip",
+      "rustCommandLine": 166,
+      "controlCandidates": []
+    },
+    "CLEAR_ALL": {
+      "registryKind": "ts_content",
+      "registryLine": 278,
+      "registryTarget": "reducer::project",
+      "factories": [
+        {
+          "name": "clearAll",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 121
+        }
+      ],
+      "rustVariant": "ClearAll",
+      "rustCommandLine": 168,
+      "controlCandidates": []
+    },
+    "SPLIT_CLIP": {
+      "registryKind": "ts_content",
+      "registryLine": 279,
+      "registryTarget": "reducer::clips",
+      "factories": [
+        {
+          "name": "splitClip",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 211
+        }
+      ],
+      "rustVariant": "SplitClip",
+      "rustCommandLine": 170,
+      "controlCandidates": []
+    },
+    "CLONE_CLIP": {
+      "registryKind": "ts_content",
+      "registryLine": 280,
+      "registryTarget": "reducer::clips",
+      "factories": [
+        {
+          "name": "cloneClip",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 217
+        }
+      ],
+      "rustVariant": "CloneClip",
+      "rustCommandLine": 177,
+      "controlCandidates": []
+    },
+    "LINK_CLIPS": {
+      "registryKind": "ts_content",
+      "registryLine": 281,
+      "registryTarget": "reducer::clips",
+      "factories": [
+        {
+          "name": "linkClips",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 31
+        }
+      ],
+      "rustVariant": "LinkClips",
+      "rustCommandLine": 179,
+      "controlCandidates": []
+    },
+    "UNLINK_CLIPS": {
+      "registryKind": "ts_content",
+      "registryLine": 282,
+      "registryTarget": "reducer::clips",
+      "factories": [
+        {
+          "name": "unlinkClips",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 35
+        }
+      ],
+      "rustVariant": "UnlinkClips",
+      "rustCommandLine": 181,
+      "controlCandidates": []
+    },
+    "MERGE_CLIPS": {
+      "registryKind": "ts_content",
+      "registryLine": 283,
+      "registryTarget": "reducer::clips",
+      "factories": [
+        {
+          "name": "mergeClips",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 41
+        }
+      ],
+      "rustVariant": "MergeClips",
+      "rustCommandLine": 183,
+      "controlCandidates": []
+    },
+    "UNMERGE_CLIP": {
+      "registryKind": "ts_content",
+      "registryLine": 284,
+      "registryTarget": "reducer::clips",
+      "factories": [
+        {
+          "name": "unmergeClip",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 45
+        }
+      ],
+      "rustVariant": "UnmergeClip",
+      "rustCommandLine": 185,
+      "controlCandidates": []
+    },
+    "MOVE_CLIP": {
+      "registryKind": "ts_content",
+      "registryLine": 285,
+      "registryTarget": "reducer::clips",
+      "factories": [
+        {
+          "name": "moveClip",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+          "line": 20
+        }
+      ],
+      "rustVariant": "MoveClip",
+      "rustCommandLine": 187,
+      "controlCandidates": []
+    },
+    "UPDATE_CLIP": {
+      "registryKind": "ts_content",
+      "registryLine": 286,
+      "registryTarget": "reducer::clips",
+      "factories": [
+        {
+          "name": "updateTransform",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+          "line": 30
+        },
+        {
+          "name": "updateDetails",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+          "line": 38
+        },
+        {
+          "name": "updateClipProperties",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+          "line": 45
+        },
+        {
+          "name": "restoreUnrendered",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+          "line": 138
+        }
+      ],
+      "rustVariant": "UpdateClip",
+      "rustCommandLine": 194,
+      "controlCandidates": [
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/common/caption-colors.tsx",
+          "line": 170,
+          "event": "onChange",
+          "offset": 5153
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/common/caption-colors.tsx",
+          "line": 233,
+          "event": "onChange",
+          "offset": 7196
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/common/caption-colors.tsx",
+          "line": 296,
+          "event": "onChange",
+          "offset": 9246
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/common/caption-colors.tsx",
+          "line": 360,
+          "event": "onChange",
+          "offset": 11312
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/common/caption-colors.tsx",
+          "line": 398,
+          "event": "onCheckedChange",
+          "offset": 12478
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/common/caption-words.tsx",
+          "line": 566,
+          "event": "onClick",
+          "offset": 16440
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/common/caption-words.tsx",
+          "line": 610,
+          "event": "onClick",
+          "offset": 18019
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/common/caption-words.tsx",
+          "line": 655,
+          "event": "onClick",
+          "offset": 19623
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/common/caption-words.tsx",
+          "line": 692,
+          "event": "onClick",
+          "offset": 20880
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/common/caption-words.tsx",
+          "line": 700,
+          "event": "onClick",
+          "offset": 21137
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/common/caption-words.tsx",
+          "line": 708,
+          "event": "onClick",
+          "offset": 21389
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/common/caption-words.tsx",
+          "line": 716,
+          "event": "onClick",
+          "offset": 21648
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/common/caption-words.tsx",
+          "line": 760,
+          "event": "onClick",
+          "offset": 23234
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/common/flip.tsx",
+          "line": 37,
+          "event": "onClick",
+          "offset": 1252
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/common/flip.tsx",
+          "line": 40,
+          "event": "onClick",
+          "offset": 1354
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/common/playback-rate.tsx",
+          "line": 19,
+          "event": "onClick",
+          "offset": 849
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/common/playback-rate.tsx",
+          "line": 27,
+          "event": "onClick",
+          "offset": 1019
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/common/playback-rate.tsx",
+          "line": 35,
+          "event": "onClick",
+          "offset": 1185
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/common/playback-rate.tsx",
+          "line": 43,
+          "event": "onClick",
+          "offset": 1355
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/common/text/part_02.tsx",
+          "line": 177,
+          "event": "onClick",
+          "offset": 6630
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/floating-controls/animation-caption.tsx",
+          "line": 107,
+          "event": "onClick",
+          "offset": 4504
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/floating-controls/animation-picker.tsx",
+          "line": 264,
+          "event": "onClick",
+          "offset": 9027
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/floating-controls/animation-picker.tsx",
+          "line": 279,
+          "event": "onClick",
+          "offset": 9855
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/floating-controls/animation-picker.tsx",
+          "line": 294,
+          "event": "onClick",
+          "offset": 10686
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/floating-controls/font-family-picker.tsx",
+          "line": 86,
+          "event": "onClick",
+          "offset": 3070
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/floating-controls/text-preset-picker.tsx",
+          "line": 281,
+          "event": "onClick",
+          "offset": 8530
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/control-item/floating-controls/text-preset-picker.tsx",
+          "line": 290,
+          "event": "onClick",
+          "offset": 8837
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/panels/animation-gallery-panel/part_02.tsx",
+          "line": 153,
+          "event": "onClick",
+          "offset": 6399
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/player/object-selection-overlay.tsx",
+          "line": 327,
+          "event": "onClick",
+          "offset": 13054
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/player/preview-drawing-overlay.tsx",
+          "line": 255,
+          "event": "onPointerUp",
+          "offset": 8489
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/player/preview-drawing-overlay.tsx",
+          "line": 256,
+          "event": "onPointerCancel",
+          "offset": 8525
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/scene/interactions.tsx",
+          "line": 775,
+          "event": "onDragEnd",
+          "offset": 24857
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/scene/interactions.tsx",
+          "line": 781,
+          "event": "onDragGroupEnd",
+          "offset": 25035
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/scene/scale-control.tsx",
+          "line": 123,
+          "event": "onClick",
+          "offset": 3509
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/scene/scale-control.tsx",
+          "line": 148,
+          "event": "onClick",
+          "offset": 4664
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/scene/scale-control.tsx",
+          "line": 165,
+          "event": "onClick",
+          "offset": 5398
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/scene/scale-control.tsx",
+          "line": 179,
+          "event": "onClick",
+          "offset": 5793
+        }
+      ]
+    },
+    "TRIM_CLIP": {
+      "registryKind": "ts_content",
+      "registryLine": 287,
+      "registryTarget": "reducer::clips",
+      "factories": [
+        {
+          "name": "trimClip",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+          "line": 222
+        }
+      ],
+      "rustVariant": "TrimClip",
+      "rustCommandLine": 214,
+      "controlCandidates": []
+    },
+    "TRIM_CLIP_EDGE": {
+      "registryKind": "ts_content",
+      "registryLine": 288,
+      "registryTarget": "reducer::clips",
+      "factories": [
+        {
+          "name": "trimClipEdge",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+          "line": 236
+        }
+      ],
+      "rustVariant": "TrimClipEdge",
+      "rustCommandLine": 221,
+      "controlCandidates": []
+    },
+    "APPLY_EFFECT": {
+      "registryKind": "ts_content",
+      "registryLine": 290,
+      "registryTarget": "reducer::effects",
+      "factories": [
+        {
+          "name": "applyEffect",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+          "line": 260
+        }
+      ],
+      "rustVariant": "ApplyEffect",
+      "rustCommandLine": 230,
+      "controlCandidates": []
+    },
+    "REMOVE_EFFECT": {
+      "registryKind": "ts_content",
+      "registryLine": 291,
+      "registryTarget": "reducer::effects",
+      "factories": [
+        {
+          "name": "removeEffect",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+          "line": 278
+        }
+      ],
+      "rustVariant": "RemoveEffect",
+      "rustCommandLine": 235,
+      "controlCandidates": []
+    },
+    "UPDATE_EFFECT": {
+      "registryKind": "ts_content",
+      "registryLine": 292,
+      "registryTarget": "reducer::effects",
+      "factories": [
+        {
+          "name": "updateEffectParams",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 14
+        },
+        {
+          "name": "setLumetriParams",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 32
+        },
+        {
+          "name": "resetLumetriModuleCommand",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 46
+        },
+        {
+          "name": "resetLumetriEffect",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 66
+        },
+        {
+          "name": "updateLumetriPath",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 81
+        }
+      ],
+      "rustVariant": "UpdateEffect",
+      "rustCommandLine": 237,
+      "controlCandidates": [
+        {
+          "file": "apps/editor-ui/src/features/editor/player/preview-drawing-overlay.tsx",
+          "line": 255,
+          "event": "onPointerUp",
+          "offset": 8489
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/player/preview-drawing-overlay.tsx",
+          "line": 256,
+          "event": "onPointerCancel",
+          "offset": 8525
+        }
+      ]
+    },
+    "TOGGLE_EFFECT": {
+      "registryKind": "ts_content",
+      "registryLine": 293,
+      "registryTarget": "reducer::effects",
+      "factories": [
+        {
+          "name": "toggleEffect",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 25
+        }
+      ],
+      "rustVariant": "ToggleEffect",
+      "rustCommandLine": 243,
+      "controlCandidates": []
+    },
+    "APPLY_TRANSITION": {
+      "registryKind": "ts_content",
+      "registryLine": 294,
+      "registryTarget": "reducer::transitions",
+      "factories": [
+        {
+          "name": "applyTransition",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 68
+        }
+      ],
+      "rustVariant": "ApplyTransition",
+      "rustCommandLine": 249,
+      "controlCandidates": []
+    },
+    "REMOVE_TRANSITION": {
+      "registryKind": "ts_content",
+      "registryLine": 295,
+      "registryTarget": "reducer::transitions",
+      "factories": [
+        {
+          "name": "removeTransition",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 104
+        }
+      ],
+      "rustVariant": "RemoveTransition",
+      "rustCommandLine": 285,
+      "controlCandidates": [
+        {
+          "file": "apps/editor-ui/src/features/editor/panels/transition-panel.tsx",
+          "line": 409,
+          "event": "onClick",
+          "offset": 17266
+        }
+      ]
+    },
+    "UPDATE_TRANSITION": {
+      "registryKind": "ts_content",
+      "registryLine": 296,
+      "registryTarget": "reducer::transitions",
+      "factories": [
+        {
+          "name": "updateTransition",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 112
+        }
+      ],
+      "rustVariant": "UpdateTransition",
+      "rustCommandLine": 287,
+      "controlCandidates": [
+        {
+          "file": "apps/editor-ui/src/features/editor/panels/transition-panel.tsx",
+          "line": 203,
+          "event": "onValueChange",
+          "offset": 8025
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/panels/transition-panel.tsx",
+          "line": 214,
+          "event": "onChange",
+          "offset": 8530
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/panels/transition-panel.tsx",
+          "line": 256,
+          "event": "onChange",
+          "offset": 10647
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/panels/transition-panel.tsx",
+          "line": 273,
+          "event": "onCheckedChange",
+          "offset": 11508
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/panels/transition-panel.tsx",
+          "line": 437,
+          "event": "onValueChange",
+          "offset": 18442
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/panels/transition-panel.tsx",
+          "line": 483,
+          "event": "onChange",
+          "offset": 20584
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/panels/transition-panel.tsx",
+          "line": 497,
+          "event": "onValueChange",
+          "offset": 21122
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/panels/transition-panel.tsx",
+          "line": 545,
+          "event": "onCheckedChange",
+          "offset": 23478
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/timeline/timeline.tsx",
+          "line": 731,
+          "event": "onMouseDown",
+          "offset": 36937
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/timeline/timeline.tsx",
+          "line": 740,
+          "event": "onMouseDown",
+          "offset": 38003
+        }
+      ]
+    },
+    "SET_SELECTION": {
+      "registryKind": "ts_transport",
+      "registryLine": 297,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setSelection",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 106
+        }
+      ],
+      "rustVariant": "SetSelection",
+      "rustCommandLine": 292,
+      "controlCandidates": []
+    },
+    "SET_PLAYHEAD": {
+      "registryKind": "ts_transport",
+      "registryLine": 298,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setPlayhead",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 120
+        }
+      ],
+      "rustVariant": "SetPlayhead",
+      "rustCommandLine": 294,
+      "controlCandidates": [
+        {
+          "file": "apps/editor-ui/src/features/editor/scene/preview-transport.tsx",
+          "line": 237,
+          "event": "onPointerDown",
+          "offset": 8386
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/scene/preview-transport.tsx",
+          "line": 238,
+          "event": "onPointerMove",
+          "offset": 8422
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/scene/preview-transport.tsx",
+          "line": 272,
+          "event": "onClick",
+          "offset": 9510
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/scene/preview-transport.tsx",
+          "line": 307,
+          "event": "onClick",
+          "offset": 11213
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/timeline/header.tsx",
+          "line": 723,
+          "event": "onClick",
+          "offset": 30217
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/timeline/header.tsx",
+          "line": 738,
+          "event": "onClick",
+          "offset": 31051
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/timeline/header.tsx",
+          "line": 755,
+          "event": "onClick",
+          "offset": 31926
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/timeline/ruler.tsx",
+          "line": 380,
+          "event": "onPointerDown",
+          "offset": 14974
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/timeline/ruler.tsx",
+          "line": 381,
+          "event": "onPointerMove",
+          "offset": 15016
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/timeline/ruler.tsx",
+          "line": 382,
+          "event": "onPointerUp",
+          "offset": 15058
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/timeline/ruler.tsx",
+          "line": 383,
+          "event": "onPointerCancel",
+          "offset": 15088
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/timeline/timeline.tsx",
+          "line": 711,
+          "event": "onPointerDown",
+          "offset": 34104
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/timeline/timeline.tsx",
+          "line": 712,
+          "event": "onPointerMove",
+          "offset": 34158
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/timeline/timeline.tsx",
+          "line": 713,
+          "event": "onPointerUp",
+          "offset": 34212
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/timeline/timeline.tsx",
+          "line": 714,
+          "event": "onPointerCancel",
+          "offset": 34253
+        }
+      ]
+    },
+    "SET_PLAYING": {
+      "registryKind": "ts_transport",
+      "registryLine": 299,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setPlaying",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 410
+        }
+      ],
+      "rustVariant": "SetPlaying",
+      "rustCommandLine": 296,
+      "controlCandidates": [
+        {
+          "file": "apps/editor-ui/src/features/editor/scene/preview-transport.tsx",
+          "line": 280,
+          "event": "onClick",
+          "offset": 9729
+        }
+      ]
+    },
+    "SET_PLAYBACK_RATE": {
+      "registryKind": "ts_transport",
+      "registryLine": 300,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setTimelinePlaybackRate",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 429
+        }
+      ],
+      "rustVariant": "SetPlaybackRate",
+      "rustCommandLine": 298,
+      "controlCandidates": []
+    },
+    "SET_MARK_IN": {
+      "registryKind": "ts_ui",
+      "registryLine": 301,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setMarkIn",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 415
+        }
+      ],
+      "rustVariant": "SetMarkIn",
+      "rustCommandLine": 300,
+      "controlCandidates": []
+    },
+    "SET_MARK_OUT": {
+      "registryKind": "ts_ui",
+      "registryLine": 302,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setMarkOut",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 420
+        }
+      ],
+      "rustVariant": "SetMarkOut",
+      "rustCommandLine": 302,
+      "controlCandidates": []
+    },
+    "CLEAR_MARKS": {
+      "registryKind": "ts_ui",
+      "registryLine": 303,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "clearMarks",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 425
+        }
+      ],
+      "rustVariant": "ClearMarks",
+      "rustCommandLine": 304,
+      "controlCandidates": []
+    },
+    "SET_ZOOM": {
+      "registryKind": "ts_ui",
+      "registryLine": 304,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setZoom",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 132
+        }
+      ],
+      "rustVariant": "SetZoom",
+      "rustCommandLine": 306,
+      "controlCandidates": []
+    },
+    "SET_SCROLL": {
+      "registryKind": "ts_ui",
+      "registryLine": 305,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setScroll",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 136
+        }
+      ],
+      "rustVariant": "SetScroll",
+      "rustCommandLine": 308,
+      "controlCandidates": []
+    },
+    "SET_CANVAS": {
+      "registryKind": "ts_content",
+      "registryLine": 306,
+      "registryTarget": "reducer::settings",
+      "factories": [
+        {
+          "name": "setCanvas",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 169
+        }
+      ],
+      "rustVariant": "SetCanvas",
+      "rustCommandLine": 315,
+      "controlCandidates": []
+    },
+    "SET_FPS": {
+      "registryKind": "ts_content",
+      "registryLine": 307,
+      "registryTarget": "reducer::settings",
+      "factories": [
+        {
+          "name": "setFps",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 173
+        }
+      ],
+      "rustVariant": "SetFps",
+      "rustCommandLine": 317,
+      "controlCandidates": []
+    },
+    "SET_SEQUENCE_SETTINGS": {
+      "registryKind": "ts_content",
+      "registryLine": 308,
+      "registryTarget": "reducer::settings",
+      "factories": [
+        {
+          "name": "setSequenceSettings",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 184
+        }
+      ],
+      "rustVariant": "SetSequenceSettings",
+      "rustCommandLine": 319,
+      "controlCandidates": []
+    },
+    "SET_PROJECT_NAME": {
+      "registryKind": "ts_content",
+      "registryLine": 309,
+      "registryTarget": "reducer::settings",
+      "factories": [
+        {
+          "name": "setProjectName",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 195
+        }
+      ],
+      "rustVariant": "SetProjectName",
+      "rustCommandLine": 332,
+      "controlCandidates": []
+    },
+    "UNDO": {
+      "registryKind": "ts_transport",
+      "registryLine": 310,
+      "registryTarget": "Store::undo",
+      "factories": [
+        {
+          "name": "undo",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 201
+        }
+      ],
+      "rustVariant": "Undo",
+      "rustCommandLine": 334,
+      "controlCandidates": []
+    },
+    "REDO": {
+      "registryKind": "ts_transport",
+      "registryLine": 311,
+      "registryTarget": "Store::redo",
+      "factories": [
+        {
+          "name": "redo",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 205
+        }
+      ],
+      "rustVariant": "Redo",
+      "rustCommandLine": 336,
+      "controlCandidates": []
+    },
+    "SET_CLIP_LABEL": {
+      "registryKind": "ts_content",
+      "registryLine": 312,
+      "registryTarget": "reducer::clips",
+      "factories": [
+        {
+          "name": "setClipLabel",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 25
+        }
+      ],
+      "rustVariant": "SetClipLabel",
+      "rustCommandLine": 338,
+      "controlCandidates": []
+    },
+    "SET_LAYOUT": {
+      "registryKind": "ts_ui",
+      "registryLine": 313,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setLayout",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 127
+        },
+        {
+          "name": "setActiveMenuItem",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 143
+        },
+        {
+          "name": "setShowMenuItem",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 147
+        },
+        {
+          "name": "setShowControlItem",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 151
+        },
+        {
+          "name": "setFloatingControl",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 155
+        },
+        {
+          "name": "setDrawerOpen",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 159
+        },
+        {
+          "name": "setShowVideoScopes",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 163
+        },
+        {
+          "name": "setWorkspace",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 167
+        }
+      ],
+      "rustVariant": "SetLayout",
+      "rustCommandLine": 343,
+      "controlCandidates": []
+    },
+    "SET_GLOBAL_GRADING": {
+      "registryKind": "ts_content",
+      "registryLine": 314,
+      "registryTarget": "reducer::settings",
+      "factories": [
+        {
+          "name": "setGlobalGrading",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 177
+        }
+      ],
+      "rustVariant": "SetGlobalGrading",
+      "rustCommandLine": 345,
+      "controlCandidates": []
+    },
+    "SET_PROJECT_MASTER_VOLUME": {
+      "registryKind": "ts_content",
+      "registryLine": 315,
+      "registryTarget": "reducer::settings",
+      "factories": [
+        {
+          "name": "setProjectMasterVolume",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 189
+        }
+      ],
+      "rustVariant": "SetProjectMasterVolume",
+      "rustCommandLine": 355,
+      "controlCandidates": []
+    },
+    "SET_ROTOSCOPE_PANEL_OPEN": {
+      "registryKind": "ts_ui",
+      "registryLine": 316,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setRotoscopePanelOpen",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 234
+        }
+      ],
+      "rustVariant": "SetRotoscopePanelOpen",
+      "rustCommandLine": 357,
+      "controlCandidates": []
+    },
+    "SET_ROTOSCOPE_PANEL_POSITION": {
+      "registryKind": "ts_ui",
+      "registryLine": 317,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setRotoscopePanelPosition",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 239
+        }
+      ],
+      "rustVariant": "SetRotoscopePanelPosition",
+      "rustCommandLine": 359,
+      "controlCandidates": []
+    },
+    "SET_TEXT_BEHIND_ROTOSCOPE": {
+      "registryKind": "ts_content",
+      "registryLine": 318,
+      "registryTarget": "reducer::clips",
+      "factories": [
+        {
+          "name": "setTextBehindRotoscopeSubject",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 247
+        }
+      ],
+      "rustVariant": "SetTextBehindRotoscope",
+      "rustCommandLine": 361,
+      "controlCandidates": []
+    },
+    "SET_CLIP_ROTOSCOPE_FLAGS": {
+      "registryKind": "ts_content",
+      "registryLine": 319,
+      "registryTarget": "reducer::clips",
+      "factories": [
+        {
+          "name": "setClipRotoscopeFlags",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 252
+        }
+      ],
+      "rustVariant": "SetClipRotoscopeFlags",
+      "rustCommandLine": 363,
+      "controlCandidates": []
+    },
+    "SET_AUDIO_GRAPH_PANEL_OPEN": {
+      "registryKind": "ts_ui",
+      "registryLine": 320,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setAudioGraphPanelOpen",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 10
+        }
+      ],
+      "rustVariant": "SetAudioGraphPanelOpen",
+      "rustCommandLine": 377,
+      "controlCandidates": []
+    },
+    "SET_AUDIO_GRAPH_PANEL_POSITION": {
+      "registryKind": "ts_ui",
+      "registryLine": 321,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setAudioGraphPanelPosition",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 15
+        }
+      ],
+      "rustVariant": "SetAudioGraphPanelPosition",
+      "rustCommandLine": 379,
+      "controlCandidates": []
+    },
+    "SET_CROP_TARGET": {
+      "registryKind": "ts_ui",
+      "registryLine": 322,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setCropTarget",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 195
+        }
+      ],
+      "rustVariant": "SetCropTarget",
+      "rustCommandLine": 381,
+      "controlCandidates": []
+    },
+    "SET_CROP_AREA": {
+      "registryKind": "ts_ui",
+      "registryLine": 323,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setCropArea",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 199
+        }
+      ],
+      "rustVariant": "SetCropArea",
+      "rustCommandLine": 383,
+      "controlCandidates": []
+    },
+    "SET_CROP_SRC": {
+      "registryKind": "ts_ui",
+      "registryLine": 324,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setCropSrc",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 203
+        }
+      ],
+      "rustVariant": "SetCropSrc",
+      "rustCommandLine": 385,
+      "controlCandidates": []
+    },
+    "SET_CROP_ELEMENT": {
+      "registryKind": "ts_ui",
+      "registryLine": 325,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setCropElement",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 207
+        }
+      ],
+      "rustVariant": "SetCropElement",
+      "rustCommandLine": 387,
+      "controlCandidates": []
+    },
+    "SET_CROP_STATE": {
+      "registryKind": "ts_ui",
+      "registryLine": 326,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setCropState",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 211
+        }
+      ],
+      "rustVariant": "SetCropState",
+      "rustCommandLine": 389,
+      "controlCandidates": []
+    },
+    "CLEAR_CROP": {
+      "registryKind": "ts_ui",
+      "registryLine": 327,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "clearCrop",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 220
+        }
+      ],
+      "rustVariant": "ClearCrop",
+      "rustCommandLine": 400,
+      "controlCandidates": []
+    },
+    "SET_EXPORT_STATE": {
+      "registryKind": "ts_transport",
+      "registryLine": 328,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setExportState",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 226
+        }
+      ],
+      "rustVariant": "SetExportState",
+      "rustCommandLine": 402,
+      "controlCandidates": []
+    },
+    "SET_FOLDER_STATE": {
+      "registryKind": "ts_ui",
+      "registryLine": 329,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setFolderState",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 245
+        }
+      ],
+      "rustVariant": "SetFolderState",
+      "rustCommandLine": 429,
+      "controlCandidates": []
+    },
+    "SET_TOOL": {
+      "registryKind": "ts_ui",
+      "registryLine": 330,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setTool",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 256
+        }
+      ],
+      "rustVariant": "SetTool",
+      "rustCommandLine": 436,
+      "controlCandidates": []
+    },
+    "ADD_UPLOAD": {
+      "registryKind": "ts_content",
+      "registryLine": 331,
+      "registryTarget": "reducer::media",
+      "factories": [
+        {
+          "name": "addUpload",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 262
+        }
+      ],
+      "rustVariant": "AddUpload",
+      "rustCommandLine": 438,
+      "controlCandidates": [
+        {
+          "file": "apps/editor-ui/src/features/editor/panels/audio-lab/AudioLabPanel.tsx",
+          "line": 408,
+          "event": "onClick",
+          "offset": 17249
+        }
+      ]
+    },
+    "UPDATE_UPLOAD": {
+      "registryKind": "ts_content",
+      "registryLine": 332,
+      "registryTarget": "reducer::media",
+      "factories": [
+        {
+          "name": "updateUpload",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 266
+        }
+      ],
+      "rustVariant": "UpdateUpload",
+      "rustCommandLine": 440,
+      "controlCandidates": []
+    },
+    "REMOVE_UPLOAD": {
+      "registryKind": "ts_content",
+      "registryLine": 333,
+      "registryTarget": "reducer::media",
+      "factories": [
+        {
+          "name": "removeUpload",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 270
+        }
+      ],
+      "rustVariant": "RemoveUpload",
+      "rustCommandLine": 442,
+      "controlCandidates": []
+    },
+    "CLEAR_UPLOADS": {
+      "registryKind": "ts_content",
+      "registryLine": 334,
+      "registryTarget": "reducer::media",
+      "factories": [
+        {
+          "name": "clearUploads",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 274
+        }
+      ],
+      "rustVariant": "ClearUploads",
+      "rustCommandLine": 444,
+      "controlCandidates": []
+    },
+    "ADD_FOLDER": {
+      "registryKind": "ts_content",
+      "registryLine": 335,
+      "registryTarget": "reducer::media",
+      "factories": [
+        {
+          "name": "addFolder",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 278
+        }
+      ],
+      "rustVariant": "AddFolder",
+      "rustCommandLine": 446,
+      "controlCandidates": []
+    },
+    "REMOVE_FOLDER": {
+      "registryKind": "ts_content",
+      "registryLine": 336,
+      "registryTarget": "reducer::media",
+      "factories": [
+        {
+          "name": "removeFolder",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 282
+        }
+      ],
+      "rustVariant": "RemoveFolder",
+      "rustCommandLine": 448,
+      "controlCandidates": []
+    },
+    "RENAME_FOLDER": {
+      "registryKind": "ts_content",
+      "registryLine": 337,
+      "registryTarget": "reducer::media",
+      "factories": [
+        {
+          "name": "renameFolder",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 286
+        }
+      ],
+      "rustVariant": "RenameFolder",
+      "rustCommandLine": 450,
+      "controlCandidates": []
+    },
+    "MOVE_FILE_TO_FOLDER": {
+      "registryKind": "ts_content",
+      "registryLine": 338,
+      "registryTarget": "reducer::media",
+      "factories": [
+        {
+          "name": "moveFileToFolder",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 290
+        }
+      ],
+      "rustVariant": "MoveFileToFolder",
+      "rustCommandLine": 452,
+      "controlCandidates": []
+    },
+    "ADD_MEDIA_ASSET": {
+      "registryKind": "ts_content",
+      "registryLine": 340,
+      "registryTarget": "reducer::media",
+      "factories": [
+        {
+          "name": "addMediaAsset",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 294
+        }
+      ],
+      "rustVariant": "AddMediaAsset",
+      "rustCommandLine": 457,
+      "controlCandidates": [
+        {
+          "file": "apps/editor-ui/src/features/editor/panels/audio-lab/AudioLabPanel.tsx",
+          "line": 408,
+          "event": "onClick",
+          "offset": 17249
+        }
+      ]
+    },
+    "UPDATE_MEDIA_ASSET_SOURCE_REVIEW": {
+      "registryKind": "ts_review",
+      "registryLine": 341,
+      "registryTarget": "reducer::media",
+      "factories": [
+        {
+          "name": "updateMediaAssetSourceReview",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 298
+        }
+      ],
+      "rustVariant": "UpdateMediaAssetSourceReview",
+      "rustCommandLine": 462,
+      "controlCandidates": []
+    },
+    "SET_UPLOAD_MODAL": {
+      "registryKind": "ts_ui",
+      "registryLine": 347,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setUploadModal",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 305
+        }
+      ],
+      "rustVariant": "SetUploadModal",
+      "rustCommandLine": 480,
+      "controlCandidates": []
+    },
+    "SET_FONTS": {
+      "registryKind": "ts_content",
+      "registryLine": 348,
+      "registryTarget": "reducer::settings",
+      "factories": [
+        {
+          "name": "setFonts",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 311
+        }
+      ],
+      "rustVariant": "SetFonts",
+      "rustCommandLine": 482,
+      "controlCandidates": []
+    },
+    "SET_TRACK_EFFECTS": {
+      "registryKind": "ts_content",
+      "registryLine": 349,
+      "registryTarget": "reducer::effects",
+      "factories": [
+        {
+          "name": "setTrackEffects",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+          "line": 163
+        }
+      ],
+      "rustVariant": "SetTrackEffects",
+      "rustCommandLine": 484,
+      "controlCandidates": []
+    },
+    "SET_KEYFRAME_TRACK": {
+      "registryKind": "ts_content",
+      "registryLine": 350,
+      "registryTarget": "reducer::keyframes",
+      "factories": [
+        {
+          "name": "setKeyframeTrack",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 317
+        }
+      ],
+      "rustVariant": "SetKeyframeTrack",
+      "rustCommandLine": 489,
+      "controlCandidates": []
+    },
+    "REMOVE_KEYFRAME_TRACK": {
+      "registryKind": "ts_content",
+      "registryLine": 351,
+      "registryTarget": "reducer::keyframes",
+      "factories": [
+        {
+          "name": "removeKeyframeTrack",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 325
+        }
+      ],
+      "rustVariant": "RemoveKeyframeTrack",
+      "rustCommandLine": 495,
+      "controlCandidates": []
+    },
+    "SET_KEYFRAME_TRACKS": {
+      "registryKind": "ts_content",
+      "registryLine": 352,
+      "registryTarget": "reducer::keyframes",
+      "factories": [
+        {
+          "name": "setKeyframeTracks",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 336
+        }
+      ],
+      "rustVariant": "SetKeyframeTracks",
+      "rustCommandLine": 501,
+      "controlCandidates": []
+    },
+    "REMOVE_KEYFRAME_TRACKS": {
+      "registryKind": "ts_content",
+      "registryLine": 353,
+      "registryTarget": "reducer::keyframes",
+      "factories": [
+        {
+          "name": "removeKeyframeTracks",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 343
+        }
+      ],
+      "rustVariant": "RemoveKeyframeTracks",
+      "rustCommandLine": 503,
+      "controlCandidates": []
+    },
+    "CLEAR_KEYFRAMES_FOR_CLIP": {
+      "registryKind": "ts_content",
+      "registryLine": 354,
+      "registryTarget": "reducer::keyframes",
+      "factories": [
+        {
+          "name": "clearKeyframesForClip",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 350
+        }
+      ],
+      "rustVariant": "ClearKeyframesForClip",
+      "rustCommandLine": 508,
+      "controlCandidates": []
+    },
+    "SET_BACKGROUND": {
+      "registryKind": "ts_content",
+      "registryLine": 355,
+      "registryTarget": "reducer::settings",
+      "factories": [
+        {
+          "name": "setBackground",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 364
+        }
+      ],
+      "rustVariant": "SetBackground",
+      "rustCommandLine": 510,
+      "controlCandidates": []
+    },
+    "SET_VIEW_TIMELINE": {
+      "registryKind": "ts_ui",
+      "registryLine": 356,
+      "registryTarget": "reducer::ui",
+      "factories": [
+        {
+          "name": "setViewTimeline",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 368
+        }
+      ],
+      "rustVariant": "SetViewTimeline",
+      "rustCommandLine": 512,
+      "controlCandidates": []
+    },
+    "ADD_MARKER": {
+      "registryKind": "ts_content",
+      "registryLine": 357,
+      "registryTarget": "reducer::markers",
+      "factories": [
+        {
+          "name": "addMarker",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 374
+        }
+      ],
+      "rustVariant": "AddMarker",
+      "rustCommandLine": 514,
+      "controlCandidates": [
+        {
+          "file": "apps/editor-ui/src/features/editor/panels/source-monitor/SourceMonitor.tsx",
+          "line": 222,
+          "event": "onKeyDown",
+          "offset": 8886
+        }
+      ]
+    },
+    "REMOVE_MARKER": {
+      "registryKind": "ts_content",
+      "registryLine": 358,
+      "registryTarget": "reducer::markers",
+      "factories": [
+        {
+          "name": "removeMarker",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 378
+        }
+      ],
+      "rustVariant": "RemoveMarker",
+      "rustCommandLine": 516,
+      "controlCandidates": [
+        {
+          "file": "apps/editor-ui/src/features/editor/panels/timeline-markers.tsx",
+          "line": 397,
+          "event": "onClick",
+          "offset": 14237
+        }
+      ]
+    },
+    "UPDATE_MARKER": {
+      "registryKind": "ts_content",
+      "registryLine": 359,
+      "registryTarget": "reducer::markers",
+      "factories": [
+        {
+          "name": "updateMarker",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 382
+        }
+      ],
+      "rustVariant": "UpdateMarker",
+      "rustCommandLine": 518,
+      "controlCandidates": [
+        {
+          "file": "apps/editor-ui/src/features/editor/panels/timeline-markers.tsx",
+          "line": 289,
+          "event": "onKeyDown",
+          "offset": 10007
+        },
+        {
+          "file": "apps/editor-ui/src/features/editor/panels/timeline-markers.tsx",
+          "line": 411,
+          "event": "onClick",
+          "offset": 14914
+        }
+      ]
+    },
+    "MOVE_MARKER": {
+      "registryKind": "ts_content",
+      "registryLine": 360,
+      "registryTarget": "reducer::markers",
+      "factories": [
+        {
+          "name": "moveMarker",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 386
+        }
+      ],
+      "rustVariant": "MoveMarker",
+      "rustCommandLine": 520,
+      "controlCandidates": []
+    },
+    "CLEAR_MARKERS": {
+      "registryKind": "ts_content",
+      "registryLine": 361,
+      "registryTarget": "reducer::markers",
+      "factories": [
+        {
+          "name": "clearMarkers",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 390
+        }
+      ],
+      "rustVariant": "ClearMarkers",
+      "rustCommandLine": 522,
+      "controlCandidates": []
+    },
+    "ADD_SOURCE_MARKER": {
+      "registryKind": "ts_review",
+      "registryLine": 362,
+      "registryTarget": "reducer::markers",
+      "factories": [
+        {
+          "name": "addSourceMarker",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 394
+        }
+      ],
+      "rustVariant": "AddSourceMarker",
+      "rustCommandLine": 524,
+      "controlCandidates": []
+    },
+    "UPDATE_SOURCE_MARKER": {
+      "registryKind": "ts_review",
+      "registryLine": 363,
+      "registryTarget": "reducer::markers",
+      "factories": [
+        {
+          "name": "updateSourceMarker",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 398
+        }
+      ],
+      "rustVariant": "UpdateSourceMarker",
+      "rustCommandLine": 526,
+      "controlCandidates": []
+    },
+    "REMOVE_SOURCE_MARKER": {
+      "registryKind": "ts_review",
+      "registryLine": 364,
+      "registryTarget": "reducer::markers",
+      "factories": [
+        {
+          "name": "removeSourceMarker",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 402
+        }
+      ],
+      "rustVariant": "RemoveSourceMarker",
+      "rustCommandLine": 528,
+      "controlCandidates": []
+    },
+    "APPLY_SEGMENT_CACHE": {
+      "registryKind": "ts_content",
+      "registryLine": 365,
+      "registryTarget": "reducer::clips",
+      "factories": [
+        {
+          "name": "applySegmentCache",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+          "line": 108
+        }
+      ],
+      "rustVariant": "ApplySegmentCache",
+      "rustCommandLine": 530,
+      "controlCandidates": []
+    },
+    "INVALIDATE_SEGMENT_CACHE": {
+      "registryKind": "ts_content",
+      "registryLine": 366,
+      "registryTarget": "reducer::clips",
+      "factories": [
+        {
+          "name": "invalidateSegmentCache",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+          "line": 124
+        }
+      ],
+      "rustVariant": "InvalidateSegmentCache",
+      "rustCommandLine": 536,
+      "controlCandidates": []
+    },
+    "SET_GUIDES": {
+      "registryKind": "ts_content",
+      "registryLine": 367,
+      "registryTarget": "reducer::settings",
+      "factories": [
+        {
+          "name": "setGuides",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 173
+        }
+      ],
+      "rustVariant": "SetGuides",
+      "rustCommandLine": 538,
+      "controlCandidates": []
+    },
+    "RIPPLE_DELETE": {
+      "registryKind": "ts_content",
+      "registryLine": 370,
+      "registryTarget": "reducer::clips",
+      "factories": [
+        {
+          "name": "rippleDelete",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 437
+        }
+      ],
+      "rustVariant": "RippleDelete",
+      "rustCommandLine": 551,
+      "controlCandidates": []
+    },
+    "MASK_ASSET_CREATE": {
+      "registryKind": "test_only",
+      "registryLine": 381,
+      "registryTarget": "reducer::masks",
+      "factories": [],
+      "rustVariant": "MaskAssetCreate",
+      "rustCommandLine": 661,
+      "controlCandidates": []
+    },
+    "MASK_ASSET_UPDATE": {
+      "registryKind": "test_only",
+      "registryLine": 382,
+      "registryTarget": "reducer::masks",
+      "factories": [],
+      "rustVariant": "MaskAssetUpdate",
+      "rustCommandLine": 670,
+      "controlCandidates": []
+    },
+    "MASK_ASSET_DELETE": {
+      "registryKind": "test_only",
+      "registryLine": 383,
+      "registryTarget": "reducer::masks",
+      "factories": [],
+      "rustVariant": "MaskAssetDelete",
+      "rustCommandLine": 678,
+      "controlCandidates": []
+    },
+    "MASK_ASSET_DUPLICATE": {
+      "registryKind": "test_only",
+      "registryLine": 384,
+      "registryTarget": "reducer::masks",
+      "factories": [],
+      "rustVariant": "MaskAssetDuplicate",
+      "rustCommandLine": 686,
+      "controlCandidates": []
+    },
+    "MASK_ASSET_LINK": {
+      "registryKind": "test_only",
+      "registryLine": 385,
+      "registryTarget": "reducer::masks",
+      "factories": [],
+      "rustVariant": "MaskAssetLink",
+      "rustCommandLine": 695,
+      "controlCandidates": []
+    },
+    "MASK_ASSET_UNLINK": {
+      "registryKind": "test_only",
+      "registryLine": 386,
+      "registryTarget": "reducer::masks",
+      "factories": [],
+      "rustVariant": "MaskAssetUnlink",
+      "rustCommandLine": 703,
+      "controlCandidates": []
+    },
+    "LOAD_PROJECT": {
+      "factories": [],
+      "rustVariant": "LoadProject",
+      "rustCommandLine": 95,
+      "controlCandidates": []
+    },
+    "ATTACH_PROXY": {
+      "factories": [],
+      "rustVariant": "AttachProxy",
+      "rustCommandLine": 469,
+      "controlCandidates": []
+    },
+    "DETACH_PROXY": {
+      "factories": [],
+      "rustVariant": "DetachProxy",
+      "rustCommandLine": 475,
+      "controlCandidates": []
+    },
+    "SET_PROXY_ACTIVE": {
+      "factories": [],
+      "rustVariant": "SetProxyActive",
+      "rustCommandLine": 478,
+      "controlCandidates": []
+    },
+    "COPY_SELECTION": {
+      "factories": [],
+      "rustVariant": "CopySelection",
+      "rustCommandLine": 574,
+      "controlCandidates": []
+    },
+    "PASTE_AT_PLAYHEAD": {
+      "factories": [],
+      "rustVariant": "PasteAtPlayhead",
+      "rustCommandLine": 583,
+      "controlCandidates": []
+    },
+    "CUT_SELECTION": {
+      "factories": [],
+      "rustVariant": "CutSelection",
+      "rustCommandLine": 589,
+      "controlCandidates": []
+    },
+    "KEYFRAME_ADD": {
+      "factories": [],
+      "rustVariant": "KeyframeAdd",
+      "rustCommandLine": 595,
+      "controlCandidates": []
+    },
+    "KEYFRAME_UPDATE": {
+      "factories": [],
+      "rustVariant": "KeyframeUpdate",
+      "rustCommandLine": 609,
+      "controlCandidates": []
+    },
+    "KEYFRAME_REMOVE": {
+      "factories": [],
+      "rustVariant": "KeyframeRemove",
+      "rustCommandLine": 620,
+      "controlCandidates": []
+    },
+    "KEYFRAME_MOVE": {
+      "factories": [],
+      "rustVariant": "KeyframeMove",
+      "rustCommandLine": 627,
+      "controlCandidates": []
+    },
+    "MASK_ADD": {
+      "factories": [],
+      "rustVariant": "MaskAdd",
+      "rustCommandLine": 636,
+      "controlCandidates": []
+    },
+    "MASK_UPDATE": {
+      "factories": [],
+      "rustVariant": "MaskUpdate",
+      "rustCommandLine": 644,
+      "controlCandidates": []
+    },
+    "MASK_REMOVE": {
+      "factories": [],
+      "rustVariant": "MaskRemove",
+      "rustCommandLine": 652,
+      "controlCandidates": []
+    },
+    "EFFECT_COPY": {
+      "factories": [],
+      "rustVariant": "EffectCopy",
+      "rustCommandLine": 711,
+      "controlCandidates": []
+    },
+    "EFFECT_COPY_ALL": {
+      "factories": [],
+      "rustVariant": "EffectCopyAll",
+      "rustCommandLine": 717,
+      "controlCandidates": []
+    },
+    "EFFECT_PASTE": {
+      "factories": [],
+      "rustVariant": "EffectPaste",
+      "rustCommandLine": 721,
+      "controlCandidates": []
+    },
+    "SHAPE_ADD": {
+      "factories": [],
+      "rustVariant": "ShapeAdd",
+      "rustCommandLine": 726,
+      "controlCandidates": []
+    },
+    "SET_SCENE_MOVEABLE_REF": {
+      "factories": [
+        {
+          "name": "setSceneMoveableRef",
+          "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+          "line": 360
+        }
+      ],
+      "controlCandidates": []
+    }
+  }
+}
