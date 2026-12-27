@@ -1,0 +1,31 @@
+{
+  "command": "cargo build --offline --manifest-path rust/export/Cargo.toml -p ner-audio -j 1 --message-format=json",
+  "result": "success, fresh Cargo artifacts",
+  "note": "Mixer uses Cargo-selected root library and matching protocol. Combined reducer/decode probe uses the separate 446aa audio artifact to avoid linking duplicate dependency graphs. Audio Lab core artifact is prebuilt.",
+  "files": [
+    {
+      "path": "rust\\export\\crates\\audio\\src\\lib.rs",
+      "sha256": "e345d18dfd988e50f7c408ac3c7508addb10dc1e703b5cbe5d38965f2a058fbe"
+    },
+    {
+      "path": "rust\\export\\crates\\protocol\\src\\snapshot.rs",
+      "sha256": "42e10cf94fbaf4b8e0b7d6b9a01eec3b2cb4ee39748b4cad3ff2b739a614f650"
+    },
+    {
+      "path": "D:\\octavius-tauri-target\\debug\\libner_audio.rlib",
+      "sha256": "d07ea661ca8ba36482d89da9b9f33051a43a7ce9bd3c0660258154d3ec3b957d"
+    },
+    {
+      "path": "D:\\octavius-tauri-target\\debug\\deps\\libner_protocol-de5ad0e6671d6741.rlib",
+      "sha256": "d89ccc7036b39d2ece31436997a3f7813a764b505526ed03fa1c5d73a6d36930"
+    },
+    {
+      "path": "D:\\octavius-tauri-target\\debug\\deps\\libner_audio-446aa966423bf29f.rlib",
+      "sha256": "7682dd102625882e3d6fcf87b604e879e8a041857107aba7bde1596d8e1c6acc"
+    },
+    {
+      "path": "D:\\octavius-tauri-target\\debug\\deps\\liboctavius_audio_lab_core-505ace9047e93813.rlib",
+      "sha256": "b646a7fb5a7b75df262ef55727c257c7de50a20354e52ca56425e5227f9a4338"
+    }
+  ]
+}
