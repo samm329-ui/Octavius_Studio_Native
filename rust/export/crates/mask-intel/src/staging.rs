@@ -120,8 +120,14 @@ impl MatteSetStager {
     pub fn begin(temp_root: &Path, staging_id: &str, spec: MatteSetSpec) -> MaskResult<Self> {
         spec.validate()?;
         validate_staging_id(staging_id)?;
+        fs::create_dir_all(temp_root)?;
         let temp_dir = temp_root.join(staging_id);
-        fs::create_dir_all(temp_dir.join("frames"))?;
+        // Exclusive creation establishes ownership, including after a process restart.
+        fs::create_dir(&temp_dir)?;
+        if let Err(error) = fs::create_dir(temp_dir.join("frames")) {
+            let _ = fs::remove_dir(&temp_dir);
+            return Err(error.into());
+        }
         let expected = spec.expected_pts_us.iter().copied().collect();
         Ok(Self {
             spec,
@@ -203,16 +209,16 @@ impl MatteSetStager {
         let version_dir = assets_root
             .join(&self.spec.set_id)
             .join(format!("v{}", self.spec.version));
-        let result = finish_inner(&self, &version_dir);
-        if result.is_ok() {
-            let _ = fs::remove_dir_all(&self.temp_dir);
-        }
-        result
+        finish_inner(&self, &version_dir)
     }
 
     /// Discard the transfer. Only this staging session's temp directory is
     /// removed.
-    pub fn abort(self) {
+    pub fn abort(self) {}
+}
+
+impl Drop for MatteSetStager {
+    fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.temp_dir);
     }
 }
