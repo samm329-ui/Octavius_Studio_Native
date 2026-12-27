@@ -113,6 +113,8 @@ export interface NativeMediaClient {
 	probeMedia(path: string): Promise<NativeProbeResult | null>;
 	/** Transactional library import (one native undo entry). */
 	importMedia(path: string): Promise<NativeImportResult | null>;
+	/** Prepare a replacement without mutating the project. */
+	prepareRelinkMedia?(path: string, expectedEpoch: string): Promise<(NativeImportResult & { probe?: unknown }) | null>;
 	/**
 	 * Stop the in-flight heavy media import. Cooperative: the ingest
 	 * stages fail fast at their next checkpoint ("import cancelled") and
@@ -168,6 +170,9 @@ export function createNativeMediaClient(
 
 		importMedia: (path: string) =>
 			settle(invoke<NativeImportResult>("octavius_import_media", { path })),
+
+		prepareRelinkMedia: (path: string, expectedEpoch: string) =>
+			settle(invoke<NativeImportResult>("octavius_prepare_relink_media", { path, expectedEpoch })),
 
 		cancelImport: () =>
 			settle(invoke<void>("octavius_cancel_import")).then(() => undefined),
