@@ -1,6 +1,7 @@
 param(
     [string]$Configuration = "release",
     [string]$Version = "0.2.0",
+    [string]$MaskBundle,
     # F-04: explicit ZIP-only mode. Without this switch a release MUST
     # produce both the portable ZIP (with FFmpeg/FFprobe bundled) and the
     # MSI; missing tools fail the build instead of silently downgrading.
@@ -60,6 +61,7 @@ function Invoke-ReleaseBuild {
     param(
         [string]$Configuration = "release",
         [string]$Version = "0.2.0",
+        [string]$MaskBundle,
         [switch]$SkipMsi
     )
 
@@ -169,6 +171,27 @@ Copy-Item $GstStage -Destination (Join-Path $StageDir 'gstreamer-runtime') -Recu
 # need a globally installed SDK or a modified PATH.
 Get-ChildItem (Join-Path $GstStage 'bin') -Filter '*.dll' | ForEach-Object {
     Copy-Item $_.FullName -Destination $StageDir -Force
+}
+# ONNX Runtime and DirectML are loaded from beside the executable. The build
+# script has already verified the manifest and all redistributable hashes.
+$OnnxStage = Join-Path $TauriDir 'onnx-runtime'
+New-Item -ItemType Directory -Force -Path (Join-Path $StageDir 'onnx-runtime') | Out-Null
+foreach ($dll in @('onnxruntime.dll', 'DirectML.dll')) {
+    Assert-RequiredFile (Join-Path $OnnxStage $dll) "pinned inference runtime"
+    Copy-Item (Join-Path $OnnxStage $dll) -Destination (Join-Path $StageDir 'onnx-runtime')
+}
+Copy-Item (Join-Path $OnnxStage 'licenses') -Destination (Join-Path $StageDir 'onnx-runtime') -Recurse
+if ($MaskBundle) {
+    $MaskVerifier = Join-Path $Root 'docs/native-professional-qualification-2026-12-26/mask_bundle.py'
+    & python -c "import runpy,sys; runpy.run_path(sys.argv[1])['verify_mask_bundle'](sys.argv[2])" $MaskVerifier $MaskBundle
+    if ($LASTEXITCODE -ne 0) { throw "Pinned mask bundle verification failed" }
+    $MaskStage = Join-Path $StageDir 'models/masks/sam2.1-tiny-video-onnx'
+    New-Item -ItemType Directory -Force -Path $MaskStage | Out-Null
+    foreach ($file in @('vision_encoder.onnx', 'mask_decoder.onnx', 'memory_encoder.onnx', 'memory_attention.onnx', 'pointer_tpos.onnx', 'constants.json')) {
+        Copy-Item (Join-Path $MaskBundle $file) -Destination $MaskStage
+    }
+} else {
+    Write-Warning 'Neural mask weights are not included. Supply -MaskBundle for a neural-enabled release.'
 }
 $Readme = Join-Path $Root "docs\release\README.txt"
 if (Test-Path $Readme) { Copy-Item $Readme -Destination $StageDir }
@@ -309,5 +332,5 @@ Write-Host "=== Release complete: $(Get-ReleaseMode -SkipMsi:$SkipMsi) ===" -For
 # Entry point: dot-sourcing defines the helpers without running a release
 # (used by build-release.Tests.ps1); direct execution runs the build.
 if ($MyInvocation.InvocationName -ne '.') {
-    Invoke-ReleaseBuild -Configuration $Configuration -Version $Version -SkipMsi:$SkipMsi
+    Invoke-ReleaseBuild -Configuration $Configuration -Version $Version -MaskBundle $MaskBundle -SkipMsi:$SkipMsi
 }
