@@ -52,6 +52,7 @@ pub enum RateControlError {
     UnsupportedMode { codec: VideoCodec, mode: RateControl },
     MissingTarget,
     InvalidBitrate,
+    InvalidCodecOption { codec: VideoCodec, option: &'static str },
 }
 
 impl std::fmt::Display for RateControlError {
@@ -64,6 +65,7 @@ impl std::fmt::Display for RateControlError {
             ),
             Self::MissingTarget => write!(f, "target bitrate is required"),
             Self::InvalidBitrate => write!(f, "bitrate must be greater than zero"),
+            Self::InvalidCodecOption { codec, option } => write!(f, "unsupported {option} for {codec:?}"),
         }
     }
 }
@@ -92,6 +94,7 @@ pub struct EncodeOptions {
     pub audio_bitrate_kbps: Option<u32>,
     pub audio_sample_rate: Option<u32>,
     pub audio_channels: Option<u16>,
+    pub audio_pcm_bit_depth: Option<u32>,
 }
 
 fn token(value: &str) -> bool {
@@ -103,6 +106,38 @@ fn token(value: &str) -> bool {
 }
 
 impl EncodeOptions {
+    /// Reject invalid options before starting the encoder. H.264 and HEVC
+    /// use different profile and level vocabularies.
+    pub fn validate_codec_options(&self, codec: VideoCodec) -> Result<(), RateControlError> {
+        let invalid = |option| RateControlError::InvalidCodecOption { codec, option };
+        if self.profile.as_deref().is_some_and(|value| !token(value)) {
+            return Err(invalid("profile"));
+        }
+        if self.level.as_deref().is_some_and(|value| !token(value)) {
+            return Err(invalid("level"));
+        }
+        if let Some(profile) = self.profile.as_deref() {
+            let allowed: Option<&[&str]> = match codec {
+                VideoCodec::H264 => Some(&["baseline", "main", "high", "high10", "high422", "high444"]),
+                VideoCodec::H265 => Some(&["main", "main10", "mainstillpicture"]),
+                _ => None,
+            };
+            if allowed.is_some_and(|values| !values.iter().any(|v| v.eq_ignore_ascii_case(profile))) {
+                return Err(invalid("profile"));
+            }
+        }
+        if let Some(level) = self.level.as_deref() {
+            let allowed: Option<&[&str]> = match codec {
+                VideoCodec::H264 => Some(&["1", "1b", "1.1", "1.2", "1.3", "2", "2.1", "2.2", "3", "3.1", "3.2", "4", "4.1", "4.2", "5", "5.1", "5.2", "6", "6.1", "6.2"]),
+                VideoCodec::H265 => Some(&["1", "2", "2.1", "3", "3.1", "4", "4.1", "5", "5.1", "5.2", "6", "6.1", "6.2"]),
+                _ => None,
+            };
+            if allowed.is_some_and(|values| !values.contains(&level)) {
+                return Err(invalid("level"));
+            }
+        }
+        Ok(())
+    }
     /// Whether these options change the legacy CRF default.
     pub fn overrides_quality(&self) -> bool {
         self.quality.is_some()
