@@ -91,6 +91,30 @@ pub fn video_frame_into_canonical_with_color(
     CanonicalFrame::new(descriptor, frame.data)
 }
 
+/// Interpret only source pixel formats with a known alpha channel. FFmpeg's
+/// RGBA transport is straight for these formats. Unknown layouts retain the
+/// opaque fallback until their association is qualified.
+pub(crate) fn source_rgba8_alpha(pixel_format: Option<&str>) -> AlphaMode {
+    let Some(format) = pixel_format else { return AlphaMode::Opaque };
+    let format = format.to_ascii_lowercase();
+    if format.starts_with("yuva") || format.starts_with("gbrap")
+        || matches!(format.as_str(), "rgba" | "bgra" | "argb" | "abgr" | "rgba64le"
+            | "rgba64be" | "bgra64le" | "bgra64be" | "ya8" | "ya16le" | "ya16be")
+    {
+        AlphaMode::Straight
+    } else {
+        AlphaMode::Opaque
+    }
+}
+
+pub(crate) fn video_frame_to_canonical_with_alpha(
+    frame: &VideoFrame, color: &DecodedColorMetadata, alpha: AlphaMode,
+) -> Result<CanonicalFrame, FrameError> {
+    let mut canonical = video_frame_to_canonical_with_color(frame, color)?;
+    canonical.descriptor.alpha = alpha;
+    Ok(canonical)
+}
+
 /// Wrap a decoder [`VideoFrame`] whose payload is integer 16-bit RGBA
 /// (`rgba64le`, 8 bytes/pixel, straight alpha) as a validated
 /// [`CanonicalFrame`] with `PixelFormat::Rgba16`.
@@ -123,6 +147,19 @@ pub fn video_frame_into_canonical_rgba16_with_color(
     CanonicalFrame::new(descriptor, frame.data)
 }
 
+/// A qualified RGB identity retains the original gbr tag without requiring
+/// a YUV matrix. All other unsupported matrix tags remain errors.
+pub(crate) fn unsupported_source_matrix(color: &DecodedColorMetadata) -> Option<&str> {
+    let raw = color.source.matrix.unsupported_name();
+    if raw == Some("gbr") && !color.conversion.yuv_to_rgb
+        && matches!(color.conversion.matrix, ner_color::source::ConversionChoice::Identity)
+    {
+        None
+    } else {
+        raw
+    }
+}
+
 /// Validate a decoder frame with its provider's colour record before the
 /// legacy RGBA8 renderer consumes it. Tagged non-Rec.709 input crosses the
 /// existing canonical conversion boundary once; compatible input keeps its
@@ -138,7 +175,7 @@ pub fn video_frame_for_renderer(
         anyhow::bail!("synthetic decoder frame cannot enter renderer");
     }
     for (name, tag) in [
-        ("matrix", color.source.matrix.unsupported_name()),
+        ("matrix", unsupported_source_matrix(color)),
         ("range", color.source.range.unsupported_name()),
         ("transfer", color.source.transfer.unsupported_name()),
         ("primaries", color.source.primaries.unsupported_name()),
@@ -151,9 +188,7 @@ pub fn video_frame_for_renderer(
     let canonical = video_frame_into_canonical_with_color(frame, color)?;
     let width = canonical.width();
     let height = canonical.height();
-    let data = if canonical.descriptor.color.transfer == ner_color::Transfer::Srgb
-        || canonical.descriptor.color.transfer == ner_color::Transfer::Bt709
-    {
+    let data = if canonical.descriptor.color.transfer == ner_color::Transfer::Srgb {
         if canonical.descriptor.color.primaries == ner_color::Primaries::Bt709
             && canonical.descriptor.color.range == ner_color::Range::Full
         {
@@ -171,6 +206,20 @@ pub fn video_frame_for_renderer(
 mod tests {
     use super::*;
     use ner_color::source::{ConversionBackend, SourceColorMetadata};
+
+    #[test]
+    fn bt709_transport_is_converted_to_srgb_for_legacy_renderer() {
+        let color = DecodedColorMetadata::backend_converted(
+            SourceColorMetadata::from_raw_tags(Some("tv"), Some("bt709"), Some("bt709"), Some("bt709")),
+            ConversionBackend::FfmpegSwscale,
+        );
+        let source = video_frame(1, 1, vec![100, 100, 100, 255], 0.0);
+        let expected = video_frame_to_canonical_with_color(&source, &color).unwrap()
+            .to_rgba8_srgb_straight().unwrap().data;
+        let rendered = video_frame_for_renderer(source, &color).unwrap();
+        assert_eq!(rendered.data, expected);
+        assert_ne!(rendered.data, vec![100, 100, 100, 255]);
+    }
 
     fn video_frame(width: u32, height: u32, data: Vec<u8>, pts_ms: f64) -> VideoFrame {
         VideoFrame {
@@ -224,6 +273,16 @@ mod tests {
             video_frame(1, 1, vec![1, 2, 3], 0.0),
             &DecodedColorMetadata::transport_default(),
         ).is_err());
+    }
+
+    #[test]
+    fn alpha_mode_uses_source_layout_without_guessing_unknown_formats() {
+        assert_eq!(source_rgba8_alpha(Some("argb")), AlphaMode::Straight);
+        assert_eq!(source_rgba8_alpha(Some("yuva444p10le")), AlphaMode::Straight);
+        assert_eq!(source_rgba8_alpha(Some("gbrap")), AlphaMode::Straight);
+        assert_eq!(source_rgba8_alpha(Some("yuv420p")), AlphaMode::Opaque);
+        assert_eq!(source_rgba8_alpha(None), AlphaMode::Opaque);
+        assert_eq!(source_rgba8_alpha(Some("unknown")), AlphaMode::Opaque);
     }
 
     #[test]
