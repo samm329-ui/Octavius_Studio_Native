@@ -2,10 +2,8 @@
 /// `if let Some(ref trans_kind) = clip.transition_kind` block in
 /// `render_frame`; asserted against the source in
 /// `test_transition_gate_predicate_matches_the_source`).
-fn renderer_takes_transition_path(kind: &str, progress: f64, has_pair: bool) -> bool {
-    let is_edge = !has_pair;
-    let is_dissolve = matches!(kind, "ocx-cross-dissolve" | "ocx-additive-dissolve" | "fade");
-    (is_edge || !is_dissolve) && progress >= 0.0 && progress <= 1.0
+fn renderer_takes_transition_path(_kind: &str, progress: f64, _has_pair: bool) -> bool {
+    progress >= 0.0 && progress <= 1.0
 }
 
 /// The pre-fix predicate, used as a negative control so the test proves
@@ -34,7 +32,7 @@ fn ledger_for_between_frame(kind: &str, progress: f64) -> DrawLedger {
     let has_pair = true;
     let mut ledger = DrawLedger::default();
     if renderer_takes_transition_path(kind, progress, has_pair) {
-        // One `render_transition_clip` → one A/B output; incoming consumed.
+        // One `render_transition_clip` â†’ one A/B output; incoming consumed.
         ledger.transition_outputs += 1;
     } else {
         // Two independent per-clip layers.
@@ -45,7 +43,7 @@ fn ledger_for_between_frame(kind: &str, progress: f64) -> DrawLedger {
 
 #[test]
 fn test_transition_boundary_progress_zero_renders_single_transition_output() {
-    // p = 0.0 on the FIRST presentation frame. Inclusive gate ⇒ exactly
+    // p = 0.0 on the FIRST presentation frame. Inclusive gate â‡’ exactly
     // one Transition output; the strict gate fell into the per-clip path.
     assert!(
         evaluator_stamps(1000.0, 1500.0, 1000.0),
@@ -141,7 +139,7 @@ fn test_transition_gate_ignores_progress_outside_the_clamped_range() {
 #[test]
 fn test_transition_edge_placement_boundary_still_takes_the_node_path() {
     // Edge placements (IN / OUT) always stamp, so the `is_edge` half of
-    // the predicate is independent of the dissolve exclusion — and the
+    // the predicate is independent of the dissolve exclusion â€” and the
     // boundary frames must still produce a single node output.
     for kind in ["ocx-cross-dissolve", "fade", "wipe", "ocx-push"] {
         for p in [0.0, 1.0] {
@@ -149,7 +147,7 @@ fn test_transition_edge_placement_boundary_still_takes_the_node_path() {
                 renderer_takes_transition_path(kind, p, false),
                 "edge {kind} at progress {p} must take the transition path"
             );
-            // Edge dissolve at the boundary was dropped before the fix —
+            // Edge dissolve at the boundary was dropped before the fix â€”
             // this is the case that produced a raw clip instead of black.
             assert!(
                 !renderer_took_transition_path_before_fix(kind, p, false),
@@ -160,26 +158,15 @@ fn test_transition_edge_placement_boundary_still_takes_the_node_path() {
 }
 
 #[test]
-fn test_between_dissolve_is_still_excluded_from_the_node_path() {
-    // The fix must NOT pull BETWEEN dissolves into the node path: they are
-    // proven correct through the two-layer opacity route. Their exclusion
-    // is independent of progress, so it must hold at boundaries too.
-    for kind in ["ocx-cross-dissolve", "ocx-additive-dissolve", "fade"] {
-        for p in [0.0, 0.5, 1.0] {
-            assert!(
-                !renderer_takes_transition_path(kind, p, true),
-                "BETWEEN dissolve {kind} at {p} must stay on the opacity path"
-            );
+fn test_between_cross_dissolve_uses_one_paired_output() {
+    for kind in ["ocx-cross-dissolve", "fade"] {
+        for p in [0.0, 0.25, 0.5, 1.0] {
+            assert_eq!(ledger_for_between_frame(kind, p), DrawLedger {
+                transition_outputs: 1,
+                plain_layer_outputs: 0,
+            });
         }
     }
-    // …and the full evaluate_transitions contract for BETWEEN dissolves:
-    // `transition_kind` is never stamped and progress stays clamped.
-    let dissolve_clip_state = (None::<String>, 0.0);
-    assert_eq!(
-        dissolve_clip_state,
-        (None, 0.0),
-        "BETWEEN dissolves must reach the renderer unstamped"
-    );
 }
 
 #[test]
@@ -204,4 +191,4 @@ fn test_transition_gate_predicate_matches_the_source() {
     );
 }
 
-// ── Phase 6: temporal frame-access foundation ───────────────────────────
+// â”€â”€ Phase 6: temporal frame-access foundation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
