@@ -157,9 +157,14 @@ impl StreamingVideoProvider {
     /// integer 16-bit RGBA. Owned exclusively by the canonical path (see
     /// `streaming/canonical.rs`); never part of the live window pool.
     pub(crate) fn spawn_canonical_stream(&self, seek_ms: f64) -> Result<Stream> {
-        let (stream_w, stream_h) = (self.width, self.height);
-        let frame_bytes =
-            stream_w as usize * stream_h as usize * StreamPixelFormat::Rgba16.bytes_per_pixel();
+        self.spawn_timed_canonical_stream(seek_ms, StreamPixelFormat::Rgba16)
+    }
+
+    pub(crate) fn spawn_timed_canonical_stream(
+        &self, seek_ms: f64, format: StreamPixelFormat,
+    ) -> Result<Stream> {
+        let (stream_w, stream_h) = self.canonical_dimensions(format);
+        let frame_bytes = stream_w as usize * stream_h as usize * format.bytes_per_pixel();
         self.spawn_stream_inner(
             seek_ms,
             "",
@@ -168,11 +173,19 @@ impl StreamingVideoProvider {
                 to: ner_protocol::perf::StillSourceRef::from_source_ms(seek_ms),
                 generation: 0,
             },
-            StreamPixelFormat::Rgba16,
+            format,
             (stream_w, stream_h),
             canonical_stream_capacity(frame_bytes),
             GlobalAdmission::Essential,
         )
+    }
+
+    pub(crate) fn canonical_dimensions(&self, format: StreamPixelFormat) -> (u32, u32) {
+        if format == StreamPixelFormat::Rgba8 && !self.sequential_fetch.load(Ordering::Relaxed) {
+            crate::preview_stream_dimensions_with(self.width, self.height, self.decode_config())
+        } else {
+            (self.width, self.height)
+        }
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -244,9 +257,16 @@ impl StreamingVideoProvider {
         let seek_sec = (seek_ms / 1000.0).max(0.0);
         let mut cmd = StdCommand::new(&ffmpeg);
         crate::ffmpeg::no_window::no_window(&mut cmd);
+        let timed = true;
         cmd.arg("-hide_banner")
+            .arg("-nostats")
             .arg("-loglevel")
-            .arg("error");
+            .arg(if timed { "info" } else { "error" });
+        if timed {
+            // Seek to the preceding keyframe and preserve the presentation
+            // clock. Accurate seek would discard the frame covering the target.
+            cmd.arg("-copyts").arg("-start_at_zero").arg("-noaccurate_seek");
+        }
 
         // Per-source decode policy, chosen ONCE at provider open from the
         // source's codec/profile/pixel format/geometry, the resolved FFmpeg
@@ -289,7 +309,16 @@ impl StreamingVideoProvider {
             .arg("-i")
             .arg(&self.path);
 
-        if stream_w != self.width || stream_h != self.height {
+        if timed {
+            let filter = if stream_w != self.width || stream_h != self.height {
+                format!("scale={stream_w}:{stream_h},showinfo=checksum=0")
+            } else {
+                "showinfo=checksum=0".to_owned()
+            };
+            cmd.arg("-map").arg("0:v:0").arg("-an").arg("-sn").arg("-dn")
+                .arg("-vf").arg(filter)
+                .arg("-fps_mode").arg("passthrough");
+        } else if stream_w != self.width || stream_h != self.height {
             cmd.arg("-vf").arg(format!("scale={stream_w}:{stream_h}"));
         }
 
@@ -319,6 +348,12 @@ impl StreamingVideoProvider {
         }
         let stdout: ChildStdout = child.stdout.take().context("streaming stdout not piped")?;
         let mut stderr = child.stderr.take().context("streaming stderr not piped")?;
+        let (pts_sender, pts_receiver) = if timed {
+            let (sender, receiver) = std::sync::mpsc::sync_channel(64);
+            (Some(sender), Some(receiver))
+        } else {
+            (None, None)
+        };
         // Drain stderr so the child can never block on a full pipe (same
         // rationale as `run_ffmpeg_bounded`). A failed drain thread is a
         // hard spawn failure: keeping the child would let it stall on a
@@ -326,8 +361,11 @@ impl StreamingVideoProvider {
         let stderr_handle = match std::thread::Builder::new()
             .name("ffmpeg-stream-stderr".into())
             .spawn(move || {
-                let mut sink = Vec::new();
-                let _ = stderr.read_to_end(&mut sink);
+                if let Some(sender) = pts_sender {
+                    super::pts::drain_timestamps(stderr, sender);
+                } else {
+                    let _ = std::io::copy(&mut stderr, &mut std::io::sink());
+                }
             }) {
             Ok(handle) => Some(handle),
             Err(error) => {
@@ -363,7 +401,7 @@ impl StreamingVideoProvider {
         let reader_shared = Arc::clone(&shared);
         let reader = std::thread::Builder::new()
             .name("ffmpeg-stream-reader".into())
-            .spawn(move || reader_loop(stdout, reader_shared, frame_bytes, max_buffered_frames));
+            .spawn(move || reader_loop(stdout, reader_shared, frame_bytes, max_buffered_frames, pts_receiver));
         let reader = match reader {
             Ok(handle) => handle,
             Err(e) => {
@@ -392,6 +430,8 @@ impl StreamingVideoProvider {
             "video.stream-open",
         );
         Ok(Stream {
+            canonical_last_request: None,
+            canonical_held: None,
             child,
             reader: Some(reader),
             stderr: stderr_handle,
@@ -510,6 +550,7 @@ pub(crate) fn reader_loop(
     shared: Arc<Shared>,
     frame_bytes: usize,
     max_buffered_frames: usize,
+    pts_receiver: Option<std::sync::mpsc::Receiver<f64>>,
 ) {
     loop {
         {
@@ -555,7 +596,16 @@ pub(crate) fn reader_loop(
         };
         match stdout.read_exact(&mut data) {
             Ok(()) => {
-                let pts_ms = {
+                let pts_ms = if let Some(receiver) = &pts_receiver {
+                    match receiver.recv() {
+                        Ok(pts) => pts,
+                        Err(_) => {
+                            *shared.dead.lock().unwrap() = true;
+                            shared.cvar.notify_all();
+                            return;
+                        }
+                    }
+                } else {
                     let mut next = shared.next_pts_ms.lock().unwrap();
                     let pts = *next;
                     *next += shared.frame_duration_ms;
