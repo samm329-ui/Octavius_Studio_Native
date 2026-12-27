@@ -37,6 +37,33 @@ use tokio_util::sync::CancellationToken;
 use crate::error::{ExportError, MuxError};
 use crate::events::{EventSink, Level, LogRecord, Progress, Stage};
 
+#[cfg(test)]
+mod sequence_publication_tests {
+    use super::*;
+
+    #[test]
+    fn sequence_publication_preserves_existing_and_unrelated_files() {
+        let directory = tempfile::tempdir().unwrap();
+        let stage = tempfile::tempdir_in(directory.path()).unwrap();
+        let first = stage.path().join("shot-000000.png");
+        let second = stage.path().join("shot-000001.png");
+        std::fs::write(&first, b"new first").unwrap();
+        std::fs::write(&second, b"new second").unwrap();
+        let existing = directory.path().join("shot-000001.png");
+        let notes = directory.path().join("shot-notes.png");
+        std::fs::write(&existing, b"previous").unwrap();
+        std::fs::write(&notes, b"notes").unwrap();
+        let pattern = directory.path().join("shot-%06d.png");
+        assert!(ner_muxer::publish_sequence_files(&[first.clone(), second.clone()], &pattern).is_err());
+        assert!(!directory.path().join("shot-000000.png").exists());
+        assert_eq!(std::fs::read(&existing).unwrap(), b"previous");
+        assert_eq!(std::fs::read(&notes).unwrap(), b"notes");
+        std::fs::remove_file(existing).unwrap(); // disposable fixture only
+        ner_muxer::publish_sequence_files(&[first, second], &pattern).unwrap();
+        assert_eq!(std::fs::read(directory.path().join("shot-000000.png")).unwrap(), b"new first");
+    }
+}
+
 /// Everything the pipeline needs. The snapshot is the audio/preflight-audit
 /// source; `state` is the render source of truth (Tauri builds it via
 /// `scene::project_to_state`, which preserves transitions the audio-snapshot
@@ -225,9 +252,23 @@ pub async fn run_export_job(
         );
     }
 
-    if let Some(parent) = output_path.parent() {
+    let sequence_destination = if config.as_ref().map(|c| c.container).unwrap_or(settings.container).is_sequence() {
+        // A sequence is published as one new directory. Its parent must never
+        // be created here, since its existence is the publication boundary.
+        let destination = output_path.parent().filter(|p| !p.as_os_str().is_empty())
+            .ok_or_else(|| ExportError::Mux(MuxError::Validation(
+                "sequence output requires a dedicated new directory".into(),
+            )))?.to_path_buf();
+        let parent = destination.parent().filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."));
         std::fs::create_dir_all(parent).map_err(ExportError::Io)?;
-    }
+        Some(destination)
+    } else {
+        if let Some(parent) = output_path.parent().filter(|p| !p.as_os_str().is_empty()) {
+            std::fs::create_dir_all(parent).map_err(ExportError::Io)?;
+        }
+        None
+    };
 
     let total_frames = snapshot.total_frames as u64;
     // EA-02: authoritative exact rational rate for every timing use below.
@@ -798,15 +839,27 @@ pub async fn run_export_job(
     } else {
         None
     };
-    // A picture sequence streams raw RGBA into ffmpeg's image2 muxer,
-    // written straight to the caller's pattern (there is no single temp
-    // file to promote; completion is exact-count validated below and any
-    // failure removes the partial run).
+    // Sequence frames belong to this attempt until the complete run has been
+    // validated. Keep staging on the destination filesystem for no-clobber
+    // publication. Dropping the directory cleans only this attempt's files.
     let is_sequence = muxer.is_sequence();
+    let mut sequence_stage = if is_sequence {
+        let destination = sequence_destination.as_ref().expect("sequence destination");
+        let parent = destination.parent().filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."));
+        Some(tempfile::Builder::new().prefix(".octavius-sequence-")
+            .tempdir_in(parent).map_err(ExportError::Io)?)
+    } else { None };
+    let sequence_pattern = match sequence_stage.as_ref() {
+        Some(stage) => Some(stage.path().join(output_path.file_name().ok_or_else(|| {
+            ExportError::Mux(MuxError::Validation("sequence output requires a filename".into()))
+        })?)),
+        None => None,
+    };
     let mut sequence_stream: Option<ner_muxer::SequenceStreamHandle> = if is_sequence {
         Some(
             muxer
-                .begin_sequence_stream(&output_path)
+                .begin_sequence_stream(sequence_pattern.as_ref().expect("sequence staging"))
                 .map_err(|e| ExportError::Mux(MuxError::Backend(e.to_string())))?,
         )
     } else {
@@ -1027,20 +1080,15 @@ pub async fn run_export_job(
             ))),
         }
     };
-    // Any error below removes the temp file (or the partial sequence run)
-    // and leaves the destination untouched.
+    // Sequence cleanup is confined to the attempt-owned staging directory.
     if let Err(e) = mux_result {
-        if is_sequence {
-            ner_muxer::remove_sequence_files(&output_path, muxer.profile().extension());
-        } else {
+        if !is_sequence {
             crate::validate::discard_temp(&work_path);
         }
         return Err(e);
     }
     if cancel.is_cancelled() {
-        if is_sequence {
-            ner_muxer::remove_sequence_files(&output_path, muxer.profile().extension());
-        } else {
+        if !is_sequence {
             crate::validate::discard_temp(&work_path);
         }
         return Err(ExportError::Cancelled);
@@ -1050,19 +1098,27 @@ pub async fn run_export_job(
     // one file; a picture sequence is complete iff exactly one file per
     // rendered frame exists (there is no single file to probe/promote).
     let output_size = if is_sequence {
-        let files = ner_muxer::sequence_files(&output_path, muxer.profile().extension());
+        let files = ner_muxer::sequence_files(sequence_pattern.as_ref().expect("sequence staging"), muxer.profile().extension());
         if files.len() as u64 != total_frames {
-            ner_muxer::remove_sequence_files(&output_path, muxer.profile().extension());
             return Err(ExportError::Mux(MuxError::Validation(format!(
                 "sequence file count {} does not match rendered frames {total_frames} \
                  (partial run removed, previous output preserved)",
                 files.len()
             ))));
         }
-        files
+        let size = files
             .iter()
             .map(|f| std::fs::metadata(f).map(|m| m.len()).unwrap_or(0))
-            .sum()
+            .sum();
+        if cancel.is_cancelled() { return Err(ExportError::Cancelled); }
+        if files.iter().any(|file| std::fs::metadata(file).map_or(true, |m| !m.is_file() || m.len() == 0)) {
+            return Err(ExportError::Mux(MuxError::Validation("sequence contains an empty or unreadable frame".into())));
+        }
+        ner_muxer::publish_sequence_directory(
+            sequence_stage.take().expect("sequence staging"),
+            sequence_destination.as_ref().expect("sequence destination"),
+        ).map_err(ExportError::Io)?;
+        size
     } else {
         let output_size = std::fs::metadata(&work_path).map(|m| m.len()).unwrap_or(0);
         if output_size <= 1000 {
@@ -2184,8 +2240,8 @@ mod tests {
     /// rendered frame.
     #[tokio::test]
     async fn sequence_export_writes_exact_frame_count() {
-        let dir = std::env::temp_dir().join("ner-sequence-export");
-        std::fs::create_dir_all(&dir).unwrap();
+        let fixture = tempfile::tempdir().unwrap();
+        let dir = fixture.path().to_path_buf();
         let video_src = red_video_fixture(&dir);
         let clip = clip_with_src(
             "c1",
@@ -2198,7 +2254,7 @@ mod tests {
         );
         let snapshot = snapshot_with_clips(vec![clip], vec![video_track()], 3, 100.0, 64, 64);
         let state = ProjectState::from_snapshot(snapshot.clone()).expect("convert");
-        let pattern = dir.join("seq-%06d.png");
+        let pattern = dir.join("sequence-output").join("seq-%06d.png");
         let mut settings = tiny_settings(64, 64, 30);
         settings.container = Container::PngSequence;
         settings.codec = VideoCodec::Png;
@@ -2228,7 +2284,6 @@ mod tests {
             red_mean(&frame0, 64, 0, 64) > 120.0,
             "sequence frame 0 must be the red source picture"
         );
-        ner_muxer::remove_sequence_files(&pattern, "png");
     }
 
     /// Phase 6: raw gradient fixture (R grows with x, G with y) for the
