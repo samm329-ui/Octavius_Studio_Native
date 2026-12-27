@@ -18,6 +18,52 @@ pub struct CurveKeyframe {
     pub preset_params: Option<HashMap<String, f64>>,
 }
 
+/// Resolve the cubic segments whose integral and subdivision can be exact.
+pub fn cubic_segment_controls(a: &CurveKeyframe, b: &CurveKeyframe) -> Option<([f64; 2], [f64; 2])> {
+    let points = match a.interpolation.as_str() {
+        "bezier" | "auto-bezier" | "continuous-bezier" | "auto" | "continuous" =>
+            (a.out_handle.unwrap_or([0.42, 0.0]), b.in_handle.unwrap_or([0.58, 1.0])),
+        "ease-in" => ([0.42, 0.0], [1.0, 1.0]),
+        "ease-out" => ([0.0, 0.0], [0.58, 1.0]),
+        "ease-in-out" | "ease" => ([0.42, 0.0], [0.58, 1.0]),
+        "preset" => match a.preset_id.as_deref()? {
+            "ease" => ([0.25, 0.1], [0.25, 1.0]),
+            "easeIn" | "ease-in" => ([0.42, 0.0], [1.0, 1.0]),
+            "easeOut" | "ease-out" => ([0.0, 0.0], [0.58, 1.0]),
+            "easeInOut" | "ease-in-out" => ([0.42, 0.0], [0.58, 1.0]),
+            "snappy" => ([0.22, 1.0], [0.36, 1.0]),
+            _ => return None,
+        },
+        _ => return None,
+    };
+    (points.0.iter().chain(points.1.iter()).all(|v| v.is_finite())
+        && (0.0..=1.0).contains(&points.0[0]) && (0.0..=1.0).contains(&points.1[0]))
+        .then_some(points)
+}
+
+/// Integral of normalized cubic progress over time [0, u]. Integrate y(t)x'(t)
+/// in the Bézier parameter after solving x(t)=u.
+pub fn cubic_progress_integral(out: [f64; 2], input: [f64; 2], u: f64) -> f64 {
+    let u = u.clamp(0.0, 1.0);
+    let poly = |a: f64, b: f64| [3.0*a, 3.0*b-6.0*a, 1.0+3.0*a-3.0*b];
+    let x = poly(out[0], input[0]);
+    let y = poly(out[1], input[1]);
+    let (mut lo, mut hi) = (0.0, 1.0);
+    for _ in 0..52 {
+        let t = (lo+hi)*0.5;
+        if ((x[2]*t+x[1])*t+x[0])*t < u { lo = t; } else { hi = t; }
+    }
+    let t = (lo+hi)*0.5;
+    let mut area = 0.0;
+    for (i, yi) in y.iter().enumerate() {
+        for (j, xj) in x.iter().enumerate() {
+            let power = (i+j+2) as i32;
+            area += yi * (j+1) as f64 * xj * t.powi(power) / power as f64;
+        }
+    }
+    area
+}
+
 /// Evaluates normalized segment progress $u \in [0, 1]$ between keyframe `a` and `b`.
 ///
 /// Follows standard NLE per-segment semantics: the outgoing interpolation
@@ -84,6 +130,27 @@ pub fn sample_track(keyframes: &[CurveKeyframe], default_value: f64, time_ms: f6
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cubic_integral_matches_independent_sample_quadrature() {
+        for (out, input) in [
+            ([0.25, 0.0], [0.75, 1.0]),
+            ([0.42, 0.0], [0.58, 1.0]),
+            ([0.18, 0.1], [0.71, 0.9]),
+        ] {
+            let a = CurveKeyframe { interpolation: "bezier".into(), out_handle: Some(out), ..Default::default() };
+            let b = CurveKeyframe { in_handle: Some(input), ..Default::default() };
+            for end in [0.125, 0.5, 0.875, 1.0] {
+                let n = 20_000;
+                let h = end / n as f64;
+                let mut area = 0.0;
+                for i in 0..n {
+                    area += segment_progress(&a, &b, (i as f64 + 0.5)*h)*h;
+                }
+                assert!((cubic_progress_integral(out, input, end)-area).abs() < 0.000001);
+            }
+        }
+    }
 
     #[test]
     fn test_sample_track_linear() {
