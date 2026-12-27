@@ -83,6 +83,34 @@ fn note_decode_peek(
 }
 
 impl StreamingVideoProvider {
+    /// Select the interval containing the request. Keep the selected frame at
+    /// the front so a slower source can hold it across multiple timeline ticks.
+    pub(crate) fn select_presented_frame(
+        shared: &Shared, buf: &mut std::collections::VecDeque<VideoFrame>,
+        target_ms: f64, last_pts_ms: Option<f64>,
+    ) -> Option<VideoFrame> {
+        while buf.get(1).is_some_and(|next| next.pts_ms <= target_ms + 0.000001) {
+            let old = buf.pop_front().unwrap();
+            let mut pool = shared.free_buffers.lock().unwrap();
+            if pool.len() < PREFETCH_CAP {
+                pool.push(old.data);
+            }
+            shared.dropped_stale.fetch_add(1, Ordering::Relaxed);
+            shared.cvar.notify_all();
+        }
+        let front = buf.front()?;
+        let has_end = buf.get(1).is_some()
+            || (*shared.dead.lock().unwrap()
+                && last_pts_ms.is_some_and(|last| front.pts_ms + 0.001 >= last));
+        if front.pts_ms > target_ms + 0.000001 || !has_end {
+            return None;
+        }
+        let frame = front.clone();
+        *shared.last_served_ms.lock().unwrap() = frame.pts_ms;
+        *shared.last_frame_consumed_at.lock().unwrap() = Some(std::time::Instant::now());
+        *shared.served_count.lock().unwrap() += 1;
+        Some(frame)
+    }
     /// Non-blocking peek outcomes since construction: `(hits, misses)`.
     /// A healthy playing stream shows hits climbing and misses only around
     /// seeks and stream (re)opens; misses climbing every tick means the
@@ -268,188 +296,57 @@ impl StreamingVideoProvider {
     /// timestamp. An empty consumer keeps the legacy "any window may serve"
     /// behaviour.
     pub(crate) fn try_peek_frame(&self, time_ms: f64, consumer: &str) -> Option<VideoFrame> {
-        let tick = self.live_tick.load(Ordering::Relaxed);
-        let frame_idx = self.frame_index(time_ms);
-        if let Some(hit) = self.cache.lock().unwrap().get(&frame_idx).cloned() {
+        if !time_ms.is_finite() {
+            return None;
+        }
+        // Memo entries are keyed by the exact request, never rounded to a
+        // nominal frame rate. Distinct VFR intervals can share that rate key.
+        if let Some(frame) = self.cache.lock().unwrap().get(&(time_ms.to_bits() as i64)).cloned() {
             self.try_hits.fetch_add(1, Ordering::Relaxed);
-            note_decode_peek(None, consumer, time_ms, true, Some(&hit), "");
-            return Some(hit);
+            return Some(frame);
         }
-        let frame_duration_ms = self.frame_duration_ms();
         let target_ms = self.clamp_target(time_ms);
-        // Proven dead tail: never spawn, reposition, or wait here. Serve the
-        // held final frame when the persistent fallback already memoized it;
-        // otherwise miss so the caller holds its last frame (the blocking
-        // path resolves through the step-back fallback). Either way this tick
-        // costs no child and no decode — without this, every tail tick past
-        // coverage killed a healthy stream and spawned a dead child.
-        //
-        // The fallback handle is cloned under a microsecond lock and queried
-        // OUTSIDE it: the slot lock is held across whole fallback decodes by
-        // `single_frame_fallback` (serializing same-asset rescues), and a
-        // peek parked on it would block on a multi-second decode.
-        if self.tail_wait_skippable(time_ms) {
-            let fallback = self
-                .fallback
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner())
-                .clone();
-            return match fallback.and_then(|provider| provider.eos_cached(time_ms)) {
-                Some(frame) => {
-                    self.remember_frame(frame_idx, &frame);
-                    self.try_hits.fetch_add(1, Ordering::Relaxed);
-                    note_decode_peek(None, consumer, time_ms, true, Some(&frame), "");
-                    Some(frame)
+        if let Some(last) = self.last_pts_ms {
+            if time_ms >= last {
+                let fallback = self.fallback.try_lock().ok().and_then(|value| value.clone());
+                if let Some(frame) = fallback.and_then(|provider| provider.eos_cached(time_ms)) {
+                    if (frame.pts_ms - last).abs() <= 0.001 {
+                        self.try_hits.fetch_add(1, Ordering::Relaxed);
+                        return Some(frame);
+                    }
                 }
-                None => {
-                    self.try_misses.fetch_add(1, Ordering::Relaxed);
-                    self.note_miss_reason("dead-tail-unmemoized");
-                    note_decode_peek(None, consumer, time_ms, false, None, "dead-tail-unmemoized");
-                    debug!(
-                        target: "native_preview",
-                        live_tick = tick,
-                        frame_index = self.frame_index.load(Ordering::Relaxed),
-                        requested_source_ms = time_ms,
-                        target_ms = target_ms,
-                        consumer = consumer,
-                        "video.peek-miss reason=dead-tail-unmemoized",
-                    );
-                    None
-                }
-            };
+            }
         }
-        // Clone the live handle under a short lock, then work on the clone
-        // with NO provider-level lock held. Uncovered/dead/absent children
-        // are the warmer's job (prime), never this tick's.
-        //
-        // WINDOW OWNERSHIP: when this provider holds a window OWNED by this
-        // consumer, only that window may answer — another clip's window may
-        // sit at a different source timestamp. When it holds none (a
-        // provider serving a single position, or a caller that never named a
-        // consumer), any covering window may answer, exactly as before: the
-        // coverage check still guarantees the frame comes from the requested
-        // source timestamp.
+        let fd = self.frame_duration_ms();
         let shared = {
             let state = lock_state(&self.state, "try_get_frame.peek");
             match &*state {
                 StreamState::Live(streams) => {
                     let owned_exists = !consumer.is_empty()
                         && streams.iter().any(|stream| stream.consumer == consumer);
-                    streams
-                        .iter()
+                    streams.iter()
                         .filter(|stream| !owned_exists || stream.consumer == consumer)
                         .find_map(|stream| {
-                            (!*stream.shared.dead.lock().unwrap()
-                                && Self::shared_covers(
-                                    &stream.shared,
-                                    target_ms,
-                                    frame_duration_ms,
-                                ))
-                            .then(|| Arc::clone(&stream.shared))
+                            Self::shared_covers(&stream.shared, target_ms, fd)
+                                .then(|| Arc::clone(&stream.shared))
                         })
                 }
                 StreamState::Idle => None,
             }
         };
-        let Some(shared) = shared else {
+        let hit = shared.as_ref().and_then(|shared| {
+            let mut buf = shared.buf.lock().unwrap();
+            Self::select_presented_frame(shared, &mut buf, target_ms, self.last_pts_ms)
+        });
+        if hit.is_some() {
+            self.try_hits.fetch_add(1, Ordering::Relaxed);
+            note_decode_peek(shared.as_ref(), consumer, time_ms, true, hit.as_ref(), "");
+        } else {
             self.try_misses.fetch_add(1, Ordering::Relaxed);
-            self.note_miss_reason("stream-not-covering");
-            note_decode_peek(None, consumer, time_ms, false, None, "stream-not-covering");
-            debug!(
-                target: "native_preview",
-                live_tick = tick,
-                frame_index = self.frame_index.load(Ordering::Relaxed),
-                requested_source_ms = time_ms,
-                target_ms = target_ms,
-                consumer = consumer,
-                live_windows = self.live_window_count(),
-                capacity_deferrals = self.capacity_deferrals(),
-                restarts = self.stream_restarts(),
-                "video.peek-miss reason=stream-not-covering",
-            );
-            return None;
-        };
-        let tol = frame_duration_ms * 0.5;
-        let mut buf = shared.buf.lock().unwrap();
-        // Drop-late at the source: fronts older than the request are already
-        // late and must never be presented — discard exactly like the wait
-        // loop's first round, then serve an in-tolerance front or miss.
-        // Cheap (pointer moves under one short lock); the reader is woken so
-        // freed slots keep it producing toward the target.
-        let mut freed = false;
-        let mut lag_detected = false;
-        while buf.front().is_some_and(|f| f.pts_ms < target_ms - tol) {
-            if let Some(old) = buf.pop_front() {
-                // A single late frame is jitter; a whole run of frames whose
-                // synthetic PTS trails the wall-clock request by several frame
-                // intervals means the decoder cannot keep up and this window
-                // will never catch up on its own. Flag it for the warmer,
-                // which can re-anchor off the render thread. Stale protection
-                // is unchanged: the frame is still discarded, never served.
-                if discard_is_lag(old.pts_ms, target_ms, frame_duration_ms) {
-                    lag_detected = true;
-                }
-                *shared.last_served_ms.lock().unwrap() = old.pts_ms;
-                shared.dropped_stale.fetch_add(1, Ordering::Relaxed);
-                let mut pool = shared.free_buffers.lock().unwrap();
-                if pool.len() < PREFETCH_CAP {
-                    pool.push(old.data);
-                }
-                freed = true;
-            }
+            self.note_miss_reason("presentation-interval-not-ready");
+            note_decode_peek(shared.as_ref(), consumer, time_ms, false, None, "presentation-interval-not-ready");
         }
-        if lag_detected {
-            shared.note_lag(target_ms, frame_duration_ms);
-        }
-        if freed {
-            shared.cvar.notify_one();
-        }
-        let hit = match buf.front() {
-            Some(front) if (front.pts_ms - target_ms).abs() <= tol => {
-                let hit = buf.pop_front().expect("front checked");
-                *shared.last_served_ms.lock().unwrap() = hit.pts_ms;
-                *shared.last_frame_consumed_at.lock().unwrap() = Some(std::time::Instant::now());
-                {
-                    let mut served = shared.served_count.lock().unwrap();
-                    *served += 1;
-                }
-                shared.cvar.notify_one();
-                Some(hit)
-            }
-            _ => None,
-        };
-        drop(buf);
-        match hit {
-            Some(frame) => {
-                note_decode_peek(Some(&shared), consumer, time_ms, true, Some(&frame), "");
-                // PHASE 2: no memoization on a normal live hit. Playback is
-                // monotonic, so this frame index is never requested again; the
-                // old `memoize(frame_idx, frame.clone())` copied the entire
-                // RGBA payload (~2-4 MB at the governed preview edge) on every
-                // delivered frame for no reuse. Dead-tail / EOF frames ARE still
-                // memoized (see `windows.rs:128`, `tail.rs`) where re-requests
-                // are real. A repeated same-index request now falls through to
-                // the stream buffer or the random-access fallback — correct,
-                // just one decode instead of a permanent in-memory clone.
-                self.try_hits.fetch_add(1, Ordering::Relaxed);
-                Some(frame)
-            }
-            None => {
-                self.try_misses.fetch_add(1, Ordering::Relaxed);
-                self.note_miss_reason("buffer-empty");
-                note_decode_peek(Some(&shared), consumer, time_ms, false, None, "buffer-empty");
-                debug!(
-                    target: "native_preview",
-                    live_tick = tick,
-                    frame_index = self.frame_index.load(Ordering::Relaxed),
-                    requested_source_ms = time_ms,
-                    target_ms = target_ms,
-                    consumer = consumer,
-                    "video.peek-miss reason=buffer-empty",
-                );
-                None
-            }
-        }
+        hit
     }
 
     /// Ensure a live child covers `target_ms`, performing kill/spawn work
@@ -885,6 +782,14 @@ impl StreamingVideoProvider {
     /// warmer never repositioned it and the frame never arrived.
     pub(crate) fn shared_covers(shared: &Shared, target_ms: f64, frame_duration_ms: f64) -> bool {
         let served = *shared.last_served_ms.lock().unwrap();
+        // A consumed interval cannot be recovered from this forward pipe.
+        // A seek must reopen it even when the nominal frame distance is small.
+        if *shared.served_count.lock().unwrap() > 0 && target_ms + 0.000001 < served {
+            return false;
+        }
+        if shared.buf.lock().unwrap().front().is_some_and(|frame| frame.pts_ms > target_ms + 0.000001) {
+            return false;
+        }
         let diff = target_ms - served;
         if diff < -frame_duration_ms * 1.5
             || diff > frame_duration_ms * WINDOW_ADVANCE_MAX_FRAMES as f64
