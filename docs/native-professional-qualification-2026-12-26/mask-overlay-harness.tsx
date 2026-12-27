@@ -1,0 +1,20 @@
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {ObjectSelectionOverlay} from '../../apps/editor-ui/src/features/editor/player/object-selection-overlay';
+import {changeClip,requests,updates} from './mask-overlay-adapter';
+const wait=()=>new Promise(r=>setTimeout(r,100));
+(window as any).runMaskOverlayAudit=async()=>{
+  await wait();
+  const svg=document.querySelector('svg')!;
+  const rect=svg.getBoundingClientRect();
+  svg.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:rect.left+rect.width/2,clientY:rect.top+rect.height/2}));
+  await wait();
+  const request=requests[0];
+  changeClip('b',3000); await wait();
+  request.resolve({confidence:0.9,boundsNorm:[0.1,0.2,0.4,0.6],contourPoints:[[0.1,0.2],[0.4,0.2],[0.4,0.6]]});
+  await wait();
+  const status=svg.textContent;
+  window.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'})); await wait();
+  return {request:{cmd:request.cmd,args:request.args},status,updates};
+};
+createRoot(document.getElementById('root')!).render(<ObjectSelectionOverlay/>);
