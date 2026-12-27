@@ -277,6 +277,7 @@ pub struct SourceMonitorState {
     pub audio_duration_ms: f64,
     pub audio_fps: f64,
     generation: AtomicU64,
+    open_request: AtomicU64,
     next_session: AtomicU64,
 }
 
@@ -294,6 +295,7 @@ impl SourceMonitorState {
             audio_duration_ms: 0.0,
             audio_fps: 25.0,
             generation: AtomicU64::new(0),
+            open_request: AtomicU64::new(0),
             next_session: AtomicU64::new(0),
         }
     }
@@ -306,6 +308,21 @@ impl SourceMonitorState {
 
     pub fn generation(&self) -> u64 {
         self.generation.load(Ordering::Relaxed)
+    }
+
+    /// Reserve an open before doing asynchronous media work. Only the latest
+    /// request may publish its prepared provider or audio session.
+    pub fn begin_open(&self) -> u64 {
+        self.open_request.fetch_add(1, Ordering::Relaxed) + 1
+    }
+
+    pub fn is_current_open(&self, request: u64) -> bool {
+        self.open_request.load(Ordering::Relaxed) == request
+    }
+
+    pub fn owns_session(&self, id: &str) -> bool {
+        self.current.as_ref().map(|h| h.session_id.as_str()) == Some(id)
+            || self.audio_session_id.as_deref() == Some(id)
     }
 
     pub fn next_session_id(&self) -> String {
@@ -328,6 +345,20 @@ mod tests {
     use super::*;
     use anyhow::{anyhow, Result};
     use ner_decoder::{FrameProvider, VideoFrame};
+
+    #[test]
+    fn latest_open_and_session_identity_control_ownership() {
+        let mut state = SourceMonitorState::new();
+        let first = state.begin_open();
+        let second = state.begin_open();
+        assert!(!state.is_current_open(first));
+        assert!(state.is_current_open(second));
+        state.audio_session_id = Some("source-2".into());
+        assert!(state.owns_session("source-2"));
+        assert!(!state.owns_session("source-1"));
+        state.take_current();
+        assert!(!state.owns_session("source-2"));
+    }
 
     struct TestProvider { fail: bool }
     impl FrameProvider for TestProvider {
