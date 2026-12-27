@@ -34,7 +34,11 @@ impl StreamingVideoProvider {
     /// Returns the probe failure (including the killed-child timeout) when the
     /// file cannot be probed within `timeout`.
     pub fn open_blocking_with_timeout(path: &Path, timeout: Duration) -> Result<Self> {
+        let source_stat = crate::media_identity::file_stat(path);
         let info = probe_video_sync_with_timeout(path, timeout)?;
+        if crate::media_identity::file_stat(path) != source_stat {
+            anyhow::bail!("media source changed during probe");
+        }
         let source_bit_depth = info.decode_info().bit_depth;
         info!(
             "Video (streaming): {}x{} @ {:.2}fps, {:.1}s",
@@ -51,6 +55,8 @@ impl StreamingVideoProvider {
             last_pts_ms: info.last_pts_ms,
             color: info.decoded_color(ner_color::source::ConversionBackend::FfmpegSwscale),
             source_bit_depth,
+            source_alpha: crate::frame::source_rgba8_alpha(info.pixel_format.as_deref()),
+            source_stat,
             path: path.to_path_buf(),
             cache: Mutex::new(HashMap::new()),
             cache_size: VideoProvider::DEFAULT_CACHE_SIZE,
@@ -224,6 +230,8 @@ impl FrameProvider for StreamingVideoProvider {
         self.fps
     }
 
+    fn rgba8_alpha_mode(&self) -> ner_color::frame::AlphaMode { self.source_alpha }
+
     fn decoded_color(&self) -> ner_color::source::DecodedColorMetadata {
         self.color.clone()
     }
@@ -234,15 +242,13 @@ impl FrameProvider for StreamingVideoProvider {
 
     /// Precision-aware decode for the streaming FFmpeg provider.
     ///
-    /// 8-bit sources use the existing streaming transport; high-bit-depth
-    /// sources decode directly to 16-bit RGBA samples (`rgba64le`) so the
-    /// legacy RGBA8 stream never quantises them. The stream itself is not
-    /// disturbed by a canonical request.
+    /// Both precisions use the timestamped canonical stream, independently
+    /// of the live preview cursor.
     fn get_canonical_frame(&self, time_ms: f64) -> Result<ner_color::frame::CanonicalFrame> {
         crate::video_provider::ensure_supported_high_precision_color(&self.color)?;
         if self.source_bit_depth <= 8 {
-            let frame = self.get_frame(time_ms)?;
-            return crate::frame::video_frame_to_canonical_with_color(&frame, &self.color)
+            let frame = self.canonical_stream_frame_with_format(time_ms, StreamPixelFormat::Rgba8)?;
+            return crate::frame::video_frame_to_canonical_with_alpha(&frame, &self.color, self.source_alpha)
                 .map_err(Into::into);
         }
         // Persistent 16-bit canonical session: process startup once per
@@ -423,11 +429,16 @@ impl FrameProvider for StreamingVideoProvider {
         if self.cancel_requested() {
             return Err(crate::preview_cancel_error());
         }
+        if self.sequential_fetch.load(Ordering::Relaxed) {
+            // Export owns a private cursor. Its frame requests must follow
+            // source PTS even when the output grid has a different cadence.
+            return self.canonical_stream_frame_with_format(time_ms, StreamPixelFormat::Rgba8);
+        }
         // total, no control-flow effect). The record is built and stored only
         // while diagnosis is enabled; production pays one atomic load.
         let diagnose = DIAGNOSE_STREAM.load(std::sync::atomic::Ordering::Relaxed);
         let total_t0 = std::time::Instant::now();
-        let frame_idx = self.frame_index(time_ms);
+        let frame_idx = time_ms.to_bits() as i64;
         if let Some(hit) = self.cache.lock().unwrap().get(&frame_idx).cloned() {
             if diagnose {
                 self.push_op_record(StreamOpRecord {
@@ -471,7 +482,7 @@ impl FrameProvider for StreamingVideoProvider {
         // through it: no spawn, no wait, one bounded decode.
         if self.tail_wait_skippable(time_ms) {
             let skip_t0 = std::time::Instant::now();
-            let outcome = self.single_frame_fallback(target_ms);
+            let outcome = self.canonical_stream_frame_with_format(target_ms, StreamPixelFormat::Rgba8);
             let fallback_us = skip_t0.elapsed().as_micros() as u64;
             let (served_pts_ms, ok, result) = match outcome {
                 Ok(frame) => {
@@ -538,7 +549,7 @@ impl FrameProvider for StreamingVideoProvider {
         if is_tail_zone(time_ms, self.effective_duration_ms(), self.fps)
             && !self.has_covering_window(target_ms)
         {
-            return self.resolve_tail_frame(time_ms, target_ms, frame_idx, tick);
+            return self.canonical_stream_frame_with_format(target_ms, StreamPixelFormat::Rgba8);
         }
         let (shared, covered, kill_us, spawn_us) = self.ensure_live_shared(
             target_ms,
@@ -586,7 +597,6 @@ impl FrameProvider for StreamingVideoProvider {
             } else {
                 STREAM_READ_TIMEOUT
             };
-            let tol = frame_duration_ms * 0.5;
             // Buffer level at entry (diagnostic only); stale-frame discarding
             // happens inside the wait loop below, every round.
             buf_len_at_entry = shared.buf.lock().unwrap().len();
@@ -613,37 +623,12 @@ impl FrameProvider for StreamingVideoProvider {
             let mut last_progress = wait_t0;
             let mut buf = shared.buf.lock().unwrap();
             let outcome = loop {
-                // Discard stale frames EVERY round and wake the reader when
-                // slots free up — not just at entry. The reader parks at
-                // PREFETCH_CAP; a jump ahead of the prefetch horizon would
-                // otherwise leave it parked on stale frames while this loop
-                // waits for a PTS that can never arrive (5 s timeout). Per
-                // round discarding keeps the reader producing toward the
-                // target; only genuinely stalled/dead children still time out.
-                let mut freed = false;
-                while buf.front().is_some_and(|f| f.pts_ms < target_ms - tol) {
-                    if let Some(old) = buf.pop_front() {
-                        *shared.last_served_ms.lock().unwrap() = old.pts_ms;
-                        let mut pool = shared.free_buffers.lock().unwrap();
-                        if pool.len() < PREFETCH_CAP {
-                            pool.push(old.data);
-                        }
-                        discarded += 1;
-                        freed = true;
-                    }
+                let before = buf.len();
+                if let Some(hit) = Self::select_presented_frame(&shared, &mut buf, target_ms, self.last_pts_ms) {
+                    discarded += before.saturating_sub(buf.len()) as u64;
+                    break Some(hit);
                 }
-                if freed {
-                    shared.cvar.notify_one();
-                }
-                if let Some(front) = buf.front() {
-                    if (front.pts_ms - target_ms).abs() <= tol {
-                        let hit = buf.pop_front().expect("front checked");
-                        *shared.last_served_ms.lock().unwrap() = hit.pts_ms;
-                        // Wake the reader: one slot freed under backpressure.
-                        shared.cvar.notify_one();
-                        break Some(hit);
-                    }
-                }
+                discarded += before.saturating_sub(buf.len()) as u64;
                 if *shared.dead.lock().unwrap() {
                     dead_seen = true;
                     break None;
@@ -662,11 +647,7 @@ impl FrameProvider for StreamingVideoProvider {
                 // of waiting can satisfy this request. Keep the healthy
                 // forward window hot for the next Play and retrieve the
                 // earlier frame through the random-access fallback.
-                let next_pts_ms = buf.front().map_or_else(
-                    || *shared.last_served_ms.lock().unwrap() + frame_duration_ms,
-                    |front| front.pts_ms,
-                );
-                if next_pts_ms > target_ms + tol {
+                if buf.front().is_some_and(|front| front.pts_ms > target_ms + 0.000001) {
                     target_passed = true;
                     break None;
                 }
@@ -747,7 +728,7 @@ impl FrameProvider for StreamingVideoProvider {
                     }
                     fallback = true;
                     let fallback_t0 = std::time::Instant::now();
-                    let outcome = self.single_frame_fallback(target_ms);
+                    let outcome = self.canonical_stream_frame_with_format(target_ms, StreamPixelFormat::Rgba8);
                     fallback_us = fallback_t0.elapsed().as_micros() as u64;
                     match outcome {
                         Ok(frame) => {
