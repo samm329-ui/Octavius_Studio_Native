@@ -26,6 +26,7 @@
 import type { NativeInvoke } from "./native-audio-transport";
 import { invokeNative } from "./native-event-bridge";
 import type { NativeImportResult } from "./native-media-client";
+import type { MediaAsset } from "../engine/engine-core";
 
 export type { NativeInvoke };
 export type { NativeImportResult };
@@ -45,6 +46,8 @@ export interface AudioLabProcessArgs {
 export interface AudioLabApplyArgs extends AudioLabProcessArgs {
 	/** Display name for the baked asset. Defaults Rust-side from the stem. */
 	displayName?: string;
+	/** Native project lifecycle that owns the bake. */
+	expectedEpoch?: string;
 }
 
 /** Preview render report — mirrors the Rust `outcome_json` field-for-field. */
@@ -80,8 +83,8 @@ export interface AudioLabProcessReport {
 export interface NativeAudioLabClient {
 	/** Render a preview/audition of the chain over a clip range. Null off-shell. */
 	process(args: AudioLabProcessArgs): Promise<AudioLabProcessReport | null>;
-	/** Bake the chain into a new registered asset. Null off-shell. */
-	apply(args: AudioLabApplyArgs): Promise<NativeImportResult | null>;
+	/** Bake into managed storage. New assets are registered by the caller. */
+	apply(args: AudioLabApplyArgs): Promise<(NativeImportResult & { asset?: MediaAsset | null }) | null>;
 }
 
 /**
@@ -107,12 +110,13 @@ export function createNativeAudioLabClient(
 			return pending ?? Promise.resolve(null);
 		},
 		apply: (args) => {
-			const pending = invoke<NativeImportResult>("octavius_audio_lab_apply", {
+			const pending = invoke<NativeImportResult & { asset?: MediaAsset | null }>("octavius_audio_lab_apply", {
 				nativePath: args.nativePath,
 				...(args.inMs != null ? { inMs: args.inMs } : {}),
 				...(args.outMs != null ? { outMs: args.outMs } : {}),
 				fxState: args.state,
 				...(args.displayName ? { displayName: args.displayName } : {}),
+				...(args.expectedEpoch ? { expectedEpoch: args.expectedEpoch } : {}),
 			});
 			return pending ?? Promise.resolve(null);
 		},
