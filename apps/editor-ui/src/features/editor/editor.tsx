@@ -35,7 +35,8 @@ import {
 } from "./player/native-audio-driver";
 import { FONTS, BUNDLED_FONTS } from "./data/fonts";
 import { SECONDARY_FONT, SECONDARY_FONT_URL } from "./constants/constants";
-import { loadFonts, toFontData } from "./utils/fonts";
+import { ensureCatalogFace, ensureTextFaces, loadFonts, toFontData } from "./utils/fonts";
+import { faceSpecFromPostScriptName } from "./utils/font-faces";
 import { MaskDrawingProvider } from "./panels/mask-drawing-context";
 import { HSLEyedropperProvider } from "./panels/hsl-eyedropper-context";
 import { AudioGraphMount } from "./panels/audio-graph-mount";
@@ -363,16 +364,25 @@ function EditorShell() {
 		(async () => {
 			const primary = FONTS.find((f) => f.postScriptName === SECONDARY_FONT);
 			if (primary) await loadFonts([{ family: SECONDARY_FONT, url: SECONDARY_FONT_URL }]);
-			// Bundled families ship with the app: register their base faces at
-			// boot so text using them renders after a project reload, not only
-			// in the session where the family was picked.
-			await loadFonts(
-				BUNDLED_FONTS.filter((f) => /regular/i.test(f.postScriptName)).map((f) => ({
-					family: f.family,
-					url: f.url,
-				})),
+			// Bundled families ship with the app. Register every bundled face
+			// with its real descriptor: registering only the Regular files
+			// makes CSS synthesize Medium/SemiBold/Bold/Italic and makes the
+			// editor preview disagree with the native renderer, which loads
+			// the exact face file.
+			await Promise.all(
+				BUNDLED_FONTS.map((f) => {
+					const spec = faceSpecFromPostScriptName(f.postScriptName);
+					return ensureCatalogFace(f.family, spec.weight, spec.italic ? "italic" : "normal");
+				}),
 			);
 			setFonts(toFontData(FONTS));
+			// A reopened project may use non-bundled faces. Load only the
+			// faces its text clips actually reference so the browser preview
+			// is not left with a base family file and a synthetic face.
+			const textDetails = Object.values(engineStore.getState().clips)
+				.filter((clip) => clip.type === "text" || clip.type === "caption")
+				.map((clip) => clip.details as Record<string, any>);
+			await Promise.all(textDetails.map((details) => ensureTextFaces(details)));
 		})();
 	}, [setFonts]);
 
