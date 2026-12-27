@@ -359,9 +359,17 @@ export const TimelineTracksLayer: React.FC<TimelineTracksLayerProps> = ({
 					? LABEL_COLORS[clip.label]
 					: undefined;
 				const isAudio = clip.type === "audio";
-				const waveformWidth = isAudio
-					? Math.round(Math.max(width, 2) / 4) * 4
+				// Keep source-time mapping tied to the actual clip width. Tile
+				// requests are already quantized independently of geometry.
+				const waveformWidth = isAudio ? Math.max(0, width) : 0;
+				// Request only the viewport and its overscan. Snap to a pixel
+				// grid so scrolling does not restart analysis for every pixel.
+				const waveformStart = viewportPx
+					? Math.max(0, Math.floor((viewportPx.left - CLIP_OVERSCAN_PX - left) / 128) * 128)
 					: 0;
+				const waveformEnd = viewportPx
+					? Math.min(waveformWidth, Math.ceil((viewportPx.left + viewportPx.width + CLIP_OVERSCAN_PX - left) / 128) * 128)
+					: scrollContainerRef ? 0 : waveformWidth;
 
 				return (
 					<TimelineClip
@@ -395,6 +403,8 @@ export const TimelineTracksLayer: React.FC<TimelineTracksLayerProps> = ({
 						label={clip.name || clip.type}
 						enabled={isClipEnabled}
 						waveformWidth={waveformWidth}
+						waveformStart={Math.min(waveformWidth, waveformStart)}
+						waveformEnd={Math.max(0, waveformEnd)}
 						audioViewMode={audioViewMode}
 						onDoubleClick={handleClipDoubleClickFor}
 						onClick={handleClipClickFor}
