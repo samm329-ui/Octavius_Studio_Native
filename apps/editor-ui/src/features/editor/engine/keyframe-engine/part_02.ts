@@ -1,6 +1,7 @@
 ﻿// Part 2 of the split module (mechanical; logic unchanged).
 import type { EasingPresetRef, InterpolationType, KeyValue, Keyframe, KeyframeHandle, KeyframeTrack } from "./part_01";
 import { EASE_PRESETS, addKeyframe, cubicBezier, ensureSorted, evaluatePresetProgress, lerp, segmentInterpolation, resolveOutgoingHandle, resolveIncomingHandle } from "./part_01";
+import { cubicSegmentControls, cubicProgressIntegral } from "../../curves/cubic-integral";
 
 
 /**
@@ -229,14 +230,20 @@ export function integrateUpTo(
       const speed0 = num(k0.value) / 100;
       const speed1 = lerp(num(k0.value), num(k1.value), (segmentEnd - k0.time) / (k1.time - k0.time)) / 100;
       accumulated += segmentDuration * (speed0 + speed1) / 2;
+    } else if (cubicSegmentControls(k0, k1)) {
+      const [out, input] = cubicSegmentControls(k0, k1)!;
+      const span = k1.time - k0.time;
+      accumulated += (segmentDuration*num(k0.value) +
+        span*(num(k1.value)-num(k0.value))*cubicProgressIntegral(out, input, segmentDuration/span))/100;
     } else {
       // Bezier/ease: subdivide into steps
-      const steps = stepsPerSegment;
+      const steps = Number.isFinite(stepsPerSegment) ? Math.max(1, Math.floor(stepsPerSegment)) : 1;
       const dt = segmentDuration / steps;
+      const authoredProgress = segmentDuration / (k1.time - k0.time);
       let prevSpeed = num(k0.value) / 100;
 
       for (let s = 1; s <= steps; s++) {
-        const t = s / steps;
+        const t = authoredProgress * s / steps;
         // Sample the interpolation curve
         let y: number;
         if (interp === "bezier") {
