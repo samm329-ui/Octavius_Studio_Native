@@ -79,6 +79,7 @@ impl std::error::Error for IncompatibleFormat {}
 pub enum AudioBitDepth {
     S16,
     S24,
+    S32,
 }
 
 /// What a codec implies about the picture: pixel format, alpha, and whether it
@@ -1060,8 +1061,11 @@ impl MuxProfile {
     /// refused here, before any ffmpeg process starts.
     pub fn with_options(
         mut self,
-        options: EncodeOptions,
+        mut options: EncodeOptions,
     ) -> Result<Self, RateControlError> {
+        if matches!(self.video, VideoCodec::H264 | VideoCodec::H265) {
+            options.profile = options.profile.map(|profile| profile.to_ascii_lowercase());
+        }
         self.options = options;
         self.validate_options()?;
         Ok(self)
@@ -1070,6 +1074,7 @@ impl MuxProfile {
     /// Check that every requested option can be honoured by this codec.
     pub fn validate_options(&self) -> Result<(), RateControlError> {
         let encoder = self.video_encoder().unwrap_or_default();
+        self.options.validate_codec_options(self.video)?;
         self.options.rate_args(self.video, encoder).map(|_| ())
     }
 
@@ -1366,15 +1371,24 @@ impl MuxProfile {
 
     /// ffmpeg `-c:a` for the chosen audio codec.
     pub fn audio_encoder(&self) -> Option<&'static str> {
+        if self.audio == AudioCodec::Pcm {
+            return Some(match self.options.audio_pcm_bit_depth.unwrap_or(16) {
+                24 => "pcm_s24le",
+                32 => "pcm_s32le",
+                _ => "pcm_s16le",
+            });
+        }
         audio_encoder_for(self.audio)
     }
 
     /// The audio bit depth this profile implies.
     pub fn audio_bit_depth(&self) -> AudioBitDepth {
-        // FLAC is 24-bit-capable inside containers that expect it; everything
-        // else here is 16-bit unless it is explicitly a 24-bit workflow, which
-        // we do not yet expose.
         match self.audio {
+            AudioCodec::Pcm => match self.options.audio_pcm_bit_depth.unwrap_or(16) {
+                24 => AudioBitDepth::S24,
+                32 => AudioBitDepth::S32,
+                _ => AudioBitDepth::S16,
+            },
             AudioCodec::Flac => AudioBitDepth::S24,
             _ => AudioBitDepth::S16,
         }
@@ -1411,6 +1425,46 @@ impl MuxProfile {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn canonical_pcm_depth_reaches_encoder_arguments() {
+        let mut config = ner_protocol::export_config::ExportConfiguration::from_settings(
+            &ner_protocol::messages::ExportSettings::default(), 64, 64,
+        );
+        config.container = Container::Mov;
+        config.audio.enabled = true;
+        config.audio.codec = AudioCodec::Pcm;
+        for (depth, encoder, expected) in [
+            (16, "pcm_s16le", AudioBitDepth::S16),
+            (24, "pcm_s24le", AudioBitDepth::S24),
+            (32, "pcm_s32le", AudioBitDepth::S32),
+        ] {
+            config.audio.bit_depth = Some(depth);
+            let muxer = crate::Mp4Muxer::new(64, 64, 30).try_with_config(&config).unwrap();
+            assert_eq!(muxer.profile().audio_bit_depth(), expected);
+            assert_eq!(&muxer.profile().audio_args()[..2], &["-c:a", encoder]);
+        }
+        config.audio.bit_depth = Some(20);
+        assert!(crate::Mp4Muxer::new(64, 64, 30).try_with_config(&config).is_err());
+    }
+
+    #[test]
+    fn hevc_rejects_h264_profile_and_level_before_encoding() {
+        let mut config = ner_protocol::export_config::ExportConfiguration::from_settings(
+            &ner_protocol::messages::ExportSettings::default(), 64, 64,
+        );
+        config.video.codec = VideoCodec::H265;
+        config.video.profile = Some("High".into());
+        config.video.level = Some("4.2".into());
+        assert!(crate::Mp4Muxer::new(64, 64, 30).try_with_config(&config).is_err());
+        config.video.profile = Some("main10".into());
+        assert!(crate::Mp4Muxer::new(64, 64, 30).try_with_config(&config).is_err());
+        config.video.level = Some("4.1".into());
+        let muxer = crate::Mp4Muxer::new(64, 64, 30).try_with_config(&config).unwrap();
+        let args = muxer.profile().video_args();
+        assert!(args.windows(2).any(|a| a == ["-profile:v", "main10"]));
+        assert!(args.windows(2).any(|a| a == ["-level", "4.1"]));
+    }
 
     fn ok(c: Container, v: VideoCodec) -> MuxProfile {
         MuxProfile::new(c, v, AudioCodec::Unknown, Quality::High, ColorRange::Full)
