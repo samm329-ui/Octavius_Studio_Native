@@ -15,11 +15,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { nativeAudioLabClient } from "../../bridge/native-audio-lab-client";
 import { nativeFileUrl } from "../../bridge/native-asset-url";
-import { dispatchEditorCommands } from "../../bridge/dispatch-facade";
-import { engineStore, type MediaAsset, type UploadedFile } from "../../engine/engine-core";
+import { submitOwnedNativeBatch } from "../../bridge/dispatch-facade";
+import { nativeContentRouter } from "../../bridge/native-content-driver";
+import { nativeProjectionTransactions } from "../../bridge/native-projection-transactions";
+import { getProjectSwitchGeneration, isProjectSwitchInProgress } from "../../bridge/project-switch";
+import { type UploadedFile, type Project } from "../../engine/engine-core";
 import { addMediaAsset, addUpload } from "../../engine/commands";
 import { EqSlider, Knob, LedToggle, PresetSelect, Segmented, VuMeter } from "./components";
 import { levelMatchGain } from "./levelMatch";
+import { audioLabSourceRange, isAudioLabBakeCurrent } from "./audio-lab-ownership";
 import { BANDS, DEFAULT_STATE, FACTORY_PRESETS, type FxState, type PresetDef, type ProcessResult } from "./types";
 import { Waveform } from "./Waveform";
 
@@ -41,16 +45,9 @@ export interface AudioLabSource {
 	originalAssetId: string | null;
 	originalPath: string | null;
 	originalUrl: string | null;
+	/** Root source position represented by the beginning of the baked file. */
+	originalSourceInMs: number | null;
 }
-
-/** Clip-effect kinds the bake already contains; stripped on Apply so the
- *  timeline does not process twice. Dynamics join only when the matching
- *  Audio Lab stage ran (leveler/de-esser toggles at apply time). */
-const BAKED_EFFECT_KINDS = new Set([
-	"noise-reduction", "de-click", "de-hum", "loudness-normalize",
-	"parametric-eq", "graphic-eq", "bass-treble", "simple-eq",
-	"notch-filter", "fft-filter", "scientific-filter",
-]);
 
 const SETTINGS_KEY = "octavius-audio-lab.settings.v1";
 const CUSTOM_KEY = "octavius-audio-lab.eqPresets.v1";
@@ -108,6 +105,12 @@ export default function AudioLabPanel({ source, hostDark, onClose }: {
   const [applyConfirm, setApplyConfirm] = useState(false);
   const [applying, setApplying] = useState(false);
   const [appliedId, setAppliedId] = useState<string | null>(null);
+  const mounted = useRef(true);
+  const applyInFlight = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const vuLevel = useRef(0);
@@ -168,8 +171,8 @@ export default function AudioLabPanel({ source, hostDark, onClose }: {
     try {
       const report = await nativeAudioLabClient.process({
         nativePath: path,
-        inMs: source.inMs,
-        outMs: source.outMs,
+        inMs: source.inMs + (path === source.originalPath ? source.originalSourceInMs ?? 0 : 0),
+        outMs: source.outMs + (path === source.originalPath ? source.originalSourceInMs ?? 0 : 0),
         state: state as unknown as Record<string, unknown>,
       });
       if (procToken.current !== token) return;
@@ -214,7 +217,7 @@ export default function AudioLabPanel({ source, hostDark, onClose }: {
     } finally {
       if (procToken.current === token) setProcessing(false);
     }
-  }, [source.inMs, source.outMs]);
+  }, [source.inMs, source.outMs, source.originalPath, source.originalSourceInMs]);
 
   // immediate render on (re)source, then debounced reprocess on knob changes
   useEffect(() => {
@@ -322,35 +325,54 @@ export default function AudioLabPanel({ source, hostDark, onClose }: {
    *  Fail-closed: if the native bake throws, nothing below runs and the clip
    *  keeps its current source. */
   const confirmApply = async () => {
+    if (applyInFlight.current) return;
+    applyInFlight.current = true;
     setApplying(true);
     setError(null);
     try {
+      const generation = getProjectSwitchGeneration();
+      const settings = structuredClone(fxRef.current);
+      const path = currentPath;
+      const rootStart = source.originalSourceInMs;
+      if (usingOriginal && rootStart == null) throw new Error("The original source range is unavailable for this legacy bake.");
+      const range = audioLabSourceRange(source.inMs, source.outMs, usingOriginal ? rootStart! : 0);
+      if (!range) throw new Error("The clip has no valid source range.");
+      const { inMs, outMs } = range;
+      const current = () => mounted.current && !isProjectSwitchInProgress() &&
+        getProjectSwitchGeneration() === generation;
+      if (!current()) throw new Error("The project changed before Audio Lab started.");
+      const start = await nativeContentRouter.getProjectEnvelope?.();
+      const initialClip = (start?.project as unknown as Project | undefined)?.clips[source.clipId];
+      if (!start || !initialClip || !current() ||
+          (initialClip.assetId ?? null) !== source.clipAssetId ||
+          initialClip.trim?.from !== source.inMs || initialClip.trim?.to !== source.outMs)
+        throw new Error("The clip changed before Audio Lab started. Select it again.");
+      const nativeSource = (initialClip.details as Record<string, unknown> | undefined)?.nativePath;
+      const rootAsset = (start.project as unknown as Project).mediaAssets?.find(a => a.id === source.originalAssetId);
+      if ((!usingOriginal && typeof nativeSource === "string" && nativeSource !== path) ||
+          (usingOriginal && rootAsset?.nativePath && rootAsset.nativePath !== path))
+        throw new Error("The clip source changed before Audio Lab started. Select it again.");
       const displayName = `${fileLabel || "voice"} (Cleaned).wav`;
       const baked = await nativeAudioLabClient.apply({
-        nativePath: currentPath,
-        inMs: source.inMs,
-        outMs: source.outMs,
-        state: fxRef.current as unknown as Record<string, unknown>,
+        nativePath: path,
+        inMs,
+        outMs,
+        state: settings as unknown as Record<string, unknown>,
         displayName,
+        expectedEpoch: start.fence.epoch,
       });
       if (!baked?.path) throw new Error("Audio Lab needs the desktop app — open this project in Octavius desktop.");
-      const clipNow = engineStore.getState().clips[source.clipId];
-      const bakedKinds = new Set(BAKED_EFFECT_KINDS);
-      if (fxRef.current.levOn) { bakedKinds.add("compressor"); bakedKinds.add("limiter"); }
-      if (fxRef.current.deessOn) bakedKinds.add("de-esser");
-      const keptEffects = (clipNow?.appliedEffects ?? []).filter((e) => !bakedKinds.has(e.kind));
+      const latest = current() ? await nativeContentRouter.getProjectEnvelope?.() : null;
+      if (!latest || !current() || latest.fence.epoch !== start.fence.epoch ||
+          !isAudioLabBakeCurrent(start, latest, source.clipId, [source.clipAssetId, source.originalAssetId]))
+        throw new Error("The clip or project changed during the bake. Apply was cancelled.");
       const url = nativeFileUrl(baked.path);
       const durationSec = baked.duration_ms != null ? baked.duration_ms / 1000 : (result?.durationSec ?? 0);
-      const wavAsset: MediaAsset = {
-        id: baked.id,
-        name: baked.name,
-        kind: "audio",
-        duration: durationSec,
-        nativePath: baked.path,
-        storageMode: "managed",
-        ...(baked.size_bytes != null ? { sizeBytes: baked.size_bytes } : {}),
-        ...(baked.content_hash ? { contentHash: baked.content_hash } : {}),
-      };
+      if (!(durationSec > 0)) throw new Error("The baked audio duration is unavailable.");
+      const assets = (latest.project as unknown as Project).mediaAssets ?? [];
+      const exists = assets.some(a => a.id === baked.id);
+      if (!exists && (!baked.asset || baked.asset.id !== baked.id))
+        throw new Error("The prepared audio asset is unavailable.");
       const upload = {
         id: baked.id,
         fileName: baked.name,
@@ -366,35 +388,48 @@ export default function AudioLabPanel({ source, hostDark, onClose }: {
         duration: durationSec,
       } as UploadedFile;
       const rootSourceAssetId = source.originalAssetId ?? source.clipAssetId;
-      await dispatchEditorCommands([
-        addMediaAsset(wavAsset),
-        addUpload(upload),
+      const rootInMs = source.alreadyCleaned
+        ? (rootStart == null ? null : rootStart + source.inMs)
+        : source.inMs;
+      const commands = [
+        ...(!exists && baked.asset ? [addMediaAsset(baked.asset), addUpload(upload)] : []),
         {
-          type: "UPDATE_CLIP",
+          type: "UPDATE_CLIP" as const,
           payload: {
             clipId: source.clipId,
             assetId: baked.id,
-            appliedEffects: keptEffects,
+            trim: { from: 0, to: durationSec * 1000 },
             details: {
               src: url,
               nativePath: baked.path,
               audioLab: {
-                state: fxRef.current,
+                state: settings,
                 sourceAssetId: rootSourceAssetId,
+                sourceInMs: rootInMs,
                 bakedAssetId: baked.id,
               },
             },
           },
         },
-      ]);
+      ];
+      const outcome = await submitOwnedNativeBatch(commands, latest.fence);
+      if (outcome.status !== "committed") {
+        if (outcome.status === "unknown")
+          throw new Error(`Apply outcome is unknown. Check the clip before retrying. Transaction ${outcome.transactionId}.`);
+        throw new Error("Apply was not committed. The clip may have changed; try again.");
+      }
+      if (!current()) return;
+      nativeProjectionTransactions.request(generation);
       setApplyConfirm(false);
       setAppliedId(baked.id);
       setStatus("Applied ✓ — the timeline clip now plays this cleaned audio.");
     } catch (e) {
+      if (!mounted.current) return;
       setError(e instanceof Error ? e.message : String(e));
-      setStatus("Apply failed — the clip was not changed.");
+      setStatus("Apply did not finish. Check the clip before retrying.");
     } finally {
-      setApplying(false);
+      applyInFlight.current = false;
+      if (mounted.current) setApplying(false);
     }
   };
 
@@ -479,7 +514,7 @@ export default function AudioLabPanel({ source, hostDark, onClose }: {
         <section className="mchelp" aria-label="Already cleaned">
           <p><b>Already cleaned.</b> Processing now applies on top of the cleaned audio.</p>
           <div className="row">
-            <button type="button" className="mini" onClick={switchToOriginal}>Start from original instead</button>
+            <button type="button" className="mini" disabled={!source.originalPath || source.originalSourceInMs == null} onClick={switchToOriginal}>Start from original instead</button>
           </div>
         </section>
       )}
