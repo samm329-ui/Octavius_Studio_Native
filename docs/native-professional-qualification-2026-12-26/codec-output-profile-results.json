@@ -1,0 +1,690 @@
+[
+  {
+    "codec_requested": "h264",
+    "container": "mp4",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "libx264",
+      "-pix_fmt",
+      "yuv420p",
+      "-sws_flags",
+      "area",
+      "-crf",
+      "18",
+      "-preset",
+      "ultrafast",
+      "-color_range",
+      "pc"
+    ],
+    "exit_code": 0,
+    "diagnostics": "",
+    "actual": {
+      "codec_name": "h264",
+      "profile": "Constrained Baseline",
+      "codec_tag_string": "avc1",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "yuvj420p"
+    }
+  },
+  {
+    "codec_requested": "h265",
+    "container": "mp4",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "libx265",
+      "-pix_fmt",
+      "yuv420p10le",
+      "-sws_flags",
+      "area",
+      "-crf",
+      "18",
+      "-preset",
+      "ultrafast",
+      "-color_range",
+      "pc"
+    ],
+    "exit_code": 0,
+    "diagnostics": "x265 [warning]: Source height < 720p; disabling lookahead-slices\n",
+    "actual": {
+      "codec_name": "hevc",
+      "profile": "Main 10",
+      "codec_tag_string": "hev1",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "yuv420p10le"
+    }
+  },
+  {
+    "codec_requested": "av1",
+    "container": "mp4",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "libaom-av1",
+      "-pix_fmt",
+      "yuv420p10le",
+      "-sws_flags",
+      "area",
+      "-crf",
+      "18",
+      "-color_range",
+      "pc",
+      "-cpu-used",
+      "8"
+    ],
+    "exit_code": 0,
+    "diagnostics": "",
+    "actual": {
+      "codec_name": "av1",
+      "profile": "Main",
+      "codec_tag_string": "av01",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "yuv420p10le"
+    }
+  },
+  {
+    "codec_requested": "vp9",
+    "container": "webm",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "libvpx-vp9",
+      "-pix_fmt",
+      "yuv420p",
+      "-sws_flags",
+      "area",
+      "-crf",
+      "18",
+      "-color_range",
+      "pc",
+      "-deadline",
+      "good",
+      "-cpu-used",
+      "2"
+    ],
+    "exit_code": 0,
+    "diagnostics": "",
+    "actual": {
+      "codec_name": "vp9",
+      "profile": "Profile 0",
+      "codec_tag_string": "[0][0][0][0]",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "yuv420p"
+    }
+  },
+  {
+    "codec_requested": "vp8",
+    "container": "webm",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "libvpx",
+      "-pix_fmt",
+      "yuv420p",
+      "-sws_flags",
+      "area",
+      "-q:v",
+      "18",
+      "-color_range",
+      "pc"
+    ],
+    "exit_code": 0,
+    "diagnostics": "[libvpx @ 00000208304f1e00] Neither bitrate nor constrained quality specified, using default CRF of 32 and bitrate of 256kbit/sec\n",
+    "actual": {
+      "codec_name": "vp8",
+      "profile": "0",
+      "codec_tag_string": "[0][0][0][0]",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "yuv420p"
+    }
+  },
+  {
+    "codec_requested": "prores422",
+    "container": "mov",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "prores_ks",
+      "-profile:v",
+      "0",
+      "-pix_fmt",
+      "yuv422p10le",
+      "-sws_flags",
+      "area",
+      "-color_range",
+      "pc"
+    ],
+    "exit_code": 0,
+    "diagnostics": "",
+    "actual": {
+      "codec_name": "prores",
+      "profile": "Proxy",
+      "codec_tag_string": "apco",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "yuv422p10le"
+    }
+  },
+  {
+    "codec_requested": "prores422_lt",
+    "container": "mov",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "prores_ks",
+      "-profile:v",
+      "1",
+      "-pix_fmt",
+      "yuv422p10le",
+      "-sws_flags",
+      "area",
+      "-color_range",
+      "pc"
+    ],
+    "exit_code": 0,
+    "diagnostics": "",
+    "actual": {
+      "codec_name": "prores",
+      "profile": "LT",
+      "codec_tag_string": "apcs",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "yuv422p10le"
+    }
+  },
+  {
+    "codec_requested": "prores422_hq",
+    "container": "mov",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "prores_ks",
+      "-profile:v",
+      "2",
+      "-pix_fmt",
+      "yuv422p10le",
+      "-sws_flags",
+      "area",
+      "-color_range",
+      "pc"
+    ],
+    "exit_code": 0,
+    "diagnostics": "",
+    "actual": {
+      "codec_name": "prores",
+      "profile": "Standard",
+      "codec_tag_string": "apcn",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "yuv422p10le"
+    }
+  },
+  {
+    "codec_requested": "prores4444",
+    "container": "mov",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "prores_ks",
+      "-profile:v",
+      "4",
+      "-pix_fmt",
+      "yuva444p10le",
+      "-sws_flags",
+      "area",
+      "-color_range",
+      "pc",
+      "-alpha_bits",
+      "16"
+    ],
+    "exit_code": 0,
+    "diagnostics": "",
+    "actual": {
+      "codec_name": "prores",
+      "profile": "4444",
+      "codec_tag_string": "ap4h",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "yuva444p12le"
+    }
+  },
+  {
+    "codec_requested": "prores4444_xq",
+    "container": "mov",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "prores_ks",
+      "-profile:v",
+      "5",
+      "-pix_fmt",
+      "yuva444p10le",
+      "-sws_flags",
+      "area",
+      "-color_range",
+      "pc",
+      "-alpha_bits",
+      "16"
+    ],
+    "exit_code": 0,
+    "diagnostics": "",
+    "actual": {
+      "codec_name": "prores",
+      "profile": "XQ",
+      "codec_tag_string": "ap4x",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "yuva444p12le"
+    }
+  },
+  {
+    "codec_requested": "prores_raw",
+    "container": "mov",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "prores_ks",
+      "-profile:v",
+      "4",
+      "-pix_fmt",
+      "rgba",
+      "-sws_flags",
+      "area",
+      "-color_range",
+      "pc"
+    ],
+    "exit_code": 0,
+    "diagnostics": "Incompatible pixel format 'rgba' for codec 'prores_ks', auto-selecting format 'yuva444p10le'\n",
+    "actual": {
+      "codec_name": "prores",
+      "profile": "4444",
+      "codec_tag_string": "ap4h",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "yuva444p12le"
+    }
+  },
+  {
+    "codec_requested": "dnxhd",
+    "container": "mov",
+    "geometry": "1920x1080",
+    "args": [
+      "-c:v",
+      "dnxhd",
+      "-pix_fmt",
+      "yuv422p",
+      "-sws_flags",
+      "area",
+      "-color_range",
+      "pc"
+    ],
+    "exit_code": 4294967274,
+    "diagnostics": "80] Frame size: 1440x1080p; bitrate: 84Mbps; pixel format: yuv422p\n[dnxhd @ 0000019e39be8f80] Frame size: 1440x1080p; bitrate: 100Mbps; pixel format: yuv422p\n[dnxhd @ 0000019e39be8f80] Frame size: 1440x1080p; bitrate: 110Mbps; pixel format: yuv422p\n[dnxhd @ 0000019e39be8f80] Frame size: 1440x1080i; bitrate: 80Mbps; pixel format: yuv422p\n[dnxhd @ 0000019e39be8f80] Frame size: 1440x1080i; bitrate: 90Mbps; pixel format: yuv422p\n[dnxhd @ 0000019e39be8f80] Frame size: 1440x1080i; bitrate: 100Mbps; pixel format: yuv422p\n[dnxhd @ 0000019e39be8f80] Frame size: 1440x1080i; bitrate: 110Mbps; pixel format: yuv422p\n[dnxhd @ 0000019e3bac02c0] ff_frame_thread_encoder_init failed\n[vost#0:0/dnxhd @ 0000019e3bac0080] [enc:dnxhd @ 0000019e39ba2ec0] Error while opening encoder - maybe incorrect parameters such as bit_rate, rate, width or height.\n[vf#0:0 @ 0000019e3bac0680] Error sending frames to consumers: Invalid argument\n[vf#0:0 @ 0000019e3bac0680] Task finished with error code: -22 (Invalid argument)\n[vf#0:0 @ 0000019e3bac0680] Terminating thread with return code -22 (Invalid argument)\n[vost#0:0/dnxhd @ 0000019e3bac0080] [enc:dnxhd @ 0000019e39ba2ec0] Could not open encoder before EOF\n[vost#0:0/dnxhd @ 0000019e3bac0080] Task finished with error code: -22 (Invalid argument)\n[vost#0:0/dnxhd @ 0000019e3bac0080] Terminating thread with return code -22 (Invalid argument)\n[out#0/mov @ 0000019e39b552c0] Nothing was written into output file, because at least one of its streams received no packets.\n",
+    "actual": null
+  },
+  {
+    "codec_requested": "dnxhr",
+    "container": "mov",
+    "geometry": "1280x720",
+    "args": [
+      "-c:v",
+      "dnxhd",
+      "-profile:v",
+      "dnxhr_hq",
+      "-pix_fmt",
+      "yuv422p",
+      "-sws_flags",
+      "area",
+      "-color_range",
+      "pc"
+    ],
+    "exit_code": 0,
+    "diagnostics": "",
+    "actual": {
+      "codec_name": "dnxhd",
+      "profile": "DNXHR HQ",
+      "codec_tag_string": "AVdh",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuv422p"
+    }
+  },
+  {
+    "codec_requested": "dnxhr_lb",
+    "container": "mov",
+    "geometry": "1280x720",
+    "args": [
+      "-c:v",
+      "dnxhd",
+      "-profile:v",
+      "dnxhr_lb",
+      "-pix_fmt",
+      "yuv422p",
+      "-sws_flags",
+      "area",
+      "-color_range",
+      "pc"
+    ],
+    "exit_code": 0,
+    "diagnostics": "",
+    "actual": {
+      "codec_name": "dnxhd",
+      "profile": "DNXHR LB",
+      "codec_tag_string": "AVdh",
+      "width": 1280,
+      "height": 720,
+      "pix_fmt": "yuv422p"
+    }
+  },
+  {
+    "codec_requested": "mpeg2",
+    "container": "mpeg2",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "mpeg2video",
+      "-pix_fmt",
+      "yuv420p",
+      "-sws_flags",
+      "area",
+      "-q:v",
+      "18",
+      "-color_range",
+      "pc"
+    ],
+    "exit_code": 0,
+    "diagnostics": "[mpeg @ 000002e738a41ec0] VBV buffer size not set, using default size of 230KB\nIf you want the mpeg file to be compliant to some specification\nLike DVD, VCD or others, make sure you set the correct buffer size\n",
+    "actual": {
+      "codec_name": "mpeg2video",
+      "profile": "Main",
+      "codec_tag_string": "[0][0][0][0]",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "yuv420p",
+      "side_data_list": [
+        {}
+      ]
+    }
+  },
+  {
+    "codec_requested": "mpeg4",
+    "container": "avi",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "mpeg4",
+      "-pix_fmt",
+      "yuv420p",
+      "-sws_flags",
+      "area",
+      "-q:v",
+      "18",
+      "-color_range",
+      "pc"
+    ],
+    "exit_code": 0,
+    "diagnostics": "",
+    "actual": {
+      "codec_name": "mpeg4",
+      "profile": "Simple Profile",
+      "codec_tag_string": "FMP4",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "yuv420p"
+    }
+  },
+  {
+    "codec_requested": "jpeg2000",
+    "container": "mxf",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "jpeg2000",
+      "-pix_fmt",
+      "yuv422p",
+      "-sws_flags",
+      "area",
+      "-crf",
+      "18",
+      "-color_range",
+      "pc"
+    ],
+    "exit_code": 0,
+    "diagnostics": "[out#0/mxf @ 000001e4acf7a840] Codec AVOption crf (Select the quality for constant quality mode) has not been used for any stream. The most likely reason is either wrong type (e.g. a video option with no video streams) or that it is a private option of some decoder which was not actually used for any stream.\n",
+    "actual": {
+      "codec_name": "jpeg2000",
+      "profile": "0",
+      "codec_tag_string": "[0][0][0][0]",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "yuv422p"
+    }
+  },
+  {
+    "codec_requested": "cineform",
+    "container": "mov",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "cfhd",
+      "-pix_fmt",
+      "yuv422p",
+      "-sws_flags",
+      "area",
+      "-color_range",
+      "pc"
+    ],
+    "exit_code": 0,
+    "diagnostics": "Incompatible pixel format 'yuv422p' for codec 'cfhd', auto-selecting format 'yuv422p10le'\n",
+    "actual": {
+      "codec_name": "cfhd",
+      "codec_tag_string": "CFHD",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "yuv422p10le"
+    }
+  },
+  {
+    "codec_requested": "huffyuv",
+    "container": "avi",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "huffyuv",
+      "-pix_fmt",
+      "yuv422p",
+      "-sws_flags",
+      "area",
+      "-color_range",
+      "pc"
+    ],
+    "exit_code": 0,
+    "diagnostics": "",
+    "actual": {
+      "codec_name": "huffyuv",
+      "codec_tag_string": "HFYU",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "yuv422p"
+    }
+  },
+  {
+    "codec_requested": "utvideo",
+    "container": "mov",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "utvideo",
+      "-pix_fmt",
+      "yuv422p",
+      "-sws_flags",
+      "area",
+      "-color_range",
+      "pc"
+    ],
+    "exit_code": 0,
+    "diagnostics": "",
+    "actual": {
+      "codec_name": "utvideo",
+      "codec_tag_string": "ULY2",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "yuv422p"
+    }
+  },
+  {
+    "codec_requested": "uncompressed",
+    "container": "avi",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "rawvideo",
+      "-pix_fmt",
+      "yuv422p",
+      "-sws_flags",
+      "area",
+      "-crf",
+      "18",
+      "-color_range",
+      "pc"
+    ],
+    "exit_code": 0,
+    "diagnostics": "[out#0/avi @ 00000217d8af9b40] Codec AVOption crf (Select the quality for constant quality mode) has not been used for any stream. The most likely reason is either wrong type (e.g. a video option with no video streams) or that it is a private option of some decoder which was not actually used for any stream.\n",
+    "actual": {
+      "codec_name": "rawvideo",
+      "codec_tag_string": "Y42B",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "yuv422p"
+    }
+  },
+  {
+    "codec_requested": "png",
+    "container": "pngsequence",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "png",
+      "-pix_fmt",
+      "rgba",
+      "-sws_flags",
+      "area",
+      "-start_number",
+      "0"
+    ],
+    "exit_code": 0,
+    "diagnostics": "",
+    "actual": {
+      "codec_name": "png",
+      "codec_tag_string": "[0][0][0][0]",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "rgba"
+    }
+  },
+  {
+    "codec_requested": "exr",
+    "container": "exrsequence",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "exr",
+      "-pix_fmt",
+      "rgba",
+      "-sws_flags",
+      "area",
+      "-start_number",
+      "0"
+    ],
+    "exit_code": 0,
+    "diagnostics": "Incompatible pixel format 'rgba' for codec 'exr', auto-selecting format 'gbrapf32le'\n[swscaler @ 000001513ebc7340] No accelerated colorspace conversion found from yuv420p to gbrapf32le.\n[swscaler @ 000001513ebc7340] [swscaler @ 00000151405500c0] No accelerated colorspace conversion found from yuv420p to gbrapf32le.\n[swscaler @ 000001513ebc7340] [swscaler @ 0000015140566600] No accelerated colorspace conversion found from yuv420p to gbrapf32le.\n",
+    "actual": {
+      "codec_name": "exr",
+      "codec_tag_string": "[0][0][0][0]",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "gbrapf32le"
+    }
+  },
+  {
+    "codec_requested": "dpx",
+    "container": "dpxsequence",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "dpx",
+      "-pix_fmt",
+      "rgba",
+      "-sws_flags",
+      "area",
+      "-start_number",
+      "0"
+    ],
+    "exit_code": 0,
+    "diagnostics": "",
+    "actual": {
+      "codec_name": "dpx",
+      "codec_tag_string": "[0][0][0][0]",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "rgba"
+    }
+  },
+  {
+    "codec_requested": "jpeg",
+    "container": "jpegsequence",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "mjpeg",
+      "-pix_fmt",
+      "yuvj420p",
+      "-sws_flags",
+      "area",
+      "-crf",
+      "18",
+      "-start_number",
+      "0"
+    ],
+    "exit_code": 0,
+    "diagnostics": "[out#0/image2 @ 0000012c24839880] Codec AVOption crf (Select the quality for constant quality mode) has not been used for any stream. The most likely reason is either wrong type (e.g. a video option with no video streams) or that it is a private option of some decoder which was not actually used for any stream.\n[swscaler @ 0000012c24882b00] deprecated pixel format used, make sure you did set range correctly\n[mjpeg @ 0000012c24852b40] MJPEG CBR encoding works badly with frame multi-threading, consider using -threads 1, -thread_type slice or a constant quantizer.\n",
+    "actual": {
+      "codec_name": "mjpeg",
+      "profile": "Baseline",
+      "codec_tag_string": "[0][0][0][0]",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "yuvj420p"
+    }
+  },
+  {
+    "codec_requested": "targa",
+    "container": "targasequence",
+    "geometry": "128x64",
+    "args": [
+      "-c:v",
+      "targa",
+      "-pix_fmt",
+      "rgba",
+      "-sws_flags",
+      "area",
+      "-start_number",
+      "0"
+    ],
+    "exit_code": 0,
+    "diagnostics": "Incompatible pixel format 'rgba' for codec 'targa', auto-selecting format 'bgra'\n",
+    "actual": {
+      "codec_name": "targa",
+      "codec_tag_string": "[0][0][0][0]",
+      "width": 128,
+      "height": 64,
+      "pix_fmt": "bgra"
+    }
+  }
+]
