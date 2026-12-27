@@ -13,7 +13,7 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::asset_id::AssetId;
 use crate::registry::{AssetKind, AssetRecord};
@@ -57,7 +57,35 @@ pub struct MediaProbe {
     /// `fps` still carries the average rate; downstream frame-identity work
     /// must not assume evenly spaced frames when this is set.
     pub vfr: bool,
+    /// Original stream metadata, independent of decoded or proxy formats.
+    pub source_streams: Vec<SourceStreamProbe>,
 }
+
+/// Source fields reported by ffprobe. Unknown values remain absent.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SourceStreamProbe {
+    pub index: Option<u32>,
+    pub kind: Option<String>,
+    pub codec: Option<String>,
+    pub profile: Option<String>,
+    pub pixel_format: Option<String>,
+    pub component_bits: Option<u8>,
+    pub has_alpha: Option<bool>,
+    pub bits_per_raw_sample: Option<serde_json::Value>,
+    pub color_range: Option<String>,
+    pub color_space: Option<String>,
+    pub color_primaries: Option<String>,
+    pub color_transfer: Option<String>,
+    pub chroma_location: Option<String>,
+    pub time_base: Option<String>,
+    pub start_pts: Option<serde_json::Value>,
+    pub start_time: Option<String>,
+    pub average_frame_rate: Option<String>,
+    pub nominal_frame_rate: Option<String>,
+    pub side_data: Option<Vec<std::collections::HashMap<String, serde_json::Value>>>,
+}
+
 
 /// Run `ffprobe -v error -print_format json -show_format -show_streams <path>`.
 ///
@@ -197,6 +225,18 @@ struct FfprobeFormat {
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
 struct FfprobeStream {
+    index: Option<u32>,
+    profile: Option<String>,
+    pix_fmt: Option<String>,
+    bits_per_raw_sample: Option<serde_json::Value>,
+    color_range: Option<String>,
+    color_space: Option<String>,
+    color_primaries: Option<String>,
+    color_transfer: Option<String>,
+    chroma_location: Option<String>,
+    time_base: Option<String>,
+    start_pts: Option<serde_json::Value>,
+    start_time: Option<String>,
     codec_type: Option<String>,
     codec_name: Option<String>,
     width: Option<u32>,
@@ -284,8 +324,53 @@ fn is_transpose_rotation(deg: f64) -> bool {
     (norm - 90.0).abs() < 1.0 || (norm - 270.0).abs() < 1.0
 }
 
+/// Interpret only known pixel layouts. Unrecognised layouts stay unknown.
+fn pixel_layout_properties(format: &str) -> (Option<u8>, Option<bool>) {
+    let format = format.strip_suffix("le").or_else(|| format.strip_suffix("be")).unwrap_or(format);
+    let packed = match format {
+        "rgb24" | "bgr24" => Some((8, false)),
+        "rgba" | "bgra" | "argb" | "abgr" => Some((8, true)),
+        "rgb48" | "bgr48" => Some((16, false)),
+        "rgba64" | "bgra64" => Some((16, true)),
+        _ => None,
+    };
+    if let Some((depth, alpha)) = packed { return (Some(depth), Some(alpha)); }
+    for (prefix, alpha) in [
+        ("yuva420p", true), ("yuva422p", true), ("yuva444p", true),
+        ("yuv420p", false), ("yuv422p", false), ("yuv444p", false),
+        ("gbrap", true), ("gbrp", false),
+    ] {
+        if let Some(depth) = format.strip_prefix(prefix) {
+            let depth = depth.strip_prefix('f').unwrap_or(depth);
+            let bits = if depth.is_empty() { Some(8) } else {
+                depth.parse::<u8>().ok().filter(|n| [9, 10, 12, 14, 16, 32].contains(n))
+            };
+            if bits.is_some() { return (bits, Some(alpha)); }
+        }
+    }
+    (None, None)
+}
+
+impl From<&FfprobeStream> for SourceStreamProbe {
+    fn from(stream: &FfprobeStream) -> Self {
+        let (component_bits, has_alpha) = stream.pix_fmt.as_deref()
+            .map(pixel_layout_properties).unwrap_or((None, None));
+        Self {
+            index: stream.index, kind: stream.codec_type.clone(), codec: stream.codec_name.clone(),
+            profile: stream.profile.clone(), pixel_format: stream.pix_fmt.clone(), component_bits, has_alpha,
+            bits_per_raw_sample: stream.bits_per_raw_sample.clone(), color_range: stream.color_range.clone(),
+            color_space: stream.color_space.clone(), color_primaries: stream.color_primaries.clone(),
+            color_transfer: stream.color_transfer.clone(), chroma_location: stream.chroma_location.clone(),
+            time_base: stream.time_base.clone(), start_pts: stream.start_pts.clone(), start_time: stream.start_time.clone(),
+            average_frame_rate: stream.avg_frame_rate.clone(), nominal_frame_rate: stream.r_frame_rate.clone(),
+            side_data: stream.side_data_list.clone(),
+        }
+    }
+}
+
 fn extract_metadata(report: &FfprobeReport) -> MediaProbe {
     let mut out = MediaProbe::default();
+    out.source_streams = report.streams.iter().map(SourceStreamProbe::from).collect();
     out.format_name = report.format.format_name.clone();
 
     // Duration: container first, then the first video stream carrying one,
@@ -493,6 +578,33 @@ mod tests {
     fn report(format: serde_json::Value, streams: serde_json::Value) -> FfprobeReport {
         serde_json::from_value(json!({ "format": format, "streams": streams }))
             .expect("synthetic ffprobe report must deserialize")
+    }
+
+    #[test]
+    fn source_stream_metadata_preserves_layout_color_and_timing() {
+        let report = report(json!({}), json!([
+            {"index": 0, "codec_type": "video", "codec_name": "prores", "profile": "4444",
+             "pix_fmt": "yuva444p12le", "color_range": "tv", "color_space": "bt709",
+             "color_primaries": "bt709", "color_transfer": "smpte2084", "chroma_location": "left",
+             "time_base": "1/24000", "start_pts": 100, "start_time": "0.004167",
+             "side_data_list": [{"side_data_type": "Mastering display metadata", "red_x": "34000/50000"}]},
+            {"index": 1, "codec_type": "audio", "codec_name": "pcm_s24le"},
+            {"index": 2, "codec_type": "video", "codec_name": "exr", "pix_fmt": "gbrapf32le"},
+            {"index": 3, "codec_type": "video", "pix_fmt": "future_format"}
+        ]));
+        let media = extract_metadata(&report);
+        let streams = serde_json::to_value(&media.source_streams).unwrap();
+        assert_eq!(streams[0]["componentBits"], 12);
+        assert_eq!(streams[0]["hasAlpha"], true);
+        assert_eq!(streams[0]["colorTransfer"], "smpte2084");
+        assert_eq!(streams[0]["startPts"], 100);
+        assert_eq!(streams[0]["sideData"][0]["red_x"], "34000/50000");
+        assert_eq!(streams[2]["componentBits"], 32);
+        assert_eq!(streams[2]["hasAlpha"], true);
+        assert!(streams[3]["componentBits"].is_null());
+        assert!(streams[3]["hasAlpha"].is_null());
+        assert_eq!(pixel_layout_properties("rgb24"), (Some(8), Some(false)));
+        assert_eq!(pixel_layout_properties("rgb48be"), (Some(16), Some(false)));
     }
 
     fn video_stream(extra: serde_json::Value) -> serde_json::Value {
