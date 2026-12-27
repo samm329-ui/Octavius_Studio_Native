@@ -6,8 +6,8 @@ fn t(ms: i64) -> MediaTime {
 
 #[test]
 fn native_prompt_segmentation_positive_and_negative_points() {
-    let engine = NativePromptSegmentationEngine::default();
-    assert!(engine.backend_id().contains("sam2") || engine.backend_id().contains("sam"));
+    let engine = NativePromptSegmentationEngine::new(ModelManifest::sam2_tiny_video(), QualityMode::Balanced);
+    assert_eq!(engine.backend_id(), "analytical:prompt-v1");
 
     let w = 64u32;
     let h = 64u32;
@@ -57,43 +57,18 @@ fn native_prompt_segmentation_positive_and_negative_points() {
 }
 
 #[test]
-fn native_temporal_propagation_and_tracking_states() {
-    let engine = NativePromptSegmentationEngine::default();
-    let w = 32u32;
-    let h = 32u32;
-    let curr_image = vec![128u8; (w * h * 4) as usize];
-
-    // Create a 10x10 square in reference matte
-    let mut ref_data = vec![0u8; (w * h) as usize];
-    for y in 10..20 {
-        for x in 10..20 {
-            ref_data[y * 32 + x] = 255;
-        }
+fn native_temporal_propagation_requires_a_loaded_backend() {
+    let engine = NativePromptSegmentationEngine::new(ModelManifest::sam2_tiny_video(), QualityMode::Balanced);
+    assert!(!engine.capabilities().supports_temporal_propagation);
+    assert_eq!(engine.backend_id(), "analytical:prompt-v1");
+    let (w, h) = (32, 32);
+    let image = vec![128; (w * h * 4) as usize];
+    for value in [0, 255] {
+        let matte = MatteFrame {
+            width: w, height: h, pts: t(0), format: MatteFormat::R8Unorm,
+            data: vec![value; (w * h) as usize], confidence: 0.95,
+        };
+        assert!(matches!(engine.propagate_track(&matte, &image, w, h, t(33)),
+            Err(MaskError::UnsupportedOperation(_))));
     }
-    let ref_matte = MatteFrame {
-        width: w,
-        height: h,
-        pts: t(0),
-        format: MatteFormat::R8Unorm,
-        data: ref_data.clone(),
-        confidence: 0.95,
-    };
-
-    // Propagate to next frame: normal tracking
-    let (next_matte, report) = engine.propagate_track(&ref_matte, &curr_image, w, h, t(33)).expect("propagate succeeds");
-    assert_eq!(report.state, TrackingState::Tracking);
-    assert!(report.confidence >= 0.85);
-    assert_eq!(next_matte.data.len(), (w * h) as usize);
-
-    // Empty matte leads to honest Lost state
-    let empty_matte = MatteFrame {
-        width: w,
-        height: h,
-        pts: t(0),
-        format: MatteFormat::R8Unorm,
-        data: vec![0u8; (w * h) as usize],
-        confidence: 0.0,
-    };
-    let (_, lost_report) = engine.propagate_track(&empty_matte, &curr_image, w, h, t(33)).expect("empty matte handled");
-    assert_eq!(lost_report.state, TrackingState::Lost);
 }
