@@ -146,7 +146,7 @@ export const getTextShadow = (boxShadow?: IBoxShadow): string | undefined => {
     boxShadow.color
   }`;
 };
-export const applyPreset = (preset: any, trackItem: any) => {
+export function buildPresetDetails(preset: any): Record<string, unknown> {
   // Translate the preset into the CANONICAL detail keys that BOTH the text
   // editing panel (BackgroundSection / EffectsSection / ColorsSection) and
   // the export pipeline consume. The old implementation dumped the raw
@@ -236,13 +236,20 @@ export const applyPreset = (preset: any, trackItem: any) => {
   // Presets define the whole look: clear per-word overrides so leftover
   // wordBackgrounds / per-word effects can't fight the new preset.
   details.wordBackgrounds = {};
-  // TXT-002: dropped the orphan `wordBoxes` write — no reader exists for
-  // that key in the text/caption panels, preview or Rust pipeline.
+  // `wordBoxes` is NOT an orphan: the Rust builder, clip evaluator and
+  // text render IR all read it as the per-word box carrier. Leaving it
+  // untouched kept a white per-word rectangle alive after a no-background
+  // preset even though `boxBackgroundEnabled` was false.
+  details.wordBoxes = {};
   details.wordShadows = {};
   details.wordGlows = {};
   details.wordStrokes = {};
   details.wordOutlines = {};
+  return details;
+}
 
+export const applyPreset = (preset: any, trackItem: any) => {
+  const details = buildPresetDetails(preset);
   void dispatchEditorCommand(updateDetails(trackItem.id, details));
 };
 export default function TextPresetPicker({

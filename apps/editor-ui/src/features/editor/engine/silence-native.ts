@@ -22,7 +22,10 @@ import {
 	type AudioAnalysisReport,
 } from "../bridge/native-audio-analysis-client";
 import { NativeAudioUnsupportedError } from "../bridge/native-audio-errors";
-import { engineStore } from "./engine-core";
+import { engineStore, type Clip } from "./engine-core";
+import { clipIsReversed, clipSourceRate } from "./trim-logic";
+import { getProjectSwitchGeneration, isProjectSwitchInProgress } from "../bridge/project-switch";
+import { stableEditJson } from "../bridge/dispatch-facade";
 import {
 	ANALYSIS_WINDOW_MS,
 	energyWindowsFromAnalysis,
@@ -104,6 +107,52 @@ export interface NativeSpeechMeasurement {
 	windows: SpeechEnergyWindows;
 	/** Amplitude envelope (0..1 per native bucket) for waveform drawing. */
 	peaks: Float32Array;
+	projectGeneration: number;
+}
+
+/** Map measured source windows into the clip's display-local time domain. */
+export function speechWindowsForClip(windows: SpeechEnergyWindows, clip: Clip, animatedSpeed = false): SpeechEnergyWindows {
+	if (animatedSpeed)
+		throw new Error("Auto Cut cannot safely analyze an animated speed curve.");
+	const rate = clipSourceRate(clip);
+	const reverse = clipIsReversed(clip);
+	const duration = clip.display.to - clip.display.from;
+	const entries: { time: number; energy: number }[] = [];
+	for (let i = 0; i < windows.energyDb.length; i++) {
+		const start = Math.max(clip.trim.from, windows.windowTimeMs[i]);
+		const end = Math.min(clip.trim.to, windows.windowTimeMs[i] + windows.windowMs, windows.totalDurationMs);
+		if (!(end > start)) continue;
+		const localStart = reverse ? (clip.trim.to - end) / rate : (start - clip.trim.from) / rate;
+		const localEnd = reverse ? (clip.trim.to - start) / rate : (end - clip.trim.from) / rate;
+		if (localStart >= duration || localEnd <= 0) continue;
+		entries.push({ time: Math.max(0, localStart), energy: windows.energyDb[i] });
+	}
+	entries.sort((a, b) => a.time - b.time);
+	return {
+		energyDb: entries.map(e => e.energy),
+		windowTimeMs: entries.map(e => e.time),
+		windowMs: windows.windowMs / rate,
+		totalDurationMs: duration,
+	};
+}
+
+/** Crop and order the native waveform for the same display window as analysis. */
+export function speechPeaksForClip(peaks: Float32Array, sourceMs: number, clip: Clip): Float32Array {
+	if (!peaks.length || !(sourceMs > 0)) return new Float32Array(0);
+	const rate = clipSourceRate(clip);
+	const duration = clip.display.to - clip.display.from;
+	if (!(duration > 0)) return new Float32Array(0);
+	const count = Math.max(1, Math.min(peaks.length, Math.ceil(duration * rate / sourceMs * peaks.length)));
+	const result = new Float32Array(count);
+	const reverse = clipIsReversed(clip);
+	for (let i = 0; i < count; i++) {
+		const a = reverse ? clip.trim.to - i * duration * rate / count : clip.trim.from + i * duration * rate / count;
+		const b = reverse ? clip.trim.to - (i + 1) * duration * rate / count : clip.trim.from + (i + 1) * duration * rate / count;
+		const first = Math.max(0, Math.floor(Math.min(a, b) / sourceMs * peaks.length));
+		const last = Math.min(peaks.length, Math.ceil(Math.max(a, b) / sourceMs * peaks.length));
+		for (let j = first; j < last; j++) result[i] = Math.max(result[i], peaks[j]);
+	}
+	return result;
 }
 
 /**
@@ -111,9 +160,14 @@ export interface NativeSpeechMeasurement {
  * `NativeAudioUnsupportedError` when the native engine cannot supply them.
  */
 export async function measureClipSpeechWindows(
-	clip: NativeAssetClipLike,
+	clip: Clip,
 	estimatedDurationMs: number,
 ): Promise<NativeSpeechMeasurement> {
+	const projectGeneration = getProjectSwitchGeneration();
+	const clipSignature = stableEditJson(clip);
+	const tracks = engineStore.getState().keyframesByClip[clip.id];
+	const animatedSpeed = !!tracks && ["timeRemap", "playbackRate", "speed"]
+		.some(key => !!(tracks as Record<string, unknown>)[key]);
 	const nativePath = resolveClipNativePath(clip);
 	if (!nativePath) {
 		throw new NativeAudioUnsupportedError(
@@ -131,9 +185,14 @@ export async function measureClipSpeechWindows(
 			"silence analysis requires the native audio engine; no native analysis is available in this build",
 		);
 	}
+	if (isProjectSwitchInProgress() || projectGeneration !== getProjectSwitchGeneration() ||
+		stableEditJson(engineStore.getState().clips[clip.id]) !== clipSignature)
+		throw new Error("The clip changed during silence analysis. Analyze it again.");
+	const windows = energyWindowsFromAnalysis(report);
 	return {
 		report,
-		windows: energyWindowsFromAnalysis(report),
-		peaks: peakEnvelopeFromAnalysis(report),
+		windows: speechWindowsForClip(windows, clip, animatedSpeed),
+		peaks: speechPeaksForClip(peakEnvelopeFromAnalysis(report), windows.totalDurationMs, clip),
+		projectGeneration,
 	};
 }

@@ -613,43 +613,45 @@ mod tests {
     }
 }
 
-/// Promote a validated temp file to its final destination using a backup swap.
-/// A previous output is renamed aside (not deleted) before the temp file is
-/// moved in, so a failure at any step leaves the previous good file either
-/// untouched or restored. The previous output is only ever deleted after the
-/// new file is durably in place.
+/// Atomically replace the destination with a validated sibling. A fixed backup
+/// name can collide with an unrelated file and a two-rename swap leaves a
+/// missing-destination window. The same-directory rename is the publication
+/// boundary. On failure, retain the validated temporary file for recovery.
 pub(crate) fn promote_output(temp: &Path, final_path: &Path) -> Result<(), ExportError> {
-    let backup = final_path.with_extension(format!(
-        "{}.previous.bak",
-        final_path
-            .extension()
-            .and_then(|e| e.to_str())
-            .unwrap_or("mp4")
-    ));
-    let had_previous = final_path.exists();
-    if had_previous {
-        std::fs::rename(final_path, &backup).map_err(|e| {
-            remove_temp(temp);
-            ExportError::Mux(MuxError::Validation(format!(
-                "cannot move previous output {} aside: {e} (temp output removed)",
-                final_path.display()
-            )))
-        })?;
+    if temp == final_path || temp.parent() != final_path.parent() {
+        return Err(ExportError::Mux(MuxError::Validation(
+            "Export promotion requires a distinct temporary sibling".into(),
+        )));
     }
-    if let Err(e) = std::fs::rename(temp, final_path) {
-        // Restore the previous output — never leave the destination missing.
-        if had_previous {
-            let _ = std::fs::rename(&backup, final_path);
-        }
-        remove_temp(temp);
-        return Err(ExportError::Io(std::io::Error::other(format!(
-            "cannot promote validated export to {}: {e}",
-            final_path.display()
-        ))));
+    std::fs::rename(temp, final_path).map_err(|error| {
+        ExportError::Io(std::io::Error::other(format!(
+            "Cannot promote validated export to {}: {error}. Temporary output retained at {}",
+            final_path.display(), temp.display()
+        )))
+    })
+}
+
+#[cfg(test)]
+mod promotion_tests {
+    use super::*;
+
+    #[test]
+    fn promotion_preserves_unrelated_backup_and_failed_destination() {
+        let dir = tempfile::tempdir().unwrap();
+        let destination = dir.path().join("movie.mp4");
+        let backup = destination.with_extension("mp4.previous.bak");
+        let temporary = dir.path().join("attempt.tmp.mp4");
+        std::fs::write(&destination, b"previous").unwrap();
+        std::fs::write(&backup, b"unrelated").unwrap();
+
+        assert!(promote_output(&temporary, &destination).is_err());
+        assert_eq!(std::fs::read(&destination).unwrap(), b"previous");
+        assert_eq!(std::fs::read(&backup).unwrap(), b"unrelated");
+
+        std::fs::write(&temporary, b"validated").unwrap();
+        promote_output(&temporary, &destination).unwrap();
+        assert_eq!(std::fs::read(&destination).unwrap(), b"validated");
+        assert_eq!(std::fs::read(&backup).unwrap(), b"unrelated");
+        assert!(!temporary.exists());
     }
-    if had_previous {
-        // New file is durably in place; the backup is best-effort cleanup only.
-        let _ = std::fs::remove_file(&backup);
-    }
-    Ok(())
 }

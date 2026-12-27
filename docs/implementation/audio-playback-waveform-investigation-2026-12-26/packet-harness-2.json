@@ -1,0 +1,28 @@
+[
+  {
+    "command": [
+      "rustc",
+      "--edition=2021",
+      "--test",
+      "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-audio-baseline-e97201863d574a16b203cb8c27c7ab90\\packet-harness.rs",
+      "-L",
+      "dependency=D:\\octavius-v21-mission-target-9d826cb1\\debug\\deps",
+      "-L",
+      "native=C:/Users/jishu/AppData/Local/Programs/gstreamer/1.0/msvc_x86_64/lib",
+      "--extern",
+      "ner_decoder=D:\\octavius-v21-mission-target-9d826cb1\\debug\\deps\\libner_decoder-308eea59d5c97c0c.rlib",
+      "-o",
+      "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-audio-baseline-e97201863d574a16b203cb8c27c7ab90\\packet-harness-2.exe"
+    ],
+    "exit_code": 0,
+    "seconds": 1.0790467262268066
+  },
+  {
+    "command": [
+      "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-audio-baseline-e97201863d574a16b203cb8c27c7ab90\\packet-harness-2.exe",
+      "--nocapture"
+    ],
+    "exit_code": 0,
+    "seconds": 0.12231612205505371
+  }
+]

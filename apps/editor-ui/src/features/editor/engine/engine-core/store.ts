@@ -440,6 +440,35 @@ export class EngineStore {
     return wake;
   }
 
+  isBatchOpen(): boolean { return this.batchDepth > 0; }
+
+  /** Completed local-only edits. Stage with the existing reducer before any
+   * notification, then close history before subscribers can re-enter.
+   */
+  applyOwnedLocalBatch(
+    commands: readonly EditorCommand[], description: string, verify: (project: Project) => boolean,
+  ): boolean {
+    if (!this.recordHistory || this.batchDepth !== 0 || !commands.length) return false;
+    const allowed = new Set(["TRIM_CLIP", "DELETE_CLIP", "ADD_CLIP", "LINK_CLIPS", "MOVE_CLIP"]);
+    let next = this.state;
+    try {
+      for (const command of commands) {
+        if (!allowed.has(command.type) || isBlockedDuringPreview(command.type)) return false;
+        const result = reducer(next, command);
+        if (result === next) return false;
+        next = result;
+      }
+      if (!verify(next)) return false;
+    } catch {
+      return false;
+    }
+    this.beginBatch();
+    this.state = next;
+    this.endBatch(description);
+    this.notify(null);
+    return true;
+  }
+
   beginBatch(): void {
     if (this.batchDepth === 0) this.batchBefore = this.state;
     else this.batchCheckpoints.push(this.state);

@@ -238,6 +238,12 @@
       "contractTest": "apps/editor-ui/tests/native-media-client-contract.test.ts",
       "wiredOn": "2026-09-20"
     },
+    "octavius_prepare_relink_media": {
+      "reason": "Prepares a replacement without publishing project state, bound to the originating project epoch.",
+      "ledger": "Remediation MEDIA-001",
+      "contractTest": "apps/editor-ui/tests/media-relink-f09.test.ts",
+      "wiredOn": "2026-12-26"
+    },
     "octavius_import_media": {
       "reason": "Phase 7 ingest API: transactional library import (one native undo entry). Router-ready; pipeline rerouting waits for M1.",
       "ledger": "RUST_CONVERSION_LEDGER.md §10.5 / App. H.11; NATIVE_MIGRATION_PLAN_V2.md Phase 7",
@@ -315,6 +321,12 @@
       "ledger": "RUST_CONVERSION_LEDGER.md §10.5 / App. H.11; NATIVE_MIGRATION_PLAN_V2.md Phase 3",
       "contractTest": "apps/editor-ui/tests/native-history-contract.test.ts",
       "wiredOn": "2026-09-20"
+    },
+    "octavius_store_fence": {
+      "reason": "Reads the authoritative epoch and revision for gesture commits without serializing the project.",
+      "ledger": "Remediation BATCH-001 / SAVE-001",
+      "contractTest": "apps/editor-ui/tests/projection-base-fence.test.ts",
+      "wiredOn": "2026-12-26"
     },
     "octavius_store_revision": {
       "reason": "Lock 3 revision probe: cheap drift check (one integer) for gesture boundaries and audio buffer freshness. Mirrors compare against the revision their hydrated project came with.",

@@ -299,7 +299,7 @@ impl FrameDescriptor {
     pub fn is_renderer_rgba8(&self) -> bool {
         self.format == PixelFormat::Rgba8
             && self.alpha == AlphaMode::Straight
-            && matches!(self.color.transfer, Transfer::Srgb | Transfer::Bt709)
+            && self.color.transfer == Transfer::Srgb
             && self.color.primaries == Primaries::Bt709
             && self.color.range == Range::Full
     }
@@ -403,7 +403,7 @@ impl CanonicalFrame {
                 let mut alp = [0.0f32; 256];
                 for (i, (l, a)) in lin.iter_mut().zip(alp.iter_mut()).enumerate() {
                     let v = i as f32 / 255.0;
-                    *l = crate::srgb_to_linear(v);
+                    *l = crate::to_linear(v, self.descriptor.color.transfer);
                     *a = v;
                 }
                 let straight = self.descriptor.alpha == AlphaMode::Straight;
@@ -452,9 +452,9 @@ impl CanonicalFrame {
                 lin[i] = if limited {
                     // Generic limited norm for 16-bit: scale = 1<<(16-8) = 256.
                     let norm = (i as f32 - 16.0 * 256.0) / (219.0 * 256.0);
-                    crate::srgb_to_linear(norm)
+                    crate::to_linear(norm, self.descriptor.color.transfer)
                 } else {
-                    crate::srgb_to_linear(v)
+                    crate::to_linear(v, self.descriptor.color.transfer)
                 };
             }
             let straight = self.descriptor.alpha == AlphaMode::Straight;

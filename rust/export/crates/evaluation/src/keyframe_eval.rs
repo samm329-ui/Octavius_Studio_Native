@@ -399,13 +399,20 @@ fn integrate_up_to_structured(
             let t = (segment_end - k0.time) / (k1.time - k0.time);
             let speed1 = lerp(k0.value, k1.value, t) / 100.0;
             accumulated += segment_duration * (speed0 + speed1) / 2.0;
+        } else if let Some((out, input)) = ner_curves::cubic_segment_controls(k0, k1) {
+            let span = k1.time - k0.time;
+            let u = segment_duration / span;
+            accumulated += (segment_duration * k0.value
+                + span * (k1.value-k0.value) * ner_curves::cubic_progress_integral(out, input, u)) / 100.0;
         } else {
             let steps = steps_per_segment.max(1);
             let dt = segment_duration / steps as f64;
             let mut prev_speed = k0.value / 100.0;
 
             for s in 1..=steps {
-                let t = s as f64 / steps as f64;
+                // Progress is measured in the full authored segment, even
+                // when integration stops before the next keyframe.
+                let t = (segment_duration / (k1.time - k0.time)) * s as f64 / steps as f64;
                 let y = ner_curves::segment_progress(k0, k1, t);
                 let cur_speed = lerp(k0.value, k1.value, y) / 100.0;
                 accumulated += dt * (prev_speed + cur_speed) / 2.0;
@@ -485,7 +492,7 @@ fn integrate_up_to(
             let mut prev_speed = k0_v / 100.0;
 
             for s in 1..=steps {
-                let t = s as f64 / steps as f64;
+                let t = (segment_duration / (k1_t - k0_t)) * s as f64 / steps as f64;
                 let y = match k0_interp.as_str() {
                     "bezier" => {
                         // FIX B2: default handles match browser [0.42,0] / [0.58,1]
@@ -568,6 +575,44 @@ mod tests {
 
     fn kf(time: f64, value: f64, interp: &str) -> (f64, f64, String) {
         (time, value, interp.to_string())
+    }
+
+    #[test]
+    fn partial_eased_speed_integrates_only_authored_interval() {
+        // Independent reference integrals for CSS cubic-bezier speed curves
+        // from 0 to 100 percent over 1000 ms, evaluated at 500 ms.
+        for (mode, expected) in [
+            ("ease-in", 57.2490324206),
+            ("ease-out", 183.2490324205),
+            ("ease-in-out", 85.625),
+        ] {
+            let tuple = vec![kf(0.0, 0.0, mode), kf(1000.0, 100.0, "linear")];
+            let structured = vec![
+                ner_curves::CurveKeyframe { time: 0.0, value: 0.0, interpolation: mode.into(), ..Default::default() },
+                ner_curves::CurveKeyframe { time: 1000.0, value: 100.0, interpolation: "linear".into(), ..Default::default() },
+            ];
+            let legacy = compute_source_time_at_frame(&tuple, 100.0, 500.0, 4096);
+            let actual = compute_source_time_at_frame_structured(&structured, 100.0, 500.0, 4096);
+            assert!((legacy - expected).abs() < 0.002, "{mode} legacy {legacy}");
+            assert!((actual - expected).abs() < 0.002, "{mode} structured {actual}");
+        }
+    }
+
+    #[test]
+    fn partial_custom_bezier_integrates_full_segment_coordinates() {
+        // With x handles 1/3 and 2/3 and y handles 0, progress is u^3.
+        let track = vec![
+            ner_curves::CurveKeyframe {
+                time: 0.0, value: 0.0, interpolation: "bezier".into(),
+                out_handle: Some([1.0 / 3.0, 0.0]), ..Default::default()
+            },
+            ner_curves::CurveKeyframe {
+                time: 1000.0, value: 100.0,
+                in_handle: Some([2.0 / 3.0, 0.0]), ..Default::default()
+            },
+        ];
+        let actual = compute_source_time_at_frame_structured(&track, 100.0, 500.0, 256);
+        assert!((actual - 15.625).abs() < 0.002, "got {actual}");
     }
 
     #[test]

@@ -12,7 +12,7 @@ use std::time::Duration;
 use tauri::{command, AppHandle, Manager};
 
 use crate::commands::source_audio::{
-    audio_only_snapshot, core_for, dispose_source_audio, install_source_audio,
+    audio_only_snapshot, core_for, prepare_source_audio, replace_source_audio,
     pause_program_audio, resolve_source_path, snapshot_of, source_audio_pause,
     source_audio_play, source_audio_playhead, source_audio_seek,
 };
@@ -31,6 +31,13 @@ pub async fn octavius_source_open(
     asset_id: String,
     restore_position_ms: Option<f64>,
 ) -> Result<SourceOpenResult, String> {
+    let (open_request, project_epoch) = {
+        let state = app.state::<AppState>();
+        let _lifecycle = state.project_lifecycle.lock();
+        let epoch = state.store.lock().epoch();
+        let request = state.source_monitor.lock().begin_open();
+        (request, epoch)
+    };
     let (kind, native_hint, asset_ref, duration_s, asset_fps, asset_w, asset_h, streams) = {
         let state = app.state::<AppState>();
         let project = state.store.lock().project.clone();
@@ -59,12 +66,19 @@ pub async fn octavius_source_open(
         Some(p) if p.exists() => p,
         other => {
             let state = app.state::<AppState>();
-            let generation = {
+            let (generation, old_audio) = {
+                let _lifecycle = state.project_lifecycle.lock();
+                if state.store.lock().epoch() != project_epoch {
+                    return Err("source project changed".into());
+                }
                 let mut guard = state.source_monitor.lock();
+                if !guard.is_current_open(open_request) {
+                    return Err("source open superseded".into());
+                }
                 let _ = guard.take_current();
-                guard.bump_generation()
+                (guard.bump_generation(), replace_source_audio(&state, None))
             };
-            dispose_source_audio(&state);
+            if let Some(old) = old_audio { old.dispose(); }
             let message = match &other {
                 Some(p) => format!("media file not found: {}", p.display()),
                 None => "no native file resolvable for this asset".to_string(),
@@ -89,39 +103,41 @@ pub async fn octavius_source_open(
     // Audio-only assets: audition session only, no video core (Phase 1b).
     if kind == "audio" {
         let state = app.state::<AppState>();
-        {
-            let mut guard = state.source_monitor.lock();
-            let _ = guard.take_current();
-            guard.bump_generation();
-        }
-        dispose_source_audio(&state);
         let install_app = app.clone();
         let install_path = path.clone();
         let install_fps = asset_fps;
         let installed = tauri::async_runtime::spawn_blocking(move || {
             let st = install_app.state::<AppState>();
             let dir = st.sync_project_assets()?;
-            install_source_audio(&st, &install_path, duration_s * 1000.0, install_fps, 0, 0, &dir)
+            prepare_source_audio(&install_path, duration_s * 1000.0, install_fps, 0, 0, &dir)
         })
         .await
         .map_err(|e| e.to_string())?;
-        let (session_id, duration_out, audio_available) = match installed {
-            Ok(d) => {
-                let mut guard = state.source_monitor.lock();
-                let id = guard.next_session_id();
-                guard.audio_session_id = Some(id.clone());
-                guard.audio_duration_ms = d;
-                guard.audio_fps = if asset_fps > 0.0 { asset_fps } else { 25.0 };
-                (Some(id), d, true)
+        let (session, duration_out) = installed?;
+        let (session_id, generation, old_audio) = {
+            let _lifecycle = state.project_lifecycle.lock();
+            if state.store.lock().epoch() != project_epoch {
+                drop(_lifecycle);
+                session.dispose();
+                return Err("source project changed".into());
             }
-            Err(e) => {
-                tracing::warn!(target: "source_monitor", "source audio install failed: {e}");
-                (None, duration_s * 1000.0, false)
+            let mut guard = state.source_monitor.lock();
+            if !guard.is_current_open(open_request) {
+                drop(guard);
+                session.dispose();
+                return Err("source open superseded".into());
             }
+            let _ = guard.take_current();
+            let generation = guard.bump_generation();
+            let id = guard.next_session_id();
+            guard.audio_session_id = Some(id.clone());
+            guard.audio_duration_ms = duration_out;
+            guard.audio_fps = if asset_fps > 0.0 { asset_fps } else { 25.0 };
+            (id, generation, replace_source_audio(&state, Some(session)))
         };
-        let generation = state.source_monitor.lock().generation();
+        if let Some(old) = old_audio { old.dispose(); }
         return Ok(SourceOpenResult {
-            session_id,
+            session_id: Some(session_id),
             asset_id,
             availability: "audio-only".to_string(),
             duration_ms: duration_out,
@@ -129,7 +145,7 @@ pub async fn octavius_source_open(
             width: 0,
             height: 0,
             generation,
-            audio_available,
+            audio_available: true,
             streams,
             position_ms: 0.0,
             error: None,
@@ -161,9 +177,45 @@ pub async fn octavius_source_open(
     let height = if provider_h > 0 { provider_h } else { asset_h };
     let position_ms = restore_position_ms.unwrap_or(0.0).clamp(0.0, duration_ms.max(0.0));
 
+    // Prepare audio independently. A failed audio decode leaves video usable.
+    let audio_app = app.clone();
+    let audio_path = path.clone();
+    let prepared_audio = tauri::async_runtime::spawn_blocking(move || {
+        let st = audio_app.state::<AppState>();
+        let dir = st.sync_project_assets()?;
+        prepare_source_audio(&audio_path, duration_ms, fps, width, height, &dir)
+            .map(|(mut session, _)| {
+                session.seek_ms(position_ms);
+                session
+            })
+    }).await;
+    let audio = match prepared_audio {
+        Ok(Ok(session)) => Some(session),
+        Ok(Err(e)) => {
+            tracing::warn!(target: "source_monitor", "source audio preparation failed: {e}");
+            None
+        }
+        Err(e) => {
+            tracing::warn!(target: "source_monitor", "source audio task failed: {e}");
+            None
+        }
+    };
+    let audio_available = audio.is_some();
+
     let state = app.state::<AppState>();
-    let (session_id, core, generation) = {
+    let (session_id, core, generation, old_audio) = {
+        let _lifecycle = state.project_lifecycle.lock();
+        if state.store.lock().epoch() != project_epoch {
+            drop(_lifecycle);
+            if let Some(session) = audio { session.dispose(); }
+            return Err("source project changed".into());
+        }
         let mut guard = state.source_monitor.lock();
+        if !guard.is_current_open(open_request) {
+            drop(guard);
+            if let Some(session) = audio { session.dispose(); }
+            return Err("source open superseded".into());
+        }
         let _ = guard.take_current();
         let generation = guard.bump_generation();
         let session_id = guard.next_session_id();
@@ -184,42 +236,21 @@ pub async fn octavius_source_open(
             core: Arc::clone(&core),
             pump,
         });
-        (session_id, core, generation)
+        if audio_available {
+            guard.audio_session_id = Some(session_id.clone());
+        }
+        let old_audio = replace_source_audio(&state, audio);
+        (session_id, core, generation, old_audio)
     };
+    if let Some(old) = old_audio { old.dispose(); }
     // First still at the restored position (best effort).
     let stream = Arc::clone(&state.source_frame_stream);
     let _ = tauri::async_runtime::spawn_blocking(move || {
-        let _ = core.send_at(&stream, position_ms);
+        if !core.stop.load(std::sync::atomic::Ordering::Relaxed) {
+            let _ = core.send_at(&stream, position_ms);
+        }
     })
     .await;
-
-    // Best-effort source audio (Phase 1b): failure leaves video silent,
-    // never fails the open.
-    let audio_available = {
-        let audio_app = app.clone();
-        let audio_path = path.clone();
-        let audio_session_id = session_id.clone();
-        let result = tauri::async_runtime::spawn_blocking(move || {
-            let st = audio_app.state::<AppState>();
-            let dir = st.sync_project_assets()?;
-            install_source_audio(&st, &audio_path, duration_ms, fps, width, height, &dir)
-        })
-        .await;
-        match result {
-            Ok(Ok(_)) => {
-                state.source_monitor.lock().audio_session_id = Some(audio_session_id);
-                true
-            }
-            Ok(Err(e)) => {
-                tracing::warn!(target: "source_monitor", "source audio install failed: {e}");
-                false
-            }
-            Err(e) => {
-                tracing::warn!(target: "source_monitor", "source audio install task failed: {e}");
-                false
-            }
-        }
-    };
 
     Ok(SourceOpenResult {
         session_id: Some(session_id),
@@ -240,26 +271,16 @@ pub async fn octavius_source_open(
 #[command]
 pub fn octavius_source_close(app: AppHandle, session_id: String) -> Result<(), String> {
     let state = app.state::<AppState>();
-    let is_audio_only = {
-        let guard = state.source_monitor.lock();
-        guard.current.is_none() && guard.audio_session_id.as_deref() == Some(session_id.as_str())
-    };
-    if is_audio_only {
-        dispose_source_audio(&state);
-        state.source_monitor.lock().audio_session_id = None;
-        return Ok(());
-    }
-    {
+    let old_audio = {
         let mut guard = state.source_monitor.lock();
-        if guard.current.as_ref().map(|h| h.session_id.as_str()) == Some(session_id.as_str()) {
-            let _ = guard.take_current();
+        if !guard.owns_session(&session_id) {
+            return Ok(());
         }
-    }
-    dispose_source_audio(&state);
-    let mut guard = state.source_monitor.lock();
-    if guard.audio_session_id.as_deref() == Some(session_id.as_str()) {
-        guard.audio_session_id = None;
-    }
+        let _ = guard.take_current();
+        guard.bump_generation();
+        replace_source_audio(&state, None)
+    };
+    if let Some(old) = old_audio { old.dispose(); }
     Ok(())
 }
 
@@ -277,11 +298,12 @@ pub fn octavius_source_play(
     if let Some(mut snap) = audio_only_snapshot(&state, &session_id) {
         pause_program_audio(&state);
         if rate < 0.0 {
-            source_audio_pause(&state);
+            source_audio_pause(&state, &session_id);
             snap.playing = false;
         } else {
             source_audio_play(
                 &state,
+                &session_id,
                 source_audio_playhead(&state).unwrap_or(snap.position_ms),
                 rate,
             );
@@ -301,10 +323,10 @@ pub fn octavius_source_play(
         (clock.position_ms, clock.rate)
     };
     if rate < 0.0 {
-        source_audio_pause(&state);
+        source_audio_pause(&state, &session_id);
     } else {
         pause_program_audio(&state);
-        source_audio_play(&state, position_ms, rate);
+        source_audio_play(&state, &session_id, position_ms, rate);
     }
     Ok(snapshot_of(&session_id, &core))
 }
@@ -316,7 +338,7 @@ pub fn octavius_source_pause(
 ) -> Result<SourceClockSnapshot, String> {
     let state = app.state::<AppState>();
     if let Some(mut snap) = audio_only_snapshot(&state, &session_id) {
-        source_audio_pause(&state);
+        source_audio_pause(&state, &session_id);
         snap.playing = false;
         snap.position_ms = source_audio_playhead(&state).unwrap_or(snap.position_ms);
         return Ok(snap);
@@ -326,7 +348,7 @@ pub fn octavius_source_pause(
         let mut clock = core.clock.lock().map_err(|e| e.to_string())?;
         clock.playing = false;
     }
-    source_audio_pause(&state);
+    source_audio_pause(&state, &session_id);
     Ok(snapshot_of(&session_id, &core))
 }
 
@@ -339,7 +361,7 @@ pub async fn octavius_source_seek(
     let state = app.state::<AppState>();
     if let Some(mut snap) = audio_only_snapshot(&state, &session_id) {
         let clamped = position_ms.clamp(0.0, snap.duration_ms.max(0.0));
-        source_audio_seek(&state, clamped);
+        source_audio_seek(&state, &session_id, clamped);
         snap.position_ms = clamped;
         return Ok(snap);
     }
@@ -355,7 +377,7 @@ pub async fn octavius_source_seek(
     tauri::async_runtime::spawn_blocking(move || {
         target.send_requested_at(&stream, request_id, clamped);
     });
-    source_audio_seek(&state, clamped);
+    source_audio_seek(&state, &session_id, clamped);
     Ok(snapshot_of(&session_id, &core))
 }
 
@@ -367,14 +389,14 @@ pub async fn octavius_source_step_frame(
 ) -> Result<SourceClockSnapshot, String> {
     let state = app.state::<AppState>();
     if let Some(mut snap) = audio_only_snapshot(&state, &session_id) {
-        source_audio_pause(&state);
+        source_audio_pause(&state, &session_id);
         let fps = {
             let guard = state.source_monitor.lock();
             if guard.audio_fps > 0.0 { guard.audio_fps } else { 25.0 }
         };
         let step_ms = frames as f64 * 1000.0 / fps;
         let clamped = (snap.position_ms + step_ms).clamp(0.0, snap.duration_ms.max(0.0));
-        source_audio_seek(&state, clamped);
+        source_audio_seek(&state, &session_id, clamped);
         snap.position_ms = clamped;
         snap.playing = false;
         return Ok(snap);
@@ -392,7 +414,7 @@ pub async fn octavius_source_step_frame(
     tauri::async_runtime::spawn_blocking(move || {
         target.send_requested_at(&stream, request_id, clamped);
     });
-    source_audio_pause(&state);
-    source_audio_seek(&state, clamped);
+    source_audio_pause(&state, &session_id);
+    source_audio_seek(&state, &session_id, clamped);
     Ok(snapshot_of(&session_id, &core))
 }

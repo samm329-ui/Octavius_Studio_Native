@@ -206,6 +206,26 @@ impl ChannelWaveformLevel {
     }
 }
 
+/// AAC can synthesize perceptual noise from decoder history. A fresh seek
+/// can therefore produce different peaks from a continuous decode. For AAC
+/// waveform analysis use the existing FFmpeg range backend, which produced
+/// identical source-frame samples in the seek/continuous qualification.
+/// PCM and other formats retain the normal in-process-first policy.
+fn aac_waveform_stream(path: &std::path::Path) -> Option<usize> {
+    use symphonia::core::{formats::FormatOptions, io::MediaSourceStream,
+        meta::MetadataOptions, probe::Hint, codecs::CODEC_TYPE_AAC};
+    let file = std::fs::File::open(path).ok()?;
+    let stream = MediaSourceStream::new(Box::new(file), Default::default());
+    let mut hint = Hint::new();
+    if let Some(ext) = path.extension().and_then(|e| e.to_str()) { hint.with_extension(ext); }
+    let probed = symphonia::default::get_probe()
+        .format(&hint, stream, &FormatOptions::default(), &MetadataOptions::default()).ok()?;
+    let tracks = probed.format.tracks();
+    let selected = crate::select_audio_track(tracks, probed.format.default_track().map(|t| t.id))?;
+    if selected.codec_params.codec != CODEC_TYPE_AAC { return None; }
+    tracks.iter().filter(|t| crate::is_audio_track(t)).position(|t| t.id == selected.id)
+}
+
 /// Decode independently of playback, preserving source-frame coordinates across
 /// bounded reads. Each invocation owns its decoder requests and cancellation.
 pub fn decode_range_to_channel_waveform(
@@ -220,6 +240,7 @@ pub fn decode_range_to_channel_waveform(
         "invalid waveform range"
     );
     let mixer = crate::AudioMixer::new(48_000, 2);
+    let aac_stream = aac_waveform_stream(path);
     let mut builder: Option<ChannelWaveformBuilder> = None;
     let mut cursor = start_sec;
     let mut geometry: Option<(u32, usize)> = None;
@@ -231,8 +252,21 @@ pub fn decode_range_to_channel_waveform(
             break;
         }
         let end = (cursor + 32.0).min(end_sec);
-        let (decoded, actual_ms) =
-            mixer.decode_audio_range_cancellable(path, cursor * 1000.0, end * 1000.0, cancel)?;
+        let (decoded, actual_ms) = if let Some(stream) = aac_stream {
+            match mixer.decode_audio_range_selected(
+                path, cursor * 1000.0, Some(end * 1000.0),
+                crate::AudioDecoderPolicy::FfmpegOnly, Some(stream), cancel,
+            ) {
+                Ok((audio, start, _)) => (audio, start),
+                Err(error) => {
+                    anyhow::ensure!(!cancel(), "waveform analysis cancelled");
+                    tracing::warn!(%error, "AAC waveform fallback to in-process decoder; seek peaks may vary");
+                    mixer.decode_audio_range_cancellable(path, cursor * 1000.0, end * 1000.0, cancel)?
+                }
+            }
+        } else {
+            mixer.decode_audio_range_cancellable(path, cursor * 1000.0, end * 1000.0, cancel)?
+        };
         let rate = decoded.sample_rate;
         let channels = decoded.channels as usize;
         anyhow::ensure!(rate > 0 && channels > 0, "invalid decoded audio geometry");

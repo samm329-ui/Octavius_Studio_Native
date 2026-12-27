@@ -69,6 +69,7 @@ class AudioLabErrorBoundary extends Component<
 interface SavedAudioLab {
 	state?: Partial<FxState>;
 	sourceAssetId?: string | null;
+	sourceInMs?: number | null;
 	bakedAssetId?: string | null;
 }
 
@@ -168,6 +169,8 @@ function VisibleAudioLabPanel() {
 					savedState: lab?.state ?? null,
 					alreadyCleaned,
 					originalAssetId,
+					originalSourceInMs: typeof lab?.sourceInMs === "number" && Number.isFinite(lab.sourceInMs)
+						? lab.sourceInMs : null,
 					originalPath,
 					originalUrl:
 						originalUpload?.objectUrl ??

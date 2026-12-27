@@ -123,6 +123,11 @@ impl ProjectIoCapabilities {
         Ok(cap.path)
     }
 
+    /// Invalidate dialogs belonging to the previous project lifecycle.
+    pub(crate) fn invalidate_all(&mut self) {
+        self.entries.clear();
+    }
+
     /// Diagnostics/test introspection only — never used to authorize anything.
     pub fn len(&self) -> usize {
         self.entries.len()

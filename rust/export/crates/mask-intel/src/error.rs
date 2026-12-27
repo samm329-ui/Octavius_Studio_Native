@@ -2,6 +2,9 @@
 /// recover from is represented; callers decide whether to fall back or abort.
 #[derive(Debug, thiserror::Error)]
 pub enum MaskError {
+    #[error("unsupported mask operation: {0}")]
+    UnsupportedOperation(String),
+
     #[error("invalid matte: {0}")]
     InvalidMatte(String),
 

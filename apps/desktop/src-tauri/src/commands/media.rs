@@ -430,7 +430,7 @@ pub(crate) fn import_stored_media_as_with_cancel(
     original_name: Option<&str>,
     cancel: &dyn Fn() -> bool,
 ) -> Result<ImportResult, String> {
-    import_stored_media_as_with_cancel_timed(state, stored, original_name, None, cancel)
+    import_stored_media_as_with_cancel_timed(state, stored, original_name, None, cancel, None)
 }
 
 /// Observational context threaded only by the full file-import command.
@@ -446,9 +446,10 @@ fn import_stored_media_as_timed(
     stored: &octavius_app::asset_store::StoredAsset,
     original_name: Option<&str>,
     perf_ctx: Option<ImportPerfCtx>,
+    epoch: uuid::Uuid,
 ) -> Result<ImportResult, String> {
     let cancel = || state.import_cancel.load(Ordering::Acquire);
-    import_stored_media_as_with_cancel_timed(state, stored, original_name, perf_ctx, &cancel)
+    import_stored_media_as_with_cancel_timed(state, stored, original_name, perf_ctx, &cancel, Some(epoch))
 }
 
 fn import_stored_media_as_with_cancel_timed(
@@ -457,6 +458,7 @@ fn import_stored_media_as_with_cancel_timed(
     original_name: Option<&str>,
     perf_ctx: Option<ImportPerfCtx>,
     cancel: &dyn Fn() -> bool,
+    epoch: Option<uuid::Uuid>,
 ) -> Result<ImportResult, String> {
     let (prepared, timing) = octavius_app::media_ops::prepare_import_with_provenance_timed(
         &stored.path,
@@ -465,7 +467,7 @@ fn import_stored_media_as_with_cancel_timed(
         Some(cancel),
     )
     .map_err(|e| format!("{e:#}"))?;
-    register_prepared_media(state, prepared, original_name, perf_ctx, timing.probe_us, None)
+    register_prepared_media(state, prepared, original_name, perf_ctx, timing.probe_us, None, epoch)
 }
 
 fn register_prepared_media(
@@ -475,6 +477,7 @@ fn register_prepared_media(
     perf_ctx: Option<ImportPerfCtx>,
     probe_us: u64,
     expected_project: Option<&str>,
+    expected_epoch: Option<uuid::Uuid>,
 ) -> Result<ImportResult, String> {
     let ext = prepared.path
         .extension()
@@ -485,6 +488,9 @@ fn register_prepared_media(
     let (imported, commit_us) = {
         let commit_t0 = std::time::Instant::now();
         let mut store = state.store.lock();
+        if expected_epoch.is_some_and(|epoch| epoch != store.epoch()) {
+            return Err("The active project changed during media import".into());
+        }
         if expected_project.is_some_and(|id| id != store.project.id.as_str()) {
             return Err("The active project changed during video import".into());
         }
@@ -648,7 +654,10 @@ pub(crate) async fn octavius_import_media(
     tauri::async_runtime::spawn_blocking(move || -> Result<ImportResult, String> {
         let state = app.state::<AppState>();
         let source = Path::new(&path);
-        let project_id = state.store.lock().project.id.clone();
+        let (project_id, project_name, project_epoch, assets_base) = {
+            let store = state.store.lock();
+            (store.project.id.clone(), store.project.name.clone(), store.epoch(), state.assets_base.lock().clone())
+        };
         let total_t0 = std::time::Instant::now();
         // Contention probe: a failed try_lock means a thumbnail/blob/audio job
         // (or another import) already holds the global media slot.
@@ -677,23 +686,99 @@ pub(crate) async fn octavius_import_media(
                 under_contention,
                 total_t0,
             };
-            let result = register_prepared_media(&state, prepared, original_name.as_deref(), Some(ctx), timing.probe_us, Some(&project_id))?;
+            let result = register_prepared_media(&state, prepared, original_name.as_deref(), Some(ctx), timing.probe_us, Some(&project_id), Some(project_epoch))?;
             slot_timer.complete_ok();
             return Ok(result);
         }
-        let (stored, ingest) = project_ingest_source_timed(&state, source)?;
+        if state.import_cancel.load(Ordering::Acquire) {
+            return Err("import cancelled before ingest".into());
+        }
+        // Keep filesystem ownership bound to the project captured before
+        // waiting for the media slot, even if the active project changes.
+        let (stored, ingest) = octavius_app::asset_store::ingest_media_file_as_timed(
+            &assets_base, &project_id, &project_name, source, "",
+        ).map_err(|error| error.to_string())?;
+        if state.import_cancel.load(Ordering::Acquire) {
+            return Err("import cancelled during ingest".into());
+        }
         let ctx = ImportPerfCtx {
             ingest,
             slot_wait_us,
             under_contention,
             total_t0,
         };
-        let result = import_stored_media_as_timed(&state, &stored, original_name.as_deref(), Some(ctx))?;
+        let result = import_stored_media_as_timed(&state, &stored, original_name.as_deref(), Some(ctx), project_epoch)?;
         slot_timer.complete_ok();
         Ok(result)
     })
     .await
     .map_err(|e| format!("import worker failed: {e}"))?
+}
+
+#[derive(serde::Serialize)]
+pub(crate) struct PreparedRelinkResult {
+    #[serde(flatten)]
+    result: ImportResult,
+    probe: Option<octavius_core::model::StoredMediaProbeV1>,
+}
+
+/// Prepare a relink without registering another asset or changing project state.
+/// The caller commits the row, asset and clips together under its original fence.
+#[tauri::command]
+pub(crate) async fn octavius_prepare_relink_media(
+    app: tauri::AppHandle,
+    path: String,
+    expected_epoch: uuid::Uuid,
+) -> Result<PreparedRelinkResult, String> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<PreparedRelinkResult, String> {
+        let state = app.state::<AppState>();
+        let (id, name, base) = {
+            let store = state.store.lock();
+            if store.epoch() != expected_epoch {
+                return Err("The active project changed before relinking".into());
+            }
+            (store.project.id.clone(), store.project.name.clone(), state.assets_base.lock().clone())
+        };
+        let source = Path::new(&path);
+        let source_name = source.file_name().and_then(|s| s.to_str()).unwrap_or("Media").to_string();
+        let _slot = lock_media_slot(&state, MEDIA_SLOT_WAIT)?;
+        let prepared = if is_large_video(source) {
+            let source = std::path::absolute(source).map_err(|e| e.to_string())?;
+            let (prepared, _) = octavius_app::media_ops::prepare_linked_video_import(&source, None)
+                .map_err(|e| format!("{e:#}"))?;
+            app.asset_protocol_scope().allow_file(&source).map_err(|e| e.to_string())?;
+            prepared
+        } else {
+            let (stored, _) = octavius_app::asset_store::ingest_media_file_as_timed(
+                &base, &id, &name, source, "",
+            ).map_err(|e| e.to_string())?;
+            octavius_app::media_ops::prepare_import_with_provenance(
+                &stored.path, None, Some(stored.hash.clone()), None,
+            ).map_err(|e| format!("{e:#}"))?
+        };
+        if state.store.lock().epoch() != expected_epoch {
+            return Err("The active project changed during relinking".into());
+        }
+        let ext = prepared.path.extension().and_then(|s| s.to_str()).unwrap_or("").to_ascii_lowercase();
+        let probe = prepared.probe.clone();
+        Ok(PreparedRelinkResult { probe, result: ImportResult {
+            id: prepared.id,
+            name: source_name.clone(),
+            source_name,
+            kind: prepared.kind,
+            duration_ms: prepared.duration_ms,
+            width: prepared.width,
+            height: prepared.height,
+            fps: prepared.fps,
+            rotation_deg: prepared.rotation_deg,
+            vfr: prepared.vfr,
+            path: prepared.path.to_string_lossy().into_owned(),
+            size_bytes: prepared.size_bytes,
+            mime: mime_for_extension(&ext).to_string(),
+            storage_mode: prepared.storage_mode.as_str().to_string(),
+            content_hash: prepared.hash,
+        } })
+    }).await.map_err(|e| format!("relink preparation failed: {e}"))?
 }
 
 /// Cancel the in-flight heavy media import (or thumbnail/audio-extract).
@@ -1046,9 +1131,9 @@ pub(crate) async fn octavius_extract_audio(
     // cleared by) this extraction's cancel request.
     state.audio_cancel.store(false, Ordering::Release);
     let assets_base = state.assets_base.lock().clone();
-    let (project_id, project_name) = {
+    let (project_id, project_name, project_epoch) = {
         let store = state.store.lock();
-        (store.project.id.clone(), store.project.name.clone())
+        (store.project.id.clone(), store.project.name.clone(), store.epoch())
     };
     let src_path = if Path::new(&path).is_file() {
         PathBuf::from(&path)
@@ -1096,6 +1181,9 @@ pub(crate) async fn octavius_extract_audio(
     // (in_ms, out_ms, audio format) already exists, reuse it directly without running FFmpeg.
     {
         let store = state.store.lock();
+        if store.epoch() != project_epoch {
+            return Err("The active project changed during audio extraction".into());
+        }
         if let Some(existing) = store.project.media_assets.iter().find(|a| {
             if a.kind != "audio" {
                 return false;
@@ -1190,6 +1278,8 @@ pub(crate) async fn octavius_extract_audio(
     cmd.arg("-i")
         .arg(&src_path)
         .arg("-vn")
+        .arg("-af")
+        .arg(ner_decoder::AUDIO_TIMESTAMP_FILTER)
         .arg("-c:a")
         .arg("pcm_s16le")
         .arg("-ar")
@@ -1259,31 +1349,25 @@ pub(crate) async fn octavius_extract_audio(
             other => other.to_string(),
         })?;
 
-    let result = import_stored_media_as_with_cancel(
-        &state,
-        &stored_asset,
-        Some(&display_name),
-        &audio_cancel,
+    // Attach provenance before registration so the asset and fingerprint
+    // enter the Store together, under the originating project epoch.
+    let mut prepared = octavius_app::media_ops::prepare_import_with_provenance(
+        &stored_asset.path, None, Some(stored_asset.hash.clone()), Some(&audio_cancel),
+    ).map_err(|e| format!("{e:#}"))?;
+    let probe = prepared.probe.as_mut().ok_or("audio extraction probe missing")?;
+    probe.extra.insert("extracted_from".into(), serde_json::json!({
+        "source_path": canonical_source,
+        "source_size": source_size,
+        "source_mtime_ns": mtime_ns,
+        "in_ms": in_ms,
+        "out_ms": out_ms,
+        "format": "pcm_s16le",
+        "sample_rate": 48000,
+        "channels": 2
+    }));
+    let result = register_prepared_media(
+        &state, prepared, Some(&display_name), None, 0, Some(&project_id), Some(project_epoch),
     )?;
-
-    // Tag the created asset with its exact provenance fingerprint for collision-proof deduplication
-    {
-        let mut store = state.store.lock();
-        if let Some(asset) = store.project.media_assets.iter_mut().find(|a| a.id == result.id) {
-            asset.probe = Some(serde_json::json!({
-                "extracted_from": {
-                    "source_path": canonical_source,
-                    "source_size": source_size,
-                    "source_mtime_ns": mtime_ns,
-                    "in_ms": in_ms,
-                    "out_ms": out_ms,
-                    "format": "pcm_s16le",
-                    "sample_rate": 48000,
-                    "channels": 2
-                }
-            }));
-        }
-    }
 
     slot_timer.complete_ok();
     Ok(result)

@@ -519,7 +519,30 @@ pub fn render_fast(
     // The consumer-aware peek: only the window OWNED by this clip's cursor
     // may answer the request (a provider can hold one source window per
     // clip of the same file).
-    let frame = match provider.try_get_frame_for(&plan.provider_key, local_ms) {
+    // High-depth providers may transport RGBA16. Use their typed, nonblocking
+    // canonical peek and explicitly convert to the SDR monitor's RGBA8.
+    let peek = if provider.canonical_source_bits().is_some_and(|bits| bits > 8) {
+        match provider.try_get_canonical_frame_for(&plan.provider_key, local_ms) {
+            Ok(ner_decoder::CanonicalFetch::Frame(canonical)) => {
+                let pts_ms = canonical.descriptor.timestamp.as_ref()
+                    .and_then(|timestamp| timestamp.to_ms()).unwrap_or(local_ms);
+                match canonical.to_rgba8_srgb_straight() {
+                    Ok(rgba) => Some(ner_decoder::VideoFrame {
+                        width: rgba.width(), height: rgba.height(), data: rgba.data,
+                        pts_ms, synthetic: false,
+                    }),
+                    Err(_) => return FastOutcome::Fallback,
+                }
+            }
+            Ok(ner_decoder::CanonicalFetch::NotReady) => None,
+            Ok(ner_decoder::CanonicalFetch::UnsupportedPrecision) | Err(_) => {
+                return FastOutcome::Fallback;
+            }
+        }
+    } else {
+        provider.try_get_frame_for(&plan.provider_key, local_ms)
+    };
+    let frame = match peek {
         Some(frame) => frame,
         None => {
             note_decode_request(plan, target_ms, local_ms, None, "peek-hold-last");
@@ -953,6 +976,37 @@ mod tests {
             Arc::new(provider) as Arc<dyn FrameProvider>,
         );
         providers
+    }
+
+    #[test]
+    fn high_depth_peek_is_converted_before_sdr_presentation() {
+        struct HighDepth;
+        impl FrameProvider for HighDepth {
+            fn dimensions(&self) -> (u32, u32) { (360, 640) }
+            fn canonical_source_bits(&self) -> Option<u8> { Some(10) }
+            fn get_frame(&self, _: f64) -> anyhow::Result<ner_decoder::VideoFrame> {
+                anyhow::bail!("blocking decode must not be called")
+            }
+            fn try_get_canonical_frame_for(&self, _: &str, _: f64) -> anyhow::Result<ner_decoder::CanonicalFetch> {
+                let descriptor = ner_decoder::FrameDescriptor::tight(
+                    360, 640, ner_decoder::PixelFormat::Rgba16,
+                    ner_decoder::AlphaMode::Straight, ner_decoder::ColorInfo::SRGB_FULL,
+                )?;
+                let data = [0xc8, 0xc8, 0x0a, 0x0a, 0x0a, 0x0a, 0xff, 0xff].repeat(360 * 640);
+                Ok(ner_decoder::CanonicalFetch::Frame(ner_decoder::CanonicalFrame::new(descriptor, data)?))
+            }
+        }
+        let state = state_with(vec![video_clip("v1", "t1")], vec![track("t1", false)]);
+        let plan = compile_fast_plan(&state, 360, 640).unwrap();
+        let mut providers: HashMap<String, Arc<dyn FrameProvider>> = HashMap::new();
+        providers.insert("test://clip.mp4".into(), Arc::new(HighDepth));
+        match render_fast(&plan, &providers, 100.0, &Arc::new(AtomicBool::new(false))) {
+            FastOutcome::Presented { rgba, .. } => {
+                assert_eq!(rgba.len(), 360 * 640 * 4);
+                assert_eq!(&rgba[..4], &[200, 10, 10, 255]);
+            }
+            other => panic!("expected Presented, got {other:?}"),
+        }
     }
 
     #[test]

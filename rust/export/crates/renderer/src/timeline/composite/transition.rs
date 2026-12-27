@@ -170,10 +170,24 @@ impl TimelineRenderer {
                         w,
                         h,
                     );
-                    canvas[idx] = r;
-                    canvas[idx + 1] = g;
-                    canvas[idx + 2] = b;
-                    canvas[idx + 3] = a;
+                    if matches!(kind.as_str(), "ocx-cross-dissolve" | "fade") {
+                        let (r, g, b, a) = composite_blend(
+                            canvas[idx] as f64 / 255.0,
+                            canvas[idx + 1] as f64 / 255.0,
+                            canvas[idx + 2] as f64 / 255.0,
+                            canvas[idx + 3] as f64 / 255.0,
+                            r as f64 / 255.0, g as f64 / 255.0,
+                            b as f64 / 255.0, a as f64 / 255.0,
+                            outgoing.compositing.blend_mode,
+                            outgoing.compositing.blend_mode_param.unwrap_or(0.0),
+                        );
+                        canvas[idx] = (r.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+                        canvas[idx + 1] = (g.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+                        canvas[idx + 2] = (b.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+                        canvas[idx + 3] = (a.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+                    } else {
+                        canvas[idx..idx + 4].copy_from_slice(&[r, g, b, a]);
+                    }
                 }
             }
         }

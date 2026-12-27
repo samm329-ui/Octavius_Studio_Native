@@ -1670,6 +1670,7 @@ pub struct GStreamerVideoProvider {
     /// precision-aware path; deeper sources are rejected instead of being
     /// silently down-converted.
     source_bit_depth: u8,
+    source_alpha: ner_color::frame::AlphaMode,
     /// Probe `codec_name` captured at open (same ffprobe header query as
     /// `source_bit_depth`). Feeds the codec-aware window cap in
     /// `reposition`; empty when the probe reported none.
@@ -1747,6 +1748,7 @@ impl GStreamerVideoProvider {
             last_pts_ms: info.last_pts_ms.unwrap_or(0.0),
             color: info.decoded_color(ConversionBackend::GStreamerConvert),
             source_bit_depth,
+            source_alpha: crate::frame::source_rgba8_alpha(info.pixel_format.as_deref()),
             source_codec,
             decode_config: Mutex::new(crate::preview_decode_config()),
             still_decode_config: Mutex::new(None),
@@ -1892,8 +1894,16 @@ impl GStreamerVideoProvider {
         }
     }
 
+    // Distinct requests must not alias a rounded nominal frame index.
+    fn live_memo_key(&self, time_ms: f64) -> (crate::media_identity::MediaContentId, i64) {
+        (self.current_source_identity(), time_ms.to_bits() as i64)
+    }
+
     fn memo_get(&self, time_ms: f64) -> Option<VideoFrame> {
-        let key = self.memo_key(time_ms);
+        if !time_ms.is_finite() {
+            return None;
+        }
+        let key = self.live_memo_key(time_ms);
         self.memo.lock().unwrap().get(&key).cloned()
     }
 
@@ -1938,7 +1948,14 @@ impl GStreamerVideoProvider {
     /// by-value signature forced every caller to copy the RGBA payload even
     /// when the frame could never be admitted.
     fn memoize(&self, time_ms: f64, frame: &VideoFrame) {
-        let key = self.memo_key(time_ms);
+        // Live peeks may return a late fallback. Keep only timestamp-matched
+        // frames in the exact memo; other frames can still be served live.
+        if !time_ms.is_finite() || !frame.pts_ms.is_finite()
+            || (frame.pts_ms - time_ms).abs() > 0.5 || frame.synthetic
+        {
+            return;
+        }
+        let key = self.live_memo_key(time_ms);
         let bytes = frame.data.len();
         let mut map = self.memo.lock().unwrap();
         if map.contains_key(&key) {
@@ -2318,9 +2335,10 @@ impl GStreamerVideoProvider {
             if frame.synthetic {
                 anyhow::bail!("synthetic decoder frame cannot enter precision-aware renderer");
             }
-            return crate::frame::video_frame_to_canonical_with_color(
+            return crate::frame::video_frame_to_canonical_with_alpha(
                 &frame,
                 &self.decoded_color(),
+                self.source_alpha,
             )
             .map_err(Into::into);
         }
@@ -2510,6 +2528,8 @@ impl FrameProvider for GStreamerVideoProvider {
         self.fps
     }
 
+    fn rgba8_alpha_mode(&self) -> ner_color::frame::AlphaMode { self.source_alpha }
+
     fn decoded_color(&self) -> DecodedColorMetadata {
         self.color.clone()
     }
@@ -2625,10 +2645,8 @@ impl FrameProvider for GStreamerVideoProvider {
         }
         if let Some(frame) = &frame {
             window.touch_last_served();
-            // Retain frames the armed loop will request again after the wrap.
-            // `take_for` already chose the newest frame due at `time_ms` and
-            // `get_frame` keys its memo the same way, so the post-wrap hit is
-            // the same frame this tick shows — not an approximation.
+            // Retain only timestamp-matched frames. Late fallbacks remain
+            // usable for the live peek without entering the exact memo.
             if self.peek_should_memoize(time_ms) {
                 self.memoize(time_ms, frame);
             }
@@ -2648,7 +2666,7 @@ impl FrameProvider for GStreamerVideoProvider {
     }
 
     fn prime_for_consumer(&self, consumer: &str, time_ms: f64) {
-        let key = self.memo_key(time_ms);
+        let key = self.live_memo_key(time_ms);
         if self.memo.lock().unwrap().contains_key(&key) {
             return;
         }
@@ -2914,9 +2932,10 @@ impl FrameProvider for GStreamerVideoProvider {
             anyhow::bail!("synthetic decoder frame cannot enter precision-aware renderer");
         }
         let canonical: ner_color::frame::CanonicalFrame = match self.preview_format() {
-            StreamPixelFormat::Rgba8 => crate::frame::video_frame_to_canonical_with_color(
+            StreamPixelFormat::Rgba8 => crate::frame::video_frame_to_canonical_with_alpha(
                 &frame,
                 &self.decoded_color(),
+                self.source_alpha,
             )
             .map_err(anyhow::Error::from)?,
             StreamPixelFormat::Rgba16 => crate::frame::video_frame_into_canonical_rgba16_with_color(
@@ -3706,6 +3725,7 @@ mod still_memo_accounting_tests {
             last_pts_ms: 0.0,
             color: ner_color::source::DecodedColorMetadata::transport_default(),
             source_bit_depth: 8,
+            source_alpha: ner_color::frame::AlphaMode::Opaque,
             source_codec: String::new(),
             decode_config: Mutex::new(crate::preview_decode_config()),
             still_decode_config: Mutex::new(None),
@@ -3920,6 +3940,24 @@ mod still_memo_accounting_tests {
         }
         assert_eq!(p.still_memo_accounting.get() as usize, stored_sum(&p));
         assert_eq!(p.still_memo_retained_bytes(), stored_sum(&p));
+    }
+
+    #[test]
+    fn late_live_frame_cannot_poison_exact_request_memo() {
+        let p = unopened_provider(PathBuf::from("x.mp4"));
+        let mut late = frame(100);
+        late.pts_ms = 233.333;
+        p.memoize(3000.0, &late);
+        assert!(p.memo_get(3000.0).is_none());
+        let mut exact = frame(200);
+        exact.pts_ms = 3000.0;
+        p.memoize(3000.0, &exact);
+        assert_eq!(p.memo_get(3000.0).unwrap().pts_ms, 3000.0);
+        assert!(p.memo_get(3000.1).is_none(), "distinct requests must not alias");
+        exact.synthetic = true;
+        exact.pts_ms = 3001.0;
+        p.memoize(3001.0, &exact);
+        assert!(p.memo_get(3001.0).is_none());
     }
 
     #[test]

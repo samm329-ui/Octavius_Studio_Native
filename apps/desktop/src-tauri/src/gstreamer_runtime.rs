@@ -11,7 +11,6 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 
 const REQUIRED_FILES: &[&str] = &[
-    "bin/gstreamer-1.0-0.dll",
     "lib/gstreamer-1.0/gstcoreelements.dll",
     "lib/gstreamer-1.0/gstplayback.dll",
     "lib/gstreamer-1.0/gstapp.dll",
@@ -74,16 +73,28 @@ pub struct GstRuntimePaths {
 impl GstRuntimePaths {
     /// Validate a root against the plugin set the preview pipeline uses.
     pub fn from_root(root: PathBuf) -> Result<Self, GstDiscoveryError> {
-        let missing: Vec<&'static str> = REQUIRED_FILES
+        // Tauri installs DLLs beside the executable for Windows loader startup.
+        // SDK and portable layouts also keep them in the runtime's bin folder.
+        let bin = if root.join("bin/gstreamer-1.0-0.dll").is_file() {
+            root.join("bin")
+        } else if let Some(parent) = root.parent().filter(|p| p.join("gstreamer-1.0-0.dll").is_file()) {
+            parent.to_path_buf()
+        } else {
+            root.join("bin")
+        };
+        let mut missing: Vec<&'static str> = REQUIRED_FILES
             .iter()
             .copied()
             .filter(|rel| !root.join(rel).is_file())
             .collect();
+        if !bin.join("gstreamer-1.0-0.dll").is_file() {
+            missing.push("bin/gstreamer-1.0-0.dll");
+        }
         if !missing.is_empty() {
             return Err(GstDiscoveryError::Incomplete { root, missing });
         }
         Ok(Self {
-            bin: root.join("bin"),
+            bin,
             plugins: root.join("lib").join("gstreamer-1.0"),
             scanner: root.join("libexec").join("gstreamer-1.0").join("gst-plugin-scanner.exe"),
             root,
@@ -211,6 +222,8 @@ mod tests {
             std::fs::create_dir_all(file.parent().unwrap()).unwrap();
             std::fs::write(file, b"stub").unwrap();
         }
+        std::fs::create_dir_all(root.join("bin")).unwrap();
+        std::fs::write(root.join("bin/gstreamer-1.0-0.dll"), b"stub").unwrap();
         let paths = GstRuntimePaths::from_root(root.clone()).unwrap();
         assert_eq!(paths.plugins, root.join("lib").join("gstreamer-1.0"));
         assert!(
@@ -221,5 +234,18 @@ mod tests {
                 .contains("C:/existing")
         );
         std::fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn discovery_accepts_packaged_dlls_beside_executable() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("gstreamer-runtime");
+        for rel in REQUIRED_FILES {
+            let file = root.join(rel);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, b"stub").unwrap();
+        }
+        std::fs::write(temp.path().join("gstreamer-1.0-0.dll"), b"stub").unwrap();
+        assert_eq!(GstRuntimePaths::from_root(root).unwrap().bin, temp.path());
     }
 }

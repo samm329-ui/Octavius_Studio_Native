@@ -9,10 +9,12 @@ use tracing::debug;
 // ─── ImageProvider ───────────────────────────────────────────────────────────
 pub struct ImageProvider {
     frame: VideoFrame,
+    /// Original high-depth samples, retained independently of the SDR view.
+    canonical: Option<ner_color::frame::CanonicalFrame>,
+    /// The in-process image decoder produced straight alpha in the RGBA8 view.
+    straight_alpha: bool,
     /// Bit depth of the decoded source when the in-process decoder was used:
-    /// 8 (qualified precision path), 16/32 (decoded to RGBA8 only), or 0 when
-    /// the ffmpeg RGBA8 fallback produced the frame (precision path not
-    /// qualified). `canonical_source_bits` only reports `Some` for 8-bit.
+    /// 8, 16 or 32 for in-process images, or 0 for an unqualified FFmpeg fallback.
     source_bit_depth: u8,
 }
 
@@ -65,19 +67,46 @@ impl ImageProvider {
                 (img, 0)
             }
         };
-        let rgba = img.to_rgba8();
-        let (w, h) = rgba.dimensions();
+        let straight_alpha = source_bit_depth == 8 && img.color().has_alpha();
+        let canonical = canonical_image_samples(&img, source_bit_depth)?;
+        let rgba = match &canonical {
+            Some(frame) => frame.to_rgba8_srgb_straight()?.data,
+            None => img.to_rgba8().into_raw(),
+        };
+        let (w, h) = (img.width(), img.height());
         Ok(Self {
             frame: VideoFrame {
                 width: w,
                 height: h,
-                data: rgba.into_raw(),
+                data: rgba,
                 pts_ms: 0.0,
                 synthetic: false,
             },
+            canonical,
+            straight_alpha,
             source_bit_depth,
         })
     }
+}
+
+/// Preserve decoded integer and floating-point samples for precision-aware
+/// consumers. Untagged integer stills assume sRGB. Floating-point images
+/// assume linear Rec.709 until source chromaticities can be read explicitly.
+fn canonical_image_samples(
+    image: &image::DynamicImage,
+    depth: u8,
+) -> Result<Option<ner_color::frame::CanonicalFrame>> {
+    use ner_color::frame::{AlphaMode, CanonicalFrame, FrameDescriptor, PixelFormat};
+    use ner_color::ColorInfo;
+    let (format, color, data) = match depth {
+        16 => (PixelFormat::Rgba16, ColorInfo::SRGB_FULL,
+            image.to_rgba16().into_raw().into_iter().flat_map(u16::to_le_bytes).collect()),
+        32 => (PixelFormat::Rgba32Float, ColorInfo::LINEAR_REC709_FULL,
+            image.to_rgba32f().into_raw().into_iter().flat_map(f32::to_le_bytes).collect()),
+        _ => return Ok(None),
+    };
+    let descriptor = FrameDescriptor::tight(image.width(), image.height(), format, AlphaMode::Straight, color)?;
+    Ok(Some(CanonicalFrame::new(descriptor, data)?))
 }
 
 /// First decoder: the in-process `image` crate, by extension when there is one
@@ -272,16 +301,22 @@ impl FrameProvider for ImageProvider {
     fn get_frame(&self, _time_ms: f64) -> Result<VideoFrame> {
         Ok(self.frame.clone())
     }
-    /// Only 8-bit stills decoded in-process are qualified for the
-    /// precision-aware renderer: their RGBA8 transport preserves the source
-    /// depth exactly. Higher-bit-depth stills (16/32-bit) and ffmpeg-fallback
-    /// decodes are not qualified and are rejected explicitly by FP16 execution.
     fn canonical_source_bits(&self) -> Option<u8> {
-        if self.source_bit_depth == 8 {
-            Some(8)
-        } else {
-            None
+        (self.source_bit_depth == 8 || self.canonical.is_some()).then_some(self.source_bit_depth)
+    }
+    fn get_canonical_frame(&self, _time_ms: f64) -> Result<ner_color::frame::CanonicalFrame> {
+        if let Some(frame) = &self.canonical { return Ok(frame.clone()); }
+        let mut frame = crate::frame::video_frame_to_canonical_with_color(&self.frame, &self.decoded_color())?;
+        if self.straight_alpha {
+            frame.descriptor.alpha = ner_color::frame::AlphaMode::Straight;
         }
+        Ok(frame)
+    }
+    fn try_get_canonical_frame_for(&self, _consumer: &str, time_ms: f64) -> Result<CanonicalFetch> {
+        if self.canonical_source_bits().is_none() {
+            return Ok(CanonicalFetch::UnsupportedPrecision);
+        }
+        self.get_canonical_frame(time_ms).map(CanonicalFetch::Frame)
     }
     /// Still images are decoded straight to RGBA8 without probed source
     /// colour tags: sRGB full range is assumed and flagged explicitly.
@@ -298,4 +333,58 @@ impl FrameProvider for ImageProvider {
     /// Nothing to prime: the frame is already in memory. The default (a
     /// blocking fetch) would be harmless but pointless work per warm tick.
     fn prime_for(&self, _time_ms: f64) {}
+}
+
+#[cfg(test)]
+mod precision_tests {
+    use super::*;
+
+    #[test]
+    fn png8_preserves_straight_alpha_in_working_frame() {
+        let directory = std::env::temp_dir().join(format!("octavius-png-alpha-{}-{}",
+            std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        std::fs::create_dir(&directory).unwrap();
+        let path = directory.join("sample.png");
+        let pixels = vec![255u8, 0, 0, 0, 255, 0, 0, 128, 255, 0, 0, 255];
+        let image = image::ImageBuffer::<image::Rgba<u8>, _>::from_raw(3, 1, pixels.clone()).unwrap();
+        image.save(&path).unwrap();
+        let provider = ImageProvider::open(&path).unwrap();
+        let frame = provider.get_canonical_frame(0.0).unwrap();
+        assert_eq!(frame.descriptor.alpha, ner_color::frame::AlphaMode::Straight);
+        assert_eq!(frame.data, pixels);
+        let working = frame.to_working().unwrap();
+        let alpha = |offset: usize| u16::from_le_bytes([working.data[offset], working.data[offset + 1]]);
+        assert_eq!(alpha(6), 0);
+        assert!((0x3800..0x3900).contains(&alpha(14)));
+        assert_eq!(alpha(22), 0x3c00);
+        std::fs::remove_file(path).unwrap();
+        std::fs::remove_dir(directory).unwrap();
+    }
+
+    #[test]
+    fn png16_preserves_integer_samples_and_alpha() {
+        let directory = std::env::temp_dir().join(format!("octavius-png16-{}-{}",
+            std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        std::fs::create_dir(&directory).unwrap();
+        let path = directory.join("sample.png");
+        let samples = vec![1u16, 12345, 65534, 32768];
+        let image = image::ImageBuffer::<image::Rgba<u16>, _>::from_raw(1, 1, samples.clone()).unwrap();
+        image.save(&path).unwrap();
+        let provider = ImageProvider::open(&path).unwrap();
+        assert_eq!(provider.canonical_source_bits(), Some(16));
+        let frame = provider.get_canonical_frame(0.0).unwrap();
+        assert_eq!(frame.descriptor.format, ner_color::frame::PixelFormat::Rgba16);
+        assert_eq!(frame.data, samples.into_iter().flat_map(u16::to_le_bytes).collect::<Vec<_>>());
+        std::fs::remove_file(path).unwrap();
+        std::fs::remove_dir(directory).unwrap();
+    }
+
+    #[test]
+    fn float_samples_retain_extended_values() {
+        let samples = vec![-0.25f32, 0.5, 2.0, 0.25];
+        let image = image::ImageBuffer::<image::Rgba<f32>, _>::from_raw(1, 1, samples.clone()).unwrap();
+        let frame = canonical_image_samples(&image::DynamicImage::ImageRgba32F(image), 32).unwrap().unwrap();
+        assert_eq!(frame.descriptor.format, ner_color::frame::PixelFormat::Rgba32Float);
+        assert_eq!(frame.data, samples.into_iter().flat_map(f32::to_le_bytes).collect::<Vec<_>>());
+    }
 }

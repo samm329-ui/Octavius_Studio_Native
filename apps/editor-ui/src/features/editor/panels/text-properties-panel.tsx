@@ -9,7 +9,7 @@ import {
 } from "../engine/engine-provider";
 import { selectActiveClip, selectSelection, selectActiveRotoscopeSubject, selectSendTextBehindRotoscopeSubject } from "../engine/selectors";
 import { engineStore } from "../engine/engine-core";
-import { loadFonts } from "../utils/fonts";
+import { ensureTextFaces } from "../utils/fonts";
 import { mergeEffects } from "./utils/per-word-effects";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -38,12 +38,18 @@ const TextPropertiesPanel: React.FC = () => {
 	const engineDispatch = useEngineDispatch();
 
 	useEffect(() => {
-		if (activeClip?.details?.fontUrl && activeClip?.details?.fontFamily) {
-			loadFonts([
-				{ family: activeClip.details.fontFamily, url: activeClip.details.fontUrl },
-			]);
-		}
-	}, [activeClip?.id]);
+		const details = activeClip?.details;
+		if (!details) return;
+		void ensureTextFaces(details);
+	}, [
+		activeClip?.id,
+		activeClip?.details?.fontFamily,
+		activeClip?.details?.fontWeight,
+		activeClip?.details?.fontStyle,
+		activeClip?.details?.wordFontFamilies,
+		activeClip?.details?.wordWeights,
+		activeClip?.details?.wordFontStyles,
+	]);
 
 	const dispatchEdit = useCallback(
 		(property: string | Record<string, unknown>, value?: any) => {

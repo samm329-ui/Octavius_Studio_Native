@@ -17,6 +17,20 @@ pub(crate) fn export_work_output(caller_output_path: &str, job_id: &str) -> std:
     ner_runtime::NativeDirs::standard().output_for_container(job_id, container)
 }
 
+/// Derive the worker's path from the validated container and its own job id.
+fn export_work_output_for_container(
+    container: ner_protocol::messages::Container,
+    job_id: &str,
+) -> std::path::PathBuf {
+    let root = ner_runtime::NativeDirs::standard().work_root;
+    let extension = ner_muxer::profiles::container_traits(container).extension;
+    if container.is_sequence() {
+        root.join(format!("{job_id}-sequence")).join(format!("frame-%06d.{extension}"))
+    } else {
+        root.join(format!("{job_id}.{extension}"))
+    }
+}
+
 /// Resolve a finished export artifact from a job id. The renderer supplies an
 /// identifier, never a path; Rust derives the artifact location from its own
 /// work root. `ExportJob.output` is deliberately not trusted here.
@@ -24,10 +38,8 @@ pub(crate) fn export_artifact_for_job(
     state: &AppState,
     job_id: &str,
 ) -> Result<std::path::PathBuf, String> {
-    let job = state
-        .export
-        .lock()
-        .manager
+    let queue = state.export.lock();
+    let job = queue.manager
         .get(job_id)
         .cloned()
         .ok_or_else(|| format!("unknown export job: {job_id}"))?;
@@ -37,8 +49,8 @@ pub(crate) fn export_artifact_for_job(
             job.status
         ));
     }
-    let artifact = export_work_output("", job_id);
-    Ok(artifact)
+    queue.artifacts.get(job_id).cloned()
+        .ok_or_else(|| format!("completed export has no owned artifact: {job_id}"))
 }
 
 /// Promote a staged artifact to a user-chosen destination.
@@ -72,6 +84,35 @@ pub(crate) fn promote_export_file(
         format!("could not promote export to {}: {e}", destination.display())
     })?;
     Ok(())
+}
+
+/// Copy a completed sequence into a sibling staging directory, then publish
+/// the directory without replacing any existing destination.
+fn promote_export_sequence(pattern: &std::path::Path, destination: &std::path::Path) -> Result<(), String> {
+    let extension = pattern.extension().and_then(|e| e.to_str())
+        .ok_or_else(|| "sequence has no extension".to_string())?;
+    let files = ner_muxer::sequence_files(pattern, extension);
+    if files.is_empty() {
+        return Err(format!("export sequence not found: {}", pattern.display()));
+    }
+    let parent = destination.parent().filter(|p| !p.as_os_str().is_empty())
+        .ok_or_else(|| "destination has no parent directory".to_string())?;
+    let stage = tempfile::Builder::new().prefix(".octavius-sequence-").tempdir_in(parent)
+        .map_err(|e| format!("could not stage sequence: {e}"))?;
+    for file in files {
+        let name = file.file_name().ok_or_else(|| "sequence frame has no filename".to_string())?;
+        let size = std::fs::metadata(&file).map_err(|e| e.to_string())?.len();
+        if size == 0 {
+            return Err(format!("empty sequence frame: {}", file.display()));
+        }
+        let copied = std::fs::copy(&file, stage.path().join(name))
+            .map_err(|e| format!("could not copy {}: {e}", file.display()))?;
+        if copied != size {
+            return Err(format!("incomplete copy of {}", file.display()));
+        }
+    }
+    ner_muxer::publish_sequence_directory(stage, destination)
+        .map_err(|e| format!("could not publish sequence to {}: {e}", destination.display()))
 }
 
 #[cfg(test)]
@@ -116,7 +157,9 @@ mod path_tests {
             .lock()
             .manager
             .finish(&id, "C:\\evil\\renderer-chosen.mp4");
-        let artifact = export_artifact_for_job(&state, &id).expect("completed job");
+        assert!(export_artifact_for_job(&state, &id).is_err());
+        state.export.lock().artifacts.insert(id.clone(), export_work_output("", &id));
+        let artifact = export_artifact_for_job(&state, &id).expect("owned completed job");
         assert_eq!(artifact, export_work_output("", &id));
         assert!(!artifact.to_string_lossy().contains("evil"));
     }
@@ -140,6 +183,21 @@ mod path_tests {
             .collect();
         assert!(leftovers.is_empty(), "no sibling temp may remain");
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn sequence_save_publishes_complete_folder_and_preserves_existing_destination() {
+        let root = tempfile::tempdir().unwrap();
+        let source = root.path().join("source");
+        std::fs::create_dir(&source).unwrap();
+        let pattern = source.join("frame-%06d.png");
+        std::fs::write(source.join("frame-000000.png"), b"first").unwrap();
+        std::fs::write(source.join("frame-000001.png"), b"second").unwrap();
+        let destination = root.path().join("saved");
+        promote_export_sequence(&pattern, &destination).unwrap();
+        assert_eq!(std::fs::read(destination.join("frame-000001.png")).unwrap(), b"second");
+        assert!(promote_export_sequence(&pattern, &destination).is_err());
+        assert_eq!(std::fs::read(destination.join("frame-000000.png")).unwrap(), b"first");
     }
 
     #[test]
@@ -584,6 +642,8 @@ pub struct ExportRequest {
 pub struct ExportQueue {
     pub manager: ExportManager,
     pub requests: HashMap<String, ExportRequest>,
+    /// Paths derived by the worker from validated settings, never from the renderer.
+    pub artifacts: HashMap<String, PathBuf>,
     /// Live pipeline cancellation tokens, so cancel works even when the job is
     /// stuck between progress callbacks (e.g. in the audio mix).
     pub cancel_tokens: HashMap<String, tokio_util::sync::CancellationToken>,
@@ -1180,7 +1240,7 @@ fn spawn_export_worker(app: tauri::AppHandle) {
         // `octavius_export_save` then copies it to a user-chosen destination
         // through the native save dialog. A renderer-supplied path can only
         // influence the suggested file name, never the write location.
-        let output = export_work_output(&req.output_path, &job_id)
+        let output = export_work_output_for_container(req.container, &job_id)
             .to_string_lossy()
             .into_owned();
 
@@ -1337,6 +1397,7 @@ fn spawn_export_worker(app: tauri::AppHandle) {
         let done = match summary {
             Ok(s) => {
                 let path = s.output_path.to_string_lossy().to_string();
+                q.artifacts.insert(job_id.clone(), s.output_path.clone());
                 q.manager.finish(&job_id, &path);
                 ExportDone {
                     output: path,
@@ -1445,7 +1506,10 @@ pub(crate) fn octavius_export_status(state: State<'_, AppState>) -> Vec<ExportJo
 /// Drop finished/failed/cancelled rows from the queue panel.
 #[tauri::command]
 pub(crate) fn octavius_export_clear(state: State<'_, AppState>) {
-    state.export.lock().manager.clear_finished();
+    let mut queue = state.export.lock();
+    queue.manager.clear_finished();
+    let active: std::collections::HashSet<_> = queue.manager.jobs().iter().map(|job| job.id.clone()).collect();
+    queue.artifacts.retain(|id, _| active.contains(id));
 }
 
 /// Copy a finished export to a location the user picks.
@@ -1467,6 +1531,16 @@ pub(crate) fn octavius_export_save(
     // The renderer supplies only a job id. Rust resolves the artifact inside
     // its own work root; a renderer-chosen path cannot redirect the source.
     let source = export_artifact_for_job(&state, &job_id)?;
+    let is_sequence = source.file_name().is_some_and(|name| name.to_string_lossy().contains('%'));
+    if is_sequence {
+        let Some(destination) = rfd::FileDialog::new()
+            .set_title("Save image sequence as a new folder")
+            .set_file_name("exported-sequence")
+            .save_file()
+        else { return Ok(None) };
+        promote_export_sequence(&source, &destination)?;
+        return Ok(Some(destination.display().to_string()));
+    }
     if !source.is_file() {
         return Err(format!("export artifact not found: {}", source.display()));
     }

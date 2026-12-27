@@ -10,6 +10,7 @@ import {
 } from "./factories";
 import { nanoid, newEffectId, isVisualTransitionTarget, transitionIntervalMs } from "./types";
 import { lockedContentTarget } from "./locked-content";
+import { splitKeyframeTracks } from "./split-keyframes";
 import {
   isAudioEffectKind,
   isAudioEffectChainable,
@@ -36,6 +37,22 @@ import { planOverwriteCommands } from "../../timeline/timeline-overwrite";
 // at the bottom enforces exhaustiveness.
 
 /** Structural equality for JSON-shaped effect params (F5 no-op detection). */
+function splitFadeSupported(clip: Clip, timeMs: number): boolean {
+  const fade = (camel: string, snake: string) => {
+    const n = clip.details?.[camel] ?? clip.details?.[snake];
+    return typeof n === "number" && Number.isFinite(n) ? Math.max(0, n) : 0;
+  };
+  const local = timeMs - clip.display.from;
+  return local >= fade("fadeInMs", "fade_in_ms") &&
+    local <= clip.display.to - clip.display.from - fade("fadeOutMs", "fade_out_ms");
+}
+
+function clearSplitFade(clip: Clip, names: string[]): Clip {
+  const details = { ...clip.details };
+  for (const name of names) if (name in details) details[name] = 0;
+  return { ...clip, details };
+}
+
 function deepEqualValue(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
@@ -371,9 +388,16 @@ export function migrateAudioSaturationKinds(project: Project): Project {
 // Quarantined instances keep their params and id — presets/undo/UI can
 // inspect them — but `enabled: false` makes the rack skip them and surfaces
 // them visibly in the UI as bypassed.
+// Resolve native quick-adjustment aliases for catalog lookup only.
+// Preserve authored kinds, instance IDs and keyframe paths.
+function getSupportedVideoEffectDef(kind: string) {
+  const catalogKind = kind === "saturate" ? "saturation" : kind === "blur" ? "gaussian-blur" : kind;
+  return getVideoEffectDef(catalogKind);
+}
+
 function isQuarantineKind(kind: string): boolean {
   if (isAudioEffectKind(kind)) return !isAudioEffectChainable(kind);
-  return !getVideoEffectDef(kind);
+  return !getSupportedVideoEffectDef(kind);
 }
 
 export function quarantineUnsupportedEffectKinds(project: Project): Project {
@@ -832,8 +856,14 @@ export function reducer(state: Project, command: EditorCommand): Project {
         .map((id) => state.clips[id])
         .filter((c): c is Clip => !!c && splitPoint > c.display.from && splitPoint < c.display.to);
 
-      if (groupClips.length === 0) return state;
+      if (groupClips.length === 0 || groupClips.some(c => !splitFadeSupported(c, splitPoint))) return state;
 
+      const splitTracks = new Map<string, NonNullable<ReturnType<typeof splitKeyframeTracks>>>();
+      for (const c of groupClips) {
+        const plan = splitKeyframeTracks(state.keyframesByClip[c.id], splitPoint - c.display.from, c.display.to - c.display.from);
+        if (!plan) return state;
+        splitTracks.set(c.id, plan);
+      }
       const isMultiGroup = groupClips.length > 1;
       const leftGroupId = isMultiGroup ? nanoid() : undefined;
       const rightGroupId = isMultiGroup ? nanoid() : undefined;
@@ -859,14 +889,17 @@ export function reducer(state: Project, command: EditorCommand): Project {
         // (source-time.ts, the Rust `source_time_for_display` contract).
         // The split partition invariant ([from,boundary]+[boundary,to]) is
         // tested separately from reverse-seek semantics.
-        const boundary = sourceTimeForDisplay({
+        const sourceDelta = splitTracks.get(c.id)?.sourceDelta;
+        const rawBoundary = sourceDelta === undefined ? sourceTimeForDisplay({
           displayMs: splitPoint,
           clipStartMs: c.display.from,
           trimFrom: c.trim.from,
           trimTo: c.trim.to,
           speed: clipSourceRate(c),
           reverse: clipIsReversed(c),
-        });
+        }) : Math.max(c.trim.from, Math.min(c.trim.to,
+          clipIsReversed(c) ? c.trim.to - sourceDelta : c.trim.from + sourceDelta));
+        const boundary = Math.max(c.trim.from, Math.min(c.trim.to, rawBoundary));
         const firstTrim = clipIsReversed(c)
           ? { from: boundary, to: c.trim.to }
           : { from: c.trim.from, to: boundary };
@@ -893,29 +926,24 @@ export function reducer(state: Project, command: EditorCommand): Project {
           linkGroupId: isMultiGroup ? rightGroupId : c.linkGroupId,
         };
 
-        newClips[firstClip.id] = firstClip;
-        newClips[secondClip.id] = secondClip;
+        const plan = splitTracks.get(c.id);
+        const ids = (bag: Record<string, KeyframeTrack>) =>
+          Object.values(bag).flatMap(track => track.keyframes.map(key => key.id));
+        newClips[firstClip.id] = {
+          ...clearSplitFade(firstClip, ["fadeOutMs", "fade_out_ms"]),
+          ...(state.keyframesByClip[c.id] && plan ? { keyframeIds: ids(plan.left) } : {}),
+        };
+        newClips[secondClip.id] = {
+          ...clearSplitFade(secondClip, ["fadeInMs", "fade_in_ms"]),
+          ...(state.keyframesByClip[c.id] && plan ? { keyframeIds: ids(plan.right) } : {}),
+        };
         splitPairs.push([c.id, firstClip.id, secondClip.id]);
 
-        // Partition this clip's keyframe tracks between the two halves.
-        const sourceTracks = state.keyframesByClip[c.id];
-        if (sourceTracks && Object.keys(sourceTracks).length > 0) {
-          const leftTracks: typeof sourceTracks = {};
-          const rightTracks: typeof sourceTracks = {};
-          const localSplit = splitPoint - c.display.from;
-          for (const [prop, kt] of Object.entries(sourceTracks)) {
-            if (!kt) continue;
-            const leftKfs = kt.keyframes.filter((k) => k.time <= localSplit);
-            const rightKfs = kt.keyframes
-              .filter((k) => k.time > localSplit)
-              .map((k) => ({ ...k, time: k.time - localSplit }));
-            if (leftKfs.length > 0) leftTracks[prop] = { ...kt, keyframes: leftKfs };
-            if (rightKfs.length > 0) rightTracks[prop] = { ...kt, keyframes: rightKfs };
-          }
+        if (state.keyframesByClip[c.id] && plan) {
           newKeyframesByClip = { ...newKeyframesByClip };
           delete newKeyframesByClip[c.id];
-          if (Object.keys(leftTracks).length > 0) newKeyframesByClip[firstClip.id] = leftTracks;
-          if (Object.keys(rightTracks).length > 0) newKeyframesByClip[secondClip.id] = rightTracks;
+          if (Object.keys(plan.left).length) newKeyframesByClip[firstClip.id] = plan.left;
+          if (Object.keys(plan.right).length) newKeyframesByClip[secondClip.id] = plan.right;
         }
 
         const track = newTracks[c.trackId];
@@ -1360,7 +1388,7 @@ export function reducer(state: Project, command: EditorCommand): Project {
           console.error(`[engine] APPLY_EFFECT rejected non-chainable audio kind "${kind}"`);
           return state;
         }
-      } else if (!getVideoEffectDef(kind)) {
+      } else if (!getSupportedVideoEffectDef(kind)) {
         console.error(`[engine] APPLY_EFFECT rejected unsupported kind "${kind}"`);
         return state;
       }

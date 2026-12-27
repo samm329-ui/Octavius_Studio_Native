@@ -43,9 +43,17 @@
       "resources": {
         "browser-runtime": "browser/",
         "ffmpeg-9.0.2-essentials_build": "ffmpeg-9.0.2-essentials_build/",
-        "gstreamer-runtime": "gstreamer-runtime/"
+        "gstreamer-runtime/bin/*.exe": "gstreamer-runtime/bin/",
+        "gstreamer-runtime/bin/*.dll": "./",
+        "onnx-runtime/*.dll": "onnx-runtime/",
+        "onnx-runtime/licenses/*": "onnx-runtime/licenses/",
+        "gstreamer-runtime/lib/gstreamer-1.0/*.dll": "gstreamer-runtime/lib/gstreamer-1.0/",
+        "gstreamer-runtime/libexec/gstreamer-1.0/*": "gstreamer-runtime/libexec/gstreamer-1.0/"
       },
     "windows": {
+      "nsis": {
+        "compression": "zlib"
+      },
       "webviewInstallMode": {
         "type": "offlineInstaller"
       }

@@ -138,6 +138,13 @@ pub async fn build_provider_map(
         // second cursor the first one's provider.
         match asset_store.open_provider(&slot.src).await {
             Ok(provider) => {
+                // Export owns these providers. Preserve source geometry for
+                // crop, zoom and rotation even when the preview cap is smaller.
+                // The decoder opens its stream lazily on the first frame.
+                let (width, height) = provider.dimensions();
+                if width > 0 && height > 0 {
+                    provider.set_decode_config(ner_decoder::PreviewDecodeConfig::with_output_box(width, height));
+                }
                 // Export asks each source position once. Tell the streaming
                 // providers to skip new memo copies; the default path used by
                 // preview and every other provider is unchanged.
@@ -170,6 +177,28 @@ pub async fn build_provider_map(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn export_provider_preserves_source_geometry_beyond_preview_cap() {
+        let directory = tempfile::tempdir().unwrap();
+        let video = directory.path().join("wide.mkv");
+        let ffmpeg = ner_decoder::find_ffmpeg().expect("ffmpeg is required for this decode test");
+        let status = std::process::Command::new(ffmpeg)
+            .args(["-v", "error", "-f", "lavfi", "-i", "color=c=red:size=2048x64:rate=1:duration=1",
+                "-c:v", "ffv1", "-threads", "1"])
+            .arg(&video).status().unwrap();
+        assert!(status.success());
+        let src = video.to_string_lossy().into_owned();
+        let project = project(vec![clip("wide", &src, 0.0, 1000.0)]);
+        let mut assets = AssetStore::new(directory.path().to_path_buf());
+        let build = build_provider_map(&mut assets, &project).await;
+        assert!(build.failed.is_empty(), "{:?}", build.failed);
+        let provider = &build.providers[&src];
+        assert_eq!(provider.decode_config().output_box, Some((2048, 64)));
+        let frame = provider.get_frame(0.0).unwrap();
+        assert_eq!((frame.width, frame.height), (2048, 64));
+        assert_eq!(frame.data.len(), 2048 * 64 * 4);
+    }
 
     fn clip(id: &str, src: &str, from: f64, to: f64) -> ner_snapshot::Clip {
         let mut details = HashMap::new();

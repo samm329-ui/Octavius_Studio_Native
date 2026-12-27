@@ -850,6 +850,12 @@ pub trait FrameProvider: Send + Sync {
 
     fn get_frame(&self, time_ms: f64) -> Result<VideoFrame>;
 
+    /// Alpha semantics of the provider's decoded RGBA8 transport.
+    fn rgba8_alpha_mode(&self) -> ner_color::frame::AlphaMode {
+        ner_color::frame::AlphaMode::Opaque
+    }
+
+
     /// Decode into an explicitly described frame for precision-aware consumers.
     /// Legacy providers keep their RGBA8 transport; providers with a higher
     /// precision decoder override this method rather than pretending that
@@ -859,7 +865,7 @@ pub trait FrameProvider: Send + Sync {
         if frame.synthetic {
             anyhow::bail!("synthetic decoder frame cannot enter precision-aware renderer");
         }
-        crate::frame::video_frame_to_canonical_with_color(&frame, &self.decoded_color())
+        crate::frame::video_frame_to_canonical_with_alpha(&frame, &self.decoded_color(), self.rgba8_alpha_mode())
             .map_err(Into::into)
     }
 
@@ -919,7 +925,7 @@ pub trait FrameProvider: Send + Sync {
                     anyhow::bail!("synthetic decoder frame cannot enter precision-aware renderer");
                 }
                 let canonical: ner_color::frame::CanonicalFrame =
-                    crate::frame::video_frame_to_canonical_with_color(&frame, &self.decoded_color())
+                    crate::frame::video_frame_to_canonical_with_alpha(&frame, &self.decoded_color(), self.rgba8_alpha_mode())
                         .map_err(anyhow::Error::from)?;
                 Ok(CanonicalFetch::Frame(canonical))
             }

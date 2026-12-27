@@ -37,7 +37,7 @@ pub use waveform::WaveformLevel;
 
 /// Bumped whenever a numeric definition changes, so cached payloads on the
 /// frontend side can be invalidated without guessing.
-pub const ANALYSIS_VERSION: u32 = 1;
+pub const ANALYSIS_VERSION: u32 = 2;
 
 /// Decoded PCM in planar form (one `Vec` per channel, all the same length).
 #[derive(Debug, Clone, PartialEq)]
@@ -674,7 +674,7 @@ mod tests {
 
         let r = analyze(&pcm_fixture(), &AnalysisOptions::full());
         let out = serde_json::to_value(&r).expect("report serializes");
-        assert_eq!(1, out["analysisVersion"].as_u64().expect("analysisVersion"));
+        assert_eq!(u64::from(ANALYSIS_VERSION), out["analysisVersion"].as_u64().expect("analysisVersion"));
         assert!(out["sampleRate"].is_u64());
         assert!(out["durationSecs"].is_f64());
         assert!(out["levels"]["peakDb"].is_number() || out["levels"]["peakDb"].is_null());

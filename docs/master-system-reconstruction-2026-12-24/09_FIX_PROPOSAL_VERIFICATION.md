@@ -1,5 +1,7 @@
 # Verification of the proposed fixes against the current source (2026-12-24)
 
+> **Update 2026-12-26:** This is the original 2026-12-24 audit record and is preserved unchanged for history. For the current system state see `10_UPDATE_2026-12-26.md` in this folder (diagram, registers and data files there carry `update2026-12-26` blocks).
+
 Read-only review of the reviewer's 8 code contracts and the older PERF-001..010 findings against the
 checkout. No application source was modified.
 

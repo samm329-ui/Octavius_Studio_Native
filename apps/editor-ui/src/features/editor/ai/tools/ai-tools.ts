@@ -5,7 +5,9 @@ import {
   buildPreviewRegions,
   buildCutPlan,
 } from "@/features/editor/engine/silence-detection";
-import { applyAutoCutSilence } from "@/features/editor/engine/silence-apply";
+import { applyAutoCutSilence, verifyAutoCutCoverage } from "@/features/editor/engine/silence-apply";
+import { nativeContentRouter } from "@/features/editor/bridge/native-content-driver";
+import type { Project } from "@/features/editor/engine/engine-core";
 import { measureClipSpeechWindows } from "@/features/editor/engine/silence-native";
 import { engineStore } from "@/features/editor/engine";
 import { runTranscription } from "../utils/transcribe";
@@ -14,7 +16,6 @@ import { resolveClipStrict, resolveUploadStrict, resolveUploadFile, resolutionEr
 import { requiresApproval } from "./approval-policy";
 import { needsInputResult } from "./preconditions";
 import { SILENCE_INTENSITIES } from "./silence-modes";
-import { near, verifyPostcondition } from "./verification";
 import { isNativeShell } from "@/features/editor/bridge/native-event-bridge";
 
 const INTENSITIES = SILENCE_INTENSITIES;
@@ -231,23 +232,13 @@ export function buildAITools() {
             error: err instanceof Error ? err.message : "Silence analysis failed.",
           };
         }
-        const previewRegions = buildPreviewRegions(
-          analysis,
-          clip.display.from,
-          clip.display.to,
-        );
+        const previewRegions = buildPreviewRegions(analysis);
         const cutPlan = buildCutPlan(previewRegions, analysis.totalDurationMs);
-        // Wrap the multi-cut ripple so the entire silence removal is a single
-        // undoable operation.
-        engineStore.beginBatch();
         let applied: boolean | null;
         try {
-          // AX-2: await the cut and honor its outcome instead of discarding
-          // it while endBatch races the async native leg. `null` with zero
-          // planned cuts is a legitimate no-op; declined/failed is not.
-          applied = await applyAutoCutSilence(clip as never, cutPlan, engineStore);
-        } finally {
-          engineStore.endBatch();
+          applied = await applyAutoCutSilence(clip, cutPlan, engineStore, measured.projectGeneration);
+        } catch (error) {
+          return { ok: false, verified: false, error: error instanceof Error ? error.message : String(error) };
         }
         if (
           isNativeShell() &&
@@ -261,13 +252,13 @@ export function buildAITools() {
           };
         }
         // INVARIANT I: verify by RE-READING state, never by declaration.
-        const after = engineStore.getState().clips[clip.id];
-        const v = verifyPostcondition(after, (c) =>
-          near(c.display.to - c.display.from, cutPlan.finalDurationMs, 1),
-        );
+        const envelope = isNativeShell() ? await nativeContentRouter.getProjectEnvelope?.() : null;
+        const after = envelope ? envelope.project as unknown as Project : engineStore.getState();
+        const verified = (!isNativeShell() || !!envelope) &&
+          verifyAutoCutCoverage(clip, cutPlan, after);
         return {
           ok: true,
-          verified: v.verified,
+          verified,
           changed: cutPlan.cutCount > 0,
           clipId: clip.id,
           mode,

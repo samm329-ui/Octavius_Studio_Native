@@ -1,227 +1,85 @@
-/**
- * silence-apply.ts — Timeline edit orchestration for Auto Cut Silence
- *
- * Takes the analysis result + user preview state and applies edits
- * to the timeline using existing engine commands.
- *
- * Strategy: Build-new-clips approach
- * 1. Compute all "keep" regions from the cut plan
- * 2. Delete the original clip AND any linked companion clips
- * 3. Create new clips for each keep region for all affected clips
- * 4. Ripple-shift later clips left
- *
- * This avoids the ID tracking problem where SPLIT_CLIP deletes the
- * original clip and creates new ones with different IDs.
- *
- * The entire operation is wrapped in beginBatch/endBatch for single-undo.
- *
- * Every edit is expressed as an ENGINE COMMAND and dispatched through the
- * shared dispatch facade (`bridge/dispatch-facade.ts`). The retired version
- * called `engineStore.dispatch` directly, so the whole cut was TS-only: the
- * Rust store never saw it, the project revision never advanced, and the
- * native Program Monitor kept rendering the UNCUT timeline while the editor
- * showed the cut. A render-affecting edit that bypasses the facade is a
- * silent divergence, not a local optimisation.
- */
-
+import { type Clip, type EditorCommand, type Project } from "./engine-core";
+import { rippleDelete } from "./commands";
 import type { CutPlan } from "./silence-types";
-import { nanoid, type EditorCommand, type Clip } from "./engine-core";
-import { dispatchEditorCommands } from "../bridge/dispatch-facade";
+import {
+  captureOwnedEditSnapshot, dispatchEditorCommands, isOwnedEditCurrent,
+  stableEditJson, submitOwnedNativeBatch,
+} from "../bridge/dispatch-facade";
+import { isNativeShell } from "../bridge/native-event-bridge";
+import { getProjectSwitchGeneration, isProjectSwitchInProgress } from "../bridge/project-switch";
+import { nativeProjectionTransactions } from "../bridge/native-projection-transactions";
 
-interface ClipSlice {
-  id: string;
-  display: { from: number; to: number };
-  trim: { from: number; to: number };
-  trackId: string;
-  name: string;
-  type: string;
-  details: Record<string, unknown>;
-  transform?: Record<string, unknown>;
-  appliedEffects?: unknown[];
-  effectIds?: string[];
-  keyframeIds?: string[];
-  linkGroupId?: string;
-}
-
-interface LinkedClip extends ClipSlice {
-  linkGroupId: string;
-}
-
-/**
- * Apply auto-cut silence to a clip by building new clips from keep regions.
- *
- * Also handles linked companion clips (e.g., video+audio pairs): when cutting
- * a video clip, the linked audio clip is cut with the same plan, and vice versa.
- *
- * The edits are returned as an ORDERED command list so the caller can send
- * them through the dispatch facade as ONE batch (one undo entry on both
- * stacks, one native transaction). The caller must wrap the dispatch in
- * beginBatch/endBatch for the local history to be a single entry.
+/** Use the existing ripple planner to preserve linked clips and their metadata.
+ * Regions are display-local to the analyzed clip. Reject ambiguous overlaps
+ * before issuing a destructive edit.
  */
-export function planAutoCutSilence(
-  clip: ClipSlice,
-  cutPlan: CutPlan,
-  state: { clips: Record<string, ClipSlice & { linkGroupId?: string }> },
-): EditorCommand[] {
-  const commands: EditorCommand[] = [];
-
-  // ── Find linked companion clips ──────────────────────────────────────
-  const stateBefore = state;
-
-  const linkedClips: LinkedClip[] = [];
-  if (clip.linkGroupId) {
-    for (const c of Object.values(stateBefore.clips)) {
-      if (
-        c.id !== clip.id &&
-        c.linkGroupId === clip.linkGroupId &&
-        c.trackId !== clip.trackId
-      ) {
-        linkedClips.push(c as LinkedClip);
-      }
-    }
+export function planAutoCutSilence(clip: Clip, plan: CutPlan, state: Pick<Project, "clips" | "tracks">): EditorCommand[] {
+  const duration = clip.display.to - clip.display.from;
+  const regions = plan.regions.filter(r => r.action === "remove" && !r.excluded)
+    .map(r => ({
+      from: clip.display.from + Math.max(0, r.startMs),
+      to: clip.display.from + Math.min(duration, r.endMs),
+    })).filter(r => Number.isFinite(r.from) && Number.isFinite(r.to) && r.to > r.from)
+    .sort((a, b) => a.from - b.from);
+  if (!regions.length) return [];
+  const clips = Object.values(state.clips);
+  const group = clips.filter(c => c.id === clip.id ||
+    (!!clip.linkGroupId && c.linkGroupId === clip.linkGroupId));
+  const groupIds = new Set(group.map(c => c.id));
+  const tracks = new Set(group.map(c => c.trackId));
+  if ([...tracks].some(id => !state.tracks[id] || state.tracks[id].locked))
+    throw new Error("A linked track is missing or locked.");
+  const first = regions[0].from;
+  for (const other of clips) {
+    if (!tracks.has(other.trackId) || groupIds.has(other.id) || other.display.to <= first) continue;
+    if (regions.some(r => other.display.from < r.to && other.display.to > r.from))
+      throw new Error("A cut overlaps another clip on the affected track.");
+    if (other.linkGroupId && clips.some(c => c.linkGroupId === other.linkGroupId && !tracks.has(c.trackId)))
+      throw new Error("A later linked clip extends beyond the affected tracks.");
   }
-
-  // All clips to cut: primary + linked companions
-  const allClipsToCut: ClipSlice[] = [clip, ...linkedClips];
-
-  // ── Compute keep regions for primary clip ────────────────────────────
-  const timeOffset = clip.display.from - clip.trim.from;
-  const keepRegions = cutPlan.regions
-    .filter((r) => r.action === "keep" || r.excluded)
-    .map((r) => ({
-      startMs: Math.max(r.startMs + timeOffset, clip.display.from),
-      endMs: Math.min(r.endMs + timeOffset, clip.display.to),
-    }))
-    .filter((r) => r.endMs > r.startMs)
-    .sort((a, b) => a.startMs - b.startMs);
-
-  // If nothing to keep, delete all clips
-  if (keepRegions.length === 0) {
-    const idsToDelete = allClipsToCut.map((c) => c.id);
-    commands.push({
-      type: "DELETE_CLIP",
-      payload: { clipIds: idsToDelete },
-    } as unknown as EditorCommand);
-    return commands;
-  }
-
-  // ── Get later clips on ALL affected tracks (for ripple shift) ────────
-  const affectedTrackIds = new Set(allClipsToCut.map((c) => c.trackId));
-  const clipIdsToCut = new Set(allClipsToCut.map((c) => c.id));
-
-  const laterClips = Object.values(stateBefore.clips)
-    .filter(
-      (c) =>
-        affectedTrackIds.has(c.trackId) &&
-        !clipIdsToCut.has(c.id) &&
-        c.display.from >= clip.display.to,
-    )
-    .sort((a, b) => a.display.from - b.display.from);
-
-  // ── Delete all original clips ────────────────────────────────────────
-  const idsToDelete = allClipsToCut.map((c) => c.id);
-  commands.push({
-    type: "DELETE_CLIP",
-    payload: { clipIds: idsToDelete },
-  } as unknown as EditorCommand);
-
-  // ── Create new clips for each keep region, for each affected clip ────
-  let timelineCursor = clip.display.from;
-  const allNewClipIds: string[] = [];
-
-  for (const keep of keepRegions) {
-    const keepDuration = keep.endMs - keep.startMs;
-
-    for (const cutClip of allClipsToCut) {
-      // Compute the trim offset for this linked clip
-      // Linked clips share the same timeline position but may have different trim ranges
-      const linkedStartMs = keep.startMs;
-      const linkedEndMs = keep.endMs;
-
-      const newClipId = nanoid();
-      const newClip: Clip = {
-        id: newClipId,
-        type: cutClip.type as Clip["type"],
-        trackId: cutClip.trackId,
-        name: cutClip.name,
-        display: {
-          from: timelineCursor,
-          to: timelineCursor + keepDuration,
-        },
-        trim: {
-          from: cutClip.trim.from + (linkedStartMs - cutClip.display.from),
-          to: cutClip.trim.from + (linkedEndMs - cutClip.display.from),
-        },
-        transform: (cutClip.transform ?? { x: 0, y: 0, scaleX: 1, scaleY: 1, rotate: 0, opacity: 1, flipX: false, flipY: false, anchorX: 0.5, anchorY: 0.5 }) as unknown as Clip["transform"],
-        details: cutClip.details,
-        appliedEffects: (cutClip.appliedEffects ?? []) as Clip["appliedEffects"],
-        effectIds: (cutClip.effectIds ?? []) as Clip["effectIds"],
-        keyframeIds: (cutClip.keyframeIds ?? []) as Clip["keyframeIds"],
-      };
-
-      commands.push({
-        type: "ADD_CLIP",
-        payload: { clip: newClip, trackId: cutClip.trackId },
-      } as unknown as EditorCommand);
-
-      allNewClipIds.push(newClipId);
-    }
-
-    timelineCursor += keepDuration;
-  }
-
-  // ── Re-link the new clip groups ──────────────────────────────────────
-  if (linkedClips.length > 0 && clip.linkGroupId) {
-    // Group new clips by their position (every N clips where N = number of linked groups)
-    const clipsPerGroup = allClipsToCut.length;
-    for (let i = 0; i < allNewClipIds.length; i += clipsPerGroup) {
-      const group = allNewClipIds.slice(i, i + clipsPerGroup);
-      commands.push({
-        type: "LINK_CLIPS",
-        payload: { clipIds: group },
-      } as unknown as EditorCommand);
-    }
-  }
-
-  // ── Ripple-shift all later clips ─────────────────────────────────────
-  const originalDuration = clip.display.to - clip.display.from;
-  const keptDuration = keepRegions.reduce(
-    (sum, r) => sum + (r.endMs - r.startMs),
-    0,
-  );
-  const totalRemoved = originalDuration - keptDuration;
-
-  if (totalRemoved > 0) {
-    for (const lc of laterClips) {
-      commands.push({
-        type: "MOVE_CLIP",
-        payload: {
-          clipId: lc.id,
-          newStart: lc.display.from - totalRemoved,
-        },
-      } as unknown as EditorCommand);
-    }
-  }
-
-  return commands;
+  return [rippleDelete(regions, { mode: "selected-tracks", trackIds: [...tracks] }, { preserveLinkedSync: false })];
 }
 
-/**
- * Apply auto-cut silence through the shared dispatch facade.
- *
- * The commands are sent as ONE ordered batch: the native reducer applies
- * them in order inside a single native transaction, so the cut is one undo
- * entry on both stacks and Rust ends up with exactly the timeline the editor
- * shows.
- */
+/** Apply only to the project and clip that were analyzed. */
 export async function applyAutoCutSilence(
-  clip: ClipSlice,
-  cutPlan: CutPlan,
-  store: { getState: () => any },
+  clip: Clip, plan: CutPlan, store: { getState: () => Project }, generation = getProjectSwitchGeneration(),
 ): Promise<boolean | null> {
-  const commands = planAutoCutSilence(clip, cutPlan, store.getState());
-  if (commands.length === 0) return null;
-  return dispatchEditorCommands(commands);
+  if (isProjectSwitchInProgress() || generation !== getProjectSwitchGeneration() ||
+      stableEditJson(store.getState().clips[clip.id]) !== stableEditJson(clip)) return false;
+  const owner = await captureOwnedEditSnapshot();
+  if (!owner || !isOwnedEditCurrent(owner) || owner.generation !== generation) return false;
+  const commands = planAutoCutSilence(clip, plan, store.getState());
+  if (!commands.length) return null;
+  if (!isNativeShell()) {
+    await dispatchEditorCommands(commands);
+    return true;
+  }
+  if (!owner.fence) return false;
+  const result = await submitOwnedNativeBatch(commands, owner.fence);
+  if (result.status === "committed") {
+    nativeProjectionTransactions.request(generation);
+    return true;
+  }
+  if (result.status === "unknown")
+    throw new Error(`Cut outcome is unknown. Check the timeline before retrying. Transaction ${result.transactionId}.`);
+  return false;
+}
+
+/** Check coverage of the resulting clip window in authoritative project state. */
+export function verifyAutoCutCoverage(clip: Clip, plan: CutPlan, project: Pick<Project, "clips">): boolean {
+  if (!clip.assetId || !(plan.finalDurationMs > 0)) return false;
+  const from = clip.display.from;
+  const to = from + plan.finalDurationMs;
+  const spans = Object.values(project.clips)
+    .filter(c => c.trackId === clip.trackId && c.assetId === clip.assetId)
+    .map(c => ({ from: Math.max(from, c.display.from), to: Math.min(to, c.display.to) }))
+    .filter(r => r.to > r.from).sort((a, b) => a.from - b.from);
+  let cursor = from;
+  for (const span of spans) {
+    if (span.from > cursor + 0.01) return false;
+    cursor = Math.max(cursor, span.to);
+  }
+  return cursor >= to - 0.01;
 }
 
 export { formatTimeHundredths as formatTime } from "@/lib/format/time";

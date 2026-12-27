@@ -34,6 +34,7 @@ pub struct Sam2Engine {
     memory_attention: NativeOrtSession,
     pointer_tpos: NativeOrtSession,
     _ctx: Arc<OrtContext>,
+    temporal_positions: [[f32; 64]; 7],
     pub directml_active: bool,
 }
 
@@ -48,6 +49,24 @@ fn extract_f32_vec(outputs: &SessionOutputs<'_>, name: &str) -> MaskResult<Vec<f
 
 impl Sam2Engine {
     pub fn load_from_dir(bundle_dir: &Path, prefer_gpu: bool) -> MaskResult<Self> {
+        use crate::manifest::{ModelInstallState, ModelPackManager, Sam2VideoBundleManifest};
+        let manifest = Sam2VideoBundleManifest::sam2_1_tiny();
+        for (artifact, state) in ModelPackManager::new(bundle_dir).check_bundle(&manifest) {
+            if state != ModelInstallState::Ready {
+                return Err(MaskError::InvalidMatte(format!("unverified SAM2 artifact {}: {state:?}", artifact.file_name)));
+            }
+        }
+        let constants = std::fs::read(bundle_dir.join("constants.json")).map_err(MaskError::Io)?;
+        let constants: serde_json::Value = serde_json::from_slice(&constants)
+            .map_err(|e| MaskError::InvalidMatte(format!("invalid SAM2 constants: {e}")))?;
+        let rows: Vec<Vec<f32>> = serde_json::from_value(
+            constants["memory_temporal_positional_encoding"].clone())
+            .map_err(|e| MaskError::InvalidMatte(format!("invalid SAM2 temporal positions: {e}")))?;
+        let rows: Vec<[f32; 64]> = rows.into_iter().map(|row| row.try_into()
+            .map_err(|_| MaskError::InvalidMatte("invalid SAM2 temporal position width".into())))
+            .collect::<MaskResult<_>>()?;
+        let temporal_positions: [[f32; 64]; 7] = rows.try_into()
+            .map_err(|_| MaskError::InvalidMatte("invalid SAM2 temporal position count".into()))?;
         let ctx = OrtContext::load()?;
         let (vision_encoder, dml0) = ctx.create_session(&bundle_dir.join("vision_encoder.onnx"), prefer_gpu)?;
         let (mask_decoder, dml1) = ctx.create_session(&bundle_dir.join("mask_decoder.onnx"), prefer_gpu)?;
@@ -64,8 +83,13 @@ impl Sam2Engine {
             memory_attention,
             pointer_tpos,
             _ctx: ctx,
+            temporal_positions,
             directml_active,
         })
+    }
+
+    pub fn temporal_position(&self, row: usize) -> &[f32; 64] {
+        &self.temporal_positions[row]
     }
 
     /// Encode normalized 1024x1024 image tensor [1, 3, 1024, 1024].
@@ -160,11 +184,17 @@ impl Sam2Engine {
         high_res_mask: &[f32],
         score_logits: f32,
     ) -> MaskResult<(Vec<f32>, Vec<f32>)> {
+        self.encode_memory_with_mode(feats2, high_res_mask, score_logits, true)
+    }
+
+    pub fn encode_memory_with_mode(
+        &self, feats2: &[f32], high_res_mask: &[f32], score_logits: f32, binarize: bool,
+    ) -> MaskResult<(Vec<f32>, Vec<f32>)> {
         let val_f2 = Tensor::from_array(([1usize, 256, 64, 64], feats2.to_vec())).map_err(map_ort_err)?;
         let val_mask =
             Tensor::from_array(([1usize, 1, 1024, 1024], high_res_mask.to_vec())).map_err(map_ort_err)?;
         let val_score = Tensor::from_array(([1usize, 1], vec![score_logits])).map_err(map_ort_err)?;
-        let val_bin = Tensor::from_array((Vec::<usize>::new(), vec![1.0f32])).map_err(map_ort_err)?;
+        let val_bin = Tensor::from_array((Vec::<usize>::new(), vec![if binarize { 1.0f32 } else { 0.0f32 }])).map_err(map_ort_err)?;
 
         let outputs = self
             .memory_encoder
@@ -194,6 +224,10 @@ impl Sam2Engine {
         bank_pos: &[f32],
     ) -> MaskResult<Vec<f32>> {
         let mem_len = bank_memory.len() / 64;
+        if curr_feats_no_mem.len() != 4096 * 256 || curr_pos_embed.len() != 4096 * 256
+            || bank_memory.len() != 28736 * 64 || bank_pos.len() != bank_memory.len() {
+            return Err(MaskError::InvalidMatte("invalid SAM2 attention tensor shape".into()));
+        }
         // Transpose [1, 256, 64, 64] (C=256, T=4096) -> [4096, 1, 256] (T=4096, C=256)
         let mut f_curr = vec![0.0f32; 4096 * 256];
         for t in 0..4096 {
@@ -203,8 +237,11 @@ impl Sam2Engine {
         }
 
         let val_f = Tensor::from_array(([4096usize, 1, 256], f_curr)).map_err(map_ort_err)?;
-        let val_p =
-            Tensor::from_array(([4096usize, 1, 256], curr_pos_embed.to_vec())).map_err(map_ort_err)?;
+        let mut f_pos = vec![0.0f32; 4096 * 256];
+        for t in 0..4096 {
+            for c in 0..256 { f_pos[t * 256 + c] = curr_pos_embed[c * 4096 + t]; }
+        }
+        let val_p = Tensor::from_array(([4096usize, 1, 256], f_pos)).map_err(map_ort_err)?;
         let val_mem = Tensor::from_array(([mem_len, 1, 64], bank_memory.to_vec())).map_err(map_ort_err)?;
         let val_mpos = Tensor::from_array(([mem_len, 1, 64], bank_pos.to_vec())).map_err(map_ort_err)?;
 
@@ -231,14 +268,8 @@ impl Sam2Engine {
             )));
         }
 
-        // Transpose output from [4096, 1, 256] -> [1, 256, 64, 64]
-        let mut cond_ch_first = vec![0.0f32; 256 * 64 * 64];
-        for c in 0..256 {
-            for t in 0..4096 {
-                cond_ch_first[c * 4096 + t] = cond_raw[t * 256 + c];
-            }
-        }
-        Ok(cond_ch_first)
+        // The exported graph already returns [1, 256, 64, 64] in channel-first order.
+        Ok(cond_raw)
     }
 
     /// Generate temporal positional encodings for object pointers.

@@ -17,6 +17,11 @@ import { recordSnapshot } from "../shared/export-tracer";
 import { canonicalizeClipKeyframes, canonicalizeCropDetails } from "./snapshot-canonicalize";
 import { canonicalizeClipMasks, canonicalizeEffectMasks } from "./mask-canonicalize";
 import { FONT_DEFINITIONS } from "../../data/font-definitions";
+import { FONTS } from "../../data/fonts";
+import {
+	findCatalogFace,
+	normalizeFontFamily,
+} from "../../utils/font-faces";
 import { getFamily } from "../../transitions/family-map";
 import { resolveUniformBag } from "../../transitions/params";
 import { getTransitionDef } from "../../data/video-transitions";
@@ -24,26 +29,7 @@ import { TRANSITION_DEFAULT_UNIFORMS } from "../../transitions/uniform-defaults"
 import { rationalFromFpsInput, DEFAULT_SEQUENCE_SETTINGS } from "../../settings/sequence-settings-model";
 import { validCanvasPair } from "../../settings/load-sequence-repair";
 
-const FONT_WEIGHT_SUFFIXES = [
-  "regular", "bold", "light", "medium", "semibold", "demibold",
-  "extrabold", "ultrabold", "black", "heavy", "thin", "extralight",
-  "ultralight", "italic", "oblique",
-];
-
-/// Normalize a family or PostScript name to a comparable key by stripping
-/// trailing weight/style suffixes ("Roboto-Bold" → "roboto", "Great Vibes" → "great vibes").
-function normalizeFamily(name: string): string {
-  const lower = name.trim().toLowerCase();
-  for (const suffix of FONT_WEIGHT_SUFFIXES) {
-    for (const sep of ["-", " "]) {
-      const needle = sep + suffix;
-      if (lower.endsWith(needle)) {
-        return lower.slice(0, lower.length - needle.length).trim();
-      }
-    }
-  }
-  return lower;
-}
+const normalizeFamily = normalizeFontFamily;
 
 function gcd(a: number, b: number): number {
   let x = Math.abs(a);
@@ -432,10 +418,21 @@ export function createExportSnapshot(projectOverride?: Project): ExportSnapshot 
     if (!needsFix) continue;
     const def = FONT_DEFINITIONS.find((d) => normalizeFamily(d.name) === normalizeFamily(entry.name));
     if (!def || def.source === "unavailable") continue;
-    const postScriptName = (def.postScriptName && def.postScriptName.trim())
-      ? def.postScriptName.trim()
-      : `${def.name.replace(/\s+/g, "")}-Regular`;
-    const fixedUrl = def.url && def.url.endsWith(".ttf") ? def.url : deriveTtfUrl(def.name, postScriptName);
+    const catalogFace = FONTS.find(
+      (face) =>
+        face.postScriptName === entry.postScriptName &&
+        normalizeFamily(face.family) === normalizeFamily(entry.name),
+    );
+    const postScriptName = catalogFace?.postScriptName ??
+      ((def.postScriptName && def.postScriptName.trim())
+        ? def.postScriptName.trim()
+        : `${def.name.replace(/\s+/g, "")}-Regular`);
+    const fixedUrl =
+      catalogFace?.url && /\.(ttf|otf)(\?|#|$)/i.test(catalogFace.url)
+        ? catalogFace.url
+        : def.url && def.url.endsWith(".ttf")
+          ? def.url
+          : deriveTtfUrl(def.name, postScriptName);
     if (fixedUrl !== entry.url || postScriptName !== entry.postScriptName) {
       console.warn(`[Snapshot] Fixing font asset for "${entry.name}": ${entry.url ?? "(none)"} → ${fixedUrl}`);
     }
@@ -481,6 +478,25 @@ export function createExportSnapshot(projectOverride?: Project): ExportSnapshot 
         return italicOk && weightOk;
       });
       if (alreadyCovered) continue;
+      // Prefer the face asset registry over guessed Google Fonts paths.
+      // Deriving `ofl/<family>` is not portable (Roboto lives under
+      // `apache/`), and weight/style names are not uniform. The catalog is
+      // the same list the editor preview uses, so selecting Bold Italic now
+      // resolves to the same bytes in preview and export.
+      const catalogFace = findCatalogFace(
+        familyLower,
+        weight,
+        italic ? "italic" : "normal",
+        FONTS,
+      );
+      if (catalogFace?.url && /\.(ttf|otf)(\?|#|$)/i.test(catalogFace.url)) {
+        fonts.push({
+          name: catalogFace.family,
+          postScriptName: catalogFace.postScriptName,
+          url: catalogFace.url,
+        });
+        continue;
+      }
       const def = famDef(familyLower);
       if (!def || def.source === "unavailable") continue;
       // Only true variable fonts (name contains "Variable") have no

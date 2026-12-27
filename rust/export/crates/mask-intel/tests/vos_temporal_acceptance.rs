@@ -55,6 +55,7 @@ fn test_temporal_vos_full_sequence_acceptance() {
     let engine = NativePromptSegmentationEngine::try_load_sam2(&bundle_dir, true)
         .expect("load neural SAM 2.1 engine");
     assert!(engine.has_live_neural_engine(), "Live neural engine must be loaded");
+    engine.set_tracking_frame_count(8).expect("configure tracking length");
 
     let (w, h) = (640u32, 360u32);
     let mut bank = VosMemoryBank::new();
@@ -105,36 +106,13 @@ fn test_temporal_vos_full_sequence_acceptance() {
         let pts = MediaTime::new(frame_num, 1, 30).unwrap();
         let frame_rgba = render_synthetic_frame(w, h, *cx, *cy, *r, *occlude);
 
-        let (next_matte, report) = if desc.contains("re-entry") {
-            let re_prompts = [SelectionPrompt::Point {
-                position: [*cx / w as f32, *cy / h as f32],
-                polarity: PromptPolarity::Positive,
-            }];
-            let re_req = SegmentationRequest {
-                image_rgba: &frame_rgba,
-                width: w,
-                height: h,
-                prompts: &re_prompts,
-                reference_time: pts,
-            };
-            let re_seg = engine.segment_frame(&re_req).expect("re-entry segmentation");
-            let rep = ner_mask_intel::backend::TrackStatusReport {
-                state: TrackingState::Tracking,
-                confidence: re_seg.confidence,
-                frame_idx: frame_num as u64,
-                pts,
-                diagnostics: None,
-            };
-            (re_seg.matte, rep)
-        } else {
-            engine.propagate_track(
+        let (next_matte, report) = engine.propagate_track(
                 &current_matte,
                 &frame_rgba,
                 w,
                 h,
                 pts,
-            ).expect("propagate frame")
-        };
+            ).expect("propagate frame without re-prompting");
 
         println!("Sequence {}: state = {:?}, confidence = {:.3}, PTS = {:?}",
             desc, report.state, report.confidence, pts);

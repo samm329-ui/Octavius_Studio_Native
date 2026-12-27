@@ -1,10 +1,11 @@
 {
- "generatedAt": "2026-12-24T02:17:52.252Z",
- "total": 274,
- "mentionedInSrc": 218,
- "notMentionedInSrc": 56,
+ "generatedAt": "2026-12-26T04:10:14.603Z",
+ "total": 296,
+ "mentionedInSrc": 228,
+ "notMentionedInSrc": 68,
  "unregisteredTsStrings": [
-  "octavius_app"
+  "octavius_app",
+  "octavius_mds_"
  ],
  "byGroup": {
   "vcs": {
@@ -28,10 +29,10 @@
    ]
   },
   "system-other": {
-   "total": 15,
-   "mentionedInSrc": 7,
-   "mentionedOnlyInTests": 0,
-   "noCaller": 8,
+   "total": 35,
+   "mentionedInSrc": 14,
+   "mentionedOnlyInTests": 1,
+   "noCaller": 20,
    "names": [
     "octavius_versions",
     "octavius_runtime_status",
@@ -40,7 +41,20 @@
     "octavius_compute_scopes",
     "octavius_resource_telemetry_start",
     "octavius_resource_telemetry_stop",
-    "octavius_clock_probe"
+    "octavius_clock_probe",
+    "octavius_mds_stop",
+    "octavius_mds_pause",
+    "octavius_mds_resume",
+    "octavius_mds_flush",
+    "octavius_mds_mark",
+    "octavius_mds_annotate",
+    "octavius_mds_snapshot",
+    "octavius_mds_request_deep",
+    "octavius_mds_alloc_ids",
+    "octavius_mds_alloc_span",
+    "octavius_mds_analyze",
+    "octavius_mds_registry",
+    "octavius_mds_self_check"
    ]
   },
   "project": {
@@ -61,8 +75,8 @@
    ]
   },
   "dispatch-history": {
-   "total": 20,
-   "mentionedInSrc": 15,
+   "total": 21,
+   "mentionedInSrc": 16,
    "mentionedOnlyInTests": 0,
    "noCaller": 5,
    "names": [
@@ -87,12 +101,10 @@
   },
   "playback": {
    "total": 10,
-   "mentionedInSrc": 9,
+   "mentionedInSrc": 10,
    "mentionedOnlyInTests": 0,
-   "noCaller": 1,
-   "names": [
-    "octavius_playback_tick"
-   ]
+   "noCaller": 0,
+   "names": []
   },
   "preview": {
    "total": 26,
@@ -113,8 +125,8 @@
    "names": []
   },
   "audio": {
-   "total": 36,
-   "mentionedInSrc": 28,
+   "total": 37,
+   "mentionedInSrc": 29,
    "mentionedOnlyInTests": 0,
    "noCaller": 8,
    "names": [
@@ -213,7 +225,6 @@
   "octavius_snap_evaluate",
   "octavius_snap_end",
   "octavius_runtime_status",
-  "octavius_playback_tick",
   "octavius_evaluate_scene",
   "octavius_evaluate_scene_at_playhead",
   "octavius_preview_stream_status",
@@ -238,6 +249,19 @@
   "octavius_clock_probe",
   "octavius_media_slot_metrics",
   "octavius_media_slot_metrics_reset",
+  "octavius_mds_stop",
+  "octavius_mds_pause",
+  "octavius_mds_resume",
+  "octavius_mds_flush",
+  "octavius_mds_mark",
+  "octavius_mds_annotate",
+  "octavius_mds_snapshot",
+  "octavius_mds_request_deep",
+  "octavius_mds_alloc_ids",
+  "octavius_mds_alloc_span",
+  "octavius_mds_analyze",
+  "octavius_mds_registry",
+  "octavius_mds_self_check",
   "octavius_mask_refine_matte",
   "octavius_mask_invalidate_range",
   "octavius_export_clear",
@@ -565,7 +589,7 @@
    "name": "octavius_new_project",
    "group": "project",
    "srcCount": 2,
-   "testCount": 2,
+   "testCount": 3,
    "srcFiles": [
     "apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts"
    ]
@@ -721,10 +745,11 @@
   {
    "name": "octavius_dispatch",
    "group": "dispatch-history",
-   "srcCount": 7,
-   "testCount": 43,
+   "srcCount": 9,
+   "testCount": 42,
    "srcFiles": [
     "apps/editor-ui/src/features/editor/bridge/dispatch-facade.ts",
+    "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
     "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
     "apps/editor-ui/src/features/editor/bridge/native-gesture-batch.ts"
    ]
@@ -732,8 +757,17 @@
   {
    "name": "octavius_dispatch_fenced",
    "group": "dispatch-history",
-   "srcCount": 2,
-   "testCount": 17,
+   "srcCount": 1,
+   "testCount": 9,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts"
+   ]
+  },
+  {
+   "name": "octavius_dispatch_batch_fenced",
+   "group": "dispatch-history",
+   "srcCount": 1,
+   "testCount": 8,
    "srcFiles": [
     "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts"
    ]
@@ -741,8 +775,8 @@
   {
    "name": "octavius_project_envelope",
    "group": "project",
-   "srcCount": 5,
-   "testCount": 17,
+   "srcCount": 4,
+   "testCount": 18,
    "srcFiles": [
     "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts"
    ]
@@ -750,7 +784,7 @@
   {
    "name": "octavius_transaction_status",
    "group": "dispatch-history",
-   "srcCount": 2,
+   "srcCount": 3,
    "testCount": 1,
    "srcFiles": [
     "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts"
@@ -769,7 +803,7 @@
    "name": "octavius_undo",
    "group": "dispatch-history",
    "srcCount": 4,
-   "testCount": 4,
+   "testCount": 7,
    "srcFiles": [
     "apps/editor-ui/src/features/editor/bridge/native-history-client.ts"
    ]
@@ -778,7 +812,7 @@
    "name": "octavius_redo",
    "group": "dispatch-history",
    "srcCount": 2,
-   "testCount": 2,
+   "testCount": 5,
    "srcFiles": [
     "apps/editor-ui/src/features/editor/bridge/native-history-client.ts"
    ]
@@ -786,8 +820,8 @@
   {
    "name": "octavius_batch_begin",
    "group": "dispatch-history",
-   "srcCount": 3,
-   "testCount": 8,
+   "srcCount": 2,
+   "testCount": 4,
    "srcFiles": [
     "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts",
     "apps/editor-ui/src/features/editor/bridge/native-gesture-batch.ts"
@@ -796,8 +830,8 @@
   {
    "name": "octavius_batch_end",
    "group": "dispatch-history",
-   "srcCount": 2,
-   "testCount": 7,
+   "srcCount": 1,
+   "testCount": 4,
    "srcFiles": [
     "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts"
    ]
@@ -805,8 +839,8 @@
   {
    "name": "octavius_batch_cancel",
    "group": "dispatch-history",
-   "srcCount": 2,
-   "testCount": 4,
+   "srcCount": 1,
+   "testCount": 3,
    "srcFiles": [
     "apps/editor-ui/src/features/editor/bridge/native-content-driver.ts"
    ]
@@ -972,9 +1006,11 @@
   {
    "name": "octavius_playback_tick",
    "group": "playback",
-   "srcCount": 0,
+   "srcCount": 1,
    "testCount": 0,
-   "srcFiles": []
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/mds-client.ts"
+   ]
   },
   {
    "name": "octavius_playback_sync_from_store",
@@ -989,7 +1025,7 @@
    "name": "octavius_evaluate_scene",
    "group": "system-other",
    "srcCount": 0,
-   "testCount": 0,
+   "testCount": 1,
    "srcFiles": []
   },
   {
@@ -1041,9 +1077,10 @@
   {
    "name": "octavius_preview_ack",
    "group": "preview",
-   "srcCount": 2,
+   "srcCount": 3,
    "testCount": 5,
    "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
     "apps/editor-ui/src/features/editor/player/presentation-trace.ts",
     "apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx"
    ]
@@ -1051,9 +1088,10 @@
   {
    "name": "octavius_preview_fetched",
    "group": "preview",
-   "srcCount": 1,
+   "srcCount": 2,
    "testCount": 1,
    "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
     "apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx"
    ]
   },
@@ -1304,7 +1342,7 @@
    "name": "octavius_audio_session_create",
    "group": "audio",
    "srcCount": 2,
-   "testCount": 5,
+   "testCount": 14,
    "srcFiles": [
     "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
    ]
@@ -1312,9 +1350,10 @@
   {
    "name": "octavius_audio_session_play",
    "group": "audio",
-   "srcCount": 2,
+   "srcCount": 3,
    "testCount": 8,
    "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
     "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
    ]
   },
@@ -1322,7 +1361,7 @@
    "name": "octavius_audio_session_pause",
    "group": "audio",
    "srcCount": 1,
-   "testCount": 5,
+   "testCount": 7,
    "srcFiles": [
     "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
    ]
@@ -1339,27 +1378,30 @@
   {
    "name": "octavius_audio_session_playhead",
    "group": "audio",
-   "srcCount": 1,
+   "srcCount": 2,
    "testCount": 2,
    "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
     "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
    ]
   },
   {
    "name": "octavius_audio_session_is_active",
    "group": "audio",
-   "srcCount": 1,
+   "srcCount": 2,
    "testCount": 2,
    "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
     "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
    ]
   },
   {
    "name": "octavius_audio_session_is_playing",
    "group": "audio",
-   "srcCount": 1,
+   "srcCount": 2,
    "testCount": 2,
    "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
     "apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts"
    ]
   },
@@ -1525,6 +1567,15 @@
    "group": "audio",
    "srcCount": 1,
    "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/native-waveform-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_audio_waveform_prepare",
+   "group": "audio",
+   "srcCount": 1,
+   "testCount": 0,
    "srcFiles": [
     "apps/editor-ui/src/features/editor/bridge/native-waveform-client.ts"
    ]
@@ -1730,9 +1781,10 @@
   {
    "name": "octavius_resource_telemetry_summary",
    "group": "system-other",
-   "srcCount": 1,
+   "srcCount": 2,
    "testCount": 1,
    "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
     "apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts"
    ]
   },
@@ -1832,12 +1884,167 @@
   {
    "name": "octavius_preview_diag",
    "group": "preview",
-   "srcCount": 3,
+   "srcCount": 4,
    "testCount": 4,
    "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
     "apps/editor-ui/src/features/editor/bridge/native-readback-client.ts",
     "apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts"
    ]
+  },
+  {
+   "name": "octavius_mds_start",
+   "group": "system-other",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/mds-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_mds_stop",
+   "group": "system-other",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_mds_pause",
+   "group": "system-other",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_mds_resume",
+   "group": "system-other",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_mds_flush",
+   "group": "system-other",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_mds_mark",
+   "group": "system-other",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_mds_annotate",
+   "group": "system-other",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_mds_snapshot",
+   "group": "system-other",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_mds_request_deep",
+   "group": "system-other",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_mds_status",
+   "group": "system-other",
+   "srcCount": 1,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/mds-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_mds_alloc_ids",
+   "group": "system-other",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_mds_alloc_span",
+   "group": "system-other",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_mds_clock_sync",
+   "group": "system-other",
+   "srcCount": 2,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/mds-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_mds_record_events",
+   "group": "system-other",
+   "srcCount": 1,
+   "testCount": 5,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/mds-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_mds_record_interaction",
+   "group": "system-other",
+   "srcCount": 2,
+   "testCount": 1,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/mds-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_mds_note_runtime_activity",
+   "group": "system-other",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/mds-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_mds_record_visual_state",
+   "group": "system-other",
+   "srcCount": 1,
+   "testCount": 0,
+   "srcFiles": [
+    "apps/editor-ui/src/features/editor/bridge/mds-client.ts"
+   ]
+  },
+  {
+   "name": "octavius_mds_analyze",
+   "group": "system-other",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_mds_registry",
+   "group": "system-other",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
+  },
+  {
+   "name": "octavius_mds_self_check",
+   "group": "system-other",
+   "srcCount": 0,
+   "testCount": 0,
+   "srcFiles": []
   },
   {
    "name": "octavius_preview_decode_diagnosis",

@@ -945,10 +945,9 @@ pub(crate) fn current_preview_key(state: &AppState, cfg: PreviewConfig) -> Frame
         )
     };
     // Same derivation as the render worker's insert key: the atomic carries
-    // the scale the worker is actually rasterizing at (quality + display
-    // need + governor), which the PNG fallback sink reads too ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â three
-    // readers, one value, so they can never disagree the way a
-    // `for_transport` re-derivation would once the governor moves.
+    // the scale the worker is actually rasterizing at (display need plus
+    // governor), which the PNG fallback sink reads too - three readers, one
+    // value, so they can never disagree once the governor moves.
     let scale_milli = state.preview_raster_scale_milli.load(Ordering::Relaxed);
     let (raster_w, raster_h) =
         octavius_playback::scene::raster_size(canvas.0, canvas.1, f64::from(scale_milli) / 1000.0);

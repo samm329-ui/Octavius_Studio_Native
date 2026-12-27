@@ -18,7 +18,10 @@ struct VertexOutput {
 fn fs_dissolve(input: VertexOutput) -> @location(0) vec4<f32> {
     let color_a = textureSample(texture_a, input_sampler, input.uv);
     let color_b = textureSample(texture_b, input_sampler, input.uv);
-    return mix(color_a, color_b, params.progress);
+    let alpha = mix(color_a.a, color_b.a, params.progress);
+    let rgb = mix(color_a.rgb * color_a.a, color_b.rgb * color_b.a, params.progress);
+    if (alpha <= 0.0) { return vec4<f32>(0.0); }
+    return vec4<f32>(rgb / alpha, alpha);
 }
 ";
 

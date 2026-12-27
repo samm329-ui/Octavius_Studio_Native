@@ -1,4 +1,4 @@
-﻿use crate::*;
+use crate::*;
 use std::sync::atomic::Ordering;
 use super::types::*;
 use super::governor::*;
@@ -504,18 +504,14 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
         // Canvas geometry + timeline duration in ONE store hold (fps above is
         // a second hold ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â keep it to these two statements).
 
-        // Quality policy (motion ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ Half, stills ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ Full) lives in exactly one
-        // place: `PreviewQuality::for_transport`. This branch only runs while
-        // the transport is Playing (park gate above), so it is Half by
-        // construction, but it is still derived rather than hardcoded.
-        let quality = PreviewQuality::for_transport(transport.playing);
-        // Internal raster scale for THIS iteration. Two inputs on top of the
-        // quality policy:
-        //   - display need: when the monitor is larger than the canvas
-        //     (zoomed-in display), rasterize at least up to the delivered
-        //     size ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â capped at the canvas, because pixels beyond it are
-        //     upscale anyway. This is what makes a displayed 1920-wide frame
-        //     from a 1920 canvas sharp instead of a 640ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢1920 upscale;
+        // The preview is rasterized for the monitor it is actually painted on.
+        // Display need is the delivered frame the monitor asked for, capped at
+        // the sequence canvas. (A previous fixed `Half` raster while playing
+        // silently discarded pixels whenever the monitor was larger than half
+        // the sequence, e.g. a zoomed 1920-wide Program Monitor.)
+        // Internal raster scale for THIS iteration:
+        //   - display need: the delivered frame the monitor asked for, capped
+        //     at the canvas, because pixels beyond it are upscale anyway;
         //   - the governor: multiplies the whole base so under load the
         //     preview trades sharpness for rate rather than dropping frames
         //     (a floor keeps it legible). Raster dims and the cache key come
@@ -524,15 +520,7 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
         let need = (f64::from(cfg.width.max(1)) / f64::from(canvas_w.max(1)))
             .max(f64::from(cfg.height.max(1)) / f64::from(canvas_h.max(1)))
             .min(1.0);
-        // Display-driven floor like the still path: a small monitor must not
-        // force ~360×640 of raster work (`Half` = 0.5 × need=0.31 ⇒ 0.5
-        // always wins today). Below Half scale, use `need` clamped to the drag
-        // minimum so the preview stays legible but no larger than the canvas.
-        let base_live_scale = if need < PreviewQuality::Half.scale() {
-            need.clamp(DRAG_MIN_RASTER_SCALE, PreviewQuality::Half.scale())
-        } else {
-            quality.scale().max(need)
-        };
+        let base_live_scale = need.clamp(DRAG_MIN_RASTER_SCALE, 1.0);
         let raster_scale = (base_live_scale * governor_m).clamp(DRAG_MIN_RASTER_SCALE, 1.0);
         let (raster_w, raster_h) =
             octavius_playback::scene::raster_size(canvas_w, canvas_h, raster_scale);

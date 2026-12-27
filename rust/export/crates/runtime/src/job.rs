@@ -5,6 +5,7 @@ use crate::pipeline as pipe;
 
 use crate::export_diag;
 use crate::lifecycle::LifecycleManager;
+use anyhow::Context;
 use ner_audio::AudioMixer;
 use ner_decoder::AssetStore;
 use ner_evaluation::{CancellationToken as EvalCancellationToken, EvaluationEngine, FrameContext};
@@ -281,8 +282,8 @@ pub(crate) async fn run_export_pipeline(
     // EA-02: authoritative exact rational rate for all timing below.
     let (fps_num, fps_den) = settings.frame_rate_rational();
     let start_time = std::time::Instant::now();
-    let output_path = compute_output_path(&job_id);
-    let download_url = compute_download_url(&job_id);
+    let mut output_path = compute_output_path(&job_id);
+    let mut download_url = compute_download_url(&job_id);
 
     // Initialize diagnostic state and channel
     let mut diag = export_diag::ExportDiagnosticState::new();
@@ -690,10 +691,22 @@ pub(crate) async fn run_export_pipeline(
         .try_with_settings(&settings)
         .map_err(|e| anyhow::anyhow!("{e}"))?;
     let is_sequence = muxer.is_sequence();
+    let mut sequence_stage = None;
+    let mut sequence_pattern = None;
+    if is_sequence {
+        let parent = std::path::Path::new(&output_path).parent().context("sequence parent")?;
+        let destination = parent.join(format!("{job_id}-sequence"));
+        let stage = tempfile::Builder::new().prefix(".octavius-sequence-").tempdir_in(parent)?;
+        sequence_pattern = Some(stage.path().join(format!("frame-%06d.{}", muxer.profile().extension())));
+        output_path = destination.to_string_lossy().into_owned();
+        // The legacy HTTP server serves single MP4 files only.
+        download_url.clear();
+        sequence_stage = Some(stage);
+    }
     let mut stream: Option<ner_muxer::StreamHandle> = None;
     let mut sequence_stream: Option<ner_muxer::SequenceStreamHandle> = None;
     if is_sequence {
-        sequence_stream = Some(muxer.begin_sequence_stream(std::path::Path::new(&output_path))?);
+        sequence_stream = Some(muxer.begin_sequence_stream(sequence_pattern.as_ref().unwrap())?);
     } else {
         stream = Some(match &audio_temp {
             Some(f) => muxer.begin_stream_with_audio_file(&f.0, 48000, 2, &output_path, false)?,
@@ -1376,6 +1389,7 @@ pub(crate) async fn run_export_pipeline(
     );
 
     let mux_start = std::time::Instant::now();
+    let mut sequence_size = 0u64;
 
     match (stream.take(), sequence_stream.take()) {
         (Some(handle), _) => {
@@ -1384,14 +1398,18 @@ pub(crate) async fn run_export_pipeline(
         (None, Some(seq)) => {
             let written = seq.finish(&cancellation)?;
             if written as u64 != total_frames {
-                ner_muxer::remove_sequence_files(
-                    std::path::Path::new(&output_path),
-                    muxer.profile().extension(),
-                );
                 anyhow::bail!(
                     "sequence file count {written} does not match rendered frames {total_frames}"
                 );
             }
+            if cancellation.is_cancelled() { anyhow::bail!("export cancelled"); }
+            let pattern = sequence_pattern.as_ref().context("sequence pattern")?;
+            let files = ner_muxer::sequence_files(pattern, muxer.profile().extension());
+            if files.len() as u64 != total_frames || files.iter().any(|f| std::fs::metadata(f).map_or(true, |m| !m.is_file() || m.len() == 0)) {
+                anyhow::bail!("sequence contains missing or empty frames");
+            }
+            sequence_size = files.iter().map(|f| std::fs::metadata(f).map_or(0, |m| m.len())).sum();
+            ner_muxer::publish_sequence_directory(sequence_stage.take().context("sequence staging")?, std::path::Path::new(&output_path))?;
         }
         (None, None) => anyhow::bail!("no encoder stream configured for this export"),
     }
@@ -1400,7 +1418,9 @@ pub(crate) async fn run_export_pipeline(
 
     // DIAGNOSTIC: Verify output file
     let output_exists = std::path::Path::new(&output_path).exists();
-    let output_size = if output_exists {
+    let output_size = if is_sequence {
+        sequence_size
+    } else if output_exists {
         std::fs::metadata(&output_path)
             .map(|m| m.len())
             .unwrap_or(0)

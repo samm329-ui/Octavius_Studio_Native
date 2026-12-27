@@ -28,18 +28,9 @@ impl PreviewQuality {
         }
     }
 
-    /// The NLE quality policy in one place: motion gets a Half internal
-    /// raster (temporal fidelity over spatial — the only way a CPU renderer
-    /// holds a frame budget), stills get Full (a paused frame must be
-    /// inspectable). Derived from the transport state in Rust so no frontend
-    /// state, IPC argument, or synchronization path is involved.
-    pub(crate) fn for_transport(playing: bool) -> Self {
-        if playing {
-            Self::Half
-        } else {
-            Self::Full
-        }
-    }
+    // Playback has no hidden `Half` policy: its raster follows the display
+    // need, with the render governor responsible for deliberate under-load
+    // reduction. Paused stills use Full via the still-quality path.
 }
 
 /// Sequence geometry: the timeline’s resolution and frame rate.

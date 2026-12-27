@@ -1,0 +1,186 @@
+[
+  {
+    "path": "apps/desktop/src-tauri/src/commands/audio.rs",
+    "sha256": "CCD80354E680DBA2D6C48E75C069DAB2B8A9B2173732C3D5336722ED8611A7F7"
+  },
+  {
+    "path": "apps/desktop/src-tauri/src/commands/media.rs",
+    "sha256": "5B2C6E75ACD174EAB628F447F943C35480F1DE13E70BB53769E282333AFC9081"
+  },
+  {
+    "path": "apps/desktop/src-tauri/src/commands/preview.rs",
+    "sha256": "37B50CDB5B91DD76E71F1E2A2DCE680F2CAA3F6FCE5EC56BFDE9E24707D17F12"
+  },
+  {
+    "path": "apps/desktop/src-tauri/src/commands/waveform_store.rs",
+    "sha256": "5C32F699680C5BA5309B34840F7BA7B3E9B9795C3C0AFB4281A77B5AB4529628"
+  },
+  {
+    "path": "apps/desktop/src-tauri/src/preview_loop/render.rs",
+    "sha256": "CF18A6151018334DA563257560E6E03354E2F70985106B81F8830E1643639862"
+  },
+  {
+    "path": "apps/desktop/src-tauri/src/preview_pipeline/render.rs",
+    "sha256": "1A5A023D80833F8282F54CDEAC54C5701FF6EFB553588492439CA102DB1378F7"
+  },
+  {
+    "path": "apps/desktop/src-tauri/src/preview_pipeline/settings.rs",
+    "sha256": "2205D9DD0D9167DC4A9CD98AEF924A29D4C12B1C340ACF47B3DB903BE8545E4D"
+  },
+  {
+    "path": "apps/desktop/src-tauri/src/state/transport.rs",
+    "sha256": "352B92CBDD085D12B7C22545864048A1E115D8C3FB0B478F2A5EE3CB275D97F3"
+  },
+  {
+    "path": "apps/editor-ui/src/features/editor/control-item/floating-controls/font-family-picker.tsx",
+    "sha256": "21783B3B49D025C285712263DF57E3FA3F7F8DB071EC9E85666A5E65EBB15314"
+  },
+  {
+    "path": "apps/editor-ui/src/features/editor/control-item/floating-controls/text-preset-picker.tsx",
+    "sha256": "901B61EC2CA6DF14901076ECACC836E04A36DF81365E128C3C770564D8F4C1F1"
+  },
+  {
+    "path": "apps/editor-ui/src/features/editor/editor.tsx",
+    "sha256": "90D5644AE761DAC590011860782428BC06714FBFF0DC4AB5955BB5155BC933EC"
+  },
+  {
+    "path": "apps/editor-ui/src/features/editor/panels/caption-preview.tsx",
+    "sha256": "B5F3B897FEF5569B486A154AF0E537225F825D59DE3E768EC9117C26AAF32699"
+  },
+  {
+    "path": "apps/editor-ui/src/features/editor/panels/components/format-section.tsx",
+    "sha256": "B33FF545A849D25C67BA0A7010E25E63AD08A78A487EEAF900194C587C001B7E"
+  },
+  {
+    "path": "apps/editor-ui/src/features/editor/panels/components/text-section.tsx",
+    "sha256": "2310702352E5F90D977E6FA1EC7BDBCC71AF8D3391BC0D234FBD832D0B1245EE"
+  },
+  {
+    "path": "apps/editor-ui/src/features/editor/panels/text-properties-panel.tsx",
+    "sha256": "B1FB4C67AC610E070F5FAF4FA83EAAAA4803C1FCCEB7CBC2CCDD6F4874FB438F"
+  },
+  {
+    "path": "apps/editor-ui/src/features/editor/player/native-audio-driver.ts",
+    "sha256": "D64212B34567511B742A7E440CFD5D6D74F30ED4266D592E5A738C7FC65AEA2C"
+  },
+  {
+    "path": "apps/editor-ui/src/features/editor/player/preview-blit-renderers.ts",
+    "sha256": "1490D949BB7FB961E2443E95E861134176086A8F3FC9ED946E4A999B7846254A"
+  },
+  {
+    "path": "apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx",
+    "sha256": "DF701E008383DC3E26BF181D5F138C5A580D466EB3677BAA0987B4F881AB761E"
+  },
+  {
+    "path": "apps/editor-ui/src/features/editor/render/export/snapshot.ts",
+    "sha256": "2D8A5B37FDDF5E7388640CE2008BACD71EF661CFE4223179BC0CF434091E0CAB"
+  },
+  {
+    "path": "apps/editor-ui/src/features/editor/scene/native-preview-surface.tsx",
+    "sha256": "08F404631551E41A81E30A5BA0FAC8ACC57FAA9D7E7D34616C95D51698F9C6F2"
+  },
+  {
+    "path": "apps/editor-ui/src/features/editor/timeline/items/audio-waveform.tsx",
+    "sha256": "F876480750264968D9E83D3708030025439099BF34B4FBD80188A414117019B2"
+  },
+  {
+    "path": "apps/editor-ui/src/features/editor/timeline/items/timeline-clip.tsx",
+    "sha256": "97A601DF4FDD212C8EBC3A5A13F7E0092E184736CE07C9EE197C7A01B9E9B06D"
+  },
+  {
+    "path": "apps/editor-ui/src/features/editor/timeline/items/waveform-envelope.ts",
+    "sha256": "11F06D79A43E6DCCF6989BA87076C60AF192E3ADBBB667A42EFF39F1B4B6FA75"
+  },
+  {
+    "path": "apps/editor-ui/src/features/editor/timeline/timeline-tracks-layer.tsx",
+    "sha256": "30A6C32926EF1DD9800217BBC6E461006F2434E98E33812898C0923EA4D3CE9B"
+  },
+  {
+    "path": "apps/editor-ui/src/features/editor/utils/fonts.ts",
+    "sha256": "CD8688E07C723E0724C64F97603D631AA18B82217EB68E259E0B7E2ED3B50B0D"
+  },
+  {
+    "path": "docs/master-system-reconstruction-2026-12-24/07_AUDIT_CLOSURE_REPORT.md",
+    "sha256": "8C34EB2354601104F7CD4DCD967E86BD857F51DDD49FE9001702925862939C73"
+  },
+  {
+    "path": "docs/master-system-reconstruction-2026-12-24/08_VERIFICATION_REPORT.md",
+    "sha256": "ECCD02F1F8C9A69174BB794EB373F19B039A582D9878C33CB622CA038269D17F"
+  },
+  {
+    "path": "docs/master-system-reconstruction-2026-12-24/09_FIX_PROPOSAL_VERIFICATION.md",
+    "sha256": "E2531FD59E6CF1DA819FC304947CCFA1933567C13C41F24B9D65BEE22E9FE9FE"
+  },
+  {
+    "path": "docs/master-system-reconstruction-2026-12-24/MASTER_SYSTEM_DIAGRAM.html",
+    "sha256": "86579DF653BFBEA1042C9C71BACD53409927B36033088939E38A9070F9D33293"
+  },
+  {
+    "path": "docs/master-system-reconstruction-2026-12-24/README.md",
+    "sha256": "A80A619DF4B82008BA17BCFACB67A8DC614604E097CFA51563D77191162C8E43"
+  },
+  {
+    "path": "docs/master-system-reconstruction-2026-12-24/data/coverage-matrix.json",
+    "sha256": "43404E0321077914FDDF5D6D5176CC8F986B1B9BF03A707B435D1B193E8EB1B1"
+  },
+  {
+    "path": "docs/master-system-reconstruction-2026-12-24/data/discrepancy-register.json",
+    "sha256": "51BA90B4A0874383F739C38A5F5A79E9F2DC6FD440CC8B5C3136838D202A828A"
+  },
+  {
+    "path": "docs/master-system-reconstruction-2026-12-24/data/failure-register.json",
+    "sha256": "D62448AD4C5C4546CF98DAD11851C730C7A405E31FC29718FFA01C23BC0D76D3"
+  },
+  {
+    "path": "docs/master-system-reconstruction-2026-12-24/data/file-inventory.json",
+    "sha256": "A7E5183736DAAF78985A4D9F602C1A8EC10B3DE80B60958EC06D985A004DD242"
+  },
+  {
+    "path": "docs/master-system-reconstruction-2026-12-24/data/ipc-surface.json",
+    "sha256": "DE2AADC80DFED02C68B3CF1902A4E5A021CC3498A34467B17ADF862FEA3EDC5D"
+  },
+  {
+    "path": "docs/master-system-reconstruction-2026-12-24/data/ipc-usage-audit.json",
+    "sha256": "6EAFC3BDA674425C5F3F44B12AA08CAB6AC1FE46FF8E089496EBA7EEC3CD6384"
+  },
+  {
+    "path": "docs/master-system-reconstruction-2026-12-24/data/system-model.json",
+    "sha256": "D652322E3559536713FA55FCCBB6F1955D68F787578C61077E4303B06BD2E467"
+  },
+  {
+    "path": "docs/master-system-reconstruction-2026-12-24/data/system-model.source.txt",
+    "sha256": "265893AF597309BA9A6A28E6D6549125F9135B542CC3FEE079C389AB577E8C20"
+  },
+  {
+    "path": "docs/master-system-reconstruction-2026-12-24/data/technology-map.json",
+    "sha256": "7378CD86F82522AAF440C4B61F93DA41682ACABECDB1F00FE5DDDFF7B6D6ED53"
+  },
+  {
+    "path": "docs/master-system-reconstruction-2026-12-24/data/traceability-index.json",
+    "sha256": "A97352BBB921613A522E94E56278AE589B7F51897D5D1DDD82EF4472223AC659"
+  },
+  {
+    "path": "docs/master-system-reconstruction-2026-12-24/data/verification-findings.json",
+    "sha256": "293F49286F41243E4051DE8E2EBBE7BB0662BBB92707F99A660C1615A5A44DFB"
+  },
+  {
+    "path": "rust/engine/crates/octavius-playback/src/audio_session.rs",
+    "sha256": "89FF9A23707020F7E8FF9466FD11BA91C8A32CD26B5A1AECE2D2DCBBA0B790D9"
+  },
+  {
+    "path": "rust/export/crates/audio/src/analysis/channel_waveform.rs",
+    "sha256": "11E88DCE3304B6152495107FAEB29B2C08BF809A7DC70CAD1473049734572D0E"
+  },
+  {
+    "path": "rust/export/crates/audio/src/analysis/mod.rs",
+    "sha256": "557EA7AF1E2241C6C3F5785750FEF770968B443C4EC6DD5C22CC32A8689AE5E1"
+  },
+  {
+    "path": "rust/export/crates/audio/src/lib.rs",
+    "sha256": "E345D18DFD988E50F7C408AC3C7508ADDB10DC1E703B5CBE5D38965F2A058FBE"
+  },
+  {
+    "path": "rust/export/crates/decoder/src/audio_provider.rs",
+    "sha256": "8938BA0B23A0AEB9EB004C6A9E92D5BD7C96663C284F226CE1EE39D8C979DEC6"
+  }
+]

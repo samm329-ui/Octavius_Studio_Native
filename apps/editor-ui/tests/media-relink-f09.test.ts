@@ -17,6 +17,7 @@ import {
 	findMissingUploads,
 	relinkUploadMedia,
 } from "../src/features/editor/bridge/media-reconciliation";
+import { captureOwnedEditSnapshot } from "../src/features/editor/bridge/dispatch-facade";
 import type { NativeMediaClient } from "../src/features/editor/bridge/native-media-client";
 import {
 	addClip,
@@ -50,7 +51,7 @@ function fakeClient(opts: FakeClientOpts = {}) {
 			}
 			return { path, kind: "video", error: null, duration_ms: 5000, width: 1920, height: 1080, fps: 30, sample_rate: null, channels: null, hash: "abc", size_bytes: 1234, mime: "video/mp4" };
 		},
-		importMedia: async (path: string) => {
+		prepareRelinkMedia: async (path: string) => {
 			imports.push(path);
 			if (opts.importImpl) return opts.importImpl(path);
 			return {
@@ -73,15 +74,18 @@ function fakeClient(opts: FakeClientOpts = {}) {
 	return { client, probes, imports };
 }
 
-/** Facade-shaped dispatch: apply locally, then report the programmed outcome. */
-function fakeDispatch(outcome: boolean = true) {
-	const seen: string[] = [];
-	const dispatch = async (command: { type: string }) => {
-		seen.push(command.type);
-		engineStore.dispatch(command as never);
-		return outcome;
-	};
-	return { dispatch, seen };
+async function captureTestOwner() {
+  const owner = await captureOwnedEditSnapshot();
+  return owner ? { ...owner, fence: { epoch: "test-epoch", revision: 1 } } : null;
+}
+
+function testSubmit(accept: boolean, seen: string[] = []) {
+  return async (commands: Parameters<NonNullable<import("../src/features/editor/bridge/media-reconciliation").MediaRelinkDeps["submit"]>>[0]) => {
+    seen.push(...commands.map(c => c.type));
+    if (!accept) return { status: "notCommitted" as const };
+    for (const command of commands) engineStore.dispatch(command);
+    return { status: "committed" as const, receipt: {} as never };
+  };
 }
 
 function seedRowAndClip(prefix: string) {
@@ -157,113 +161,80 @@ test("F-09 findMissingUploads flags only unresolvable stored paths", async () =>
 	assert.deepEqual(missing, [rowId]);
 });
 
-test("F-09 successful relink preserves identity and re-points clips", async () => {
-	const { rowId, clipId, oldPath } = seedRowAndClip("f09-ok");
-	const { client, probes, imports } = fakeClient();
-	const { dispatch, seen } = fakeDispatch(true);
-	const replacement = `${NEW_DIR}\\f09-ok.mp4`;
-
-	const outcome = await relinkUploadMedia(rowId, replacement, { client, dispatch: dispatch as never });
-
-	assert.equal(outcome.ok, true, JSON.stringify(outcome));
-	assert.equal(outcome.relinkedClips, 1);
-	assert.deepEqual(probes, [replacement], "replacement probed first");
-	assert.deepEqual(imports, [replacement]);
-	assert.ok(
-		seen.includes("UPDATE_UPLOAD") && seen.includes("ADD_MEDIA_ASSET") && seen.includes("UPDATE_CLIP"),
-		`dispatched: ${seen.join(",")}`,
-	);
-
-	const stored = `${ASSETS_DIR}\\stored-replacement.mp4`;
-	assert.equal(rowOf(rowId)?.nativePath, stored);
-	const assets = (engineStore.getState().mediaAssets ?? []).filter((a) => a.id === rowId);
-	assert.equal(assets.length, 1, "exactly one registry entry under the row id");
-	assert.equal(assets[0].nativePath, stored);
-	assert.equal(assets[0].name, "replacement.mp4", "metadata re-resolved from replacement");
-
-	const clip = clipOf(clipId);
-	assert.equal(clip?.assetId, rowId, "clip identity/reference intact");
-	assert.equal(clip?.details?.nativePath, stored);
-	assert.ok(String(clip?.details?.src).includes("stored-replacement.mp4"));
-	assert.deepEqual(clip?.display, { from: 1000, to: 4000 }, "timeline placement untouched");
-	assert.deepEqual(clip?.trim, { from: 500, to: 3500 }, "trim untouched");
-	assert.notEqual(oldPath, stored);
+test("F-09 relink publishes one batch and preserves asset identity", async () => {
+  const { rowId, clipId, oldPath } = seedRowAndClip("f09-ok");
+  const { client, probes, imports } = fakeClient();
+  const seen: string[] = [];
+  const replacement = `${NEW_DIR}\\f09-ok.mp4`;
+  const outcome = await relinkUploadMedia(rowId, replacement, {
+    client, capture: captureTestOwner, submit: testSubmit(true, seen),
+  });
+  assert.equal(outcome.ok, true, JSON.stringify(outcome));
+  assert.equal(outcome.relinkedClips, 1);
+  assert.deepEqual(probes, [replacement]);
+  assert.deepEqual(imports, [replacement]);
+  assert.deepEqual(seen, ["UPDATE_UPLOAD", "ADD_MEDIA_ASSET", "UPDATE_CLIP"]);
+  assert.notEqual(rowOf(rowId)?.nativePath, oldPath);
+  assert.equal(clipOf(clipId)?.assetId, rowId);
+  assert.equal(clipOf(clipId)?.details.nativePath, assetOf(rowId)?.nativePath);
 });
 
-test("F-09 invalid replacement is rejected before any dispatch (no partial state)", async () => {
-	const { rowId, clipId } = seedRowAndClip("f09-invalid");
-	const before = JSON.stringify({
-		row: rowOf(rowId), asset: assetOf(rowId), clip: clipOf(clipId),
-	});
-	const { client, imports } = fakeClient({ probeErrorFor: () => true });
-	const { dispatch, seen } = fakeDispatch(true);
-
-	const outcome = await relinkUploadMedia(rowId, `${NEW_DIR}\\nope.mp4`, { client, dispatch: dispatch as never });
-
-	assert.equal(outcome.ok, false);
-	assert.match(outcome.reason ?? "", /probe-error/);
-	assert.deepEqual(imports, [], "import never attempted for an unprobeable replacement");
-	assert.deepEqual(seen, [], "zero project dispatches on failure");
-	const after = JSON.stringify({ row: rowOf(rowId), asset: assetOf(rowId), clip: clipOf(clipId) });
-	assert.equal(after, before, "project state byte-identical after failed relink");
+test("F-09 rejection leaves row, asset and clip intact and permits retry", async () => {
+  const { rowId, clipId, oldPath } = seedRowAndClip("f09-retry");
+  const { client } = fakeClient();
+  const rejected = await relinkUploadMedia(rowId, "replacement.mp4", {
+    client, capture: captureTestOwner, submit: testSubmit(false),
+  });
+  assert.equal(rejected.ok, false);
+  assert.equal(rowOf(rowId)?.nativePath, oldPath);
+  assert.equal(assetOf(rowId)?.nativePath, oldPath);
+  assert.equal(clipOf(clipId)?.details.nativePath, oldPath);
+  const retry = await relinkUploadMedia(rowId, "replacement.mp4", {
+    client, capture: captureTestOwner, submit: testSubmit(true),
+  });
+  assert.equal(retry.ok, true);
 });
 
-test("F-09 import failure leaves project state untouched", async () => {
-	const { rowId, clipId } = seedRowAndClip("f09-importfail");
-	const before = JSON.stringify({ row: rowOf(rowId), clip: clipOf(clipId) });
-	const { client } = fakeClient({
-		importImpl: async () => {
-			throw new Error("decode failed");
-		},
-	});
-	const { dispatch, seen } = fakeDispatch(true);
-
-	const outcome = await relinkUploadMedia(rowId, `${NEW_DIR}\\f09-importfail.mp4`, { client, dispatch: dispatch as never });
-
-	assert.equal(outcome.ok, false);
-	assert.match(outcome.reason ?? "", /import-error/);
-	assert.deepEqual(seen, [], "no dispatch when import fails");
-	assert.equal(JSON.stringify({ row: rowOf(rowId), clip: clipOf(clipId) }), before);
+test("F-09 distinct assets sharing a path are never repointed together", async () => {
+  const a = seedRowAndClip("f09-identity-a");
+  const b = seedRowAndClip("f09-identity-b");
+  const { updateDetails } = await import("../src/features/editor/engine/commands");
+  engineStore.dispatch(updateDetails(b.clipId, { nativePath: a.oldPath, src: a.oldUrl }));
+  const { client } = fakeClient();
+  const outcome = await relinkUploadMedia(a.rowId, "replacement.mp4", {
+    client, capture: captureTestOwner, submit: testSubmit(true),
+  });
+  assert.equal(outcome.ok, true);
+  assert.equal(outcome.relinkedClips, 1);
+  assert.equal(clipOf(b.clipId)?.details.nativePath, a.oldPath);
+  assert.equal(clipOf(b.clipId)?.assetId, b.rowId);
 });
 
-test("F-09 native false on the row update stops before clip re-pointing", async () => {
-	const { rowId, clipId, oldPath } = seedRowAndClip("f09-rowfalse");
-	const { client } = fakeClient();
-	const { dispatch } = fakeDispatch(false);
-
-	const outcome = await relinkUploadMedia(rowId, `${NEW_DIR}\\f09-rowfalse.mp4`, { client, dispatch: dispatch as never });
-
-	assert.equal(outcome.ok, false);
-	assert.equal(outcome.reason, "native-dispatch-rejected");
-	assert.equal(outcome.relinkedClips, 0);
-	assert.equal(
-		(clipOf(clipId)?.details as Record<string, unknown>)?.nativePath,
-		oldPath,
-		"clip still names the old path — no partial re-point",
-	);
+test("F-09 probe failure and stale preparation never submit", async () => {
+  const { rowId, clipId, oldPath } = seedRowAndClip("f09-stale");
+  const rejected = await relinkUploadMedia(rowId, "missing.mp4", {
+    client: fakeClient({ probeErrorFor: () => true }).client,
+    capture: captureTestOwner, submit: testSubmit(true),
+  });
+  assert.equal(rejected.ok, false);
+  const { client } = fakeClient({ importImpl: async () => {
+    engineStore.dispatch(addTrack(createTrack("video", { name: "changed during preparation" })));
+    return { path: "replacement.mp4" };
+  }});
+  const seen: string[] = [];
+  const stale = await relinkUploadMedia(rowId, "replacement.mp4", {
+    client, capture: captureTestOwner, submit: testSubmit(true, seen),
+  });
+  assert.equal(stale.ok, false);
+  assert.deepEqual(seen, []);
+  assert.equal(clipOf(clipId)?.details.nativePath, oldPath);
 });
 
-test("F-09 relinking one missing asset never modifies another", async () => {
-	const a = seedRowAndClip("f09-multi-a");
-	const b = seedRowAndClip("f09-multi-b");
-	const bBefore = JSON.stringify({ row: rowOf(b.rowId), asset: assetOf(b.rowId), clip: clipOf(b.clipId) });
-	const { client } = fakeClient();
-	const { dispatch } = fakeDispatch(true);
-
-	const outcome = await relinkUploadMedia(a.rowId, `${NEW_DIR}\\f09-multi-a.mp4`, { client, dispatch: dispatch as never });
-
-	assert.equal(outcome.ok, true);
-	const bAfter = JSON.stringify({ row: rowOf(b.rowId), asset: assetOf(b.rowId), clip: clipOf(b.clipId) });
-	assert.equal(bAfter, bBefore, "the other missing asset is byte-identical");
-});
-
-test("F-09 unknown upload id fails without probing or dispatching", async () => {
-	const { client, probes } = fakeClient();
-	const outcome = await relinkUploadMedia("f09-no-such-row", `${NEW_DIR}\\x.mp4`, {
-		client,
-		dispatch: (async () => true) as never,
-	});
-	assert.equal(outcome.ok, false);
-	assert.equal(outcome.reason, "upload-not-found");
-	assert.deepEqual(probes, []);
+test("F-09 unknown receipt is reported without retrying", async () => {
+  const { rowId } = seedRowAndClip("f09-unknown");
+  const result = await relinkUploadMedia(rowId, "replacement.mp4", {
+    client: fakeClient().client, capture: captureTestOwner,
+    submit: async () => ({ status: "unknown", transactionId: "tx" }),
+  });
+  assert.equal(result.reason, "outcome-unknown:tx");
 });

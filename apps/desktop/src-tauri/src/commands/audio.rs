@@ -347,17 +347,20 @@ pub(crate) async fn octavius_audio_session_create(
         // stale in that case; re-derive the cursor from live transport truth.
         let transitioned_during_create =
             state.audio_transition_seq.load(Ordering::Acquire) != audio_seq;
-        if follow_transport.unwrap_or(false) || transitioned_during_create {
-            let playback = state.playback.lock();
-            let time_ms = playback.current_playhead_ms(upper);
-            if playback.transport.playing && time_ms < upper {
-                crate::state::transport::arm_audio_session_if_ready(&mut session, time_ms);
-            } else {
-                session.seek_ms(time_ms);
-            }
+        // A prewarm may start after Play was issued but before a session
+        // existed. Its caller can still have follow_transport=false. Always
+        // adopt a currently playing transport at installation, or the clock
+        // will see a parked, non-buffering session and never resume it.
+        let playback = state.playback.lock();
+        let time_ms = playback.current_playhead_ms(upper);
+        if playback.transport.playing && time_ms < upper {
+            crate::state::transport::arm_audio_session_if_ready(&mut session, time_ms);
+        } else if follow_transport.unwrap_or(false) || transitioned_during_create {
+            session.seek_ms(time_ms);
         } else {
             session.seek_ms(parked_ms);
         }
+        drop(playback);
         *state.audio_sources.lock() = report;
         slot.replace(session)
     };

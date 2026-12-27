@@ -6,14 +6,36 @@ import { cn } from "@/lib/utils";
 import { Lock, Unlock, Eye, EyeOff, VolumeX, Volume2 } from "lucide-react";
 import { useEngineDispatch, useEngineSelector } from "../../engine/engine-provider";
 import { updateTrack, addTrack, removeTrack } from "../../engine/commands";
-import { createTrack, getTrackGroup, engineStore } from "../../engine/engine-core";
-import { nativeContentRouter } from "../../bridge/native-content-driver";
+import { createTrack, getTrackGroup, engineStore, type EditorCommand, type Project } from "../../engine/engine-core";
+import { captureOwnedEditSnapshot, dispatchEditorCommands, isOwnedEditCurrent, stableEditJson, submitOwnedNativeBatch } from "../../bridge/dispatch-facade";
+import { isNativeShell } from "../../bridge/native-event-bridge";
+import { nativeProjectionTransactions } from "../../bridge/native-projection-transactions";
 import ContextMenu from "../context-menu";
 import AddTracksModal from "../add-tracks-modal";
 import DeleteTrackModal from "../delete-track-modal";
 import { NewTrackPreviewHeaderRow } from "../track-preview-lane";
 import { useAudioEditor } from "../../panels/audio-workspace/audio-editor-store";
 
+
+/** Commit a track gesture without sharing a native batch with other controls. */
+async function commitTrackCommands(commands: EditorCommand[], tracks: Project["tracks"], label: string) {
+  const signature = stableEditJson(tracks);
+  if (!commands.length || stableEditJson(engineStore.getState().tracks) !== signature) return;
+  const owner = await captureOwnedEditSnapshot();
+  if (!owner || !isOwnedEditCurrent(owner) || stableEditJson(owner.project.tracks) !== signature) return;
+  if (!isNativeShell()) {
+    engineStore.beginBatch();
+    let dispatched: Promise<boolean | null>;
+    try { dispatched = dispatchEditorCommands(commands); }
+    finally { engineStore.endBatch(label); }
+    await dispatched;
+    return;
+  }
+  if (!owner.fence) return;
+  const result = await submitOwnedNativeBatch(commands, owner.fence);
+  if (result.status !== "committed") console.error("[timeline] track edit was not confirmed", result);
+  nativeProjectionTransactions.request(owner.generation);
+}
 
 export default function TrackHeaders({ tracks, segmentHeights = {}, defaultLaneHeight = 36, onSegmentResize, onSegmentResizeStart, contentMinHeight, previewTrackId, previewCollapsing, previewActive }: TrackHeadersProps) {
   const dispatch = useEngineDispatch();
@@ -115,19 +137,15 @@ export default function TrackHeaders({ tracks, segmentHeights = {}, defaultLaneH
     text: { enabled: boolean; tracksToDelete: string[] };
     subtitle: { enabled: boolean; tracksToDelete: string[] };
   }) => {
-    // Deleting tracks (and the renumbering that follows) is ONE gesture:
-    // one undo entry on both stacks, not one per rename plus one per delete.
-    engineStore.beginBatch();
-    void nativeContentRouter.batchBegin().catch((error: unknown) => {
-      console.error("[timeline] native delete-tracks batch begin failed", error);
-    });
-    try {
+    const commands: EditorCommand[] = [];
+    const dispatch = (command: EditorCommand) => { commands.push(command); };
     // Delete tracks for each type with smart renaming
     const deleteTracksOfType = (group: string, trackIds: string[]) => {
       if (trackIds.length === 0) return;
       
       const tracksOfType = Object.values(allTracks)
         .filter(t => getTrackGroup(t) === group)
+        .map(t => ({ ...t }))
         .sort((a, b) => a.order - b.order);
       
       const prefix = group === "video" ? "V" : group === "audio" ? "A" : group === "text" ? "T" : "S";
@@ -174,12 +192,7 @@ export default function TrackHeaders({ tracks, segmentHeights = {}, defaultLaneH
     if (config.subtitle.enabled && config.subtitle.tracksToDelete.length > 0) {
       deleteTracksOfType("subtitle", config.subtitle.tracksToDelete);
     }
-    } finally {
-      engineStore.endBatch("Delete tracks");
-      void nativeContentRouter.batchEnd().catch((error: unknown) => {
-        console.error("[timeline] native delete-tracks batch end failed", error);
-      });
-    }
+    void commitTrackCommands(commands, allTracks, "Delete tracks").catch(console.error);
   }, [dispatch, allTracks]);
 
   const toggleAllOutput = useCallback((kind: "video" | "audio") => {
@@ -187,22 +200,8 @@ export default function TrackHeaders({ tracks, segmentHeights = {}, defaultLaneH
       kind === "video" ? t.type === "video" || t.type === "overlay" : t.type === "audio",
     );
     if (targets.length === 0) return;
-    // D33: toggling every track is ONE gesture - one undo entry on both
-    // stacks, not one per track. Same pattern as handleDeleteTracks.
-    engineStore.beginBatch();
-    void nativeContentRouter.batchBegin().catch((error: unknown) => {
-      console.error("[timeline] native toggle-all batch begin failed", error);
-    });
-    try {
-      for (const track of targets) {
-        dispatch(updateTrack(track.id, { hidden: !track.hidden }));
-      }
-    } finally {
-      engineStore.endBatch("Toggle all output");
-      void nativeContentRouter.batchEnd().catch((error: unknown) => {
-        console.error("[timeline] native toggle-all batch end failed", error);
-      });
-    }
+    const commands = targets.map(track => updateTrack(track.id, { hidden: !track.hidden }));
+    void commitTrackCommands(commands, allTracks, "Toggle all output").catch(console.error);
   }, [dispatch, allTracks]);
 
   const handleToggleAllVideoOutput = useCallback(
@@ -388,16 +387,8 @@ export default function TrackHeaders({ tracks, segmentHeights = {}, defaultLaneH
         <AddTracksModal
           onClose={() => setShowAddTracksModal(false)}
           onAddTracks={(config) => {
-            // Adding N tracks is ONE user gesture: it must cost one undo
-            // entry on both stacks, not one per rename plus one per create.
-            // The local batch collapses the local history; the native batch
-            // collapses the native one (the dispatches below already flow
-            // through the facade).
-            engineStore.beginBatch();
-            void nativeContentRouter.batchBegin().catch((error: unknown) => {
-              console.error("[timeline] native add-tracks batch begin failed", error);
-            });
-            try {
+            const commands: EditorCommand[] = [];
+            const dispatch = (command: EditorCommand) => { commands.push(command); };
             // Premiere-style: after insertion, EVERY track in the group is
             // renumbered contiguously (1..n) with unique names; both
             // `name` and `order` are dispatched — no ties, no duplicates.
@@ -517,12 +508,7 @@ export default function TrackHeaders({ tracks, segmentHeights = {}, defaultLaneH
             if (config.subtitle?.enabled && config.subtitle.amount > 0) {
               addMergedTracksOfGroup("subtitle", "S", "caption", config.subtitle.amount, config.subtitle.placement);
             }
-            } finally {
-              engineStore.endBatch("Add tracks");
-              void nativeContentRouter.batchEnd().catch((error: unknown) => {
-                console.error("[timeline] native add-tracks batch end failed", error);
-              });
-            }
+            void commitTrackCommands(commands, allTracks, "Add tracks").catch(console.error);
           }}
           tracks={tracks}
         />

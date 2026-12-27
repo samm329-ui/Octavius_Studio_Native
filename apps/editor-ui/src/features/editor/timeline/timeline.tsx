@@ -18,7 +18,7 @@ import {
   selectNaturalEndMs, selectFps, selectTransitions,
 } from "../engine/selectors";
 import {
-  setSelection, setPlayhead, addClip, removeTrack, updateTransition,
+  setSelection, setPlayhead, addClip, removeTrack,
 } from "../engine/commands";
 import { nativeContentRouter } from "../bridge/native-content-driver";
 import { dispatchEditorCommands } from "../bridge/dispatch-facade";
@@ -71,6 +71,7 @@ import {
   deriveFileTypeGroup,
 } from "./new-track-drop-resolver";
 import { useTimelineDragSession } from "./timeline-drag-session";
+import { useTransitionResize } from "./use-transition-resize";
 import { useAudioRangeGesture } from "./audio-range-gesture";
 import { AudioRangeOverlay } from "./audio-range-overlay";
 import { useAudioEditorTool, useAudioEditorViewMode, useAudioEditorSnapEnabled, audioEditorStore } from "../panels/audio-workspace/audio-editor-store";
@@ -90,6 +91,7 @@ export interface TimelineProps {
 
 const Timeline: React.FC<TimelineProps> = ({ audioOnly = false }) => {
   const dispatch = useEngineDispatch();
+  const resizeTransition = useTransitionResize();
   const audioToolSel = useAudioEditorTool();
   const audioViewModeSel = useAudioEditorViewMode();
   const audioTool = audioOnly ? audioToolSel : null;
@@ -730,21 +732,11 @@ const Timeline: React.FC<TimelineProps> = ({ audioOnly = false }) => {
                       <div className="w-full h-full rounded-sm flex flex-col items-center justify-center text-[8px] font-medium truncate px-1 gap-px bg-white/60 text-gray-900">{t.kind}</div>
                       <div className="absolute left-0 top-0 w-1 h-full cursor-ew-resize hover:bg-amber-400/50 rounded-l-sm" onMouseDown={(e) => {
                         e.stopPropagation();
-                        const startX = e.clientX, startDur = t.durationMs;
-                        engineStore.beginBatch();
-                        void nativeContentRouter.batchBegin().catch((err: unknown) => console.error("[timeline] batch begin failed", err));
-                        const onMove = (me: MouseEvent) => dispatch(updateTransition(t.id, { durationMs: Math.max(100, startDur + (me.clientX - startX) / pixelsPerMs) }));
-                        const onUp = () => { window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", onUp); engineStore.endBatch("Resize transition"); void nativeContentRouter.batchEnd().catch((err: unknown) => console.error("[timeline] batch end failed", err)); };
-                        window.addEventListener("mousemove", onMove); window.addEventListener("mouseup", onUp);
+                        resizeTransition(e.clientX, t.id, t.durationMs, 1, pixelsPerMs);
                       }} />
                       <div className="absolute right-0 top-0 w-1 h-full cursor-ew-resize hover:bg-amber-400/50 rounded-r-sm" onMouseDown={(e) => {
                         e.stopPropagation();
-                        const startX = e.clientX, startDur = t.durationMs;
-                        engineStore.beginBatch();
-                        void nativeContentRouter.batchBegin().catch((err: unknown) => console.error("[timeline] batch begin failed", err));
-                        const onMove = (me: MouseEvent) => dispatch(updateTransition(t.id, { durationMs: Math.max(100, startDur - (me.clientX - startX) / pixelsPerMs) }));
-                        const onUp = () => { window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", onUp); engineStore.endBatch("Resize transition"); void nativeContentRouter.batchEnd().catch((err: unknown) => console.error("[timeline] batch end failed", err)); };
-                        window.addEventListener("mousemove", onMove); window.addEventListener("mouseup", onUp);
+                        resizeTransition(e.clientX, t.id, t.durationMs, -1, pixelsPerMs);
                       }} />
                     </div>
                   );

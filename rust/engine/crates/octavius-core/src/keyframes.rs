@@ -580,6 +580,25 @@ fn integrate_up_to(sorted: &[Keyframe], target: f64, default_value: f64, steps: 
             break;
         }
         let end = target.min(seg_end);
+        let span = seg_end - seg_start;
+        if span <= 0.0 { continue; }
+        let dt = end - seg_start;
+        let u = dt / span;
+        let v0 = number_value(&a.value);
+        let v1 = number_value(&b.value);
+        let mode = segment_interpolation(a);
+        if mode == "hold" || mode == "step" {
+            acc += dt * v0 / 100.0;
+            continue;
+        }
+        if mode == "linear" {
+            acc += dt * (v0 + v0 + (v1-v0)*u) / 200.0;
+            continue;
+        }
+        if let Some((out, input)) = ner_curves::cubic_segment_controls(&curve_key(a), &curve_key(b)) {
+            acc += (dt*v0 + span*(v1-v0)*ner_curves::cubic_progress_integral(out, input, u)) / 100.0;
+            continue;
+        }
         let step = ((end - seg_start) / steps.max(1) as f64).max(1e-9);
         let mut t = seg_start;
         let mut prev_speed = speed_at(a, b, t) / 100.0;
@@ -660,6 +679,15 @@ pub fn segment_progress(k0: &Keyframe, k1: &Keyframe, u: f64) -> f64 {
     };
 
     ner_curves::segment_progress(&kf_a, &kf_b, u)
+}
+
+fn curve_key(k: &Keyframe) -> ner_curves::CurveKeyframe {
+    ner_curves::CurveKeyframe {
+        time: k.time, value: number_value(&k.value), interpolation: segment_interpolation(k),
+        out_handle: k.out_handle.or_else(|| k.handles.as_ref().map(|h| h.out)),
+        in_handle: k.in_handle.or_else(|| k.handles.as_ref().map(|h| h.r#in)),
+        preset_id: k.preset_ref.as_ref().map(|p| p.id.clone()), preset_params: None,
+    }
 }
 
 fn lerp(a: f64, b: f64, t: f64) -> f64 {

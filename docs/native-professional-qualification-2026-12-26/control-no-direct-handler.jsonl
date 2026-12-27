@@ -1,0 +1,29 @@
+{"file":"apps/editor-ui/src/features/editor/ai/ui/ai-settings-dialog.tsx","line":570,"tag":"a","details":{"href":"{preset.keyUrl}"},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/control-item/common/caption-words.tsx","line":542,"tag":"Button","details":{},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/control-item/common/caption-words.tsx","line":586,"tag":"Button","details":{},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/control-item/common/caption-words.tsx","line":631,"tag":"Button","details":{},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/control-item/common/caption-words.tsx","line":676,"tag":"Button","details":{},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/control-item/common/caption-words.tsx","line":733,"tag":"Button","details":{},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/control-item/common/text/part_01.tsx","line":372,"tag":"Button","details":{},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/control-item/common/text/part_01.tsx","line":445,"tag":"Button","details":{},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/control-item/common/text/part_02.tsx","line":105,"tag":"Button","details":{},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/control-item/common/text/part_02.tsx","line":162,"tag":"Button","details":{},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/history/history-workspace-modal.tsx","line":1055,"tag":"button","details":{"disabled":"true","title":"\"Branch deletion is not available yet\""},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/menu-item/texts.tsx","line":140,"tag":"Button","details":{},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/navbar.tsx","line":520,"tag":"Button","details":{"disabled":"{exporting}"},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/navbar.tsx","line":603,"tag":"Button","details":{},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/panels/caption-preview.tsx","line":557,"tag":"button","details":{"type":"\"button\"","aria-label":"{`Select line ${rowIdx + 1}`}"},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/panels/components/format-section.tsx","line":188,"tag":"Button","details":{},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/panels/components/lumetri-color/wheels-section.tsx","line":58,"tag":"button","details":{},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/panels/components/text-section.tsx","line":260,"tag":"Button","details":{},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/panels/components/text-section.tsx","line":363,"tag":"Button","details":{},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/panels/components/text-section.tsx","line":405,"tag":"Button","details":{},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-controls.tsx","line":73,"tag":"button","details":{"type":"\"button\"","title":"\"Fit — the preview always letterboxes to the monitor\""},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-controls.tsx","line":81,"tag":"button","details":{"type":"\"button\"","disabled":"true","title":"\"Playback resolution — Phase 5\""},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/panels/transition-panel.tsx","line":229,"tag":"button","details":{"type":"\"button\""},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/panels/transition-panel.tsx","line":509,"tag":"button","details":{"type":"\"button\"","aria-label":"\"Easing\""},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/scene/guides/GuidesPopover.tsx","line":81,"tag":"button","details":{"type":"\"button\"","title":"{g.visible ? \"Guides on — click to configure\" : \"Guides off — click to configure\"}"},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/scene/monitor-view-menu.tsx","line":31,"tag":"button","details":{"type":"\"button\"","title":"\"Monitor view options\""},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/settings/preferences-dialog.tsx","line":187,"tag":"button","details":{"type":"\"button\"","aria-label":"\"Close\""},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/settings/project-settings-dialog.tsx","line":177,"tag":"button","details":{"type":"\"button\"","aria-label":"\"Close\""},"spread":false}
+{"file":"apps/editor-ui/src/features/editor/settings/sequence-settings-dialog.tsx","line":151,"tag":"button","details":{"type":"\"button\"","aria-label":"\"Close\""},"spread":false}

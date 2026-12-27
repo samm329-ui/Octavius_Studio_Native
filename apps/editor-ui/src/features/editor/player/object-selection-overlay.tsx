@@ -6,7 +6,7 @@
  * Under 400 lines per project rule.
  */
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { nanoid } from "../engine/engine-core";
 import { invokeNative } from "../bridge/native-invoke";
 import { useMaskDrawing } from "../panels/mask-drawing-context";
@@ -38,6 +38,7 @@ export const ObjectSelectionOverlay: React.FC = () => {
   const { isObjectSelectionMode, objectSelectionClipId, exitObjectSelectionMode } = useMaskDrawing();
   const canvas = useEngineSelector(selectCanvasSize);
   const playheadTime = useEngineSelector(selectPlayheadTime);
+  const projectId = useEngineSelector((s) => s.id);
   const svgRef = useRef<SVGSVGElement>(null);
 
   const [activePolarity, setActivePolarity] = useState<PromptPolarity>("positive");
@@ -54,13 +55,15 @@ export const ObjectSelectionOverlay: React.FC = () => {
     return objectSelectionClipId ? clips?.[objectSelectionClipId] ?? null : null;
   });
 
-  useEffect(() => {
-    if (isObjectSelectionMode) {
-      setPrompts([]);
-      setSegResult(null);
-      setStatusMsg("Click on subject to select it (+) or exclude (-)");
-    }
-  }, [isObjectSelectionMode, objectSelectionClipId]);
+  // Invalidate pending inference before a changed owner or frame can be used.
+  useLayoutEffect(() => {
+    ++segReqRef.current;
+    setPrompts([]);
+    setSegResult(null);
+    setIsInferring(false);
+    setStatusMsg("Click on subject to select it (+) or exclude (-)");
+    return () => { ++segReqRef.current; };
+  }, [isObjectSelectionMode, objectSelectionClipId, projectId, playheadTime, clip]);
 
   const svgToNorm = useCallback((e: React.MouseEvent): { nx: number; ny: number } | null => {
     if (!svgRef.current) return null;
@@ -74,8 +77,9 @@ export const ObjectSelectionOverlay: React.FC = () => {
   const runSegmentation = useCallback(async (pts: PromptPoint[]) => {
     if (!objectSelectionClipId || pts.length === 0) return;
     const req = ++segReqRef.current;
+    setSegResult(null);
     setIsInferring(true);
-    setStatusMsg("Segmenting with SAM 2.1…");
+    setStatusMsg("Segmenting selection…");
     try {
       const res = await (invokeNative as <T>(cmd: string, args: Record<string, unknown>) => Promise<T> | null)<{
         confidence: number;
@@ -159,12 +163,16 @@ export const ObjectSelectionOverlay: React.FC = () => {
     const next = prompts.filter((p) => p.id !== id);
     setPrompts(next);
     if (next.length > 0) void runSegmentation(next);
-    else { setSegResult(null); setStatusMsg("Click on subject to select it"); }
+    else {
+      ++segReqRef.current;
+      setIsInferring(false);
+      setSegResult(null);
+      setStatusMsg("Click on subject to select it");
+    }
   }, [prompts, runSegmentation]);
 
   const handleConfirm = useCallback(() => {
-    if (!objectSelectionClipId) { exitObjectSelectionMode(); return; }
-    const pos = prompts.filter((p) => p.polarity === "positive");
+    if (!objectSelectionClipId || !segResult || !prompts.some((p) => p.polarity === "positive")) return;
     const cw = canvas.width;
     const ch = canvas.height;
 
@@ -182,18 +190,6 @@ export const ObjectSelectionOverlay: React.FC = () => {
         { id: nanoid(), x: x1n * cw, y: y0n * ch },
         { id: nanoid(), x: x1n * cw, y: y1n * ch },
         { id: nanoid(), x: x0n * cw, y: y1n * ch },
-      ];
-    } else if (pos.length > 0) {
-      const minX = Math.min(...pos.map((p) => p.nx)) * cw;
-      const maxX = Math.max(...pos.map((p) => p.nx)) * cw;
-      const minY = Math.min(...pos.map((p) => p.ny)) * ch;
-      const maxY = Math.max(...pos.map((p) => p.ny)) * ch;
-      const pad = cw * 0.05;
-      points = [
-        { id: nanoid(), x: minX - pad, y: minY - pad },
-        { id: nanoid(), x: maxX + pad, y: minY - pad },
-        { id: nanoid(), x: maxX + pad, y: maxY + pad },
-        { id: nanoid(), x: minX - pad, y: maxY + pad },
       ];
     }
 
@@ -241,7 +237,7 @@ export const ObjectSelectionOverlay: React.FC = () => {
   useEffect(() => {
     if (!isObjectSelectionMode) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") exitObjectSelectionMode();
+      if (e.key === "Escape") { ++segReqRef.current; exitObjectSelectionMode(); }
       if (e.key === "Enter") handleConfirm();
     };
     window.addEventListener("keydown", onKey);
@@ -312,18 +308,18 @@ export const ObjectSelectionOverlay: React.FC = () => {
       </g>
 
       {prompts.length > 0 && (
-        <g onClick={(e) => { e.stopPropagation(); setPrompts([]); setSegResult(null); }} style={{ cursor: "pointer" }}>
+        <g onClick={(e) => { e.stopPropagation(); ++segReqRef.current; setIsInferring(false); setPrompts([]); setSegResult(null); setStatusMsg("Click on subject to select it"); }} style={{ cursor: "pointer" }}>
           <rect x={178} y={h - 34} width={56} height={28} rx={5} fill="rgba(255,255,255,0.08)" />
           <text x={206} y={h - 16} textAnchor="middle" fill="#94a3b8" fontSize={11}>Clear</text>
         </g>
       )}
 
-      <g onClick={(e) => { e.stopPropagation(); exitObjectSelectionMode(); }} style={{ cursor: "pointer" }}>
+      <g onClick={(e) => { e.stopPropagation(); ++segReqRef.current; exitObjectSelectionMode(); }} style={{ cursor: "pointer" }}>
         <rect x={w - 170} y={h - 34} width={76} height={28} rx={5} fill="rgba(255,255,255,0.08)" />
         <text x={w - 132} y={h - 16} textAnchor="middle" fill="#94a3b8" fontSize={11}>Cancel</text>
       </g>
 
-      {hasPos && (
+      {hasPos && segResult && !isInferring && (
         <g onClick={(e) => { e.stopPropagation(); handleConfirm(); }} style={{ cursor: "pointer" }}>
           <rect x={w - 86} y={h - 34} width={78} height={28} rx={5} fill="rgba(129,140,248,0.3)" stroke="#818cf8" strokeWidth={1.5} />
           <text x={w - 47} y={h - 16} textAnchor="middle" fill="#818cf8" fontSize={11} fontWeight="700">Confirm</text>

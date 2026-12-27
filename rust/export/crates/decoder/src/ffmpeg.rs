@@ -648,7 +648,18 @@ pub(crate) fn probe_video_sync_with_timeout(path: &Path, timeout: Duration) -> R
     let stderr = String::from_utf8_lossy(&output.stderr);
     let mut info = parse_video_info(&stderr)?;
     info.color = probe_color_metadata_sync(path, timeout);
-    info.last_pts_ms = probe_last_video_pts(path, info.duration_ms, timeout);
+    if let Some((last_pts, origin_ms, stream_end)) = probe_video_timing(path, info.duration_ms, timeout) {
+        info.last_pts_ms = Some(last_pts);
+        if origin_ms.abs() > 0.001 {
+            // FFmpeg's container duration can include a nonzero start offset
+            // (for example Matroska). The stream clock is normalized to the
+            // container start by the timestamped decoder.
+            let video_end = stream_end.unwrap_or(last_pts + 1000.0 / info.fps.max(1.0));
+            if info.duration_ms > video_end + 1000.0 / info.fps.max(1.0) {
+                info.duration_ms = video_end;
+            }
+        }
+    }
     if let Some(key) = probe_cache_key(path) {
         if let Ok(mut map) = probe_cache().lock() {
             map.insert(key, info.clone());
@@ -658,11 +669,11 @@ pub(crate) fn probe_video_sync_with_timeout(path: &Path, timeout: Duration) -> R
 }
 
 /// The PTS of the media's last video packet, in milliseconds.
-pub(crate) fn probe_last_video_pts(
+pub(crate) fn probe_video_timing(
     path: &Path,
     duration_ms: f64,
     timeout: Duration,
-) -> Option<f64> {
+) -> Option<(f64, f64, Option<f64>)> {
     let ffprobe = find_ffprobe().ok()?;
     let start_sec = (duration_ms / 1000.0 - 2.0).max(0.0);
     let mut cmd = StdCommand::new(&ffprobe);
@@ -674,9 +685,9 @@ pub(crate) fn probe_last_video_pts(
         .arg("-select_streams")
         .arg("v:0")
         .arg("-show_entries")
-        .arg("packet=pts_time")
+        .arg("packet=pts_time:format=start_time:stream=start_time,duration")
         .arg("-of")
-        .arg("csv=p=0")
+        .arg("json")
         .arg(path);
     let output = run_ffmpeg_bounded(
         &mut cmd,
@@ -689,18 +700,19 @@ pub(crate) fn probe_last_video_pts(
     if !output.status.success() {
         return None;
     }
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    stdout
-        .lines()
-        .filter_map(|line| line.trim().parse::<f64>().ok())
-        .filter(|pts| pts.is_finite() && *pts >= 0.0)
-        .fold(None::<f64>, |acc, pts| {
-            Some(match acc {
-                Some(best) if best >= pts => best,
-                _ => pts,
-            })
-        })
-        .map(|pts| pts * 1000.0)
+    let data: serde_json::Value = serde_json::from_slice(&output.stdout).ok()?;
+    let seconds = |value: &serde_json::Value| {
+        value.as_str().and_then(|s| s.parse::<f64>().ok()).filter(|n| n.is_finite())
+    };
+    let origin = seconds(&data["format"]["start_time"]).unwrap_or(0.0);
+    let last = data["packets"].as_array()?.iter()
+        .filter_map(|packet| seconds(&packet["pts_time"]))
+        .map(|pts| pts - origin).filter(|pts| *pts >= -0.000001)
+        .reduce(f64::max)?;
+    let stream = data["streams"].as_array()?.first()?;
+    let end = seconds(&stream["start_time"]).zip(seconds(&stream["duration"]))
+        .map(|(start, duration)| (start - origin + duration) * 1000.0);
+    Some((last.max(0.0) * 1000.0, origin * 1000.0, end))
 }
 
 pub(crate) fn parse_video_info(output: &str) -> Result<VideoInfo> {
@@ -835,11 +847,17 @@ pub(crate) fn parse_video_codec_fields(
     let pix = field[..pix_end].trim();
     let looks_like_pixel_format = pix.starts_with("yuv")
         || pix.starts_with("rgb")
+        || pix.starts_with("bgr")
+        || matches!(pix, "0rgb" | "0bgr")
         || pix.starts_with("gray")
         || pix.starts_with("nv12")
         || pix.starts_with("p010")
         || pix.starts_with("p016")
-        || pix.starts_with("ayuv");
+        || pix.starts_with("ayuv")
+        || pix.starts_with("gbrp")
+        || pix.starts_with("gbrap")
+        || matches!(pix, "rgba" | "bgra" | "argb" | "abgr" | "rgba64le" | "rgba64be"
+            | "bgra64le" | "bgra64be" | "ya8" | "ya16le" | "ya16be");
     (
         Some(codec.to_string()),
         profile,
@@ -854,6 +872,16 @@ pub(crate) fn parse_video_codec_fields(
 #[cfg(test)]
 mod codec_field_tests {
     use super::*;
+
+    #[test]
+    fn video_info_recognizes_alpha_pixel_formats() {
+        for format in ["argb", "rgba", "gbrap", "yuva444p10le"] {
+            let line = format!("Stream #0:0: Video: qtrle, {format}, 100x50, 30 fps");
+            let (_, _, pixel_format) = parse_video_codec_fields(&line);
+            assert_eq!(pixel_format.as_deref(), Some(format));
+        }
+    }
+
 
     #[test]
     fn parses_h264_high_yuv420p_from_a_real_probe_line() {
@@ -1046,7 +1074,24 @@ impl VideoInfo {
     /// (EO08 increment 2b): captured source tags plus the measured backend
     /// conversion record.
     pub(crate) fn decoded_color(&self, backend: ConversionBackend) -> DecodedColorMetadata {
-        DecodedColorMetadata::backend_converted(self.color.clone(), backend)
+        let mut color = DecodedColorMetadata::backend_converted(self.color.clone(), backend);
+        // H.273 gbr denotes identity RGB components. Qualify only known RGB
+        // layouts with a full-range tag; retain all original source tags.
+        let rgb_layout = self.pixel_format.as_deref().is_some_and(|format| {
+            format.starts_with("gbrp") || format.starts_with("gbrap") ||
+                matches!(format, "rgb24" | "bgr24" | "rgb0" | "bgr0" | "0rgb" | "0bgr"
+                    | "rgba" | "bgra" | "argb" | "abgr" | "rgb48le" | "rgb48be"
+                    | "bgr48le" | "bgr48be" | "rgba64le" | "rgba64be" | "bgra64le" | "bgra64be")
+        });
+        if matches!(backend, ConversionBackend::FfmpegSwscale)
+            && rgb_layout
+            && color.source.matrix.unsupported_name() == Some("gbr")
+            && matches!(color.source.range, ner_color::source::Tagged::Known(ner_color::Range::Full))
+        {
+            color.conversion.yuv_to_rgb = false;
+            color.conversion.matrix = ner_color::source::ConversionChoice::Identity;
+        }
+        color
     }
 }
 
@@ -1266,5 +1311,40 @@ mod validation_cache_tests {
             (100, 1000),
             (90, 2000)
         ));
+    }
+}
+
+#[cfg(test)]
+mod rgb_identity_tests {
+    use super::*;
+    use ner_color::source::ConversionChoice;
+
+    fn info(format: &str, range: &str) -> VideoInfo {
+        VideoInfo {
+            width: 64, height: 36, fps: 24.0, duration_ms: 1000.0,
+            last_pts_ms: None, codec: Some("ffv1".into()), profile: None,
+            pixel_format: Some(format.into()),
+            color: SourceColorMetadata::from_raw_tags(Some(range), Some("gbr"), None, None),
+        }
+    }
+
+    #[test]
+    fn identity_requires_rgb_layout_and_full_range() {
+        let backend = ConversionBackend::FfmpegSwscale;
+        for format in ["bgr0", "gbrp16le", "gbrap10le"] {
+            let line = format!("Stream #0:0: Video: ffv1, {format}(pc, gbr), 64x36, 24 fps");
+            assert_eq!(parse_video_codec_fields(&line).2.as_deref(), Some(format));
+            let color = info(format, "pc").decoded_color(backend);
+            assert_eq!(color.conversion.matrix, ConversionChoice::Identity);
+            assert!(!color.conversion.yuv_to_rgb);
+            assert_eq!(crate::frame::unsupported_source_matrix(&color), None);
+        }
+        for color in [
+            info("yuv444p", "pc").decoded_color(backend),
+            info("bgr0", "tv").decoded_color(backend),
+            info("bgr0", "pc").decoded_color(ConversionBackend::GStreamerConvert),
+        ] {
+            assert_eq!(crate::frame::unsupported_source_matrix(&color), Some("gbr"));
+        }
     }
 }

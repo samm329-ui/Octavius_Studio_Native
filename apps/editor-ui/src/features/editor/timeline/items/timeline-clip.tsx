@@ -42,8 +42,10 @@ export interface TimelineClipProps {
 	/** clip.name || clip.type — parent resolves. */
 	label: string;
 	enabled: boolean;
-	/** Quantized waveform width so the SVG path doesn't rebuild per px of drag. */
+	/** Clip width for mapping waveform source time to timeline pixels. */
 	waveformWidth: number;
+	waveformStart: number;
+	waveformEnd: number;
 	/**
 	 * Audio Workspace view mode. When set (audioOnly timeline), the clip body
 	 * renders a spectrogram instead of (or behind) the SVG waveform.
@@ -85,6 +87,8 @@ const TimelineClipComponent: React.FC<TimelineClipProps> = ({
 	enabled,
 	audioViewMode,
 	waveformWidth,
+	waveformStart,
+	waveformEnd,
 	onClick,
 	onMouseDown,
 	onMouseMove,
@@ -162,12 +166,14 @@ const TimelineClipComponent: React.FC<TimelineClipProps> = ({
 				<>
 					<ClipSpectrogram clipId={clipId} width={width} height={height} />
 					<div className="absolute inset-0 opacity-70 pointer-events-none">
-						<AudioWaveform clipId={clipId} width={waveformWidth} height={height} />
+						<AudioWaveform clipId={clipId} width={waveformWidth} height={height}
+							viewStart={waveformStart} viewEnd={waveformEnd} />
 					</div>
 				</>
 			)}
 			{isAudio && (!audioViewMode || audioViewMode === "waveform") && waveformWidth > 0 && (
-				<AudioWaveform clipId={clipId} width={waveformWidth} height={height} />
+				<AudioWaveform clipId={clipId} width={waveformWidth} height={height}
+							viewStart={waveformStart} viewEnd={waveformEnd} />
 			)}
 			{width >= 40 && (
 				<div title={label} className="px-1.5 py-0.5 text-[9px] truncate font-medium leading-tight overflow-hidden relative z-10">

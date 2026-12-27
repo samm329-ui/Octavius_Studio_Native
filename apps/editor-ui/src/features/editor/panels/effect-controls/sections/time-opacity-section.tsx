@@ -3,6 +3,8 @@ import { EffectSection } from "../../components/effect-section";
 import { PropertyRow } from "../../effect-controls-panel";
 import MaskEditor from "../../../control-item/common/mask-editor";
 import { engineStore } from "../../../engine/engine-core";
+import { planClipSpeedEdit } from "../../../engine/clip-speed-edit";
+import { dispatchEditorCommands } from "../../../bridge/dispatch-facade";
 import type { Clip, ClipMasks } from "../../../engine/engine-core";
 
 import {
@@ -36,7 +38,6 @@ export const OpacitySection: React.FC<OpacityTimeSectionProps> = ({
   dispatchEditRaf,
   dispatchTransformRaf,
   enterDrawingMode,
-  engineDispatch,
 }) => (
   <EffectSection title="Opacity" defaultOpen>
     <PropertyRow
@@ -94,28 +95,8 @@ export const OpacitySection: React.FC<OpacityTimeSectionProps> = ({
           unit="%"
           currentTimeMs={clipLocalTime}
           onChange={(v) => {
-            const speed = Math.max(1, Math.min(1000, v));
-            dispatchEdit("timeRemap", speed);
-            for (const id of selectedClipIds) {
-              const state = engineStore.getState();
-              const targetClip = state.clips[id];
-              if (!targetClip) continue;
-              const trimFrom = (targetClip.trim?.from ?? 0) as number;
-              const trimTo = (targetClip.trim?.to ?? 0) as number;
-              const sourceDuration = trimTo - trimFrom;
-              if (sourceDuration > 0) {
-                const newDisplayDuration = Math.round(sourceDuration / (speed / 100));
-                const displayFrom = (targetClip.display?.from ?? 0) as number;
-                engineDispatch({
-                  type: "TRIM_CLIP",
-                  payload: {
-                    clipId: id,
-                    display: { from: displayFrom, to: displayFrom + newDisplayDuration },
-                    trim: { from: trimFrom, to: trimTo },
-                  },
-                });
-              }
-            }
+            const commands = planClipSpeedEdit(engineStore.getState(), selectedClipIds, v);
+            if (commands.length) void dispatchEditorCommands(commands);
           }}
         />
         <div className="mt-2 pt-2 border-t border-border/30">

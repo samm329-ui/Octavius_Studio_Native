@@ -4,7 +4,7 @@
 //! with handle validation, linked-partner preservation, and sub-frame precision.
 
 use crate::model::{Clip, Project, TimeRange};
-use serde_json::{Map, Value};
+use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
@@ -27,15 +27,14 @@ pub fn sequence_min_clip_ms(project: &Project) -> f64 {
 
 /// Source offset in milliseconds at a given display timestamp.
 ///
-/// One mapping: delegates to [`crate::time_convert::source_time_for_display`].
-/// Known open semantics in that mapping (pinned, not silently changed):
-/// reverse anchors at the exclusive `trim.to`, and preroll is clamped
-/// implicitly. Correcting either changes editing behaviour and requires
-/// golden evidence.
+/// Static rate follows the media evaluator's timeRemap and playbackRate contract.
 #[inline]
 pub fn source_at_ms(clip: &Clip, display_ms: f64) -> f64 {
     use crate::time_convert::{source_time_for_display, DisplayMs, SourceMs};
-    let speed = clip.details.get("speed").and_then(|v| v.as_f64()).unwrap_or(1.0);
+    let percent = clip.details.get("timeRemap").and_then(Value::as_f64).unwrap_or(100.0);
+    let playback = clip.details.get("playbackRate").and_then(Value::as_f64).unwrap_or(1.0);
+    if !percent.is_finite() || !playback.is_finite() { return f64::NAN; }
+    let speed = ((percent / 100.0) * playback.max(0.0)).max(0.0625);
     let reverse = clip.details.get("reverse").and_then(|v| v.as_bool()) == Some(true);
     match source_time_for_display(
         DisplayMs(display_ms),
@@ -49,6 +48,76 @@ pub fn source_at_ms(clip: &Clip, display_ms: f64) -> f64 {
         // Non-finite speed/source: there is no meaningful mapping.
         Err(_) => f64::NAN,
     }
+}
+
+/// Map a surviving display interval to an ordered source interval.
+fn source_window_for_display(clip: &Clip, display: TimeRange) -> Result<TimeRange, String> {
+    if !clip.trim.from.is_finite() || !clip.trim.to.is_finite() || clip.trim.to <= clip.trim.from {
+        return Err(format!("Invalid source window for clip '{}'", clip.id));
+    }
+    let reverse = clip.details.get("reverse").and_then(Value::as_bool) == Some(true);
+    let boundary = |time: f64| {
+        if time <= clip.display.from {
+            if reverse { clip.trim.to } else { clip.trim.from }
+        } else if time >= clip.display.to {
+            if reverse { clip.trim.from } else { clip.trim.to }
+        } else {
+            source_at_ms(clip, time).clamp(clip.trim.from, clip.trim.to)
+        }
+    };
+    let first = boundary(display.from);
+    let last = boundary(display.to);
+    if !first.is_finite() || !last.is_finite() || first == last {
+        return Err(format!("Cannot map overwrite source window for clip '{}'", clip.id));
+    }
+    Ok(TimeRange { from: first.min(last), to: first.max(last) })
+}
+
+/// Preserve the original outer fades on surviving pieces. A cut within an
+/// envelope needs its original coordinates and cannot be represented by a
+/// fresh fade duration, so reject it before applying any edits.
+fn overwrite_piece_details(clip: &Clip, display: TimeRange) -> Result<Value, String> {
+    let duration = clip.display.to - clip.display.from;
+    let fade = |camel: &str, snake: &str| {
+        clip.details.get(camel).or_else(|| clip.details.get(snake))
+            .and_then(Value::as_f64).unwrap_or(0.0).max(0.0)
+    };
+    let fade_in = fade("fadeInMs", "fade_in_ms");
+    let fade_out = fade("fadeOutMs", "fade_out_ms");
+    for cut in [display.from - clip.display.from, display.to - clip.display.from] {
+        if cut > 0.0 && cut < duration
+            && ((cut < fade_in) || (cut > duration - fade_out))
+        {
+            return Err(format!("Overwrite cuts inside a fade for clip '{}'", clip.id));
+        }
+    }
+    let mut details = clip.details.clone();
+    if let Some(object) = details.as_object_mut() {
+        if display.from > clip.display.from {
+            for name in ["fadeInMs", "fade_in_ms"] {
+                if let Some(value) = object.get_mut(name) { *value = Value::from(0); }
+            }
+        }
+        if display.to < clip.display.to {
+            for name in ["fadeOutMs", "fade_out_ms"] {
+                if let Some(value) = object.get_mut(name) { *value = Value::from(0); }
+            }
+        }
+    }
+    Ok(details)
+}
+
+/// Animated speed requires curve integration and rebasing before partial overwrite.
+fn validate_overwrite_speed(project: &Project, clip: &Clip) -> Result<(), String> {
+    let animated = project.keyframes_by_clip.get(&clip.id)
+        .and_then(|bag| bag.get("timeRemap"))
+        .and_then(|track| track.get("keyframes"))
+        .and_then(Value::as_array)
+        .is_some_and(|keys| keys.len() > 1);
+    if animated {
+        return Err(format!("Partial overwrite of animated speed requires a rebased curve for clip '{}'", clip.id));
+    }
+    Ok(())
 }
 
 /// Partition an authoritative keyframe bag around an overwritten interval.
@@ -69,65 +138,38 @@ fn partition_keyframes_around_overwrite(
     head_end: f64,
     tail_start: f64,
 ) -> Result<(Option<Value>, Option<Value>), String> {
-    let Some(obj) = bag.and_then(Value::as_object) else {
-        return Ok((None, None));
-    };
-    let mut head = Map::new();
-    let mut tail = Map::new();
-    for (prop, track) in obj {
-        let track_obj = track.as_object().ok_or_else(|| {
-            format!("malformed keyframe track '{prop}': expected an object; edit rejected")
-        })?;
-        let keys = track_obj
-            .get("keyframes")
-            .and_then(Value::as_array)
-            .ok_or_else(|| {
-                format!("malformed keyframe track '{prop}': keyframes is not an array; edit rejected")
-            })?;
-        let mut head_keys = Vec::new();
-        let mut tail_keys = Vec::new();
-        for key in keys {
-            let time = key
-                .get("time")
-                .and_then(Value::as_f64)
-                .filter(|t| t.is_finite())
-                .ok_or_else(|| {
-                    format!("malformed keyframe in track '{prop}': time is not a finite number; edit rejected")
-                })?;
-            if time <= head_end {
-                head_keys.push(key.clone());
-            } else if time >= tail_start {
-                let mut moved = key.clone();
-                if let Some(o) = moved.as_object_mut() {
-                    o.insert("time".to_string(), Value::from(time - tail_start));
-                }
-                tail_keys.push(moved);
-            }
-            // Otherwise the key lies in the overwritten interval and is
-            // intentionally discarded together with the replaced media.
-        }
-        // Preserve track metadata even when no key survives on a side: a bag
-        // with an empty key list still owns its domain/default definition.
-        if head_keys.is_empty() && tail_keys.is_empty() {
-            head.insert(prop.clone(), Value::Object(track_obj.clone()));
-            tail.insert(prop.clone(), Value::Object(track_obj.clone()));
-            continue;
-        }
-        if !head_keys.is_empty() {
-            let mut next = track_obj.clone();
-            next.insert("keyframes".to_string(), Value::Array(head_keys));
-            head.insert(prop.clone(), Value::Object(next));
-        }
-        if !tail_keys.is_empty() {
-            let mut next = track_obj.clone();
-            next.insert("keyframes".to_string(), Value::Array(tail_keys));
-            tail.insert(prop.clone(), Value::Object(next));
-        }
+    let Some(bag) = bag else { return Ok((None, None)); };
+    if bag.get("timeRemap").and_then(|t| t.get("keyframes"))
+        .and_then(Value::as_array).is_some_and(|keys| !keys.is_empty())
+    {
+        return Err("Partial overwrite of animated speed requires a rebased curve".into());
     }
-    Ok((
-        (!head.is_empty()).then(|| Value::Object(head)),
-        (!tail.is_empty()).then(|| Value::Object(tail)),
-    ))
+    let split = |time: f64| {
+        crate::reducer::keyframes::partition_keyframe_value(bag, time, 0.0)
+            .ok_or_else(|| "Unsupported or malformed animated curve; overwrite rejected".to_string())
+    };
+    let head = if head_end.is_finite() { Some(split(head_end)?.0) } else { None };
+    let tail = if tail_start.is_finite() {
+        let mut right = split(tail_start)?.1;
+        // A key exactly at the tail boundary belongs to the surviving tail.
+        // Retain its authored identity when no head owns that same key.
+        if let (Some(original), Some(out)) = (bag.as_object(), right.as_object_mut()) {
+            for (property, track) in out.iter_mut() {
+                let authored = original.get(property).and_then(|t| t.get("keyframes"))
+                    .and_then(Value::as_array).and_then(|keys| keys.iter().find(|key|
+                        key.get("time").and_then(Value::as_f64) == Some(tail_start)));
+                if let Some(id) = authored.and_then(|key| key.get("id")).cloned() {
+                    if let Some(first) = track.get_mut("keyframes").and_then(Value::as_array_mut)
+                        .and_then(|keys| keys.first_mut()).and_then(Value::as_object_mut)
+                    {
+                        first.insert("id".into(), id);
+                    }
+                }
+            }
+        }
+        Some(right)
+    } else { None };
+    Ok((head, tail))
 }
 
 /// Key ids actually owned by a keyframe bag. `Clip.keyframe_ids` is a legacy
@@ -237,6 +279,10 @@ pub fn overwrite_clip(
 
         let covers_head = lane_start <= n_start + EPSILON_MS;
         let covers_tail = lane_end >= n_end - EPSILON_MS;
+        if !(covers_head && covers_tail) {
+            validate_overwrite_speed(project, &neighbor)?;
+            for peer in &link_peers { validate_overwrite_speed(project, peer)?; }
+        }
 
         if covers_head && covers_tail {
             // Completely covered: delete neighbor and companions
@@ -249,10 +295,7 @@ pub fn overwrite_clip(
         } else if covers_head {
             // Overlap on head: shorten neighbor's start
             let new_disp = TimeRange { from: lane_end, to: n_end };
-            let new_trim = TimeRange {
-                from: source_at_ms(&neighbor, lane_end),
-                to: neighbor.trim.to,
-            };
+            let new_trim = source_window_for_display(&neighbor, new_disp)?;
             to_update.insert(neighbor.id.clone(), (new_disp, new_trim));
             affected_ids.push(neighbor.id.clone());
             let (_, kept) = partition_keyframes_around_overwrite(
@@ -262,10 +305,7 @@ pub fn overwrite_clip(
             )?;
             kf_plan.insert(neighbor.id.clone(), kept);
             for peer in link_peers {
-                let p_trim = TimeRange {
-                    from: source_at_ms(&peer, lane_end),
-                    to: peer.trim.to,
-                };
+                let p_trim = source_window_for_display(&peer, new_disp)?;
                 to_update.insert(peer.id.clone(), (new_disp, p_trim));
                 affected_ids.push(peer.id.clone());
                 let (_, p_kept) = partition_keyframes_around_overwrite(
@@ -278,10 +318,7 @@ pub fn overwrite_clip(
         } else if covers_tail {
             // Overlap on tail: shorten neighbor's end
             let new_disp = TimeRange { from: n_start, to: lane_start };
-            let new_trim = TimeRange {
-                from: neighbor.trim.from,
-                to: source_at_ms(&neighbor, lane_start),
-            };
+            let new_trim = source_window_for_display(&neighbor, new_disp)?;
             to_update.insert(neighbor.id.clone(), (new_disp, new_trim));
             affected_ids.push(neighbor.id.clone());
             let (kept, _) = partition_keyframes_around_overwrite(
@@ -291,10 +328,7 @@ pub fn overwrite_clip(
             )?;
             kf_plan.insert(neighbor.id.clone(), kept);
             for peer in link_peers {
-                let p_trim = TimeRange {
-                    from: peer.trim.from,
-                    to: source_at_ms(&peer, lane_start),
-                };
+                let p_trim = source_window_for_display(&peer, new_disp)?;
                 to_update.insert(peer.id.clone(), (new_disp, p_trim));
                 affected_ids.push(peer.id.clone());
                 let (p_kept, _) = partition_keyframes_around_overwrite(
@@ -307,10 +341,7 @@ pub fn overwrite_clip(
         } else {
             // Dropped clip sits strictly inside neighbor: split in two
             let head_disp = TimeRange { from: n_start, to: lane_start };
-            let head_trim = TimeRange {
-                from: neighbor.trim.from,
-                to: source_at_ms(&neighbor, lane_start),
-            };
+            let head_trim = source_window_for_display(&neighbor, head_disp)?;
             to_update.insert(neighbor.id.clone(), (head_disp, head_trim));
             affected_ids.push(neighbor.id.clone());
             let (head_kf, tail_kf) = partition_keyframes_around_overwrite(
@@ -321,24 +352,19 @@ pub fn overwrite_clip(
             kf_plan.insert(neighbor.id.clone(), head_kf);
 
             let tail_disp = TimeRange { from: lane_end, to: n_end };
-            let tail_trim = TimeRange {
-                from: source_at_ms(&neighbor, lane_end),
-                to: neighbor.trim.to,
-            };
+            let tail_trim = source_window_for_display(&neighbor, tail_disp)?;
             let mut tail_piece = neighbor.clone();
             tail_piece.id = format!("clip-{}", Uuid::new_v4());
             tail_piece.display = tail_disp;
             tail_piece.trim = tail_trim;
+            tail_piece.details = overwrite_piece_details(&neighbor, tail_disp)?;
             affected_ids.push(tail_piece.id.clone());
             // The tail is a NEW clip id: copy and rebase its keyframe bag.
             kf_plan.insert(tail_piece.id.clone(), tail_kf);
             to_add.push(tail_piece);
 
             for peer in link_peers {
-                let p_head_trim = TimeRange {
-                    from: peer.trim.from,
-                    to: source_at_ms(&peer, lane_start),
-                };
+                let p_head_trim = source_window_for_display(&peer, head_disp)?;
                 to_update.insert(peer.id.clone(), (head_disp, p_head_trim));
                 affected_ids.push(peer.id.clone());
                 let (p_head_kf, p_tail_kf) = partition_keyframes_around_overwrite(
@@ -348,19 +374,23 @@ pub fn overwrite_clip(
                 )?;
                 kf_plan.insert(peer.id.clone(), p_head_kf);
 
-                let p_tail_trim = TimeRange {
-                    from: source_at_ms(&peer, lane_end),
-                    to: peer.trim.to,
-                };
+                let p_tail_trim = source_window_for_display(&peer, tail_disp)?;
                 let mut p_tail = peer.clone();
                 p_tail.id = format!("clip-{}", Uuid::new_v4());
                 p_tail.display = tail_disp;
                 p_tail.trim = p_tail_trim;
+                p_tail.details = overwrite_piece_details(&peer, tail_disp)?;
                 affected_ids.push(p_tail.id.clone());
                 kf_plan.insert(p_tail.id.clone(), p_tail_kf);
                 to_add.push(p_tail);
             }
         }
+    }
+
+    let mut details_plan = HashMap::new();
+    for (id, (display, _)) in &to_update {
+        let original = project.clips.get(id).ok_or_else(|| format!("Missing clip '{id}'"))?;
+        details_plan.insert(id.clone(), overwrite_piece_details(original, *display)?);
     }
 
     // Apply deletions (compound: clip + dependent keyframe tracks atomically)
@@ -384,6 +414,7 @@ pub fn overwrite_clip(
         if let Some(c) = project.clips.get_mut(&id) {
             c.display = disp;
             c.trim = trim;
+            if let Some(details) = details_plan.remove(&id) { c.details = details; }
         }
     }
 
@@ -556,6 +587,7 @@ pub fn resolve_overwrite_clips(
 
             let covers_head = neighbor.display.from < lane_start;
             let covers_tail = neighbor.display.to > lane_end;
+            for member in &group { validate_overwrite_speed(project, member)?; }
 
             if covers_head && covers_tail {
                 // Moved clip sits inside the neighbour: carve the tail out
@@ -572,10 +604,7 @@ pub fn resolve_overwrite_clips(
                             from: member.display.from,
                             to: lane_start,
                         };
-                        let new_trim = TimeRange {
-                            from: member.trim.from,
-                            to: source_at_ms(member, lane_start),
-                        };
+                        let new_trim = source_window_for_display(member, new_disp)?;
                         to_update.insert(member.id.clone(), (new_disp, new_trim));
                         affected.push(member.id.clone());
                         kf_plan.insert(member.id.clone(), head_bag);
@@ -592,10 +621,8 @@ pub fn resolve_overwrite_clips(
                             from: lane_end,
                             to: member.display.to,
                         };
-                        tail_piece.trim = TimeRange {
-                            from: source_at_ms(member, lane_end),
-                            to: member.trim.to,
-                        };
+                        tail_piece.trim = source_window_for_display(member, tail_piece.display)?;
+                        tail_piece.details = overwrite_piece_details(member, tail_piece.display)?;
                         tail_piece.link_group_id = if member.link_group_id.is_some() {
                             Some(right_group.clone())
                         } else {
@@ -620,10 +647,7 @@ pub fn resolve_overwrite_clips(
                         from: member.display.from,
                         to: lane_start,
                     };
-                    let new_trim = TimeRange {
-                        from: member.trim.from,
-                        to: source_at_ms(member, lane_start),
-                    };
+                    let new_trim = source_window_for_display(member, new_disp)?;
                     to_update.insert(member.id.clone(), (new_disp, new_trim));
                     affected.push(member.id.clone());
                     kf_plan.insert(member.id.clone(), kept);
@@ -642,16 +666,19 @@ pub fn resolve_overwrite_clips(
                         from: lane_end,
                         to: member.display.to,
                     };
-                    let new_trim = TimeRange {
-                        from: source_at_ms(member, lane_end),
-                        to: member.trim.to,
-                    };
+                    let new_trim = source_window_for_display(member, new_disp)?;
                     to_update.insert(member.id.clone(), (new_disp, new_trim));
                     affected.push(member.id.clone());
                     kf_plan.insert(member.id.clone(), kept);
                 }
             }
         }
+    }
+
+    let mut details_plan = HashMap::new();
+    for (id, (display, _)) in &to_update {
+        let original = project.clips.get(id).ok_or_else(|| format!("Missing clip '{id}'"))?;
+        details_plan.insert(id.clone(), overwrite_piece_details(original, *display)?);
     }
 
     // Apply deletions (compound: clip + dependent keyframe tracks atomically).
@@ -675,6 +702,7 @@ pub fn resolve_overwrite_clips(
         if let Some(c) = project.clips.get_mut(&id) {
             c.display = disp;
             c.trim = trim;
+            if let Some(details) = details_plan.remove(&id) { c.details = details; }
         }
     }
 

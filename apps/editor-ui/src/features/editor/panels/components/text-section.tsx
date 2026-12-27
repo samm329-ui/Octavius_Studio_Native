@@ -25,7 +25,8 @@ import { FONT_CATEGORIES, FONT_DEFINITIONS } from "../../data/font-definitions";
 import { retokenizeCaptionText } from "../utils/caption-text";
 import { TextCompositionSession } from "../utils/text-composition";
 import { useFontLibrary } from "../../store/use-font-library";
-import { loadFonts } from "../../utils/fonts";
+import { ensureCatalogFace, loadFonts } from "../../utils/fonts";
+import { availableFacesForFamily } from "../../utils/font-faces";
 import { engineStore } from "../../engine/engine-core";
 
 interface QuickStyle {
@@ -136,6 +137,22 @@ export const TextSection: React.FC<TextSectionProps> = ({
 			) || FONT_DEFINITIONS.find((f) => f.id === "inter") || FONT_DEFINITIONS[0]
 		);
 	}, [currentFontName]);
+
+	// Only offer faces that have a real file. The previous picker built its
+	// list from family-level flags (weight range + "italic: true"), so it
+	// advertised combinations such as Inter Bold Italic even though no such
+	// face exists. Selecting one produced a silently synthesized face.
+	const availableFaces = useMemo(() => {
+		const family = activeFontDef?.name ?? currentFontName;
+		return availableFacesForFamily(family).sort(
+			(a, b) => a.weight - b.weight || Number(a.italic) - Number(b.italic),
+		);
+	}, [activeFontDef, currentFontName]);
+
+	const availableWeights = useMemo(
+		() => [...new Set(availableFaces.map((face) => face.weight))].sort((a, b) => a - b),
+		[availableFaces],
+	);
 
 	// Pretty face label for the dropdown trigger (e.g. "Bold Italic").
 	const weightLabel = (w: string) => {
@@ -286,9 +303,10 @@ export const TextSection: React.FC<TextSectionProps> = ({
 												className="flex items-center gap-2 px-2 py-1 hover:bg-zinc-800/50 cursor-pointer"
 												onClick={async () => {
 													if (font.url) {
-														await loadFonts([
-															{ family: font.name, url: font.url },
-														]);
+														const loaded = await ensureCatalogFace(font.name, fontWeight, fontStyle);
+														if (!loaded) {
+															await loadFonts([{ family: font.name, url: font.url }]);
+														}
 													}
 													onPropertyChange("fontFamily", font.name);
 													if (font.url) onPropertyChange("fontUrl", font.url);
@@ -355,20 +373,16 @@ export const TextSection: React.FC<TextSectionProps> = ({
 									side="bottom"
 									align="start"
 								>
-									{[
-										"100",
-										"200",
-										"300",
-										"400",
-										"500",
-										"600",
-										"700",
-										"800",
-										"900",
-									].map((weight) => (
+									{(availableWeights.length
+										? availableWeights.map(String)
+										: ["100", "200", "300", "400", "500", "600", "700", "800", "900"]
+									).map((weight) => (
 										<div
 											key={weight}
-											onClick={() => onPropertyChange("fontWeight", weight)}
+											onClick={() => {
+												void ensureCatalogFace(fontFamily, weight, fontStyle);
+												onPropertyChange("fontWeight", weight);
+											}}
 											className="flex h-6 cursor-pointer items-center px-2 text-[10px] text-zinc-200 hover:bg-zinc-800/50"
 											style={{ fontWeight: weight }}
 										>
@@ -401,14 +415,25 @@ export const TextSection: React.FC<TextSectionProps> = ({
 									side="bottom"
 									align="start"
 								>
-									{(activeFontDef?.weights ?? ["400"]).flatMap((w) => {
+									{(availableWeights.length
+										? availableWeights.map(String)
+										: (activeFontDef?.weights ?? ["400"])
+									).flatMap((w) => {
 										const base = weightLabel(w);
-										const regularEntry = (
+										const hasCatalogFace = availableFaces.length > 0;
+										const hasRegular = !hasCatalogFace
+											? true
+											: availableFaces.some((face) => String(face.weight) === w && !face.italic);
+										const hasItalic = hasCatalogFace
+											? availableFaces.some((face) => String(face.weight) === w && face.italic)
+											: Boolean(activeFontDef?.italic);
+										const regularEntry = hasRegular ? (
 											<div
 												key={base}
 												onClick={() => {
 													// TXT-046: weight pick writes weight only;
 													// it must not silently clear italic.
+													void ensureCatalogFace(fontFamily, w, fontStyle);
 													onPropertyChange("fontWeight", w);
 												}}
 												className={
@@ -424,12 +449,12 @@ export const TextSection: React.FC<TextSectionProps> = ({
 														<Check className="h-2.5 w-2.5 text-emerald-300" strokeWidth={2.2} aria-hidden />
 													) : null}
 											</div>
-										);
-										if (!activeFontDef?.italic) return [regularEntry];
-										const italicEntry = (
+										) : null;
+										const italicEntry = hasItalic ? (
 											<div
 												key={base + " Italic"}
 												onClick={() => {
+													void ensureCatalogFace(fontFamily, w, "italic");
 													onPropertyChange("fontWeight", w);
 													onPropertyChange("fontStyle", "italic");
 												}}
@@ -446,8 +471,8 @@ export const TextSection: React.FC<TextSectionProps> = ({
 														<Check className="h-2.5 w-2.5 text-emerald-300" strokeWidth={2.2} aria-hidden />
 												) : null}
 											</div>
-										);
-										return [regularEntry, italicEntry];
+										) : null;
+										return [regularEntry, italicEntry].filter(Boolean);
 									})}
 								</PopoverContent>
 							</Popover>

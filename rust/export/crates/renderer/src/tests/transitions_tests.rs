@@ -665,3 +665,17 @@ fn test_unknown_kind_falls_back_to_dissolve() {
     assert_eq!(b, 125);
     assert_eq!(a, 255);
 }
+
+#[test]
+fn cross_dissolve_weights_color_by_alpha() {
+    let params = HashMap::new();
+    let result = apply_transition_pixel(
+        "ocx-cross-dissolve", 0.5, &params,
+        255, 0, 0, 0, 0, 0, 255, 255, 0, 0, 1, 1,
+    );
+    assert_eq!(result, (0, 0, 255, 128));
+    assert_eq!(apply_transition_pixel(
+        "fade", 0.5, &params,
+        255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 1, 1,
+    ), (0, 0, 0, 0));
+}

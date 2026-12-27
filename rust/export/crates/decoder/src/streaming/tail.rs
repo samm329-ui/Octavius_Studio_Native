@@ -55,33 +55,7 @@ impl StreamingVideoProvider {
     pub(crate) fn prime_for_stream(&self, time_ms: f64, consumer: &str) {
         let tick = self.live_tick.load(Ordering::Relaxed);
         let target_ms = self.clamp_target(time_ms);
-        let frame_idx = self.frame_index(time_ms);
-        // Memo-availability short-circuit: the live peek serves a cached
-        // frame WITHOUT touching the shared child, so priming for one is pure
-        // wasted work. Critically, when two clips share one provider across a
-        // transition, the outgoing side clamps to a constant source time: once
-        // its frame is memoized, re-priming it would drag the single shared
-        // child back to the outgoing position every warmer drain, then the
-        // incoming request drags it forward again — an endless ping-pong that
-        // starves both. Skipping cached frames leaves the child tracking only
-        // the side that actually advances.
-        if self.cache.lock().unwrap().contains_key(&frame_idx) {
-            return;
-        }
-        // Dead tails go through EOS discovery even before the memo exists:
-        // a dead child in the tail zone would otherwise respawn a doomed
-        // ffmpeg on every warmer drain (EOF churn off-loop instead of
-        // on-loop — still churn). The fallback memoizes the held frame, the
-        // dead-tail floor gets noted, and later ticks serve peek HITS.
-        let dead_child = {
-            let state = lock_state(&self.state, "prime_for.dead-child");
-            matches!(&*state, StreamState::Live(streams)
-                if streams.iter().any(|stream| *stream.shared.dead.lock().unwrap()))
-        };
-        if self.tail_wait_skippable(time_ms)
-            || (dead_child && is_tail_zone(time_ms, self.effective_duration_ms(), self.fps))
-        {
-            self.prime_tail_frame(time_ms, target_ms, frame_idx, consumer, tick);
+        if self.cache.lock().unwrap().contains_key(&(time_ms.to_bits() as i64)) {
             return;
         }
         let frame_duration_ms = self.frame_duration_ms();
@@ -114,34 +88,18 @@ impl StreamingVideoProvider {
                         if owned_exists && stream.consumer != consumer {
                             return false;
                         }
-                        !*stream.shared.dead.lock().unwrap()
-                            && Self::shared_covers(&stream.shared, target_ms, frame_duration_ms)
+                        let dead = *stream.shared.dead.lock().unwrap();
+                        let held_last = dead && self.last_pts_ms.is_some_and(|last| {
+                            stream.shared.buf.lock().unwrap().front()
+                                .is_some_and(|frame| frame.pts_ms + 0.001 >= last && frame.pts_ms <= target_ms + 0.000001)
+                        });
+                        (held_last || !dead) && Self::shared_covers(&stream.shared, target_ms, frame_duration_ms)
                     })
                 }
                 StreamState::Idle => false,
             }
         };
         if covered {
-            return;
-        }
-        // A REQUEST IN THE SOURCE TAIL THAT NO LIVE CHILD COVERS CANNOT BE
-        // SERVED BY A STREAMING CHILD AT ALL.
-        //
-        // The child's first frame would be at the seek position, which is past
-        // the last decodable packet: ffmpeg produces ZERO bytes, the child
-        // dies, and the request is never served. The render path then
-        // discovers the tail ITSELF, on the render thread, through the
-        // multi-spawn recovery ladder. That is the 341 ms / 449 ms media
-        // fetch, and two of them are an 824 ms frame.
-        //
-        // The warmer is the right place for that discovery: it has no frame
-        // budget, and the frame it memoizes here reaches the render as a
-        // CACHE HIT. The outgoing side of a transition lives exactly here —
-        // its source time is clamped to the media's tail — so this is the
-        // path that decides whether the transition's outgoing layer has a
-        // picture at all.
-        if is_tail_zone(time_ms, self.effective_duration_ms(), self.fps) {
-            self.prime_tail_frame(time_ms, target_ms, frame_idx, consumer, tick);
             return;
         }
         let prime_t0 = std::time::Instant::now();

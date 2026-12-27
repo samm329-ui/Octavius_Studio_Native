@@ -180,6 +180,16 @@ export type ReceiptLookup =
 	| "unknown"
 	| { idReused: { existingDigest: number } };
 
+/** A structured native precondition rejection, before batch execution. */
+export class NativeBatchNotCommitted extends Error {}
+
+function isBatchPreconditionRejection(error: unknown): boolean {
+  if (!error || typeof error !== "object" || !("code" in error) || !("message" in error)) return false;
+  const e = error as { code: unknown; message: unknown };
+  return typeof e.message === "string" &&
+    (e.code === "stateDiverged" || e.code === "batchInProgress" || e.code === "invalidInput");
+}
+
 export type FencedDispatchOutcome =
 	| { status: "applied"; fence: RevisionFence; receipt: TransactionReceipt }
 	| { status: "noop"; fence: RevisionFence; receipt: TransactionReceipt }
@@ -214,6 +224,7 @@ export interface NativeContentRouter {
 		},
 	): Promise<FencedDispatchOutcome>;
 	getProjectEnvelope?(): Promise<ProjectEnvelope | null>;
+	getProjectFence?(): Promise<RevisionFence | null>;
 	transactionStatus?(transactionId: string): Promise<ReceiptLookup | null>;
 	/**
 	 * Open a native undo batch: dispatches until `batchEnd` collapse into ONE
@@ -221,6 +232,7 @@ export interface NativeContentRouter {
 	 */
 	batchCommands?(commands: readonly EditorCommand[], options?: {
 		transactionId: string;
+		expectedFence?: RevisionFence;
 		onReceipt?: (receipt: TransactionReceipt) => void;
 	}): Promise<boolean | null>;
 	batchBegin(): Promise<null>;
@@ -472,6 +484,10 @@ export function createNativeContentRouter(invokeNative: NativeInvoke): NativeCon
 			);
 			return pending ?? Promise.resolve(null);
 		},
+		getProjectFence: () => {
+			const pending = invokeNative<RevisionFence>("octavius_store_fence");
+			return pending ?? Promise.resolve(null);
+		},
 		getProjectEnvelope: () => {
 			const pending = invokeNative<ProjectEnvelope>("octavius_project_envelope");
 			return pending ?? Promise.resolve(null);
@@ -594,45 +610,63 @@ export function createNativeContentRouter(invokeNative: NativeInvoke): NativeCon
 		// invoke("<command>"), and routing through a helper would blind it.
 		batchCommands: (commands, options) => {
 			if (isProjectSwitchInProgress()) return Promise.resolve(null);
-			const routable = commands
-				.filter((command) => !isNativeUiOnly(command) && !isBlockedDuringPreview(command.type))
-				.map(snapshotCommand);
+			const expected = options?.expectedFence ? { ...options.expectedFence } : undefined;
+			const eligible = commands.filter((command) =>
+				!isNativeUiOnly(command) && !isBlockedDuringPreview(command.type));
+			if (expected && eligible.length !== commands.length) return Promise.resolve(false);
+			let routable: EditorCommand[];
+			try {
+				routable = expected ? structuredClone(eligible) : eligible.map(snapshotCommand);
+			} catch {
+				return Promise.reject(new NativeBatchNotCommitted("Batch payload could not be frozen."));
+			}
 			if (routable.length === 0) return Promise.resolve(null);
-			return mailbox.enqueue(
-				async () => {
-					if (!confirmedFence) {
-						const envPending = invokeNative<ProjectEnvelope>("octavius_project_envelope");
-						if (!envPending) return null;
-						const env = await envPending;
-						if (!env) return null;
-						confirmedFence = env.fence;
-					}
-					const transactionId = options?.transactionId ?? crypto.randomUUID();
+			const transactionId = options?.transactionId ?? crypto.randomUUID();
+			return mailbox.enqueue(async () => {
+				if (isProjectSwitchInProgress()) return null;
+				if (!expected && !confirmedFence) {
+					const env = await invokeNative<ProjectEnvelope>("octavius_project_envelope");
+					if (!env) return null;
+					confirmedFence = env.fence;
+				}
+				const base = expected ?? confirmedFence;
+				if (!base) return null;
+				let receipt: TransactionReceipt | undefined;
+				let applied: boolean | null = null;
+				try {
+					const result = await invokeNative<FencedDispatchResponse>("octavius_dispatch_batch_fenced", {
+						transactionId, expectedFence: base, commands: routable,
+					});
+					if (!result) return null;
+					confirmedFence = result.fence;
+					receipt = result.receipt;
+					applied = result.applied;
+				} catch (error) {
+					confirmedFence = null;
+					if (isBatchPreconditionRejection(error))
+						throw new NativeBatchNotCommitted("Native batch rejected before execution.");
 					try {
-						const pending = invokeNative<FencedDispatchResponse>("octavius_dispatch_batch_fenced", {
-							transactionId, expectedFence: confirmedFence, commands: routable,
-						});
-						if (pending === null) return null;
-						const result = await pending;
-						confirmedFence = result.fence;
-						options?.onReceipt?.(result.receipt);
-						return result.applied;
-					} catch (error) {
-						confirmedFence = null;
-						// A lost reply may follow a successful atomic commit. Query the
-						// same identity before reporting a failure to the gesture owner.
-						try {
-							const lookup = await invokeNative<ReceiptLookup>("octavius_transaction_status", { transactionId });
-							if (lookup && typeof lookup === "object" && "found" in lookup) {
-								options?.onReceipt?.(lookup.found);
-								return lookup.found.outcome === "committed";
-							}
-						} catch { /* canonical reconciliation handles an unknown outcome */ }
-						throw error;
-					}
-				},
-				{ priority: "critical" },
-			);
+						const lookup = await invokeNative<ReceiptLookup>("octavius_transaction_status", {
+              transactionId, expectedFence: base, commands: routable,
+            });
+						if (lookup && typeof lookup === "object" && "found" in lookup) {
+							receipt = lookup.found;
+							applied = receipt.outcome === "committed";
+						}
+					} catch { /* outcome remains unknown */ }
+					if (!receipt) throw error;
+				}
+				if (!receipt || receipt.transaction !== transactionId ||
+					receipt.base.epoch !== base.epoch || receipt.base.revision !== base.revision ||
+					receipt.commandTag !== "EDIT_GESTURE_BATCH") {
+					confirmedFence = null;
+					throw new Error("Unmatched batch receipt");
+				}
+				// Deliver once, outside the transport catch. A consumer exception cannot trigger a lookup or redelivery.
+				try { options?.onReceipt?.(receipt); }
+				catch (error) { console.error("[batch receipt callback]", error); }
+				return applied;
+			}, { priority: "critical" });
 		},
 		batchBegin: () => {
 			const pending = invoke<null>("octavius_batch_begin", undefined, {

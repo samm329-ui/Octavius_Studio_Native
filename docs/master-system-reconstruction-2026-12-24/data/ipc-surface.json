@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-23T21:28:02.229Z",
- "registeredCount": 274,
+ "generatedAt": "2026-12-26T04:10:11.971Z",
+ "registeredCount": 296,
  "duplicateRegistrations": [],
  "groups": {
   "vcs": [
@@ -54,7 +54,27 @@
    "octavius_resource_telemetry_summary",
    "octavius_resource_telemetry_export",
    "octavius_perf_snapshot",
-   "octavius_clock_probe"
+   "octavius_clock_probe",
+   "octavius_mds_start",
+   "octavius_mds_stop",
+   "octavius_mds_pause",
+   "octavius_mds_resume",
+   "octavius_mds_flush",
+   "octavius_mds_mark",
+   "octavius_mds_annotate",
+   "octavius_mds_snapshot",
+   "octavius_mds_request_deep",
+   "octavius_mds_status",
+   "octavius_mds_alloc_ids",
+   "octavius_mds_alloc_span",
+   "octavius_mds_clock_sync",
+   "octavius_mds_record_events",
+   "octavius_mds_record_interaction",
+   "octavius_mds_note_runtime_activity",
+   "octavius_mds_record_visual_state",
+   "octavius_mds_analyze",
+   "octavius_mds_registry",
+   "octavius_mds_self_check"
   ],
   "project": [
    "octavius_new_project",
@@ -89,6 +109,7 @@
   "dispatch-history": [
    "octavius_dispatch",
    "octavius_dispatch_fenced",
+   "octavius_dispatch_batch_fenced",
    "octavius_transaction_status",
    "octavius_undo",
    "octavius_redo",
@@ -203,6 +224,7 @@
    "octavius_audio_diagnose",
    "octavius_audio_waveform_bytes",
    "octavius_audio_waveform_peaks",
+   "octavius_audio_waveform_prepare",
    "octavius_audio_analyze",
    "octavius_audio_lab_process",
    "octavius_audio_lab_apply"
@@ -755,6 +777,14 @@
   },
   {
    "name": "octavius_dispatch_fenced",
+   "group": "dispatch-history",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/dispatch.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_dispatch_batch_fenced",
    "group": "dispatch-history",
    "definedIn": [
     "apps/desktop/src-tauri/src/commands/dispatch.rs"
@@ -1482,6 +1512,14 @@
    "registered": true
   },
   {
+   "name": "octavius_audio_waveform_prepare",
+   "group": "audio",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "registered": true
+  },
+  {
    "name": "octavius_audio_analyze",
    "group": "audio",
    "definedIn": [
@@ -1766,6 +1804,166 @@
    "group": "preview",
    "definedIn": [
     "apps/desktop/src-tauri/src/commands/preview.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mds_start",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mds.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mds_stop",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mds.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mds_pause",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mds.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mds_resume",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mds.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mds_flush",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mds.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mds_mark",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mds.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mds_annotate",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mds.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mds_snapshot",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mds.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mds_request_deep",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mds.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mds_status",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mds.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mds_alloc_ids",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mds.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mds_alloc_span",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mds.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mds_clock_sync",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mds.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mds_record_events",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mds.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mds_record_interaction",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mds.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mds_note_runtime_activity",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mds.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mds_record_visual_state",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mds.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mds_analyze",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mds.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mds_registry",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mds.rs"
+   ],
+   "registered": true
+  },
+  {
+   "name": "octavius_mds_self_check",
+   "group": "system-other",
+   "definedIn": [
+    "apps/desktop/src-tauri/src/commands/mds.rs"
    ],
    "registered": true
   },

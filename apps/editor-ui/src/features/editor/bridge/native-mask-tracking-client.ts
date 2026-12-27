@@ -74,11 +74,11 @@ export interface NativeMaskTrackResult {
 export interface TrackMaskRequest {
 	clipId: string;
 	maskId: string;
-	/** CLIP-LOCAL ms, ascending. Frames decode at sourceStartMs + t·sourceRate. */
+	/** Clip-local times in tracking order. Neural tracking resolves the scene source mapping. */
 	timesMs: number[];
-	/** Decoded-media position of clip-local 0 (clip `trim.from`). */
+	/** Legacy scalar hint for the optical-flow tracking endpoint. */
 	sourceStartMs?: number;
-	/** Clip-local → media time factor (static playback rate; default 1). */
+	/** Legacy scalar rate hint for the optical-flow tracking endpoint. */
 	sourceRate?: number;
 	method?: MaskTrackingMethod;
 }

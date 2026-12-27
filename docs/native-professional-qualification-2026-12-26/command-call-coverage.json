@@ -1,0 +1,1612 @@
+{
+  "ADD_TRACK": {
+    "registryKind": "ts_content",
+    "registryLine": 262,
+    "variant": "AddTrack",
+    "reducerLine": 43,
+    "factories": [
+      {
+        "name": "addTrack",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 142
+      }
+    ],
+    "directCallSites": 24
+  },
+  "REMOVE_TRACK": {
+    "registryKind": "ts_content",
+    "registryLine": 263,
+    "variant": "RemoveTrack",
+    "reducerLine": 51,
+    "factories": [
+      {
+        "name": "removeTrack",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 146
+      }
+    ],
+    "directCallSites": 4
+  },
+  "UPDATE_TRACK": {
+    "registryKind": "ts_content",
+    "registryLine": 264,
+    "variant": "UpdateTrack",
+    "reducerLine": 73,
+    "factories": [
+      {
+        "name": "updateTrack",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 150
+      }
+    ],
+    "directCallSites": 22
+  },
+  "INSERT_TRACK_ABOVE": {
+    "registryKind": "ts_content",
+    "registryLine": 265,
+    "variant": "InsertTrackAbove",
+    "reducerLine": 121,
+    "factories": [
+      {
+        "name": "insertTrackAbove",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 223
+      }
+    ],
+    "directCallSites": 2
+  },
+  "INSERT_TRACK_BELOW": {
+    "registryKind": "ts_content",
+    "registryLine": 266,
+    "variant": "InsertTrackBelow",
+    "reducerLine": 124,
+    "factories": [
+      {
+        "name": "insertTrackBelow",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 227
+      }
+    ],
+    "directCallSites": 2
+  },
+  "CLONE_CLIP_TO_NEW_LANE": {
+    "registryKind": "ts_content",
+    "registryLine": 267,
+    "variant": "CloneClipToNewLane",
+    "reducerLine": 127,
+    "factories": [
+      {
+        "name": "cloneClipToNewLane",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 19
+      }
+    ],
+    "directCallSites": 0
+  },
+  "ADD_CLIP": {
+    "registryKind": "ts_content",
+    "registryLine": 269,
+    "variant": "AddClip",
+    "reducerLine": 130,
+    "factories": [
+      {
+        "name": "addClip",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+        "line": 8
+      }
+    ],
+    "directCallSites": 21
+  },
+  "OVERWRITE_CLIP": {
+    "registryKind": "test_only",
+    "registryLine": 270,
+    "variant": "OverwriteClip",
+    "reducerLine": 151,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "RESOLVE_OVERWRITE": {
+    "registryKind": "ts_content",
+    "registryLine": 273,
+    "variant": "ResolveOverwrite",
+    "reducerLine": 164,
+    "factories": [
+      {
+        "name": "resolveOverwrite",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 433
+      }
+    ],
+    "directCallSites": 1
+  },
+  "ROLL_CLIP": {
+    "registryKind": "test_only",
+    "registryLine": 274,
+    "variant": "RollClip",
+    "reducerLine": 183,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "SLIP_CLIP": {
+    "registryKind": "test_only",
+    "registryLine": 275,
+    "variant": "SlipClip",
+    "reducerLine": 188,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "SLIDE_CLIP": {
+    "registryKind": "test_only",
+    "registryLine": 276,
+    "variant": "SlideClip",
+    "reducerLine": 192,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "DELETE_CLIP": {
+    "registryKind": "ts_content",
+    "registryLine": 277,
+    "variant": "DeleteClip",
+    "reducerLine": 195,
+    "factories": [
+      {
+        "name": "deleteClips",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+        "line": 16
+      }
+    ],
+    "directCallSites": 10
+  },
+  "CLEAR_ALL": {
+    "registryKind": "ts_content",
+    "registryLine": 278,
+    "variant": "ClearAll",
+    "reducerLine": 196,
+    "factories": [
+      {
+        "name": "clearAll",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 121
+      }
+    ],
+    "directCallSites": 1
+  },
+  "SPLIT_CLIP": {
+    "registryKind": "ts_content",
+    "registryLine": 279,
+    "variant": "SplitClip",
+    "reducerLine": 227,
+    "factories": [
+      {
+        "name": "splitClip",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 211
+      }
+    ],
+    "directCallSites": 5
+  },
+  "CLONE_CLIP": {
+    "registryKind": "ts_content",
+    "registryLine": 280,
+    "variant": "CloneClip",
+    "reducerLine": 232,
+    "factories": [
+      {
+        "name": "cloneClip",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 217
+      }
+    ],
+    "directCallSites": 2
+  },
+  "LINK_CLIPS": {
+    "registryKind": "ts_content",
+    "registryLine": 281,
+    "variant": "LinkClips",
+    "reducerLine": 233,
+    "factories": [
+      {
+        "name": "linkClips",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 31
+      }
+    ],
+    "directCallSites": 7
+  },
+  "UNLINK_CLIPS": {
+    "registryKind": "ts_content",
+    "registryLine": 282,
+    "variant": "UnlinkClips",
+    "reducerLine": 245,
+    "factories": [
+      {
+        "name": "unlinkClips",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 35
+      }
+    ],
+    "directCallSites": 4
+  },
+  "MERGE_CLIPS": {
+    "registryKind": "ts_content",
+    "registryLine": 283,
+    "variant": "MergeClips",
+    "reducerLine": 253,
+    "factories": [
+      {
+        "name": "mergeClips",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 41
+      }
+    ],
+    "directCallSites": 2
+  },
+  "UNMERGE_CLIP": {
+    "registryKind": "ts_content",
+    "registryLine": 284,
+    "variant": "UnmergeClip",
+    "reducerLine": 254,
+    "factories": [
+      {
+        "name": "unmergeClip",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 45
+      }
+    ],
+    "directCallSites": 2
+  },
+  "MOVE_CLIP": {
+    "registryKind": "ts_content",
+    "registryLine": 285,
+    "variant": "MoveClip",
+    "reducerLine": 255,
+    "factories": [
+      {
+        "name": "moveClip",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+        "line": 20
+      }
+    ],
+    "directCallSites": 8
+  },
+  "UPDATE_CLIP": {
+    "registryKind": "ts_content",
+    "registryLine": 286,
+    "variant": "UpdateClip",
+    "reducerLine": 260,
+    "factories": [
+      {
+        "name": "updateTransform",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+        "line": 30
+      },
+      {
+        "name": "updateDetails",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+        "line": 38
+      },
+      {
+        "name": "updateClipProperties",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+        "line": 45
+      },
+      {
+        "name": "restoreUnrendered",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+        "line": 138
+      }
+    ],
+    "directCallSites": 99
+  },
+  "TRIM_CLIP": {
+    "registryKind": "ts_content",
+    "registryLine": 287,
+    "variant": "TrimClip",
+    "reducerLine": 281,
+    "factories": [
+      {
+        "name": "trimClip",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+        "line": 222
+      }
+    ],
+    "directCallSites": 3
+  },
+  "TRIM_CLIP_EDGE": {
+    "registryKind": "ts_content",
+    "registryLine": 288,
+    "variant": "TrimClipEdge",
+    "reducerLine": 295,
+    "factories": [
+      {
+        "name": "trimClipEdge",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+        "line": 236
+      }
+    ],
+    "directCallSites": 1
+  },
+  "APPLY_EFFECT": {
+    "registryKind": "ts_content",
+    "registryLine": 290,
+    "variant": "ApplyEffect",
+    "reducerLine": 318,
+    "factories": [
+      {
+        "name": "applyEffect",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+        "line": 260
+      }
+    ],
+    "directCallSites": 11
+  },
+  "REMOVE_EFFECT": {
+    "registryKind": "ts_content",
+    "registryLine": 291,
+    "variant": "RemoveEffect",
+    "reducerLine": 328,
+    "factories": [
+      {
+        "name": "removeEffect",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+        "line": 278
+      }
+    ],
+    "directCallSites": 3
+  },
+  "UPDATE_EFFECT": {
+    "registryKind": "ts_content",
+    "registryLine": 292,
+    "variant": "UpdateEffect",
+    "reducerLine": 338,
+    "factories": [
+      {
+        "name": "updateEffectParams",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 14
+      },
+      {
+        "name": "setLumetriParams",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 32
+      },
+      {
+        "name": "resetLumetriModuleCommand",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 46
+      },
+      {
+        "name": "resetLumetriEffect",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 66
+      },
+      {
+        "name": "updateLumetriPath",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 81
+      }
+    ],
+    "directCallSites": 50
+  },
+  "TOGGLE_EFFECT": {
+    "registryKind": "ts_content",
+    "registryLine": 293,
+    "variant": "ToggleEffect",
+    "reducerLine": 354,
+    "factories": [
+      {
+        "name": "toggleEffect",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 25
+      }
+    ],
+    "directCallSites": 2
+  },
+  "APPLY_TRANSITION": {
+    "registryKind": "ts_content",
+    "registryLine": 294,
+    "variant": "ApplyTransition",
+    "reducerLine": 370,
+    "factories": [
+      {
+        "name": "applyTransition",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 68
+      }
+    ],
+    "directCallSites": 5
+  },
+  "REMOVE_TRANSITION": {
+    "registryKind": "ts_content",
+    "registryLine": 295,
+    "variant": "RemoveTransition",
+    "reducerLine": 394,
+    "factories": [
+      {
+        "name": "removeTransition",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 104
+      }
+    ],
+    "directCallSites": 6
+  },
+  "UPDATE_TRANSITION": {
+    "registryKind": "ts_content",
+    "registryLine": 296,
+    "variant": "UpdateTransition",
+    "reducerLine": 410,
+    "factories": [
+      {
+        "name": "updateTransition",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 112
+      }
+    ],
+    "directCallSites": 9
+  },
+  "SET_SELECTION": {
+    "registryKind": "ts_transport",
+    "registryLine": 297,
+    "variant": "SetSelection",
+    "reducerLine": 475,
+    "factories": [
+      {
+        "name": "setSelection",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 106
+      }
+    ],
+    "directCallSites": 42
+  },
+  "SET_PLAYHEAD": {
+    "registryKind": "ts_transport",
+    "registryLine": 298,
+    "variant": "SetPlayhead",
+    "reducerLine": 479,
+    "factories": [
+      {
+        "name": "setPlayhead",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 120
+      }
+    ],
+    "directCallSites": 26
+  },
+  "SET_PLAYING": {
+    "registryKind": "ts_transport",
+    "registryLine": 299,
+    "variant": "SetPlaying",
+    "reducerLine": 483,
+    "factories": [
+      {
+        "name": "setPlaying",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 410
+      }
+    ],
+    "directCallSites": 13
+  },
+  "SET_PLAYBACK_RATE": {
+    "registryKind": "ts_transport",
+    "registryLine": 300,
+    "variant": "SetPlaybackRate",
+    "reducerLine": 487,
+    "factories": [
+      {
+        "name": "setTimelinePlaybackRate",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 429
+      }
+    ],
+    "directCallSites": 1
+  },
+  "SET_MARK_IN": {
+    "registryKind": "ts_ui",
+    "registryLine": 301,
+    "variant": "SetMarkIn",
+    "reducerLine": 491,
+    "factories": [
+      {
+        "name": "setMarkIn",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 415
+      }
+    ],
+    "directCallSites": 6
+  },
+  "SET_MARK_OUT": {
+    "registryKind": "ts_ui",
+    "registryLine": 302,
+    "variant": "SetMarkOut",
+    "reducerLine": 495,
+    "factories": [
+      {
+        "name": "setMarkOut",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 420
+      }
+    ],
+    "directCallSites": 6
+  },
+  "CLEAR_MARKS": {
+    "registryKind": "ts_ui",
+    "registryLine": 303,
+    "variant": "ClearMarks",
+    "reducerLine": 499,
+    "factories": [
+      {
+        "name": "clearMarks",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 425
+      }
+    ],
+    "directCallSites": 3
+  },
+  "SET_ZOOM": {
+    "registryKind": "ts_ui",
+    "registryLine": 304,
+    "variant": "SetZoom",
+    "reducerLine": 504,
+    "factories": [
+      {
+        "name": "setZoom",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 132
+      }
+    ],
+    "directCallSites": 6
+  },
+  "SET_SCROLL": {
+    "registryKind": "ts_ui",
+    "registryLine": 305,
+    "variant": "SetScroll",
+    "reducerLine": 508,
+    "factories": [
+      {
+        "name": "setScroll",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 136
+      }
+    ],
+    "directCallSites": 1
+  },
+  "SET_CANVAS": {
+    "registryKind": "ts_content",
+    "registryLine": 306,
+    "variant": "SetCanvas",
+    "reducerLine": 521,
+    "factories": [
+      {
+        "name": "setCanvas",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 169
+      }
+    ],
+    "directCallSites": 4
+  },
+  "SET_FPS": {
+    "registryKind": "ts_content",
+    "registryLine": 307,
+    "variant": "SetFps",
+    "reducerLine": 540,
+    "factories": [
+      {
+        "name": "setFps",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 173
+      }
+    ],
+    "directCallSites": 3
+  },
+  "SET_SEQUENCE_SETTINGS": {
+    "registryKind": "ts_content",
+    "registryLine": 308,
+    "variant": "SetSequenceSettings",
+    "reducerLine": 564,
+    "factories": [
+      {
+        "name": "setSequenceSettings",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 184
+      }
+    ],
+    "directCallSites": 1
+  },
+  "SET_PROJECT_NAME": {
+    "registryKind": "ts_content",
+    "registryLine": 309,
+    "variant": "SetProjectName",
+    "reducerLine": 600,
+    "factories": [
+      {
+        "name": "setProjectName",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 195
+      }
+    ],
+    "directCallSites": 2
+  },
+  "UNDO": {
+    "registryKind": "ts_transport",
+    "registryLine": 310,
+    "variant": "Undo",
+    "reducerLine": null,
+    "factories": [
+      {
+        "name": "undo",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 201
+      }
+    ],
+    "directCallSites": 0
+  },
+  "REDO": {
+    "registryKind": "ts_transport",
+    "registryLine": 311,
+    "variant": "Redo",
+    "reducerLine": null,
+    "factories": [
+      {
+        "name": "redo",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 205
+      }
+    ],
+    "directCallSites": 0
+  },
+  "SET_CLIP_LABEL": {
+    "registryKind": "ts_content",
+    "registryLine": 312,
+    "variant": "SetClipLabel",
+    "reducerLine": 608,
+    "factories": [
+      {
+        "name": "setClipLabel",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 25
+      }
+    ],
+    "directCallSites": 4
+  },
+  "SET_LAYOUT": {
+    "registryKind": "ts_ui",
+    "registryLine": 313,
+    "variant": "SetLayout",
+    "reducerLine": 615,
+    "factories": [
+      {
+        "name": "setLayout",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 127
+      },
+      {
+        "name": "setActiveMenuItem",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 143
+      },
+      {
+        "name": "setShowMenuItem",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 147
+      },
+      {
+        "name": "setShowControlItem",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 151
+      },
+      {
+        "name": "setFloatingControl",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 155
+      },
+      {
+        "name": "setDrawerOpen",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 159
+      },
+      {
+        "name": "setShowVideoScopes",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 163
+      },
+      {
+        "name": "setWorkspace",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 167
+      }
+    ],
+    "directCallSites": 17
+  },
+  "SET_GLOBAL_GRADING": {
+    "registryKind": "ts_content",
+    "registryLine": 314,
+    "variant": "SetGlobalGrading",
+    "reducerLine": 619,
+    "factories": [
+      {
+        "name": "setGlobalGrading",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 177
+      }
+    ],
+    "directCallSites": 2
+  },
+  "SET_PROJECT_MASTER_VOLUME": {
+    "registryKind": "ts_content",
+    "registryLine": 315,
+    "variant": "SetProjectMasterVolume",
+    "reducerLine": 631,
+    "factories": [
+      {
+        "name": "setProjectMasterVolume",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 189
+      }
+    ],
+    "directCallSites": 0
+  },
+  "SET_ROTOSCOPE_PANEL_OPEN": {
+    "registryKind": "ts_ui",
+    "registryLine": 316,
+    "variant": "SetRotoscopePanelOpen",
+    "reducerLine": 635,
+    "factories": [
+      {
+        "name": "setRotoscopePanelOpen",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 234
+      }
+    ],
+    "directCallSites": 4
+  },
+  "SET_ROTOSCOPE_PANEL_POSITION": {
+    "registryKind": "ts_ui",
+    "registryLine": 317,
+    "variant": "SetRotoscopePanelPosition",
+    "reducerLine": 639,
+    "factories": [
+      {
+        "name": "setRotoscopePanelPosition",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 239
+      }
+    ],
+    "directCallSites": 1
+  },
+  "SET_TEXT_BEHIND_ROTOSCOPE": {
+    "registryKind": "ts_content",
+    "registryLine": 318,
+    "variant": "SetTextBehindRotoscope",
+    "reducerLine": 643,
+    "factories": [
+      {
+        "name": "setTextBehindRotoscopeSubject",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 247
+      }
+    ],
+    "directCallSites": 0
+  },
+  "SET_CLIP_ROTOSCOPE_FLAGS": {
+    "registryKind": "ts_content",
+    "registryLine": 319,
+    "variant": "SetClipRotoscopeFlags",
+    "reducerLine": 647,
+    "factories": [
+      {
+        "name": "setClipRotoscopeFlags",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 252
+      }
+    ],
+    "directCallSites": 2
+  },
+  "SET_AUDIO_GRAPH_PANEL_OPEN": {
+    "registryKind": "ts_ui",
+    "registryLine": 320,
+    "variant": "SetAudioGraphPanelOpen",
+    "reducerLine": 675,
+    "factories": [
+      {
+        "name": "setAudioGraphPanelOpen",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 10
+      }
+    ],
+    "directCallSites": 1
+  },
+  "SET_AUDIO_GRAPH_PANEL_POSITION": {
+    "registryKind": "ts_ui",
+    "registryLine": 321,
+    "variant": "SetAudioGraphPanelPosition",
+    "reducerLine": 679,
+    "factories": [
+      {
+        "name": "setAudioGraphPanelPosition",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 15
+      }
+    ],
+    "directCallSites": 1
+  },
+  "SET_CROP_TARGET": {
+    "registryKind": "ts_ui",
+    "registryLine": 322,
+    "variant": "SetCropTarget",
+    "reducerLine": 683,
+    "factories": [
+      {
+        "name": "setCropTarget",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 195
+      }
+    ],
+    "directCallSites": 1
+  },
+  "SET_CROP_AREA": {
+    "registryKind": "ts_ui",
+    "registryLine": 323,
+    "variant": "SetCropArea",
+    "reducerLine": 687,
+    "factories": [
+      {
+        "name": "setCropArea",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 199
+      }
+    ],
+    "directCallSites": 5
+  },
+  "SET_CROP_SRC": {
+    "registryKind": "ts_ui",
+    "registryLine": 324,
+    "variant": "SetCropSrc",
+    "reducerLine": 691,
+    "factories": [
+      {
+        "name": "setCropSrc",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 203
+      }
+    ],
+    "directCallSites": 2
+  },
+  "SET_CROP_ELEMENT": {
+    "registryKind": "ts_ui",
+    "registryLine": 325,
+    "variant": "SetCropElement",
+    "reducerLine": 695,
+    "factories": [
+      {
+        "name": "setCropElement",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 207
+      }
+    ],
+    "directCallSites": 0
+  },
+  "SET_CROP_STATE": {
+    "registryKind": "ts_ui",
+    "registryLine": 326,
+    "variant": "SetCropState",
+    "reducerLine": 699,
+    "factories": [
+      {
+        "name": "setCropState",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 211
+      }
+    ],
+    "directCallSites": 6
+  },
+  "CLEAR_CROP": {
+    "registryKind": "ts_ui",
+    "registryLine": 327,
+    "variant": "ClearCrop",
+    "reducerLine": 719,
+    "factories": [
+      {
+        "name": "clearCrop",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 220
+      }
+    ],
+    "directCallSites": 1
+  },
+  "SET_EXPORT_STATE": {
+    "registryKind": "ts_transport",
+    "registryLine": 328,
+    "variant": "SetExportState",
+    "reducerLine": 733,
+    "factories": [
+      {
+        "name": "setExportState",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 226
+      }
+    ],
+    "directCallSites": 13
+  },
+  "SET_FOLDER_STATE": {
+    "registryKind": "ts_ui",
+    "registryLine": 329,
+    "variant": "SetFolderState",
+    "reducerLine": 785,
+    "factories": [
+      {
+        "name": "setFolderState",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 245
+      }
+    ],
+    "directCallSites": 0
+  },
+  "SET_TOOL": {
+    "registryKind": "ts_ui",
+    "registryLine": 330,
+    "variant": "SetTool",
+    "reducerLine": 517,
+    "factories": [
+      {
+        "name": "setTool",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 256
+      }
+    ],
+    "directCallSites": 1
+  },
+  "ADD_UPLOAD": {
+    "registryKind": "ts_content",
+    "registryLine": 331,
+    "variant": "AddUpload",
+    "reducerLine": 797,
+    "factories": [
+      {
+        "name": "addUpload",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 262
+      }
+    ],
+    "directCallSites": 7
+  },
+  "UPDATE_UPLOAD": {
+    "registryKind": "ts_content",
+    "registryLine": 332,
+    "variant": "UpdateUpload",
+    "reducerLine": 801,
+    "factories": [
+      {
+        "name": "updateUpload",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 266
+      }
+    ],
+    "directCallSites": 4
+  },
+  "REMOVE_UPLOAD": {
+    "registryKind": "ts_content",
+    "registryLine": 333,
+    "variant": "RemoveUpload",
+    "reducerLine": 818,
+    "factories": [
+      {
+        "name": "removeUpload",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 270
+      }
+    ],
+    "directCallSites": 2
+  },
+  "CLEAR_UPLOADS": {
+    "registryKind": "ts_content",
+    "registryLine": 334,
+    "variant": "ClearUploads",
+    "reducerLine": 823,
+    "factories": [
+      {
+        "name": "clearUploads",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 274
+      }
+    ],
+    "directCallSites": 1
+  },
+  "ADD_FOLDER": {
+    "registryKind": "ts_content",
+    "registryLine": 335,
+    "variant": "AddFolder",
+    "reducerLine": 829,
+    "factories": [
+      {
+        "name": "addFolder",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 278
+      }
+    ],
+    "directCallSites": 3
+  },
+  "REMOVE_FOLDER": {
+    "registryKind": "ts_content",
+    "registryLine": 336,
+    "variant": "RemoveFolder",
+    "reducerLine": 833,
+    "factories": [
+      {
+        "name": "removeFolder",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 282
+      }
+    ],
+    "directCallSites": 2
+  },
+  "RENAME_FOLDER": {
+    "registryKind": "ts_content",
+    "registryLine": 337,
+    "variant": "RenameFolder",
+    "reducerLine": 842,
+    "factories": [
+      {
+        "name": "renameFolder",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 286
+      }
+    ],
+    "directCallSites": 2
+  },
+  "MOVE_FILE_TO_FOLDER": {
+    "registryKind": "ts_content",
+    "registryLine": 338,
+    "variant": "MoveFileToFolder",
+    "reducerLine": 852,
+    "factories": [
+      {
+        "name": "moveFileToFolder",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 290
+      }
+    ],
+    "directCallSites": 5
+  },
+  "ADD_MEDIA_ASSET": {
+    "registryKind": "ts_content",
+    "registryLine": 340,
+    "variant": "AddMediaAsset",
+    "reducerLine": 858,
+    "factories": [
+      {
+        "name": "addMediaAsset",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 294
+      }
+    ],
+    "directCallSites": 8
+  },
+  "UPDATE_MEDIA_ASSET_SOURCE_REVIEW": {
+    "registryKind": "ts_review",
+    "registryLine": 341,
+    "variant": "UpdateMediaAssetSourceReview",
+    "reducerLine": 922,
+    "factories": [
+      {
+        "name": "updateMediaAssetSourceReview",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 298
+      }
+    ],
+    "directCallSites": 1
+  },
+  "SET_UPLOAD_MODAL": {
+    "registryKind": "ts_ui",
+    "registryLine": 347,
+    "variant": "SetUploadModal",
+    "reducerLine": 936,
+    "factories": [
+      {
+        "name": "setUploadModal",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 305
+      }
+    ],
+    "directCallSites": 1
+  },
+  "SET_FONTS": {
+    "registryKind": "ts_content",
+    "registryLine": 348,
+    "variant": "SetFonts",
+    "reducerLine": 940,
+    "factories": [
+      {
+        "name": "setFonts",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 311
+      }
+    ],
+    "directCallSites": 1
+  },
+  "SET_TRACK_EFFECTS": {
+    "registryKind": "ts_content",
+    "registryLine": 349,
+    "variant": "SetTrackEffects",
+    "reducerLine": 110,
+    "factories": [
+      {
+        "name": "setTrackEffects",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_02.ts",
+        "line": 163
+      }
+    ],
+    "directCallSites": 0
+  },
+  "SET_KEYFRAME_TRACK": {
+    "registryKind": "ts_content",
+    "registryLine": 350,
+    "variant": "SetKeyframeTrack",
+    "reducerLine": 944,
+    "factories": [
+      {
+        "name": "setKeyframeTrack",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 317
+      }
+    ],
+    "directCallSites": 10
+  },
+  "REMOVE_KEYFRAME_TRACK": {
+    "registryKind": "ts_content",
+    "registryLine": 351,
+    "variant": "RemoveKeyframeTrack",
+    "reducerLine": 972,
+    "factories": [
+      {
+        "name": "removeKeyframeTrack",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 325
+      }
+    ],
+    "directCallSites": 5
+  },
+  "SET_KEYFRAME_TRACKS": {
+    "registryKind": "ts_content",
+    "registryLine": 352,
+    "variant": "SetKeyframeTracks",
+    "reducerLine": 981,
+    "factories": [
+      {
+        "name": "setKeyframeTracks",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 336
+      }
+    ],
+    "directCallSites": 5
+  },
+  "REMOVE_KEYFRAME_TRACKS": {
+    "registryKind": "ts_content",
+    "registryLine": 353,
+    "variant": "RemoveKeyframeTracks",
+    "reducerLine": 984,
+    "factories": [
+      {
+        "name": "removeKeyframeTracks",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 343
+      }
+    ],
+    "directCallSites": 3
+  },
+  "CLEAR_KEYFRAMES_FOR_CLIP": {
+    "registryKind": "ts_content",
+    "registryLine": 354,
+    "variant": "ClearKeyframesForClip",
+    "reducerLine": 988,
+    "factories": [
+      {
+        "name": "clearKeyframesForClip",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 350
+      }
+    ],
+    "directCallSites": 3
+  },
+  "SET_BACKGROUND": {
+    "registryKind": "ts_content",
+    "registryLine": 355,
+    "variant": "SetBackground",
+    "reducerLine": 991,
+    "factories": [
+      {
+        "name": "setBackground",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 364
+      }
+    ],
+    "directCallSites": 2
+  },
+  "SET_VIEW_TIMELINE": {
+    "registryKind": "ts_ui",
+    "registryLine": 356,
+    "variant": "SetViewTimeline",
+    "reducerLine": 995,
+    "factories": [
+      {
+        "name": "setViewTimeline",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 368
+      }
+    ],
+    "directCallSites": 1
+  },
+  "ADD_MARKER": {
+    "registryKind": "ts_content",
+    "registryLine": 357,
+    "variant": "AddMarker",
+    "reducerLine": 999,
+    "factories": [
+      {
+        "name": "addMarker",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 374
+      }
+    ],
+    "directCallSites": 7
+  },
+  "REMOVE_MARKER": {
+    "registryKind": "ts_content",
+    "registryLine": 358,
+    "variant": "RemoveMarker",
+    "reducerLine": 1003,
+    "factories": [
+      {
+        "name": "removeMarker",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 378
+      }
+    ],
+    "directCallSites": 3
+  },
+  "UPDATE_MARKER": {
+    "registryKind": "ts_content",
+    "registryLine": 359,
+    "variant": "UpdateMarker",
+    "reducerLine": 1008,
+    "factories": [
+      {
+        "name": "updateMarker",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 382
+      }
+    ],
+    "directCallSites": 4
+  },
+  "MOVE_MARKER": {
+    "registryKind": "ts_content",
+    "registryLine": 360,
+    "variant": "MoveMarker",
+    "reducerLine": 1034,
+    "factories": [
+      {
+        "name": "moveMarker",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 386
+      }
+    ],
+    "directCallSites": 0
+  },
+  "CLEAR_MARKERS": {
+    "registryKind": "ts_content",
+    "registryLine": 361,
+    "variant": "ClearMarkers",
+    "reducerLine": 1040,
+    "factories": [
+      {
+        "name": "clearMarkers",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 390
+      }
+    ],
+    "directCallSites": 3
+  },
+  "ADD_SOURCE_MARKER": {
+    "registryKind": "ts_review",
+    "registryLine": 362,
+    "variant": "AddSourceMarker",
+    "reducerLine": 1044,
+    "factories": [
+      {
+        "name": "addSourceMarker",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 394
+      }
+    ],
+    "directCallSites": 1
+  },
+  "UPDATE_SOURCE_MARKER": {
+    "registryKind": "ts_review",
+    "registryLine": 363,
+    "variant": "UpdateSourceMarker",
+    "reducerLine": 1053,
+    "factories": [
+      {
+        "name": "updateSourceMarker",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 398
+      }
+    ],
+    "directCallSites": 0
+  },
+  "REMOVE_SOURCE_MARKER": {
+    "registryKind": "ts_review",
+    "registryLine": 364,
+    "variant": "RemoveSourceMarker",
+    "reducerLine": 1048,
+    "factories": [
+      {
+        "name": "removeSourceMarker",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 402
+      }
+    ],
+    "directCallSites": 1
+  },
+  "APPLY_SEGMENT_CACHE": {
+    "registryKind": "ts_content",
+    "registryLine": 365,
+    "variant": "ApplySegmentCache",
+    "reducerLine": 1072,
+    "factories": [
+      {
+        "name": "applySegmentCache",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+        "line": 108
+      }
+    ],
+    "directCallSites": 1
+  },
+  "INVALIDATE_SEGMENT_CACHE": {
+    "registryKind": "ts_content",
+    "registryLine": 366,
+    "variant": "InvalidateSegmentCache",
+    "reducerLine": 1085,
+    "factories": [
+      {
+        "name": "invalidateSegmentCache",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_01.ts",
+        "line": 124
+      }
+    ],
+    "directCallSites": 1
+  },
+  "SET_GUIDES": {
+    "registryKind": "ts_content",
+    "registryLine": 367,
+    "variant": "SetGuides",
+    "reducerLine": 1094,
+    "factories": [
+      {
+        "name": "setGuides",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 173
+      }
+    ],
+    "directCallSites": 3
+  },
+  "RIPPLE_DELETE": {
+    "registryKind": "ts_content",
+    "registryLine": 370,
+    "variant": "RippleDelete",
+    "reducerLine": 1134,
+    "factories": [
+      {
+        "name": "rippleDelete",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 437
+      }
+    ],
+    "directCallSites": 3
+  },
+  "MASK_ASSET_CREATE": {
+    "registryKind": "test_only",
+    "registryLine": 381,
+    "variant": "MaskAssetCreate",
+    "reducerLine": 1368,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "MASK_ASSET_UPDATE": {
+    "registryKind": "test_only",
+    "registryLine": 382,
+    "variant": "MaskAssetUpdate",
+    "reducerLine": 1381,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "MASK_ASSET_DELETE": {
+    "registryKind": "test_only",
+    "registryLine": 383,
+    "variant": "MaskAssetDelete",
+    "reducerLine": 1394,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "MASK_ASSET_DUPLICATE": {
+    "registryKind": "test_only",
+    "registryLine": 384,
+    "variant": "MaskAssetDuplicate",
+    "reducerLine": 1404,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "MASK_ASSET_LINK": {
+    "registryKind": "test_only",
+    "registryLine": 385,
+    "variant": "MaskAssetLink",
+    "reducerLine": 1425,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "MASK_ASSET_UNLINK": {
+    "registryKind": "test_only",
+    "registryLine": 386,
+    "variant": "MaskAssetUnlink",
+    "reducerLine": 1438,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "LOAD_PROJECT": {
+    "registryKind": null,
+    "registryLine": null,
+    "variant": "LoadProject",
+    "reducerLine": 42,
+    "factories": [],
+    "directCallSites": 2
+  },
+  "ATTACH_PROXY": {
+    "registryKind": null,
+    "registryLine": null,
+    "variant": "AttachProxy",
+    "reducerLine": 889,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "DETACH_PROXY": {
+    "registryKind": null,
+    "registryLine": null,
+    "variant": "DetachProxy",
+    "reducerLine": 901,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "SET_PROXY_ACTIVE": {
+    "registryKind": null,
+    "registryLine": null,
+    "variant": "SetProxyActive",
+    "reducerLine": 907,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "COPY_SELECTION": {
+    "registryKind": null,
+    "registryLine": null,
+    "variant": "CopySelection",
+    "reducerLine": null,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "PASTE_AT_PLAYHEAD": {
+    "registryKind": null,
+    "registryLine": null,
+    "variant": "PasteAtPlayhead",
+    "reducerLine": null,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "CUT_SELECTION": {
+    "registryKind": null,
+    "registryLine": null,
+    "variant": "CutSelection",
+    "reducerLine": null,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "KEYFRAME_ADD": {
+    "registryKind": null,
+    "registryLine": null,
+    "variant": "KeyframeAdd",
+    "reducerLine": 1161,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "KEYFRAME_UPDATE": {
+    "registryKind": null,
+    "registryLine": null,
+    "variant": "KeyframeUpdate",
+    "reducerLine": 1196,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "KEYFRAME_REMOVE": {
+    "registryKind": null,
+    "registryLine": null,
+    "variant": "KeyframeRemove",
+    "reducerLine": 1228,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "KEYFRAME_MOVE": {
+    "registryKind": null,
+    "registryLine": null,
+    "variant": "KeyframeMove",
+    "reducerLine": 1246,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "MASK_ADD": {
+    "registryKind": null,
+    "registryLine": null,
+    "variant": "MaskAdd",
+    "reducerLine": 1265,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "MASK_UPDATE": {
+    "registryKind": null,
+    "registryLine": null,
+    "variant": "MaskUpdate",
+    "reducerLine": 1295,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "MASK_REMOVE": {
+    "registryKind": null,
+    "registryLine": null,
+    "variant": "MaskRemove",
+    "reducerLine": 1342,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "EFFECT_COPY": {
+    "registryKind": null,
+    "registryLine": null,
+    "variant": "EffectCopy",
+    "reducerLine": null,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "EFFECT_COPY_ALL": {
+    "registryKind": null,
+    "registryLine": null,
+    "variant": "EffectCopyAll",
+    "reducerLine": null,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "EFFECT_PASTE": {
+    "registryKind": null,
+    "registryLine": null,
+    "variant": "EffectPaste",
+    "reducerLine": null,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "SHAPE_ADD": {
+    "registryKind": null,
+    "registryLine": null,
+    "variant": "ShapeAdd",
+    "reducerLine": 1448,
+    "factories": [],
+    "directCallSites": 0
+  },
+  "SET_SCENE_MOVEABLE_REF": {
+    "registryKind": null,
+    "registryLine": null,
+    "variant": null,
+    "reducerLine": null,
+    "factories": [
+      {
+        "name": "setSceneMoveableRef",
+        "file": "apps/editor-ui/src/features/editor/engine/commands/part_03.ts",
+        "line": 360
+      }
+    ],
+    "directCallSites": 0
+  }
+}

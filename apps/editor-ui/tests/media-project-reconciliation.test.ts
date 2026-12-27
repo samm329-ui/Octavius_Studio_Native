@@ -23,8 +23,10 @@ import {
 	isInsideProjectAssets,
 	pathBehindAssetUrl,
 	reconcileProjectMedia,
+  relinkUploadMedia,
 	rowSourcePath,
 } from "../src/features/editor/bridge/media-reconciliation";
+import { captureOwnedEditSnapshot } from "../src/features/editor/bridge/dispatch-facade";
 import type { NativeMediaClient } from "../src/features/editor/bridge/native-media-client";
 import {
 	addClip,
@@ -47,7 +49,7 @@ function stubClient(
 ): { client: NativeMediaClient; asked: string[] } {
 	const asked: string[] = [];
 	const client = {
-		importMedia: async (path: string) => {
+		prepareRelinkMedia: async (path: string) => {
 			asked.push(path);
 			return {
 				id: assetId,
@@ -65,6 +67,23 @@ function stubClient(
 		},
 	} as unknown as NativeMediaClient;
 	return { client, asked };
+}
+
+function reconcileTestProject(assetsDir: string, client: NativeMediaClient) {
+  return reconcileProjectMedia(assetsDir, client, (id, path, deps) =>
+    relinkUploadMedia(id, path, {
+      ...deps,
+      client,
+      capture: async () => {
+        const owner = await captureOwnedEditSnapshot();
+        return owner ? { ...owner, fence: { epoch: "test", revision: 1 } } : null;
+      },
+      submit: async commands => {
+        for (const command of commands) engineStore.dispatch(command);
+        return { status: "committed", receipt: {} as never };
+      },
+    }),
+  );
 }
 
 // ── the pure path helpers ───────────────────────────────────────────────────
@@ -127,7 +146,7 @@ test("rowSourcePath: prefers the native path, then the URL behind the object url
 
 test("reconcileProjectMedia: a row inside the project is left alone", async () => {
 	const { client, asked } = stubClient(`${ASSETS_DIR}\\stored.mp4`);
-	const outcome = await reconcileProjectMedia(ASSETS_DIR, client);
+	const outcome = await reconcileTestProject(ASSETS_DIR, client);
 	assert.equal(outcome.adoptedUploads, 0);
 	assert.deepEqual(asked, [], "a project-owned row must never be re-imported");
 });
@@ -169,7 +188,7 @@ test("reconcileProjectMedia: a row outside the project is adopted and its clip r
 		),
 	);
 
-	const outcome = await reconcileProjectMedia(ASSETS_DIR, client);
+	const outcome = await reconcileTestProject(ASSETS_DIR, client);
 
 	assert.deepEqual(
 		asked,
@@ -221,7 +240,7 @@ test("reconcileProjectMedia: a row outside the project is adopted and its clip r
 
 test("reconcileProjectMedia: a row that cannot be adopted is reported, never deleted", async () => {
 	const client = {
-		importMedia: async () => {
+		prepareRelinkMedia: async () => {
 			throw new Error("no such file");
 		},
 	} as unknown as NativeMediaClient;
@@ -239,7 +258,7 @@ test("reconcileProjectMedia: a row that cannot be adopted is reported, never del
 		} as never),
 	);
 
-	const outcome = await reconcileProjectMedia(ASSETS_DIR, client);
+	const outcome = await reconcileTestProject(ASSETS_DIR, client);
 	assert.equal(outcome.adoptedUploads, 0);
 	assert.equal(outcome.skipped.length, 1);
 	assert.equal(outcome.skipped[0].id, "row-missing");

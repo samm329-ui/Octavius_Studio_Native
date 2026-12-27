@@ -659,6 +659,11 @@ impl Store {
         self.project.clone()
     }
 
+    /// Synchronous helper invariant checks while the caller holds the Store lock.
+    pub fn batch_depth(&self) -> usize {
+        self.batch_depth
+    }
+
     pub fn in_batch(&self) -> bool {
         self.batch_depth > 0
     }

@@ -47,3 +47,33 @@ fn gpu_device_lost_tracks_the_device_flag() {
     device.mark_lost();
     assert!(pipeline.gpu_device_lost());
 }
+
+#[test]
+fn lost_device_can_be_replaced_and_render_again() {
+    use crate::pipeline::Backend;
+    let frame = EvaluatedFrame {
+        global_grading: Default::default(), time_ms: 0.0, frame_index: 0,
+        clips: vec![], background_color: Some([200, 100, 50, 255]),
+    };
+    let mut first = RenderPipeline::with_backend_blocking(8, 8, None);
+    let Some(device) = first.gpu_device() else {
+        eprintln!("SKIP no GPU adapter for device replacement");
+        return;
+    };
+    let shared = SharedGpuDevice::default();
+    assert!(shared.publish(device.clone()));
+    let before = first.render_frame(&frame, &Default::default()).unwrap().rgba;
+    let generation = device.generation();
+    device.mark_lost();
+    assert!(shared.retire_if_lost());
+    let mut cpu = RenderPipeline::with_backend_blocking(8, 8, Some(Backend::Cpu));
+    let fallback = cpu.render_frame(&frame, &Default::default()).unwrap().rgba;
+    let mut replacement = RenderPipeline::with_backend_blocking(8, 8, None);
+    let new_device = replacement.gpu_device().expect("replacement GPU device");
+    assert_ne!(generation, new_device.generation());
+    assert!(shared.publish(new_device));
+    let after = replacement.render_frame(&frame, &Default::default()).unwrap().rgba;
+    assert_eq!(before.len(), fallback.len());
+    assert_eq!(before, after);
+    assert!(fallback.iter().zip(&after).all(|(a, b)| a.abs_diff(*b) <= 2));
+}

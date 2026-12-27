@@ -1,0 +1,13 @@
+{
+  "qualificationId": "20f1486a4cba",
+  "status": "passed",
+  "installed": true,
+  "ipc": true,
+  "inferenceRuntimeVerified": true,
+  "maskBundleVerified": true,
+  "nativeModelLoaded": true,
+  "packagedInferenceModulesLoaded": true,
+  "webviewReady": "complete",
+  "revision": 0,
+  "uninstalled": true
+}

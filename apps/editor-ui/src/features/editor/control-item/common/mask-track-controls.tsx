@@ -8,7 +8,9 @@
  * component only owns the transient run/progress UI.
  */
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { engineStore } from "../../engine/engine-core";
+import { getProjectSwitchGeneration } from "../../bridge/project-switch";
 import {
 	Loader2,
 	Play,
@@ -68,20 +70,34 @@ export const MaskTrackControls: React.FC<MaskTrackControlsProps> = ({ clipId, ma
 		progress: MaskTrackProgress | null;
 	} | null>(null);
 	const [status, setStatus] = useState<string | null>(null);
+	const runGeneration = useRef(0);
+	useLayoutEffect(() => {
+		++runGeneration.current;
+		setActive(null);
+		return () => { ++runGeneration.current; };
+	}, [clipId, maskId]);
 	const [showSettings, setShowSettings] = useState(false);
 	const [method, setMethod] = useState<MaskTrackingMethod>("position-scale-rotation");
 
 	const runTrack = useCallback(
 		async (direction: MaskTrackDirection) => {
 			if (active) return;
+			const request = ++runGeneration.current;
+			const projectGeneration = getProjectSwitchGeneration();
+			const originalClip = engineStore.getState().clips[clipId];
+			const current = () => request === runGeneration.current &&
+				projectGeneration === getProjectSwitchGeneration() &&
+				engineStore.getState().clips[clipId] === originalClip;
 			setActive({ direction, progress: null });
 			setStatus(null);
-			const setProgress = (p: MaskTrackProgress | null) =>
-				setActive((a) => (a && a.direction === direction ? { ...a, progress: p } : a));
+			const setProgress = (p: MaskTrackProgress | null) => {
+				if (current()) setActive((a) => (a && a.direction === direction ? { ...a, progress: p } : a));
+			};
 			try {
 				if (isAiMask) {
 					// Workflow 2: SAM 2.1 Recurrent VOS tracking for AI object masks
 					const outcome = await trackVosMask(clipId, maskId, direction, setProgress);
+					if (!current()) return;
 					if (outcome.error) {
 						setStatus(outcome.error);
 					} else if (outcome.frames > 0) {
@@ -131,7 +147,7 @@ export const MaskTrackControls: React.FC<MaskTrackControlsProps> = ({ clipId, ma
 					}
 				}
 			} finally {
-				setActive(null);
+				if (request === runGeneration.current) setActive(null);
 			}
 		},
 		[clipId, maskId, isAiMask, mask, onUpdate, method, active],

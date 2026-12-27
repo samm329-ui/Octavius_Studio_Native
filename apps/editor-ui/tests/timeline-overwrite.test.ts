@@ -81,6 +81,25 @@ const V1 = makeTrack("v1", "video", 0);
 const A1 = makeTrack("a1", "audio", 1);
 
 describe("planOverwriteCommands", () => {
+	test("preserves ordered source windows for reversed, double-speed clips", () => {
+		const neighbor = makeClip({ id: "n", trackId: V1.id, from: 0, to: 1000, trimFrom: 100 });
+		neighbor.trim = { from: 100, to: 2100 };
+		neighbor.details = { reverse: true, timeRemap: 200, playbackRate: 1 };
+		const moving = makeClip({ id: "moving", trackId: V1.id, from: 200, to: 400 });
+		const project = makeProject([neighbor, moving], [V1]);
+		const next = apply(project, planOverwriteCommands(project, ["moving"]));
+		assert.deepEqual(next.clips.n.trim, { from: 1700, to: 2100 });
+		const tail = Object.values(next.clips).find((clip) => clip.id !== "moving" && clip.display.from === 400);
+		assert.deepEqual(tail?.trim, { from: 100, to: 1300 });
+	});
+
+	test("rejects partial overwrite of an animated speed curve", () => {
+		const neighbor = makeClip({ id: "n", trackId: V1.id, from: 0, to: 1000 });
+		const moving = makeClip({ id: "moving", trackId: V1.id, from: 200, to: 400 });
+		const project = makeProject([neighbor, moving], [V1]);
+		project.keyframesByClip = { n: { timeRemap: { keyframes: [{ time: 0, value: 100 }, { time: 1000, value: 200 }] } } } as unknown as Project["keyframesByClip"];
+		assert.throws(() => planOverwriteCommands(project, ["moving"]), /animated speed/);
+	});
 	test("no overlap produces no commands", () => {
 		const moving = makeClip({ id: "moving", trackId: V1.id, from: 0, to: 1000 });
 		const neighbor = makeClip({ id: "n", trackId: V1.id, from: 2000, to: 3000 });
@@ -170,4 +189,29 @@ describe("dispatch as a detached callback", () => {
 		assert.doesNotThrow(() => dispatch(moveClip("a", 4000)));
 		assert.equal(store.getState().clips.a.display.from, 4000);
 	});
+});
+
+test("overwrite preserves linear boundary values and outer fades", () => {
+  const neighbor = makeClip({ id: "n", trackId: V1.id, from: 0, to: 1000 });
+  neighbor.details = { fadeInMs: 100, fadeOutMs: 120 };
+  const moving = makeClip({ id: "moving", trackId: V1.id, from: 250, to: 650 });
+  const project = makeProject([neighbor, moving], [V1]);
+  project.keyframesByClip = { n: { opacity: { property: "opacity", defaultValue: 0, keyframes: [
+    { id: "k0", time: 0, value: 0, interpolation: "linear" },
+    { id: "k1", time: 1000, value: 1, interpolation: "linear" },
+  ] } } } as unknown as Project["keyframesByClip"];
+  const next = apply(project, planOverwriteCommands(project, ["moving"]));
+  const tail = Object.values(next.clips).find(c => c.id !== "moving" && c.id !== "n")!;
+  assert.deepEqual(next.clips.n.details, { fadeInMs: 100, fadeOutMs: 0 });
+  assert.deepEqual(tail.details, { fadeInMs: 0, fadeOutMs: 120 });
+  assert.equal(next.keyframesByClip.n.opacity.keyframes.at(-1)?.value, 0.25);
+  assert.equal(next.keyframesByClip[tail.id].opacity.keyframes[0].value, 0.65);
+});
+
+test("overwrite inside a fade is rejected before commands are returned", () => {
+  const neighbor = makeClip({ id: "n", trackId: V1.id, from: 0, to: 1000 });
+  neighbor.details = { fadeInMs: 300 };
+  const moving = makeClip({ id: "moving", trackId: V1.id, from: 100, to: 650 });
+  const project = makeProject([neighbor, moving], [V1]);
+  assert.throws(() => planOverwriteCommands(project, ["moving"]), /inside a fade/);
 });

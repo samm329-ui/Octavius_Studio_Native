@@ -29,15 +29,8 @@ pub(crate) fn apply_transition_pixel(
     match kind {
         // â”€â”€ Dissolve family (CPU fallback â€” same as transition_opacity) â”€â”€
         "ocx-cross-dissolve" | "fade" => {
-            // The GPU mixes in LINEAR light: the render target is
-            // `Rgba8UnormSrgb`, so the sampled texels are linear and the
-            // write re-encodes. The retired CPU arm lerped the sRGB BYTES,
-            // so the two backends produced different mid-transition pixels
-            // for the same progress.
-            //
-            // `mix_linear` decodes, mixes and re-encodes — the same colour
-            // space the GPU uses.
-            mix_linear(a_r, a_g, a_b, b_r, b_g, b_b, p, a_a)
+            // Match the GPU's premultiplied linear-light interpolation.
+            mix_dissolve_rgba([a_r, a_g, a_b, a_a], [b_r, b_g, b_b, b_a], p)
         }
         "ocx-additive-dissolve" => {
             // THE DONOR'S LAW (donor `transitions/legacy.rs:107-112`):
@@ -808,6 +801,25 @@ pub(crate) fn mix_srgb(
     let g = ag as f32 + (bg as f32 - ag as f32) * t;
     let b = ab as f32 + (bb as f32 - ab as f32) * t;
     (r as u8, g as u8, b as u8, alpha)
+}
+
+/// Interpolate straight-alpha inputs in premultiplied linear light, then
+/// return straight-alpha pixels for the ordinary compositor.
+fn mix_dissolve_rgba(a: [u8; 4], b: [u8; 4], t: f32) -> (u8, u8, u8, u8) {
+    let t = (t as f64).clamp(0.0, 1.0);
+    let wa = a[3] as f64 / 255.0 * (1.0 - t);
+    let wb = b[3] as f64 / 255.0 * t;
+    let alpha = wa + wb;
+    if alpha <= 0.0 {
+        return (0, 0, 0, 0);
+    }
+    let mut rgb = [0u8; 3];
+    for c in 0..3 {
+        let linear = (srgb_to_linear(a[c] as f64 / 255.0) * wa
+            + srgb_to_linear(b[c] as f64 / 255.0) * wb) / alpha;
+        rgb[c] = (linear_to_srgb(linear.clamp(0.0, 1.0)) * 255.0 + 0.5) as u8;
+    }
+    (rgb[0], rgb[1], rgb[2], (alpha * 255.0 + 0.5) as u8)
 }
 
 /// Linear-domain mix: replicates the Mask-Wipe Core shaders' `mix()` on

@@ -13,6 +13,9 @@ use tracing::{debug, info};
 pub mod capabilities;
 pub mod profiles;
 pub mod rate_control;
+mod sequence_publication;
+
+pub use sequence_publication::publish_sequence_directory;
 
 pub use profiles::{AudioBitDepth, IncompatibleFormat, MuxProfile};
 pub use rate_control::{quality_scale, EncodeOptions, QualityScale, RateControlError};
@@ -431,6 +434,7 @@ impl Mp4Muxer {
             color_transfer: config.processing.transfer.clone(),
             audio_bitrate_kbps: config.audio.bitrate_kbps,
             audio_sample_rate: Some(config.audio.sample_rate),
+            audio_pcm_bit_depth: config.audio.bit_depth,
             audio_channels: Some(if config.audio.channels == ner_protocol::export_config::ChannelLayout::Mono { 1 } else { 2 }),
         };
         profile = profile.with_options(options)?;
@@ -1068,14 +1072,16 @@ impl Drop for StreamHandle {
 /// runtime pipeline's exact-count validation.
 pub fn sequence_files(pattern: &Path, extension: &str) -> Vec<PathBuf> {
     let dir = pattern.parent().unwrap_or(Path::new("."));
-    let stem = pattern
-        .file_name()
-        .and_then(|s| s.to_str())
-        .unwrap_or_default()
-        .split('%')
-        .next()
-        .unwrap_or_default()
-        .to_string();
+    let Some(name) = pattern.file_name().and_then(|s| s.to_str()) else { return Vec::new() };
+    let Some((prefix, spec)) = name.split_once('%') else { return Vec::new() };
+    let (width, suffix) = if let Some(rest) = spec.strip_prefix('d') {
+        (0, rest)
+    } else if let Some(rest) = spec.strip_prefix('0') {
+        let Some((width, suffix)) = rest.split_once('d') else { return Vec::new() };
+        let Ok(width) = width.parse::<usize>() else { return Vec::new() };
+        (width, suffix)
+    } else { return Vec::new() };
+    if suffix.contains('%') { return Vec::new(); }
     let mut files: Vec<PathBuf> = fs::read_dir(dir)
         .map(|entries| {
             entries
@@ -1083,7 +1089,11 @@ pub fn sequence_files(pattern: &Path, extension: &str) -> Vec<PathBuf> {
                 .filter(|e| {
                     let name = e.file_name();
                     let name = name.to_string_lossy();
-                    name.starts_with(&stem) && name.ends_with(extension)
+                    let Some(number) = name.strip_prefix(prefix).and_then(|n| n.strip_suffix(suffix)) else { return false };
+                    e.file_type().is_ok_and(|kind| kind.is_file())
+                        && !number.is_empty() && number.len() >= width
+                        && number.bytes().all(|b| b.is_ascii_digit())
+                        && e.path().extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case(extension))
                 })
                 .map(|e| e.path())
                 .collect()
@@ -1093,10 +1103,32 @@ pub fn sequence_files(pattern: &Path, extension: &str) -> Vec<PathBuf> {
     files
 }
 
-/// Remove every file matching `pattern` (see [`sequence_files`]). Used to
-/// clean a failed/cancelled sequence so a partial run is never mistaken
-/// for a completed export. Production patterns are job-unique
-/// (`{job_id}-%06d.png`), so this cannot delete another job's output.
+/// Publish attempt-owned frames without overwriting existing destinations.
+/// On a mid-publication failure, report the number of new frames left in place.
+pub fn publish_sequence_files(files: &[PathBuf], pattern: &Path) -> Result<(), String> {
+    let parent = pattern.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    let mut destinations = Vec::with_capacity(files.len());
+    for source in files {
+        let name = source.file_name().ok_or_else(|| "sequence frame has no filename".to_string())?;
+        let destination = parent.join(name);
+        match fs::symlink_metadata(&destination) {
+            Ok(_) => return Err(format!("Sequence destination already exists: {}", destination.display())),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(format!("Cannot inspect {}: {error}", destination.display())),
+        }
+        destinations.push(destination);
+    }
+    for (index, (source, destination)) in files.iter().zip(destinations.iter()).enumerate() {
+        fs::hard_link(source, destination).map_err(|error| format!(
+            "Sequence publication failed at {} after {index} new frames: {error}. Existing files were preserved.",
+            destination.display()
+        ))?;
+    }
+    Ok(())
+}
+
+/// Explicitly remove every matching file. Call only for a directory whose
+/// contents the caller owns. Stream cancellation uses its private staging dir.
 pub fn remove_sequence_files(pattern: &Path, extension: &str) {
     for file in sequence_files(pattern, extension) {
         let _ = fs::remove_file(file);
@@ -1106,9 +1138,8 @@ pub fn remove_sequence_files(pattern: &Path, extension: &str) {
 impl Mp4Muxer {
     /// Begin streaming a picture sequence: spawn ffmpeg's `image2` muxer
     /// and pipe raw RGBA frames one at a time (constant memory, Phase 6).
-    /// Frames are written straight to the final pattern — a sequence has
-    /// no single temp file to promote — but [`SequenceStreamHandle`]
-    /// removes the partial run on any failure path.
+    /// Frames are written to an attempt-owned directory and published without
+    /// replacing existing files when the stream finishes successfully.
     pub fn begin_sequence_stream(&self, pattern: &Path) -> Result<SequenceStreamHandle> {
         let ffmpeg_path = find_ffmpeg().context("ffmpeg not found for sequence export")?;
         self.begin_sequence_stream_with(pattern, &ffmpeg_path)
@@ -1127,8 +1158,14 @@ impl Mp4Muxer {
             );
         }
         if let Some(parent) = pattern.parent() {
-            fs::create_dir_all(parent).context("Failed to create output directory")?;
+            if !parent.as_os_str().is_empty() {
+                fs::create_dir_all(parent).context("Failed to create output directory")?;
+            }
         }
+        let parent = pattern.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+        let staging = tempfile::Builder::new().prefix(".octavius-sequence-").tempdir_in(parent)
+            .context("Failed to create sequence staging directory")?;
+        let staged_pattern = staging.path().join(pattern.file_name().context("sequence pattern has no filename")?);
         let mut cmd = Command::new(ffmpeg_path);
         cmd.arg("-y")
             .arg("-f")
@@ -1160,7 +1197,7 @@ impl Mp4Muxer {
         );
         cmd.arg("-f")
             .arg("image2")
-            .arg(pattern)
+            .arg(&staged_pattern)
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::piped());
@@ -1188,10 +1225,11 @@ impl Mp4Muxer {
             child: Some(child),
             stdin: Some(stdin),
             stderr_drain,
-            pattern: pattern.to_path_buf(),
+            pattern: staged_pattern,
+            destination: pattern.to_path_buf(),
+            _staging: staging,
             extension: self.profile.extension().to_string(),
             frame_bytes,
-            completed: false,
         })
     }
 }
@@ -1205,9 +1243,10 @@ pub struct SequenceStreamHandle {
     stdin: Option<std::process::ChildStdin>,
     stderr_drain: Option<std::thread::JoinHandle<Vec<u8>>>,
     pattern: PathBuf,
+    destination: PathBuf,
+    _staging: tempfile::TempDir,
     extension: String,
     frame_bytes: usize,
-    completed: bool,
 }
 
 impl SequenceStreamHandle {
@@ -1255,27 +1294,25 @@ impl SequenceStreamHandle {
         let status = match wait_result {
             Ok(status) => status,
             Err(e) => {
-                remove_sequence_files(&self.pattern, &self.extension);
                 return Err(e).context("ffmpeg sequence export finalization failed");
             }
         };
         if !status.success() {
-            remove_sequence_files(&self.pattern, &self.extension);
             anyhow::bail!(
                 "ffmpeg sequence export failed ({}): {}",
                 status,
                 String::from_utf8_lossy(&stderr)
             );
         }
-        let written = sequence_files(&self.pattern, &self.extension).len();
+        let files = sequence_files(&self.pattern, &self.extension);
+        let written = files.len();
         if written == 0 {
-            remove_sequence_files(&self.pattern, &self.extension);
             anyhow::bail!(
                 "the sequence export produced no files at '{}'",
                 self.pattern.display()
             );
         }
-        self.completed = true;
+        publish_sequence_files(&files, &self.destination).map_err(anyhow::Error::msg)?;
         Ok(written)
     }
 }
@@ -1290,9 +1327,7 @@ impl Drop for SequenceStreamHandle {
         if let Some(h) = self.stderr_drain.take() {
             let _ = h.join();
         }
-        if !self.completed {
-            remove_sequence_files(&self.pattern, &self.extension);
-        }
+        // The staging directory removes only this attempt's files on drop.
     }
 }
 
@@ -1721,6 +1756,8 @@ mod stream_finish_tests {
         cmd: &mut Command,
         pattern: PathBuf,
     ) -> SequenceStreamHandle {
+        let staging = tempfile::tempdir_in(pattern.parent().unwrap()).unwrap();
+        let staged_pattern = staging.path().join(pattern.file_name().unwrap());
         cmd.stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::piped());
@@ -1742,10 +1779,11 @@ mod stream_finish_tests {
             child: Some(child),
             stdin,
             stderr_drain,
-            pattern,
+            pattern: staged_pattern,
+            destination: pattern,
+            _staging: staging,
             extension: "png".to_string(),
             frame_bytes: 16,
-            completed: false,
         }
     }
 
@@ -1905,38 +1943,40 @@ mod stream_finish_tests {
 
     #[test]
     fn sequence_finish_success_and_failure_cleanup() {
-        // Normal exit with files written -> Ok(count), completed = true.
+        // Normal exit publishes the attempt's staged frames.
         let dir = tempfile::tempdir().unwrap();
         let pattern = dir.path().join("shot-%06d.png");
-        fs::write(dir.path().join("shot-000000.png"), b"p0").unwrap();
-        fs::write(dir.path().join("shot-000001.png"), b"p1").unwrap();
         let seq = spawn_sequence_handle(
             &mut drain_stdin_exit_cmd(0, None, 0),
             pattern.clone(),
         );
+        fs::write(seq.pattern.parent().unwrap().join("shot-000000.png"), b"p0").unwrap();
+        fs::write(seq.pattern.parent().unwrap().join("shot-000001.png"), b"p1").unwrap();
         let written = seq
             .finish(&CancellationToken::new())
             .expect("sequence with files must succeed");
         assert_eq!(written, 2);
         assert_eq!(sequence_files(&pattern, "png").len(), 2);
 
-        // Nonzero exit -> Err and partial sequence files removed.
+        // Nonzero exit removes staged files and preserves existing output.
         let pattern2 = dir.path().join("bad-%06d.png");
         fs::write(dir.path().join("bad-000000.png"), b"partial").unwrap();
         let seq2 = spawn_sequence_handle(
             &mut drain_stdin_exit_cmd(0, Some("seq-nonzero"), 5),
             pattern2.clone(),
         );
+        fs::write(seq2.pattern.parent().unwrap().join("bad-000000.png"), b"staged").unwrap();
         assert!(seq2.finish(&CancellationToken::new()).is_err());
-        assert!(sequence_files(&pattern2, "png").is_empty());
+        assert_eq!(fs::read(dir.path().join("bad-000000.png")).unwrap(), b"partial");
 
-        // Cancellation during sequence finish -> Err and partial run removed.
+        // Cancellation preserves existing destination files too.
         let pattern3 = dir.path().join("cancel-%06d.png");
         fs::write(dir.path().join("cancel-000000.png"), b"partial").unwrap();
         let seq3 = spawn_sequence_handle(
             &mut sleep_cmd(),
             pattern3.clone(),
         );
+        fs::write(seq3.pattern.parent().unwrap().join("cancel-000000.png"), b"staged").unwrap();
         let cancel = CancellationToken::new();
         let canceller = cancel.clone();
         std::thread::spawn(move || {
@@ -1944,7 +1984,7 @@ mod stream_finish_tests {
             canceller.cancel();
         });
         assert!(seq3.finish(&cancel).is_err());
-        assert!(sequence_files(&pattern3, "png").is_empty());
+        assert_eq!(fs::read(dir.path().join("cancel-000000.png")).unwrap(), b"partial");
     }
 
     #[test]

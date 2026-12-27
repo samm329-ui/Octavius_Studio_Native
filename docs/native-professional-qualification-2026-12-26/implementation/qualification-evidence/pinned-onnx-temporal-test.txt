@@ -1,0 +1,20 @@
+warning: `ner-protocol` (lib) generated 1 warning
+   Compiling ner-mask-intel v0.1.0 (D:\Octavius_Studio_Native\rust\export\crates\mask-intel)
+    Finished `test` profile [unoptimized] target(s) in 2.93s
+     Running tests\vos_temporal_acceptance.rs (D:\octavius-tauri-target\debug\deps\vos_temporal_acceptance-353fe8b512b18c51.exe)
+
+running 1 test
+Frame 0 Segmented: Confidence = 0.984, Active pixels = 11507
+Sequence Frame 1: Steady tracking: state = Tracking, confidence = 0.990, PTS = MediaTime { pts: 1, time_base_num: 1, time_base_den: 30 }
+Sequence Frame 2: Camera panning: state = Tracking, confidence = 0.989, PTS = MediaTime { pts: 2, time_base_num: 1, time_base_den: 30 }
+Sequence Frame 3: Partial occlusion (50%): state = Tracking, confidence = 0.984, PTS = MediaTime { pts: 3, time_base_num: 1, time_base_den: 30 }
+test test_temporal_vos_full_sequence_acceptance has been running for over 60 seconds
+Sequence Frame 4: Full occlusion (100% occluded): state = Lost, confidence = 0.000, PTS = MediaTime { pts: 4, time_base_num: 1, time_base_den: 30 }
+Sequence Frame 5: Full occlusion continued: state = Lost, confidence = 0.000, PTS = MediaTime { pts: 5, time_base_num: 1, time_base_den: 30 }
+Sequence Frame 6: Object re-entry: state = Tracking, confidence = 0.990, PTS = MediaTime { pts: 6, time_base_num: 1, time_base_den: 30 }
+Sequence Frame 7: Resumed tracking: state = Tracking, confidence = 0.990, PTS = MediaTime { pts: 7, time_base_num: 1, time_base_den: 30 }
+=== Temporal VOS Sequence Acceptance: All Transitions & PTS Parity Verified ===
+test test_temporal_vos_full_sequence_acceptance ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 117.13s
+

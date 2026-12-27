@@ -1,0 +1,2946 @@
+{
+  "scope": "Build inventory only. Demuxer and decoder presence do not certify a workflow.",
+  "binary_sha256": "3256173f3f8bffd7df12227c68adf68025edb1832273a9530688a7bb1ed8edec",
+  "version": "ffmpeg version 9.0.2-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+  "extension_tables": {
+    "video": [
+      "mp4",
+      "m4v",
+      "m4b",
+      "mov",
+      "qt",
+      "3gp",
+      "3g2",
+      "avi",
+      "mkv",
+      "mka",
+      "webm",
+      "mpeg",
+      "mpg",
+      "mpe",
+      "m1v",
+      "m2v",
+      "m2ts",
+      "mts",
+      "ts",
+      "mxf",
+      "flv",
+      "f4v",
+      "wmv",
+      "asf",
+      "vob",
+      "ogv",
+      "ogm",
+      "dv",
+      "dif",
+      "divx",
+      "y4m",
+      "swf",
+      "r3d",
+      "rwm",
+      "cine",
+      "osq",
+      "gxf",
+      "lxf",
+      "idcin",
+      "idf",
+      "apv",
+      "mvc",
+      "cmx"
+    ],
+    "audio": [
+      "mp3",
+      "wav",
+      "bwf",
+      "pcm",
+      "aac",
+      "m4a",
+      "m4b",
+      "flac",
+      "ogg",
+      "oga",
+      "opus",
+      "spx",
+      "aiff",
+      "aif",
+      "aifc",
+      "caf",
+      "wma",
+      "ac3",
+      "eac3",
+      "dts",
+      "dtshd",
+      "truehd",
+      "ape",
+      "wv",
+      "mpc",
+      "tta",
+      "au",
+      "snd",
+      "ra",
+      "amr",
+      "awb",
+      "mid",
+      "midi",
+      "kar",
+      "mxmf"
+    ],
+    "image": [
+      "jpg",
+      "jpeg",
+      "jpe",
+      "jfif",
+      "png",
+      "apng",
+      "webp",
+      "bmp",
+      "dib",
+      "gif",
+      "tif",
+      "tiff",
+      "avif",
+      "heic",
+      "heif",
+      "jxl",
+      "svg",
+      "ico",
+      "cur",
+      "pcx",
+      "tga",
+      "icb",
+      "vda",
+      "vst",
+      "psb",
+      "psd",
+      "pbm",
+      "pgm",
+      "ppm",
+      "pnm",
+      "pam",
+      "exr",
+      "hdr",
+      "dds",
+      "qoi",
+      "farbfeld",
+      "ff",
+      "xpm",
+      "xbm",
+      "wbmp",
+      "cut",
+      "rla",
+      "rle",
+      "dng",
+      "cr2",
+      "cr3",
+      "nef",
+      "nrw",
+      "arw",
+      "srf",
+      "srm",
+      "rw2",
+      "orf",
+      "raf",
+      "pef",
+      "3fr",
+      "fff",
+      "rwl",
+      "dcr",
+      "kdc",
+      "mrw",
+      "erf",
+      "mef",
+      "mos",
+      "x3f",
+      "iiq"
+    ],
+    "text": [
+      "srt",
+      "vtt",
+      "ass",
+      "ssa",
+      "sbv",
+      "sub",
+      "ttml",
+      "dfxp",
+      "stl",
+      "txt",
+      "json",
+      "xml",
+      "xmeml",
+      "fcpxml",
+      "prproj",
+      "edl",
+      "otio",
+      "aae",
+      "html",
+      "htm"
+    ],
+    "project": [
+      "octavius",
+      "octaviusproj"
+    ]
+  },
+  "demuxer_hints": {
+    "mp4": {
+      "demuxer": "mov",
+      "listed": true,
+      "description": "QuickTime / MOV"
+    },
+    "m4v": {
+      "demuxer": "mov",
+      "listed": true,
+      "description": "QuickTime / MOV"
+    },
+    "m4b": {
+      "demuxer": "mov",
+      "listed": true,
+      "description": "QuickTime / MOV"
+    },
+    "mov": {
+      "demuxer": "mov",
+      "listed": true,
+      "description": "QuickTime / MOV"
+    },
+    "qt": {
+      "demuxer": "mov",
+      "listed": true,
+      "description": "QuickTime / MOV"
+    },
+    "3gp": {
+      "demuxer": "mov",
+      "listed": true,
+      "description": "QuickTime / MOV"
+    },
+    "3g2": {
+      "demuxer": "mov",
+      "listed": true,
+      "description": "QuickTime / MOV"
+    },
+    "mkv": {
+      "demuxer": "matroska",
+      "listed": true,
+      "description": "Matroska / WebM"
+    },
+    "mka": {
+      "demuxer": "matroska",
+      "listed": true,
+      "description": "Matroska / WebM"
+    },
+    "webm": {
+      "demuxer": "webm",
+      "listed": true,
+      "description": "Matroska / WebM"
+    },
+    "mxf": {
+      "demuxer": "mxf",
+      "listed": true,
+      "description": "MXF (Material eXchange Format)"
+    },
+    "r3d": {
+      "demuxer": "r3d",
+      "listed": true,
+      "description": "REDCODE R3D"
+    },
+    "cine": {
+      "demuxer": "cine",
+      "listed": true,
+      "description": "Phantom Cine"
+    },
+    "osq": {
+      "demuxer": "osq",
+      "listed": true,
+      "description": "raw OSQ"
+    },
+    "gxf": {
+      "demuxer": "gxf",
+      "listed": true,
+      "description": "GXF (General eXchange Format)"
+    },
+    "lxf": {
+      "demuxer": "lxf",
+      "listed": true,
+      "description": "VR native stream (LXF)"
+    },
+    "apv": {
+      "demuxer": "apv",
+      "listed": true,
+      "description": "APV raw bitstream"
+    },
+    "braw": {
+      "demuxer": "braw",
+      "listed": false,
+      "description": null
+    },
+    "h264": {
+      "demuxer": "h264",
+      "listed": true,
+      "description": "raw H.264 video"
+    },
+    "hevc": {
+      "demuxer": "hevc",
+      "listed": true,
+      "description": "raw HEVC video"
+    },
+    "wav": {
+      "demuxer": "wav",
+      "listed": true,
+      "description": "WAV / WAVE (Waveform Audio)"
+    },
+    "flac": {
+      "demuxer": "flac",
+      "listed": true,
+      "description": "raw FLAC"
+    },
+    "ogg": {
+      "demuxer": "ogg",
+      "listed": true,
+      "description": "Ogg"
+    },
+    "opus": {
+      "demuxer": "ogg",
+      "listed": true,
+      "description": "Ogg"
+    },
+    "dpx": {
+      "demuxer": "dpx_pipe",
+      "listed": true,
+      "description": "piped dpx sequence"
+    },
+    "exr": {
+      "demuxer": "exr_pipe",
+      "listed": true,
+      "description": "piped exr sequence"
+    },
+    "tif": {
+      "demuxer": "tiff_pipe",
+      "listed": true,
+      "description": "piped tiff sequence"
+    },
+    "tiff": {
+      "demuxer": "tiff_pipe",
+      "listed": true,
+      "description": "piped tiff sequence"
+    }
+  },
+  "decoder_inventory": {
+    "h264": {
+      "flags": "VFS..D",
+      "description": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10"
+    },
+    "hevc": {
+      "flags": "VFS..D",
+      "description": "HEVC (High Efficiency Video Coding)"
+    },
+    "av1": {
+      "flags": "V....D",
+      "description": "Alliance for Open Media AV1"
+    },
+    "vvc": {
+      "flags": "V....D",
+      "description": "VVC (Versatile Video Coding)"
+    },
+    "prores": {
+      "flags": "VFS..D",
+      "description": "Apple ProRes (iCodec Pro)"
+    },
+    "prores_raw": {
+      "flags": "VFS..D",
+      "description": "Apple ProRes RAW"
+    },
+    "apv": {
+      "flags": "VFS..D",
+      "description": "Advanced Professional Video"
+    },
+    "cfhd": {
+      "flags": "VF...D",
+      "description": "GoPro CineForm HD"
+    },
+    "ffv1": {
+      "flags": "VFS..D",
+      "description": "FFmpeg video codec #1"
+    },
+    "mpeg2video": {
+      "flags": "V.S.BD",
+      "description": "MPEG-2 video"
+    },
+    "dvvideo": {
+      "flags": "VFS..D",
+      "description": "DV (Digital Video)"
+    },
+    "vp9": {
+      "flags": "VFS..D",
+      "description": "Google VP9"
+    },
+    "dpx": {
+      "flags": "VF...D",
+      "description": "DPX (Digital Picture Exchange) image"
+    },
+    "exr": {
+      "flags": "VFS..D",
+      "description": "OpenEXR image"
+    },
+    "tiff": {
+      "flags": "VF...D",
+      "description": "TIFF image"
+    },
+    "png": {
+      "flags": "VF...D",
+      "description": "PNG (Portable Network Graphics) image"
+    },
+    "pcm_s24le": {
+      "flags": "A....D",
+      "description": "PCM signed 24-bit little-endian"
+    },
+    "aac": {
+      "flags": "A....D",
+      "description": "AAC (Advanced Audio Coding)"
+    },
+    "flac": {
+      "flags": "AF...D",
+      "description": "FLAC (Free Lossless Audio Codec)"
+    }
+  },
+  "demuxers": {
+    "3dostr": "3DO STR",
+    "4xm": "4X Technologies",
+    "aa": "Audible AA format files",
+    "aac": "raw ADTS AAC (Advanced Audio Coding)",
+    "aax": "CRI AAX",
+    "ac3": "raw AC-3",
+    "ac4": "raw AC-4",
+    "ace": "tri-Ace Audio Container",
+    "acm": "Interplay ACM",
+    "act": "ACT Voice file format",
+    "adf": "Artworx Data Format",
+    "adp": "ADP",
+    "ads": "Sony PS2 ADS",
+    "adx": "CRI ADX",
+    "aea": "MD STUDIO audio",
+    "afc": "AFC",
+    "aiff": "Audio IFF",
+    "aix": "CRI AIX",
+    "alaw": "PCM A-law",
+    "alias_pix": "Alias/Wavefront PIX image",
+    "alp": "LEGO Racers ALP",
+    "amr": "3GPP AMR",
+    "amrnb": "raw AMR-NB",
+    "amrwb": "raw AMR-WB",
+    "anm": "Deluxe Paint Animation",
+    "apac": "raw APAC",
+    "apc": "CRYO APC",
+    "ape": "Monkey's Audio",
+    "apm": "Ubisoft Rayman 2 APM",
+    "apng": "Animated Portable Network Graphics",
+    "aptx": "raw aptX",
+    "aptx_hd": "raw aptX HD",
+    "apv": "APV raw bitstream",
+    "aqtitle": "AQTitle subtitles",
+    "argo_asf": "Argonaut Games ASF",
+    "argo_brp": "Argonaut Games BRP",
+    "argo_cvg": "Argonaut Games CVG",
+    "asf": "ASF (Advanced / Active Streaming Format)",
+    "asf_o": "ASF (Advanced / Active Streaming Format)",
+    "ass": "SSA (SubStation Alpha) subtitle",
+    "ast": "AST (Audio Stream)",
+    "au": "Sun AU",
+    "av1": "AV1 Annex B",
+    "avi": "AVI (Audio Video Interleaved)",
+    "avisynth": "AviSynth script",
+    "avr": "AVR (Audio Visual Research)",
+    "avs": "Argonaut Games Creature Shock",
+    "avs2": "raw AVS2-P2/IEEE1857.4",
+    "avs3": "raw AVS3-P2/IEEE1857.10",
+    "bethsoftvid": "Bethesda Softworks VID",
+    "bfi": "Brute Force & Ignorance",
+    "bfstm": "BFSTM (Binary Cafe Stream)",
+    "bin": "Binary text",
+    "bink": "Bink",
+    "binka": "Bink Audio",
+    "bit": "G.729 BIT file format",
+    "bitpacked": "Bitpacked",
+    "bmp_pipe": "piped bmp sequence",
+    "bmv": "Discworld II BMV",
+    "boa": "Black Ops Audio",
+    "bonk": "raw Bonk",
+    "brender_pix": "BRender PIX image",
+    "brstm": "BRSTM (Binary Revolution Stream)",
+    "c93": "Interplay C93",
+    "caf": "Apple CAF (Core Audio Format)",
+    "cavsvideo": "raw Chinese AVS (Audio Video Standard)",
+    "cdg": "CD Graphics",
+    "cdxl": "Commodore CDXL video",
+    "cine": "Phantom Cine",
+    "codec2": "codec2 .c2 demuxer",
+    "codec2raw": "raw codec2 demuxer",
+    "concat": "Virtual concatenation script",
+    "cri_pipe": "piped cri sequence",
+    "dash": "Dynamic Adaptive Streaming over HTTP",
+    "data": "raw data",
+    "daud": "D-Cinema audio",
+    "dcstr": "Sega DC STR",
+    "dds_pipe": "piped dds sequence",
+    "derf": "Xilam DERF",
+    "dfa": "Chronomaster DFA",
+    "dfpwm": "raw DFPWM1a",
+    "dhav": "Video DAV",
+    "dirac": "raw Dirac",
+    "dnxhd": "raw DNxHD (SMPTE VC-3)",
+    "dpx_pipe": "piped dpx sequence",
+    "dsf": "DSD Stream File (DSF)",
+    "d": "vfwcap          VfW video capture",
+    "dsicin": "Delphine Software International CIN",
+    "dss": "Digital Speech Standard (DSS)",
+    "dts": "raw DTS",
+    "dtshd": "raw DTS-HD",
+    "dv": "DV (Digital Video)",
+    "dvbsub": "raw dvbsub",
+    "dvbtxt": "dvbtxt",
+    "dxa": "DXA",
+    "ea": "Electronic Arts Multimedia",
+    "ea_cdata": "Electronic Arts cdata",
+    "eac3": "raw E-AC-3",
+    "epaf": "Ensoniq Paris Audio File",
+    "evc": "EVC Annex B",
+    "exr_pipe": "piped exr sequence",
+    "f32be": "PCM 32-bit floating-point big-endian",
+    "f32le": "PCM 32-bit floating-point little-endian",
+    "f64be": "PCM 64-bit floating-point big-endian",
+    "f64le": "PCM 64-bit floating-point little-endian",
+    "ffmetadata": "FFmpeg metadata in text",
+    "film_cpk": "Sega FILM / CPK",
+    "filmstrip": "Adobe Filmstrip",
+    "fits": "Flexible Image Transport System",
+    "flac": "raw FLAC",
+    "flic": "FLI/FLC/FLX animation",
+    "flv": "FLV (Flash Video)",
+    "frm": "Megalux Frame",
+    "fsb": "FMOD Sample Bank",
+    "fwse": "Capcom's MT Framework sound",
+    "g722": "raw G.722",
+    "g723_1": "G.723.1",
+    "g726": "raw big-endian G.726 (\"left aligned\")",
+    "g726le": "raw little-endian G.726 (\"right aligned\")",
+    "g728": "raw G.728",
+    "g729": "G.729 raw format demuxer",
+    "gdv": "Gremlin Digital Video",
+    "gem_pipe": "piped gem sequence",
+    "genh": "GENeric Header",
+    "gif": "CompuServe Graphics Interchange Format (GIF)",
+    "gif_pipe": "piped gif sequence",
+    "gsm": "raw GSM",
+    "gxf": "GXF (General eXchange Format)",
+    "h261": "raw H.261",
+    "h263": "raw H.263",
+    "h264": "raw H.264 video",
+    "hca": "CRI HCA",
+    "hcom": "Macintosh HCOM",
+    "hdr_pipe": "piped hdr sequence",
+    "hevc": "raw HEVC video",
+    "hls": "Apple HTTP Live Streaming",
+    "hnm": "Cryo HNM v4",
+    "hxvs": "HXVF/HXVS IP camera format",
+    "iamf": "Raw Immersive Audio Model and Formats",
+    "ico": "Microsoft Windows ICO",
+    "idcin": "id Cinematic",
+    "idf": "iCE Draw File",
+    "iff": "IFF (Interchange File Format)",
+    "ifv": "IFV CCTV DVR",
+    "ilbc": "iLBC storage",
+    "image2": "image2 sequence",
+    "image2pipe": "piped image2 sequence",
+    "imf": "IMF (Interoperable Master Format)",
+    "ingenient": "raw Ingenient MJPEG",
+    "ipmovie": "Interplay MVE",
+    "ipu": "raw IPU Video",
+    "ircam": "Berkeley/IRCAM/CARL Sound Format",
+    "iss": "Funcom ISS",
+    "iv8": "IndigoVision 8000 video",
+    "ivf": "On2 IVF",
+    "ivr": "IVR (Internet Video Recording)",
+    "j2k_pipe": "piped j2k sequence",
+    "jacosub": "JACOsub subtitle format",
+    "jpeg_pipe": "piped jpeg sequence",
+    "jpegls_pipe": "piped jpegls sequence",
+    "jpegxl_anim": "Animated JPEG XL",
+    "jpegxl_pipe": "piped jpegxl sequence",
+    "jpegxs_pipe": "piped jpegxs sequence",
+    "jv": "Bitmap Brothers JV",
+    "kux": "KUX (YouKu)",
+    "kvag": "Simon & Schuster Interactive VAG",
+    "laf": "LAF (Limitless Audio Format)",
+    "lc3": "LC3 (Low Complexity Communication Codec)",
+    "libgme": "Game Music Emu demuxer",
+    "libopenmpt": "Tracker formats (libopenmpt)",
+    "live_flv": "live RTMP FLV (Flash Video)",
+    "lmlm4": "raw lmlm4",
+    "loas": "LOAS AudioSyncStream",
+    "lrc": "LRC lyrics",
+    "luodat": "Video CCTV DAT",
+    "lvf": "LVF",
+    "lxf": "VR native stream (LXF)",
+    "m4v": "raw MPEG-4 video",
+    "matroska": "Matroska / WebM",
+    "webm": "Matroska / WebM",
+    "mca": "MCA Audio Format",
+    "mcc": "MacCaption",
+    "mgsts": "Metal Gear Solid: The Twin Snakes",
+    "microdvd": "MicroDVD subtitle format",
+    "mjpeg": "raw MJPEG video",
+    "mjpeg_2000": "raw MJPEG 2000 video",
+    "mlp": "raw MLP",
+    "mlv": "Magic Lantern Video (MLV)",
+    "mm": "American Laser Games MM",
+    "mmf": "Yamaha SMAF",
+    "mods": "MobiClip MODS",
+    "moflex": "MobiClip MOFLEX",
+    "mov": "QuickTime / MOV",
+    "mp4": "QuickTime / MOV",
+    "m4a": "QuickTime / MOV",
+    "3gp": "QuickTime / MOV",
+    "3g2": "QuickTime / MOV",
+    "mj2": "QuickTime / MOV",
+    "mp3": "MP2/3 (MPEG audio layer 2/3)",
+    "mpc": "Musepack",
+    "mpc8": "Musepack SV8",
+    "mpeg": "MPEG-PS (MPEG-2 Program Stream)",
+    "mpegts": "MPEG-TS (MPEG-2 Transport Stream)",
+    "mpegtsraw": "raw MPEG-TS (MPEG-2 Transport Stream)",
+    "mpegvideo": "raw MPEG video",
+    "mpjpeg": "MIME multipart JPEG",
+    "mpl2": "MPL2 subtitles",
+    "mpsub": "MPlayer subtitles",
+    "msf": "Sony PS3 MSF",
+    "msnwctcp": "MSN TCP Webcam stream",
+    "msp": "Microsoft Paint (MSP))",
+    "mtaf": "Konami PS2 MTAF",
+    "mtv": "MTV",
+    "mulaw": "PCM mu-law",
+    "musx": "Eurocom MUSX",
+    "mv": "Silicon Graphics Movie",
+    "mvi": "Motion Pixels MVI",
+    "mxf": "MXF (Material eXchange Format)",
+    "mxg": "MxPEG clip",
+    "nc": "NC camera feed",
+    "nistsphere": "NIST SPeech HEader REsources",
+    "nsp": "Computerized Speech Lab NSP",
+    "nsv": "Nullsoft Streaming Video",
+    "nut": "NUT",
+    "nuv": "NuppelVideo",
+    "obu": "AV1 low overhead OBU",
+    "ogg": "Ogg",
+    "oma": "Sony OpenMG audio",
+    "osq": "raw OSQ",
+    "paf": "Amazing Studio Packed Animation File",
+    "pam_pipe": "piped pam sequence",
+    "pbm_pipe": "piped pbm sequence",
+    "pcx_pipe": "piped pcx sequence",
+    "pdv": "PlayDate Video",
+    "pfm_pipe": "piped pfm sequence",
+    "pgm_pipe": "piped pgm sequence",
+    "pgmyuv_pipe": "piped pgmyuv sequence",
+    "pgx_pipe": "piped pgx sequence",
+    "phm_pipe": "piped phm sequence",
+    "photocd_pipe": "piped photocd sequence",
+    "pictor_pipe": "piped pictor sequence",
+    "pjs": "PJS (Phoenix Japanimation Society) subtitles",
+    "pmp": "Playstation Portable PMP",
+    "png_pipe": "piped png sequence",
+    "pp_bnk": "Pro Pinball Series Soundbank",
+    "ppm_pipe": "piped ppm sequence",
+    "psd_pipe": "piped psd sequence",
+    "psxstr": "Sony Playstation STR",
+    "pva": "TechnoTrend PVA",
+    "pvf": "PVF (Portable Voice Format)",
+    "qcp": "QCP",
+    "qdraw_pipe": "piped qdraw sequence",
+    "qoa": "QOA",
+    "qoi_pipe": "piped qoi sequence",
+    "r3d": "REDCODE R3D",
+    "rawvideo": "raw video",
+    "rcwt": "RCWT (Raw Captions With Time)",
+    "realtext": "RealText subtitle format",
+    "redspark": "RedSpark",
+    "rka": "RKA (RK Audio)",
+    "rl2": "RL2",
+    "rm": "RealMedia",
+    "roq": "id RoQ",
+    "rpl": "RPL / ARMovie",
+    "rsd": "GameCube RSD",
+    "rso": "Lego Mindstorms RSO",
+    "rtp": "RTP input",
+    "rtsp": "RTSP input",
+    "s16be": "PCM signed 16-bit big-endian",
+    "s16le": "PCM signed 16-bit little-endian",
+    "s24be": "PCM signed 24-bit big-endian",
+    "s24le": "PCM signed 24-bit little-endian",
+    "s32be": "PCM signed 32-bit big-endian",
+    "s32le": "PCM signed 32-bit little-endian",
+    "s337m": "SMPTE 337M",
+    "s8": "PCM signed 8-bit",
+    "sami": "SAMI subtitle format",
+    "sap": "SAP input",
+    "sbc": "raw SBC (low-complexity subband codec)",
+    "sbg": "SBaGen binaural beats script",
+    "scc": "Scenarist Closed Captions",
+    "scd": "Square Enix SCD",
+    "sdns": "Xbox SDNS",
+    "sdp": "SDP",
+    "sdr2": "SDR2",
+    "sds": "MIDI Sample Dump Standard",
+    "sdx": "Sample Dump eXchange",
+    "ser": "SER (Simple uncompressed video format for astronomical capturing)",
+    "sga": "Digital Pictures SGA",
+    "sgi_pipe": "piped sgi sequence",
+    "shn": "raw Shorten",
+    "siff": "Beam Software SIFF",
+    "simbiosis_imx": "Simbiosis Interactive IMX",
+    "sln": "Asterisk raw pcm",
+    "smjpeg": "Loki SDL MJPEG",
+    "smk": "Smacker",
+    "smush": "LucasArts Smush",
+    "sol": "Sierra SOL",
+    "sox": "SoX (Sound eXchange) native",
+    "spdif": "IEC 61937 (compressed data in S/PDIF)",
+    "srt": "SubRip subtitle",
+    "stl": "Spruce subtitle format",
+    "subviewer": "SubViewer subtitle format",
+    "subviewer1": "SubViewer v1 subtitle format",
+    "sunrast_pipe": "piped sunrast sequence",
+    "sup": "raw HDMV Presentation Graphic Stream subtitles",
+    "svag": "Konami PS2 SVAG",
+    "svg_pipe": "piped svg sequence",
+    "svs": "Square SVS",
+    "swf": "SWF (ShockWave Flash)",
+    "tak": "raw TAK",
+    "tedcaptions": "TED Talks captions",
+    "thp": "THP",
+    "tiertexseq": "Tiertex Limited SEQ",
+    "tiff_pipe": "piped tiff sequence",
+    "tmv": "8088flex TMV",
+    "truehd": "raw TrueHD",
+    "tta": "TTA (True Audio)",
+    "tty": "Tele-typewriter",
+    "txd": "Renderware TeXture Dictionary",
+    "ty": "TiVo TY Stream",
+    "u16be": "PCM unsigned 16-bit big-endian",
+    "u16le": "PCM unsigned 16-bit little-endian",
+    "u24be": "PCM unsigned 24-bit big-endian",
+    "u24le": "PCM unsigned 24-bit little-endian",
+    "u32be": "PCM unsigned 32-bit big-endian",
+    "u32le": "PCM unsigned 32-bit little-endian",
+    "u8": "PCM unsigned 8-bit",
+    "usm": "CRI USM",
+    "v210": "Uncompressed 4:2:2 10-bit",
+    "v210x": "Uncompressed 4:2:2 10-bit",
+    "vag": "Sony PS2 VAG",
+    "vbn_pipe": "piped vbn sequence",
+    "vc1": "raw VC-1",
+    "vc1test": "VC-1 test bitstream",
+    "vidc": "PCM Archimedes VIDC",
+    "vividas": "Vividas VIV",
+    "vivo": "Vivo",
+    "vmd": "Sierra VMD",
+    "vobsub": "VobSub subtitle format",
+    "voc": "Creative Voice",
+    "vpk": "Sony PS2 VPK",
+    "vplayer": "VPlayer subtitles",
+    "vqf": "Nippon Telegraph and Telephone Corporation (NTT) TwinVQ",
+    "vvc": "raw H.266/VVC video",
+    "w64": "Sony Wave64",
+    "wady": "Marble WADY",
+    "wav": "WAV / WAVE (Waveform Audio)",
+    "wavarc": "Waveform Archiver",
+    "wc3movie": "Wing Commander III movie",
+    "webm_dash_manifest": "WebM DASH Manifest",
+    "webp_anim": "Animated WebP",
+    "webp_pipe": "piped webp sequence",
+    "webvtt": "WebVTT subtitle",
+    "wsaud": "Westwood Studios audio",
+    "wsd": "Wideband Single-bit Data (WSD)",
+    "wsvqa": "Westwood Studios VQA",
+    "wtv": "Windows Television (WTV)",
+    "wv": "WavPack",
+    "wve": "Psion 3 audio",
+    "xa": "Maxis XA",
+    "xbin": "eXtended BINary text (XBIN)",
+    "xbm_pipe": "piped xbm sequence",
+    "xmd": "Konami XMD",
+    "xmv": "Microsoft XMV",
+    "xpm_pipe": "piped xpm sequence",
+    "xvag": "Sony PS3 XVAG",
+    "xwd_pipe": "piped xwd sequence",
+    "xwma": "Microsoft xWMA",
+    "yop": "Psygnosis YOP",
+    "yuv4mpegpipe": "YUV4MPEG pipe"
+  },
+  "decoders": {
+    "=": {
+      "flags": "S.....",
+      "description": "Subtitle"
+    },
+    "012v": {
+      "flags": "V....D",
+      "description": "Uncompressed 4:2:2 10-bit"
+    },
+    "4xm": {
+      "flags": "V....D",
+      "description": "4X Movie"
+    },
+    "8bps": {
+      "flags": "V....D",
+      "description": "QuickTime 8BPS video"
+    },
+    "aasc": {
+      "flags": "V....D",
+      "description": "Autodesk RLE"
+    },
+    "agm": {
+      "flags": "V....D",
+      "description": "Amuse Graphics Movie"
+    },
+    "aic": {
+      "flags": "VF...D",
+      "description": "Apple Intermediate Codec"
+    },
+    "alias_pix": {
+      "flags": "V....D",
+      "description": "Alias/Wavefront PIX image"
+    },
+    "amv": {
+      "flags": "V....D",
+      "description": "AMV Video"
+    },
+    "anm": {
+      "flags": "V....D",
+      "description": "Deluxe Paint Animation"
+    },
+    "ansi": {
+      "flags": "V....D",
+      "description": "ASCII/ANSI art"
+    },
+    "apng": {
+      "flags": "VF...D",
+      "description": "APNG (Animated Portable Network Graphics) image"
+    },
+    "apv": {
+      "flags": "VFS..D",
+      "description": "Advanced Professional Video"
+    },
+    "arbc": {
+      "flags": "V....D",
+      "description": "Gryphon's Anim Compressor"
+    },
+    "argo": {
+      "flags": "V....D",
+      "description": "Argonaut Games Video"
+    },
+    "asv1": {
+      "flags": "V....D",
+      "description": "ASUS V1"
+    },
+    "asv2": {
+      "flags": "V....D",
+      "description": "ASUS V2"
+    },
+    "aura": {
+      "flags": "V....D",
+      "description": "Auravision AURA"
+    },
+    "aura2": {
+      "flags": "V....D",
+      "description": "Auravision Aura 2"
+    },
+    "libaom-av1": {
+      "flags": "V....D",
+      "description": "libaom AV1 (codec av1)"
+    },
+    "av1": {
+      "flags": "V....D",
+      "description": "Alliance for Open Media AV1"
+    },
+    "av1_cuvid": {
+      "flags": "V.....",
+      "description": "Nvidia CUVID AV1 decoder (codec av1)"
+    },
+    "av1_qsv": {
+      "flags": "V....D",
+      "description": "AV1 video (Intel Quick Sync Video acceleration) (codec av1)"
+    },
+    "av1_amf": {
+      "flags": "V.....",
+      "description": "AV1 AMD AMF video decoder (codec av1)"
+    },
+    "avrn": {
+      "flags": "V....D",
+      "description": "Avid AVI Codec"
+    },
+    "avrp": {
+      "flags": "V....D",
+      "description": "Avid 1:1 10-bit RGB Packer"
+    },
+    "avs": {
+      "flags": "V....D",
+      "description": "AVS (Audio Video Standard) video"
+    },
+    "avui": {
+      "flags": "V....D",
+      "description": "Avid Meridien Uncompressed"
+    },
+    "bethsoftvid": {
+      "flags": "V....D",
+      "description": "Bethesda VID video"
+    },
+    "bfi": {
+      "flags": "V....D",
+      "description": "Brute Force & Ignorance"
+    },
+    "binkvideo": {
+      "flags": "V....D",
+      "description": "Bink video"
+    },
+    "bintext": {
+      "flags": "V....D",
+      "description": "Binary text"
+    },
+    "bitpacked": {
+      "flags": "VF....",
+      "description": "Bitpacked"
+    },
+    "bmp": {
+      "flags": "V....D",
+      "description": "BMP (Windows and OS/2 bitmap)"
+    },
+    "bmv_video": {
+      "flags": "V....D",
+      "description": "Discworld II BMV video"
+    },
+    "brender_pix": {
+      "flags": "V....D",
+      "description": "BRender PIX image"
+    },
+    "c93": {
+      "flags": "V....D",
+      "description": "Interplay C93"
+    },
+    "cavs": {
+      "flags": "V....D",
+      "description": "Chinese AVS (Audio Video Standard) (AVS1-P2, JiZhun profile)"
+    },
+    "cdgraphics": {
+      "flags": "V....D",
+      "description": "CD Graphics video"
+    },
+    "cdtoons": {
+      "flags": "V....D",
+      "description": "CDToons video"
+    },
+    "cdxl": {
+      "flags": "V....D",
+      "description": "Commodore CDXL video"
+    },
+    "cfhd": {
+      "flags": "VF...D",
+      "description": "GoPro CineForm HD"
+    },
+    "cinepak": {
+      "flags": "V....D",
+      "description": "Cinepak"
+    },
+    "clearvideo": {
+      "flags": "V....D",
+      "description": "Iterated Systems ClearVideo"
+    },
+    "cljr": {
+      "flags": "V....D",
+      "description": "Cirrus Logic AccuPak"
+    },
+    "cllc": {
+      "flags": "VF...D",
+      "description": "Canopus Lossless Codec"
+    },
+    "eacmv": {
+      "flags": "V....D",
+      "description": "Electronic Arts CMV video (codec cmv)"
+    },
+    "cpia": {
+      "flags": "V....D",
+      "description": "CPiA video format"
+    },
+    "cri": {
+      "flags": "VF...D",
+      "description": "Cintel RAW"
+    },
+    "camstudio": {
+      "flags": "V....D",
+      "description": "CamStudio (codec cscd)"
+    },
+    "cyuv": {
+      "flags": "V....D",
+      "description": "Creative YUV (CYUV)"
+    },
+    "dds": {
+      "flags": "V.S..D",
+      "description": "DirectDraw Surface image decoder"
+    },
+    "dfa": {
+      "flags": "V....D",
+      "description": "Chronomaster DFA"
+    },
+    "dirac": {
+      "flags": "V.S..D",
+      "description": "BBC Dirac VC-2"
+    },
+    "dnxhd": {
+      "flags": "VFS..D",
+      "description": "VC3/DNxHD"
+    },
+    "dpx": {
+      "flags": "VF...D",
+      "description": "DPX (Digital Picture Exchange) image"
+    },
+    "dsicinvideo": {
+      "flags": "V....D",
+      "description": "Delphine Software International CIN video"
+    },
+    "dvvideo": {
+      "flags": "VFS..D",
+      "description": "DV (Digital Video)"
+    },
+    "dxa": {
+      "flags": "V....D",
+      "description": "Feeble Files/ScummVM DXA"
+    },
+    "dxtory": {
+      "flags": "VF...D",
+      "description": "Dxtory"
+    },
+    "dxv": {
+      "flags": "VFS..D",
+      "description": "Resolume DXV"
+    },
+    "escape124": {
+      "flags": "V....D",
+      "description": "Escape 124"
+    },
+    "escape130": {
+      "flags": "V....D",
+      "description": "Escape 130"
+    },
+    "exr": {
+      "flags": "VFS..D",
+      "description": "OpenEXR image"
+    },
+    "ffv1": {
+      "flags": "VFS..D",
+      "description": "FFmpeg video codec #1"
+    },
+    "ffvhuff": {
+      "flags": "VF..BD",
+      "description": "Huffyuv FFmpeg variant"
+    },
+    "fic": {
+      "flags": "V.S..D",
+      "description": "Mirillis FIC"
+    },
+    "fits": {
+      "flags": "V....D",
+      "description": "Flexible Image Transport System"
+    },
+    "flashsv": {
+      "flags": "V....D",
+      "description": "Flash Screen Video v1"
+    },
+    "flashsv2": {
+      "flags": "V....D",
+      "description": "Flash Screen Video v2"
+    },
+    "flic": {
+      "flags": "V....D",
+      "description": "Autodesk Animator Flic video"
+    },
+    "flv": {
+      "flags": "V...BD",
+      "description": "FLV / Sorenson Spark / Sorenson H.263 (Flash Video) (codec flv1)"
+    },
+    "fmvc": {
+      "flags": "V....D",
+      "description": "FM Screen Capture Codec"
+    },
+    "fraps": {
+      "flags": "VF...D",
+      "description": "Fraps"
+    },
+    "frwu": {
+      "flags": "V....D",
+      "description": "Forward Uncompressed"
+    },
+    "g2m": {
+      "flags": "V....D",
+      "description": "Go2Meeting"
+    },
+    "gdv": {
+      "flags": "V....D",
+      "description": "Gremlin Digital Video"
+    },
+    "gem": {
+      "flags": "V....D",
+      "description": "GEM Raster image"
+    },
+    "gif": {
+      "flags": "V....D",
+      "description": "GIF (Graphics Interchange Format)"
+    },
+    "h261": {
+      "flags": "V....D",
+      "description": "H.261"
+    },
+    "h263": {
+      "flags": "V...BD",
+      "description": "H.263 / H.263-1996, H.263+ / H.263-1998 / H.263 version 2"
+    },
+    "h263i": {
+      "flags": "V...BD",
+      "description": "Intel H.263"
+    },
+    "h263p": {
+      "flags": "V...BD",
+      "description": "H.263 / H.263-1996, H.263+ / H.263-1998 / H.263 version 2"
+    },
+    "h264": {
+      "flags": "VFS..D",
+      "description": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10"
+    },
+    "h264_qsv": {
+      "flags": "V....D",
+      "description": "H264 video (Intel Quick Sync Video acceleration) (codec h264)"
+    },
+    "h264_amf": {
+      "flags": "V.....",
+      "description": "H264 AMD AMF video decoder (codec h264)"
+    },
+    "h264_cuvid": {
+      "flags": "V.....",
+      "description": "Nvidia CUVID H264 decoder (codec h264)"
+    },
+    "hap": {
+      "flags": "VFS..D",
+      "description": "Vidvox Hap"
+    },
+    "hdr": {
+      "flags": "VF...D",
+      "description": "HDR (Radiance RGBE format) image"
+    },
+    "hevc": {
+      "flags": "VFS..D",
+      "description": "HEVC (High Efficiency Video Coding)"
+    },
+    "hevc_qsv": {
+      "flags": "V....D",
+      "description": "HEVC video (Intel Quick Sync Video acceleration) (codec hevc)"
+    },
+    "hevc_amf": {
+      "flags": "V.....",
+      "description": "HEVC AMD AMF video decoder (codec hevc)"
+    },
+    "hevc_cuvid": {
+      "flags": "V.....",
+      "description": "Nvidia CUVID HEVC decoder (codec hevc)"
+    },
+    "hnm4video": {
+      "flags": "V....D",
+      "description": "HNM 4 video"
+    },
+    "hq_hqa": {
+      "flags": "V....D",
+      "description": "Canopus HQ/HQA"
+    },
+    "hqx": {
+      "flags": "VFS..D",
+      "description": "Canopus HQX"
+    },
+    "huffyuv": {
+      "flags": "VF..BD",
+      "description": "Huffyuv / HuffYUV"
+    },
+    "hymt": {
+      "flags": "VF..BD",
+      "description": "HuffYUV MT"
+    },
+    "idcinvideo": {
+      "flags": "V....D",
+      "description": "id Quake II CIN video (codec idcin)"
+    },
+    "idf": {
+      "flags": "V....D",
+      "description": "iCEDraw text"
+    },
+    "iff": {
+      "flags": "V....D",
+      "description": "IFF ACBM/ANIM/DEEP/ILBM/PBM/RGB8/RGBN (codec iff_ilbm)"
+    },
+    "imm4": {
+      "flags": "V....D",
+      "description": "Infinity IMM4"
+    },
+    "imm5": {
+      "flags": "V.....",
+      "description": "Infinity IMM5"
+    },
+    "indeo2": {
+      "flags": "V....D",
+      "description": "Intel Indeo 2"
+    },
+    "indeo3": {
+      "flags": "V....D",
+      "description": "Intel Indeo 3"
+    },
+    "indeo4": {
+      "flags": "V....D",
+      "description": "Intel Indeo Video Interactive 4"
+    },
+    "indeo5": {
+      "flags": "V....D",
+      "description": "Intel Indeo Video Interactive 5"
+    },
+    "interplayvideo": {
+      "flags": "V....D",
+      "description": "Interplay MVE video"
+    },
+    "ipu": {
+      "flags": "V....D",
+      "description": "IPU Video"
+    },
+    "jpeg2000": {
+      "flags": "VFS..D",
+      "description": "JPEG 2000"
+    },
+    "jpegls": {
+      "flags": "V....D",
+      "description": "JPEG-LS"
+    },
+    "jv": {
+      "flags": "V....D",
+      "description": "Bitmap Brothers JV video"
+    },
+    "kgv1": {
+      "flags": "V....D",
+      "description": "Kega Game Video"
+    },
+    "kmvc": {
+      "flags": "V....D",
+      "description": "Karl Morton's video codec"
+    },
+    "lagarith": {
+      "flags": "VF...D",
+      "description": "Lagarith lossless"
+    },
+    "lead": {
+      "flags": "V....D",
+      "description": "LEAD MCMP"
+    },
+    "loco": {
+      "flags": "V....D",
+      "description": "LOCO"
+    },
+    "lscr": {
+      "flags": "V....D",
+      "description": "LEAD Screen Capture"
+    },
+    "m101": {
+      "flags": "V....D",
+      "description": "Matrox Uncompressed SD"
+    },
+    "eamad": {
+      "flags": "V....D",
+      "description": "Electronic Arts Madcow Video (codec mad)"
+    },
+    "magicyuv": {
+      "flags": "VFS..D",
+      "description": "MagicYUV video"
+    },
+    "mdec": {
+      "flags": "VF...D",
+      "description": "Sony PlayStation MDEC (Motion DECoder)"
+    },
+    "media100": {
+      "flags": "V....D",
+      "description": "Media 100"
+    },
+    "mimic": {
+      "flags": "VF...D",
+      "description": "Mimic"
+    },
+    "mjpeg": {
+      "flags": "V....D",
+      "description": "MJPEG (Motion JPEG)"
+    },
+    "mjpeg_cuvid": {
+      "flags": "V.....",
+      "description": "Nvidia CUVID MJPEG decoder (codec mjpeg)"
+    },
+    "mjpeg_qsv": {
+      "flags": "V....D",
+      "description": "MJPEG video (Intel Quick Sync Video acceleration) (codec mjpeg)"
+    },
+    "mjpegb": {
+      "flags": "V....D",
+      "description": "Apple MJPEG-B"
+    },
+    "mmvideo": {
+      "flags": "V....D",
+      "description": "American Laser Games MM Video"
+    },
+    "mobiclip": {
+      "flags": "V....D",
+      "description": "MobiClip Video"
+    },
+    "motionpixels": {
+      "flags": "V....D",
+      "description": "Motion Pixels video"
+    },
+    "mpeg1video": {
+      "flags": "V.S.BD",
+      "description": "MPEG-1 video"
+    },
+    "mpeg1_cuvid": {
+      "flags": "V.....",
+      "description": "Nvidia CUVID MPEG1VIDEO decoder (codec mpeg1video)"
+    },
+    "mpeg2video": {
+      "flags": "V.S.BD",
+      "description": "MPEG-2 video"
+    },
+    "mpegvideo": {
+      "flags": "V.S.BD",
+      "description": "MPEG-1 video (codec mpeg2video)"
+    },
+    "mpeg2_qsv": {
+      "flags": "V....D",
+      "description": "MPEG2VIDEO video (Intel Quick Sync Video acceleration) (codec mpeg2video)"
+    },
+    "mpeg2_cuvid": {
+      "flags": "V.....",
+      "description": "Nvidia CUVID MPEG2VIDEO decoder (codec mpeg2video)"
+    },
+    "mpeg4": {
+      "flags": "VF..BD",
+      "description": "MPEG-4 part 2"
+    },
+    "mpeg4_cuvid": {
+      "flags": "V.....",
+      "description": "Nvidia CUVID MPEG4 decoder (codec mpeg4)"
+    },
+    "msa1": {
+      "flags": "V....D",
+      "description": "MS ATC Screen"
+    },
+    "mscc": {
+      "flags": "V....D",
+      "description": "Mandsoft Screen Capture Codec"
+    },
+    "msmpeg4v1": {
+      "flags": "V...BD",
+      "description": "MPEG-4 part 2 Microsoft variant version 1"
+    },
+    "msmpeg4v2": {
+      "flags": "V...BD",
+      "description": "MPEG-4 part 2 Microsoft variant version 2"
+    },
+    "msmpeg4": {
+      "flags": "V...BD",
+      "description": "MPEG-4 part 2 Microsoft variant version 3 (codec msmpeg4v3)"
+    },
+    "msp2": {
+      "flags": "V....D",
+      "description": "Microsoft Paint (MSP) version 2"
+    },
+    "msrle": {
+      "flags": "V....D",
+      "description": "Microsoft RLE"
+    },
+    "mss1": {
+      "flags": "V....D",
+      "description": "MS Screen 1"
+    },
+    "mss2": {
+      "flags": "V....D",
+      "description": "MS Windows Media Video V9 Screen"
+    },
+    "msvideo1": {
+      "flags": "V....D",
+      "description": "Microsoft Video 1"
+    },
+    "mszh": {
+      "flags": "VF...D",
+      "description": "LCL (LossLess Codec Library) MSZH"
+    },
+    "mts2": {
+      "flags": "V....D",
+      "description": "MS Expression Encoder Screen"
+    },
+    "mv30": {
+      "flags": "V....D",
+      "description": "MidiVid 3.0"
+    },
+    "mvc1": {
+      "flags": "V....D",
+      "description": "Silicon Graphics Motion Video Compressor 1"
+    },
+    "mvc2": {
+      "flags": "V....D",
+      "description": "Silicon Graphics Motion Video Compressor 2"
+    },
+    "mvdv": {
+      "flags": "V....D",
+      "description": "MidiVid VQ"
+    },
+    "mvha": {
+      "flags": "V....D",
+      "description": "MidiVid Archive Codec"
+    },
+    "mwsc": {
+      "flags": "V....D",
+      "description": "MatchWare Screen Capture Codec"
+    },
+    "mxpeg": {
+      "flags": "V....D",
+      "description": "Mobotix MxPEG video"
+    },
+    "notchlc": {
+      "flags": "VF...D",
+      "description": "NotchLC"
+    },
+    "nuv": {
+      "flags": "V....D",
+      "description": "NuppelVideo/RTJPEG"
+    },
+    "paf_video": {
+      "flags": "V....D",
+      "description": "Amazing Studio Packed Animation File Video"
+    },
+    "pam": {
+      "flags": "V....D",
+      "description": "PAM (Portable AnyMap) image"
+    },
+    "pbm": {
+      "flags": "V....D",
+      "description": "PBM (Portable BitMap) image"
+    },
+    "pcx": {
+      "flags": "V....D",
+      "description": "PC Paintbrush PCX image"
+    },
+    "pdv": {
+      "flags": "V....D",
+      "description": "PDV (PlayDate Video)"
+    },
+    "pfm": {
+      "flags": "V....D",
+      "description": "PFM (Portable FloatMap) image"
+    },
+    "pgm": {
+      "flags": "V....D",
+      "description": "PGM (Portable GrayMap) image"
+    },
+    "pgmyuv": {
+      "flags": "V....D",
+      "description": "PGMYUV (Portable GrayMap YUV) image"
+    },
+    "pgx": {
+      "flags": "V....D",
+      "description": "PGX (JPEG2000 Test Format)"
+    },
+    "phm": {
+      "flags": "V....D",
+      "description": "PHM (Portable HalfFloatMap) image"
+    },
+    "photocd": {
+      "flags": "VF...D",
+      "description": "Kodak Photo CD"
+    },
+    "pictor": {
+      "flags": "V....D",
+      "description": "Pictor/PC Paint"
+    },
+    "pixlet": {
+      "flags": "VF...D",
+      "description": "Apple Pixlet"
+    },
+    "png": {
+      "flags": "VF...D",
+      "description": "PNG (Portable Network Graphics) image"
+    },
+    "ppm": {
+      "flags": "V....D",
+      "description": "PPM (Portable PixelMap) image"
+    },
+    "prores": {
+      "flags": "VFS..D",
+      "description": "Apple ProRes (iCodec Pro)"
+    },
+    "prores_raw": {
+      "flags": "VFS..D",
+      "description": "Apple ProRes RAW"
+    },
+    "prosumer": {
+      "flags": "V....D",
+      "description": "Brooktree ProSumer Video"
+    },
+    "psd": {
+      "flags": "VF...D",
+      "description": "Photoshop PSD file"
+    },
+    "ptx": {
+      "flags": "V....D",
+      "description": "V.Flash PTX image"
+    },
+    "qdraw": {
+      "flags": "V....D",
+      "description": "Apple QuickDraw"
+    },
+    "qoi": {
+      "flags": "VF...D",
+      "description": "QOI (Quite OK Image format) image"
+    },
+    "qpeg": {
+      "flags": "V....D",
+      "description": "Q-team QPEG"
+    },
+    "qtrle": {
+      "flags": "V....D",
+      "description": "QuickTime Animation (RLE) video"
+    },
+    "r10k": {
+      "flags": "V....D",
+      "description": "AJA Kona 10-bit RGB Codec"
+    },
+    "r210": {
+      "flags": "V....D",
+      "description": "Uncompressed RGB 10-bit"
+    },
+    "rasc": {
+      "flags": "V....D",
+      "description": "RemotelyAnywhere Screen Capture"
+    },
+    "rawvideo": {
+      "flags": "V.....",
+      "description": "raw video"
+    },
+    "rl2": {
+      "flags": "V....D",
+      "description": "RL2 video"
+    },
+    "roqvideo": {
+      "flags": "V....D",
+      "description": "id RoQ video (codec roq)"
+    },
+    "rpza": {
+      "flags": "V....D",
+      "description": "QuickTime video (RPZA)"
+    },
+    "rscc": {
+      "flags": "V....D",
+      "description": "innoHeim/Rsupport Screen Capture Codec"
+    },
+    "rtv1": {
+      "flags": "VF...D",
+      "description": "RTV1 (RivaTuner Video)"
+    },
+    "rv10": {
+      "flags": "V....D",
+      "description": "RealVideo 1.0"
+    },
+    "rv20": {
+      "flags": "V....D",
+      "description": "RealVideo 2.0"
+    },
+    "rv30": {
+      "flags": "VF...D",
+      "description": "RealVideo 3.0"
+    },
+    "rv40": {
+      "flags": "VF...D",
+      "description": "RealVideo 4.0"
+    },
+    "rv60": {
+      "flags": "V.S..D",
+      "description": "RealVideo 6.0"
+    },
+    "sanm": {
+      "flags": "V....D",
+      "description": "LucasArts SANM/Smush video"
+    },
+    "scpr": {
+      "flags": "V....D",
+      "description": "ScreenPressor"
+    },
+    "screenpresso": {
+      "flags": "V....D",
+      "description": "Screenpresso"
+    },
+    "sga": {
+      "flags": "V....D",
+      "description": "Digital Pictures SGA Video"
+    },
+    "sgi": {
+      "flags": "V....D",
+      "description": "SGI image"
+    },
+    "sgirle": {
+      "flags": "V....D",
+      "description": "Silicon Graphics RLE 8-bit video"
+    },
+    "sheervideo": {
+      "flags": "VF...D",
+      "description": "BitJazz SheerVideo"
+    },
+    "simbiosis_imx": {
+      "flags": "V....D",
+      "description": "Simbiosis Interactive IMX Video"
+    },
+    "smackvid": {
+      "flags": "V....D",
+      "description": "Smacker video (codec smackvideo)"
+    },
+    "smc": {
+      "flags": "V....D",
+      "description": "QuickTime Graphics (SMC)"
+    },
+    "smvjpeg": {
+      "flags": "V....D",
+      "description": "SMV JPEG"
+    },
+    "snow": {
+      "flags": "V....D",
+      "description": "Snow"
+    },
+    "sp5x": {
+      "flags": "V....D",
+      "description": "Sunplus JPEG (SP5X)"
+    },
+    "speedhq": {
+      "flags": "VFS..D",
+      "description": "NewTek SpeedHQ"
+    },
+    "srgc": {
+      "flags": "V....D",
+      "description": "Screen Recorder Gold Codec"
+    },
+    "sunrast": {
+      "flags": "V....D",
+      "description": "Sun Rasterfile image"
+    },
+    "svq1": {
+      "flags": "V....D",
+      "description": "Sorenson Vector Quantizer 1 / Sorenson Video 1 / SVQ1"
+    },
+    "svq3": {
+      "flags": "V...BD",
+      "description": "Sorenson Vector Quantizer 3 / Sorenson Video 3 / SVQ3"
+    },
+    "targa": {
+      "flags": "V....D",
+      "description": "Truevision Targa image"
+    },
+    "targa_y216": {
+      "flags": "V....D",
+      "description": "Pinnacle TARGA CineWave YUV16"
+    },
+    "tdsc": {
+      "flags": "V....D",
+      "description": "TDSC"
+    },
+    "eatgq": {
+      "flags": "V....D",
+      "description": "Electronic Arts TGQ video (codec tgq)"
+    },
+    "eatgv": {
+      "flags": "V....D",
+      "description": "Electronic Arts TGV video (codec tgv)"
+    },
+    "theora": {
+      "flags": "VF..BD",
+      "description": "Theora"
+    },
+    "thp": {
+      "flags": "V....D",
+      "description": "Nintendo Gamecube THP video"
+    },
+    "tiertexseqvideo": {
+      "flags": "V....D",
+      "description": "Tiertex Limited SEQ video"
+    },
+    "tiff": {
+      "flags": "VF...D",
+      "description": "TIFF image"
+    },
+    "tmv": {
+      "flags": "V....D",
+      "description": "8088flex TMV"
+    },
+    "eatqi": {
+      "flags": "V....D",
+      "description": "Electronic Arts TQI Video (codec tqi)"
+    },
+    "truemotion1": {
+      "flags": "V....D",
+      "description": "Duck TrueMotion 1.0"
+    },
+    "truemotion2": {
+      "flags": "V....D",
+      "description": "Duck TrueMotion 2.0"
+    },
+    "truemotion2rt": {
+      "flags": "V....D",
+      "description": "Duck TrueMotion 2.0 Real Time"
+    },
+    "camtasia": {
+      "flags": "V....D",
+      "description": "TechSmith Screen Capture Codec (codec tscc)"
+    },
+    "tscc2": {
+      "flags": "V....D",
+      "description": "TechSmith Screen Codec 2"
+    },
+    "txd": {
+      "flags": "V....D",
+      "description": "Renderware TXD (TeXture Dictionary) image"
+    },
+    "ultimotion": {
+      "flags": "V....D",
+      "description": "IBM UltiMotion (codec ulti)"
+    },
+    "utvideo": {
+      "flags": "VF...D",
+      "description": "Ut Video"
+    },
+    "v210": {
+      "flags": "VFS..D",
+      "description": "Uncompressed 4:2:2 10-bit"
+    },
+    "v210x": {
+      "flags": "V....D",
+      "description": "Uncompressed 4:2:2 10-bit"
+    },
+    "vb": {
+      "flags": "V....D",
+      "description": "Beam Software VB"
+    },
+    "vble": {
+      "flags": "VF...D",
+      "description": "VBLE Lossless Codec"
+    },
+    "vbn": {
+      "flags": "V.S..D",
+      "description": "Vizrt Binary Image"
+    },
+    "vc1": {
+      "flags": "V....D",
+      "description": "SMPTE VC-1"
+    },
+    "vc1_qsv": {
+      "flags": "V....D",
+      "description": "VC1 video (Intel Quick Sync Video acceleration) (codec vc1)"
+    },
+    "vc1_cuvid": {
+      "flags": "V.....",
+      "description": "Nvidia CUVID VC1 decoder (codec vc1)"
+    },
+    "vc1image": {
+      "flags": "V....D",
+      "description": "Windows Media Video 9 Image v2"
+    },
+    "vcr1": {
+      "flags": "V....D",
+      "description": "ATI VCR1"
+    },
+    "xl": {
+      "flags": "V....D",
+      "description": "Miro VideoXL (codec vixl)"
+    },
+    "vmdvideo": {
+      "flags": "V....D",
+      "description": "Sierra VMD video"
+    },
+    "vmix": {
+      "flags": "VFS..D",
+      "description": "vMix Video"
+    },
+    "vmnc": {
+      "flags": "V....D",
+      "description": "VMware Screen Codec / VMware Video"
+    },
+    "vnull": {
+      "flags": "V....D",
+      "description": "null video"
+    },
+    "vp3": {
+      "flags": "VF..BD",
+      "description": "On2 VP3"
+    },
+    "vp4": {
+      "flags": "VF..BD",
+      "description": "On2 VP4"
+    },
+    "vp5": {
+      "flags": "V....D",
+      "description": "On2 VP5"
+    },
+    "vp6": {
+      "flags": "V....D",
+      "description": "On2 VP6"
+    },
+    "vp6a": {
+      "flags": "V.S..D",
+      "description": "On2 VP6 (Flash version, with alpha channel)"
+    },
+    "vp6f": {
+      "flags": "V....D",
+      "description": "On2 VP6 (Flash version)"
+    },
+    "vp7": {
+      "flags": "V....D",
+      "description": "On2 VP7"
+    },
+    "vp8": {
+      "flags": "VFS..D",
+      "description": "On2 VP8"
+    },
+    "libvpx": {
+      "flags": "V....D",
+      "description": "libvpx VP8 (codec vp8)"
+    },
+    "vp8_cuvid": {
+      "flags": "V.....",
+      "description": "Nvidia CUVID VP8 decoder (codec vp8)"
+    },
+    "vp8_qsv": {
+      "flags": "V....D",
+      "description": "VP8 video (Intel Quick Sync Video acceleration) (codec vp8)"
+    },
+    "vp9": {
+      "flags": "VFS..D",
+      "description": "Google VP9"
+    },
+    "libvpx-vp9": {
+      "flags": "V.....",
+      "description": "libvpx VP9 (codec vp9)"
+    },
+    "vp9_amf": {
+      "flags": "V.....",
+      "description": "VP9 AMD AMF video decoder (codec vp9)"
+    },
+    "vp9_cuvid": {
+      "flags": "V.....",
+      "description": "Nvidia CUVID VP9 decoder (codec vp9)"
+    },
+    "vp9_qsv": {
+      "flags": "V....D",
+      "description": "VP9 video (Intel Quick Sync Video acceleration) (codec vp9)"
+    },
+    "vqc": {
+      "flags": "V....D",
+      "description": "ViewQuest VQC"
+    },
+    "vvc": {
+      "flags": "V....D",
+      "description": "VVC (Versatile Video Coding)"
+    },
+    "vvc_qsv": {
+      "flags": "V....D",
+      "description": "VVC video (Intel Quick Sync Video acceleration) (codec vvc)"
+    },
+    "wbmp": {
+      "flags": "VF...D",
+      "description": "WBMP (Wireless Application Protocol Bitmap) image"
+    },
+    "wcmv": {
+      "flags": "V....D",
+      "description": "WinCAM Motion Video"
+    },
+    "webp": {
+      "flags": "VF...D",
+      "description": "WebP image"
+    },
+    "webp_anim": {
+      "flags": "V.S..D",
+      "description": "Animated WebP image"
+    },
+    "wmv1": {
+      "flags": "V...BD",
+      "description": "Windows Media Video 7"
+    },
+    "wmv2": {
+      "flags": "V...BD",
+      "description": "Windows Media Video 8"
+    },
+    "wmv3": {
+      "flags": "V....D",
+      "description": "Windows Media Video 9"
+    },
+    "wmv3image": {
+      "flags": "V....D",
+      "description": "Windows Media Video 9 Image"
+    },
+    "wnv1": {
+      "flags": "V....D",
+      "description": "Winnov WNV1"
+    },
+    "wrapped_avframe": {
+      "flags": "V.....",
+      "description": "AVPacket to AVFrame passthrough"
+    },
+    "vqavideo": {
+      "flags": "V....D",
+      "description": "Westwood Studios VQA (Vector Quantized Animation) video (codec ws_vqa)"
+    },
+    "xan_wc3": {
+      "flags": "V....D",
+      "description": "Wing Commander III / Xan"
+    },
+    "xan_wc4": {
+      "flags": "V....D",
+      "description": "Wing Commander IV / Xxan"
+    },
+    "xbin": {
+      "flags": "V....D",
+      "description": "eXtended BINary text"
+    },
+    "xbm": {
+      "flags": "V....D",
+      "description": "XBM (X BitMap) image"
+    },
+    "xface": {
+      "flags": "V....D",
+      "description": "X-face image"
+    },
+    "xpm": {
+      "flags": "V....D",
+      "description": "XPM (X PixMap) image"
+    },
+    "xwd": {
+      "flags": "V....D",
+      "description": "XWD (X Window Dump) image"
+    },
+    "y41p": {
+      "flags": "V....D",
+      "description": "Uncompressed YUV 4:1:1 12-bit"
+    },
+    "ylc": {
+      "flags": "VF...D",
+      "description": "YUY2 Lossless Codec"
+    },
+    "yop": {
+      "flags": "V....D",
+      "description": "Psygnosis YOP Video"
+    },
+    "yuv4": {
+      "flags": "V....D",
+      "description": "Uncompressed packed 4:2:0"
+    },
+    "zerocodec": {
+      "flags": "V....D",
+      "description": "ZeroCodec Lossless Video"
+    },
+    "zlib": {
+      "flags": "VF...D",
+      "description": "LCL (LossLess Codec Library) ZLIB"
+    },
+    "zmbv": {
+      "flags": "V....D",
+      "description": "Zip Motion Blocks Video"
+    },
+    "8svx_exp": {
+      "flags": "A....D",
+      "description": "8SVX exponential"
+    },
+    "8svx_fib": {
+      "flags": "A....D",
+      "description": "8SVX fibonacci"
+    },
+    "aac": {
+      "flags": "A....D",
+      "description": "AAC (Advanced Audio Coding)"
+    },
+    "aac_fixed": {
+      "flags": "A....D",
+      "description": "AAC (Advanced Audio Coding) (codec aac)"
+    },
+    "aac_latm": {
+      "flags": "A....D",
+      "description": "AAC LATM (Advanced Audio Coding LATM syntax)"
+    },
+    "ac3": {
+      "flags": "A....D",
+      "description": "ATSC A/52A (AC-3)"
+    },
+    "ac3_fixed": {
+      "flags": "A....D",
+      "description": "ATSC A/52A (AC-3) (codec ac3)"
+    },
+    "acelp.kelvin": {
+      "flags": "A....D",
+      "description": "Sipro ACELP.KELVIN"
+    },
+    "adpcm_4xm": {
+      "flags": "A....D",
+      "description": "ADPCM 4X Movie"
+    },
+    "adpcm_adx": {
+      "flags": "A....D",
+      "description": "SEGA CRI ADX ADPCM"
+    },
+    "adpcm_afc": {
+      "flags": "A....D",
+      "description": "ADPCM Nintendo Gamecube AFC"
+    },
+    "adpcm_agm": {
+      "flags": "A....D",
+      "description": "ADPCM AmuseGraphics Movie"
+    },
+    "adpcm_aica": {
+      "flags": "A....D",
+      "description": "ADPCM Yamaha AICA"
+    },
+    "adpcm_argo": {
+      "flags": "A....D",
+      "description": "ADPCM Argonaut Games"
+    },
+    "adpcm_circus": {
+      "flags": "A....D",
+      "description": "ADPCM Circus"
+    },
+    "adpcm_ct": {
+      "flags": "A....D",
+      "description": "ADPCM Creative Technology"
+    },
+    "adpcm_dtk": {
+      "flags": "A....D",
+      "description": "ADPCM Nintendo Gamecube DTK"
+    },
+    "adpcm_ea": {
+      "flags": "A....D",
+      "description": "ADPCM Electronic Arts"
+    },
+    "adpcm_ea_maxis_xa": {
+      "flags": "A....D",
+      "description": "ADPCM Electronic Arts Maxis CDROM XA"
+    },
+    "adpcm_ea_r1": {
+      "flags": "A....D",
+      "description": "ADPCM Electronic Arts R1"
+    },
+    "adpcm_ea_r2": {
+      "flags": "A....D",
+      "description": "ADPCM Electronic Arts R2"
+    },
+    "adpcm_ea_r3": {
+      "flags": "A....D",
+      "description": "ADPCM Electronic Arts R3"
+    },
+    "adpcm_ea_xas": {
+      "flags": "A....D",
+      "description": "ADPCM Electronic Arts XAS"
+    },
+    "g722": {
+      "flags": "A....D",
+      "description": "G.722 ADPCM (codec adpcm_g722)"
+    },
+    "g726": {
+      "flags": "A....D",
+      "description": "G.726 ADPCM (codec adpcm_g726)"
+    },
+    "g726le": {
+      "flags": "A....D",
+      "description": "G.726 ADPCM little-endian (codec adpcm_g726le)"
+    },
+    "adpcm_ima_acorn": {
+      "flags": "A....D",
+      "description": "ADPCM IMA Acorn Replay"
+    },
+    "adpcm_ima_alp": {
+      "flags": "A....D",
+      "description": "ADPCM IMA High Voltage Software ALP"
+    },
+    "adpcm_ima_amv": {
+      "flags": "A....D",
+      "description": "ADPCM IMA AMV"
+    },
+    "adpcm_ima_apc": {
+      "flags": "A....D",
+      "description": "ADPCM IMA CRYO APC"
+    },
+    "adpcm_ima_apm": {
+      "flags": "A....D",
+      "description": "ADPCM IMA Ubisoft APM"
+    },
+    "adpcm_ima_cunning": {
+      "flags": "A....D",
+      "description": "ADPCM IMA Cunning Developments"
+    },
+    "adpcm_ima_dat4": {
+      "flags": "A....D",
+      "description": "ADPCM IMA Eurocom DAT4"
+    },
+    "adpcm_ima_dk3": {
+      "flags": "A....D",
+      "description": "ADPCM IMA Duck DK3"
+    },
+    "adpcm_ima_dk4": {
+      "flags": "A....D",
+      "description": "ADPCM IMA Duck DK4"
+    },
+    "adpcm_ima_ea_eacs": {
+      "flags": "A....D",
+      "description": "ADPCM IMA Electronic Arts EACS"
+    },
+    "adpcm_ima_ea_sead": {
+      "flags": "A....D",
+      "description": "ADPCM IMA Electronic Arts SEAD"
+    },
+    "adpcm_ima_escape": {
+      "flags": "A....D",
+      "description": "ADPCM IMA Acorn Escape"
+    },
+    "adpcm_ima_hvqm2": {
+      "flags": "A....D",
+      "description": "ADPCM IMA HVQM2"
+    },
+    "adpcm_ima_hvqm4": {
+      "flags": "A....D",
+      "description": "ADPCM IMA HVQM4"
+    },
+    "adpcm_ima_iss": {
+      "flags": "A....D",
+      "description": "ADPCM IMA Funcom ISS"
+    },
+    "adpcm_ima_magix": {
+      "flags": "A....D",
+      "description": "ADPCM IMA Magix"
+    },
+    "adpcm_ima_moflex": {
+      "flags": "A....D",
+      "description": "ADPCM IMA MobiClip MOFLEX"
+    },
+    "adpcm_ima_mtf": {
+      "flags": "A....D",
+      "description": "ADPCM IMA Capcom's MT Framework"
+    },
+    "adpcm_ima_oki": {
+      "flags": "A....D",
+      "description": "ADPCM IMA Dialogic OKI"
+    },
+    "adpcm_ima_pda": {
+      "flags": "A....D",
+      "description": "ADPCM IMA PlayDate"
+    },
+    "adpcm_ima_qt": {
+      "flags": "A....D",
+      "description": "ADPCM IMA QuickTime"
+    },
+    "adpcm_ima_rad": {
+      "flags": "A....D",
+      "description": "ADPCM IMA Radical"
+    },
+    "adpcm_ima_smjpeg": {
+      "flags": "A....D",
+      "description": "ADPCM IMA Loki SDL MJPEG"
+    },
+    "adpcm_ima_ssi": {
+      "flags": "A....D",
+      "description": "ADPCM IMA Simon & Schuster Interactive"
+    },
+    "adpcm_ima_wav": {
+      "flags": "A....D",
+      "description": "ADPCM IMA WAV"
+    },
+    "adpcm_ima_ws": {
+      "flags": "A....D",
+      "description": "ADPCM IMA Westwood"
+    },
+    "adpcm_ima_xbox": {
+      "flags": "A....D",
+      "description": "ADPCM IMA Xbox"
+    },
+    "adpcm_ms": {
+      "flags": "A....D",
+      "description": "ADPCM Microsoft"
+    },
+    "adpcm_mtaf": {
+      "flags": "A....D",
+      "description": "ADPCM MTAF"
+    },
+    "adpcm_n64": {
+      "flags": "A....D",
+      "description": "ADPCM Silicon Graphics N64"
+    },
+    "adpcm_psx": {
+      "flags": "A....D",
+      "description": "ADPCM Playstation"
+    },
+    "adpcm_psxc": {
+      "flags": "A....D",
+      "description": "ADPCM Playstation C"
+    },
+    "adpcm_sanyo": {
+      "flags": "A....D",
+      "description": "ADPCM Sanyo"
+    },
+    "adpcm_sbpro_2": {
+      "flags": "A....D",
+      "description": "ADPCM Sound Blaster Pro 2-bit"
+    },
+    "adpcm_sbpro_3": {
+      "flags": "A....D",
+      "description": "ADPCM Sound Blaster Pro 2.6-bit"
+    },
+    "adpcm_sbpro_4": {
+      "flags": "A....D",
+      "description": "ADPCM Sound Blaster Pro 4-bit"
+    },
+    "adpcm_swf": {
+      "flags": "A....D",
+      "description": "ADPCM Shockwave Flash"
+    },
+    "adpcm_thp": {
+      "flags": "A....D",
+      "description": "ADPCM Nintendo THP"
+    },
+    "adpcm_thp_le": {
+      "flags": "A....D",
+      "description": "ADPCM Nintendo THP (little-endian)"
+    },
+    "adpcm_vima": {
+      "flags": "A....D",
+      "description": "LucasArts VIMA audio"
+    },
+    "adpcm_xa": {
+      "flags": "A....D",
+      "description": "ADPCM CDROM XA"
+    },
+    "adpcm_xmd": {
+      "flags": "A....D",
+      "description": "ADPCM Konami XMD"
+    },
+    "adpcm_yamaha": {
+      "flags": "A....D",
+      "description": "ADPCM Yamaha"
+    },
+    "adpcm_zork": {
+      "flags": "A....D",
+      "description": "ADPCM Zork"
+    },
+    "ahx": {
+      "flags": "A....D",
+      "description": "CRI AHX"
+    },
+    "alac": {
+      "flags": "AF...D",
+      "description": "ALAC (Apple Lossless Audio Codec)"
+    },
+    "amrnb": {
+      "flags": "A....D",
+      "description": "AMR-NB (Adaptive Multi-Rate NarrowBand) (codec amr_nb)"
+    },
+    "libopencore_amrnb": {
+      "flags": "A....D",
+      "description": "OpenCORE AMR-NB (Adaptive Multi-Rate Narrow-Band) (codec amr_nb)"
+    },
+    "amrwb": {
+      "flags": "A....D",
+      "description": "AMR-WB (Adaptive Multi-Rate WideBand) (codec amr_wb)"
+    },
+    "libopencore_amrwb": {
+      "flags": "A....D",
+      "description": "OpenCORE AMR-WB (Adaptive Multi-Rate Wide-Band) (codec amr_wb)"
+    },
+    "anull": {
+      "flags": "A....D",
+      "description": "null audio"
+    },
+    "apac": {
+      "flags": "A....D",
+      "description": "Marian's A-pac audio"
+    },
+    "ape": {
+      "flags": "A....D",
+      "description": "Monkey's Audio"
+    },
+    "aptx": {
+      "flags": "A....D",
+      "description": "aptX (Audio Processing Technology for Bluetooth)"
+    },
+    "aptx_hd": {
+      "flags": "A....D",
+      "description": "aptX HD (Audio Processing Technology for Bluetooth)"
+    },
+    "atrac1": {
+      "flags": "A....D",
+      "description": "ATRAC1 (Adaptive TRansform Acoustic Coding)"
+    },
+    "atrac3": {
+      "flags": "A....D",
+      "description": "ATRAC3 (Adaptive TRansform Acoustic Coding 3)"
+    },
+    "atrac3al": {
+      "flags": "A....D",
+      "description": "ATRAC3 AL (Adaptive TRansform Acoustic Coding 3 Advanced Lossless)"
+    },
+    "atrac3plus": {
+      "flags": "A....D",
+      "description": "ATRAC3+ (Adaptive TRansform Acoustic Coding 3+) (codec atrac3p)"
+    },
+    "atrac3plusal": {
+      "flags": "A....D",
+      "description": "ATRAC3+ AL (Adaptive TRansform Acoustic Coding 3+ Advanced Lossless) (codec atrac3pal)"
+    },
+    "atrac9": {
+      "flags": "A....D",
+      "description": "ATRAC9 (Adaptive TRansform Acoustic Coding 9)"
+    },
+    "on2avc": {
+      "flags": "A....D",
+      "description": "On2 Audio for Video Codec (codec avc)"
+    },
+    "binkaudio_dct": {
+      "flags": "A....D",
+      "description": "Bink Audio (DCT)"
+    },
+    "binkaudio_rdft": {
+      "flags": "A....D",
+      "description": "Bink Audio (RDFT)"
+    },
+    "bmv_audio": {
+      "flags": "A....D",
+      "description": "Discworld II BMV audio"
+    },
+    "bonk": {
+      "flags": "A....D",
+      "description": "Bonk audio"
+    },
+    "cbd2_dpcm": {
+      "flags": "A....D",
+      "description": "DPCM Cuberoot-Delta-Exact"
+    },
+    "comfortnoise": {
+      "flags": "A....D",
+      "description": "RFC 3389 comfort noise generator"
+    },
+    "cook": {
+      "flags": "A....D",
+      "description": "Cook / Cooker / Gecko (RealAudio G2)"
+    },
+    "derf_dpcm": {
+      "flags": "A....D",
+      "description": "DPCM Xilam DERF"
+    },
+    "dfpwm": {
+      "flags": "A....D",
+      "description": "DFPWM1a audio"
+    },
+    "dolby_e": {
+      "flags": "A....D",
+      "description": "Dolby E"
+    },
+    "dsd_lsbf": {
+      "flags": "A.S..D",
+      "description": "DSD (Direct Stream Digital), least significant bit first"
+    },
+    "dsd_lsbf_planar": {
+      "flags": "A.S..D",
+      "description": "DSD (Direct Stream Digital), least significant bit first, planar"
+    },
+    "dsd_msbf": {
+      "flags": "A.S..D",
+      "description": "DSD (Direct Stream Digital), most significant bit first"
+    },
+    "dsd_msbf_planar": {
+      "flags": "A.S..D",
+      "description": "DSD (Direct Stream Digital), most significant bit first, planar"
+    },
+    "dsicinaudio": {
+      "flags": "A....D",
+      "description": "Delphine Software International CIN audio"
+    },
+    "dss_sp": {
+      "flags": "A....D",
+      "description": "Digital Speech Standard - Standard Play mode (DSS SP)"
+    },
+    "dst": {
+      "flags": "A....D",
+      "description": "DST (Digital Stream Transfer)"
+    },
+    "dca": {
+      "flags": "A....D",
+      "description": "DCA (DTS Coherent Acoustics) (codec dts)"
+    },
+    "dvaudio": {
+      "flags": "A....D",
+      "description": "Ulead DV Audio"
+    },
+    "eac3": {
+      "flags": "A....D",
+      "description": "ATSC A/52B (AC-3, E-AC-3)"
+    },
+    "evrc": {
+      "flags": "A....D",
+      "description": "EVRC (Enhanced Variable Rate Codec)"
+    },
+    "fastaudio": {
+      "flags": "A....D",
+      "description": "MobiClip FastAudio"
+    },
+    "flac": {
+      "flags": "AF...D",
+      "description": "FLAC (Free Lossless Audio Codec)"
+    },
+    "ftr": {
+      "flags": "A....D",
+      "description": "FTR Voice"
+    },
+    "g723_1": {
+      "flags": "A....D",
+      "description": "G.723.1"
+    },
+    "g728": {
+      "flags": "A....D",
+      "description": "G.728)"
+    },
+    "g729": {
+      "flags": "A....D",
+      "description": "G.729"
+    },
+    "gremlin_dpcm": {
+      "flags": "A....D",
+      "description": "DPCM Gremlin"
+    },
+    "gsm": {
+      "flags": "A....D",
+      "description": "GSM"
+    },
+    "libgsm": {
+      "flags": "A....D",
+      "description": "libgsm GSM (codec gsm)"
+    },
+    "gsm_ms": {
+      "flags": "A....D",
+      "description": "GSM Microsoft variant"
+    },
+    "libgsm_ms": {
+      "flags": "A....D",
+      "description": "libgsm GSM Microsoft variant (codec gsm_ms)"
+    },
+    "hca": {
+      "flags": "A....D",
+      "description": "CRI HCA"
+    },
+    "hcom": {
+      "flags": "A....D",
+      "description": "HCOM Audio"
+    },
+    "iac": {
+      "flags": "A....D",
+      "description": "IAC (Indeo Audio Coder)"
+    },
+    "ilbc": {
+      "flags": "A....D",
+      "description": "iLBC (Internet Low Bitrate Codec)"
+    },
+    "imc": {
+      "flags": "A....D",
+      "description": "IMC (Intel Music Coder)"
+    },
+    "interplay_dpcm": {
+      "flags": "A....D",
+      "description": "DPCM Interplay"
+    },
+    "interplayacm": {
+      "flags": "A....D",
+      "description": "Interplay ACM"
+    },
+    "mace3": {
+      "flags": "A....D",
+      "description": "MACE (Macintosh Audio Compression/Expansion) 3:1"
+    },
+    "mace6": {
+      "flags": "A....D",
+      "description": "MACE (Macintosh Audio Compression/Expansion) 6:1"
+    },
+    "metasound": {
+      "flags": "A....D",
+      "description": "Voxware MetaSound"
+    },
+    "misc4": {
+      "flags": "A....D",
+      "description": "Micronas SC-4 Audio"
+    },
+    "mlp": {
+      "flags": "A....D",
+      "description": "MLP (Meridian Lossless Packing)"
+    },
+    "mp1": {
+      "flags": "A....D",
+      "description": "MP1 (MPEG audio layer 1)"
+    },
+    "mp1float": {
+      "flags": "A....D",
+      "description": "MP1 (MPEG audio layer 1) (codec mp1)"
+    },
+    "mp2": {
+      "flags": "A....D",
+      "description": "MP2 (MPEG audio layer 2)"
+    },
+    "mp2float": {
+      "flags": "A....D",
+      "description": "MP2 (MPEG audio layer 2) (codec mp2)"
+    },
+    "mp3float": {
+      "flags": "A....D",
+      "description": "MP3 (MPEG audio layer 3) (codec mp3)"
+    },
+    "mp3": {
+      "flags": "A....D",
+      "description": "MP3 (MPEG audio layer 3)"
+    },
+    "mp3adufloat": {
+      "flags": "A....D",
+      "description": "ADU (Application Data Unit) MP3 (MPEG audio layer 3) (codec mp3adu)"
+    },
+    "mp3adu": {
+      "flags": "A....D",
+      "description": "ADU (Application Data Unit) MP3 (MPEG audio layer 3)"
+    },
+    "mp3on4float": {
+      "flags": "A....D",
+      "description": "MP3onMP4 (codec mp3on4)"
+    },
+    "mp3on4": {
+      "flags": "A....D",
+      "description": "MP3onMP4"
+    },
+    "als": {
+      "flags": "A....D",
+      "description": "MPEG-4 Audio Lossless Coding (ALS) (codec mp4als)"
+    },
+    "msnsiren": {
+      "flags": "A....D",
+      "description": "MSN Siren"
+    },
+    "mpc7": {
+      "flags": "A....D",
+      "description": "Musepack SV7 (codec musepack7)"
+    },
+    "mpc8": {
+      "flags": "A....D",
+      "description": "Musepack SV8 (codec musepack8)"
+    },
+    "nellymoser": {
+      "flags": "A....D",
+      "description": "Nellymoser Asao"
+    },
+    "opus": {
+      "flags": "A....D",
+      "description": "Opus"
+    },
+    "libopus": {
+      "flags": "A....D",
+      "description": "libopus Opus (codec opus)"
+    },
+    "osq": {
+      "flags": "A....D",
+      "description": "OSQ (Original Sound Quality)"
+    },
+    "paf_audio": {
+      "flags": "A....D",
+      "description": "Amazing Studio Packed Animation File Audio"
+    },
+    "pcm_alaw": {
+      "flags": "A....D",
+      "description": "PCM A-law / G.711 A-law"
+    },
+    "pcm_bluray": {
+      "flags": "A....D",
+      "description": "PCM signed 16|20|24-bit big-endian for Blu-ray media"
+    },
+    "pcm_dvd": {
+      "flags": "A....D",
+      "description": "PCM signed 16|20|24-bit big-endian for DVD media"
+    },
+    "pcm_f16le": {
+      "flags": "A....D",
+      "description": "PCM 16.8 floating point little-endian"
+    },
+    "pcm_f24le": {
+      "flags": "A....D",
+      "description": "PCM 24.0 floating point little-endian"
+    },
+    "pcm_f32be": {
+      "flags": "A....D",
+      "description": "PCM 32-bit floating point big-endian"
+    },
+    "pcm_f32le": {
+      "flags": "A....D",
+      "description": "PCM 32-bit floating point little-endian"
+    },
+    "pcm_f64be": {
+      "flags": "A....D",
+      "description": "PCM 64-bit floating point big-endian"
+    },
+    "pcm_f64le": {
+      "flags": "A....D",
+      "description": "PCM 64-bit floating point little-endian"
+    },
+    "pcm_lxf": {
+      "flags": "A....D",
+      "description": "PCM signed 20-bit little-endian planar"
+    },
+    "pcm_mulaw": {
+      "flags": "A....D",
+      "description": "PCM mu-law / G.711 mu-law"
+    },
+    "pcm_s16be": {
+      "flags": "A....D",
+      "description": "PCM signed 16-bit big-endian"
+    },
+    "pcm_s16be_planar": {
+      "flags": "A....D",
+      "description": "PCM signed 16-bit big-endian planar"
+    },
+    "pcm_s16le": {
+      "flags": "A....D",
+      "description": "PCM signed 16-bit little-endian"
+    },
+    "pcm_s16le_planar": {
+      "flags": "A....D",
+      "description": "PCM signed 16-bit little-endian planar"
+    },
+    "pcm_s24be": {
+      "flags": "A....D",
+      "description": "PCM signed 24-bit big-endian"
+    },
+    "pcm_s24daud": {
+      "flags": "A....D",
+      "description": "PCM D-Cinema audio signed 24-bit"
+    },
+    "pcm_s24le": {
+      "flags": "A....D",
+      "description": "PCM signed 24-bit little-endian"
+    },
+    "pcm_s24le_planar": {
+      "flags": "A....D",
+      "description": "PCM signed 24-bit little-endian planar"
+    },
+    "pcm_s32be": {
+      "flags": "A....D",
+      "description": "PCM signed 32-bit big-endian"
+    },
+    "pcm_s32le": {
+      "flags": "A....D",
+      "description": "PCM signed 32-bit little-endian"
+    },
+    "pcm_s32le_planar": {
+      "flags": "A....D",
+      "description": "PCM signed 32-bit little-endian planar"
+    },
+    "pcm_s64be": {
+      "flags": "A....D",
+      "description": "PCM signed 64-bit big-endian"
+    },
+    "pcm_s64le": {
+      "flags": "A....D",
+      "description": "PCM signed 64-bit little-endian"
+    },
+    "pcm_s8": {
+      "flags": "A....D",
+      "description": "PCM signed 8-bit"
+    },
+    "pcm_s8_planar": {
+      "flags": "A....D",
+      "description": "PCM signed 8-bit planar"
+    },
+    "pcm_sga": {
+      "flags": "A....D",
+      "description": "PCM SGA"
+    },
+    "pcm_u16be": {
+      "flags": "A....D",
+      "description": "PCM unsigned 16-bit big-endian"
+    },
+    "pcm_u16le": {
+      "flags": "A....D",
+      "description": "PCM unsigned 16-bit little-endian"
+    },
+    "pcm_u24be": {
+      "flags": "A....D",
+      "description": "PCM unsigned 24-bit big-endian"
+    },
+    "pcm_u24le": {
+      "flags": "A....D",
+      "description": "PCM unsigned 24-bit little-endian"
+    },
+    "pcm_u32be": {
+      "flags": "A....D",
+      "description": "PCM unsigned 32-bit big-endian"
+    },
+    "pcm_u32le": {
+      "flags": "A....D",
+      "description": "PCM unsigned 32-bit little-endian"
+    },
+    "pcm_u8": {
+      "flags": "A....D",
+      "description": "PCM unsigned 8-bit"
+    },
+    "pcm_vidc": {
+      "flags": "A....D",
+      "description": "PCM Archimedes VIDC"
+    },
+    "qcelp": {
+      "flags": "A....D",
+      "description": "QCELP / PureVoice"
+    },
+    "qdm2": {
+      "flags": "A....D",
+      "description": "QDesign Music Codec 2"
+    },
+    "qdmc": {
+      "flags": "A....D",
+      "description": "QDesign Music Codec 1"
+    },
+    "qoa": {
+      "flags": "A....D",
+      "description": "QOA (Quite OK Audio)"
+    },
+    "real_144": {
+      "flags": "A....D",
+      "description": "RealAudio 1.0 (14.4K) (codec ra_144)"
+    },
+    "real_288": {
+      "flags": "A....D",
+      "description": "RealAudio 2.0 (28.8K) (codec ra_288)"
+    },
+    "ralf": {
+      "flags": "A....D",
+      "description": "RealAudio Lossless"
+    },
+    "rka": {
+      "flags": "A....D",
+      "description": "RKA (RK Audio)"
+    },
+    "roq_dpcm": {
+      "flags": "A....D",
+      "description": "DPCM id RoQ"
+    },
+    "s302m": {
+      "flags": "A....D",
+      "description": "SMPTE 302M"
+    },
+    "sbc": {
+      "flags": "A....D",
+      "description": "SBC (low-complexity subband codec)"
+    },
+    "sdx2_dpcm": {
+      "flags": "A....D",
+      "description": "DPCM Squareroot-Delta-Exact"
+    },
+    "shorten": {
+      "flags": "A....D",
+      "description": "Shorten"
+    },
+    "sipr": {
+      "flags": "A....D",
+      "description": "RealAudio SIPR / ACELP.NET"
+    },
+    "siren": {
+      "flags": "A....D",
+      "description": "Siren"
+    },
+    "smackaud": {
+      "flags": "A....D",
+      "description": "Smacker audio (codec smackaudio)"
+    },
+    "sol_dpcm": {
+      "flags": "A....D",
+      "description": "DPCM Sol"
+    },
+    "speex": {
+      "flags": "A....D",
+      "description": "Speex"
+    },
+    "libspeex": {
+      "flags": "A....D",
+      "description": "libspeex Speex (codec speex)"
+    },
+    "tak": {
+      "flags": "AF...D",
+      "description": "TAK (Tom's lossless Audio Kompressor)"
+    },
+    "truehd": {
+      "flags": "A....D",
+      "description": "TrueHD"
+    },
+    "truespeech": {
+      "flags": "A....D",
+      "description": "DSP Group TrueSpeech"
+    },
+    "tta": {
+      "flags": "AF...D",
+      "description": "TTA (True Audio)"
+    },
+    "twinvq": {
+      "flags": "A....D",
+      "description": "VQF TwinVQ"
+    },
+    "vmdaudio": {
+      "flags": "A....D",
+      "description": "Sierra VMD audio"
+    },
+    "vorbis": {
+      "flags": "A....D",
+      "description": "Vorbis"
+    },
+    "libvorbis": {
+      "flags": "A.....",
+      "description": "libvorbis (codec vorbis)"
+    },
+    "wady_dpcm": {
+      "flags": "A....D",
+      "description": "DPCM Marble WADY"
+    },
+    "wavarc": {
+      "flags": "A....D",
+      "description": "Waveform Archiver"
+    },
+    "wavesynth": {
+      "flags": "A....D",
+      "description": "Wave synthesis pseudo-codec"
+    },
+    "wavpack": {
+      "flags": "AFS..D",
+      "description": "WavPack"
+    },
+    "ws_snd1": {
+      "flags": "A....D",
+      "description": "Westwood Audio (SND1) (codec westwood_snd1)"
+    },
+    "wmalossless": {
+      "flags": "A....D",
+      "description": "Windows Media Audio Lossless"
+    },
+    "wmapro": {
+      "flags": "A....D",
+      "description": "Windows Media Audio 9 Professional"
+    },
+    "wmav1": {
+      "flags": "A....D",
+      "description": "Windows Media Audio 1"
+    },
+    "wmav2": {
+      "flags": "A....D",
+      "description": "Windows Media Audio 2"
+    },
+    "wmavoice": {
+      "flags": "A....D",
+      "description": "Windows Media Audio Voice"
+    },
+    "xan_dpcm": {
+      "flags": "A....D",
+      "description": "DPCM Xan"
+    },
+    "xma1": {
+      "flags": "A....D",
+      "description": "Xbox Media Audio 1"
+    },
+    "xma2": {
+      "flags": "A....D",
+      "description": "Xbox Media Audio 2"
+    },
+    "ssa": {
+      "flags": "S.....",
+      "description": "ASS (Advanced SubStation Alpha) subtitle (codec ass)"
+    },
+    "ass": {
+      "flags": "S.....",
+      "description": "ASS (Advanced SubStation Alpha) subtitle"
+    },
+    "dvbsub": {
+      "flags": "S.....",
+      "description": "DVB subtitles (codec dvb_subtitle)"
+    },
+    "dvdsub": {
+      "flags": "S.....",
+      "description": "DVD subtitles (codec dvd_subtitle)"
+    },
+    "cc_dec": {
+      "flags": "S.....",
+      "description": "Closed Captions (EIA-608 / CEA-708) (codec eia_608)"
+    },
+    "pgssub": {
+      "flags": "S.....",
+      "description": "HDMV Presentation Graphic Stream subtitles (codec hdmv_pgs_subtitle)"
+    },
+    "jacosub": {
+      "flags": "S.....",
+      "description": "JACOsub subtitle"
+    },
+    "microdvd": {
+      "flags": "S.....",
+      "description": "MicroDVD subtitle"
+    },
+    "mov_text": {
+      "flags": "S.....",
+      "description": "3GPP Timed Text subtitle"
+    },
+    "mpl2": {
+      "flags": "S.....",
+      "description": "MPL2 subtitle"
+    },
+    "pjs": {
+      "flags": "S.....",
+      "description": "PJS subtitle"
+    },
+    "realtext": {
+      "flags": "S.....",
+      "description": "RealText subtitle"
+    },
+    "sami": {
+      "flags": "S.....",
+      "description": "SAMI subtitle"
+    },
+    "stl": {
+      "flags": "S.....",
+      "description": "Spruce subtitle format"
+    },
+    "srt": {
+      "flags": "S.....",
+      "description": "SubRip subtitle (codec subrip)"
+    },
+    "subrip": {
+      "flags": "S.....",
+      "description": "SubRip subtitle"
+    },
+    "subviewer": {
+      "flags": "S.....",
+      "description": "SubViewer subtitle"
+    },
+    "subviewer1": {
+      "flags": "S.....",
+      "description": "SubViewer1 subtitle"
+    },
+    "text": {
+      "flags": "S.....",
+      "description": "Raw text subtitle"
+    },
+    "vplayer": {
+      "flags": "S.....",
+      "description": "VPlayer subtitle"
+    },
+    "webvtt": {
+      "flags": "S.....",
+      "description": "WebVTT subtitle"
+    },
+    "xsub": {
+      "flags": "S.....",
+      "description": "XSUB"
+    }
+  }
+}

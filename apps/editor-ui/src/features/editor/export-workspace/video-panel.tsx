@@ -69,6 +69,7 @@ export function VideoPanel({ controller }: { controller: WorkspaceController }) 
   const resolutionValue = RESOLUTION_PRESETS.find(
     (p) => p.width === v.width && p.height === v.height,
   );
+  const [customSize, setCustomSize] = useState(!resolutionValue);
   const qualityDescription =
     v.rateControl === "cbr"
       ? "Constant bitrate: predictable file size and smooth streaming, at the cost of detail in complex frames."
@@ -77,9 +78,12 @@ export function VideoPanel({ controller }: { controller: WorkspaceController }) 
         : `Constant quality on this codec's real scale (${scale.min}–${scale.max}). Lower values keep more detail and produce larger files.`;
 
   const setResolution = (value: string) => {
-    if (value === "custom") return;
+    if (value === "custom") { setCustomSize(true); return; }
     const preset = RESOLUTION_PRESETS.find((p) => `${p.width}x${p.height}` === value);
-    if (preset) patchVideo(controller, { width: preset.width, height: preset.height });
+    if (preset) {
+      setCustomSize(false);
+      patchVideo(controller, { width: preset.width, height: preset.height });
+    }
   };
   const setWidth = (width: number) => {
     const next = Math.round(width / 2) * 2;
@@ -99,18 +103,21 @@ export function VideoPanel({ controller }: { controller: WorkspaceController }) 
     const container = value as ExportContainer;
     const nextCodecs = legalCodecs(container, caps);
     const nextAudios = legalAudioCodecs(container, caps);
-    controller.update((current) => ({
-      ...current,
-      container,
-      video: { ...current.video, codec: nextCodecs.includes(current.video.codec as never) ? current.video.codec : nextCodecs[0] ?? "h264" },
-      audio: {
-        ...current.audio,
-        codec: nextAudios.includes(current.audio.codec as never)
-          ? current.audio.codec
-          : (nextAudios.find((a) => a !== "none") ?? "none"),
-        enabled: nextAudios.some((a) => a !== "none") && current.audio.enabled,
-      },
-    }));
+    controller.update((current) => {
+      const codec = nextCodecs.includes(current.video.codec as never) ? current.video.codec : nextCodecs[0] ?? "h264";
+      return {
+        ...current,
+        container,
+        video: { ...current.video, codec, ...(codec !== current.video.codec ? { profile: undefined, level: undefined } : {}) },
+        audio: {
+          ...current.audio,
+          codec: nextAudios.includes(current.audio.codec as never)
+            ? current.audio.codec
+            : (nextAudios.find((a) => a !== "none") ?? "none"),
+          enabled: nextAudios.some((a) => a !== "none") && current.audio.enabled,
+        },
+      };
+    });
   };
 
   return (
@@ -133,7 +140,8 @@ export function VideoPanel({ controller }: { controller: WorkspaceController }) 
               label: CODEC_LABELS[codec],
               reason: isSequence(config.container) ? "This container accepts one codec only." : undefined,
             }))}
-            onChange={(codec) => patchVideo(controller, { codec })}
+            onChange={(codec) => patchVideo(controller, codec === v.codec
+              ? { codec } : { codec, profile: undefined, level: undefined })}
             reason={codecs.length === 0 ? "No compatible encoder reported by this shell." : undefined}
           />
         </Field>
@@ -160,7 +168,7 @@ export function VideoPanel({ controller }: { controller: WorkspaceController }) 
           <div className="flex items-center gap-1.5">
             <Select
               ariaLabel="Resolution preset"
-              value={resolutionValue ? `${resolutionValue.width}x${resolutionValue.height}` : "custom"}
+              value={!customSize && resolutionValue ? `${resolutionValue.width}x${resolutionValue.height}` : "custom"}
               options={[
                 ...RESOLUTION_PRESETS.map((p) => ({
                   value: `${p.width}x${p.height}`,
@@ -184,7 +192,7 @@ export function VideoPanel({ controller }: { controller: WorkspaceController }) 
             </button>
           </div>
         </Field>
-        {!resolutionValue ? (
+        {customSize || !resolutionValue ? (
           <Field label="Custom size" hint="even pixel values only">
             <div className="flex items-center gap-1.5">
               <NumberInput ariaLabel="Width" value={v.width} min={16} max={8192} step={2} onChange={setWidth} />

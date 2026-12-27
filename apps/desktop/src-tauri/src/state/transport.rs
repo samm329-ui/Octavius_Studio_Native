@@ -67,11 +67,20 @@ pub(crate) fn follow_audio_session_readiness(
 ) -> bool {
     let ready = session.audio_ready_at_ms(time_ms);
     if session.is_playing() && !ready {
+        tracing::debug!(target: "native_preview", time_ms, audio_ms = session.playhead_ms(),
+            "audio.destination-held");
         session.pause();
         session.set_buffering(true);
+    }
+    if session.is_buffering() && !ready {
+        // The video clock may advance after the hold timeout. Keep the worker
+        // preparing the live destination, without seeking on every tick.
+        session.request_preparation_at_ms(time_ms);
     } else if !session.is_playing() && session.is_buffering() && ready {
         // Only a session explicitly parked by this gate is resumed. A user
         // pause or an underrun auto-pause must stay parked.
+        tracing::debug!(target: "native_preview", time_ms, audio_ms = session.playhead_ms(),
+            "audio.destination-ready");
         session.play_at(time_ms);
     }
     session.is_playing()

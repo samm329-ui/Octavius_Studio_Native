@@ -1,14 +1,14 @@
 {
- "generatedAt": "2026-12-24",
+ "generatedAt": "2026-12-26",
  "universe": {
-  "sourceFiles": 3613,
-  "sourceLines": 1606613,
+  "sourceFiles": 3671,
+  "sourceLines": 1625765,
   "note": "Source-code extensions from data/file-inventory.json; JSON fixtures and recorded test outputs are data, not implementation."
  },
  "areas": {
   "apps/desktop": {
-   "sourceFiles": 280,
-   "sourceLines": 118416,
+   "sourceFiles": 284,
+   "sourceLines": 122027,
    "regions": [
     "ipc",
     "sh-runtime",
@@ -20,7 +20,7 @@
     "me-providers",
     "me-ingest"
    ],
-   "explicitlyCitedFiles": 92,
+   "explicitlyCitedFiles": 96,
    "citedSamples": [
     "apps/desktop/src-tauri/src/media_providers/slots.rs",
     "apps/desktop/src-tauri/src/app.rs",
@@ -34,8 +34,8 @@
    "verdict": "mapped: area assigned to regions and at least one file cited as direct evidence"
   },
   "apps/editor-ui": {
-   "sourceFiles": 1331,
-   "sourceLines": 275188,
+   "sourceFiles": 1355,
+   "sourceLines": 278323,
    "regions": [
     "ui-shell",
     "ui-panels",
@@ -45,7 +45,7 @@
     "fe-bridge",
     "fe-ai"
    ],
-   "explicitlyCitedFiles": 227,
+   "explicitlyCitedFiles": 242,
    "citedSamples": [
     "apps/editor-ui/src/features/editor/editor.tsx",
     "apps/editor-ui/src/features/editor/panel-visibility-context.tsx",
@@ -60,7 +60,7 @@
   },
   "connector": {
    "sourceFiles": 23,
-   "sourceLines": 2801,
+   "sourceLines": 2778,
    "regions": [
     "connector"
    ],
@@ -78,8 +78,8 @@
    "verdict": "mapped: area assigned to regions and at least one file cited as direct evidence"
   },
   "rust/engine": {
-   "sourceFiles": 918,
-   "sourceLines": 311179,
+   "sourceFiles": 926,
+   "sourceLines": 313451,
    "regions": [
     "eng-core",
     "eng-app",
@@ -92,7 +92,7 @@
     "ai-clipping",
     "vcs"
    ],
-   "explicitlyCitedFiles": 158,
+   "explicitlyCitedFiles": 162,
    "citedSamples": [
     "rust/engine/crates/octavius-app/src/dispatch.rs",
     "rust/engine/crates/octavius-playback/src/engine.rs",
@@ -106,8 +106,8 @@
    "verdict": "mapped: area assigned to regions and at least one file cited as direct evidence"
   },
   "rust/export": {
-   "sourceFiles": 559,
-   "sourceLines": 250068,
+   "sourceFiles": 578,
+   "sourceLines": 259963,
    "regions": [
     "ev-core",
     "rd-cpu",
@@ -122,7 +122,7 @@
     "ai-mask",
     "me-decode"
    ],
-   "explicitlyCitedFiles": 131,
+   "explicitlyCitedFiles": 151,
    "citedSamples": [
     "rust/export/crates/decoder/src/types.rs",
     "rust/export/crates/decoder/src/video_provider.rs",
@@ -137,7 +137,7 @@
   },
   "rust/vendor": {
    "sourceFiles": 59,
-   "sourceLines": 15329,
+   "sourceLines": 15274,
    "regions": [
     "tech-ext"
    ],
@@ -149,7 +149,7 @@
   },
   "scripts": {
    "sourceFiles": 4,
-   "sourceLines": 852,
+   "sourceLines": 848,
    "regions": [
     "build-tooling"
    ],
@@ -165,7 +165,7 @@
   },
   "tools": {
    "sourceFiles": 35,
-   "sourceLines": 9793,
+   "sourceLines": 9758,
    "regions": [
     "build-tooling"
    ],
@@ -175,7 +175,7 @@
   },
   "verify": {
    "sourceFiles": 72,
-   "sourceLines": 6629,
+   "sourceLines": 6557,
    "regions": [
     "build-tooling"
    ],

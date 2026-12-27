@@ -81,10 +81,17 @@ function bannerFor(state: Exclude<PreviewSurfaceState, "live">): string {
 			return "Native preview is off";
 		case "failed":
 			return snapshot.detail ?? "The preview stream reported a failure.";
-		case "waiting":
-			return nativePreviewStreamState() === "failed"
-				? "Native preview stream failed — see the execution readout"
+		case "waiting": {
+			if (nativePreviewStreamState() === "failed") {
+				return "Native preview stream failed — see the execution readout";
+			}
+			// A monitor never goes black on a missing frame; it retains the
+			// last one. Say so explicitly instead of letting a stale frame
+			// (often the previous playback raster) read as the current image.
+			return snapshot.framesPresented > 0
+				? "Updating preview — showing the previous frame"
 				: "Buffering preview…";
+		}
 	}
 }
 
@@ -386,6 +393,19 @@ const NativePreviewSurface: React.FC<NativePreviewSurfaceProps> = ({
 					{skippedSources.length} clip
 					{skippedSources.length === 1 ? "" : "s"} not shown
 				</div>
+			)}
+			{(state === "waiting" || state === "failed") && (
+				<div
+					data-native-preview-stale=""
+					aria-hidden="true"
+					style={{
+						position: "absolute",
+						inset: 0,
+						background: "rgba(8,10,12,0.42)",
+						pointerEvents: "none",
+						zIndex: 15,
+					}}
+				/>
 			)}
 			{state !== "live" && (
 				<div

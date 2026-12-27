@@ -51,7 +51,7 @@ pub const VCS_ENABLED: bool = false;
 /// it manages the existing one. `parking_lot::Mutex` gives `Send + Sync` for
 /// Tauri's `State`, with poisoning-free interior mutability.
 pub struct AppState {
-    pub store: Mutex<Store>,
+    pub store: Arc<Mutex<Store>>,
     /// Native playback transport clock. The authoritative playhead truth still
     /// lives in the `Store` (via `SET_PLAYHEAD`); this engine is the per-frame
     /// authority during playback and mirrors into the store after every tick /
@@ -400,6 +400,11 @@ pub browser: Mutex<browser::runtime::BrowserRuntimeManager>,
     pub playback_preroll: Mutex<Option<PlaybackPreroll>>,
     /// Active file path for the authoritative project on disk.
     pub current_project_path: Mutex<Option<PathBuf>>,
+    /// Serializes project replacement and publication of file/VCS ownership.
+    /// Ordinary content edits continue to use the Store lock.
+    pub(crate) project_lifecycle: Arc<Mutex<()>>,
+    /// Orders file saves, including their completion, without blocking the async runtime.
+    pub(crate) project_save_serial: tokio::sync::Mutex<()>,
     /// P0-7: single-use capabilities issued by native project dialogs. The
     /// renderer presents a token; it never supplies a save/load path.
     pub project_io_caps: Mutex<crate::state::ProjectIoCapabilities>,
@@ -543,7 +548,7 @@ impl AppState {
         seed.project.id = "unhydrated-native-placeholder".to_string();
 
         Self {
-            store: Mutex::new(seed),
+            store: Arc::new(Mutex::new(seed)),
             playback: Mutex::new(PlaybackEngine::new()),
             playback_preroll: Mutex::new(None),
             preview: Mutex::new(PreviewConfig::default()),
@@ -631,6 +636,8 @@ impl AppState {
             preview_render: preview_render::PreviewRenderHolder::new(),
             historical_preview: Mutex::new(None),
             current_project_path: Mutex::new(None),
+            project_lifecycle: Arc::new(Mutex::new(())),
+            project_save_serial: tokio::sync::Mutex::new(()),
             project_io_caps: Mutex::new(crate::state::ProjectIoCapabilities::new()),
             vcs_engine: Mutex::new(None),
             saved_revision: AtomicU64::new(0),

@@ -223,7 +223,7 @@ pub(crate) fn ensure_supported_high_precision_color(
     color: &DecodedColorMetadata,
 ) -> Result<()> {
     for (name, tag) in [
-        ("matrix", color.source.matrix.unsupported_name()),
+        ("matrix", crate::frame::unsupported_source_matrix(color)),
         ("range", color.source.range.unsupported_name()),
         ("transfer", color.source.transfer.unsupported_name()),
         ("primaries", color.source.primaries.unsupported_name()),
@@ -378,6 +378,7 @@ pub struct VideoProvider {
     /// Depth of the probed source samples. The legacy `get_frame` path remains
     /// RGBA8; `get_canonical_frame` uses this to retain high-bit-depth input.
     pub(crate) source_bit_depth: u8,
+    source_alpha: ner_color::frame::AlphaMode,
 }
 
 impl VideoProvider {
@@ -478,6 +479,7 @@ impl VideoProvider {
             // Explicit fallback until a probe installs the real metadata.
             color: DecodedColorMetadata::transport_default(),
             source_bit_depth: 8,
+            source_alpha: ner_color::frame::AlphaMode::Opaque,
         }
     }
 
@@ -509,6 +511,7 @@ impl VideoProvider {
         provider.decode_policy = crate::ffmpeg::decode_policy_for(&info);
         provider.color = info.decoded_color(ConversionBackend::FfmpegSwscale);
         provider.source_bit_depth = info.decode_info().bit_depth;
+        provider.source_alpha = crate::frame::source_rgba8_alpha(info.pixel_format.as_deref());
         Ok(provider)
     }
 
@@ -547,6 +550,7 @@ impl VideoProvider {
         provider.decode_policy = crate::ffmpeg::decode_policy_for(&info);
         provider.color = info.decoded_color(ConversionBackend::FfmpegSwscale);
         provider.source_bit_depth = info.decode_info().bit_depth;
+        provider.source_alpha = crate::frame::source_rgba8_alpha(info.pixel_format.as_deref());
         Ok(provider)
     }
 
@@ -1286,6 +1290,8 @@ impl FrameProvider for VideoProvider {
         self.fps
     }
 
+    fn rgba8_alpha_mode(&self) -> ner_color::frame::AlphaMode { self.source_alpha }
+
     fn decoded_color(&self) -> DecodedColorMetadata {
         self.color.clone()
     }
@@ -1295,7 +1301,7 @@ impl FrameProvider for VideoProvider {
 
         if self.source_bit_depth <= 8 {
             let frame = self.get_frame(time_ms)?;
-            return crate::frame::video_frame_to_canonical_with_color(&frame, &self.color)
+            return crate::frame::video_frame_to_canonical_with_alpha(&frame, &self.color, self.source_alpha)
                 .map_err(Into::into);
         }
         decode_high_precision_canonical(
