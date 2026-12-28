@@ -24,14 +24,14 @@
  *
  * Backend selection: `resolveExportTransport()` reads
  * `localStorage["octavius.exportBackend"]` (`"tauri-ipc"` | `"legacy-ws"`).
- * Default is `"legacy-ws"` until the old-vs-new parity gate passes; flip the
- * flag per-machine to dogfood the native path. Outside the shell this module
+ * Desktop uses Tauri IPC because the legacy loopback WebSocket is outside the
+ * desktop CSP. Outside the shell this module
  * always reports unavailable (null) so the browser export path is untouched.
  */
 
 import type { ExportSnapshot } from "./export/types";
 import { coerceFormat, defaultFormat, type ExportFormat } from "./export/export-formats";
-import { invokeNative, isNativeShell, listenNativeEvent } from "../bridge/native-event-bridge";
+import { invokeNative, isNativeShell, subscribeNativeEvent } from "../bridge/native-event-bridge";
 import { nativeFileUrl } from "../bridge/native-asset-url";
 import { canonicalRational } from "../settings/sequence-settings-model";
 import type {
@@ -43,8 +43,9 @@ export type ExportTransport = "tauri-ipc" | "legacy-ws";
 
 const FLAG_KEY = "octavius.exportBackend";
 
-/** Which native transport to use. Legacy WS until the parity gate passes. */
+/** Desktop IPC is available within the packaged application's CSP. */
 export function resolveExportTransport(): ExportTransport {
+  if (isNativeShell()) return "tauri-ipc";
   try {
     if (typeof localStorage !== "undefined") {
       const flag = localStorage.getItem(FLAG_KEY);
@@ -136,79 +137,120 @@ export async function tryTauriExport(
     return canonicalRational(scaled, 1000);
   };
   const rate = rateOf(snapshot);
-  const jobId = await invoke("octavius_export_start", {
-    outputPath: "",
-    assetDir: "",
-    fps: Math.max(1, Math.round(rate.num / rate.den)),
-    fpsNum: rate.num,
-    fpsDen: rate.den,
-    width: snapshot.width,
-    height: snapshot.height,
-    container: chosen.container,
-    codec: chosen.codec,
-    audioCodec: chosen.audio,
-    quality: chosen.quality,
-    // Bound the render to the computed work area (frames -> ms, exact
-    // rational rate) so the shell no longer exports the whole sequence.
-    rangeInMs: (snapshot.startFrame * rate.den * 1000) / rate.num,
-    rangeOutMs: (snapshot.endFrame * rate.den * 1000) / rate.num,
-  });
-  // Surfaced so the UI's Cancel action can reach `octavius_export_cancel`.
-  onJobId?.(jobId);
-
-  return new Promise<NativeExportResult>((resolve, reject) => {
-    let settled = false;
-    const settle = (fn: () => void) => {
-      if (settled) return;
-      settled = true;
-      unlistenProgress?.();
-      unlistenDone?.();
-      fn();
-    };
-
-    const unlistenProgress = listenNativeEvent<TauriExportProgressEvent>(
-      "octavius://export-progress",
-      (payload) => {
-        if (payload.job_id !== jobId) return;
-        onProgress?.({
-          state: payload.stage || "rendering",
-          percent: Math.round(payload.progress_0_1 * 100),
-          frameIndex: payload.done_frames ?? 0,
-          totalFrames: payload.total_frames ?? 0,
-          message: payload.message || payload.stage || "",
-        });
-      },
-    );
-
-    const unlistenDone = listenNativeEvent<TauriExportDoneEvent>(
-      "octavius://export-done",
-      (payload) => {
-        if (payload.job_id !== jobId) return;
-        if (payload.ok && !payload.cancelled) {
-          const durationMs = Date.now() - startedAt;
-          console.log(`[Export Tauri] Complete: ${payload.output} (${durationMs}ms)`);
-          settle(() =>
-            resolve({
-              // Filesystem path → playable asset-protocol URL for `<video>`.
-              downloadUrl: nativeFileUrl(payload.output),
-              // The path itself is what the save dialog copies from.
-              localPath: payload.output,
-              jobId,
-              durationMs,
-            }),
-          );
-        } else if (payload.cancelled) {
-          settle(() => reject(new Error("Export cancelled")));
+  let jobId: string | null = null;
+  let finish: ((payload: TauriExportDoneEvent) => void) | null = null;
+  const progress = subscribeNativeEvent<TauriExportProgressEvent>(
+    "octavius://export-progress",
+    (payload) => {
+      if (!jobId || payload.job_id !== jobId) return;
+      onProgress?.({
+        state: payload.stage || "rendering",
+        percent: Math.round(payload.progress_0_1 * 100),
+        frameIndex: payload.done_frames ?? 0,
+        totalFrames: payload.total_frames ?? 0,
+        message: payload.message || payload.stage || "",
+      });
+    },
+  );
+  const done = subscribeNativeEvent<TauriExportDoneEvent>(
+    "octavius://export-done",
+    (payload) => {
+      if (jobId && payload.job_id === jobId) finish?.(payload);
+    },
+  );
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let registrationTimer: ReturnType<typeof setTimeout> | undefined;
+  let settled = false;
+  try {
+    await Promise.race([
+      Promise.all([progress.ready, done.ready]),
+      new Promise<never>((_, reject) => {
+        registrationTimer = setTimeout(() => reject(new Error("Native export listener registration timed out")), 10000);
+      }),
+    ]);
+    if (registrationTimer !== undefined) clearTimeout(registrationTimer);
+    const activeId: string = await invoke("octavius_export_start", {
+      outputPath: "",
+      assetDir: "",
+      fps: Math.max(1, Math.round(rate.num / rate.den)),
+      fpsNum: rate.num,
+      fpsDen: rate.den,
+      width: snapshot.width,
+      height: snapshot.height,
+      container: chosen.container,
+      codec: chosen.codec,
+      audioCodec: chosen.audio,
+      quality: chosen.quality,
+      // Bound the render to the computed work area (frames -> ms, exact
+      // rational rate) so the shell no longer exports the whole sequence.
+      rangeInMs: (snapshot.startFrame * rate.den * 1000) / rate.num,
+      rangeOutMs: (snapshot.endFrame * rate.den * 1000) / rate.num,
+    });
+    jobId = activeId;
+    onJobId?.(activeId);
+    return await new Promise<NativeExportResult>((resolve, reject) => {
+      const settle = (payload: TauriExportDoneEvent) => {
+        if (settled) return;
+        settled = true;
+        if (timer !== undefined) clearTimeout(timer);
+        if (payload.ok && !payload.cancelled && payload.output) {
+          resolve({
+            downloadUrl: nativeFileUrl(payload.output),
+            localPath: payload.output,
+            jobId: activeId,
+            durationMs: Date.now() - startedAt,
+          });
         } else {
-          settle(() => reject(new Error(payload.error || "Tauri export failed")));
+          reject(new Error(payload.cancelled ? "Export cancelled" : payload.error || "Tauri export failed"));
         }
-      },
-    );
-
-    if (!unlistenProgress || !unlistenDone) {
-      settle(() => reject(new Error("Native event bridge unavailable")));
-    }
-  });
+      };
+      finish = settle;
+      let failures = 0;
+      const recover = async () => {
+        if (settled) return;
+        try {
+          const pending = invokeNative<Array<{
+            id: string; status: "Idle" | "Queued" | "Running" | "Done" | "Failed" | "Cancelled";
+            output: string | null; error: string | null;
+          }>>("octavius_export_status");
+          if (!pending) throw new Error("Native shell unavailable");
+          const jobs = await pending;
+          if (settled) return;
+          const job = jobs.find((entry) => entry.id === activeId);
+          if (!job) {
+            settled = true;
+            reject(new Error(`Export status unknown or expired: ${activeId}`));
+            return;
+          }
+          failures = 0;
+          if (job.status === "Done" || job.status === "Failed" || job.status === "Cancelled") {
+            settle({
+              job_id: activeId, name: "", ok: job.status === "Done",
+              cancelled: job.status === "Cancelled", output: job.output ?? "",
+              error: job.error,
+            });
+            return;
+          }
+        } catch (error) {
+          if (settled) return;
+          if (++failures >= 3) {
+            settled = true;
+            reject(new Error(`Export status unavailable for ${activeId}; native work may still be running: ${String(error)}`));
+            return;
+          }
+        }
+        if (!settled) timer = setTimeout(() => { void recover(); }, 2000);
+      };
+      // A completion may precede the start response or its event may be lost.
+      void recover();
+    });
+  } finally {
+    settled = true;
+    if (registrationTimer !== undefined) clearTimeout(registrationTimer);
+    if (timer !== undefined) clearTimeout(timer);
+    progress.dispose();
+    done.dispose();
+  }
 }
 
 /** Ask a running Tauri export to stop at the next frame boundary. */
