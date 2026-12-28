@@ -9,7 +9,7 @@ import type { MonitorGridMode } from "../monitor-grid";
 // Keep one IPC call in flight and retain only the newest pending geometry.
 let pending: NativeOverlay | null | undefined;
 let sending: Promise<void> | null = null;
-function sendOverlay(overlay: NativeOverlay | null): Promise<void> {
+export function sendOverlay(overlay: NativeOverlay | null): Promise<void> {
   pending = overlay;
   if (!sending) {
     sending = (async () => {
