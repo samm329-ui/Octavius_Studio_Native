@@ -12,6 +12,7 @@ pub mod rendering_profile;
 pub mod resource_pressure;
 pub mod snapshot;
 pub mod typed_value;
+pub mod vram;
 
 /// Protocol version — incremented on breaking changes.
 pub const PROTOCOL_VERSION: &str = "1.0";
