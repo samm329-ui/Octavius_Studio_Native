@@ -344,6 +344,11 @@ impl<T: Send + 'static> RenderScheduler<T> {
                 || (a.generation != generation || a.revision != revision)
                 || (a.target == target && priority != RenderPriority::Background);
             if should_cancel && !a.cancel.is_cancelled() {
+                crate::preview_production_diag::event("scheduler_cancel_requested", || serde_json::json!({
+                    "job_id":a.job_id,"generation":a.generation,"revision":a.revision,
+                    "new_generation":generation,"new_revision":revision,
+                    "higher_priority":priority < a.priority,"same_target":a.target == target
+                }));
                 a.cancel.cancel();
                 cancelled += 1;
             }
@@ -409,6 +414,9 @@ impl<T: Send + 'static> RenderScheduler<T> {
             work,
             reply: tx,
         };
+        crate::preview_production_diag::event("scheduler_enqueue", || serde_json::json!({
+            "job_id":job.ctx.job_id,"generation":generation,"revision":revision,"timeline_ms":time_ms
+        }));
         g.pending.push_back(job);
         cvar.notify_one();
         rx
@@ -461,8 +469,17 @@ impl<T: Send + 'static> RenderScheduler<T> {
 
             let queue_wait_us = job.ctx.enqueued_at.elapsed().as_micros() as u64;
             let exec_t0 = Instant::now();
+            crate::preview_production_diag::event("scheduler_start", || serde_json::json!({
+                "job_id":job.ctx.job_id,"generation":job.ctx.generation,"revision":job.ctx.revision,
+                "queue_wait_us":queue_wait_us
+            }));
             let result = (job.work)(&job.ctx);
             let exec_us = exec_t0.elapsed().as_micros() as u64;
+            crate::preview_production_diag::event("scheduler_complete", || serde_json::json!({
+                "job_id":job.ctx.job_id,"generation":job.ctx.generation,"revision":job.ctx.revision,
+                "execution_us":exec_us,"cancelled":job.ctx.cancel.is_cancelled(),
+                "error":result.as_ref().err()
+            }));
             let produced_at = Instant::now();
             let total_us = job.ctx.enqueued_at.elapsed().as_micros() as u64;
 
@@ -621,6 +638,33 @@ mod tests {
         assert_eq!(m.requests_rejected, 1);
         assert_eq!(m.active_count, 0);
         assert_eq!(m.pending_count, 0);
+    }
+
+    #[test]
+    fn dense_interactive_updates_only_complete_latest_target() {
+        let sched = RenderScheduler::<u64>::new(1, 4, SUPERSEDED);
+        let (started_tx, started_rx) = std::sync::mpsc::channel();
+        let (release_tx, release_rx) = std::sync::mpsc::channel();
+        let first = sched.submit(RenderPriority::Interactive, 1, 1, 0.0,
+            target(RenderPriority::Interactive), SUPERSEDED, Box::new(move |ctx| {
+                started_tx.send(()).unwrap();
+                release_rx.recv().unwrap();
+                if ctx.cancel.is_cancelled() { Err(SUPERSEDED.to_string()) } else { Ok(0) }
+            }));
+        started_rx.recv().unwrap();
+        let mut updates = Vec::new();
+        for i in 1..=240u64 {
+            updates.push(sched.submit(RenderPriority::Interactive, 1, 1, i as f64,
+                target(RenderPriority::Interactive), SUPERSEDED, Box::new(move |_| Ok(i))));
+        }
+        release_tx.send(()).unwrap();
+        assert_eq!(first.blocking_recv().unwrap().unwrap_err(), SUPERSEDED);
+        for (i, result) in updates.into_iter().enumerate() {
+            let result = result.blocking_recv().unwrap();
+            if i == 239 { assert_eq!(result.unwrap(), 240); }
+            else { assert_eq!(result.unwrap_err(), SUPERSEDED); }
+        }
+        assert_eq!(sched.metrics().superseded_pending, 239);
     }
 
     #[test]
