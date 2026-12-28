@@ -204,8 +204,7 @@ test("the log's drag timing: 10 ticks in one render, no cancellations, newest st
 	);
 
 	// The executing render finishes at its real cost (~220 ms of virtual time).
-	// Its result is discarded — the later ticks each bumped the request
-	// epoch, so it is a stale render by construction, not a cancelled one.
+	// Its result is shown as an intermediate frame at the same playhead.
 	d.advance(RENDER_MS - DRAG_PREVIEW_THROTTLE_MS);
 	await d.settle();
 	assert.equal(
@@ -215,8 +214,8 @@ test("the log's drag timing: 10 ticks in one render, no cancellations, newest st
 	);
 	assert.deepEqual(
 		d.published(),
-		[],
-		"intermediate results for superseded revisions must not publish",
+		["101:interactive"],
+		"continuous edits must show intermediate frames",
 	);
 
 	const newestDragRev = d.issued().at(-1)?.rev ?? -1;
@@ -227,7 +226,7 @@ test("the log's drag timing: 10 ticks in one render, no cancellations, newest st
 	await d.settle();
 	assert.deepEqual(
 		d.published(),
-		[`${newestDragRev}:interactive`],
+		["101:interactive", `${newestDragRev}:interactive`],
 		"the newest state must reach the monitor at interactive quality",
 	);
 
@@ -251,7 +250,7 @@ test("the log's drag timing: 10 ticks in one render, no cancellations, newest st
 	await d.settle();
 	assert.deepEqual(
 		d.published(),
-		[`${newestDragRev}:interactive`, `${finalRev}:full`],
+		["101:interactive", `${newestDragRev}:interactive`, `${finalRev}:full`],
 		"the interactive frame, then the sharper final frame, are what the monitor shows",
 	);
 	assert.equal(d.executing(), 0);
