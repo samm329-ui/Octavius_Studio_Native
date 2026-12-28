@@ -55,6 +55,7 @@ export interface NativePreviewConfig {
 
 /** Mirror of the shell's `RenderedFrameView` — the scrub/seek payload. */
 export interface NativeRenderedFrame {
+	native_presented?: boolean;
 	width: number;
 	height: number;
 	/** PNG bytes, standard base64, with NO data-url prefix. */
