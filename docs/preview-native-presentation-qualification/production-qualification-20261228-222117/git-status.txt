@@ -1,0 +1,182 @@
+On branch production-readiness
+Your branch is up to date with 'origin/production-readiness'.
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   apps/desktop/src-tauri/Cargo.lock
+	modified:   apps/desktop/src-tauri/src/ai/gateway/stream.rs
+	modified:   apps/desktop/src-tauri/src/ai/gateway/stream_sink.rs
+	modified:   apps/desktop/src-tauri/src/app.rs
+	modified:   apps/desktop/src-tauri/src/commands/audio.rs
+	modified:   apps/desktop/src-tauri/src/commands/captions.rs
+	modified:   apps/desktop/src-tauri/src/commands/captions_dto.rs
+	modified:   apps/desktop/src-tauri/src/commands/clipping.rs
+	modified:   apps/desktop/src-tauri/src/commands/clipping_import.rs
+	modified:   apps/desktop/src-tauri/src/commands/clipping_worker.rs
+	modified:   apps/desktop/src-tauri/src/commands/export.rs
+	modified:   apps/desktop/src-tauri/src/commands/mask_intel.rs
+	modified:   apps/desktop/src-tauri/src/commands/media.rs
+	modified:   apps/desktop/src-tauri/src/commands/mod.rs
+	modified:   apps/desktop/src-tauri/src/commands/preview.rs
+	modified:   apps/desktop/src-tauri/src/commands/project.rs
+	modified:   apps/desktop/src-tauri/src/commands/scopes.rs
+	modified:   apps/desktop/src-tauri/src/commands/vcs.rs
+	modified:   apps/desktop/src-tauri/src/commands/waveform_store.rs
+	modified:   apps/desktop/src-tauri/src/frame_stream.rs
+	modified:   apps/desktop/src-tauri/src/models.rs
+	modified:   apps/desktop/src-tauri/src/playback_clock.rs
+	modified:   apps/desktop/src-tauri/src/preview_loop/delivery.rs
+	modified:   apps/desktop/src-tauri/src/preview_loop/render.rs
+	modified:   apps/desktop/src-tauri/src/preview_perf.rs
+	modified:   apps/desktop/src-tauri/src/preview_pipeline.rs
+	modified:   apps/desktop/src-tauri/src/preview_pipeline/ring.rs
+	modified:   apps/desktop/src-tauri/src/preview_pipeline/tap.rs
+	modified:   apps/desktop/src-tauri/src/preview_render/service.rs
+	modified:   apps/desktop/src-tauri/src/preview_surface/commands.rs
+	modified:   apps/desktop/src-tauri/src/preview_surface/mod.rs
+	modified:   apps/desktop/src-tauri/src/preview_surface/win32.rs
+	modified:   apps/desktop/src-tauri/src/process_lifecycle.rs
+	modified:   apps/desktop/src-tauri/src/state/core.rs
+	modified:   apps/desktop/src-tauri/src/state/render.rs
+	modified:   apps/desktop/src-tauri/src/state/still_acquisition_provider.rs
+	modified:   apps/desktop/src-tauri/src/state/still_acquisition_types.rs
+	modified:   apps/desktop/src-tauri/src/state/transport.rs
+	modified:   apps/desktop/src-tauri/src/tests/preview_pipeline_tests.rs
+	modified:   apps/desktop/src-tauri/src/tests/storage_readback_tests.rs
+	modified:   apps/desktop/src-tauri/src/tests/worker_clock_tests.rs
+	modified:   apps/editor-ui/src/components/ui/dialog.tsx
+	modified:   apps/editor-ui/src/components/ui/popover.tsx
+	modified:   apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_02.ts
+	modified:   apps/editor-ui/src/features/editor/bridge/audio-param-sync.ts
+	modified:   apps/editor-ui/src/features/editor/bridge/dispatch-facade.ts
+	modified:   apps/editor-ui/src/features/editor/bridge/mds-client.ts
+	modified:   apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts
+	modified:   apps/editor-ui/src/features/editor/bridge/native-captions-client.ts
+	modified:   apps/editor-ui/src/features/editor/bridge/native-event-bridge.ts
+	modified:   apps/editor-ui/src/features/editor/bridge/native-ingest.ts
+	modified:   apps/editor-ui/src/features/editor/bridge/native-media-client.ts
+	modified:   apps/editor-ui/src/features/editor/bridge/native-readback-client.ts
+	modified:   apps/editor-ui/src/features/editor/bridge/native-waveform-client.ts
+	modified:   apps/editor-ui/src/features/editor/control-item/common/animation-duration.tsx
+	modified:   apps/editor-ui/src/features/editor/control-item/common/text/part_01.tsx
+	modified:   apps/editor-ui/src/features/editor/drag/pointer-media-drag.ts
+	modified:   apps/editor-ui/src/features/editor/editing-toolbar.tsx
+	modified:   apps/editor-ui/src/features/editor/editor-notice.tsx
+	modified:   apps/editor-ui/src/features/editor/editor.tsx
+	modified:   apps/editor-ui/src/features/editor/engine/split-guard.ts
+	modified:   apps/editor-ui/src/features/editor/export-workspace/export-client.ts
+	modified:   apps/editor-ui/src/features/editor/export-workspace/use-export-workspace.ts
+	modified:   apps/editor-ui/src/features/editor/layout/resizable-panel-wrapper.tsx
+	modified:   apps/editor-ui/src/features/editor/menu-bar.tsx
+	modified:   apps/editor-ui/src/features/editor/menu-item/ai-voice-add.ts
+	modified:   apps/editor-ui/src/features/editor/panels/effect-controls/effect-controls-inner.tsx
+	modified:   apps/editor-ui/src/features/editor/panels/session-health-notice.tsx
+	modified:   apps/editor-ui/src/features/editor/panels/source-monitor/source-edit.ts
+	modified:   apps/editor-ui/src/features/editor/panels/video-scopes/compute-scopes.ts
+	modified:   apps/editor-ui/src/features/editor/player/components/hsl-eyedropper-overlay.tsx
+	modified:   apps/editor-ui/src/features/editor/player/effect-drag.ts
+	modified:   apps/editor-ui/src/features/editor/player/native-audio-driver.ts
+	modified:   apps/editor-ui/src/features/editor/player/native-preview-driver.ts
+	modified:   apps/editor-ui/src/features/editor/player/native-preview-revision.ts
+	modified:   apps/editor-ui/src/features/editor/player/native-preview-scrub.ts
+	modified:   apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts
+	modified:   apps/editor-ui/src/features/editor/player/native-preview.ts
+	modified:   apps/editor-ui/src/features/editor/player/native-transport.ts
+	modified:   apps/editor-ui/src/features/editor/player/preview-context.ts
+	modified:   apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx
+	modified:   apps/editor-ui/src/features/editor/player/webgpu-preview-state.ts
+	modified:   apps/editor-ui/src/features/editor/preview-readback/preview-readback.ts
+	modified:   apps/editor-ui/src/features/editor/render/tauri-export-adapter.ts
+	modified:   apps/editor-ui/src/features/editor/scene/guides/GuideLayer.tsx
+	modified:   apps/editor-ui/src/features/editor/scene/native-preview-surface.tsx
+	modified:   apps/editor-ui/src/features/editor/scene/scene.tsx
+	modified:   apps/editor-ui/src/features/editor/settings/preferences-dialog.tsx
+	modified:   apps/editor-ui/src/features/editor/snapshot-capture.ts
+	modified:   apps/editor-ui/src/features/editor/timeline/header.tsx
+	modified:   apps/editor-ui/src/features/editor/timeline/items/audio-waveform.tsx
+	modified:   apps/editor-ui/src/features/editor/timeline/playhead.tsx
+	modified:   apps/editor-ui/src/features/editor/timeline/timeline-clip-interactions.ts
+	modified:   apps/editor-ui/src/features/editor/timeline/timeline-drag-session.ts
+	modified:   apps/editor-ui/src/features/editor/timeline/timeline-overwrite.ts
+	modified:   apps/editor-ui/src/features/editor/timeline/timeline-ripple-actions.ts
+	modified:   apps/editor-ui/tests/audio-param-sync.test.ts
+	modified:   apps/editor-ui/tests/command-mailbox.test.ts
+	modified:   apps/editor-ui/tests/export-workspace-contract.test.ts
+	modified:   apps/editor-ui/tests/native-asset-ingest-contract.test.ts
+	modified:   apps/editor-ui/tests/native-audio-authority-contract.test.ts
+	modified:   apps/editor-ui/tests/native-audio-stale-play.test.ts
+	modified:   apps/editor-ui/tests/native-audio-structure-invalidation.test.ts
+	modified:   apps/editor-ui/tests/native-audio-transport-contract.test.ts
+	modified:   apps/editor-ui/tests/native-audio-waveform-peaks-contract.test.ts
+	modified:   apps/editor-ui/tests/native-execution-proof.test.ts
+	modified:   apps/editor-ui/tests/native-export-driver-contract.test.ts
+	modified:   apps/editor-ui/tests/native-preview-drag-regression.test.ts
+	modified:   apps/editor-ui/tests/native-preview-scrub-contract.test.ts
+	modified:   apps/editor-ui/tests/native-preview-surface-contract.test.ts
+	modified:   apps/editor-ui/tests/native-readback-contract.test.ts
+	modified:   apps/editor-ui/tests/timeline-overwrite-keyframes.test.ts
+	modified:   docs/implementation/audio-playback-waveform-investigation-2026-12-26/DESKTOP_FOLLOWUP.md
+	modified:   docs/native-professional-qualification-2026-12-26/run-package-qualification.py
+	modified:   rust/engine/crates/octavius-app/src/dispatch.rs
+	modified:   rust/engine/crates/octavius-app/src/dispatch_fenced.rs
+	modified:   rust/engine/crates/octavius-core/src/timeline_ops.rs
+	modified:   rust/engine/crates/octavius-core/src/timeline_ops_tests.rs
+	modified:   rust/engine/crates/octavius-playback/src/audio_session.rs
+	modified:   rust/export/Cargo.lock
+	modified:   rust/export/crates/audio/src/analysis/channel_waveform.rs
+	modified:   rust/export/crates/audio/src/lib.rs
+	modified:   rust/export/crates/decoder/src/audio_provider.rs
+	modified:   rust/export/crates/decoder/src/gstreamer_provider.rs
+	modified:   rust/export/crates/gpu/Cargo.toml
+	modified:   rust/export/crates/gpu/src/executor/core.rs
+	modified:   rust/export/crates/gpu/src/surface.rs
+	modified:   rust/export/crates/protocol/src/lib.rs
+	modified:   rust/export/crates/protocol/src/resource_pressure.rs
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	.acl-recovery/
+	Trimora_v2-main.zip
+	apps/desktop/src-tauri/src/commands/audio_output.rs
+	apps/desktop/src-tauri/src/preview_surface/ownership_trace.rs
+	apps/desktop/src-tauri/src/preview_surface/qualification.rs
+	apps/editor-ui/.next.cold-build-audit/
+	apps/editor-ui/src/features/editor/bridge/audio-session-owner.ts
+	apps/editor-ui/src/features/editor/bridge/native-audio-output.ts
+	apps/editor-ui/src/features/editor/player/native-preview-occlusion.ts
+	apps/editor-ui/src/features/editor/player/native-preview-ownership.ts
+	apps/editor-ui/src/features/editor/scene/guides/native-overlay-geometry.ts
+	apps/editor-ui/src/features/editor/scene/guides/native-passive-overlays.ts
+	apps/editor-ui/src/features/editor/scene/guides/use-guide-geometry.ts
+	apps/editor-ui/src/features/editor/timeline/timeline-split-request.ts
+	apps/editor-ui/tests/native-preview-passive-overlays.test.ts
+	apps/editor-ui/tests/source-edit-audio-streams.test.ts
+	apps/editor-ui/tests/timeline-audio-ownership-regression.test.ts
+	apps/editor-ui/tests/timeline-locked-overwrite-regression.test.ts
+	docs/Octavius_Audit_Handoff_20261226T195239Z.zip
+	docs/analysis-output/2026-12-28-audio-preview-path.md
+	docs/animation-panels-qualification/
+	docs/implementation/2026-12-28-audio-monitoring-process-containment.md
+	docs/implementation/2026-12-28-coordinated-vram-admission.md
+	docs/native-professional-qualification-2026-12-26/verify-integrated-audio-preview.py
+	docs/octavius-connection-map-2026-12-28/
+	docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/12_CINEMATIC_PRODUCTION/OFS-20261223-AUDIO-MIX-10S-01-mix.wav
+	docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/12_CINEMATIC_PRODUCTION/OFS-20261223-AUDIO-MIX-60S-02-mix.wav
+	docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/audio_48k_stereo_10s.wav
+	docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/fixture_1080p60_shortgop_5s.mp4
+	docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/fixture_720p30_300s.mp4
+	docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/fixture_720p30_intra_5s.mp4
+	docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/fixture_720p30_longgop_10s.mp4
+	docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/ramp10_ffv1.mkv
+	docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/ramp10_hevc.mkv
+	docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/ramp8_ffv1.mkv
+	docs/preview-native-presentation-qualification/
+	packaging/output.msi
+	rust/engine/crates/octavius-core/tests/fixtures/
+	rust/export/crates/decoder/examples/preview_qualification.rs
+	rust/export/crates/gpu/src/surface/overlay.rs
+	rust/export/crates/protocol/src/vram.rs
+	rust/export/test_output.txt
+
+no changes added to commit (use "git add" and/or "git commit -a")
