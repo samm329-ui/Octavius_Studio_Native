@@ -16,11 +16,23 @@ use octavius_clipping::{
 };
 use tauri::{AppHandle, Emitter, Manager};
 
-use super::clipping::{data_root, set_store, update_job};
+use super::clipping::{data_root, finish_job, set_store, update_job};
 use super::clipping_dto::ClippingProgress;
 use crate::AppState;
 
 pub(crate) const PROGRESS_EVENT: &str = "octavius://clipping-progress";
+
+struct CleanupDirectory(std::path::PathBuf);
+
+impl Drop for CleanupDirectory {
+    fn drop(&mut self) {
+        if let Err(error) = std::fs::remove_dir_all(&self.0) {
+            if error.kind() != std::io::ErrorKind::NotFound {
+                tracing::warn!(path = %self.0.display(), %error, "clipping cleanup failed");
+            }
+        }
+    }
+}
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn run(
@@ -34,6 +46,7 @@ pub(crate) fn run(
     ffmpeg: &Path,
     app_data: &Path,
     language: &str,
+    project_epoch: uuid::Uuid,
     cancel: &AtomicBool,
 ) -> std::result::Result<usize, ClippingError> {
     let lang = Language::parse(language).unwrap_or(Language::En);
@@ -42,6 +55,7 @@ pub(crate) fn run(
         .map_err(|e| ClippingError::ModelMissing(e.to_string()))?;
     let tmp = std::env::temp_dir().join(format!("octavius-clipping-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&tmp).map_err(|e| ClippingError::MediaIo(e.to_string()))?;
+    let _tmp_cleanup = CleanupDirectory(tmp.clone());
     let wav = tmp.join("audio.wav");
 
     let result = (|| -> std::result::Result<usize, ClippingError> {
@@ -238,6 +252,7 @@ pub(crate) fn run(
             .map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' })
             .collect();
         let staged_dir = final_dir.join(format!(".staging-{job_tag}"));
+        let _stage_cleanup = CleanupDirectory(staged_dir.clone());
         let job = job_id.to_string();
         let worker_app = app.clone();
         let publish = (|| -> std::result::Result<Vec<String>, ClippingError> {
@@ -280,14 +295,29 @@ pub(crate) fn run(
             }
             Ok(names)
         })();
-        let _ = std::fs::remove_dir_all(&staged_dir);
         let output_names = publish?;
         let set = finalize(outcome, output_names)?;
         let store = set_store(app);
-        store.save(&set)?;
-        let _ = state;
+        let project = state.store.lock();
+        let mut queue = state.clipping.lock();
+        if project.epoch() != project_epoch || cancel.load(Ordering::SeqCst) {
+            for name in &set.render_outputs {
+                let _ = std::fs::remove_file(final_dir.join(name));
+            }
+            return Err(if cancel.load(Ordering::SeqCst) {
+                ClippingError::Cancelled
+            } else {
+                ClippingError::MediaIo("active project changed during clipping".into())
+            });
+        }
+        if let Err(error) = store.save(&set) {
+            for name in &set.render_outputs {
+                let _ = std::fs::remove_file(final_dir.join(name));
+            }
+            return Err(error);
+        }
+        finish_job(&mut queue, job_id, octavius_clipping::ClippingStatus::Complete, None, set.candidates.len());
         Ok(set.candidates.len())
     })();
-    let _ = std::fs::remove_dir_all(&tmp);
     result
 }
