@@ -82,8 +82,8 @@ pub(crate) fn resolve_mask_source_times(
 
 /// Prompt segmentation command using the native segmentation backend on a source frame.
 #[tauri::command]
-pub(crate) async fn octavius_mask_segment_frame(
-    app: tauri::AppHandle,
+pub(crate) async fn octavius_mask_segment_frame<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     state: State<'_, AppState>,
     clip_id: Option<String>,
     mask_id: Option<String>,
