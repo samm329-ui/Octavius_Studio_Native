@@ -315,7 +315,7 @@ fn preview_readback_serves_the_tapped_frame_or_fails_loudly() {
         .publish(frame, control)
         .expect("publishes");
     let (taken, descriptor, _) = app.preview_delivery.take_latest().expect("frame");
-    app.preview_tap.tap(&taken, &descriptor);
+    app.preview_tap.tap_with_context(&taken, &descriptor, app.native_program_context_id, crate::preview_identity::PreviewContextKind::Live.as_u32());
     assert!(app.preview_delivery.release(descriptor.slot()));
 
     let view = preview_readback_view(&app).expect("tap must serve the delivery");
