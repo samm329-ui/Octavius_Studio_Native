@@ -1,0 +1,906 @@
+diff --git a/apps/desktop/src-tauri/src/commands/preview.rs b/apps/desktop/src-tauri/src/commands/preview.rs
+index 35acc444e..726c31ba9 100644
+--- a/apps/desktop/src-tauri/src/commands/preview.rs
++++ b/apps/desktop/src-tauri/src/commands/preview.rs
+@@ -568,9 +568,17 @@ pub(crate) async fn octavius_render_frame(
+     // InspectRaster policy; absent/any other value keeps Delivered. This is
+     // deliberately NOT overloaded onto `reason` (drag/seek/manual, etc.).
+     still_quality: Option<String>,
++    frontend_timing: Option<crate::preview_production_diag::FrontendTiming>,
+ ) -> Result<RenderedFrameView, String> {
+     use crate::state::render_scheduler::{RenderPriority, RenderTargetKey};
+ 
++    let diagnostic_started = crate::preview_production_diag::now_us();
++    crate::preview_production_diag::event("ipc_enter", || serde_json::json!({
++        "request_id":req_id, "timeline_ms":time_ms, "reason":reason,
++        "frontend_request_epoch_ms":frontend_timing.as_ref().map(|t| t.request_epoch_ms),
++        "frontend_ipc_epoch_ms":frontend_timing.as_ref().map(|t| t.ipc_epoch_ms),
++        "native_wall_ms":std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis()
++    }));
+     let state = app.state::<AppState>();
+     if reason.as_deref() == Some("export-workspace-preview") {
+         // Export inspection owns a private still. It must not advance the
+@@ -616,6 +624,9 @@ pub(crate) async fn octavius_render_frame(
+     let epoch = state.begin_still_request(time_ms, reason.as_deref() == Some("transport"))?;
+     let generation = epoch.generation;
+     let revision = epoch.revision;
++    crate::preview_production_diag::event("request_admitted", || serde_json::json!({
++        "request_id":req_id,"generation":generation,"revision":revision,"timeline_ms":time_ms
++    }));
+     let target = RenderTargetKey {
+         priority,
+         width,
+@@ -667,6 +678,11 @@ pub(crate) async fn octavius_render_frame(
+     if outcome.is_ok() {
+         state.render_scheduler.record_frame_publish();
+     }
++    crate::preview_production_diag::event("ipc_complete", || serde_json::json!({
++        "request_id":req_id,"generation":generation,"revision":revision,
++        "elapsed_us":crate::preview_production_diag::now_us().saturating_sub(diagnostic_started),
++        "outcome":outcome.as_ref().err().map(String::as_str).unwrap_or("accepted")
++    }));
+     outcome
+ }
+ 
+@@ -745,6 +761,14 @@ pub(crate) async fn octavius_preview_readback<R: tauri::Runtime>(app: tauri::App
+ ///
+ /// This is the *only* way `enabled` becomes true: the toggle is a real user
+ /// action, never a compiled-in default.
++#[derive(serde::Serialize)]
++pub(crate) struct PreviewConfigResponse {
++    #[serde(flatten)]
++    config: PreviewConfig,
++    #[serde(skip_serializing_if = "Option::is_none")]
++    production_diagnostics: Option<bool>,
++}
++
+ #[tauri::command]
+ pub(crate) fn octavius_preview_config(
+     state: State<'_, AppState>,
+@@ -752,7 +776,7 @@ pub(crate) fn octavius_preview_config(
+     width: u32,
+     height: u32,
+     rendering_profile: Option<String>,
+-) -> Result<PreviewConfig, String> {
++) -> Result<PreviewConfigResponse, String> {
+     // Tauri sends command arguments in camelCase, but the wire value is the
+     // canonical snake_case profile spelling. An unknown spelling is rejected:
+     // guessing RGBA8 here would silently ignore the application's quality
+@@ -763,7 +787,10 @@ pub(crate) fn octavius_preview_config(
+             .ok_or_else(|| format!("unknown rendering profile '{raw}'"))?,
+         None => ner_protocol::rendering_profile::RenderingProfile::Rgba8Fast,
+     };
+-    Ok(state.preview_configure_with_profile(enabled, width, height, profile))
++    Ok(PreviewConfigResponse {
++        config: state.preview_configure_with_profile(enabled, width, height, profile),
++        production_diagnostics: crate::preview_production_diag::enabled().then_some(true),
++    })
+ }
+ 
+ /// Read the current preview configuration.
+diff --git a/apps/desktop/src-tauri/src/lib.rs b/apps/desktop/src-tauri/src/lib.rs
+index 986012d20..394196cb2 100644
+--- a/apps/desktop/src-tauri/src/lib.rs
++++ b/apps/desktop/src-tauri/src/lib.rs
+@@ -58,6 +58,7 @@ pub mod historical_preview;
+ pub mod monitor_presentation;
+ pub mod preview_identity;
+ mod preview_diag;
++mod preview_production_diag;
+ pub mod gstreamer_runtime;
+ mod preview_edit_trace;
+ mod preview_scheduler;
+diff --git a/apps/desktop/src-tauri/src/preview_loop/delivery.rs b/apps/desktop/src-tauri/src/preview_loop/delivery.rs
+index b6c31425c..df9b16f3b 100644
+--- a/apps/desktop/src-tauri/src/preview_loop/delivery.rs
++++ b/apps/desktop/src-tauri/src/preview_loop/delivery.rs
+@@ -324,6 +324,11 @@ pub(crate) fn delivery_worker_main(
+             PresentationDecision::ReportFailure => "ReportFailure",
+         };
+         if !matches!(decision, PresentationDecision::Present | PresentationDecision::PresentLate) {
++            crate::preview_production_diag::event("live_not_presented", || serde_json::json!({
++                "generation":identity.generation,"revision":identity.revision,
++                "frame_index":identity.frame_index,"timeline_us":identity.timestamp_us,
++                "decision":decision_key,"publication_age_us":age_us
++            }));
+             // Drop/HoldPrevious is a PRESENTATION decision only. The retained
+             // image stays on screen, audio keeps playing, and the 8 ms clock
+             // keeps publishing desired frames — nothing here touches either
+@@ -358,7 +363,20 @@ pub(crate) fn delivery_worker_main(
+                 continue;
+             }
+             let sink_started = std::time::Instant::now();
++            let present_started = std::time::Instant::now();
+             let result = crate::preview_surface::present(&state, &frame);
++            crate::preview_production_diag::event("live_present", || serde_json::json!({
++                "generation":identity.generation,"revision":identity.revision,
++                "frame_index":identity.frame_index,"timeline_us":identity.timestamp_us,
++                "elapsed_us":present_started.elapsed().as_micros() as u64,
++                "audio_clock_master":state.audio_clock_master.load(Ordering::Relaxed),
++                "audio_drift_valid":state.av_drift_valid.load(Ordering::Relaxed),
++                "audio_drift_us":state.av_drift_us.load(Ordering::Relaxed),
++                "ring_dropped_total":state.preview_delivery.dropped_count(),
++                "ring_published_total":state.preview_delivery.published_count(),
++                "decision":decision_key,
++                "publication_age_us":age_us,"outcome":format!("{result:?}")
++            }));
+             if let Err(error) = &result {
+                 state.perf.increment("render-loop.native-present-failed");
+                 tracing::warn!(target: "native_preview", error = %error,
+diff --git a/apps/desktop/src-tauri/src/startup_probe.rs b/apps/desktop/src-tauri/src/startup_probe.rs
+index c9abb583a..f994c9aef 100644
+--- a/apps/desktop/src-tauri/src/startup_probe.rs
++++ b/apps/desktop/src-tauri/src/startup_probe.rs
+@@ -114,6 +114,9 @@ impl StartupProbe {
+             self.inner.finished.store(true, Ordering::SeqCst);
+         }
+         let elapsed_ms = self.inner.start.elapsed().as_millis();
++        crate::preview_production_diag::event("startup", || serde_json::json!({
++            "stage":stage.name(),"elapsed_ms":elapsed_ms
++        }));
+         self.inner.records.lock().push(Record { stage, elapsed_ms });
+         self.write_line(&format!("stage={} t_ms={}", stage.name(), elapsed_ms));
+     }
+diff --git a/apps/desktop/src-tauri/src/state/render.rs b/apps/desktop/src-tauri/src/state/render.rs
+index b56fe03c2..2cafe2449 100644
+--- a/apps/desktop/src-tauri/src/state/render.rs
++++ b/apps/desktop/src-tauri/src/state/render.rs
+@@ -309,6 +309,11 @@ impl AppState {
+         let check_cancel = |cp: CancelCheckpoint| -> Result<(), String> {
+             if job_cancel.is_some_and(|c| c.is_cancelled())
+                 || private_cancel.as_ref().is_some_and(|c| c.load(Ordering::Acquire)) {
++                crate::preview_production_diag::event("cancel_checkpoint", || serde_json::json!({
++                    "parent_render_request_id":req_id, "checkpoint":format!("{cp:?}"),
++                    "scheduler_cancelled":job_cancel.is_some_and(|c| c.is_cancelled()),
++                    "private_cancelled":private_cancel.as_ref().is_some_and(|c| c.load(Ordering::Acquire))
++                }));
+                 self.render_scheduler.note_checkpoint_cancel(cp);
+                 return Err(RENDER_SUPERSEDED_MESSAGE.to_string());
+             }
+@@ -347,6 +352,10 @@ impl AppState {
+                 )
+             }
+         };
++        crate::preview_production_diag::event("render_begin", || serde_json::json!({
++            "request_id":req_id,"generation":generation,"revision":revision,
++            "timeline_ms":time_ms,"reason":reason
++        }));
+         // Export inspection is independent of program seeks and playback generations.
+         // It still belongs to one project lifetime and one content revision.
+         let output_is_current = || match private_project_epoch {
+@@ -392,6 +401,9 @@ impl AppState {
+             "preview snapshot unavailable: no render state has been built yet".to_string()
+         })?;
+         let snapshot_us = snapshot_t0.elapsed().as_micros() as u64;
++        crate::preview_production_diag::event("snapshot_ready", || serde_json::json!({
++            "request_id":req_id,"generation":generation,"revision":revision,"snapshot_us":snapshot_us
++        }));
+         // Phase 5: invalidate retained pixels when the expected composition
+         // structure changes (clip transition, asset replacement, relink or a
+         // relevant revision) — no explicit asset-replacement command needed.
+@@ -560,7 +572,7 @@ impl AppState {
+                         decode_config,
+                         Some(render_deadline),
+                         job_cancel.map(|c| c.arc()),
+-                    );
++                    ).with_parent_render_request_id(req_id);
+                     (key.clone(), std::sync::Arc::new(w) as std::sync::Arc<dyn ner_decoder::FrameProvider>)
+                 })
+                 .collect();
+@@ -574,6 +586,7 @@ impl AppState {
+                 font_store: Arc::clone(&snapshot.font_store),
+                 font_key: snapshot.font_key.clone(),
+             };
++            let raster_started = std::time::Instant::now();
+             let render_result = preview_pipeline::render_frame_cancellable(
+                 &mut *paused_ctx,
+                 &still_snapshot,
+@@ -585,6 +598,13 @@ impl AppState {
+                 &cancel,
+                 raster_scale,
+             );
++            crate::preview_production_diag::event("raster_complete", || serde_json::json!({
++                "request_id":req_id,"generation":generation,"revision":revision,
++                "elapsed_us":raster_started.elapsed().as_micros() as u64,
++                "success":render_result.is_ok(),
++                "scene_timing":render_result.as_ref().ok().and_then(|r| r.as_ref())
++                    .map(|(_, t)| crate::preview_production_diag::scene_timing(t))
++            }));
+             // Drain the frame's primary-fetch failures BEFORE releasing the
+             // context: a provider-present fetch failure leaves unwritten
+             // (black) pixels for real media, and publishing those as a valid
+@@ -593,8 +613,20 @@ impl AppState {
+             // the error; the next request recovers. Missing providers
+             // (offline media) stay tolerant â€” the skip list reports them.
+             let fetch_failures = paused_ctx.take_fetch_failures();
++            if !fetch_failures.is_empty() {
++                crate::preview_production_diag::event("fetch_failures", || serde_json::json!({
++                    "request_id":req_id,"generation":generation,"revision":revision,
++                    "failures":fetch_failures.iter().map(|f| serde_json::json!({
++                        "clip_id":f.clip_id,"node_id":f.node_id,"source_ms":f.local_time_ms,
++                        "reason":format!("{:?}", f.reason)
++                    })).collect::<Vec<_>>()
++                }));
++            }
+             paused_ctx.set_readback_enabled(previous_readback);
+             drop(paused_ctx);
++            let render_result = complete_raster_if_current(render_result, || {
++                check_cancel(CancelCheckpoint::PostRaster)
++            })?;
+             let output = render_result.map_err(|e| {
+                 if private_project_epoch.is_none() {
+                     let _gate = self.native_presentation_gate.lock();
+@@ -655,7 +687,15 @@ impl AppState {
+                 return Err(RENDER_SUPERSEDED_MESSAGE.to_string());
+             }
+             let published = self.still_publish_identity(generation, revision, frame_index, time_ms);
+-            match crate::preview_surface::present(self, &rendered)? {
++            let present_started = std::time::Instant::now();
++            let present_result = crate::preview_surface::present(self, &rendered);
++            crate::preview_production_diag::event("still_present", || serde_json::json!({
++                "request_id":req_id,"generation":generation,"revision":revision,
++                "frame_index":frame_index,"timeline_ms":time_ms,
++                "elapsed_us":present_started.elapsed().as_micros() as u64,
++                "outcome":format!("{present_result:?}")
++            }));
++            match present_result? {
+                 ner_gpu::PresentResult::Presented => {
+                     let sequence = self.native_presentation_sequence.fetch_add(1, Ordering::AcqRel) + 1;
+                     crate::preview_surface::trace_frame(self, &rendered, published,
+@@ -763,3 +803,31 @@ impl AppState {
+     }
+ }
+ 
++/// Check supersession before interpreting a completed raster's provider errors.
++/// A cancelled provider wait can otherwise be reported as a decode failure.
++fn complete_raster_if_current<T>(
++    result: T,
++    check_cancel: impl FnOnce() -> Result<(), String>,
++) -> Result<T, String> {
++    check_cancel()?;
++    Ok(result)
++}
++
++#[cfg(test)]
++mod raster_completion_tests {
++    use super::complete_raster_if_current;
++
++    #[test]
++    fn superseded_raster_does_not_report_a_provider_error() {
++        let provider_result: Result<(), &str> = Err("stream wait cancelled");
++        assert_eq!(
++            complete_raster_if_current(provider_result, || Err("superseded".into())),
++            Err("superseded".into())
++        );
++        assert_eq!(
++            complete_raster_if_current(provider_result, || Ok(())),
++            Ok(Err("stream wait cancelled"))
++        );
++    }
++}
++
+diff --git a/apps/desktop/src-tauri/src/state/render_scheduler.rs b/apps/desktop/src-tauri/src/state/render_scheduler.rs
+index 358c2d208..3463142c3 100644
+--- a/apps/desktop/src-tauri/src/state/render_scheduler.rs
++++ b/apps/desktop/src-tauri/src/state/render_scheduler.rs
+@@ -344,6 +344,11 @@ impl<T: Send + 'static> RenderScheduler<T> {
+                 || (a.generation != generation || a.revision != revision)
+                 || (a.target == target && priority != RenderPriority::Background);
+             if should_cancel && !a.cancel.is_cancelled() {
++                crate::preview_production_diag::event("scheduler_cancel_requested", || serde_json::json!({
++                    "job_id":a.job_id,"generation":a.generation,"revision":a.revision,
++                    "new_generation":generation,"new_revision":revision,
++                    "higher_priority":priority < a.priority,"same_target":a.target == target
++                }));
+                 a.cancel.cancel();
+                 cancelled += 1;
+             }
+@@ -409,6 +414,9 @@ impl<T: Send + 'static> RenderScheduler<T> {
+             work,
+             reply: tx,
+         };
++        crate::preview_production_diag::event("scheduler_enqueue", || serde_json::json!({
++            "job_id":job.ctx.job_id,"generation":generation,"revision":revision,"timeline_ms":time_ms
++        }));
+         g.pending.push_back(job);
+         cvar.notify_one();
+         rx
+@@ -461,8 +469,17 @@ impl<T: Send + 'static> RenderScheduler<T> {
+ 
+             let queue_wait_us = job.ctx.enqueued_at.elapsed().as_micros() as u64;
+             let exec_t0 = Instant::now();
++            crate::preview_production_diag::event("scheduler_start", || serde_json::json!({
++                "job_id":job.ctx.job_id,"generation":job.ctx.generation,"revision":job.ctx.revision,
++                "queue_wait_us":queue_wait_us
++            }));
+             let result = (job.work)(&job.ctx);
+             let exec_us = exec_t0.elapsed().as_micros() as u64;
++            crate::preview_production_diag::event("scheduler_complete", || serde_json::json!({
++                "job_id":job.ctx.job_id,"generation":job.ctx.generation,"revision":job.ctx.revision,
++                "execution_us":exec_us,"cancelled":job.ctx.cancel.is_cancelled(),
++                "error":result.as_ref().err()
++            }));
+             let produced_at = Instant::now();
+             let total_us = job.ctx.enqueued_at.elapsed().as_micros() as u64;
+ 
+diff --git a/apps/desktop/src-tauri/src/state/still_acquisition.rs b/apps/desktop/src-tauri/src/state/still_acquisition.rs
+index 4bf21841a..07e6b11a2 100644
+--- a/apps/desktop/src-tauri/src/state/still_acquisition.rs
++++ b/apps/desktop/src-tauri/src/state/still_acquisition.rs
+@@ -171,7 +171,10 @@ impl StillExecutor {
+             let completion = queued.completion;
+             drop(s);
+ 
+-            let timeline = Arc::new(DecodeTimeline::default());
++            req.diagnostic("decoder_start", || serde_json::Value::Null);
++            let timeline = Arc::new(if crate::preview_production_diag::enabled() {
++                DecodeTimeline::with_diagnostics()
++            } else { DecodeTimeline::default() });
+             // A panicking decoder must not kill the single worker and strand
+             // all future stills as Busy forever.
+             let canonical_req = req.canonical;
+@@ -206,6 +209,19 @@ impl StillExecutor {
+             // current request wants. (Register F5.)
+             let reusable = s.newest.provider_key == req.provider_key
+                 && s.newest.source_ref == req.source_ref;
++            req.diagnostic("decoder_end", || {
++                let (pts, synthetic) = match &decode_result {
++                    Ok(StillOutcome::Frame(f)) => (Some(f.pts_ms), Some(f.synthetic)),
++                    _ => (None, None),
++                };
++                let error = decode_result.as_ref().err().map(|e| format!("{e:#}"));
++                let stages: Vec<_> = timeline.diagnostic_stages().iter().map(|s|
++                    serde_json::json!({"stage":s.stage,"elapsed_us":s.elapsed_us,"detail":s.detail})
++                ).collect();
++                serde_json::json!({"pts_ms":pts,"synthetic":synthetic,"original_error":error,
++                    "epoch_current":publish,"same_target_reusable":reusable,
++                    "stages_from_decoder_start":stages})
++            });
+             let (result, cause) = match decode_result {
+                 Ok(outcome) if publish || reusable => {
+                     inner.counters.add(StillCounter::Delivered);
+@@ -255,6 +271,7 @@ impl StillExecutor {
+     /// Admit a request. Never blocks on the worker. Newest-wins on full.
+     /// After [`Self::shutdown`] every request is rejected immediately.
+     pub fn submit(&self, req: StillRequest) -> StillTicket {
++        req.diagnostic("still_submit", || serde_json::Value::Null);
+         if self.inner.state.lock().shutdown {
+             self.inner.counters.add(StillCounter::Unavailable);
+             let completion = Arc::new(StillCompletion::new());
+@@ -294,6 +311,7 @@ impl StillExecutor {
+             // will be served by exactly this decode, so cancelling it kills the
+             // work the current request needs. (Register F5.)
+             if is_older(&inf.req.identity(), &identity) && !same_decode_target(&inf.req, &req) {
++                inf.req.diagnostic("cancel_requested", || serde_json::json!({"reason":"newer_different_target"}));
+                 inf.req.cancel.store(true, Ordering::Release);
+                 s.cancel_requested_us = now_us();
+                 s.timeline.cancel_requested_us = s.cancel_requested_us;
+@@ -504,6 +522,8 @@ mod shutdown_tests {
+     fn request() -> StillRequest {
+         let provider: Arc<dyn ner_decoder::FrameProvider> = Arc::new(UnusedProvider);
+         StillRequest {
++            diagnostic_id: 0,
++            parent_render_request_id: None,
+             request_id: 1,
+             generation: 1,
+             revision: 0,
+@@ -518,6 +538,18 @@ mod shutdown_tests {
+         }
+     }
+ 
++    #[test]
++    fn diagnostic_identity_keeps_parent_and_still_sequences_distinct() {
++        let mut req = request();
++        req.diagnostic_id = 13;
++        req.parent_render_request_id = Some(77);
++        let fields = req.diagnostic_fields(serde_json::Value::Null);
++        assert_eq!(fields["parent_render_request_id"], 77);
++        assert_eq!(fields["still_request_id"], 1);
++        assert_eq!(fields["acquisition_id"], 13);
++        assert_eq!(fields["generation"], 1);
++    }
++
+     #[test]
+     fn shutdown_closes_admission_and_is_idempotent() {
+         let executor = StillExecutor::new(Box::new(IdleDecode));
+diff --git a/apps/desktop/src-tauri/src/state/still_acquisition_provider.rs b/apps/desktop/src-tauri/src/state/still_acquisition_provider.rs
+index 121b32ba2..820993911 100644
+--- a/apps/desktop/src-tauri/src/state/still_acquisition_provider.rs
++++ b/apps/desktop/src-tauri/src/state/still_acquisition_provider.rs
+@@ -49,6 +49,7 @@ pub struct StillAcquiringProvider {
+     generation: u64,
+     revision: u64,
+     request_id: u64,
++    parent_render_request_id: Option<u64>,
+     quality: StillQuality,
+     cancel: Arc<AtomicBool>,
+     /// Still-scoped decode geometry (WP2.2), forwarded only to the shared
+@@ -89,6 +90,7 @@ impl StillAcquiringProvider {
+             generation,
+             revision,
+             request_id,
++            parent_render_request_id: None,
+             quality,
+             cancel,
+             still_config,
+@@ -97,6 +99,11 @@ impl StillAcquiringProvider {
+         }
+     }
+ 
++    pub fn with_parent_render_request_id(mut self, id: Option<u64>) -> Self {
++        self.parent_render_request_id = id;
++        self
++    }
++
+     /// Effective ticket deadline: the render's absolute budget clamped by
+     /// the per-attempt bound (one decode attempt + cancel-to-release).
+     fn ticket_deadline(&self) -> Instant {
+@@ -117,8 +124,10 @@ impl StillAcquiringProvider {
+         Instant::now() + STILL_RENDER_BUDGET
+     }
+ 
+-    fn build_request(&self, time_ms: f64, canonical: bool) -> StillRequest {
++    fn build_request(&self, time_ms: f64, canonical: bool, diagnostic_id: u64) -> StillRequest {
+         StillRequest {
++            diagnostic_id,
++            parent_render_request_id: self.parent_render_request_id,
+             request_id: self.request_id,
+             generation: self.generation,
+             revision: self.revision,
+@@ -208,16 +217,29 @@ impl FrameProvider for StillAcquiringProvider {
+ 
+     /// The ONLY blocking RGBA8 path: shared peek first, private executor on miss.
+     fn get_frame(&self, time_ms: f64) -> Result<VideoFrame> {
++        let diagnostic_id = crate::preview_production_diag::next_acquisition();
++        let req = self.build_request(time_ms, false, diagnostic_id);
++        req.diagnostic("peek_begin", || serde_json::Value::Null);
+         if let Some(frame) = self.shared.try_get_frame_for(&self.provider_key, time_ms) {
++            req.diagnostic("peek_hit", || serde_json::json!({"pts_ms":frame.pts_ms,"synthetic":frame.synthetic}));
+             crate::preview_surface::trace_decode(&self.provider_key, self.generation, self.revision,
+                 self.request_id, time_ms, "rgba_peek", "frame", Some(&frame.data),
+                 Some((frame.width, frame.height)), Some(frame.pts_ms), Some(frame.synthetic));
+             return Ok(frame);
+         }
+-        let req = self.build_request(time_ms, false);
++        req.diagnostic("peek_miss", || serde_json::Value::Null);
++        let diagnostic_req = crate::preview_production_diag::enabled().then(|| req.clone());
+         let ticket = self.executor.submit(req);
+         let deadline = self.ticket_deadline();
+-        match ticket.wait_detailed(&self.executor, deadline, self.job_cancel.clone()) {
++        let outcome = ticket.wait_detailed(&self.executor, deadline, self.job_cancel.clone());
++        if let Some(req) = diagnostic_req {
++            req.diagnostic("still_wait_complete", || serde_json::json!({
++                "disposition":match &outcome { (Ok(_), _) => "accepted".to_string(), (Err(e), _) => format!("{e:?}") },
++                "original_error":outcome.1,
++                "job_cancelled":self.job_cancel.as_ref().is_some_and(|c| c.load(std::sync::atomic::Ordering::Acquire))
++            }));
++        }
++        match outcome {
+             (Ok(frame), _) => Ok(frame),
+             (Err(e), cause) => Err(anyhow!("still acquisition rejected: {e:?}: {}", cause.unwrap_or_default())),
+         }
+@@ -232,6 +254,9 @@ impl FrameProvider for StillAcquiringProvider {
+         &self,
+         time_ms: f64,
+     ) -> Result<ner_decoder::CanonicalFrame> {
++        let diagnostic_id = crate::preview_production_diag::next_acquisition();
++        let req = self.build_request(time_ms, true, diagnostic_id);
++        req.diagnostic("canonical_acquisition_begin", || serde_json::Value::Null);
+         let declared = self.shared.canonical_source_bits();
+         let Some(bits) = declared else {
+             anyhow::bail!(
+@@ -241,6 +266,7 @@ impl FrameProvider for StillAcquiringProvider {
+         };
+         if bits <= 8 {
+             if let Some(frame) = self.shared.try_get_frame_for(&self.provider_key, time_ms) {
++                req.diagnostic("canonical_peek_hit", || serde_json::json!({"pts_ms":frame.pts_ms,"synthetic":frame.synthetic}));
+                 if frame.synthetic {
+                     anyhow::bail!("synthetic decoder frame cannot enter precision-aware renderer");
+                 }
+@@ -254,10 +280,18 @@ impl FrameProvider for StillAcquiringProvider {
+                 return Ok(canonical);
+             }
+         }
+-        let req = self.build_request(time_ms, true);
++        let diagnostic_req = crate::preview_production_diag::enabled().then(|| req.clone());
+         let ticket = self.executor.submit(req);
+         let deadline = self.ticket_deadline();
+-        match ticket.wait_canonical_detailed(&self.executor, deadline, self.job_cancel.clone()) {
++        let outcome = ticket.wait_canonical_detailed(&self.executor, deadline, self.job_cancel.clone());
++        if let Some(req) = diagnostic_req {
++            req.diagnostic("still_wait_complete", || serde_json::json!({
++                "disposition":match &outcome { (Ok(_), _) => "accepted".to_string(), (Err(e), _) => format!("{e:?}") },
++                "original_error":outcome.1,
++                "job_cancelled":self.job_cancel.as_ref().is_some_and(|c| c.load(std::sync::atomic::Ordering::Acquire))
++            }));
++        }
++        match outcome {
+             (Ok(frame), carrier) => {
+                 let _ = carrier;
+                 validate_canonical_precision(&frame, declared).map_err(|e| {
+diff --git a/apps/desktop/src-tauri/src/state/still_acquisition_types.rs b/apps/desktop/src-tauri/src/state/still_acquisition_types.rs
+index 81813e92d..9e5c0d713 100644
+--- a/apps/desktop/src-tauri/src/state/still_acquisition_types.rs
++++ b/apps/desktop/src-tauri/src/state/still_acquisition_types.rs
+@@ -126,6 +126,10 @@ pub struct StillIdentity {
+ 
+ #[derive(Clone)]
+ pub struct StillRequest {
++    pub diagnostic_id: u64,
++    /// Outer IPC render ID, when supplied. The executor's request_id is a
++    /// separate still-render sequence used for ownership and fencing.
++    pub parent_render_request_id: Option<u64>,
+     pub request_id: u64,
+     pub generation: u64,
+     pub revision: u64,
+@@ -146,6 +150,20 @@ pub struct StillRequest {
+ }
+ 
+ impl StillRequest {
++    pub fn diagnostic_fields(&self, detail: serde_json::Value) -> serde_json::Value {
++        serde_json::json!({
++            "acquisition_id": self.diagnostic_id,
++            "parent_render_request_id": self.parent_render_request_id,
++            "still_request_id": self.request_id, "request_id": self.request_id,
++            "generation": self.generation, "revision": self.revision,
++            "source_fingerprint": crate::preview_production_diag::fingerprint(&self.provider_key),
++            "source_ms": self.source_ms, "canonical": self.canonical,
++            "cancelled": self.cancel.load(Ordering::Acquire), "detail": detail
++        })
++    }
++    pub fn diagnostic(&self, event: &str, extra: impl FnOnce() -> serde_json::Value) {
++        crate::preview_production_diag::event(event, || self.diagnostic_fields(extra()));
++    }
+     pub fn identity(&self) -> StillIdentity {
+         StillIdentity {
+             request_id: self.request_id,
+diff --git a/apps/desktop/src-tauri/src/tests/still_acquisition_tests.rs b/apps/desktop/src-tauri/src/tests/still_acquisition_tests.rs
+index 1bebf3b1c..65ff0bc35 100644
+--- a/apps/desktop/src-tauri/src/tests/still_acquisition_tests.rs
++++ b/apps/desktop/src-tauri/src/tests/still_acquisition_tests.rs
+@@ -116,6 +116,8 @@ impl StillDecode for ControlledDecode {
+ fn request(id: u64, gen: u64, rev: u64, key: &str, source_ms: f64, provider: Arc<dyn FrameProvider>) -> (StillRequest, Arc<AtomicBool>) {
+     let cancel = Arc::new(AtomicBool::new(false));
+     let r = StillRequest {
++        diagnostic_id: 0,
++        parent_render_request_id: None,
+         request_id: id, generation: gen, revision: rev, provider_key: key.to_string(),
+         source_ref: StillSourceRef::from_source_ms(source_ms), source_ms,
+         quality: StillQuality::Delivered, canonical: false, cancel: Arc::clone(&cancel),
+diff --git a/apps/desktop/src-tauri/src/tests/still_quarantine_tests.rs b/apps/desktop/src-tauri/src/tests/still_quarantine_tests.rs
+index e2e3096b8..c3a742cb3 100644
+--- a/apps/desktop/src-tauri/src/tests/still_quarantine_tests.rs
++++ b/apps/desktop/src-tauri/src/tests/still_quarantine_tests.rs
+@@ -37,6 +37,8 @@ fn request(
+ ) -> (StillRequest, Arc<AtomicBool>) {
+     let cancel = Arc::new(AtomicBool::new(false));
+     let r = StillRequest {
++        diagnostic_id: 0,
++        parent_render_request_id: None,
+         request_id: id, generation: gen, revision: rev, provider_key: key.to_string(),
+         source_ref: StillSourceRef::from_source_ms(source_ms), source_ms,
+         quality: StillQuality::Delivered, canonical: false, cancel: Arc::clone(&cancel),
+diff --git a/apps/editor-ui/src/features/editor/player/native-preview-driver.ts b/apps/editor-ui/src/features/editor/player/native-preview-driver.ts
+index f5a3ca3e8..2bd8f9b16 100644
+--- a/apps/editor-ui/src/features/editor/player/native-preview-driver.ts
++++ b/apps/editor-ui/src/features/editor/player/native-preview-driver.ts
+@@ -43,6 +43,8 @@ import {
+ 
+ /** Mirror of the shell's `PreviewConfig` (serialized with no rename attribute). */
+ export interface NativePreviewConfig {
++	/** Present only in an explicitly enabled native diagnostic session. */
++	production_diagnostics?: boolean;
+ 	/** Whether the native render loop streams while the transport plays. */
+ 	enabled: boolean;
+ 	/** Streamed frame width in pixels, after canvas-derivation and clamping. */
+@@ -53,6 +55,8 @@ export interface NativePreviewConfig {
+ 	rendering_profile: RenderingProfile;
+ }
+ 
++let nativeProductionDiagnostics = false;
++
+ /** Mirror of the shell's `RenderedFrameView` — the scrub/seek payload. */
+ export interface NativeRenderedFrame {
+ 	native_presented?: boolean;
+@@ -170,7 +174,10 @@ export function createNativePreviewRouter(
+ 					// Tauri renames Rust's `rendering_profile` to camelCase.
+ 					renderingProfile: profile,
+ 				}),
+-			);
++			).then((config) => {
++				nativeProductionDiagnostics = config?.production_diagnostics === true;
++				return config;
++			});
+ 		},
+ 
+ 		// `time_ms` on the Rust side; Tauri expects camelCase from JS.
+@@ -182,6 +189,8 @@ export function createNativePreviewRouter(
+ 			height = 0,
+ 			opts?: { reqId?: number; reason?: string; stillQuality?: string },
+ 		) => {
++			const diagnosticRequestMs = nativeProductionDiagnostics
++				? performance.timeOrigin + performance.now() : null;
+ 			const args: Record<string, unknown> = { timeMs, width, height };
+ 			if (opts?.reqId !== undefined) args.reqId = opts.reqId;
+ 			if (opts?.reason !== undefined) args.reason = opts.reason;
+@@ -196,6 +205,12 @@ export function createNativePreviewRouter(
+ 						(opts?.reason !== undefined ? ` reason=${opts.reason}` : ""),
+ 				);
+ 			}
++			if (diagnosticRequestMs !== null) {
++				args.frontendTiming = {
++					requestEpochMs: diagnosticRequestMs,
++					ipcEpochMs: performance.timeOrigin + performance.now(),
++				};
++			}
+ 			return settle(
+ 				invoke<NativeRenderedFrame>("octavius_render_frame", args),
+ 			);
+diff --git a/docs/octavius-connection-map-2026-12-28/animation-panels-qualification/README.md b/docs/octavius-connection-map-2026-12-28/animation-panels-qualification/README.md
+index 45062a001..4c474db52 100644
+--- a/docs/octavius-connection-map-2026-12-28/animation-panels-qualification/README.md
++++ b/docs/octavius-connection-map-2026-12-28/animation-panels-qualification/README.md
+@@ -6,7 +6,14 @@ This is the initial source audit of Keyframes, Curve and Transitions. It covers
+ - [Connection matrix](connection-matrix.md)
+ - [Control inventory](panel-inventory.md)
+ - [Risks and verification](qualification.md)
++- [Connection qualification and graph](CONNECTION_QUALIFICATION.md)
++- [Detailed connection register](connection-register.md)
++- [Command and event payloads](connection-wire-contracts.md)
++- [Breaking-point register](connection-failures.md)
++- [Executed connection evidence](connection-evidence.md)
+ 
+ Baseline observed on branch `production-readiness`, HEAD `eae75f6bd`. The working tree contains extensive pre-existing changes. Results describe the files as read and may change as other work proceeds. Timeline and native Preview implementation are outside this audit's modification scope.
+ 
+ The audit has been reconciled with the [native-only Preview status](../PREVIEW/PREVIEW_NATIVE_ONLY_STATUS.md) and the current committed audio-parameter route. The older connection-map reports may describe superseded presentation behavior. The [qualification findings](qualification.md) distinguish the Rust sampler discrepancy from a proven rendering defect.
++
++The newer connection pass records focused automated results in [connection evidence](connection-evidence.md). The original audit's test list remains a historical candidate list.
+diff --git a/rust/export/crates/decoder/src/gstreamer_provider.rs b/rust/export/crates/decoder/src/gstreamer_provider.rs
+index e297aa1be..09099f822 100644
+--- a/rust/export/crates/decoder/src/gstreamer_provider.rs
++++ b/rust/export/crates/decoder/src/gstreamer_provider.rs
+@@ -1094,6 +1094,7 @@ fn build_window(
+     fps: f64,
+     format: StreamPixelFormat,
+     essential: bool,
++    diagnostics: Option<&crate::DecodeTimeline>,
+ ) -> Result<GstWindow> {
+     let forced_software = std::env::var("OCTAVIUS_PREVIEW_CONVERT")
+         .map(|value| value.eq_ignore_ascii_case("software"))
+@@ -1107,7 +1108,7 @@ fn build_window(
+         && ElementFactory::find("d3d11download").is_some();
+     if gpu_available {
+         let guard = acquire_gst_window_guard(essential)?;
+-        match build_window_path(path, width, height, start_ms, consumer, epoch, true, fps, format, guard) {
++        match build_window_path(path, width, height, start_ms, consumer, epoch, true, fps, format, guard, diagnostics) {
+             Ok(window) => return Ok(window),
+             Err(error) => {
+                 tracing::warn!(
+@@ -1120,7 +1121,7 @@ fn build_window(
+         }
+     }
+     let guard = acquire_gst_window_guard(essential)?;
+-    build_window_path(path, width, height, start_ms, consumer, epoch, false, fps, format, guard)
++    build_window_path(path, width, height, start_ms, consumer, epoch, false, fps, format, guard, diagnostics)
+ }
+ 
+ #[allow(clippy::too_many_arguments)]
+@@ -1135,7 +1136,11 @@ fn build_window_path(
+     fps: f64,
+     format: StreamPixelFormat,
+     window_guard: crate::streaming::types::GlobalWindowGuard,
++    diagnostics: Option<&crate::DecodeTimeline>,
+ ) -> Result<GstWindow> {
++    let mark = |stage| {
++        if let Some(timeline) = diagnostics { timeline.mark(stage, || None); }
++    };
+     let caps = gstreamer::Caps::builder("video/x-raw")
+         .field(
+             "format",
+@@ -1260,6 +1265,7 @@ fn build_window_path(
+     let ended = Arc::new(AtomicBool::new(false));
+     let error = Arc::new(Mutex::new(String::new()));
+ 
++    mark("preroll_begin");
+     pipeline.set_state(State::Paused)?;
+     wait_for_state(&pipeline, State::Paused, Duration::from_secs(3))?;
+ 
+@@ -1301,13 +1307,16 @@ fn build_window_path(
+         if appsink.try_pull_preroll(Some(ClockTime::from_seconds(3))).is_none() {
+             return Err(anyhow!("video preroll unavailable before initial seek"));
+         }
++        mark("initial_seek_begin");
+         appsink.seek_simple(
+             SeekFlags::FLUSH | SeekFlags::ACCURATE,
+             ClockTime::from_mseconds(start_ms.max(0.0) as u64),
+         ).map_err(|error| anyhow!("initial seek failed: {error}; state={:?}, pending={:?}, gpu={use_gpu}",
+             pipeline.current_state(), pipeline.pending_state()))?;
+         wait_for_state(&pipeline, State::Paused, Duration::from_secs(3))?;
++        mark("initial_seek_end");
+     }
++    mark("preroll_end");
+     pipeline.set_state(State::Playing)?;
+ 
+     let reader_queue = Arc::clone(&queue);
+@@ -2232,6 +2241,7 @@ impl GStreamerVideoProvider {
+             self.fps,
+             self.preview_format(),
+             false,
++            None,
+         );
+         let build_us = build_t0.elapsed().as_micros() as u64;
+         let window = match built {
+@@ -2386,6 +2396,7 @@ impl GStreamerVideoProvider {
+         &self,
+         target_ms: f64,
+         force_reposition: bool,
++        timeline: &crate::DecodeTimeline,
+     ) -> Result<(Arc<GstWindow>, u64)> {
+         let (width, height) = self.preview_dims_still();
+         let fd = self.frame_duration_ms();
+@@ -2403,13 +2414,17 @@ impl GStreamerVideoProvider {
+                         .covers(target_ms, fd, *window.first_ms.lock().unwrap()),
+                 );
+                 if covers && !force_reposition {
++                    timeline.mark("window_reuse", || None);
+                     window.touch_last_served();
+                     return Ok((window.clone(), lease));
+                 }
+                 // In-place seek: same pipeline, new epoch. `seek` resets the
+                 // queue/held frame and revives an EOS-parked reader.
+                 let epoch = self.next_epoch.fetch_add(1, Ordering::Relaxed);
+-                match window.seek(target_ms, epoch) {
++                timeline.mark("seek_begin", || None);
++                let seek = window.seek(target_ms, epoch);
++                timeline.mark("seek_end", || seek.as_ref().err().map(|e| format!("{e:#}")));
++                match seek {
+                     Ok(()) => {
+                         let lease = window.queue.access_lease.load(Ordering::Acquire);
+                         return Ok((window, lease));
+@@ -2421,6 +2436,7 @@ impl GStreamerVideoProvider {
+                         // below; the rebuild itself is the single bounded
+                         // retry, and its failure is propagated.
+                         let pipeline_error = window.error.lock().unwrap().clone();
++                        timeline.mark("seek_failed_rebuild", || Some(format!("{error:#}; {pipeline_error}")));
+                         tracing::warn!(
+                             target: "ner_decoder",
+                             target_ms = target_ms,
+@@ -2443,6 +2459,7 @@ impl GStreamerVideoProvider {
+                 }
+             }
+             // Dead or insufficient geometry: retire it outside the lock.
++            timeline.mark("window_retire_begin", || None);
+             let taken = {
+                 let mut slot = self.still_window.lock().unwrap();
+                 if slot.as_ref().is_some_and(|w| Arc::ptr_eq(w, &window)) {
+@@ -2454,9 +2471,11 @@ impl GStreamerVideoProvider {
+             if taken.is_some() {
+                 window.close();
+             }
++            timeline.mark("window_retire_end", || None);
+         }
+         let epoch = self.next_epoch.fetch_add(1, Ordering::Relaxed);
+-        let window = Arc::new(build_window(
++        timeline.mark("window_build_begin", || None);
++        let built = build_window(
+             &self.path,
+             width,
+             height,
+@@ -2466,7 +2485,10 @@ impl GStreamerVideoProvider {
+             self.fps,
+             self.preview_format(),
+             true,
+-        )?);
++            Some(timeline),
++        );
++        timeline.mark("window_build_end", || built.as_ref().err().map(|e| format!("{e:#}")));
++        let window = Arc::new(built?);
+         let lease = window.queue.access_lease.load(Ordering::Acquire);
+         let mut slot = self.still_window.lock().unwrap();
+         if slot.is_none() {
+@@ -2810,7 +2832,7 @@ impl FrameProvider for GStreamerVideoProvider {
+         _consumer: &str,
+         source_ms: f64,
+         cancel: Arc<AtomicBool>,
+-        _timeline: Arc<crate::DecodeTimeline>,
++        timeline: Arc<crate::DecodeTimeline>,
+         timeout: Duration,
+     ) -> Result<VideoFrame> {
+         // Dedicated still acquisition (WP2.1/WP2.4): served exclusively by
+@@ -2822,8 +2844,10 @@ impl FrameProvider for GStreamerVideoProvider {
+             return Err(crate::preview_cancel_error());
+         }
+         if let Some(frame) = self.still_memo_get(source_ms) {
++            timeline.mark("memo_hit", || None);
+             return Ok(frame);
+         }
++        timeline.mark("memo_miss", || None);
+         let frame_duration = self.frame_duration_ms();
+         let deadline = Instant::now() + timeout;
+         let mut force_reposition = false;
+@@ -2831,7 +2855,7 @@ impl FrameProvider for GStreamerVideoProvider {
+             if cancel.load(Ordering::Acquire) {
+                 return Err(crate::preview_cancel_error());
+             }
+-            let (window, lease) = self.ensure_still_window(source_ms, force_reposition)?;
++            let (window, lease) = self.ensure_still_window(source_ms, force_reposition, &timeline)?;
+             force_reposition = false;
+             if window.dead.load(Ordering::Acquire) {
+                 return Err(anyhow!(window.error.lock().unwrap().clone()));
+@@ -2849,6 +2873,7 @@ impl FrameProvider for GStreamerVideoProvider {
+                 // (the clamp below); memoize under the REQUESTED index so a
+                 // repeated still at this target is served identically.
+                 self.still_memoize(source_ms, &frame);
++                timeline.mark("frame_available", || None);
+                 return Ok(frame);
+             }
+             if cancel.load(Ordering::Acquire) {
+diff --git a/rust/export/crates/decoder/src/still_timeline.rs b/rust/export/crates/decoder/src/still_timeline.rs
+index cd6d8e33b..dbe5683ff 100644
+--- a/rust/export/crates/decoder/src/still_timeline.rs
++++ b/rust/export/crates/decoder/src/still_timeline.rs
+@@ -7,6 +7,8 @@
+ use std::cell::RefCell;
+ use std::sync::atomic::{AtomicU64, Ordering};
+ use std::sync::Arc;
++use std::sync::Mutex;
++use std::time::Instant;
+ use std::time::{SystemTime, UNIX_EPOCH};
+ 
+ fn now_us() -> u64 {
+@@ -23,9 +25,35 @@ pub struct DecodeTimeline {
+     pub cancel_observed_us: AtomicU64,
+     pub child_terminated_us: AtomicU64,
+     pub child_reaped_us: AtomicU64,
++    diagnostic_start: Option<Instant>,
++    diagnostic_stages: Mutex<Vec<DecodeStage>>,
++}
++
++/// Optional, bounded timings for a single production still acquisition.
++#[derive(Debug, Clone)]
++pub struct DecodeStage {
++    pub stage: &'static str,
++    pub elapsed_us: u64,
++    pub detail: Option<String>,
+ }
+ 
+ impl DecodeTimeline {
++    pub fn with_diagnostics() -> Self {
++        Self { diagnostic_start: Some(Instant::now()), ..Self::default() }
++    }
++
++    pub fn mark(&self, stage: &'static str, detail: impl FnOnce() -> Option<String>) {
++        let Some(start) = self.diagnostic_start else { return };
++        let mut stages = self.diagnostic_stages.lock().unwrap_or_else(|p| p.into_inner());
++        if stages.len() < 32 {
++            stages.push(DecodeStage { stage, elapsed_us: start.elapsed().as_micros() as u64, detail: detail() });
++        }
++    }
++
++    pub fn diagnostic_stages(&self) -> Vec<DecodeStage> {
++        self.diagnostic_stages.lock().unwrap_or_else(|p| p.into_inner()).clone()
++    }
++
+     pub fn cancel_observed_us(&self) -> u64 {
+         self.cancel_observed_us.load(Ordering::Relaxed)
+     }
+@@ -92,6 +120,19 @@ pub(crate) fn note_child_killed_and_reaped() {
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn diagnostic_stages_are_opt_in_and_bounded() {
++        let off = DecodeTimeline::default();
++        off.mark("ignored", || panic!("disabled detail must not be evaluated"));
++        assert!(off.diagnostic_stages().is_empty());
++        let on = DecodeTimeline::with_diagnostics();
++        for _ in 0..40 { on.mark("seek", || Some("original error".into())); }
++        let stages = on.diagnostic_stages();
++        assert_eq!(stages.len(), 32);
++        assert_eq!(stages[0].detail.as_deref(), Some("original error"));
++        assert!(stages.windows(2).all(|w| w[0].elapsed_us <= w[1].elapsed_us));
++    }
++
+     #[test]
+     fn timeline_scope_records_cancel_and_reap_without_leaking() {
+         let tl = Arc::new(DecodeTimeline::default());
