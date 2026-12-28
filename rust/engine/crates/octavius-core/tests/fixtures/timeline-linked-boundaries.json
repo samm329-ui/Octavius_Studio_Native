@@ -1,0 +1,10 @@
+[
+  {"name":"exact","startOffset":0,"endOffset":0,"sameGroup":true,"matches":true},
+  {"name":"submillisecond","startOffset":0.1,"endOffset":0.1,"sameGroup":true,"matches":true},
+  {"name":"below threshold","startOffset":0.499,"endOffset":0.499,"sameGroup":true,"matches":true},
+  {"name":"start at threshold","startOffset":0.5,"endOffset":0,"sameGroup":true,"matches":false},
+  {"name":"end at threshold","startOffset":0,"endOffset":0.5,"sameGroup":true,"matches":false},
+  {"name":"one 24 fps frame","startOffset":41.666666666666664,"endOffset":41.666666666666664,"sameGroup":true,"matches":false},
+  {"name":"one 30000/1001 fps frame","startOffset":33.36666666666667,"endOffset":33.36666666666667,"sameGroup":true,"matches":false},
+  {"name":"unrelated group","startOffset":0,"endOffset":0,"sameGroup":false,"matches":false}
+]
