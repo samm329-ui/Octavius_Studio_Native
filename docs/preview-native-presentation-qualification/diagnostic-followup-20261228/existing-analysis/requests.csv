@@ -1,0 +1,14 @@
+parent_render_request_id,timeline_ms,reason,enter_us,generation,revision,admission_us,scheduler_queue_us,raster_us,scene_alloc_us,scene_backend,scene_composite_us,scene_decode_us,scene_effects_us,scene_eval_us,scene_fetch_only_us,scene_grading_us,scene_readback_us,scene_rendered_clips,scene_scale_us,scene_transition_us,scene_upload_us,scene_visible_clips,present_cpu_us,presentation,enter_to_present_ack_us,scheduler_cancelled,scheduler_execution_us,ipc_round_trip_us,outcome
+1,0.0,manual,5672895,7,3,247,634,291710,517,Gpu,28572,246565,0,469,241738,0,0,1,0,0,3052,1,2805,Ok(Presented),296560,False,295779,296856,accepted
+2,0.0,revision,5989427,8,3,188,42,11647,321,Gpu,4418,4274,0,128,2192,0,0,1,0,0,1596,1,755,Ok(Presented),12934,False,12790,13171,accepted
+3,25684.445529513887,transport,163687912,10,3,147,43,127966,1532,Gpu,14108,104976,0,707,90910,0,0,1,0,0,7662,1,1607,Ok(Presented),130725,False,130695,131104,accepted
+4,25684.445529513887,transport,163896466,12,3,65,44,7540,164,Gpu,4434,1840,0,45,911,0,0,1,0,0,624,1,1083,Ok(Presented),9011,False,9043,9293,accepted
+5,26200.028929513886,transport,164889837,15,3,136,29,10897,255,Gpu,5859,3243,0,95,1822,0,0,1,0,0,957,1,1406,Ok(Presented),12847,False,12854,13300,accepted
+6,5702.22439236111,transport,166023918,17,3,104,26,201263,,,,,,,,,,,,,,,,,,True,204461,204944,preview frame fetch failed: clip=82d172e1277d42c79a1c9 node=__node_1 src=http://asset.localhost/C%3A%5CUsers%5Cjishu%5CAppData%5CRoaming%5Cstudio.octavius.editor%5Cprojects%5Cproject-bc0d93eff0534d288e327%5Cassets%5C45ba239b137bfba5.mp4 t=5702.22ms DecodeError
+7,6199.53589236111,transport,166816367,22,3,69,24,265479,287,Gpu,7299,252947,0,50,250063,0,0,1,0,0,1782,1,1759,Ok(Presented),267855,False,268072,268799,accepted
+8,7798.8826923611105,transport,169067878,25,3,85,26,115094,386,Gpu,7204,105439,0,49,101678,0,0,1,0,0,1828,1,1455,Ok(Presented),116958,False,116992,117246,accepted
+9,23499.434047916664,transport,177761371,38,3,100,38,58118,519,Gpu,9188,44767,0,70,41347,0,0,1,0,0,2543,1,2443,Ok(Presented),61266,False,61321,62405,accepted
+10,23714.376347916663,transport,178128366,41,3,104,29,11936,132,Gpu,6074,3687,0,78,1424,0,0,1,0,0,1853,1,968,Ok(Presented),13325,False,13356,13665,accepted
+11,20991.113281249996,transport,179068402,43,3,86,29,6336,0,Gpu,326,0,0,33,0,0,0,0,0,0,0,0,379,Ok(Presented),7098,False,7044,7255,accepted
+12,22072.89058125,transport,180400445,47,3,100,21,8913,334,Gpu,4418,2812,0,67,872,0,0,1,0,0,1376,1,568,Ok(Presented),9831,False,9781,10036,accepted
+13,22555.226481249996,transport,181150348,50,3,122,25,11832,154,Gpu,5984,3699,0,92,921,0,0,1,0,0,2318,1,964,Ok(Presented),13281,False,13293,13584,accepted
