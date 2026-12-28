@@ -26,6 +26,7 @@ import { getNativeTransport } from "./native-transport";
 import { isNativeShell } from "../bridge/native-event-bridge";
 import { getLastSeenNativeRevision } from "../bridge/native-revision-mirror";
 import { pvLog } from "../bridge/preview-diag";
+import { invalidatePreviewReadback } from "../preview-readback/preview-readback";
 
 /** Trailing-edge debounce so a burst of edits costs one FINAL refresh, not N. */
 export const REVISION_REFRESH_DEBOUNCE_MS = 120;
@@ -115,6 +116,7 @@ export function noteNativeProjectRevision(
 	observeRev: () => number = observedRev,
 ): void {
 	if (!isRenderRelevantChange(changed)) return;
+	invalidatePreviewReadback();
 	if (getNativeTransport()?.playing === true) {
 		if (isNativeShell()) pvLog(`revision [${changed.join(",")}] ignored (playing; stream self-heals)`);
 		return;
