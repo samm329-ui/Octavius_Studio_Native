@@ -97,6 +97,7 @@ fn hydrate_and_broadcast(
         crate::commands::project::log_project_asset_drift(&store.project);
         revision_and_changed(&store)
     };
+    crate::commands::audio::invalidate_program_audio(state);
     crate::commands::source_audio::invalidate_source_monitor(state);
     // A replacement must not write recovery data into the previous epoch.
     // Keep its files available for recovery.
