@@ -715,3 +715,81 @@ fn overwrite_inside_fade_rejects_without_mutation() {
     assert!(resolve_overwrite_clips(&mut p, &["cutter-1".into()]).is_err());
     assert_eq!(serde_json::to_value(&p).unwrap(), before);
 }
+
+#[test]
+fn resolve_overwrite_rejects_locked_link_without_mutation() {
+    for offset in [0.0, 0.1, 100.0] {
+        let mut p = test_project();
+        let mut locked = p.tracks["track-1"].clone();
+        locked.id = "locked".into();
+        locked.locked = true;
+        locked.clip_ids = vec!["companion".into()];
+        p.tracks.insert(locked.id.clone(), locked);
+        let mut base = make_clip("base", "track-1", 0.0, 4000.0);
+        base.link_group_id = Some("linked".into());
+        let mut companion = make_clip("companion", "locked", offset, 4000.0 + offset);
+        companion.link_group_id = Some("linked".into());
+        let mover = make_clip("mover", "track-1", 1000.0, 2000.0);
+        for clip in [base, companion, mover] {
+            p.clips.insert(clip.id.clone(), clip);
+        }
+        p.tracks.get_mut("track-1").unwrap().clip_ids = vec!["base".into(), "mover".into()];
+        let before = serde_json::to_value(&p).unwrap();
+        assert!(resolve_overwrite_clips(&mut p, &["mover".into()]).is_err());
+        assert_eq!(serde_json::to_value(&p).unwrap(), before);
+    }
+}
+
+#[test]
+fn resolve_overwrite_matches_linked_boundary_epsilon() {
+    for (offset, expected_end) in [(0.1, 1000.0), (0.5, 4000.5)] {
+        let mut p = test_project();
+        let mut other = p.tracks["track-1"].clone();
+        other.id = "other".into();
+        other.clip_ids = vec!["companion".into()];
+        p.tracks.insert(other.id.clone(), other);
+        let mut base = make_clip("base", "track-1", 0.0, 4000.0);
+        base.link_group_id = Some("linked".into());
+        let mut companion = make_clip("companion", "other", offset, 4000.0 + offset);
+        companion.link_group_id = Some("linked".into());
+        let mover = make_clip("mover", "track-1", 1000.0, 2000.0);
+        for clip in [base, companion, mover] {
+            p.clips.insert(clip.id.clone(), clip);
+        }
+        p.tracks.get_mut("track-1").unwrap().clip_ids = vec!["base".into(), "mover".into()];
+        resolve_overwrite_clips(&mut p, &["mover".into()]).unwrap();
+        assert_eq!(p.clips["companion"].display.to, expected_end);
+    }
+}
+
+#[test]
+fn resolve_overwrite_uses_shared_linked_boundary_fixtures() {
+    let fixtures: serde_json::Value = serde_json::from_str(include_str!(
+        "../tests/fixtures/timeline-linked-boundaries.json"
+    )).unwrap();
+    for fixture in fixtures.as_array().unwrap() {
+        let mut p = test_project();
+        let mut other = p.tracks["track-1"].clone();
+        other.id = "other".into();
+        other.clip_ids = vec!["companion".into()];
+        p.tracks.insert(other.id.clone(), other);
+        let start = fixture["startOffset"].as_f64().unwrap();
+        let end = 4000.0 + fixture["endOffset"].as_f64().unwrap();
+        let mut base = make_clip("base", "track-1", 0.0, 4000.0);
+        base.link_group_id = Some("linked".into());
+        let mut companion = make_clip("companion", "other", start, end);
+        companion.link_group_id = Some(if fixture["sameGroup"].as_bool().unwrap() {
+            "linked".into()
+        } else {
+            "unrelated".into()
+        });
+        let mover = make_clip("mover", "track-1", 1000.0, 2000.0);
+        for clip in [base, companion, mover] {
+            p.clips.insert(clip.id.clone(), clip);
+        }
+        p.tracks.get_mut("track-1").unwrap().clip_ids = vec!["base".into(), "mover".into()];
+        resolve_overwrite_clips(&mut p, &["mover".into()]).unwrap();
+        let expected = if fixture["matches"].as_bool().unwrap() { 1000.0 } else { end };
+        assert_eq!(p.clips["companion"].display.to, expected, "{}", fixture["name"]);
+    }
+}
