@@ -1,0 +1,136 @@
+ M apps/desktop/src-tauri/src/ai/gateway/stream.rs
+ M apps/desktop/src-tauri/src/ai/gateway/stream_sink.rs
+ M apps/desktop/src-tauri/src/app.rs
+ M apps/desktop/src-tauri/src/commands/audio.rs
+ M apps/desktop/src-tauri/src/commands/captions.rs
+ M apps/desktop/src-tauri/src/commands/captions_dto.rs
+ M apps/desktop/src-tauri/src/commands/clipping.rs
+ M apps/desktop/src-tauri/src/commands/clipping_import.rs
+ M apps/desktop/src-tauri/src/commands/clipping_worker.rs
+ M apps/desktop/src-tauri/src/commands/export.rs
+ M apps/desktop/src-tauri/src/commands/mask_intel.rs
+ M apps/desktop/src-tauri/src/commands/media.rs
+ M apps/desktop/src-tauri/src/commands/mod.rs
+ M apps/desktop/src-tauri/src/commands/preview.rs
+ M apps/desktop/src-tauri/src/commands/project.rs
+ M apps/desktop/src-tauri/src/commands/scopes.rs
+ M apps/desktop/src-tauri/src/commands/vcs.rs
+ M apps/desktop/src-tauri/src/commands/waveform_store.rs
+ M apps/desktop/src-tauri/src/frame_stream.rs
+ M apps/desktop/src-tauri/src/models.rs
+ M apps/desktop/src-tauri/src/playback_clock.rs
+ M apps/desktop/src-tauri/src/preview_loop/delivery.rs
+ M apps/desktop/src-tauri/src/preview_loop/render.rs
+ M apps/desktop/src-tauri/src/preview_perf.rs
+ M apps/desktop/src-tauri/src/preview_pipeline.rs
+ M apps/desktop/src-tauri/src/preview_pipeline/ring.rs
+ M apps/desktop/src-tauri/src/preview_pipeline/tap.rs
+ M apps/desktop/src-tauri/src/preview_render/service.rs
+ M apps/desktop/src-tauri/src/preview_surface/mod.rs
+ M apps/desktop/src-tauri/src/preview_surface/win32.rs
+ M apps/desktop/src-tauri/src/process_lifecycle.rs
+ M apps/desktop/src-tauri/src/state/core.rs
+ M apps/desktop/src-tauri/src/state/render.rs
+ M apps/desktop/src-tauri/src/state/transport.rs
+ M apps/desktop/src-tauri/src/tests/preview_pipeline_tests.rs
+ M apps/desktop/src-tauri/src/tests/storage_readback_tests.rs
+ M apps/desktop/src-tauri/src/tests/worker_clock_tests.rs
+ M apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_02.ts
+ M apps/editor-ui/src/features/editor/bridge/audio-param-sync.ts
+ M apps/editor-ui/src/features/editor/bridge/dispatch-facade.ts
+ M apps/editor-ui/src/features/editor/bridge/mds-client.ts
+ M apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts
+ M apps/editor-ui/src/features/editor/bridge/native-captions-client.ts
+ M apps/editor-ui/src/features/editor/bridge/native-event-bridge.ts
+ M apps/editor-ui/src/features/editor/bridge/native-ingest.ts
+ M apps/editor-ui/src/features/editor/bridge/native-media-client.ts
+ M apps/editor-ui/src/features/editor/bridge/native-readback-client.ts
+ M apps/editor-ui/src/features/editor/bridge/native-waveform-client.ts
+ M apps/editor-ui/src/features/editor/control-item/common/animation-duration.tsx
+ M apps/editor-ui/src/features/editor/control-item/common/text/part_01.tsx
+ M apps/editor-ui/src/features/editor/drag/pointer-media-drag.ts
+ M apps/editor-ui/src/features/editor/editor.tsx
+ M apps/editor-ui/src/features/editor/export-workspace/export-client.ts
+ M apps/editor-ui/src/features/editor/export-workspace/use-export-workspace.ts
+ M apps/editor-ui/src/features/editor/menu-item/ai-voice-add.ts
+ M apps/editor-ui/src/features/editor/panels/effect-controls/effect-controls-inner.tsx
+ M apps/editor-ui/src/features/editor/panels/session-health-notice.tsx
+ M apps/editor-ui/src/features/editor/panels/source-monitor/source-edit.ts
+ M apps/editor-ui/src/features/editor/panels/video-scopes/compute-scopes.ts
+ M apps/editor-ui/src/features/editor/player/components/hsl-eyedropper-overlay.tsx
+ M apps/editor-ui/src/features/editor/player/effect-drag.ts
+ M apps/editor-ui/src/features/editor/player/native-audio-driver.ts
+ M apps/editor-ui/src/features/editor/player/native-preview-driver.ts
+ M apps/editor-ui/src/features/editor/player/native-preview-revision.ts
+ M apps/editor-ui/src/features/editor/player/native-preview-scrub.ts
+ M apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts
+ M apps/editor-ui/src/features/editor/player/native-preview.ts
+ M apps/editor-ui/src/features/editor/player/native-transport.ts
+ M apps/editor-ui/src/features/editor/player/preview-context.ts
+ M apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx
+ M apps/editor-ui/src/features/editor/player/webgpu-preview-state.ts
+ M apps/editor-ui/src/features/editor/preview-readback/preview-readback.ts
+ M apps/editor-ui/src/features/editor/render/tauri-export-adapter.ts
+ M apps/editor-ui/src/features/editor/scene/native-preview-surface.tsx
+ M apps/editor-ui/src/features/editor/scene/scene.tsx
+ M apps/editor-ui/src/features/editor/settings/preferences-dialog.tsx
+ M apps/editor-ui/src/features/editor/snapshot-capture.ts
+ M apps/editor-ui/src/features/editor/timeline/header.tsx
+ M apps/editor-ui/src/features/editor/timeline/items/audio-waveform.tsx
+ M apps/editor-ui/src/features/editor/timeline/timeline-clip-interactions.ts
+ M apps/editor-ui/src/features/editor/timeline/timeline-drag-session.ts
+ M apps/editor-ui/src/features/editor/timeline/timeline-overwrite.ts
+ M apps/editor-ui/tests/audio-param-sync.test.ts
+ M apps/editor-ui/tests/export-workspace-contract.test.ts
+ M apps/editor-ui/tests/native-asset-ingest-contract.test.ts
+ M apps/editor-ui/tests/native-audio-authority-contract.test.ts
+ M apps/editor-ui/tests/native-audio-stale-play.test.ts
+ M apps/editor-ui/tests/native-audio-structure-invalidation.test.ts
+ M apps/editor-ui/tests/native-audio-transport-contract.test.ts
+ M apps/editor-ui/tests/native-audio-waveform-peaks-contract.test.ts
+ M apps/editor-ui/tests/native-execution-proof.test.ts
+ M apps/editor-ui/tests/native-export-driver-contract.test.ts
+ M apps/editor-ui/tests/native-preview-drag-regression.test.ts
+ M apps/editor-ui/tests/native-preview-scrub-contract.test.ts
+ M apps/editor-ui/tests/native-preview-surface-contract.test.ts
+ M apps/editor-ui/tests/native-readback-contract.test.ts
+ M docs/implementation/audio-playback-waveform-investigation-2026-12-26/DESKTOP_FOLLOWUP.md
+ M docs/native-professional-qualification-2026-12-26/run-package-qualification.py
+ M rust/engine/crates/octavius-app/src/dispatch.rs
+ M rust/engine/crates/octavius-core/src/timeline_ops.rs
+ M rust/engine/crates/octavius-core/src/timeline_ops_tests.rs
+ M rust/engine/crates/octavius-playback/src/audio_session.rs
+ M rust/export/crates/audio/src/analysis/channel_waveform.rs
+ M rust/export/crates/audio/src/lib.rs
+ M rust/export/crates/decoder/src/audio_provider.rs
+ M rust/export/crates/gpu/src/executor/core.rs
+ M rust/export/crates/gpu/src/surface.rs
+ M rust/export/crates/protocol/src/lib.rs
+ M rust/export/crates/protocol/src/resource_pressure.rs
+?? .acl-recovery/
+?? Trimora_v2-main.zip
+?? apps/desktop/src-tauri/src/commands/audio_output.rs
+?? apps/editor-ui/.next.cold-build-audit/
+?? apps/editor-ui/src/features/editor/bridge/audio-session-owner.ts
+?? apps/editor-ui/src/features/editor/bridge/native-audio-output.ts
+?? apps/editor-ui/tests/source-edit-audio-streams.test.ts
+?? apps/editor-ui/tests/timeline-locked-overwrite-regression.test.ts
+?? docs/Octavius_Audit_Handoff_20261226T195239Z.zip
+?? docs/analysis-output/2026-12-28-audio-preview-path.md
+?? docs/implementation/2026-12-28-audio-monitoring-process-containment.md
+?? docs/implementation/2026-12-28-coordinated-vram-admission.md
+?? docs/native-professional-qualification-2026-12-26/verify-integrated-audio-preview.py
+?? docs/octavius-connection-map-2026-12-28/
+?? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/12_CINEMATIC_PRODUCTION/OFS-20261223-AUDIO-MIX-10S-01-mix.wav
+?? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/12_CINEMATIC_PRODUCTION/OFS-20261223-AUDIO-MIX-60S-02-mix.wav
+?? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/audio_48k_stereo_10s.wav
+?? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/fixture_1080p60_shortgop_5s.mp4
+?? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/fixture_720p30_300s.mp4
+?? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/fixture_720p30_intra_5s.mp4
+?? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/fixture_720p30_longgop_10s.mp4
+?? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/ramp10_ffv1.mkv
+?? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/ramp10_hevc.mkv
+?? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/ramp8_ffv1.mkv
+?? packaging/output.msi
+?? rust/export/crates/protocol/src/vram.rs
+?? rust/export/test_output.txt
