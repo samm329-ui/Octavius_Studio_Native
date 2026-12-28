@@ -393,7 +393,7 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
                 }
                 current
             }
-        };
+        }.filter(|s| s.project_epoch == state.store.lock().epoch());
 
         // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ 1. Resolve the desired frame key (cheap, atomic) ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
         let desired = match state.preview_scheduler.desired_index() {
@@ -709,6 +709,10 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
         // stale-while-revalidate served this snapshot; caching or labelling
         // these pixels under that newer revision would make pre-edit pixels
         // look current.
+        if snapshot_arc.project_epoch != state.store.lock().epoch() {
+            // A replacement raced snapshot selection. Retry on the next tick.
+            continue;
+        }
         let snapshot_revision = snapshot_arc.revision;
         // Warming identity for THIS iteration: the playback/seek generation and
         // the revision of the snapshot actually being served (which may be a
@@ -1198,7 +1202,7 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
             // from. Delivery drops a stale-revision frame instead of showing
             // pre-edit pixels as current.
             snapshot_revision,
-        );
+        ).with_project_epoch(snapshot_arc.project_epoch);
         // Delivered dims for the overrun line below (`rendered` moves into
         // the ring publish). The still path reports raster vs delivered for
         // the same reason: a small monitor can hide a canvas-sized raster.
