@@ -49,6 +49,22 @@ import { nativeProjectionTransactions, type ProjectionTransaction } from "./nati
 import { getLastSeenNativeRevision } from "./native-revision-mirror";
 import { pvLog, pvWarn } from "./preview-diag";
 import { withMdsDispatchTrace } from "./mds-client";
+import { syncAudioClipPan, syncAudioClipVolume } from "./audio-param-sync";
+
+/** Apply live audio parameters only after the project edit commits. Session
+ * reconstruction reads these same values from the authoritative project.
+ */
+function syncCommittedClipAudio(command: EditorCommand): void {
+	if (command.type !== "UPDATE_CLIP") return;
+	const { clipId, details } = command.payload;
+	if (!details) return;
+	if (typeof details.volume === "number" && Number.isFinite(details.volume)) {
+		syncAudioClipVolume(clipId, details.volume);
+	}
+	if (typeof details.pan === "number" && Number.isFinite(details.pan)) {
+		syncAudioClipPan(clipId, details.pan);
+	}
+}
 import {
 	nativeContentRouter,
 	NativeBatchNotCommitted,
@@ -315,6 +331,7 @@ export function createEditorDispatcher(
 					.then((outcome): boolean | null => {
 						if (outcome.status === "offShell") return null;
 						if (outcome.status === "applied") {
+							if (projectionGeneration === getProjectSwitchGeneration()) syncCommittedClipAudio(frozenCommand);
 							nativeProjectionTransactions.recordReceipt(transaction, outcome.receipt.transaction, outcome.fence.revision, true);
 							if (isNativeShell()) {
 								pvLog(`dispatch ${command.type} native=applied rev=${outcome.fence.revision}`);
@@ -379,6 +396,7 @@ export function createEditorDispatcher(
 			} else if (isNativeShell()) {
 				pvLog(`dispatch ${command.type} native=${result === null ? "n/a" : result ? "applied" : "declined-noop"}`);
 			}
+			if (result === true && projectionGeneration === getProjectSwitchGeneration()) syncCommittedClipAudio(frozenCommand);
 			return result;
 		}).catch((error: unknown) => {
 			if (opts?.onNativeError) opts.onNativeError(error);
@@ -483,6 +501,7 @@ async function mirrorOrderedBatch(
 	if (router.batchCommands) {
 		try {
 			const applied = await router.batchCommands(commands);
+			if (applied === true && generation === getProjectSwitchGeneration()) commands.forEach(syncCommittedClipAudio);
 			if (applied !== true) {
 				deps.reconcileDecline?.(commands[0]?.type ?? "command", generation);
 			}
@@ -540,6 +559,7 @@ async function mirrorOrderedBatch(
 			last = applied;
 		}
 		await end?.();
+		if (last === true && generation === getProjectSwitchGeneration()) commands.forEach(syncCommittedClipAudio);
 		return last;
 	} catch (error) {
 		try {
@@ -578,6 +598,7 @@ export async function submitOwnedNativeBatch(
     return { status: "notSubmitted", reason: "Native batch unavailable or blocked." };
   }
   const transactionId = crypto.randomUUID();
+  const projectGeneration = getProjectSwitchGeneration();
   const box: { receipt?: TransactionReceipt } = {};
   try {
     await nativeContentRouter.batchCommands(commands, {
@@ -590,7 +611,10 @@ export async function submitOwnedNativeBatch(
   const r = box.receipt;
   if (!r || r.transaction !== transactionId || r.base.epoch !== fence.epoch ||
       r.base.revision !== fence.revision) return { status: "unknown", transactionId };
-  if (r.outcome === "committed" && r.result) return { status: "committed", receipt: r };
+  if (r.outcome === "committed" && r.result) {
+    if (projectGeneration === getProjectSwitchGeneration()) commands.forEach(syncCommittedClipAudio);
+    return { status: "committed", receipt: r };
+  }
   if (r.outcome === "noOp" || (typeof r.outcome === "object" && "rejected" in r.outcome))
     return { status: "notCommitted", receipt: r };
   return { status: "unknown", transactionId };
