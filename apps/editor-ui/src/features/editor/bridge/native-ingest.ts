@@ -65,6 +65,7 @@ export async function streamFileToNativeStorage(
 		);
 	}
 	console.debug("[media-debug] ingest session", { fileName, uploadId });
+	let finishing = false;
 	try {
 		const size = source.size;
 		let sent = 0;
@@ -72,12 +73,29 @@ export async function streamFileToNativeStorage(
 			const chunk = await source
 				.slice(offset, offset + NATIVE_INGEST_CHUNK_BYTES)
 				.arrayBuffer();
-			await client.ingestBlobChunk(uploadId, arrayBufferToBase64(chunk));
+			const written = await client.ingestBlobChunk(uploadId, arrayBufferToBase64(chunk));
+			if (written !== sent + chunk.byteLength) throw new Error("Native upload chunk was not accepted.");
 			sent += chunk.byteLength;
 			onProgress?.(size > 0 ? sent / size : 1);
 		}
 		console.debug("[media-debug] ingest chunks done, finishing", { fileName, uploadId, sent });
-		const imported = await client.ingestBlobFinish(uploadId);
+		finishing = true;
+		let imported: NativeImportResult | null;
+		try {
+			imported = await client.ingestBlobFinish(uploadId);
+		} catch (error) {
+			// A rejected invoke can leave native work running or already committed.
+			if (!client.ingestBlobStatus) throw new Error(`Import outcome unknown for ${uploadId}: ${String(error)}`);
+			imported = null;
+			for (let attempt = 0; attempt < 300; attempt++) {
+				const status = await client.ingestBlobStatus(uploadId);
+				if (status?.state === "completed") { imported = status.result; break; }
+				if (status?.state === "failed") throw new Error(status.error);
+				if (status?.state !== "running") throw new Error(`Import outcome unknown for ${uploadId}`);
+				await new Promise((resolve) => setTimeout(resolve, 1000));
+			}
+			if (!imported) throw new Error(`Import still running or unknown: ${uploadId}`);
+		}
 		if (!imported) {
 			throw new Error("Native blob ingest finished without an import row.");
 		}
@@ -99,12 +117,12 @@ export async function streamFileToNativeStorage(
 		});
 		return imported;
 	} catch (error) {
-		console.debug("[media-debug] ingest failed, aborting session", {
+		console.debug(finishing ? "[media-debug] ingest finish failed or is unknown" : "[media-debug] ingest failed, aborting session", {
 			fileName,
 			uploadId,
 			error: error instanceof Error ? error.message : String(error),
 		});
-		await client.ingestBlobAbort(uploadId).catch(() => null);
+		if (!finishing) await client.ingestBlobAbort(uploadId).catch(() => null);
 		throw error;
 	}
 }
