@@ -1,28 +1,10 @@
 "use client";
 
-/**
- * scene/native-preview-surface.tsx
- *
- * The desktop Program Monitor's ONLY pixel surface. There is no native
- * child window and no swapchain: Rust owns playback, rendering and the
- * playhead; this component mounts the WebGPU <canvas> that receives the
- * decoded frame stream and paints it (see `webgpu-preview-canvas.tsx`).
- *
- * The non-`live` states are honest, quiet empty states:
- * - `waiting`: the shell is streaming but no frame has decoded yet;
- * - `failed`: WebGPU unavailable or the stream reported a fault (the exact
- *   reason is on the banner, straight from the bridge);
- * - `no-shell`: outside the Tauri host (browser dev) — nothing pretends.
- *
- * Preview UI chrome (zoom, grid, guides, drawing overlay, interactions,
- * transport strip) lives around this surface in `scene.tsx`; this file owns
- * exactly the pixels, the skipped-sources badge and the blocked-state hint.
- */
+/** Program monitor host for the native swapchain and editor status chrome. */
 
 import React, {
 	useEffect,
 	useRef,
-	useState,
 	useSyncExternalStore,
 } from "react";
 import { nativeReadbackClient } from "../bridge/native-readback-client";
@@ -31,20 +13,18 @@ import {
 	recordExecution,
 } from "../player/native-execution-proof";
 import {
-	type PreviewSurfaceState,
 	getNativePreviewDeliveryStats,
 	getNativePreviewImage,
-	getPreviewSurfaceState,
 	getSharedPreviewActive,
 	getSharedPreviewEvidence,
 	getSharedPreviewRate,
 	getSharedPreviewStats,
-	nativePreviewStreamState,
 	subscribeNativePreview,
 	subscribeNativePreviewChange,
 	subscribeSharedPreviewChange,
 } from "../player/native-preview";
 import { resizeNativePreview } from "../player/native-preview-driver";
+import { refreshNativePreviewNow } from "../player/native-preview-scrub";
 import {
 	applyPreviewQualityCap,
 	getPlaybackResolution,
@@ -54,16 +34,13 @@ import {
 } from "../player/preview-quality";
 import type { DisplayMode } from "../player/preview-geometry";
 import {
-	getWebGPUPreviewSnapshot,
-	subscribeWebGPUPreview,
-} from "../player/webgpu-preview-state";
-import {
 	useNativeSurfaceActive,
 	useNativeSurfaceGeometry,
 	useNativeSurfaceStatus,
 } from "../player/native-preview-surface-host";
-import WebGPUPreviewCanvas from "../player/webgpu-preview-canvas";
 import { diagnostics } from "../render/diagnostics";
+import { useFullscreen } from "../layout/editor-context";
+import { useNativePreviewCovered } from "../player/native-preview-ownership";
 
 /**
  * Marks the program monitor surface in the DOM. Descriptive `data-*`
@@ -71,75 +48,6 @@ import { diagnostics } from "../render/diagnostics";
  */
 export const NATIVE_PREVIEW_SURFACE_ATTR =
 	"data-native-preview-surface" as const;
-
-function bannerFor(state: Exclude<PreviewSurfaceState, "live">): string {
-	const snapshot = getWebGPUPreviewSnapshot();
-	switch (state) {
-		case "no-shell":
-			return "Preview is available in the desktop app";
-		case "off":
-			return "Native preview is off";
-		case "failed":
-			return snapshot.detail ?? "The preview stream reported a failure.";
-		case "waiting": {
-			if (nativePreviewStreamState() === "failed") {
-				return "Native preview stream failed — see the execution readout";
-			}
-			// A monitor never goes black on a missing frame; it retains the
-			// last one. Say so explicitly instead of letting a stale frame
-			// (often the previous playback raster) read as the current image.
-			return snapshot.framesPresented > 0
-				? "Updating preview — showing the previous frame"
-				: "Buffering preview…";
-		}
-	}
-}
-
-/**
- * Ask the shell why there are no pixels, and say the actual reason.
- */
-function useBlockingReason(state: PreviewSurfaceState): string | null {
-	const [reason, setReason] = useState<string | null>(null);
-	useEffect(() => {
-		if (state !== "waiting") {
-			setReason(null);
-			return;
-		}
-		let cancelled = false;
-		const probe = (structuralOnly: boolean) => {
-			void nativeReadbackClient
-				.readPreviewDiagnostics()
-				.then((d) => {
-					if (cancelled || !d) return;
-					if (d.blobSrcClips.length > 0) {
-						setReason(
-							`${d.blobSrcClips.length} clip(s) still point at browser blob media, which the native renderer cannot open — re-import the media.`,
-						);
-						return;
-					}
-					if (d.nativeClipCount === 0 || d.nativeDurationMs <= 0) {
-						setReason(
-							"The native project has no timeline yet, so playback cannot start.",
-						);
-						return;
-					}
-					if (!structuralOnly && !d.previewEnabled) {
-						setReason("Native preview is disabled in the shell.");
-					}
-				})
-				.catch(() => {
-					/* diagnostics are best-effort; the generic banner remains */
-				});
-		};
-		probe(true);
-		const timer = window.setTimeout(() => probe(false), 600);
-		return () => {
-			cancelled = true;
-			window.clearTimeout(timer);
-		};
-	}, [state]);
-	return reason;
-}
 
 /**
  * Reports which implementation owns the monitor's pixels.
@@ -218,6 +126,8 @@ function usePreviewExecutionProof(): void {
  * units, with the aspect ratio preserved before sending.
  */
 export interface NativePreviewSurfaceProps {
+	/** The stage clips the zoomed canvas to this editor-owned rectangle. */
+	clipRef?: React.RefObject<HTMLElement | null>;
 	/** Project canvas width in CSS px (layout size, before zoom). */
 	canvasWidth: number;
 	/** Project canvas height in CSS px (layout size, before zoom). */
@@ -226,6 +136,12 @@ export interface NativePreviewSurfaceProps {
 	zoom: number;
 	/** Active display mode; the canvas applies the letterbox math. */
 	displayMode: DisplayMode;
+	/**
+	 * Whether the native child may own the pixels. Editor overlays and guides
+	 * need the WebView above the footage; passing false hides the child while
+	 * leaving its presenter/HWND alive for a fast resume.
+	 */
+	presenting?: boolean;
 	/** Sequence pixel aspect (D9); absent = square. */
 	pixelAspectNum?: number;
 	pixelAspectDen?: number;
@@ -256,13 +172,21 @@ function skippedSourcesSnapshot(): string {
 }
 
 const NativePreviewSurface: React.FC<NativePreviewSurfaceProps> = ({
+	clipRef,
 	canvasWidth,
 	canvasHeight,
 	zoom,
 	displayMode,
+	presenting = true,
 	pixelAspectNum,
 	pixelAspectDen,
 }) => {
+	const { fullscreenPanel } = useFullscreen();
+	const coveredByFloatingPanel = useNativePreviewCovered();
+	// The expanded Timeline and other floating panels cover the editor in a
+	// WebView layer. A Win32 child would otherwise remain above that layer.
+	const nativePresenting = presenting && !coveredByFloatingPanel &&
+		(fullscreenPanel === null || fullscreenPanel === "scene");
 	// Preview quality caps the DELIVERED frame (the size the shell renders,
 	// reads back and streams over IPC) — sequence dimensions, the timeline
 	// frame rate and export quality are never affected by it.
@@ -276,26 +200,20 @@ const NativePreviewSurface: React.FC<NativePreviewSurfaceProps> = ({
 		getPlaybackResolution,
 		getPlaybackResolution,
 	);
-	const state = useSyncExternalStore(
-		subscribeNativePreviewChange,
-		getPreviewSurfaceState,
-		getPreviewSurfaceState,
-	);
-	// Stream lifecycle drives re-renders on attach/ready/fail even when no
-	// frame arrives (a broken media file would otherwise read as a hang).
-	const stream = useSyncExternalStore(
-		subscribeWebGPUPreview,
-		getWebGPUPreviewSnapshot,
-		getWebGPUPreviewSnapshot,
-	);
 	usePreviewExecutionProof();
-	const blockingReason = useBlockingReason(state);
 	// Rust owns activation. When a swapchain is live the pixel surface is a
 	// native child window; otherwise the unchanged WebGPU canvas is mounted.
 	const nativeStatus = useNativeSurfaceStatus();
 	const nativeActive = useNativeSurfaceActive();
 	const nativeHostRef = useRef<HTMLDivElement>(null);
-	useNativeSurfaceGeometry(nativeHostRef, nativeStatus.optedIn);
+	useNativeSurfaceGeometry(nativeHostRef, nativeStatus.optedIn, nativePresenting, refreshNativePreviewNow, clipRef, zoom);
+
+	// Request a fresh native still when the surface becomes available again.
+	useEffect(() => {
+		if (!nativePresenting || !nativeStatus.optedIn) return;
+		const frame = window.requestAnimationFrame(() => refreshNativePreviewNow());
+		return () => window.cancelAnimationFrame(frame);
+	}, [nativePresenting, nativeStatus.optedIn, nativeStatus.detail]);
 
 	// Tell the shell the pixels the monitor will actually paint.
 	useEffect(() => {
@@ -358,16 +276,6 @@ const NativePreviewSurface: React.FC<NativePreviewSurfaceProps> = ({
 			    over this always-mounted rectangle. It is measured on every layout
 			    change; presence of the RECT must not depend on the presenter being
 			    active, or activation could never start. */}
-			{!nativeActive && (
-				<WebGPUPreviewCanvas
-					sequenceWidth={canvasWidth}
-					sequenceHeight={canvasHeight}
-					pixelAspectNum={pixelAspectNum}
-					pixelAspectDen={pixelAspectDen}
-					displayMode={displayMode}
-					customScale={zoom}
-				/>
-			)}
 			{skippedSources.length > 0 && (
 				<div
 					data-native-preview-skipped={String(skippedSources.length)}
@@ -394,48 +302,7 @@ const NativePreviewSurface: React.FC<NativePreviewSurfaceProps> = ({
 					{skippedSources.length === 1 ? "" : "s"} not shown
 				</div>
 			)}
-			{(state === "waiting" || state === "failed") && (
-				<div
-					data-native-preview-stale=""
-					aria-hidden="true"
-					style={{
-						position: "absolute",
-						inset: 0,
-						background: "rgba(8,10,12,0.42)",
-						pointerEvents: "none",
-						zIndex: 15,
-					}}
-				/>
-			)}
-			{state !== "live" && (
-				<div
-					style={{
-						position: "absolute",
-						inset: 0,
-						display: "flex",
-						alignItems: "flex-end",
-						justifyContent: "center",
-						gap: 8,
-						paddingBottom: 12,
-						pointerEvents: "none",
-						zIndex: 20,
-					}}
-				>
-					<span
-						data-native-preview-reason={blockingReason ?? stream.detail ?? undefined}
-						style={{
-							fontSize: 12,
-							fontFamily: "sans-serif",
-							color: "rgba(255,255,255,0.65)",
-							background: "rgba(0,0,0,0.55)",
-							padding: "4px 10px",
-							borderRadius: 6,
-						}}
-					>
-						{blockingReason ?? bannerFor(state)}
-					</span>
-				</div>
-			)}
+
 		</div>
 	);
 };
