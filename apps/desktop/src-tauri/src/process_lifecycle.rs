@@ -105,25 +105,23 @@ pub(crate) fn sweep_all_project_staging(projects_root: &Path) -> StagingSweepRep
     total
 }
 
-/// Assign `pid` to the process-lifetime job so Windows terminates it when this
-/// process exits. Returns false if the job could not be created or assigned;
-/// the caller keeps working (cancel/timeout still kill the child).
+/// The private kill-on-close job handle, created once for this process.
+///
+/// The handle must outlive every child and is closed only when this process
+/// exits, which is exactly what triggers the kill. One leaked handle for the
+/// process lifetime is intentional. Returning `None` means the OS refused the
+/// job; child teardown falls back to cooperative kill/reap.
 #[cfg(windows)]
-pub(crate) fn assign_kill_on_close(pid: u32) -> bool {
+fn containment_job() -> Option<windows::Win32::Foundation::HANDLE> {
     use std::ffi::c_void;
     use std::sync::OnceLock;
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::{CloseHandle, HANDLE};
     use windows::Win32::System::JobObjects::{
-        AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
-        SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
-        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+        CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject,
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
     };
-    use windows::Win32::System::Threading::{OpenProcess, PROCESS_SET_QUOTA, PROCESS_TERMINATE};
 
-    // The handle must outlive every extraction and be closed only when this
-    // process exits, which is exactly what triggers the kill. One leaked
-    // handle for the process lifetime is intentional.
     static JOB: OnceLock<usize> = OnceLock::new();
     let stored = JOB.get_or_init(|| {
         // SAFETY: creates a private, unnamed job object owned by this process.
@@ -148,10 +146,50 @@ pub(crate) fn assign_kill_on_close(pid: u32) -> bool {
             job.0 as usize
         }
     });
-    if *stored == 0 {
+    (*stored != 0).then(|| HANDLE(*stored as *mut c_void))
+}
+
+/// Put this process in the containment job at startup.
+///
+/// Windows propagates job membership to descendants, so every decoder, audio
+/// mixer, muxer, and helper process launched after this point is covered
+/// without patching individual spawn sites. This closes the crash/hard-kill
+/// gap for export children, which are spawned several crates below the shell.
+#[cfg(windows)]
+pub(crate) fn contain_current_process() -> bool {
+    use windows::Win32::System::JobObjects::AssignProcessToJobObject;
+    use windows::Win32::System::Threading::GetCurrentProcess;
+
+    let Some(job) = containment_job() else {
         return false;
+    };
+    // SAFETY: the pseudo-handle is always valid for the current process.
+    unsafe { AssignProcessToJobObject(job, GetCurrentProcess()).is_ok() }
+}
+
+#[cfg(not(windows))]
+pub(crate) fn contain_current_process() -> bool {
+    false
+}
+
+/// Assign `pid` to the process-lifetime job so Windows terminates it when this
+/// process exits. Returns false if the job could not be created or assigned;
+/// the caller keeps working (cancel/timeout still kill the child).
+#[cfg(windows)]
+pub(crate) fn assign_kill_on_close(pid: u32) -> bool {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::JobObjects::AssignProcessToJobObject;
+    use windows::Win32::System::Threading::{OpenProcess, PROCESS_SET_QUOTA, PROCESS_TERMINATE};
+
+    // When the current process was admitted to the job at startup, Windows
+    // already placed every descendant in it. Re-assigning would be redundant
+    // and can fail; report success because containment is in force.
+    if SELF_CONTAINED.load(std::sync::atomic::Ordering::Acquire) {
+        return true;
     }
-    let job = HANDLE(*stored as *mut c_void);
+    let Some(job) = containment_job() else {
+        return false;
+    };
     // SAFETY: `PROCESS_SET_QUOTA | PROCESS_TERMINATE` are the rights
     // `AssignProcessToJobObject` requires; the handle is closed just below.
     unsafe {
@@ -164,6 +202,26 @@ pub(crate) fn assign_kill_on_close(pid: u32) -> bool {
         assigned
     }
 }
+
+#[cfg(windows)]
+static SELF_CONTAINED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(windows)]
+pub(crate) fn install_process_containment() {
+    let ok = contain_current_process();
+    SELF_CONTAINED.store(ok, std::sync::atomic::Ordering::Release);
+    if ok {
+        tracing::info!("process containment active: descendant media/export children die with the shell");
+    } else {
+        tracing::warn!(
+            "process containment unavailable; per-child job assignment and cooperative teardown remain"
+        );
+    }
+}
+
+#[cfg(not(windows))]
+pub(crate) fn install_process_containment() {}
 
 #[cfg(not(windows))]
 pub(crate) fn assign_kill_on_close(_pid: u32) -> bool {
