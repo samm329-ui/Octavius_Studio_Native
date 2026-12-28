@@ -22,7 +22,9 @@ function installFakeAudioShell(onCommand: (command: string) => Promise<unknown>)
 	const previous = g.window;
 	g.window = {
 		__TAURI_INTERNALS__: {
-			invoke: (command: string) => onCommand(command),
+			invoke: (command: string) => onCommand(command).then((value) =>
+				command === "octavius_audio_session_create" && value === null ? { active: true } :
+				command === "octavius_audio_session_play" && value === null ? "armed" : value),
 			transformCallback: () => 0,
 			unregisterCallback: () => {},
 		},
