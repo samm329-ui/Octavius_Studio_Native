@@ -5,6 +5,7 @@ import { useFullscreen, FLOATING_PANEL_IDS, getPanelExpansionLayer } from "./edi
 import { MENU_TOP_LAYER_ID, setMenuPortalContainer } from "./menu-portal";
 import { usePanelFullscreenAnimation } from "./use-panel-fullscreen-animation";
 import { computeExpandedRect } from "../panels/panel-expand-animation";
+import { coverNativePreview } from "../player/native-preview-ownership";
 
 export interface ResizablePanelWrapperProps {
 	id: string;
@@ -41,13 +42,23 @@ export function ResizablePanelWrapper({
 	const menuLayerRef = useRef<HTMLDivElement>(null);
 	const monitorMenuOwner = useRef(Symbol("monitor-menu-portal"));
 	const floatingMenuOwner = useRef(Symbol("floating-menu-portal"));
+	const previewCoverOwner = useRef(Symbol("floating-panel-preview-cover"));
 	const isMonitorExpanded = isMonitor && isFullscreen;
+	const coversNativePreview = isFloating && !isMonitor && phase !== "idle";
+	useLayoutEffect(() => {
+		if (!coversNativePreview) return;
+		return coverNativePreview(previewCoverOwner.current);
+	}, [coversNativePreview]);
 	useLayoutEffect(() => {
 		const layer = monitorLayerRef.current;
 		if (!isMonitorExpanded || !layer?.showPopover) return;
 		layer.showPopover();
+		window.dispatchEvent(new Event("editor-panel-layout"));
+		const frame = requestAnimationFrame(() => window.dispatchEvent(new Event("editor-panel-layout")));
 		return () => {
+			cancelAnimationFrame(frame);
 			if (layer.matches(":popover-open")) layer.hidePopover();
+			window.dispatchEvent(new Event("editor-panel-layout"));
 		};
 	}, [isMonitorExpanded]);
 
