@@ -360,11 +360,13 @@ export async function flushMdsEvents(): Promise<void> {
 	}
 	try {
 		const result = await pending;
-		flushCount += 1;
-		sentCount += batch.length;
-		if (result && typeof result.rejected === "number" && result.rejected > 0) {
-			droppedCount += result.rejected;
+		if (!result || typeof result.accepted !== "number" || typeof result.rejected !== "number" ||
+			result.accepted < 0 || result.rejected < 0 || result.accepted + result.rejected !== batch.length) {
+			throw new Error("Invalid native telemetry receipt");
 		}
+		flushCount += 1;
+		sentCount += result.accepted;
+		droppedCount += result.rejected;
 	} catch {
 		flushFailureCount += 1;
 		droppedCount += batch.length;
