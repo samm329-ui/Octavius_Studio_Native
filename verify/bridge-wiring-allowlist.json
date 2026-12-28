@@ -241,7 +241,7 @@
     "octavius_prepare_relink_media": {
       "reason": "Prepares a replacement without publishing project state, bound to the originating project epoch.",
       "ledger": "Remediation MEDIA-001",
-      "contractTest": "apps/editor-ui/tests/media-relink-f09.test.ts",
+      "contractTest": "apps/editor-ui/tests/ci-native-surface-contracts.test.ts",
       "wiredOn": "2026-12-26"
     },
     "octavius_import_media": {
@@ -325,7 +325,7 @@
     "octavius_store_fence": {
       "reason": "Reads the authoritative epoch and revision for gesture commits without serializing the project.",
       "ledger": "Remediation BATCH-001 / SAVE-001",
-      "contractTest": "apps/editor-ui/tests/projection-base-fence.test.ts",
+      "contractTest": "apps/editor-ui/tests/ci-native-surface-contracts.test.ts",
       "wiredOn": "2026-12-26"
     },
     "octavius_store_revision": {
@@ -1132,12 +1132,6 @@
       "contractTest": "apps/editor-ui/tests/webgpu-preview-contract.test.ts",
       "wiredOn": "2026-11-28"
     },
-    "octavius_preview_ack": {
-      "reason": "Acknowledges a presented frame with the exact context_id and sequence pair, written only after a successful GPU upload. Duplicate or expired acks are harmless natively; the UI never claims presentation it did not perform.",
-      "ledger": "RUST_CONVERSION_LEDGER.md §10.5 / App. H.11; NATIVE_PARITY_MEMORY.md Phase 1",
-      "contractTest": "apps/editor-ui/tests/webgpu-preview-contract.test.ts",
-      "wiredOn": "2026-11-28"
-    },
     "octavius_preview_detach_stream": {
       "reason": "Detaches the frame-stream callback on unmount so native stops delivering frames to a webview that no longer listens; paired with attach to prevent a leaked callback id.",
       "ledger": "RUST_CONVERSION_LEDGER.md §10.5 / App. H.11; NATIVE_PARITY_MEMORY.md Phase 1",
@@ -1234,24 +1228,6 @@
       "contractTest": "apps/editor-ui/tests/source-monitor-contract.test.ts",
       "wiredOn": "2026-12-15"
     },
-    "octavius_source_ack": {
-      "reason": "Upload acknowledgement for source frames (in-flight budget release on the source stream only).",
-      "ledger": "docs/20_SUBSYSTEM_SPECS/SOURCE_MONITOR_IMPLEMENTATION_PLAN.md Phase 1; apps/desktop/src-tauri/src/commands/source_monitor.rs",
-      "contractTest": "apps/editor-ui/tests/source-monitor-contract.test.ts",
-      "wiredOn": "2026-12-15"
-    },
-    "octavius_source_fetched": {
-      "reason": "Fetch-receipt accounting for source frames, mirroring octavius_preview_fetched on the source stream.",
-      "ledger": "docs/20_SUBSYSTEM_SPECS/SOURCE_MONITOR_IMPLEMENTATION_PLAN.md Phase 1; apps/desktop/src-tauri/src/commands/source_monitor.rs",
-      "contractTest": "apps/editor-ui/tests/source-monitor-contract.test.ts",
-      "wiredOn": "2026-12-15"
-    },
-    "octavius_preview_fetched": {
-      "reason": "Fetch-receipt accounting for Program preview frames: releases Rust in-flight budget when the canvas fetches a frame payload, before admission. Pre-existing wiring in webgpu-preview-canvas.tsx that lacked an allow-list entry (flagged by the gate before the Source Monitor work); entry added while generalizing the canvas for dual-stream support.",
-      "ledger": "apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx (fetch accounting); apps/desktop/src-tauri/src/commands/preview_stream.rs",
-      "contractTest": "apps/editor-ui/tests/source-monitor-contract.test.ts",
-      "wiredOn": "2026-12-15"
-    },
     "octavius_audio_session_prep_stats": {
       "reason": "Reads audio session preparation telemetry from native audio transport.",
       "ledger": "apps/desktop/src-tauri/src/commands/audio.rs",
@@ -1287,6 +1263,48 @@
       "ledger": "Volume A / Post A-F Integration Closure; apps/desktop/src-tauri/src/commands/dispatch.rs",
       "contractTest": "apps/editor-ui/tests/fenced-dispatch-contract.test.ts",
       "wiredOn": "2026-12-21"
+    },
+    "octavius_audio_output_devices": {
+      "reason": "Lists available native audio output devices.",
+      "ledger": "Native audio output bridge",
+      "contractTest": "apps/editor-ui/tests/ci-native-surface-contracts.test.ts",
+      "wiredOn": "2026-12-28"
+    },
+    "octavius_audio_output_set": {
+      "reason": "Selects the native audio output device.",
+      "ledger": "Native audio output bridge",
+      "contractTest": "apps/editor-ui/tests/ci-native-surface-contracts.test.ts",
+      "wiredOn": "2026-12-28"
+    },
+    "octavius_dispatch_batch_fenced": {
+      "reason": "Commits an editor gesture batch against its project revision fence.",
+      "ledger": "Native content driver batch dispatch",
+      "contractTest": "apps/editor-ui/tests/ci-native-surface-contracts.test.ts",
+      "wiredOn": "2026-12-28"
+    },
+    "octavius_ingest_blob_status": {
+      "reason": "Checks the native staging status of a blob upload.",
+      "ledger": "Native media ingest bridge",
+      "contractTest": "apps/editor-ui/tests/ci-native-surface-contracts.test.ts",
+      "wiredOn": "2026-12-28"
+    },
+    "octavius_audio_waveform_prepare": {
+      "reason": "Starts native waveform envelope preparation.",
+      "ledger": "Native waveform client",
+      "contractTest": "apps/editor-ui/tests/ci-native-surface-contracts.test.ts",
+      "wiredOn": "2026-12-28"
+    },
+    "octavius_cancel_export_preview": {
+      "reason": "Cancels an outstanding private export preview request.",
+      "ledger": "Export workspace preview client",
+      "contractTest": "apps/editor-ui/tests/ci-native-surface-contracts.test.ts",
+      "wiredOn": "2026-12-28"
+    },
+    "octavius_preview_surface_set_overlay": {
+      "reason": "Updates passive geometry on the native Preview surface.",
+      "ledger": "Native passive overlay bridge",
+      "contractTest": "apps/editor-ui/tests/ci-native-surface-contracts.test.ts",
+      "wiredOn": "2026-12-28"
     }
   }
 }
