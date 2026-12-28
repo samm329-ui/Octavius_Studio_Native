@@ -82,6 +82,7 @@ export interface NativeSessionStats {
 
 /** Summary returned by `octavius_audio_session_create`. */
 export interface NativeAudioSessionInfo {
+	sessionToken: string;
 	/** Audible clip slots registered at install (includes pending slots
 	 *  from incremental preparation; muted/unresolvable are skipped). */
 	clipCount: number;
@@ -202,9 +203,9 @@ export interface NativeAudioTransport {
 	/** Create (or replace) the native session for the active project. */
 	sessionCreate(assetsDir: string, followTransport?: boolean): Promise<NativeAudioSessionInfo | null>;
 	/** Start (or resume) the session. */
-	sessionPlay(followTransport?: boolean): Promise<null>;
+	sessionPlay(followTransport?: boolean): Promise<"armed" | "buffering" | null>;
 	/** Park the session (device keeps running, emits silence). */
-	sessionPause(): Promise<null>;
+	sessionPause(): Promise<"paused" | "already-paused" | "no-session" | null>;
 	/** Seek the session (ms). Cursor move only — no re-render. */
 	sessionSeek(timeMs: number): Promise<null>;
 	/** Current session playhead (ms). */
@@ -222,9 +223,10 @@ export interface NativeAudioTransport {
 		effectId: string,
 		param: string,
 		value: number,
+		sessionToken: string,
 	): Promise<null>;
 	/** Live-update one clip's volume (percent). */
-	sessionSetClipVolume(clipId: string, volumePct: number): Promise<null>;
+	sessionSetClipVolume(clipId: string, volumePct: number, sessionToken: string): Promise<null>;
 	/** Master session volume (0..1). */
 	sessionSetVolume(volume01: number): Promise<null>;
 	/**
@@ -236,9 +238,10 @@ export interface NativeAudioTransport {
 	sessionSetClipKeyframes(
 		clipId: string,
 		tracks: Record<string, unknown>,
+		sessionToken: string,
 	): Promise<null>;
 	/** Live-update one clip's stereo balance in [-1, 1] (0 = center). */
-	sessionSetClipPan(clipId: string, pan: number): Promise<null>;
+	sessionSetClipPan(clipId: string, pan: number, sessionToken: string): Promise<null>;
 	/**
 	 * Live-update ONE parameter of ONE effect on ONE track's insert chain.
 	 * Continuous params slew live through the session mailbox.
@@ -248,6 +251,7 @@ export interface NativeAudioTransport {
 		effectId: string,
 		param: string,
 		value: number,
+		sessionToken: string,
 	): Promise<null>;
 	/**
 	 * Live per-track post-chain measurement (peaks, RMS, correlation, GR).
@@ -263,6 +267,7 @@ export interface NativeAudioTransport {
 	sessionSetClipRangeEffects(
 		clipId: string,
 		rangeEffects: Record<string, unknown>[],
+		sessionToken: string,
 	): Promise<null>;
 	/** Live measurement of the mix at the cursor. `null` without a session. */
 	sessionTap(options?: {
@@ -356,9 +361,9 @@ export function createNativeAudioTransport(invoke: NativeInvoke): NativeAudioTra
 			),
 
 		sessionPlay: (followTransport?: boolean) =>
-			settle(invoke<null>("octavius_audio_session_play", { followTransport })),
+			settle(invoke<"armed" | "buffering">("octavius_audio_session_play", { followTransport })),
 
-		sessionPause: () => settle(invoke<null>("octavius_audio_session_pause")),
+		sessionPause: () => settle(invoke<"paused" | "already-paused" | "no-session">("octavius_audio_session_pause")),
 
 		// `time_ms` on Rust; camelCase from JS.
 		sessionSeek: (timeMs: number) =>
@@ -379,9 +384,11 @@ export function createNativeAudioTransport(invoke: NativeInvoke): NativeAudioTra
 			effectId: string,
 			param: string,
 			value: number,
+			sessionToken: string,
 		) =>
 			typed(
 				invoke<null>("octavius_audio_session_set_effect_param", {
+					sessionToken,
 					clipId,
 					effectId,
 					param,
@@ -389,9 +396,10 @@ export function createNativeAudioTransport(invoke: NativeInvoke): NativeAudioTra
 				}),
 			),
 
-		sessionSetClipVolume: (clipId: string, volumePct: number) =>
+		sessionSetClipVolume: (clipId: string, volumePct: number, sessionToken: string) =>
 			typed(
 				invoke<null>("octavius_audio_session_set_clip_volume", {
+					sessionToken,
 					clipId,
 					volumePct,
 				}),
@@ -406,26 +414,31 @@ export function createNativeAudioTransport(invoke: NativeInvoke): NativeAudioTra
 		sessionSetClipKeyframes: (
 			clipId: string,
 			tracks: Record<string, unknown>,
+			sessionToken: string,
 		) =>
 			typed(
 				invoke<null>("octavius_audio_session_set_clip_keyframes", {
+					sessionToken,
 					clipId,
 					tracks,
 				}),
 			),
 
 		// `pan` on Rust; camelCase from JS.
-		sessionSetClipPan: (clipId: string, pan: number) =>
-			typed(invoke<null>("octavius_audio_session_set_clip_pan", { clipId, pan })),
+		sessionSetClipPan: (clipId: string, pan: number, sessionToken: string) =>
+			typed(invoke<null>("octavius_audio_session_set_clip_pan", {
+					sessionToken, clipId, pan })),
 
 		sessionSetTrackEffectParam: (
 			trackId: string,
 			effectId: string,
 			param: string,
 			value: number,
+			sessionToken: string,
 		) =>
 			typed(
 				invoke<null>("octavius_audio_session_set_track_effect_param", {
+					sessionToken,
 					trackId,
 					effectId,
 					param,
@@ -469,9 +482,11 @@ export function createNativeAudioTransport(invoke: NativeInvoke): NativeAudioTra
 		sessionSetClipRangeEffects: (
 			clipId: string,
 			rangeEffects: Record<string, unknown>[],
+			sessionToken: string,
 		) =>
 			typed(
 				invoke<null>("octavius_audio_session_set_clip_range_effects", {
+					sessionToken,
 					clipId,
 					rangeEffects,
 				}),
