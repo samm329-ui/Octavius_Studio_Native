@@ -127,6 +127,19 @@ pub struct BlobUpload {
     pub file_name: String,
     pub tmp_path: PathBuf,
     pub bytes_written: u64,
+    pub project_id: String,
+    pub project_name: String,
+    pub project_epoch: uuid::Uuid,
+    pub assets_base: PathBuf,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "state", rename_all = "camelCase")]
+pub enum BlobFinishStatus {
+    Running,
+    Completed { result: ImportResult },
+    Failed { error: String },
+    Unknown,
 }
 
 /// Hard cap for a SINGLE BLOB/MIGRATION UPLOAD — a transport and security

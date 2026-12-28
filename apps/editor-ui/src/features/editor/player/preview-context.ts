@@ -1,3 +1,4 @@
+import { nativeSurfaceStatusSnapshot } from "./native-preview-surface-host";
 /**
  * player/preview-context.ts
  *
@@ -270,6 +271,28 @@ export function getObservedPreviewIdentity(
     revision: observed.revision,
     sequence: observed.last_sequence,
   };
+}
+
+/** Readback may come from the native surface, which has no ORPV paint event.
+ * Native validates its current epoch before returning pixels. This gate also
+ * rejects a retired binding and any pending transition fence.
+ */
+export function acceptsProgramReadback(identity: {
+  context_id: number; context_kind: number; generation: number; revision: number;
+}): boolean {
+  // Native surface readbacks are validated against the current project and
+  // generation by the shell. They have no stream attachment binding.
+  if (nativeSurfaceStatusSnapshot().active) {
+    return identity.context_kind === PreviewContextKind.Live
+      || identity.context_kind === PreviewContextKind.PausedStill;
+  }
+  const slot = slotFor("program");
+  if (!slot.active || !slot.observed || slot.active.kind !== PreviewContextKind.Live) return false;
+  return identity.context_id === slot.active.id &&
+    (identity.context_kind === PreviewContextKind.Live || identity.context_kind === PreviewContextKind.PausedStill) &&
+    (identity.generation > slot.observed.generation ||
+      (identity.generation === slot.observed.generation && identity.revision >= slot.observed.revision)) &&
+    (slot.fenceGeneration === null || identity.generation > slot.fenceGeneration);
 }
 
 export function noteFramePresented(

@@ -3,6 +3,16 @@
 use crate::*;
 use octavius_core::model::Project;
 
+/// Fence the outgoing transport and audio before installing another project.
+fn retire_project_preview(state: &AppState) {
+    state.transport_stop();
+    if let Some(cancel) = state.export_preview_request.lock().1.as_ref() {
+        cancel.store(true, std::sync::atomic::Ordering::Release);
+    }
+    crate::commands::audio::invalidate_program_audio(state);
+    crate::commands::source_audio::invalidate_source_monitor(state);
+}
+
 /// Reset the managed store to a fresh empty project (the same constructor the
 /// Slint shell used) and return the serialized project so the UI can hydrate.
 /// History belongs to the previous file, so [`Store::replace_project`] drops
@@ -15,6 +25,7 @@ pub(crate) fn octavius_new_project(
     name: Option<String>,
 ) -> Result<serde_json::Value, String> {
     let _lifecycle = state.project_lifecycle.lock();
+    retire_project_preview(&state);
     let (revision, changed, audio_revision) = {
         let mut store = state.store.lock();
         let fresh = Store::new(
@@ -26,7 +37,6 @@ pub(crate) fn octavius_new_project(
         log_project_asset_drift(&store.project);
         revision_and_changed(&store)
     };
-    crate::commands::source_audio::invalidate_source_monitor(&state);
     *state.current_project_path.lock() = None;
     // Detach the old recovery session without deleting its recovery files.
     drop(state.recovery_session.lock().take());
@@ -35,6 +45,11 @@ pub(crate) fn octavius_new_project(
     state.saved_revision.store(revision, Ordering::SeqCst);
     // Phase 11: a different project invalidates every cached frame.
     state.invalidate_render_caches();
+    {
+        let _presentation = state.native_presentation_gate.lock();
+        state.preview_tap.clear();
+        crate::preview_surface::invalidate_presented(&state);
+    }
     octavius_playback::audio_session::clear_audio_clip_reuse_cache();
     // Phase 0: the fresh project owns a fresh asset directory.
     state.sync_project_assets()?;
@@ -278,6 +293,9 @@ pub(crate) fn octavius_project_load(
     let path_str = path.to_string_lossy().into_owned();
     let project_id = project.id.clone();
     let project_name = project.name.clone();
+    project.ui.is_playing = false;
+    let (playhead, rate) = (project.ui.playhead_time, project.ui.playback_rate);
+    retire_project_preview(&state);
     let (revision, changed, audio_revision) = {
         let mut store = state.store.lock();
         store.replace_project(project);
@@ -286,7 +304,7 @@ pub(crate) fn octavius_project_load(
         revision_and_changed(&store)
     };
 
-    crate::commands::source_audio::invalidate_source_monitor(&state);
+    state.transport_mirror_engine(playhead, false, rate);
 
     // Preserve the previous project's recovery files for a later recovery.
     drop(state.recovery_session.lock().take());
@@ -308,6 +326,11 @@ pub(crate) fn octavius_project_load(
     *state.vcs_engine.lock() = None;
     // Phase 11: a different project invalidates every cached frame.
     state.invalidate_render_caches();
+    {
+        let _presentation = state.native_presentation_gate.lock();
+        state.preview_tap.clear();
+        crate::preview_surface::invalidate_presented(&state);
+    }
     octavius_playback::audio_session::clear_audio_clip_reuse_cache();
     // Phase 0: the loaded project owns its own asset directory — repoint
     // before the UI paints, or the first frames resolve against the old one.
@@ -357,6 +380,9 @@ pub(crate) fn octavius_project_hydrate(
         persistence_ops::load_project_from_value(&project).map_err(|e| format!("{e:#}"))?;
     materialize_loaded_project(&state, &mut project);
     super::media::allow_linked_video_sources(&app, &project);
+    project.ui.is_playing = false;
+    let (playhead, rate) = (project.ui.playhead_time, project.ui.playback_rate);
+    retire_project_preview(&state);
     let (revision, changed, audio_revision) = {
         let mut store = state.store.lock();
         store.replace_project(project);
@@ -364,7 +390,7 @@ pub(crate) fn octavius_project_hydrate(
         log_project_asset_drift(&store.project);
         revision_and_changed(&store)
     };
-    crate::commands::source_audio::invalidate_source_monitor(&state);
+    state.transport_mirror_engine(playhead, false, rate);
     // Hydration carries no validated file path. It must not inherit the
     // previous project's save target or recovery session.
     *state.current_project_path.lock() = None;
@@ -373,6 +399,11 @@ pub(crate) fn octavius_project_hydrate(
     *state.vcs_engine.lock() = None;
     // Same as File Open: a different project invalidates every cached frame.
     state.invalidate_render_caches();
+    {
+        let _presentation = state.native_presentation_gate.lock();
+        state.preview_tap.clear();
+        crate::preview_surface::invalidate_presented(&state);
+    }
     // A different project owns a different asset directory — repoint before
     // the UI paints, or the first frames resolve against the old project.
     state.sync_project_assets()?;

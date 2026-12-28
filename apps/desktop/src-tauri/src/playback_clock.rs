@@ -395,6 +395,11 @@ fn playback_clock_main(app: tauri::AppHandle, stop: tokio_util::sync::Cancellati
     let mut last_audio_recovery = std::time::Instant::now()
         .checked_sub(std::time::Duration::from_millis(250))
         .unwrap_or_else(std::time::Instant::now);
+    // Rate-limit active drift reseeks (max 2/s) so transient jitter never
+    // thrashes the decoder or introduces repeated seek seams.
+    let mut last_audio_reseek = std::time::Instant::now()
+        .checked_sub(std::time::Duration::from_millis(500))
+        .unwrap_or_else(std::time::Instant::now);
     // TEMP DIAGNOSTIC: last observed clock sample, so the first valid
     // sample after a gap is logged once as a timeline edge.
     let mut diag_last_sample: Option<f64> = None;
@@ -550,19 +555,24 @@ fn playback_clock_main(app: tauri::AppHandle, stop: tokio_util::sync::Cancellati
                                 playback.trim_audio_drift(drift_ms);
                             }
                             DriftAction::Reseek => {
-                                tracing::debug!(
-                                    target: "native_preview", video_ms, clock_drift_ms, rate, looping,
-                                    audio_ms = video_ms + clock_drift_ms.unwrap_or(0.0),
-                                    t_us = diag_t_us(),
-                                    "audio.clock-realign",
-                                );
-                                trace_counter(state.inner(), "clock.audio-reseek");
-                                // Audio was just re-seeked to video; the
-                                // pre-seek drift is transient and must not
-                                // be advertised as master evidence.
-                                crate::state::transport::follow_audio_session_readiness(
-                                    session, video_ms,
-                                );
+                                if last_audio_reseek.elapsed()
+                                    >= std::time::Duration::from_millis(500)
+                                {
+                                    last_audio_reseek = std::time::Instant::now();
+                                    tracing::debug!(
+                                        target: "native_preview", video_ms, clock_drift_ms, rate, looping,
+                                        audio_ms = video_ms + clock_drift_ms.unwrap_or(0.0),
+                                        t_us = diag_t_us(),
+                                        "audio.clock-realign",
+                                    );
+                                    trace_counter(state.inner(), "clock.audio-reseek");
+                                    // Actually reseek even when the session is already
+                                    // playing and ready; pre-seek drift is transient and
+                                    // must not be advertised as master evidence.
+                                    crate::state::transport::reseek_audio_session_to(
+                                        session, video_ms,
+                                    );
+                                }
                             }
                             DriftAction::Recover => {
                                 if last_audio_recovery.elapsed()

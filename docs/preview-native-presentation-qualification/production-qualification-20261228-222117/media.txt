@@ -1,0 +1,34 @@
+Media fixtures
+
+Name                              Length
+----                              ------
+audio_48k_stereo_10s.wav         1920078
+fixture_1080p60_shortgop_5s.mp4  4739476
+fixture_720p30_300s.mp4         55249517
+fixture_720p30_intra_5s.mp4      3680021
+fixture_720p30_longgop_10s.mp4   3520092
+MANIFEST.md                          767
+ramp10_ffv1.mkv                   260415
+ramp10_hevc.mkv                     5775
+ramp8_ffv1.mkv                     49083
+
+
+
+FullName
+--------                                                                                                                
+C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-75632a4ad98c4b17aa7f6\assets\d8f05b2076e5b29c.mp4
+C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-7f89fb90faad4472b2d3b\assets\0db47ff4ee401532.mp4
+C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-7f89fb90faad4472b2d3b\assets\3d74d2b963fb3786.mp4
+C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-7f89fb90faad4472b2d3b\assets\45ba239b137bfba5.mp4
+C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-88ef164a9d4d401793e07\assets\2c4ac02f19439ff0.mp4
+C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-8dae63dff4cb45c3a28fc\assets\6cd86c351150ad2a.mp4
+C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-8dae63dff4cb45c3a28fc\assets\d8f05b2076e5b29c.mp4
+C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-8e7c04a4c43b4f04aa593\assets\2c4ac02f19439ff0.mp4
+C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-bc0d93eff0534d288e327\assets\45ba239b137bfba5.mp4
+C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-bc0d93eff0534d288e327\assets\9d945c90a43b65c5.mp4
+C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-c5c958822656460086407\assets\d8f05b2076e5b29c.mp4
+C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-da32195f8c574b4a895b4\assets\2c4ac02f19439ff0.mp4
+C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-da32195f8c574b4a895b4\assets\437d505b3c5a34f7.mp4
+C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-da32195f8c574b4a895b4\assets\c0c349d34e6ce41f.mp4
+
+

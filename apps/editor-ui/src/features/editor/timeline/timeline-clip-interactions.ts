@@ -5,17 +5,19 @@
  * and clip drag initialization.
  */
 
-import React, { useState, useRef, useCallback } from "react";
+import React, { useState, useRef, useCallback, useEffect } from "react";
 import {
   engineStore,
   getLinkedClipIds,
   getTrackGroup,
   type Clip,
 } from "../engine/engine-core";
-import { setSelection, splitClip } from "../engine/commands";
+import { setSelection } from "../engine/commands";
+import { requestTimelineSplit } from "./timeline-split-request";
 import { trackForwardSelection } from "../engine/track-forward-selection";
 import { startClipTrimDrag } from "./timeline-trim-handler";
 import { selectionAfterClipClick, toggleLinkedSelection } from "./clip-selection";
+import { getProjectSwitchGeneration, isProjectSwitchInProgress } from "../bridge/project-switch";
 
 interface ClipInteractionsParams {
   activeTool: string;
@@ -66,11 +68,25 @@ export function useTimelineClipInteractions({
   const razorFlushRef = useRef<() => void>(() => {});
   const razorEventRef = useRef<{ clientX: number; clipId: string; rectLeft: number } | null>(null);
   const razorRafRef = useRef<number | null>(null);
+  const selectionRequestRef = useRef(0);
+
+  useEffect(() => {
+    const unsubscribe = engineStore.subscribe((_state, command) => {
+      if (command?.type === "SET_SELECTION" || command?.type === "LOAD_PROJECT" || command === null) {
+        selectionRequestRef.current++;
+      }
+    }, { skipPlayhead: true });
+    return () => {
+      selectionRequestRef.current++;
+      unsubscribe();
+    };
+  }, [activeTool, audioToolOverride]);
 
   const getPlayheadTime = useCallback(() => engineStore.getState().ui?.playheadTime ?? 0, []);
 
   const handleClipClick = useCallback(
     (e: React.MouseEvent, clipId: string) => {
+      const selectionRequest = ++selectionRequestRef.current;
       // Audio Workspace tools own the body click behavior entirely
       // (the range gesture handles selection/seek on release).
       if (audioToolOverride === "select" || audioToolOverride === "envelope" || audioToolOverride === "split") {
@@ -127,12 +143,18 @@ export function useTimelineClipInteractions({
         const state = engineStore.getState();
         const clip = state.clips[clipId];
         if (!clip) return;
+        const generation = getProjectSwitchGeneration();
+        const allTracks = e.shiftKey;
         void (async () => {
           const ids = await trackForwardSelection(state, {
             anchorClipId: clipId,
             originTimeMs: 0,
-            allTracks: e.shiftKey,
+            allTracks,
           });
+          const current = engineStore.getState();
+          if (selectionRequest !== selectionRequestRef.current || isProjectSwitchInProgress() ||
+              generation !== getProjectSwitchGeneration() || current.clips !== state.clips ||
+              current.tracks !== state.tracks) return;
           if (ids.length > 0) dispatch(setSelection(ids));
         })();
       } else if (effectiveTool === "razor") {
@@ -141,7 +163,7 @@ export function useTimelineClipInteractions({
         const hover = razorHoverRef.current;
         const cutMs = hover && hover.clipId === clipId ? hover.frameMs : getPlayheadTime();
         if (cutMs > clip.display.from && cutMs < clip.display.to) {
-          dispatch(splitClip(clipId, cutMs));
+          requestTimelineSplit(engineStore.getState(), clipId, cutMs, dispatch);
         }
       } else if (effectiveTool === "rippleEdit") {
         dispatch(setSelection(getLinkedClipIds(engineStore.getState(), clipId)));
@@ -214,7 +236,7 @@ export function useTimelineClipInteractions({
         const localX = e.clientX - rect.left;
         const splitMs = clip.display.from + localX / pixelsPerMs;
         if (splitMs > clip.display.from && splitMs < clip.display.to) {
-          dispatch(splitClip(clipId, splitMs));
+          requestTimelineSplit(engineStore.getState(), clipId, splitMs, dispatch);
         }
         return;
       }

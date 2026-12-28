@@ -1394,6 +1394,13 @@ fn spawn_export_worker(app: tauri::AppHandle) {
         let cancelled = q.manager.is_cancel_requested(&job_id);
         q.requests.remove(&job_id);
         q.cancel_tokens.remove(&job_id);
+        // A watchdog may already have published a terminal failure. A late
+        // worker must not register an artifact or rewrite that outcome.
+        if q.manager.get(&job_id).is_some_and(|job| job.status.is_terminal()) {
+            drop(q);
+            drop(mds_export_lease);
+            continue;
+        }
         let done = match summary {
             Ok(s) => {
                 let path = s.output_path.to_string_lossy().to_string();
@@ -1481,6 +1488,9 @@ pub(crate) fn octavius_export_cancel(state: State<'_, AppState>, job_id: String)
     let (accepted, token) = {
         let mut q = state.export.lock();
         let accepted = q.manager.request_cancel(&job_id);
+        if accepted && q.manager.get(&job_id).is_some_and(|job| job.status.is_terminal()) {
+            q.requests.remove(&job_id);
+        }
         (accepted, q.cancel_tokens.get(&job_id).cloned())
     };
     // Cancel the pipeline directly: a job stuck in the audio mix or mux wait

@@ -16,10 +16,17 @@ use std::num::NonZeroIsize;
 use wgpu::rwh::{RawDisplayHandle, RawWindowHandle, Win32WindowHandle, WindowsDisplayHandle};
 
 mod blit;
+mod overlay;
+pub use overlay::{OverlayShape, SurfaceOverlay};
 
 /// Frame latency hint for the swapchain. `2` is the wgpu default and avoids
 /// the documented CPU↔GPU serialization that some backends exhibit with `1`.
 const FRAME_LATENCY: u32 = 2;
+
+fn diagnostic_swapchain_readback() -> bool {
+    std::env::var_os("OCTAVIUS_PREVIEW_SWAPCHAIN_READBACK").as_deref()
+        == Some(std::ffi::OsStr::new("1"))
+}
 
 /// Fail-closed error surface. Every variant is recoverable by falling back to
 /// the existing WebView/ORPV delivery path.
@@ -41,6 +48,19 @@ pub enum SurfacePresentError {
     SurfaceLost,
     #[error("gpu error: {0}")]
     Gpu(String),
+}
+
+impl SurfacePresentError {
+    /// Whether a new presenter built from a fresh device can plausibly
+    /// recover this failure. Configuration errors (an unsupported window,
+    /// missing swapchain configuration) must remain fail-closed until the
+    /// layout or window is explicitly rebuilt.
+    pub fn is_recoverable(&self) -> bool {
+        matches!(
+            self,
+            Self::DeviceLost | Self::SurfaceLost | Self::DeviceMismatch { .. }
+        )
+    }
 }
 
 /// Whether a call actually put pixels on the screen.
@@ -66,9 +86,47 @@ pub struct SurfacePresenter {
     fp16_pipeline: wgpu::RenderPipeline,
     sampler: wgpu::Sampler,
     generation: u64,
+    overlay: Option<SurfaceOverlay>,
+    overlay_renderer: overlay::OverlayRenderer,
 }
 
 impl SurfacePresenter {
+    /// Diagnostic-only pattern, submitted through the same swapchain blit.
+    /// The caller must explicitly enable qualification mode.
+    pub fn present_diagnostic_bars(&mut self) -> Result<PresentResult, SurfacePresentError> {
+        let (width, height) = self.size();
+        let size = wgpu::Extent3d { width, height, depth_or_array_layers: 1 };
+        let texture = self.device.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("preview qualification bars"),
+            size, mip_level_count: 1, sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8UnormSrgb,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        let colors = [[255,255,255,255], [255,255,0,255], [0,255,255,255],
+            [0,255,0,255], [255,0,255,255], [255,0,0,255], [0,0,255,255], [0,0,0,255]];
+        let mut pixels = Vec::with_capacity(width as usize * height as usize * 4);
+        for _ in 0..height {
+            for x in 0..width {
+                pixels.extend_from_slice(&colors[((x as u64 * 8 / width as u64) as usize).min(7)]);
+            }
+        }
+        self.device.queue.write_texture(
+            wgpu::ImageCopyTexture { texture: &texture, mip_level: 0,
+                origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
+            &pixels, wgpu::ImageDataLayout { offset: 0, bytes_per_row: Some(width * 4),
+                rows_per_image: Some(height) }, size);
+        self.present(&texture, Some(self.generation))
+    }
+
+    /// Blocking GPU readback for opt-in qualification only.
+    pub fn diagnostic_readback(&self, texture: &wgpu::Texture) -> Result<Vec<u8>, String> {
+        crate::canonical::readback_canonical(&self.device, texture)
+            .and_then(|frame| Ok(frame.to_rgba8_srgb_straight()?.data))
+            .map_err(|error| error.to_string())
+    }
+
     /// Present a validated GPU canonical frame without readback or upload.
     pub fn present_canonical(
         &mut self,
@@ -111,6 +169,14 @@ impl SurfacePresenter {
         }
 
         let config = Self::build_config(&surface, &device, width, height)?;
+        tracing::info!(
+            target: "native_preview",
+            hwnd, width = config.width, height = config.height,
+            format = ?config.format, present_mode = ?config.present_mode,
+            alpha_mode = ?config.alpha_mode,
+            capabilities = ?surface.get_capabilities(device.adapter()),
+            "native preview swapchain configured for HWND"
+        );
         let bind_group_layout = blit::create_blit_layout(&device);
         let (pipeline, sampler) = blit::build_blit(&device, config.format, &bind_group_layout);
         let (fp16_pipeline, _) = blit::build_fp16_blit(&device, config.format, &bind_group_layout);
@@ -118,6 +184,7 @@ impl SurfacePresenter {
         // panics ("Surface was not configured?") on an unconfigured surface.
         surface.configure(&device.device, &config);
         let generation = device.generation();
+        let overlay_renderer = overlay::OverlayRenderer::new(&device, config.format);
 
         Ok(Self {
             device,
@@ -128,7 +195,15 @@ impl SurfacePresenter {
             fp16_pipeline,
             sampler,
             generation,
+            overlay: None,
+            overlay_renderer,
         })
+    }
+
+    /// Update editor-only presentation geometry. The source texture remains untouched.
+    pub fn set_overlay(&mut self, overlay: Option<SurfaceOverlay>) {
+        self.overlay = overlay;
+        self.overlay_renderer.update(&self.device, self.overlay.as_ref(), self.size(), self.config.format);
     }
 
     /// Process-unique identity of the device that owns this presenter.
@@ -163,7 +238,9 @@ impl SurfacePresenter {
             self.pipeline = pipeline;
             self.fp16_pipeline = fp16_pipeline;
             self.sampler = sampler;
+            self.overlay_renderer = overlay::OverlayRenderer::new(&self.device, self.config.format);
         }
+        self.overlay_renderer.update(&self.device, self.overlay.as_ref(), (width, height), self.config.format);
         self.surface.configure(&self.device.device, &self.config);
         Ok(())
     }
@@ -260,8 +337,52 @@ impl SurfacePresenter {
             });
             pass.set_bind_group(0, &bind_group, &[]);
             pass.draw(0..6, 0..1);
+            self.overlay_renderer.draw(&mut pass);
         }
+        // Qualification only. Copy the actual render attachment before present
+        // when the surface supports COPY_SRC. Never used as a delivery path.
+        static READBACKS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let readback = if diagnostic_swapchain_readback()
+            && self.config.usage.contains(wgpu::TextureUsages::COPY_SRC)
+            && matches!(self.config.format, wgpu::TextureFormat::Rgba8Unorm
+                | wgpu::TextureFormat::Rgba8UnormSrgb | wgpu::TextureFormat::Bgra8Unorm
+                | wgpu::TextureFormat::Bgra8UnormSrgb)
+            && READBACKS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 3
+        {
+            let pitch = (width * 4 + 255) & !255;
+            let buffer = self.device.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("preview swapchain qualification"),
+                size: pitch as u64 * height as u64,
+                usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+                mapped_at_creation: false,
+            });
+            encoder.copy_texture_to_buffer(
+                wgpu::ImageCopyTexture { texture: &surface_texture.texture, mip_level: 0,
+                    origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
+                wgpu::ImageCopyBuffer { buffer: &buffer, layout: wgpu::ImageDataLayout {
+                    offset: 0, bytes_per_row: Some(pitch), rows_per_image: Some(height) } },
+                wgpu::Extent3d { width, height, depth_or_array_layers: 1 });
+            Some((buffer, pitch))
+        } else { None };
         self.device.queue.submit(Some(encoder.finish()));
+        if let Some((buffer, pitch)) = readback {
+            let (tx, rx) = std::sync::mpsc::channel();
+            buffer.slice(..).map_async(wgpu::MapMode::Read, move |r| { let _ = tx.send(r); });
+            self.device.device.poll(wgpu::Maintain::Wait);
+            match rx.recv() {
+                Ok(Ok(())) => {
+                    let data = buffer.slice(..).get_mapped_range();
+                    let nonblack: usize = data.chunks_exact(pitch as usize)
+                        .map(|row| row[..width as usize * 4].chunks_exact(4)
+                            .filter(|p| p[0] != 0 || p[1] != 0 || p[2] != 0).count()).sum();
+                    eprintln!("[PREVIEW-SWAPCHAIN] format={:?} size={}x{} nonblack={}",
+                        self.config.format, width, height, nonblack);
+                    drop(data);
+                    buffer.unmap();
+                }
+                other => eprintln!("[PREVIEW-SWAPCHAIN] readback failed: {other:?}"),
+            }
+        }
         surface_texture.present();
 
         if suboptimal {
@@ -282,6 +403,11 @@ impl SurfacePresenter {
             .get_default_config(device.adapter(), width, height)
             .ok_or(SurfacePresentError::NoConfig { width, height })?;
         config.usage = wgpu::TextureUsages::RENDER_ATTACHMENT;
+        if diagnostic_swapchain_readback()
+            && surface.get_capabilities(device.adapter()).usages.contains(wgpu::TextureUsages::COPY_SRC)
+        {
+            config.usage |= wgpu::TextureUsages::COPY_SRC;
+        }
         // `get_default_config` takes `caps.present_modes[0]`, which on the
         // Vulkan backend here is a mode wgpu cannot translate (it logs
         // "Unrecognized present mode" and swapchain acquisition stalls).
@@ -315,6 +441,20 @@ mod tests {
             let _ = fp16_pipeline.get_bind_group_layout(0);
         }
         eprintln!("[2C_PREVIEW] FP16/RGBA8 blit pipelines built on {}", dev.adapter_info.name);
+    }
+
+    #[test]
+    fn device_and_surface_loss_are_recoverable_but_configuration_is_not() {
+        assert!(SurfacePresentError::DeviceLost.is_recoverable());
+        assert!(SurfacePresentError::SurfaceLost.is_recoverable());
+        assert!(SurfacePresentError::DeviceMismatch {
+            frame: Some(1),
+            presenter: 0,
+        }
+        .is_recoverable());
+        assert!(!SurfacePresentError::UnsupportedSurface.is_recoverable());
+        assert!(!SurfacePresentError::InvalidHandle.is_recoverable());
+        assert!(!SurfacePresentError::Gpu("bad pipeline".into()).is_recoverable());
     }
 
     #[test]

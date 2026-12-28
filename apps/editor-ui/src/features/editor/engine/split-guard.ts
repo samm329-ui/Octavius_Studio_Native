@@ -9,7 +9,28 @@
  */
 
 import { splitClip } from "./commands";
-import type { Clip, EditorCommand } from "./engine-core";
+import { getLinkedClipIds, type Clip, type EditorCommand, type Project } from "./engine-core";
+import { splitKeyframeTracks } from "./engine-core/split-keyframes";
+
+/** Explain an animation rejection before an interactive split is dispatched. */
+export function splitAnimationRejection(
+  project: Project, clipId: string, timeMs: number,
+): string | null {
+  for (const id of getLinkedClipIds(project, clipId)) {
+    const clip = project.clips[id];
+    if (!clip || !isStrictlySplittable(clip, timeMs)) continue;
+    const bag = project.keyframesByClip[id];
+    for (const [property, track] of Object.entries(bag ?? {})) {
+      try {
+        if (splitKeyframeTracks({ [property]: track }, timeMs - clip.display.from, clip.display.to - clip.display.from)) continue;
+      } catch {
+        // Malformed serialized tracks must reject the whole split.
+      }
+      return `Cannot split ${clip.name || clip.id}: the “${property}” animation cannot be preserved at this position. Adjust or remove that animation and try again.`;
+    }
+  }
+  return null;
+}
 
 export function isStrictlySplittable(
 	clip: Pick<Clip, "display"> | undefined | null,

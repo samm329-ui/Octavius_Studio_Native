@@ -617,6 +617,48 @@ mod tests {
     }
 
     #[test]
+    fn locked_linked_overwrite_rolls_back_the_preceding_move() {
+        use octavius_core::commands::{add_clip, add_track};
+        use octavius_core::model::{Clip, Track};
+        use serde_json::json;
+
+        let mut store = Store::new("locked overwrite");
+        for (id, kind) in [("v1", "video"), ("a1", "audio")] {
+            let track: Track = serde_json::from_value(json!({
+                "id":id, "type":kind, "group":kind, "name":id, "order":0
+            })).unwrap();
+            assert!(store.dispatch(add_track(track)));
+        }
+        for (id, track, kind, start, end, group) in [
+            ("base", "v1", "video", 0, 3000, Some("linked")),
+            ("companion", "a1", "audio", 0, 3000, Some("linked")),
+            ("mover", "v1", "video", 5000, 6000, None),
+        ] {
+            let clip: Clip = serde_json::from_value(json!({
+                "id":id, "trackId":track, "type":kind, "name":id,
+                "display":{"from":start,"to":end}, "trim":{"from":0,"to":end-start},
+                "linkGroupId":group
+            })).unwrap();
+            assert!(store.dispatch(add_clip(clip, Some(track.into()))));
+        }
+        store.project.tracks.get_mut("a1").unwrap().locked = true;
+        let before = serde_json::to_value(&store.project).unwrap();
+        let fence = store.fence();
+        let commands = vec![
+            EditorCommand::MoveClip { clipId: "mover".into(), newStart: 1000.0, newTrackId: None },
+            EditorCommand::ResolveOverwrite { clipIds: vec!["mover".into()] },
+        ];
+        let mut probe = store.project.clone();
+        assert!(octavius_core::reduce(&mut probe, commands[0].clone()));
+        assert_eq!(probe.clips["mover"].display.from, 1000.0);
+        assert!(!octavius_core::reduce(&mut probe, commands[1].clone()));
+        let receipt = store.dispatch_batch_fenced(Uuid::new_v4(), fence, commands).unwrap();
+        assert_eq!(receipt.outcome, ReceiptOutcome::NoOp);
+        assert_eq!(store.fence(), fence);
+        assert_eq!(serde_json::to_value(&store.project).unwrap(), before);
+    }
+
+    #[test]
     fn relink_row_asset_and_clip_share_one_undo_boundary() {
         use octavius_core::commands::{add_clip, add_track};
         use octavius_core::model::{Clip, Track, UploadedFile};

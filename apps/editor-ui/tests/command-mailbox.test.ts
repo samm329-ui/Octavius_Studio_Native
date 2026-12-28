@@ -7,6 +7,7 @@ import {
 } from "../src/features/editor/bridge/command-mailbox";
 import { createNativeContentRouter } from "../src/features/editor/bridge/native-content-driver";
 import { AudioParamSyncController } from "../src/features/editor/bridge/audio-param-sync";
+import { setAudioSessionToken } from "../src/features/editor/bridge/audio-session-owner";
 
 function deferred<T = void>() {
 	let resolve!: (value: T) => void;
@@ -339,7 +340,9 @@ test("createNativeContentRouter preserves undo/redo and cancels stale work on pr
 	);
 });
 
-test("AudioParamSyncController rejects stale in-flight completions when superseded or reset", async () => {
+test("AudioParamSyncController rejects stale in-flight completions when superseded or reset", async (t) => {
+	setAudioSessionToken("test-session");
+	t.after(() => setAudioSessionToken(null));
 	const firstGate = deferred<void>();
 	let currentCalls = 0;
 	let callCount = 0;

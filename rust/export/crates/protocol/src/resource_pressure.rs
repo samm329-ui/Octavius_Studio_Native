@@ -382,6 +382,17 @@ pub fn system_pressure_tier() -> ResourcePressureTier {
 static DECODER_MEMO_BYTES: AtomicU64 = AtomicU64::new(0);
 static GPU_POOL_BYTES: AtomicU64 = AtomicU64::new(0);
 static GPU_HELD_BYTES: AtomicU64 = AtomicU64::new(0);
+
+/// GPU-owned bytes that are already resident and must be included in the
+/// shared VRAM admission base. Keep this to resources that are (a) on the GPU
+/// and (b) accounted exactly by their owners; transient frame work is leased
+/// separately in [`crate::vram`] and must not be counted here.
+pub fn gpu_accounted_bytes() -> u64 {
+    GPU_POOL_BYTES
+        .load(Ordering::Acquire)
+        .saturating_add(GPU_HELD_BYTES.load(Ordering::Acquire))
+        .saturating_add(READBACK_RING_BYTES.load(Ordering::Acquire))
+}
 static FRAME_CACHE_BYTES: AtomicU64 = AtomicU64::new(0);
 static AUDIO_SESSION_BYTES: AtomicU64 = AtomicU64::new(0);
 static READBACK_RING_BYTES: AtomicU64 = AtomicU64::new(0);

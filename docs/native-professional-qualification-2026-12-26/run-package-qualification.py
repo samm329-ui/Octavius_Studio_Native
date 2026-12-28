@@ -30,6 +30,12 @@ def main():
     parser.add_argument("--build-cache", type=Path, help="reuse an existing Cargo build cache")
     parser.add_argument("--frontend", type=Path, help="editor-ui directory containing the built out directory")
     parser.add_argument("--fast-compression", action="store_true", help="use NSIS zlib for a faster smoke build")
+    parser.add_argument("--served-frontend", action="store_true",
+                        help="bundle the built frontend as resources and serve it during debug qualification")
+    parser.add_argument("--serial-shell-codegen", action="store_true",
+                        help="serialize LLVM codegen for the isolated shell to reduce peak memory")
+    parser.add_argument("--private-shell-exports", action="store_true",
+                        help="limit public exports in the disposable shell copy to its binary entry point")
     parser.add_argument("--mask-bundle", type=Path, help="include the verified SAM 2.1 Tiny bundle")
     args = parser.parse_args()
     target = args.target.resolve()
@@ -41,6 +47,14 @@ def main():
         shell = base / "src-tauri"
         shell.mkdir(parents=True)
         shutil.copytree(SHELL / "src", shell / "src")
+        if args.private_shell_exports:
+            # The executable only imports run(). Avoid encoding the entire shell
+            # API as public Rust metadata on memory-constrained build hosts.
+            library = shell / "src/lib.rs"
+            source = library.read_text(encoding="utf-8")
+            source = re.sub(r"(?m)^pub mod ", "mod ", source)
+            source = re.sub(r"(?m)^pub use (?!app::run;)", "use ", source)
+            library.write_text(source, encoding="utf-8")
         for name in ("Cargo.toml", "Cargo.lock", "build.rs", "tauri.conf.json", "app.manifest", "onnx-runtime-manifest.json"):
             shutil.copy2(SHELL / name, shell / name)
         shutil.copy2(ROOT / "apps/desktop/package.json", base / "package.json")
@@ -64,6 +78,14 @@ def main():
             "identifier": f"studio.octavius.qualification.{nonce}", "mainBinaryName": name}
         if args.fast_compression:
             config["bundle"] = {"windows": {"nsis": {"compression": "zlib"}}}
+        if args.served_frontend:
+            # Debug-only qualification fallback for hosts unable to compile
+            # Tauri's embedded asset table. The installer still carries the
+            # exact built frontend as resources for the local static server.
+            config["build"]["devUrl"] = "http://localhost:39871"
+            shutil.copytree(frontend / "out", shell / "qualification-frontend")
+            config.setdefault("bundle", {}).setdefault("resources", {})[
+                "qualification-frontend/"] = "qualification-frontend/"
         if args.mask_bundle:
             verified = mask_bundle_resources(args.mask_bundle)
             staged = shell / "models/sam2.1-tiny-video-onnx"
@@ -99,9 +121,37 @@ def main():
                 env["GSTREAMER_ROOT_X86_64"] = str(gst)
                 env["PATH"] = str(gst / "bin") + os.pathsep + env["PATH"]
             cli = ROOT / "apps/desktop/node_modules/@tauri-apps/cli/tauri.js"
-            result = subprocess.run(["node", str(cli), "build", "--debug", "--bundles", "nsis", "--ci",
-                                     "--no-sign", "--config", str(override), "--", "--locked", "--offline"],
-                                    cwd=base, env=env)
+            if args.served_frontend:
+                env["TAURI_CONFIG"] = json.dumps(config)
+                if args.serial_shell_codegen:
+                    wrapper_source = Path(tmp) / "serial-rustc.rs"
+                    wrapper = Path(tmp) / "serial-rustc.exe"
+                    wrapper_source.write_text(r'''
+use std::{env, process::{Command, exit}};
+fn main() {
+    let mut args = env::args_os().skip(1);
+    let compiler = args.next().expect("rustc path");
+    let args: Vec<_> = args.collect();
+    let shell = args.windows(2).any(|w| w[0] == "--crate-name" &&
+        w[1] == "octavius_tauri_shell");
+    let mut command = Command::new(compiler);
+    command.args(&args);
+    if shell { command.args(["-Zno-parallel-backend=yes", "-Zfewer-names=yes", "-Zthreads=1"]); }
+    exit(command.status().expect("run rustc").code().unwrap_or(1));
+}
+''', encoding="utf-8")
+                    subprocess.run(["rustc", str(wrapper_source), "-o", str(wrapper)], check=True, env=env)
+                    env.update(RUSTC_WORKSPACE_WRAPPER=str(wrapper), RUSTC_BOOTSTRAP="1")
+                result = subprocess.run([env.get("CARGO", "cargo"), "build", "--manifest-path",
+                    str(shell / "Cargo.toml"), "--bin", name, "--locked", "--offline", "-j", "1"],
+                    cwd=base, env=env)
+                if result.returncode == 0:
+                    result = subprocess.run(["node", str(cli), "bundle", "--debug", "--bundles", "nsis",
+                        "--ci", "--no-sign", "--config", str(override)], cwd=base, env=env)
+            else:
+                result = subprocess.run(["node", str(cli), "build", "--debug", "--bundles", "nsis", "--ci",
+                                         "--no-sign", "--config", str(override), "--", "--locked", "--offline"],
+                                        cwd=base, env=env)
             if result.returncode == 0 and args.build_cache:
                 installers = list((cache / "debug/bundle/nsis").glob(f"*{nonce}*"))
                 assert installers, "installer was not generated"

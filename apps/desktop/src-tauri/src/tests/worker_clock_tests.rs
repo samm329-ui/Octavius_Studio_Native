@@ -1300,15 +1300,12 @@ fn publish_time_rejects_stale_generation_and_revision() {
 }
 
 #[test]
-fn native_non_presented_outcomes_fall_through_to_orpv() {
-    use crate::preview_loop::delivery::native_result_falls_through;
+fn only_successful_native_presentations_advance_the_tap() {
+    use crate::preview_loop::delivery::native_present_succeeded;
     use ner_gpu::PresentResult;
-    // Only an actual swapchain presentation completes delivery natively.
-    // Texture-less/timeout skips and genuine errors must reach the ORPV
-    // send below with the frame intact — never be silently dropped.
-    assert!(!native_result_falls_through(&Ok(PresentResult::Presented)));
-    assert!(native_result_falls_through(&Ok(PresentResult::Skipped)));
-    assert!(native_result_falls_through(&Err("device lost".to_string())));
+    assert!(native_present_succeeded(&Ok(PresentResult::Presented)));
+    assert!(!native_present_succeeded(&Ok(PresentResult::Skipped)));
+    assert!(!native_present_succeeded(&Err("device lost".to_string())));
 }
 
 

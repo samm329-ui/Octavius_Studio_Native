@@ -57,6 +57,27 @@ pub(crate) fn arm_audio_session_if_ready(
     }
 }
 
+/// Realign an active audio session to `time_ms` when drift exceeds the trim
+/// window or the transport wraps a loop. Unlike `follow_audio_session_readiness`,
+/// this actually reseeks even when `session.is_playing() && ready`.
+pub(crate) fn reseek_audio_session_to(
+    session: &mut octavius_playback::audio_session::AudioSession,
+    time_ms: f64,
+) -> bool {
+    if session.audio_ready_at_ms(time_ms) {
+        session.seek_ms(time_ms);
+        session.play();
+        session.is_playing()
+    } else {
+        if session.is_playing() {
+            session.pause();
+        }
+        session.seek_ms(time_ms);
+        session.set_buffering(true);
+        false
+    }
+}
+
 /// Per-tick buffer gate. While the transport plays, an unready target parks
 /// the audio session; once the target window lands, re-arm at the live
 /// position. This is the only place that resumes a session held for missing

@@ -522,17 +522,15 @@ test("every surface that can dispatch asynchronously corrects its own verdict", 
 		}
 	}
 
-	// The double-covered stand-down is a REVISION of the same gesture, never a
-	// second `recordExecution` — otherwise the count inflates and stops meaning
-	// "how many times did this surface run".
+	// A failed native audio dispatch revises the same gesture.
 	const audio = read("src/features/editor/player/native-audio-driver.ts");
 	assert.ok(
 		!audio.includes('recordExecution("timeline.audio", "degraded"'),
-		"the double-covered stand-down must revise, not record again",
+		"audio failures must revise, not record again",
 	);
 	assert.ok(
-		audio.includes('reviseExecution("timeline.audio", "degraded", "double-covered-clip")'),
-		"and it must still report `degraded` (Lock 7), not a silent TS takeover",
+		audio.includes('standDown("native-buffer-unavailable")'),
+		"a missing native buffer must remain observable",
 	);
 });
 

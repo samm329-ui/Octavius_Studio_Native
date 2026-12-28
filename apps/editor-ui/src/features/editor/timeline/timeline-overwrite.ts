@@ -123,15 +123,17 @@ function sourceWindow(clip: Clip, display: TrimRange): TrimRange {
 	return { from: Math.min(first, last), to: Math.max(first, last) };
 }
 
-/** Linked clips covering exactly the same display range (audio companions). */
+/** Linked companions within the native overwrite boundary epsilon.
+ * The link-group ID is required, so nearby unrelated clips are never included.
+ */
 function linkedPeers(state: Project, clip: Clip): Clip[] {
 	if (!clip.linkGroupId) return [];
 	return (Object.values(state.clips) as Clip[]).filter(
 		(peer) =>
 			peer.id !== clip.id &&
 			peer.linkGroupId === clip.linkGroupId &&
-			peer.display.from === clip.display.from &&
-			peer.display.to === clip.display.to,
+			Math.abs(peer.display.from - clip.display.from) < EPSILON_MS &&
+			Math.abs(peer.display.to - clip.display.to) < EPSILON_MS,
 	);
 }
 
@@ -212,9 +214,15 @@ export function planOverwriteCommands(
 			if (overlapEnd - overlapStart <= EPSILON_MS) continue;
 
 			const group = [neighbor, ...linkedPeers(state, neighbor)];
-			// A link group is rewritten as a unit; never partially rewrite one
-			// because a companion sits on a locked track.
-			if (group.some((member) => state.tracks[member.trackId]?.locked === true)) continue;
+			// Content commands can expand a link group even when its members have
+			// different display bounds. Reject the whole plan if any such member
+			// is locked; skipping it would leave the moved clip overlapping it.
+			const linkedMembers = neighbor.linkGroupId
+				? Object.values(state.clips).filter((member) => member.linkGroupId === neighbor.linkGroupId)
+				: [neighbor];
+			if (linkedMembers.some((member) => state.tracks[member.trackId]?.locked === true)) {
+				throw new Error("Overwrite requires editing a linked clip on a locked track");
+			}
 			for (const member of group) handled.add(member.id);
 
 			const coversWhole =

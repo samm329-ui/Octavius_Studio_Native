@@ -17,6 +17,7 @@ import ColorPicker from "@/components/color-picker";
 import { ICompactFont, IFont } from "../../../interfaces/editor";
 import useLayoutStore from "../../../store/use-layout-store";
 import { useIsLargeScreen } from "@/hooks/use-media-query";
+import { beginEffectDrag, endEffectDrag, tickEffectDrag } from "../../../player/effect-drag";
 import { onChangeFontFamily } from "../../floating-controls/font-family-picker";
 
 
@@ -286,17 +287,30 @@ export const FontSize = ({
     setLocalValue(value);
   }, [value]);
 
-  const handleBlur = () => {
-    if (localValue !== "") {
-      onChange(Number(localValue)); // Propagate as a number
+  useEffect(() => {
+    return () => {
+      endEffectDrag("font size unmounted");
+    };
+  }, []);
+
+  const commit = (raw: string | number) => {
+    if (raw === "") return;
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      onChange(parsed);
+      tickEffectDrag();
     }
+  };
+
+  const handleBlur = () => {
+    commit(localValue);
+    endEffectDrag("font size");
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
-      if (localValue !== "") {
-        onChange(Number(localValue)); // Propagate as a number
-      }
+      commit(localValue);
+      endEffectDrag("font size");
     }
   };
 
@@ -309,19 +323,21 @@ export const FontSize = ({
         <Input
           className="h-8"
           value={localValue}
+          onFocus={() => beginEffectDrag()}
           onChange={(e) => {
             const newValue = e.target.value;
 
-            // Allow empty string or validate as a number
+            // Allow empty string while editing; propagate positive numbers live
             if (
               newValue === "" ||
               (!Number.isNaN(Number(newValue)) && Number(newValue) >= 0)
             ) {
-              setLocalValue(newValue); // Update local state
+              setLocalValue(newValue);
+              commit(newValue);
             }
           }}
-          onBlur={handleBlur} // Trigger onBlur event
-          onKeyDown={handleKeyDown} // Trigger onKeyDown event
+          onBlur={handleBlur}
+          onKeyDown={handleKeyDown}
         />
       </div>
     </div>

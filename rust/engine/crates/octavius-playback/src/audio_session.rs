@@ -1090,7 +1090,7 @@ fn prep_window_job(
     let outcome = prepare_audio_window(snapshot, &clip_def, assets_dir, win_idx, total_windows, &overlay_effects);
     let elapsed = t0.elapsed();
     if diagnostics {
-        let frames = outcome.as_ref().ok().map(|(_, _, l, _)| l.len());
+        let frames = outcome.as_ref().ok().and_then(|v| v.as_ref()).map(|(_, _, l, _)| l.len());
         eprintln!("{}", serde_json::json!({
             "audio_event": "window_prepare_end", "session": format!("{:p}", Arc::as_ptr(shared)),
             "clip": clip_id, "window": win_idx, "revision": revision,
@@ -1099,7 +1099,7 @@ fn prep_window_job(
         }));
     }
     match outcome {
-        Ok((dry_l, dry_r, rend_l, rend_r)) if !rend_l.is_empty() => {
+        Ok(Some((dry_l, dry_r, rend_l, rend_r))) if !rend_l.is_empty() => {
             let rendered = Arc::new(RenderedClip { l: rend_l, r: rend_r });
             let dry_l = Arc::new(dry_l);
             let dry_r = Arc::new(dry_r);
@@ -2123,7 +2123,9 @@ impl AudioSession {
         // (`display.from`, then `id`), so float summation order (and thus the
         // summed samples) match the export path exactly. Assembly below
         // always uses this order; preparation order is a separate concern.
-        let mut clips: Vec<&ExportClip> = snapshot.clips.iter().collect();
+        let mut clips: Vec<&ExportClip> = snapshot.clips.iter()
+            .filter(|clip| ner_audio::clip_may_contribute_audio(&snapshot, clip))
+            .collect();
         clips.sort_by(|a, b| {
             a.display
                 .from
@@ -2217,6 +2219,18 @@ impl AudioSession {
                 sync_spent,
                 sync_budget_bytes,
             ) {
+                // A video-only file is not an audio voice. Do not create a
+                // pending slot for it, which would later block other voices.
+                if clip.clip_type == "video" {
+                    let src = clip.details.get("src").and_then(|v| v.as_str());
+                    let native = clip.details.get("nativePath")
+                        .or_else(|| clip.details.get("native_path")).and_then(|v| v.as_str());
+                    if src.and_then(|s| ner_decoder::resolve_media_path(s, native, assets_dir))
+                        .is_some_and(|p| ner_audio::confirmed_video_without_audio(&p))
+                    {
+                        continue;
+                    }
+                }
                 pending_sorted.push(si);
                 continue;
             }
@@ -2236,14 +2250,14 @@ impl AudioSession {
                 };
                 // Essential preparation is governed by the session window
                 // budget. Global reclamation must stay off this path.
-                let (dry_l, dry_r, rend_l, rend_r) = prepare_audio_window(
+                let Some((dry_l, dry_r, rend_l, rend_r)) = prepare_audio_window(
                     &snapshot,
                     clip,
                     assets_dir,
                     win_idx,
                     total_windows,
                     &[],
-                )?;
+                )? else { continue };
                 if rend_l.is_empty() {
                     pending_sorted.push(si);
                     continue;
@@ -3606,39 +3620,81 @@ impl AudioSession {
     fn spawn_audio_thread(&self) -> Result<()> {
         #[cfg(feature = "audio-device")]
         {
-            use cpal::traits::StreamTrait;
-            let (tx, rx) = std::sync::mpsc::channel();
-            let shared = self.shared.clone();
-            std::thread::spawn(move || {
-                let stream = match cpal_impl::build_output_stream(&shared) {
-                    Ok(stream) => stream,
-                    Err(e) => {
-                        shared.device_status.store(2, Ordering::Release);
-                        eprintln!("octavius audio session: device unavailable ({e})");
-                        return;
-                    }
-                };
-                if let Err(error) = stream.play() {
+            // Initial session creation is fire-and-forget; callers learn the
+            // device state through `device_status`. Device switching uses the
+            // readiness receiver below so a failed open can be rolled back.
+            let _ready = self.spawn_audio_thread_with_ready()?;
+        }
+        Ok(())
+    }
+
+    #[cfg(feature = "audio-device")]
+    fn spawn_audio_thread_with_ready(
+        &self,
+    ) -> Result<std::sync::mpsc::Receiver<Result<(), String>>> {
+        use cpal::traits::StreamTrait;
+        let (tx, rx) = std::sync::mpsc::channel();
+        let (ready_tx, ready_rx) = std::sync::mpsc::channel();
+        let shared = self.shared.clone();
+        std::thread::spawn(move || {
+            let stream = match cpal_impl::build_output_stream(&shared) {
+                Ok(stream) => stream,
+                Err(e) => {
                     shared.device_status.store(2, Ordering::Release);
-                    eprintln!("octavius audio session: device could not start ({error})");
+                    eprintln!("octavius audio session: device unavailable ({e})");
+                    let _ = ready_tx.send(Err(format!("open output device: {e}")));
                     return;
                 }
-                // The callback emits silence while parked. Keep the hardware
-                // stream running so a normal resume lands at its next callback.
-                let _ = shared.device_status.compare_exchange(
-                    0,
-                    1,
-                    Ordering::AcqRel,
-                    Ordering::Acquire,
-                );
-                let _ = rx.recv();
-            });
+            };
+            if let Err(error) = stream.play() {
+                shared.device_status.store(2, Ordering::Release);
+                eprintln!("octavius audio session: device could not start ({error})");
+                let _ = ready_tx.send(Err(format!("start output stream: {error}")));
+                return;
+            }
+            // The callback emits silence while parked. Keep the hardware
+            // stream running so a normal resume lands at its next callback.
+            let _ = shared.device_status.compare_exchange(
+                0,
+                1,
+                Ordering::AcqRel,
+                Ordering::Acquire,
+            );
+            let _ = ready_tx.send(Ok(()));
+            let _ = rx.recv();
+        });
+        let mut guard = self
+            .cmd_tx
+            .lock()
+            .map_err(|_| anyhow!("session cmd_tx lock poisoned"))?;
+        *guard = Some(tx);
+        Ok(ready_rx)
+    }
+
+    /// Close the current hardware stream and reopen it on the currently
+    /// selected output device. The timeline, prepared clips, ring contents,
+    /// and transport position are untouched; only the device attachment moves.
+    pub fn restart_audio_output(&self) -> Result<()> {
+        {
             let mut guard = self
                 .cmd_tx
                 .lock()
                 .map_err(|_| anyhow!("session cmd_tx lock poisoned"))?;
-            *guard = Some(tx);
+            // Dropping the sender wakes the owner thread out of `recv`, which
+            // drops the cpal stream on the thread that created it.
+            *guard = None;
         }
+        self.shared.device_status.store(0, Ordering::Release);
+        #[cfg(feature = "audio-device")]
+        {
+            let ready = self.spawn_audio_thread_with_ready()?;
+            match ready.recv_timeout(std::time::Duration::from_secs(3)) {
+                Ok(Ok(())) => Ok(()),
+                Ok(Err(reason)) => Err(anyhow!(reason)),
+                Err(_) => Err(anyhow!("output device did not become ready")),
+            }
+        }
+        #[cfg(not(feature = "audio-device"))]
         Ok(())
     }
 
@@ -4601,7 +4657,7 @@ fn prepare_audio_window(
     window_index: usize,
     total_windows: usize,
     overlay_effects: &[Effect],
-) -> Result<(Vec<f32>, Vec<f32>, Vec<f32>, Vec<f32>)> {
+) -> Result<Option<(Vec<f32>, Vec<f32>, Vec<f32>, Vec<f32>)>> {
     let trim_span_ms = (clip.trim.to - clip.trim.from).max(0.0);
     let seg_start_ms = window_index as f64 * WINDOW_MS;
     let seg_end_ms = (seg_start_ms + WINDOW_MS).min(trim_span_ms);
@@ -4628,9 +4684,9 @@ fn prepare_audio_window(
         seg_clip.details.insert("fade_out_ms".into(), serde_json::json!(0.0));
     }
     let mixer = ner_audio::AudioMixer::new(SESSION_RATE, SESSION_CHANNELS);
-    let prepared = mixer
-        .prepare_dry_clip(snapshot, &seg_clip, assets_dir)?
-        .ok_or_else(|| anyhow!("window source unresolvable"))?;
+    let Some(prepared) = mixer.prepare_dry_clip(snapshot, &seg_clip, assets_dir)? else {
+        return Ok(None);
+    };
     let mut effects = prepared.effects.clone();
     for eff in effects.iter_mut() {
         if let Some(src) = overlay_effects.iter().find(|e| e.id == eff.id) {
@@ -4649,7 +4705,7 @@ fn prepare_audio_window(
             v[pad_before_frames..(pad_before_frames + seg_frames).min(v.len())].to_vec()
         }
     };
-    Ok((slice(&prepared.l), slice(&prepared.r), slice(&l), slice(&r)))
+    Ok(Some((slice(&prepared.l), slice(&prepared.r), slice(&l), slice(&r))))
 }
 
 fn render_clip(
@@ -4917,6 +4973,67 @@ fn fill_f32(shared: &Arc<SharedIo>, device_channels: u16, out: &mut [f32]) {
 // cpal device output (feature-gated; no platform audio stack when off).
 // ---------------------------------------------------------------------------
 
+/// Host-visible output-device information and the process-wide selection used
+/// when a session (re)opens its hardware stream.
+///
+/// The selection is intentionally process-wide: a professional NLE has one
+/// audio-output preference shared by the main transport and source monitor,
+/// and opening a new session should honour it without threading a value through
+/// every playback constructor.
+#[cfg(feature = "audio-device")]
+pub mod output_devices {
+    use anyhow::anyhow;
+    use serde::{Deserialize, Serialize};
+    use std::sync::RwLock;
+
+    #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+    pub struct OutputDeviceInfo {
+        pub name: String,
+        pub is_default: bool,
+    }
+
+    static PREFERRED: RwLock<Option<String>> = RwLock::new(None);
+
+    pub fn preferred_name() -> Option<String> {
+        PREFERRED
+            .read()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone()
+    }
+
+    pub fn set_preferred_name(name: Option<String>) {
+        *PREFERRED.write().unwrap_or_else(|p| p.into_inner()) = name;
+    }
+
+    pub fn list() -> anyhow::Result<Vec<OutputDeviceInfo>> {
+        use cpal::traits::{DeviceTrait, HostTrait};
+
+        let host = cpal::default_host();
+        let default_name = host
+            .default_output_device()
+            .and_then(|device| device.name().ok());
+        let mut devices = Vec::new();
+        for device in host
+            .output_devices()
+            .map_err(|e| anyhow!("enumerate output devices: {e}"))?
+        {
+            let Ok(name) = device.name() else {
+                continue;
+            };
+            let is_default = default_name.as_deref() == Some(name.as_str());
+            if !devices
+                .iter()
+                .any(|d: &OutputDeviceInfo| d.name == name && d.is_default == is_default)
+            {
+                devices.push(OutputDeviceInfo { name, is_default });
+            }
+        }
+        // Keep the system default first; the rest are stable for the session.
+        devices.sort_by(|a, b| b.is_default.cmp(&a.is_default).then_with(|| a.name.cmp(&b.name)));
+        Ok(devices)
+    }
+}
+
 #[cfg(feature = "audio-device")]
 mod cpal_impl {
     use super::*;
@@ -4928,9 +5045,23 @@ mod cpal_impl {
     /// returned `Stream` (it is `!Send` on Windows).
     pub fn build_output_stream(shared: &Arc<SharedIo>) -> anyhow::Result<cpal::Stream> {
         let host = cpal::default_host();
-        let device = host
-            .default_output_device()
-            .ok_or_else(|| anyhow!("no default audio output device"))?;
+        let preferred = super::output_devices::preferred_name();
+        let mut selected = None;
+        if let Some(ref wanted) = preferred {
+            if let Ok(devices) = host.output_devices() {
+                selected = devices.into_iter().find(|device| {
+                    device.name().map(|name| name == *wanted).unwrap_or(false)
+                });
+            }
+        }
+        let device = selected
+            .or_else(|| host.default_output_device())
+            .ok_or_else(|| {
+                anyhow!(
+                    "no audio output device (requested {})",
+                    preferred.as_deref().unwrap_or("system default")
+                )
+            })?;
 
         let configs: Vec<_> = device
             .supported_output_configs()
@@ -5279,6 +5410,9 @@ fn render_worker_main(shared: Arc<SharedIo>, stop: Arc<AtomicBool>) {
     let mut clips: Vec<LocalClip> = Vec::new();
     let mut tracks: Vec<LocalTrack> = Vec::new();
     let mut track_bufs: Vec<(Vec<f32>, Vec<f32>)> = Vec::new();
+    let mut pre_l: Vec<f32> = Vec::with_capacity(BLOCK_FRAMES);
+    let mut pre_r: Vec<f32> = Vec::with_capacity(BLOCK_FRAMES);
+    let mut tap_block_counter: u64 = 0;
     let mut orphan_l: [f32; BLOCK_FRAMES];
     let mut orphan_r: [f32; BLOCK_FRAMES];
     // PRA-08-FU1 Phase B: rate-conversion state (worker-local). `cursor`
@@ -5930,11 +6064,17 @@ fn render_worker_main(shared: Arc<SharedIo>, stop: Arc<AtomicBool>) {
         // Track scope: accelerate each track's post-mix insert chain over
         // the accumulated track buffer, fold mono if configured, then the
         // per-track ALC delay aligns the track to the session budget.
+        // Publish per-track telemetry at ~31 Hz (every 12 blocks @ 128/48k)
+        // instead of every 2.67 ms block to avoid lock churn on track_taps.
+        let publish_tap = tap_block_counter.is_multiple_of(12);
+        tap_block_counter = tap_block_counter.wrapping_add(1);
         for t in tracks.iter_mut() {
             let buf = &mut track_bufs[t.slot];
             if let Some(rak) = &mut t.rack {
-                let pre_l = buf.0.clone();
-                let pre_r = buf.1.clone();
+                pre_l.clear();
+                pre_l.extend_from_slice(&buf.0);
+                pre_r.clear();
+                pre_r.extend_from_slice(&buf.1);
                 let mut sbuf = ner_audio::rack::StereoBuf {
                     l: std::mem::take(&mut buf.0),
                     r: std::mem::take(&mut buf.1),
@@ -5948,8 +6088,10 @@ fn render_worker_main(shared: Arc<SharedIo>, stop: Arc<AtomicBool>) {
                         // Fault in the track chain: bypass the chain for the
                         // rest of the session (pre-chain mix passes through)
                         // rather than silencing the track.
-                        buf.0 = pre_l;
-                        buf.1 = pre_r;
+                        buf.0.clear();
+                        buf.0.extend_from_slice(&pre_l);
+                        buf.1.clear();
+                        buf.1.extend_from_slice(&pre_r);
                         t.rack = None;
                     }
                 }
@@ -5961,45 +6103,44 @@ fn render_worker_main(shared: Arc<SharedIo>, stop: Arc<AtomicBool>) {
                     buf.1[i] = m;
                 }
             }
-            // Per-track live telemetry (post-chain, post-mono). The worker
-            // is the only writer; the Tauri tap command reads the latest
-            // block. Cost is ~ns per block per track.
-            let (peak_l, peak_r, rms_l, rms_r) = meter_stats_pair(buf);
-            let stereo = ner_audio::analysis::stereo::stereo_report(&buf.0, &buf.1);
-            let gr: Vec<(String, f32)> = match &t.rack {
-                Some(rak) => rak
-                    .gr_log
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(i, g)| {
-                        g.map(|db| {
-                            (t
-                                .stage_effect_ids
-                                .get(i)
-                                .cloned()
-                                .unwrap_or_else(|| format!("stage:{i}")),
-                                db)
+            if publish_tap {
+                let (peak_l, peak_r, rms_l, rms_r) = meter_stats_pair(buf);
+                let stereo = ner_audio::analysis::stereo::stereo_report(&buf.0, &buf.1);
+                let gr: Vec<(String, f32)> = match &t.rack {
+                    Some(rak) => rak
+                        .gr_log
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(i, g)| {
+                            g.map(|db| {
+                                (t
+                                    .stage_effect_ids
+                                    .get(i)
+                                    .cloned()
+                                    .unwrap_or_else(|| format!("stage:{i}")),
+                                    db)
+                            })
                         })
-                    })
-                    .collect(),
-                None => Vec::new(),
-            };
-            let tap = TrackTap {
-                sample_rate: SESSION_RATE,
-                position_ms: cursor as f64 / SESSION_RATE as f64 * 1000.0,
-                playing: shared.playing.load(Ordering::Acquire),
-                left_peak_db: db(peak_l),
-                right_peak_db: db(peak_r),
-                left_rms_db: db(rms_l),
-                right_rms_db: db(rms_r),
-                correlation: stereo.as_ref().map(|s| s.correlation),
-                stereo_width: stereo.as_ref().map(|s| s.width),
-                balance: stereo.as_ref().map(|s| s.balance),
-                has_signal: peak_l.max(peak_r) > 1e-5,
-                gr,
-            };
-            if let Ok(mut m) = shared.track_taps.lock() {
-                m.insert(t.track_id.clone(), tap);
+                        .collect(),
+                    None => Vec::new(),
+                };
+                let tap = TrackTap {
+                    sample_rate: SESSION_RATE,
+                    position_ms: cursor as f64 / SESSION_RATE as f64 * 1000.0,
+                    playing: shared.playing.load(Ordering::Acquire),
+                    left_peak_db: db(peak_l),
+                    right_peak_db: db(peak_r),
+                    left_rms_db: db(rms_l),
+                    right_rms_db: db(rms_r),
+                    correlation: stereo.as_ref().map(|s| s.correlation),
+                    stereo_width: stereo.as_ref().map(|s| s.width),
+                    balance: stereo.as_ref().map(|s| s.balance),
+                    has_signal: peak_l.max(peak_r) > 1e-5,
+                    gr,
+                };
+                if let Ok(mut m) = shared.track_taps.lock() {
+                    m.insert(t.track_id.clone(), tap);
+                }
             }
             for i in 0..n {
                 let (sl, sr) = t.alc.push(buf.0[i], buf.1[i]);
@@ -6997,6 +7138,38 @@ mod tests {
             "playhead = {}",
             session.playhead_ms()
         );
+    }
+
+    #[test]
+    fn non_audio_and_muted_clips_do_not_block_the_first_audio_voice() {
+        let _cache_lock = decode_cache_test_lock();
+        let dir = temp_assets("session-inaudible-slots");
+        let project = project_with_gain(&dir, "beep.wav", 500.0, 0.0, 0.0, 100.0, 0.0, 0.0);
+        let mut snapshot = crate::audio_export::project_to_audio_snapshot(&project);
+        let original = snapshot.clips[0].clone();
+        let mut title = original.clone();
+        title.id = "title".into();
+        title.clip_type = "text".into();
+        title.display.to = 60_000.0;
+        title.trim.to = 60_000.0;
+        let mut silent_video = title.clone();
+        silent_video.id = "silent-video".into();
+        silent_video.clip_type = "video".into();
+        silent_video.details.insert("src".into(), json!("missing-video.mp4"));
+        let mut muted_track = snapshot.tracks[0].clone();
+        muted_track.id = "muted".into();
+        muted_track.muted = true;
+        snapshot.tracks.push(muted_track);
+        let mut muted = title.clone();
+        muted.id = "muted-voice".into();
+        muted.clip_type = "audio".into();
+        muted.track_id = "muted".into();
+        snapshot.clips.extend([title, silent_video, muted]);
+        let mut session = AudioSession::create_from_snapshot(snapshot, &dir, 0.0).unwrap();
+        assert_eq!(session.clip_count(), 1);
+        assert!(session.audio_ready_at_ms(0.0));
+        assert!(session.audio_ready_at_ms(20_000.0));
+        assert!(window_peak(&mut session, 100.0, 4800) > 0.01);
     }
 
     #[test]

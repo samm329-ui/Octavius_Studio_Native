@@ -195,21 +195,34 @@ export interface PreviewFrame {
 }
 
 /** `octavius_render_frame` → base64 PNG (no data-url prefix on the wire). */
+let exportPreviewRequestId = 0;
+export function nextExportPreviewRequestId(): number {
+  exportPreviewRequestId = Math.max(exportPreviewRequestId + 1, Date.now() * 1000);
+  return exportPreviewRequestId;
+}
+
+export function cancelExportPreview(reqId: number): void {
+  void invokeNative("octavius_cancel_export_preview", { reqId })?.catch(() => {});
+}
+
 export function renderPreviewFrame(
   timeMs: number,
   width: number,
   height: number,
   invoke: NativeInvoke = invokeNative,
+  reqId: number = nextExportPreviewRequestId(),
 ): Promise<PreviewFrame | null> {
   return settle(
     invoke<{ png_base64?: string; pngBase64?: string; width?: number; height?: number }>(
       "octavius_render_frame",
-      { timeMs, width, height, reason: "export-workspace-preview" },
+      { timeMs, width, height, reqId, reason: "export-workspace-preview" },
     ),
   ).then((frame) => {
     if (!frame) return null;
     const base64 = frame.png_base64 ?? frame.pngBase64;
-    if (typeof base64 !== "string" || base64.length === 0) return null;
+    if (typeof base64 !== "string" || base64.length === 0) {
+      throw new Error("Export preview returned no image data.");
+    }
     return {
       pngBase64: base64,
       width: typeof frame.width === "number" ? frame.width : width,

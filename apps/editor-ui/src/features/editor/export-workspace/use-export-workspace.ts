@@ -23,6 +23,8 @@ import { emptyCapabilities, type ExportCapabilities } from "../render/export/exp
 import { applyPreset, presetById } from "../render/export/export-presets";
 import {
   cancelExport,
+  cancelExportPreview,
+  nextExportPreviewRequestId,
   fetchCapabilities,
   fetchExportStatus,
   renderPreviewFrame,
@@ -110,6 +112,9 @@ export function useExportWorkspace(): WorkspaceController {
   const [playing, setPlaying] = useState(false);
   const [preview, setPreview] = useState<WorkspaceController["preview"]>(null);
   const [frameError, setFrameError] = useState<string | null>(null);
+  const currentTimeRef = useRef(currentTimeMs);
+  currentTimeRef.current = currentTimeMs;
+  const pausedPreviewTime = playing ? null : currentTimeMs;
   const metaRef = useRef<Record<string, JobMeta>>({});
   const queueSeqRef = useRef(0);
   const configRef = useRef(config);
@@ -176,6 +181,15 @@ export function useExportWorkspace(): WorkspaceController {
     };
   }, [native, refreshJobs]);
 
+  const [previewRevision, setPreviewRevision] = useState(0);
+  useEffect(() => {
+    if (!native) return;
+    const stop = listenNativeEvent("octavius://project-changed", () => {
+      setPreviewRevision((revision) => revision + 1);
+    });
+    return () => { stop?.(); };
+  }, [native]);
+
   useEffect(() => {
     if (!native || !source.width || !source.height) return;
     const longest = Math.max(source.width, source.height);
@@ -183,8 +197,17 @@ export function useExportWorkspace(): WorkspaceController {
     const width = Math.max(16, Math.round(source.width * scale));
     const height = Math.max(16, Math.round(source.height * scale));
     let cancelled = false;
-    const timer = setTimeout(() => {
-      void renderPreviewFrame(Math.max(0, currentTimeMs), width, height)
+    let inFlight = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let retries = 0;
+    let activeRequest: number | null = null;
+    setPreview(null);
+    const request = () => {
+      if (inFlight) return;
+      inFlight = true;
+      const reqId = nextExportPreviewRequestId();
+      activeRequest = reqId;
+      void renderPreviewFrame(Math.max(0, currentTimeRef.current), width, height, invokeNative, reqId)
         .then((frame) => {
           if (cancelled || !frame) return;
           setPreview({
@@ -193,16 +216,37 @@ export function useExportWorkspace(): WorkspaceController {
             height: frame.height,
           });
           setFrameError(null);
+          retries = 0;
         })
         .catch((reason: unknown) => {
-          if (!cancelled) setFrameError(reason instanceof Error ? reason.message : String(reason));
+          if (cancelled) return;
+          const message = reason instanceof Error ? reason.message : String(reason);
+          if (message.includes("preview render superseded") && retries < 4) {
+            if (retryTimer !== null) clearTimeout(retryTimer);
+            retryTimer = setTimeout(() => {
+              retryTimer = null;
+              request();
+            }, 100 * 2 ** retries++);
+          } else {
+            setFrameError(message);
+          }
+        }).finally(() => {
+          inFlight = false;
+          if (activeRequest === reqId) activeRequest = null;
         });
-    }, 140);
+    };
+    // Playback ticks arrive more often than the seek debounce. Keep one
+    // private still in flight and sample the newest time on the next tick.
+    const timer = setTimeout(request, playing ? 0 : 140);
+    const interval = playing ? setInterval(request, 250) : null;
     return () => {
       cancelled = true;
+      if (activeRequest !== null) cancelExportPreview(activeRequest);
       clearTimeout(timer);
+      if (retryTimer !== null) clearTimeout(retryTimer);
+      if (interval !== null) clearInterval(interval);
     };
-  }, [native, currentTimeMs, source.width, source.height]);
+  }, [native, playing, pausedPreviewTime, source.width, source.height, previewRevision]);
 
   const choosePreset = useCallback(
     (id: string) => {

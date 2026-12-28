@@ -28,6 +28,7 @@ import { autoCaptionEffectsDetails, AUTO_CAPTION_HIGHLIGHT_COLOR } from "../capt
 import { CAPTION_COPY, friendlyCaptionError, friendlyCaptionStage } from "../captions/caption-copy";
 import {
 	cancelCaptionGeneration,
+	createCaptionGenerateJobId,
 	generateCaptionsNative,
 	isProfileInstalled,
 	listenCaptionProgress,
@@ -37,6 +38,7 @@ import {
 import { canHandleSurfaceShortcut } from "../hooks/surface-shortcut-guard";
 import { useCaptionImport } from "../hooks/use-caption-import";
 import CaptionImportDialog from "./caption-import-dialog";
+import { getProjectSwitchGeneration, isProjectSwitchInProgress } from "../bridge/project-switch";
 
 const IconPlayerPlayFilled = ({ size }: { size: number }) => (
   <svg
@@ -153,6 +155,14 @@ const Header = ({ snapEnabled, onToggleSnap, onAddMarker }: HeaderProps = {}) =>
   const [notice, setNotice] = useState("");
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingCaptionConfigRef = useRef<AutoCaptionConfig | null>(null);
+  const captionJobRef = useRef<string | null>(null);
+  useEffect(() => () => {
+    const jobId = captionJobRef.current;
+    captionJobRef.current = null;
+    if (jobId) void cancelCaptionGeneration(jobId).catch(() => {
+      console.warn("[captions] Native cancellation could not be confirmed");
+    });
+  }, []);
   const captionImportInputRef = useRef<HTMLInputElement | null>(null);
   const {
     pending: pendingCaptionImport,
@@ -248,7 +258,13 @@ const Header = ({ snapEnabled, onToggleSnap, onAddMarker }: HeaderProps = {}) =>
     setIsGenerating(true);
     setGenerationProgress(0);
     setGenerationStatus(CAPTION_COPY.transcribing);
+    const jobId = createCaptionGenerateJobId();
+    const projectGeneration = getProjectSwitchGeneration();
+    let superseded = false;
+    let progressActive = true;
+    captionJobRef.current = jobId;
     const unlistenProgress = listenCaptionProgress((ev) => {
+      if (!progressActive || ev.jobId !== jobId || captionJobRef.current !== jobId) return;
       setGenerationStatus(friendlyCaptionStage(ev.stage));
       setGenerationProgress(Math.max(0, Math.min(100, ev.percent)));
     });
@@ -260,9 +276,15 @@ const Header = ({ snapEnabled, onToggleSnap, onAddMarker }: HeaderProps = {}) =>
         intensity,
         profile,
         wordsPerLine: config.wordsPerSentence,
+        jobId,
       });
-      unlistenProgress?.();
       if (!result) throw new Error(CAPTION_COPY.offline);
+      if (result.jobId !== jobId || captionJobRef.current !== jobId ||
+          getProjectSwitchGeneration() !== projectGeneration || isProjectSwitchInProgress()) {
+        superseded = true;
+        return;
+      }
+      progressActive = false;
 
       setGenerationStatus(CAPTION_COPY.building);
 
@@ -415,6 +437,11 @@ const Header = ({ snapEnabled, onToggleSnap, onAddMarker }: HeaderProps = {}) =>
       // reducer declines an ADD_CLIP whose lane does not exist yet, and a
       // direct engineStore write never reached Rust at all (native preview
       // rendered no captions while the timeline showed them).
+      if (captionJobRef.current !== jobId || getProjectSwitchGeneration() !== projectGeneration ||
+          isProjectSwitchInProgress()) {
+        superseded = true;
+        return;
+      }
       const applied = await dispatchEditorCommands(createCmds);
       if (applied !== true && isNativeShell()) {
         showNotice(CAPTION_COPY.failure);
@@ -427,19 +454,30 @@ const Header = ({ snapEnabled, onToggleSnap, onAddMarker }: HeaderProps = {}) =>
       setGenerationProgress(100);
 
       setTimeout(() => {
+        if (captionJobRef.current && captionJobRef.current !== jobId) return;
         setIsGenerating(false);
         setGenerationStatus("");
         setGenerationProgress(0);
       }, 1500);
 
     } catch (err: any) {
+      if (captionJobRef.current && captionJobRef.current !== jobId) return;
       console.error("Caption generation failed:", err);
       setGenerationStatus(friendlyCaptionError(err));
       setTimeout(() => {
+        if (captionJobRef.current && captionJobRef.current !== jobId) return;
         setIsGenerating(false);
         setGenerationStatus("");
         setGenerationProgress(0);
       }, 3000);
+    } finally {
+      if (captionJobRef.current === jobId) captionJobRef.current = null;
+      unlistenProgress?.();
+      if (superseded && !captionJobRef.current) {
+        setIsGenerating(false);
+        setGenerationStatus("");
+        setGenerationProgress(0);
+      }
     }
   };
 
@@ -898,7 +936,12 @@ return (
                 </div>
               </div>
               <button
-                onClick={() => { void cancelCaptionGeneration().catch((e) => showNotice(friendlyCaptionError(e))); }}
+                onClick={() => {
+                  const jobId = captionJobRef.current;
+                  if (!jobId) return;
+                  captionJobRef.current = null;
+                  void cancelCaptionGeneration(jobId).catch((e) => showNotice(friendlyCaptionError(e)));
+                }}
                 className="w-full rounded-md px-3 py-2 text-[11px] text-muted-foreground hover:text-foreground border border-border/40 hover:bg-white/5 transition-colors"
               >
                 Cancel generation

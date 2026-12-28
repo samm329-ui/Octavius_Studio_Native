@@ -243,13 +243,26 @@ pub trait StillDecode: Send + Sync {
 pub struct ProviderStillDecode;
 impl StillDecode for ProviderStillDecode {
     fn decode(&self, req: &StillRequest, timeline: Arc<DecodeTimeline>) -> Result<VideoFrame> {
-        req.provider.decode_still_for(
+        let result = req.provider.decode_still_for(
             &req.provider_key,
             req.source_ms,
             Arc::clone(&req.cancel),
             timeline,
             STILL_DECODE_TIMEOUT,
-        )
+        );
+        // The executor calls the shared provider directly, bypassing the
+        // wrapper's decode_still_for trace. Record the actual returned PTS
+        // here for opt-in, bounded production scrub qualification.
+        let frame = result.as_ref().ok();
+        crate::preview_surface::trace_decode(
+            &req.provider_key, req.generation, req.revision, req.request_id,
+            req.source_ms, "executor_decode",
+            if frame.is_some() { "frame" } else { "error" },
+            frame.map(|f| f.data.as_slice()),
+            frame.map(|f| (f.width, f.height)),
+            frame.map(|f| f.pts_ms), frame.map(|f| f.synthetic),
+        );
+        result
     }
 
     fn decode_canonical(

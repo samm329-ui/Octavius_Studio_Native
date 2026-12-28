@@ -4,6 +4,7 @@
 //! involved — `with_webview` is used only as the UI-thread dispatch vehicle.
 
 use crate::browser::region::{self, CssRect, RegionPlan};
+use super::OcclusionRect;
 use serde::Serialize;
 use std::ffi::c_void;
 use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, POINT, RECT, WPARAM};
@@ -11,6 +12,7 @@ use windows::Win32::Graphics::Gdi::ScreenToClient;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, GetClientRect, GetWindowRect, MoveWindow,
+    SetWindowPos, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
     RegisterClassW, ShowWindow, WINDOW_STYLE, WNDCLASSW, SW_HIDE, SW_SHOW, WS_CHILD,
     WS_CLIPCHILDREN, WS_CLIPSIBLINGS,
 };
@@ -114,7 +116,8 @@ pub(crate) fn set_bounds(
     hwnd: isize,
     rect: CssRect,
     scale: f64,
-    visible: bool,
+    occlusions: Vec<OcclusionRect>,
+    clip: Option<OcclusionRect>,
 ) -> Result<RegionPlan, String> {
     on_ui_thread(app, "bounds", move || {
         let viewport = client_viewport(parent)?;
@@ -137,27 +140,137 @@ pub(crate) fn set_bounds(
                 bounds.height as i32,
                 true,
             );
-            let _ = ShowWindow(
-                HWND(hwnd as *mut c_void),
-                if plan.visible && visible { SW_SHOW } else { SW_HIDE },
-            );
+            apply_occlusions(HWND(hwnd as *mut c_void), bounds, scale, &occlusions, clip)?;
         }
         Ok(plan)
     })
 }
 
+/// Cut the explicitly registered WebView controls out of the child window.
+/// A Win32 child otherwise remains above every WebView element, regardless
+/// of its CSS z-index. The swapchain and program frame remain unchanged.
+unsafe fn apply_occlusions(
+    hwnd: HWND,
+    bounds: region::PhysicalRect,
+    scale: f64,
+    occlusions: &[OcclusionRect],
+    clip: Option<OcclusionRect>,
+) -> Result<(), String> {
+    use windows::Win32::Graphics::Gdi::{
+        CombineRgn, CreateRectRgn, DeleteObject, SetWindowRgn, HGDIOBJ, RGN_DIFF, RGN_AND,
+    };
+    let width = bounds.width as i32;
+    let height = bounds.height as i32;
+    let region = unsafe { CreateRectRgn(0, 0, width, height) };
+    if region.0.is_null() { return Err("preview surface: CreateRectRgn failed".into()); }
+    let local_rect = |rect: OcclusionRect| {
+        let left = ((rect.x * scale).floor() - f64::from(bounds.x)).clamp(0.0, f64::from(width)) as i32;
+        let top = ((rect.y * scale).floor() - f64::from(bounds.y)).clamp(0.0, f64::from(height)) as i32;
+        let right = (((rect.x + rect.width) * scale).ceil() - f64::from(bounds.x)).clamp(0.0, f64::from(width)) as i32;
+        let bottom = (((rect.y + rect.height) * scale).ceil() - f64::from(bounds.y)).clamp(0.0, f64::from(height)) as i32;
+        (left, top, right, bottom)
+    };
+    if let Some(clip) = clip {
+        let (left, top, right, bottom) = local_rect(clip);
+        let area = unsafe { CreateRectRgn(left, top, right, bottom) };
+        if area.0.is_null() {
+            unsafe { let _ = DeleteObject(HGDIOBJ(region.0)); }
+            return Err("preview surface: create stage region failed".into());
+        }
+        let result = unsafe { CombineRgn(Some(region), Some(region), Some(area), RGN_AND) };
+        unsafe { let _ = DeleteObject(HGDIOBJ(area.0)); }
+        if result.0 == 0 {
+            unsafe { let _ = DeleteObject(HGDIOBJ(region.0)); }
+            return Err("preview surface: combine stage region failed".into());
+        }
+    }
+    for rect in occlusions {
+        let (left, top, right, bottom) = local_rect(*rect);
+        if left >= right || top >= bottom { continue; }
+        let hole = unsafe { CreateRectRgn(left, top, right, bottom) };
+        if hole.0.is_null() {
+            unsafe { let _ = DeleteObject(HGDIOBJ(region.0)); }
+            return Err("preview surface: create occlusion region failed".into());
+        }
+        let result = unsafe { CombineRgn(Some(region), Some(region), Some(hole), RGN_DIFF) };
+        unsafe { let _ = DeleteObject(HGDIOBJ(hole.0)); }
+        if result.0 == 0 {
+            unsafe { let _ = DeleteObject(HGDIOBJ(region.0)); }
+            return Err("preview surface: combine occlusion region failed".into());
+        }
+    }
+    // Windows owns the region after a successful SetWindowRgn.
+    if unsafe { SetWindowRgn(hwnd, Some(region), true) } == 0 {
+        unsafe { let _ = DeleteObject(HGDIOBJ(region.0)); }
+        return Err("preview surface: SetWindowRgn failed".into());
+    }
+    Ok(())
+}
+
 /// Show or hide without changing bounds.
-pub(crate) fn set_visible(app: &tauri::AppHandle, hwnd: isize, visible: bool) -> Result<(), String> {
-    on_ui_thread(app, "visibility", move || {
+pub(crate) fn set_visible(app: &tauri::AppHandle, hwnd: isize, _visible: bool) -> Result<(), String> {
+    // Presentation can hold the native frame gate. Never wait for the UI
+    // thread here, since project replacement may acquire that gate on it.
+    let state_handle = app.clone();
+    app.run_on_main_thread(move || {
+        use tauri::Manager as _;
+        let state = state_handle.state::<crate::AppState>();
+        let visible = {
+            let guard = state.preview_surface.lock();
+            if guard.hwnd != Some(hwnd) { return; }
+            super::effective_visible(&guard)
+        };
         // SAFETY: `hwnd` was created by `create` and has not yet been destroyed.
         unsafe {
             let _ = ShowWindow(
                 HWND(hwnd as *mut c_void),
                 if visible { SW_SHOW } else { SW_HIDE },
             );
+            // The WebView is a sibling of this child. Showing a hidden child
+            // alone does not establish its position above the WebView.
+            if visible {
+                let _ = SetWindowPos(HWND(hwnd as *mut c_void), Some(HWND_TOP),
+                    0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE);
+            }
+            let actual = windows::Win32::UI::WindowsAndMessaging::IsWindowVisible(HWND(hwnd as *mut c_void)).as_bool();
+            super::ownership_trace::record("win32_visibility", serde_json::json!({
+                "requested": visible, "actual": actual
+            }));
+            if visible {
+                trace_window_composition(HWND(hwnd as *mut c_void));
+            }
         }
-        Ok(())
     })
+    .map_err(|error| format!("dispatch visibility: {error}"))
+}
+
+/// Inspect the native hierarchy on the UI thread. Hit testing is evidence of
+/// the window at the center point, not proof of displayed GPU pixels.
+unsafe fn trace_window_composition(hwnd: HWND) {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetClassNameW, GetParent, GetWindow, GetWindowLongW, WindowFromPoint,
+        GW_HWNDPREV, GWL_EXSTYLE, GWL_STYLE,
+    };
+    fn class_name(hwnd: HWND) -> String {
+        let mut name = [0u16; 256];
+        let n = unsafe { GetClassNameW(hwnd, &mut name) };
+        String::from_utf16_lossy(&name[..(n as usize).min(name.len())])
+    }
+    let mut rect = RECT::default();
+    if unsafe { GetWindowRect(hwnd, &mut rect) }.is_err() { return; }
+    let center = POINT { x: rect.left + (rect.right - rect.left) / 2,
+        y: rect.top + (rect.bottom - rect.top) / 2 };
+    let hit = unsafe { WindowFromPoint(center) };
+    let parent = unsafe { GetParent(hwnd) }.ok();
+    let above = unsafe { GetWindow(hwnd, GW_HWNDPREV) }.ok();
+    super::ownership_trace::record("window_composition", serde_json::json!({
+        "class": class_name(hwnd), "parent_class": parent.map(class_name),
+        "previous_sibling_class": above.map(class_name),
+        "center_hit_class": class_name(hit), "center_hit_is_preview": hit == hwnd,
+        "style": unsafe { GetWindowLongW(hwnd, GWL_STYLE) },
+        "extended_style": unsafe { GetWindowLongW(hwnd, GWL_EXSTYLE) },
+        "screen_rect": [rect.left, rect.top, rect.right, rect.bottom]
+    }));
 }
 
 /// Proof that a reported CSS rectangle maps to the expected physical window.

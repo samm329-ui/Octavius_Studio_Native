@@ -127,6 +127,13 @@ export function buildSourceClips(
 	}
 
 	for (const a of resolved.audio) {
+		// Decoder APIs address audio streams by their ordinal among audio
+		// streams, while the source panel displays container stream indices.
+		const audioStreamOrdinal = entry.streams
+			.filter((stream) => stream.kind === "audio")
+			.sort((left, right) => left.index - right.index)
+			.findIndex((stream) => stream.index === a.streamIndex);
+		if (audioStreamOrdinal < 0) continue;
 		clips.push({
 			id: nanoid(),
 			type: "audio",
@@ -145,6 +152,7 @@ export function buildSourceClips(
 				volume: 100,
 				playbackRate: 1,
 				audioSourceType: "extracted",
+				audioStreamOrdinal,
 			},
 			appliedEffects: [],
 			effectIds: [],

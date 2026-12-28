@@ -1,6 +1,7 @@
 import { useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
 import type { MediaDragPayload } from "@/components/shared/media-drop-contract";
 import { PREVIEW_TRACK_ID, PUSH_ZONE_HALF_PX } from "../timeline/new-track-drop-resolver";
+import { isNativeShell } from "../bridge/native-event-bridge";
 
 export type { MediaDragPayload };
 
@@ -94,10 +95,9 @@ class PointerMediaDragSession {
     const x = options.x ?? 0;
     const y = options.y ?? 0;
     this.activeTargetId = null;
-    // Pre-warm the audio decode half of the A/V split — dropping a video on
-    // the timeline pays for this at drop-time otherwise (the companion lands
-    // almost instantly when the drag prewarmed it).
-    void (async () => {
+    // Desktop companions reference the original native asset. Pre-decoding
+    // the whole file in Web Audio here wastes memory and competes with playback.
+    if (!isNativeShell()) void (async () => {
       try {
         const { prewarmSplit } = await import("@/features/editor/utils/media-extraction");
         const { preferredMediaSrc } = await import("@/features/editor/bridge/native-asset-url");

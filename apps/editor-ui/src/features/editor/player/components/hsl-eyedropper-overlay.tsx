@@ -195,9 +195,11 @@ async function samplePixelAt(
       if (pixel) return pixel;
     }
   } catch {
-    // Fall through to the DOM scan — readback is best-effort here.
+    // Native readback unavailable.
   }
-  const videos = Array.from(document.querySelectorAll("video")) as HTMLVideoElement[];
+  const { isNativeShell } = await import("../../bridge/native-event-bridge");
+  if (isNativeShell()) return null;
+  const videos = Array.from(document.querySelectorAll(".player-container video")) as HTMLVideoElement[];
   for (const v of videos) {
     if (v.readyState < 2) continue;
     const rect = v.getBoundingClientRect();
@@ -219,7 +221,7 @@ async function samplePixelAt(
       continue;
     }
   }
-  const canvases = Array.from(document.querySelectorAll("canvas")) as HTMLCanvasElement[];
+  const canvases = Array.from(document.querySelectorAll(".player-container canvas")) as HTMLCanvasElement[];
   for (const c of canvases) {
     if (c.width === 0 || c.height === 0) continue;
     const rect = c.getBoundingClientRect();

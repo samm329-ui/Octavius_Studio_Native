@@ -92,8 +92,36 @@ function loadAudioData(src: string): Promise<AudioData | null> {
 }
 
 /** Coalesce in-flight requests. Completed envelopes belong to the native
- * cache, which validates source size and modification time on each request. */
+ * cache, which validates source size and modification time on each request.
+ * A bounded module-level LRU tile cache shares source-time tiles across
+ * split clip instances so cutting a clip never blanks or refetches its wave. */
 const nativePeaksLoading = new Map<string, Promise<NativeWaveformPeaks | null>>();
+const MAX_SHARED_WAVEFORM_TILES = 512;
+const sharedTileCache = new Map<string, WaveformTile>();
+
+function sharedTileKey(assetScopeKey: string, startSec: number): string {
+  return `${assetScopeKey}|${startSec.toFixed(3)}`;
+}
+
+function getSharedTile(assetScopeKey: string, startSec: number): WaveformTile | undefined {
+  const key = sharedTileKey(assetScopeKey, startSec);
+  const hit = sharedTileCache.get(key);
+  if (!hit) return undefined;
+  sharedTileCache.delete(key);
+  sharedTileCache.set(key, hit);
+  return hit;
+}
+
+function setSharedTile(assetScopeKey: string, startSec: number, tile: WaveformTile): void {
+  const key = sharedTileKey(assetScopeKey, startSec);
+  if (sharedTileCache.has(key)) sharedTileCache.delete(key);
+  while (sharedTileCache.size >= MAX_SHARED_WAVEFORM_TILES) {
+    const oldest = sharedTileCache.keys().next().value;
+    if (oldest === undefined) break;
+    sharedTileCache.delete(oldest);
+  }
+  sharedTileCache.set(key, tile);
+}
 
 function loadNativeWaveformPeaks(
   nativePath: string,
@@ -101,8 +129,9 @@ function loadNativeWaveformPeaks(
   durationSec: number,
   buckets: number,
   assetId: string | undefined,
+  audioStream: number | undefined,
 ): Promise<NativeWaveformPeaks | null> {
-  const key = JSON.stringify([nativePath, assetId ?? null, startSec.toFixed(3), durationSec.toFixed(3), buckets]);
+  const key = JSON.stringify([nativePath, assetId ?? null, audioStream ?? null, startSec.toFixed(3), durationSec.toFixed(3), buckets]);
   const existing = nativePeaksLoading.get(key);
   if (existing) return existing;
 
@@ -113,6 +142,7 @@ function loadNativeWaveformPeaks(
       durationSec,
       buckets,
       ...(assetId ? { assetId } : {}),
+      ...(audioStream !== undefined ? { audioStream } : {}),
     })
     .catch((err) => {
       console.warn(
@@ -152,6 +182,9 @@ const AudioWaveform = memo(function AudioWaveform({
   const src = (clip?.details?.src as string) || "";
   const nativePath = (clip?.details?.nativePath as string) || "";
   const assetId = (clip?.assetId as string) || undefined;
+  const streamValue = clip?.details?.audioStreamOrdinal;
+  const audioStream = typeof streamValue === "number" && Number.isSafeInteger(streamValue) && streamValue >= 0
+    ? streamValue : undefined;
   const clipStartSec = (clip?.trim.from ?? 0) / 1000;
   const clipEndSec = (clip?.trim.to ?? 0) / 1000;
   const clipSourceDuration = Math.max(0, clipEndSec - clipStartSec);
@@ -188,7 +221,7 @@ const AudioWaveform = memo(function AudioWaveform({
   useEffect(() => {
     if (!native) return;
     let cancelled = false;
-    const key = JSON.stringify([nativePath, assetId, tileSec, tileBuckets]);
+    const key = JSON.stringify([nativePath, assetId, audioStream, tileSec, tileBuckets]);
     if (activeTiles.current.key !== key) {
       activeTiles.current = { key, tiles: new Map() };
     }
@@ -197,6 +230,14 @@ const AudioWaveform = memo(function AudioWaveform({
     for (const start of retained.keys()) {
       if (!needed.has(start)) retained.delete(start);
     }
+    // Seed immediately from the shared source-time tile cache so splitting a
+    // clip mounts both halves with measured waveforms and zero blank flash.
+    for (const startSec of needed) {
+      if (!retained.has(startSec)) {
+        const cached = getSharedTile(key, startSec);
+        if (cached) retained.set(startSec, cached);
+      }
+    }
     setTiles(Array.from(retained.values()));
 
     const pump = async () => {
@@ -204,7 +245,7 @@ const AudioWaveform = memo(function AudioWaveform({
         if (cancelled) return;
         if (retained.has(startSec)) continue;
         const view = await loadNativeWaveformPeaks(
-          nativePath, startSec, tileSec, tileBuckets, assetId,
+          nativePath, startSec, tileSec, tileBuckets, assetId, audioStream,
         );
         if (cancelled || !view?.level?.buckets?.length) continue;
         const channelLevel = view.channelLevel;
@@ -234,6 +275,7 @@ const AudioWaveform = memo(function AudioWaveform({
             secondsPerBucket: channelLevel.framesPerBucket / channelLevel.sampleRate,
             buckets: combined, channelBuckets };
         }
+        setSharedTile(key, startSec, tile);
         retained.set(startSec, tile);
         setTiles(Array.from(retained.values()));
         // Leave room for playback and input between background tile requests.
@@ -242,7 +284,7 @@ const AudioWaveform = memo(function AudioWaveform({
     };
     void pump();
     return () => { cancelled = true; };
-  }, [native, nativePath, assetId, firstTile, tileCount, tileSec, tileBuckets]);
+  }, [native, nativePath, assetId, audioStream, firstTile, tileCount, tileSec, tileBuckets]);
 
   useEffect(() => {
     if (native) return;

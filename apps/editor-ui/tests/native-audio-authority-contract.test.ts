@@ -6,14 +6,13 @@
  * same file — one engine, one file — so it must never stand the native sink
  * down. Only a genuinely web-playable second source (`blob:`, `objectUrl`,
  * `previewUrl`, remote `http(s):`, …) alongside a native path counts as
- * double coverage.
+ * independent web metadata. Desktop playback remains native in either case.
  *
  * THE CONTRACT:
  *   - extracted companion (asset-alias src + nativePath, video muted) →
  *     NOT double-covered → the native sink drives;
- *   - true migration bug (blob src + nativePath) → still double-covered →
- *     the deliberate degraded stand-down is preserved verbatim
- *     (`double-covered-clip`, still a revision, never a re-record).
+ *   - a blob src alongside nativePath is reported as independent metadata
+ *     without disabling native playback for the whole timeline.
  *
  * RUN: node --import tsx --test tests/native-audio-authority-contract.test.ts
  */
@@ -23,7 +22,12 @@ import assert from "node:assert/strict";
 
 import { engineStore } from "../src/features/editor/engine/engine-core";
 import { addClip, deleteClips } from "../src/features/editor/engine/commands";
-import { hasDoubleCoveredClips } from "../src/features/editor/player/native-audio-driver";
+import {
+	__resetNativeAudioDriverForTests,
+	driveNativeAudio,
+	hasDoubleCoveredClips,
+	installNativeAudioDriver,
+} from "../src/features/editor/player/native-audio-driver";
 
 const trackId = Object.keys(engineStore.getState().tracks)[0] ?? "v1";
 
@@ -104,9 +108,51 @@ test("a true second source (blob + nativePath) is still double coverage", () => 
 		assert.equal(
 			hasDoubleCoveredClips(),
 			true,
-			"a web-playable src next to a native path must still stand down",
+			"a web-playable src next to a native path is diagnostic metadata",
 		);
 	} finally {
+		cleanup([id]);
+	}
+});
+
+test("asset aliases in preview and object URLs do not imply a second source", () => {
+	const id = seedClip({
+		objectUrl: "http://asset.localhost/C%3A%5Cproj%5Ctake.wav",
+		previewUrl: "asset://localhost/proj/take.wav",
+		nativePath: "C:\\proj\\take.wav",
+	});
+	try {
+		assert.equal(hasDoubleCoveredClips(), false);
+	} finally {
+		cleanup([id]);
+	}
+});
+
+test("web metadata on one clip cannot silence native playback for the timeline", async () => {
+	const id = seedClip({ src: "blob:http://localhost/x", nativePath: "C:\\proj\\take.wav" });
+	const global = globalThis as unknown as { window?: unknown };
+	const previous = global.window;
+	const calls: string[] = [];
+	global.window = {
+		__TAURI_INTERNALS__: {
+			invoke: async (command: string) => {
+				calls.push(command);
+				return command === "octavius_audio_session_create" ? { active: true } : null;
+			},
+			transformCallback: () => 0,
+			unregisterCallback: () => {},
+		},
+	};
+	__resetNativeAudioDriverForTests();
+	const teardown = installNativeAudioDriver();
+	try {
+		assert.equal(await driveNativeAudio({ type: "play" }), true);
+		assert.ok(calls.includes("octavius_audio_session_create"));
+		assert.ok(calls.includes("octavius_audio_session_play"));
+	} finally {
+		teardown();
+		if (previous === undefined) delete global.window;
+		else global.window = previous;
 		cleanup([id]);
 	}
 });

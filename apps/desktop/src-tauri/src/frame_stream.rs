@@ -41,7 +41,7 @@
 //! the Tauri queue remain bounded by the same caps until process exit.
 
 use parking_lot::Mutex;
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
@@ -143,6 +143,7 @@ struct InflightState {
     bytes: usize,
     oldest_at: Option<Instant>,
     forgiven_bytes: usize,
+    retired: HashMap<(u64, u64), usize>,
     fetched_ages_us: VecDeque<u64>,
     upload_ages_us: VecDeque<u64>,
 }
@@ -197,11 +198,12 @@ impl FrameStream {
     pub fn attach(&self, webview: Webview, channel_id: JavaScriptChannelId) -> u64 {
         let channel = channel_id.channel_on(webview);
         let context_id = next_context_id();
-        *self.inner.lock() = Some(channel);
+        let mut guard = self.inner.lock();
+        *guard = Some(channel);
+        self.reset_inflight();
         self.sent.store(0, Ordering::Relaxed);
         self.sequence.store(0, Ordering::Release);
         self.context_id.store(context_id, Ordering::Release);
-        self.reset_inflight();
         tracing::info!(
             context_id,
             "[FRAME-STREAM] stream attached — one authoritative preview pipeline is live"
@@ -215,11 +217,12 @@ impl FrameStream {
     #[cfg(test)]
     pub fn attach_channel(&self, channel: tauri::ipc::Channel<InvokeResponseBody>) -> u64 {
         let context_id = next_context_id();
-        *self.inner.lock() = Some(channel);
+        let mut guard = self.inner.lock();
+        *guard = Some(channel);
+        self.reset_inflight();
         self.sent.store(0, Ordering::Relaxed);
         self.sequence.store(0, Ordering::Release);
         self.context_id.store(context_id, Ordering::Release);
-        self.reset_inflight();
         context_id
     }
 
@@ -238,7 +241,8 @@ impl FrameStream {
     /// Detach the channel (app shutdown, preview hard-off). No frame ever
     /// reaches a detached stream again.
     pub fn detach(&self) {
-        *self.inner.lock() = None;
+        let mut guard = self.inner.lock();
+        *guard = None;
         self.reset_inflight();
         tracing::info!("[FRAME-STREAM] stream detached");
     }
@@ -252,7 +256,6 @@ impl FrameStream {
             return false;
         }
         *guard = None;
-        drop(guard);
         self.reset_inflight();
         tracing::info!(
             context_id,
@@ -282,8 +285,11 @@ impl FrameStream {
         // payloads may still sit in the Tauri queue (dead context entries
         // are never fetched), so they must keep counting against the hard
         // cap across detach/attach cycles. Only acks release hard budget.
-        st.forgiven_bytes = st.forgiven_bytes.saturating_add(st.bytes);
-        st.queue.clear();
+        let context = self.context_id.load(Ordering::Acquire);
+        while let Some((sequence, bytes, _)) = st.queue.pop_front() {
+            st.retired.insert((context, sequence), bytes);
+            st.forgiven_bytes = st.forgiven_bytes.saturating_add(bytes);
+        }
         st.bytes = 0;
         st.oldest_at = None;
         st.fetched_ages_us.clear();
@@ -300,7 +306,7 @@ impl FrameStream {
     }
 
     /// Record a frontend acknowledgement (`octavius_preview_ack`): release
-    /// every tracked entry up to `sequence` for the current context.
+    /// only the matching frame in its attachment context.
     /// Unknown/duplicate acks are harmless (no matching entries).
     pub fn note_ack(&self, context_id: u64, sequence: u64) {
         self.note_ack_kind(context_id, sequence, AckKind::Upload);
@@ -317,24 +323,26 @@ impl FrameStream {
     /// sample stamped entries only; duplicate acks find no entries and
     /// therefore record nothing.
     pub fn note_ack_kind(&self, context_id: u64, sequence: u64, kind: AckKind) {
-        if context_id != self.context_id.load(Ordering::Acquire) {
-            return;
-        }
+        // Serialize context changes with accounting. Acknowledgements only
+        // release the exact frame received, including retired attachments.
+        let _channel = self.inner.lock();
         let now = process_clock_micros();
         let mut st = self.inflight.lock();
         let mut released = 0u64;
-        while let Some(&(seq, bytes, sent_micros)) = st.queue.front() {
-            if seq > sequence {
-                break;
-            }
-            st.queue.pop_front();
+        if let Some(bytes) = st.retired.remove(&(context_id, sequence)) {
+            st.forgiven_bytes = st.forgiven_bytes.saturating_sub(bytes);
             released += 1;
-            st.bytes = st.bytes.saturating_sub(bytes);
-            if sent_micros > 0 {
-                let age = now.saturating_sub(sent_micros);
-                match kind {
-                    AckKind::Fetched => push_age(&mut st.fetched_ages_us, age),
-                    AckKind::Upload => push_age(&mut st.upload_ages_us, age),
+        } else if context_id == self.context_id.load(Ordering::Acquire) {
+            if let Some(pos) = st.queue.iter().position(|entry| entry.0 == sequence) {
+                let (_, bytes, sent_micros) = st.queue.remove(pos).expect("position checked");
+                released += 1;
+                st.bytes = st.bytes.saturating_sub(bytes);
+                if sent_micros > 0 {
+                    let age = now.saturating_sub(sent_micros);
+                    match kind {
+                        AckKind::Fetched => push_age(&mut st.fetched_ages_us, age),
+                        AckKind::Upload => push_age(&mut st.upload_ages_us, age),
+                    }
                 }
             }
         }
@@ -420,7 +428,7 @@ impl FrameStream {
             if !aged {
                 break;
             }
-            let Some((_, bytes, _)) = st.queue.front().copied() else {
+            let Some((seq, bytes, _)) = st.queue.front().copied() else {
                 break;
             };
             if st.forgiven_bytes + bytes > MAX_FORGIVEN_BYTES {
@@ -429,6 +437,7 @@ impl FrameStream {
             st.queue.pop_front();
             st.bytes = st.bytes.saturating_sub(bytes);
             st.forgiven_bytes += bytes;
+            st.retired.insert((self.context_id.load(Ordering::Acquire), seq), bytes);
             self.inflight_forgiven.fetch_add(1, Ordering::Relaxed);
             if st.queue.is_empty() {
                 st.oldest_at = None;
@@ -766,7 +775,8 @@ mod tests {
             stream.send_rgba(2048, 1024, &rgba, &identity())
         );
         assert!(stream.inflight_full(rgba.len()));
-        // Ack the first two sequences: 16 MiB freed, one more frame fits.
+        // Ack the first two sequences: one more frame fits.
+        stream.note_ack(context_id, 1);
         stream.note_ack(context_id, 2);
         assert_eq!(
             StreamSend::Sent,
@@ -801,10 +811,31 @@ mod tests {
         // Duplicate fetched ack: no new sample, no underflow.
         stream.note_ack_fetched(context_id, 1);
         assert_eq!(stream.ack_age_stats(AckKind::Fetched).3, 1);
-        // Upload ack releases the rest into the upload ring only.
+        // Each upload ack releases its own frame into the upload ring.
+        stream.note_ack(context_id, 2);
         stream.note_ack(context_id, 3);
         assert_eq!(stream.ack_age_stats(AckKind::Upload).3, 2);
         assert_eq!(stream.inflight_count(), 0);
+        assert_eq!(stream.inflight_bytes(), 0);
+    }
+
+    #[test]
+    fn retired_ack_cannot_release_a_new_attachment_frame() {
+        let stream = FrameStream::new();
+        let (channel, _) = capturing_channel();
+        let old = stream.attach_channel(channel);
+        let rgba = vec![7u8; 64 * 64 * 4];
+        assert_eq!(stream.send_rgba(64, 64, &rgba, &identity()), StreamSend::Sent);
+        let (channel, _) = capturing_channel();
+        let current = stream.attach_channel(channel);
+        assert_ne!(old, current);
+        assert_eq!(stream.send_rgba(64, 64, &rgba, &identity()), StreamSend::Sent);
+        let current_bytes = stream.inflight_bytes();
+        stream.note_ack_fetched(old, 1);
+        stream.note_ack_fetched(old, 1);
+        assert_eq!(stream.inflight_bytes(), current_bytes);
+        assert_eq!(stream.inflight.lock().forgiven_bytes, 0);
+        stream.note_ack_fetched(current, 1);
         assert_eq!(stream.inflight_bytes(), 0);
     }
 

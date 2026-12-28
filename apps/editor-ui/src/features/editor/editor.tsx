@@ -192,6 +192,10 @@ function EditorShell() {
 					}
 				} catch (error) {
 					console.error("[editor] media reconciliation failed", error);
+				} finally {
+					// Prewarm audio only AFTER boot hydration/migration/reconciliation
+					// settles, preventing the blind 800ms timer from racing project load.
+					prewarmNativeAudioSession();
 				}
 			})();
 		}
@@ -226,13 +230,10 @@ function EditorShell() {
 			console.error("[editor] native history seed refresh failed", error);
 		});
 		installNativeAudioDriver();
-		// Start the predictable PCM windows after the editor has painted, so
-		// the first Play does not run video for seconds while audio is still
-		// being prepared.
-		const prewarm = window.setTimeout(prewarmNativeAudioSession, 800);
+		// Boot hydration triggers prewarmNativeAudioSession() once project media
+		// reconciliation completes (avoiding a blind timer race on cold open).
 		stage5Telemetry.startFrameCollector();
 		return () => {
-			window.clearTimeout(prewarm);
 			stage5Telemetry.stopFrameCollector();
 			uninstallNativeAudioDriver();
 			unRevision();

@@ -38,7 +38,8 @@ import { engineStore } from "./engine/engine-core";
 import { nanoid } from "./engine/engine-core";
 import { useEngineDispatch, useEngineSelector } from "./engine/engine-provider";
 import { selectClipAtPlayhead, selectOrderedTracks } from "./engine/selectors";
-import { firstSelectedClipId, guardedSplitClip } from "./engine/split-guard";
+import { firstSelectedClipId } from "./engine/split-guard";
+import { requestTimelineSplit } from "./timeline/timeline-split-request";
 import StaggeredMenu, { type StaggeredMenuItem } from "./toolbox/StaggeredMenu";
 import { getToolCursor } from "./utils/cursors";
 
@@ -184,8 +185,7 @@ export function EditingToolbar({
 		const clipId =
 			firstSelectedClipId(state.ui?.selection, state.clips) ??
 			selectClipAtPlayhead(state)?.id;
-		const cmd = guardedSplitClip(state.clips, clipId, playheadTime);
-		if (cmd) engineDispatch(cmd);
+		requestTimelineSplit(state, clipId, playheadTime, engineDispatch);
 	}, [playheadTime, engineDispatch]);
 
 	const doDelete = useCallback(() => {

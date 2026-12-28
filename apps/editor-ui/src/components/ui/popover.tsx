@@ -5,6 +5,7 @@ import * as PopoverPrimitive from "@radix-ui/react-popover";
 
 import { cn } from "@/lib/utils";
 import { useMenuPortalContainer } from "@/features/editor/layout/menu-portal";
+import { setPreviewRef, usePreviewOcclusion } from "@/features/editor/player/native-preview-occlusion";
 
 function Popover({
   ...props
@@ -25,6 +26,12 @@ function PopoverContent({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
   const container = useMenuPortalContainer();
+  const occlusionRef = usePreviewOcclusion<HTMLDivElement>();
+  const forwardedRef = props.ref;
+  const contentRef = React.useCallback((node: HTMLDivElement | null) => {
+    occlusionRef(node);
+    setPreviewRef(forwardedRef, node);
+  }, [occlusionRef, forwardedRef]);
   return (
     <PopoverPrimitive.Portal container={container}>
       <PopoverPrimitive.Content
@@ -36,6 +43,7 @@ function PopoverContent({
           className
         )}
         {...props}
+        ref={contentRef}
       />
     </PopoverPrimitive.Portal>
   );

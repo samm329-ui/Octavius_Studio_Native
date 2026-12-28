@@ -812,12 +812,20 @@ pub(crate) fn blob_upload_start(state: &AppState, file_name: String) -> Result<S
     let tmp_path = tmp_dir.join(format!("{upload_id}.part"));
     std::fs::write(&tmp_path, [])
         .map_err(|error| format!("stage upload {}: {error}", tmp_path.display()))?;
+    let (project_id, project_name, project_epoch, assets_base) = {
+        let store = state.store.lock();
+        (store.project.id.clone(), store.project.name.clone(), store.epoch(), state.assets_base.lock().clone())
+    };
     state.blob_uploads.lock().insert(
         upload_id.clone(),
         BlobUpload {
             file_name,
             tmp_path,
             bytes_written: 0,
+            project_id,
+            project_name,
+            project_epoch,
+            assets_base,
         },
     );
     Ok(upload_id)
@@ -850,6 +858,10 @@ fn checked_blob_total(upload_id: &str, bytes_written: u64, incoming: u64) -> Res
 /// asset.
 pub(crate) fn blob_upload_chunk(state: &AppState, upload_id: &str, bytes: &[u8]) -> Result<u64, String> {
     use std::io::Write;
+    let statuses = state.blob_finish_status.lock();
+    if statuses.contains_key(upload_id) {
+        return Err(format!("blob upload already finishing or finished: {upload_id}"));
+    }
     let mut uploads = state.blob_uploads.lock();
     let upload = uploads
         .get_mut(upload_id)
@@ -889,6 +901,10 @@ pub(crate) fn octavius_ingest_blob_chunk(
 
 /// Abort an in-flight migration upload, deleting its staged bytes.
 pub(crate) fn blob_upload_abort(state: &AppState, upload_id: &str) -> bool {
+    let status = state.blob_finish_status.lock();
+    if status.contains_key(upload_id) {
+        return false;
+    }
     match state.blob_uploads.lock().remove(upload_id) {
         Some(upload) => {
             let _ = std::fs::remove_file(&upload.tmp_path);
@@ -919,14 +935,10 @@ pub(crate) fn blob_upload_finish(
         let _ = std::fs::remove_file(&upload.tmp_path);
         return Err(format!("blob upload {upload_id} staged no bytes"));
     }
-    let (id, name, base) = {
-        let store = state.store.lock();
-        (
-            store.project.id.clone(),
-            store.project.name.clone(),
-            state.assets_base.lock().clone(),
-        )
-    };
+    if state.store.lock().epoch() != upload.project_epoch {
+        let _ = std::fs::remove_file(&upload.tmp_path);
+        return Err("The active project changed during media import".into());
+    }
     // The staged file is already on disk, so hand it to the file-based ingest:
     // it hashes and copies through the filesystem in constant memory. Reading it
     // back into a `Vec<u8>` would undo the very chunking that got it here — a
@@ -935,13 +947,16 @@ pub(crate) fn blob_upload_finish(
     // the stored copy keeps a real extension (`<hash>.mp4`, not `<hash>.part`
     // with `mime=application/octet-stream`).
     let stored = octavius_app::asset_store::ingest_media_file_as(
-        &base,
-        &id,
-        &name,
+        &upload.assets_base,
+        &upload.project_id,
+        &upload.project_name,
         &upload.tmp_path,
         &upload.file_name,
     )
-    .map_err(|error| error.to_string())?;
+    .map_err(|error| {
+        let _ = std::fs::remove_file(&upload.tmp_path);
+        error.to_string()
+    })?;
     // [media-debug] import diagnosis (terminal): bytes in vs file out.
     eprintln!(
         "[media-debug] blob staged upload={upload_id} bytes={} tmp={} stored={}",
@@ -965,7 +980,27 @@ pub(crate) async fn octavius_ingest_blob_finish(
     app: tauri::AppHandle,
     upload_id: String,
 ) -> Result<ImportResult, String> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<ImportResult, String> {
+    {
+        let state = app.state::<AppState>();
+        let mut statuses = state.blob_finish_status.lock();
+        if statuses.contains_key(&upload_id) {
+            return Err(format!("blob upload already finishing or finished: {upload_id}"));
+        }
+        if !state.blob_uploads.lock().contains_key(&upload_id) {
+            return Err(format!("unknown blob upload: {upload_id}"));
+        }
+        if statuses.len() >= 64 {
+            if let Some(id) = statuses.iter().find(|(_, status)| !matches!(status, crate::models::BlobFinishStatus::Running)).map(|(id, _)| id.clone()) {
+                statuses.remove(&id);
+            }
+        }
+        statuses.insert(upload_id.clone(), crate::models::BlobFinishStatus::Running);
+    }
+    let worker_id = upload_id.clone();
+    let worker_app = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || -> Result<ImportResult, String> {
+        let app = worker_app;
+        let upload_id = worker_id;
         let state = app.state::<AppState>();
         let mut slot_timer =
             crate::media_slot_metrics::SlotTimer::begin(crate::media_slot_metrics::SlotOp::BlobFinish);
@@ -975,13 +1010,16 @@ pub(crate) async fn octavius_ingest_blob_finish(
         // `import_stored_media` registers the stored copy, so `result.path`
         // already names the project-owned file the caller must write into
         // `details.src`.
+        let epoch = state.blob_uploads.lock().get(&upload_id)
+            .map(|upload| upload.project_epoch)
+            .ok_or_else(|| format!("unknown blob upload: {upload_id}"))?;
         let (stored, original_name) = blob_upload_finish(&state, &upload_id)?;
         // [media-debug] import diagnosis (terminal): staged bytes -> stored file.
         eprintln!(
             "[media-debug] ingest finish upload={upload_id} original={original_name:?} stored={}",
             stored.path.display()
         );
-        let result = import_stored_media_as(&state, &stored, Some(&original_name))?;
+        let result = import_stored_media_as_timed(&state, &stored, Some(&original_name), None, epoch)?;
     // [media-debug] import diagnosis (terminal): the full probe + identity the
     // webview turns into library rows, drag payloads and clip sources.
     eprintln!(
@@ -1004,7 +1042,35 @@ pub(crate) async fn octavius_ingest_blob_finish(
         Ok(result)
     })
     .await
-    .map_err(|e| format!("import worker failed: {e}"))?
+    .map_err(|e| format!("import worker failed: {e}"))
+    .and_then(|result| result);
+    let state = app.state::<AppState>();
+    if result.is_err() {
+        if let Some(upload) = state.blob_uploads.lock().remove(&upload_id) {
+            let _ = std::fs::remove_file(upload.tmp_path);
+        }
+    }
+    let status = match &result {
+        Ok(row) => crate::models::BlobFinishStatus::Completed { result: row.clone() },
+        Err(error) => crate::models::BlobFinishStatus::Failed { error: error.clone() },
+    };
+    let mut statuses = state.blob_finish_status.lock();
+    statuses.insert(upload_id.clone(), status);
+    while statuses.values().filter(|entry| !matches!(entry, crate::models::BlobFinishStatus::Running)).count() > 64 {
+        let expired = statuses.iter()
+            .find(|(id, entry)| **id != upload_id && !matches!(entry, crate::models::BlobFinishStatus::Running))
+            .map(|(id, _)| id.clone());
+        if let Some(id) = expired { statuses.remove(&id); } else { break; }
+    }
+    result
+}
+
+#[tauri::command]
+pub(crate) fn octavius_ingest_blob_status(
+    state: State<'_, AppState>, upload_id: String,
+) -> crate::models::BlobFinishStatus {
+    state.blob_finish_status.lock().get(&upload_id).cloned()
+        .unwrap_or(crate::models::BlobFinishStatus::Unknown)
 }
 
 /// Normalize the requested extraction window (Item 4A).

@@ -19,7 +19,7 @@
  */
 
 import { isNativeShell } from "../bridge/native-event-bridge";
-import { getObservedPreviewIdentity } from "../player/preview-context";
+import { acceptsProgramReadback, getObservedPreviewIdentity } from "../player/preview-context";
 import {
 	type NativePreviewReadback,
 	type NativeReadbackClient,
@@ -28,6 +28,7 @@ import {
 
 /** A decoded readback frame: tight RGBA plus the identity it was delivered with. */
 export interface DecodedPreviewFrame {
+	frame_index?: number;
 	sequence: number;
 	timestamp_us: number;
 	generation: number;
@@ -41,6 +42,16 @@ export interface DecodedPreviewFrame {
 
 let lastSequence: number | null = null;
 let lastFrame: DecodedPreviewFrame | null = null;
+let readbackEpoch = 0;
+
+/** Retire cached and in-flight analysis when project content changes. */
+export function invalidatePreviewReadback(): void {
+	readbackEpoch += 1;
+	lastSequence = null;
+	lastFrame = null;
+	throttleLastAt = 0;
+	throttleInFlight = null;
+}
 
 function base64ToBytes(base64: string): Uint8Array {
 	const binary = atob(base64);
@@ -59,8 +70,17 @@ function base64ToBytes(base64: string): Uint8Array {
 export function decodeReadbackFrame(
 	view: NativePreviewReadback,
 ): DecodedPreviewFrame {
-	const bytes = base64ToBytes(view.rgba_base64);
 	const tight = view.width * 4;
+	if (
+		view.pixel_format !== "rgba8" ||
+		!Number.isSafeInteger(view.width) || !Number.isSafeInteger(view.height) ||
+		!Number.isSafeInteger(view.stride) || view.width <= 0 || view.height <= 0 ||
+		view.stride < tight || !Number.isSafeInteger(view.stride * view.height)
+	) throw new Error("Invalid preview frame dimensions.");
+	const bytes = base64ToBytes(view.rgba_base64);
+	if (bytes.length !== view.stride * view.height) {
+		throw new Error("Incomplete preview frame.");
+	}
 	// Always own the backing store (a `subarray` view keeps the whole
 	// transfer buffer alive and trips the DOM `ImageData` overloads) —
 	// one copy here, then every consumer shares the decoded frame.
@@ -69,6 +89,7 @@ export function decodeReadbackFrame(
 			? copyTightBytes(bytes, tight * view.height)
 			: compactStridedRows(bytes, view.width, view.height, view.stride);
 	return {
+		frame_index: view.frame_index,
 		sequence: view.sequence,
 		timestamp_us: view.timestamp_us,
 		generation: view.generation,
@@ -129,26 +150,41 @@ export async function readLatestNativeFrame(
 	client: NativeReadbackClient = nativeReadbackClient,
 ): Promise<DecodedPreviewFrame | null> {
 	if (!isNativeShell()) return null;
+	const epoch = readbackEpoch;
 	let view: NativePreviewReadback | null = null;
 	try {
 		view = await client.readPreviewFrame();
 	} catch {
 		return null;
 	}
-	if (!view || view.width === 0 || view.height === 0) return null;
-	if (lastFrame !== null && view.sequence === lastSequence) return lastFrame;
-	const decoded = decodeReadbackFrame(view);
+	if (epoch !== readbackEpoch) return null;
+	if (!view || view.width === 0 || view.height === 0 || view.pixel_format !== "rgba8") return null;
+	const byteLength = view.stride * view.height;
+	if (!Number.isSafeInteger(byteLength) || byteLength <= 0 ||
+		view.rgba_base64.length !== 4 * Math.ceil(byteLength / 3)) return null;
+	// Check the current binding before using even a previously decoded frame.
+	if (!analysisFrameIsCurrent({
+		...view, data: new Uint8ClampedArray(0),
+	})) {
+		lastSequence = null;
+		lastFrame = null;
+		return null;
+	}
+	if (lastFrame !== null && view.sequence === lastSequence &&
+		view.context_id === lastFrame.context_id && view.context_kind === lastFrame.context_kind &&
+		view.generation === lastFrame.generation && view.revision === lastFrame.revision &&
+		view.width === lastFrame.width && view.height === lastFrame.height &&
+		view.timestamp_us === lastFrame.timestamp_us) return lastFrame;
+	let decoded: DecodedPreviewFrame;
+	try {
+		decoded = decodeReadbackFrame(view);
+	} catch {
+		return null;
+	}
 	// Analysis must never silently present an obsolete generation/revision or
 	// a frame from a different preview context. Slower memoised updates inside
 	// the SAME generation are intentional and preserved.
-	const observed = getObservedPreviewIdentity();
-	if (
-		observed !== null &&
-		(decoded.generation !== observed.generation ||
-			decoded.revision !== observed.revision ||
-			decoded.context_id !== observed.contextId ||
-			decoded.context_kind !== observed.kind)
-	) {
+	if (!acceptsProgramReadback(decoded)) {
 		lastSequence = null;
 		lastFrame = null;
 		return null;
@@ -156,6 +192,20 @@ export async function readLatestNativeFrame(
 	lastSequence = decoded.sequence;
 	lastFrame = decoded;
 	return decoded;
+}
+
+/** Read exactly one native presentation, or reject when it has expired. */
+export async function readExactNativeFrame(
+  sequence: number, client: NativeReadbackClient = nativeReadbackClient,
+): Promise<DecodedPreviewFrame> {
+  const epoch = readbackEpoch;
+  const view = await client.readPreviewFrame(sequence);
+  if (!view || view.sequence !== sequence || epoch !== readbackEpoch) {
+    throw new Error("STALE_PREVIEW_FRAME: requested sequence is unavailable.");
+  }
+  const frame = decodeReadbackFrame(view);
+  if (!analysisFrameIsCurrent(frame)) throw new Error("STALE_PREVIEW_FRAME: program changed.");
+  return frame;
 }
 
 /** Default sampling interval for loop consumers: ~12 Hz. */
@@ -185,28 +235,24 @@ export function sampleNativeFrameThrottled(
 	client: NativeReadbackClient = nativeReadbackClient,
 ): Promise<DecodedPreviewFrame | null> {
 	const now = Date.now();
-	if (throttleInFlight !== null) return throttleInFlight;
+	if (throttleInFlight !== null) return throttleInFlight.then(
+		(frame) => frame && analysisFrameIsCurrent(frame) ? frame : null,
+	);
 	if (now - throttleLastAt < minIntervalMs) {
 		// Inside the interval: serve the memoised frame without a transfer.
-		return Promise.resolve(lastFrame);
+		return Promise.resolve(lastFrame && analysisFrameIsCurrent(lastFrame) ? lastFrame : null);
 	}
 	throttleLastAt = now;
-	throttleInFlight = readLatestNativeFrame(client).finally(() => {
-		throttleInFlight = null;
+	const pending = readLatestNativeFrame(client).finally(() => {
+		if (throttleInFlight === pending) throttleInFlight = null;
 	});
-	return throttleInFlight;
+	throttleInFlight = pending;
+	return pending;
 }
 
 /** True only while the analysis frame belongs to the currently admitted era. */
 export function analysisFrameIsCurrent(frame: DecodedPreviewFrame): boolean {
-	const observed = getObservedPreviewIdentity();
-	if (observed === null) return true;
-	return (
-		frame.generation === observed.generation &&
-		frame.revision === observed.revision &&
-		frame.context_id === observed.contextId &&
-		frame.context_kind === observed.kind
-	);
+	return acceptsProgramReadback(frame);
 }
 
 /** How many admitted presentations behind the monitor the analysis frame is. */
@@ -227,6 +273,7 @@ export function sampleNativePixel(
 	nx: number,
 	ny: number,
 ): { r: number; g: number; b: number } | null {
+	if (!Number.isFinite(nx) || !Number.isFinite(ny)) return null;
 	const x = Math.floor(nx * frame.width);
 	const y = Math.floor(ny * frame.height);
 	if (x < 0 || y < 0 || x >= frame.width || y >= frame.height) return null;
@@ -236,8 +283,5 @@ export function sampleNativePixel(
 
 /** Test seam: drop the memoised frame so sequences re-decode. */
 export function __resetReadbackMemoForTests(): void {
-	lastSequence = null;
-	lastFrame = null;
-	throttleLastAt = 0;
-	throttleInFlight = null;
+	invalidatePreviewReadback();
 }

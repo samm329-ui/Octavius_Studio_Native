@@ -296,12 +296,9 @@ impl PreviewRenderService {
             .spawn(move || super::worker::run(worker_shared))
             .map_err(|e| format!("spawn bake worker: {e}"))?;
 
-        // ONE reader worker.
-        let reader_shared = shared.clone();
-        let reader = std::thread::Builder::new()
-            .name("preview-render-reader".into())
-            .spawn(move || super::reader::run(reader_shared))
-            .map_err(|e| format!("spawn reader worker: {e}"))?;
+        // Native presentation consumes GPU output. Cached CPU frames are
+        // available to private still consumers without publishing to the
+        // program presentation ring.
         eprintln!(
             "[preview-service-timing] worker_spawns_ms={} total_ms={}",
             t.elapsed().as_millis(),
@@ -310,10 +307,7 @@ impl PreviewRenderService {
 
         Ok(Self {
             shared,
-            workers: Mutex::new(vec![
-                ("preview-render-bake", bake),
-                ("preview-render-reader", reader),
-            ]),
+            workers: Mutex::new(vec![("preview-render-bake", bake)]),
         })
     }
 

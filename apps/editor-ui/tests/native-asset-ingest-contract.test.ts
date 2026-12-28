@@ -92,10 +92,16 @@ test("streamFileToNativeStorage chunks in order then finishes", async () => {
 	const bytes = new Uint8Array(2 * 1024 * 1024 + 7).map((_, i) => i % 251);
 	const blob = new Blob([bytes], { type: "video/mp4" });
 	const row = { id: "a9", path: "C:/data/x.mp4" };
+	let received = 0;
 	const client = createNativeMediaClient(
-		recordingInvoke(calls, (command) => {
+		recordingInvoke(calls, (command, args) => {
 			if (command === "octavius_ingest_blob_start") return "up-9";
 			if (command === "octavius_ingest_blob_finish") return row;
+			if (command === "octavius_ingest_blob_chunk") {
+				const encoded = String(args?.chunkBase64 ?? "");
+				received += Buffer.from(encoded, "base64").length;
+				return received;
+			}
 			return 0;
 		}),
 	);
@@ -141,6 +147,20 @@ test("stream failure aborts the session and rethrows", async () => {
 			"octavius_ingest_blob_abort",
 		],
 	);
+});
+
+test("finish timeout recovers the committed row without aborting", async () => {
+	const calls: Call[] = [];
+	const row = { id: "committed", path: "C:/assets/clip.mp4" };
+	const client = createNativeMediaClient(recordingInvoke(calls, (command) => {
+		if (command === "octavius_ingest_blob_start") return "upload";
+		if (command === "octavius_ingest_blob_chunk") return 5;
+		if (command === "octavius_ingest_blob_finish") throw new Error("timed out");
+		if (command === "octavius_ingest_blob_status") return { state: "completed", result: row };
+		throw new Error("unexpected command");
+	}));
+	assert.deepEqual(await streamFileToNativeStorage(new Blob(["hello"]), "clip.mp4", undefined, client), row);
+	assert.equal(calls.some((call) => call.command === "octavius_ingest_blob_abort"), false);
 });
 
 test("off-shell every new leg resolves null and issues nothing", async () => {

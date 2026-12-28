@@ -23,6 +23,7 @@ impl PlaybackPreroll {
 /// scheduler (T1). The worker consumes this epoch instead of mutating the
 /// generation, so a request can never cancel itself.
 pub(crate) struct StillEpoch {
+    pub(crate) private_project_epoch: Option<uuid::Uuid>,
     pub(crate) generation: u64,
     pub(crate) revision: u64,
     pub(crate) cancel: Arc<std::sync::atomic::AtomicBool>,
@@ -83,6 +84,7 @@ pub struct AppState {
     /// audible owner by policy; see commands/source_audio.rs).
     pub source_audio_session: Mutex<Option<octavius_playback::audio_session::AudioSession>>,
     pub(crate) audio_session_epoch: AtomicU64,
+    pub(crate) audio_session_owner: Mutex<Option<(String, uuid::Uuid, u64, uuid::Uuid)>>,
     /// Monotonic token for every transport transition that can affect audio.
     /// Async audio commands stamp it at entry and refuse to apply a stale
     /// completion after an await, so a slow session create/seek cannot park a
@@ -158,6 +160,7 @@ pub struct AppState {
     /// In-flight blob/OPFS migration uploads (upload id ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ temp file +
     /// byte count). Drained by `octavius_ingest_blob_finish/abort`.
     pub blob_uploads: Mutex<HashMap<String, BlobUpload>>,
+    pub blob_finish_status: Mutex<HashMap<String, crate::models::BlobFinishStatus>>,
     /// Bounds concurrent HEAVY media jobs (file import, blob ingest finish,
     /// thumbnail extraction) to one at a time. Background import work must
     /// never flood the CPU against an interactive preview render; the frontend
@@ -229,6 +232,12 @@ pub struct AppState {
     /// paused one-shot can never overwrite newer live frames and an edit can
     /// never be painted over by an in-flight pre-edit render.
     pub preview_generation: AtomicU64,
+    pub(crate) native_program_context_id: u64,
+    pub(crate) native_presentation_sequence: AtomicU64,
+    pub(crate) native_presentation_gate: Mutex<()>,
+    pub(crate) preview_analysis_gate: Mutex<()>,
+    pub(crate) export_preview_request: Mutex<(u64, Option<Arc<std::sync::atomic::AtomicBool>>)>,
+    pub(crate) export_preview_work_gate: Mutex<()>,
     /// Phase 4: single bounded still-acquisition executor shared by all
     /// on-demand still renders. One blocking decode at a time; newest-wins.
     pub still_executor: Arc<crate::state::still_acquisition::StillExecutor>,
@@ -313,6 +322,7 @@ pub struct AppState {
     /// renderer recreated on size change; font store + cancel flag re-seated
     /// per render), and providers/fonts arrive per call via the snapshot.
     pub paused_preview_context: Mutex<octavius_playback::scene::PreviewRenderContext>,
+    pub(crate) export_preview_context: Mutex<octavius_playback::scene::PreviewRenderContext>,
     /// Matte provider shared by every native preview renderer (live worker,
     /// paused stills, baked segments) — the preview half of the same staged
     /// delivery export reads. Rebuilt when a matte set publishes, cloned into
@@ -557,6 +567,7 @@ impl AppState {
             audio_session: Mutex::new(None),
             source_audio_session: Mutex::new(None),
             audio_session_epoch: AtomicU64::new(0),
+            audio_session_owner: Mutex::new(None),
             audio_transition_seq: AtomicU64::new(0),
             audio_sources: Mutex::new(Vec::new()),
             waveform_peaks: Mutex::new(crate::commands::audio::WaveformCache::new(
@@ -581,6 +592,7 @@ impl AppState {
                     .unwrap_or_else(|| std::env::temp_dir().join("octavius_projects")),
             ),
             blob_uploads: Mutex::new(HashMap::new()),
+            blob_finish_status: Mutex::new(HashMap::new()),
             import_slot: Mutex::new(()),
             audio_extract_lane: Mutex::new(()),
             preview_scheduler: FrameScheduler::new(),
@@ -589,6 +601,12 @@ impl AppState {
             preview_tap: LastFrameTap::new(),
             preview_snapshot: SnapshotCache::new(),
             preview_generation: AtomicU64::new(0),
+            native_program_context_id: crate::preview_identity::next_context_id(),
+            native_presentation_sequence: AtomicU64::new(0),
+            native_presentation_gate: Mutex::new(()),
+            preview_analysis_gate: Mutex::new(()),
+            export_preview_request: Mutex::new((0, None)),
+            export_preview_work_gate: Mutex::new(()),
             still_executor: Arc::new(crate::state::still_acquisition::StillExecutor::new(Box::new(
                 crate::state::still_acquisition_types::ProviderStillDecode,
             ))),
@@ -623,8 +641,15 @@ impl AppState {
             paused_preview_context: Mutex::new({
                 let mut ctx =
                     octavius_playback::scene::PreviewRenderContext::new_paused_preview(
-                        shared_gpu_device,
+                        shared_gpu_device.clone(),
                     );
+                ctx.set_readback_enabled(true);
+                ctx
+            }),
+            export_preview_context: Mutex::new({
+                let mut ctx = octavius_playback::scene::PreviewRenderContext::new_paused_preview(
+                    shared_gpu_device,
+                );
                 ctx.set_readback_enabled(true);
                 ctx
             }),
@@ -788,11 +813,11 @@ impl AppState {
         self.bump_preview_generation_locked();
     }
 
-    /// Caller holds `publish_gate`. The stream context is the existing
-    /// attachment identity; generation and snapshot revision are its epochs.
+    /// Caller holds `publish_gate`. The native program context is independent
+    /// of source-monitor stream attachments.
     pub(crate) fn fence_presentation_domain_locked(&self) {
         let domain = crate::monitor_presentation::PresentationDomain {
-            context_id: self.frame_stream.context_id(),
+            context_id: self.native_program_context_id,
             generation: self.preview_generation.load(Ordering::Acquire),
             revision: self.preview_snapshot.revision(),
         };
@@ -1102,6 +1127,7 @@ impl AppState {
         self.bump_still_generation();
         self.cancel_still_render();
         Ok(StillEpoch {
+            private_project_epoch: None,
             generation: self.preview_generation.load(Ordering::Acquire),
             revision: self.preview_snapshot.revision(),
             // `cancel_still_render` just set the current flag; this replaces it
@@ -1351,22 +1377,15 @@ impl AppState {
         // same generation.
         if composition.generation != self.preview_generation.load(Ordering::Acquire)
             || composition.revision != self.preview_snapshot.revision()
-            || (self.frame_stream.is_attached()
+            || (composition.context_id != self.native_program_context_id
+                && self.frame_stream.is_attached()
                 && composition.context_id != self.frame_stream.context_id())
         {
             self.presentation_sidecar.note_frame_rejected();
             return;
         }
-        // The delivery path builds this composition BEFORE the send, so its
-        // `sequence` is a placeholder. The sidecar was registered atomically
-        // with the real wire sequence; adopt it so the stored presentation
-        // identity is exactly the transmitted one (and acknowledgement can
-        // confirm it). Native-presented frames never reach the wire and have
-        // no sidecar entry - they keep their placeholder and are never acked.
-        let mut composition = composition;
-        if let Some(sequence) = self.presentation_sidecar.sequence_for(&composition) {
-            composition.sequence = sequence;
-        }
+        // Native presentation assigns the sequence at the swapchain boundary.
+        let composition = composition;
         self.monitor_state.on_frame_accepted(composition, matches_expected);
     }
 

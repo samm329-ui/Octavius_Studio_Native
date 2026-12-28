@@ -12,7 +12,7 @@ use super::*;
 /// identity (`sequence`, `timestamp_us`, `generation`, `revision`) is the
 /// same identity the monitor presents, which is what makes "the scopes show
 /// what the monitor shows" provable instead of plausible.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug)]
 pub struct TappedFrame {
     pub sequence: u64,
     pub frame_index: u64,
@@ -26,7 +26,28 @@ pub struct TappedFrame {
     pub height: u32,
     pub stride: u32,
     pub rgba: Vec<u8>,
+    // A presented GPU output remains immutable while this Arc is held.
+    // Keep at most the latest output and read it only for an explicit consumer.
+    pub texture: Option<Arc<wgpu::Texture>>,
+    pub device_generation: Option<u64>,
+    pub gpu_pixels: std::sync::OnceLock<Result<Vec<u8>, String>>,
     pub complete: bool,
+}
+
+impl TappedFrame {
+    pub fn pixels(&self, device: Option<ner_gpu::GpuDevice>) -> Result<&[u8], String> {
+        if !self.rgba.is_empty() {
+            return Ok(&self.rgba);
+        }
+        let texture = self.texture.as_ref().ok_or("Preview frame has no pixels.")?;
+        let pixels = self.gpu_pixels.get_or_init(|| {
+            let device = device.as_ref().ok_or("Preview GPU device unavailable.")?;
+            crate::preview_pipeline::read_gpu_preview_rgba(
+                device, texture, self.device_generation, self.width, self.height,
+            )
+        });
+        pixels.as_ref().map(Vec::as_slice).map_err(Clone::clone)
+    }
 }
 
 /// Non-destructive tap on the newest DELIVERED preview frame.
@@ -62,6 +83,42 @@ impl Default for LastFrameTap {
 }
 
 impl LastFrameTap {
+    /// Record a program still sent on the program stream.
+    pub fn tap_still(&self, pixels: &[u8], width: u32, height: u32,
+        identity: &crate::preview_identity::FramePublishIdentity, sequence: u64)
+    {
+        let mut rgba = Vec::new();
+        if rgba.try_reserve_exact(pixels.len()).is_err() {
+            *self.inner.lock() = None;
+            self.sync_accounting();
+            return;
+        }
+        rgba.extend_from_slice(pixels);
+        let frame = RenderedFrame {
+            width, height, rgba, ..Default::default()
+        };
+        let descriptor = FrameDescriptor {
+            sequence, ring_sequence: 0, frame_index: identity.frame_index,
+            timestamp_us: identity.timestamp_us, width, height,
+            stride: width.saturating_mul(4), generation: identity.generation,
+            revision: identity.revision, pixel_source: PreviewPixelSource::Rgba,
+            slot: 0, received_at: Instant::now(), timings: Default::default(),
+        };
+        self.tap_with_context(&frame, &descriptor, identity.context_id, identity.kind.as_u32());
+    }
+    /// Retain the exact GPU output accepted by the native surface.
+    pub fn tap_native_still(&self, frame: &RenderedFrame,
+        identity: &crate::preview_identity::FramePublishIdentity, sequence: u64)
+    {
+        let descriptor = FrameDescriptor {
+            sequence, ring_sequence: 0, frame_index: identity.frame_index,
+            timestamp_us: identity.timestamp_us, width: frame.width, height: frame.height,
+            stride: frame.width.saturating_mul(4), generation: identity.generation,
+            revision: identity.revision, pixel_source: PreviewPixelSource::Rgba,
+            slot: 0, received_at: Instant::now(), timings: Default::default(),
+        };
+        self.tap_with_context(frame, &descriptor, identity.context_id, identity.kind.as_u32());
+    }
     pub fn new() -> Self {
         Self {
             inner: Mutex::new(None),
@@ -72,12 +129,19 @@ impl LastFrameTap {
         }
     }
 
-    fn sync_accounting(&self) {
+    pub fn sync_accounting(&self) {
         let inner_bytes = self
             .inner
             .lock()
             .as_ref()
-            .map(|f| f.rgba.capacity() as u64)
+            .map(|f| {
+                // The output Arc prevents the renderer's texture pool from
+                // recycling this target while the tap or a reader owns it.
+                let texture_bytes = f.texture.as_deref().map_or(0, super::ring::texture_retained_bytes);
+                f.rgba.capacity() as u64 + texture_bytes
+                    + f.gpu_pixels.get().and_then(|p| p.as_ref().ok())
+                        .map_or(0, |p| p.capacity() as u64)
+            })
             .unwrap_or(0);
         let spare_bytes = self.spare.lock().capacity() as u64;
         self.accounting.set(inner_bytes + spare_bytes);
@@ -103,13 +167,29 @@ impl LastFrameTap {
         let height = descriptor.height();
         let stride = descriptor.stride();
         let tight_stride = width.saturating_mul(4);
+        let expected = (tight_stride as usize).checked_mul(height as usize);
+        let gpu_only = frame.rgba.is_empty() && frame.texture.is_some()
+            && frame.device_generation.is_some()
+            && frame.width == width && frame.height == height;
+        if width == 0 || height == 0 || stride < tight_stride
+            || frame.width != width || frame.height != height
+            || (!gpu_only && (stride as usize).checked_mul(height as usize) != Some(frame.rgba.len()))
+            || expected.is_none()
+        {
+            // Never leave an older frame available as the newly delivered one.
+            *self.inner.lock() = None;
+            self.sync_accounting();
+            return;
+        }
         // Allocation failure must DROP the tap update, never abort the
         // process: a panicking clone/collect here killed playback under
         // commit-memory exhaustion (observed 2026-12-09: 1189372-byte
         // abort at 727x409). The previous tap stays published; consumers
         // keep the last good frame. No partial state: the copy is built
         // fully before the lock below is taken.
-        let reserve = if stride == tight_stride {
+        let reserve = if gpu_only {
+            0
+        } else if stride == tight_stride {
             frame.rgba.len()
         } else {
             (tight_stride as usize).saturating_mul(height as usize)
@@ -136,6 +216,7 @@ impl LastFrameTap {
                     "memory allocation failed; dropping tap update"
                 );
                 *self.spare.lock() = rgba;
+                *self.inner.lock() = None;
                 self.sync_accounting();
                 return;
             }
@@ -161,6 +242,9 @@ impl LastFrameTap {
             height,
             stride: tight_stride,
             rgba,
+            texture: if gpu_only { frame.texture.clone() } else { None },
+            device_generation: frame.device_generation,
+            gpu_pixels: std::sync::OnceLock::new(),
             complete: frame.skipped_sources.is_empty(),
         }));
         drop(guard);
@@ -174,6 +258,12 @@ impl LastFrameTap {
         // Buffers still held by external Arc clones are not tap-owned, and
         // `spare` holds a distinct recycled Vec, so no allocation is counted
         // twice by this owner.
+        self.sync_accounting();
+    }
+
+    /// Release the retained program output when its project is retired.
+    pub fn clear(&self) {
+        *self.inner.lock() = None;
         self.sync_accounting();
     }
 
@@ -214,7 +304,7 @@ mod oamr_tap_tests {
         let mut frame = RenderedFrame {
             width: 1,
             height: 2,
-            rgba: vec![1, 2, 3, 4, 5, 6, 7, 8],
+            rgba: vec![1, 2, 3, 4, 0, 0, 0, 0, 5, 6, 7, 8, 0, 0, 0, 0],
             texture: None,
             before_texture: None,
             device_generation: None,
