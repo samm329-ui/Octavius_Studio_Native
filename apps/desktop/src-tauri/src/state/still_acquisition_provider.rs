@@ -193,12 +193,25 @@ impl FrameProvider for StillAcquiringProvider {
         consumer: &str,
         time_ms: f64,
     ) -> Result<ner_decoder::CanonicalFetch> {
-        self.shared.try_get_canonical_frame_for(consumer, time_ms)
+        let result = self.shared.try_get_canonical_frame_for(consumer, time_ms);
+        let (status, bytes, dimensions) = match &result {
+            Ok(ner_decoder::CanonicalFetch::Frame(frame)) => ("frame", Some(frame.data.as_slice()),
+                Some((frame.descriptor.width, frame.descriptor.height))),
+            Ok(ner_decoder::CanonicalFetch::NotReady) => ("not_ready", None, None),
+            Ok(ner_decoder::CanonicalFetch::UnsupportedPrecision) => ("unsupported_precision", None, None),
+            Err(_) => ("error", None, None),
+        };
+        crate::preview_surface::trace_decode(&self.provider_key, self.generation, self.revision,
+            self.request_id, time_ms, "canonical_peek", status, bytes, dimensions, None, None);
+        result
     }
 
     /// The ONLY blocking RGBA8 path: shared peek first, private executor on miss.
     fn get_frame(&self, time_ms: f64) -> Result<VideoFrame> {
         if let Some(frame) = self.shared.try_get_frame_for(&self.provider_key, time_ms) {
+            crate::preview_surface::trace_decode(&self.provider_key, self.generation, self.revision,
+                self.request_id, time_ms, "rgba_peek", "frame", Some(&frame.data),
+                Some((frame.width, frame.height)), Some(frame.pts_ms), Some(frame.synthetic));
             return Ok(frame);
         }
         let req = self.build_request(time_ms, false);
@@ -271,7 +284,13 @@ impl FrameProvider for StillAcquiringProvider {
         timeline: Arc<DecodeTimeline>,
         timeout: Duration,
     ) -> Result<VideoFrame> {
-        self.shared.decode_still_for(consumer, source_ms, cancel, timeline, timeout)
+        let result = self.shared.decode_still_for(consumer, source_ms, cancel, timeline, timeout);
+        let frame = result.as_ref().ok();
+        crate::preview_surface::trace_decode(&self.provider_key, self.generation, self.revision,
+            self.request_id, source_ms, "private_decode", if frame.is_some() { "frame" } else { "error" },
+            frame.map(|f| f.data.as_slice()), frame.map(|f| (f.width, f.height)),
+            frame.map(|f| f.pts_ms), frame.map(|f| f.synthetic));
+        result
     }
 
     fn prime_for(&self, time_ms: f64) { self.shared.prime_for(time_ms); }
