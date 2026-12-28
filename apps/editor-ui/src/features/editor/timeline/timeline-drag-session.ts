@@ -27,6 +27,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import {
 	engineStore,
 	createTrack,
@@ -410,6 +411,7 @@ export function useTimelineDragSession(options: TimelineDragOptions): TimelineDr
 		// Prepend anything the gesture itself emitted mid-flight (linked-pair
 		// companion creation) so the native batch applies lanes before moves.
 		const commands: EditorCommand[] = [...pendingMirrorCmdsRef.current];
+		let failed = false;
 		try {
 			let clip = engineStore.getState().clips[session.clipId];
 			// PRA-05 D2 (§4.6): the commit revalidates the destination at the
@@ -511,16 +513,29 @@ export function useTimelineDragSession(options: TimelineDragOptions): TimelineDr
 				commands.push(overwrite);
 			}
 
+		} catch (error) {
+			// A rejected overwrite must never submit the preceding partial move.
+			failed = true;
+			console.error("[timeline] move rejected", error);
+			toast.error(error instanceof Error ? error.message : "Move could not be completed");
+			if (isNativeShell()) nativeProjectionTransactions.cancel(session.transaction);
+			else engineStore.cancelBatch(session.snapshot);
 		} finally {
-			if (!isNativeShell()) engineStore.endBatch("Move clip");
-			if (previewState.active) trackPreviewManager.commit();
+			if (!isNativeShell() && !failed) engineStore.endBatch("Move clip");
+			if (previewState.active) {
+				if (failed) trackPreviewManager.collapse();
+				else trackPreviewManager.commit();
+			}
 			resetUi();
-			// Mirror whatever the gesture actually applied, even on failure: skipping
-			// it would leave Rust describing a different timeline.
-			void mirrorGestureToNative(commands, session.transaction).finally(() => {
+			if (failed) {
 				if (isNativeShell()) nativeProjectionTransactions.request(session.transaction.projectGeneration);
 				nativeProjectionTransactions.settle(session.transaction);
-			});
+			} else {
+				void mirrorGestureToNative(commands, session.transaction).finally(() => {
+					if (isNativeShell()) nativeProjectionTransactions.request(session.transaction.projectGeneration);
+					nativeProjectionTransactions.settle(session.transaction);
+				});
+			}
 		}
 	}, [previewState.active, tracks, segmentHeights, displayTracks, timelineRef, resetUi, cancelDrag]);
 
