@@ -1,0 +1,263 @@
+   Compiling glib-sys v0.22.11
+   Compiling gobject-sys v0.22.9
+   Compiling gstreamer-sys v0.25.4
+   Compiling gstreamer-base-sys v0.25.4
+   Compiling gio-sys v0.22.11
+   Compiling glib v0.22.11
+   Compiling gstreamer v0.25.4
+   Compiling gstreamer-base v0.25.4
+   Compiling gstreamer-app-sys v0.25.4
+   Compiling gstreamer-video-sys v0.25.4
+   Compiling gstreamer-app v0.25.2
+   Compiling gstreamer-video v0.25.4
+warning: function `parse_cpu_model_linux` is never used
+   --> crates\protocol\src\resource_pressure.rs:640:4
+    |
+640 | fn parse_cpu_model_linux(cpuinfo: &str) -> Option<String> {
+    |    ^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ner-protocol` (lib) generated 1 warning
+   Compiling ner-decoder v0.1.0 (D:\Octavius_Studio_Native\rust\export\crates\decoder)
+warning: unused import: `super::*`
+   --> crates\decoder\src\streaming\process.rs:647:9
+    |
+647 |     use super::*;
+    |         ^^^^^^^^
+    |
+    = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `crate::is_tail_zone`
+ --> crates\decoder\src\streaming\tail.rs:6:5
+  |
+6 | use crate::is_tail_zone;
+  |     ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Path`
+   --> crates\decoder\src\streaming\tests.rs:160:17
+    |
+160 | use std::path::{Path, PathBuf};
+    |                 ^^^^
+
+warning: unused import: `Weak`
+   --> crates\decoder\src\streaming\tests.rs:162:38
+    |
+162 | use std::sync::{Arc, Condvar, Mutex, Weak};
+    |                                      ^^^^
+
+warning: unused import: `super::*`
+   --> crates\decoder\src\streaming\tests.rs:165:5
+    |
+165 | use super::*;
+    |     ^^^^^^^^
+
+warning: unused import: `Transfer`
+   --> crates\decoder\src\ffmpeg.rs:989:51
+    |
+989 |         use ner_color::{Matrix, Primaries, Range, Transfer};
+    |                                                   ^^^^^^^^
+
+warning: unused import: `Transfer`
+    --> crates\decoder\src\ffmpeg.rs:1022:51
+     |
+1022 |         use ner_color::{Matrix, Primaries, Range, Transfer};
+     |                                                   ^^^^^^^^
+
+warning: unused import: `Result`
+ --> crates\decoder\src\tests.rs:2:23
+  |
+2 | use anyhow::{Context, Result};
+  |                       ^^^^^^
+
+warning: unused import: `ner_protocol::snapshot::ExportSnapshot`
+ --> crates\decoder\src\tests.rs:3:5
+  |
+3 | use ner_protocol::snapshot::ExportSnapshot;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::collections::HashMap`
+ --> crates\decoder\src\tests.rs:4:5
+  |
+4 | use std::collections::HashMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::process::Stdio`
+ --> crates\decoder\src\tests.rs:7:5
+  |
+7 | use std::process::Stdio;
+  |     ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::sync::atomic::AtomicU64`
+ --> crates\decoder\src\tests.rs:9:5
+  |
+9 | use std::sync::atomic::AtomicU64;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::sync::Weak`
+  --> crates\decoder\src\tests.rs:12:5
+   |
+12 | use std::sync::Weak;
+   |     ^^^^^^^^^^^^^^^
+
+warning: unused imports: `AudioBufferRef` and `Signal`
+  --> crates\decoder\src\tests.rs:14:30
+   |
+14 | use symphonia::core::audio::{AudioBufferRef, Signal};
+   |                              ^^^^^^^^^^^^^^  ^^^^^^
+
+warning: unused imports: `DecoderOptions` and `Decoder`
+  --> crates\decoder\src\tests.rs:15:31
+   |
+15 | use symphonia::core::codecs::{Decoder, DecoderOptions};
+   |                               ^^^^^^^  ^^^^^^^^^^^^^^
+
+warning: unused import: `symphonia::core::formats::FormatOptions`
+  --> crates\decoder\src\tests.rs:16:5
+   |
+16 | use symphonia::core::formats::FormatOptions;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `symphonia::core::io::MediaSourceStream`
+  --> crates\decoder\src\tests.rs:17:5
+   |
+17 | use symphonia::core::io::MediaSourceStream;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `symphonia::core::meta::MetadataOptions`
+  --> crates\decoder\src\tests.rs:18:5
+   |
+18 | use symphonia::core::meta::MetadataOptions;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `symphonia::core::probe::Hint`
+  --> crates\decoder\src\tests.rs:19:5
+   |
+19 | use symphonia::core::probe::Hint;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `tokio::process::Command`
+  --> crates\decoder\src\tests.rs:20:5
+   |
+20 | use tokio::process::Command;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `debug`, `info`, and `warn`
+  --> crates\decoder\src\tests.rs:21:15
+   |
+21 | use tracing::{debug, info, warn};
+   |               ^^^^^  ^^^^  ^^^^
+
+warning: unused import: `super::*`
+  --> crates\decoder\src\tests.rs:23:5
+   |
+23 | use super::*;
+   |     ^^^^^^^^
+
+warning: constant `MAX_WINDOWS` is never used
+  --> crates\decoder\src\gstreamer_provider.rs:64:7
+   |
+64 | const MAX_WINDOWS: usize = 4;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `last_pts_ms` is never read
+    --> crates\decoder\src\gstreamer_provider.rs:1695:5
+     |
+1685 | pub struct GStreamerVideoProvider {
+     |            ---------------------- field in this struct
+...
+1695 |     last_pts_ms: f64,
+     |     ^^^^^^^^^^^
+
+warning: function `window_queue_capacity_is_byte_bounded_for_16bit_only` is never used
+    --> crates\decoder\src\gstreamer_provider.rs:3043:8
+     |
+3043 |     fn window_queue_capacity_is_byte_bounded_for_16bit_only() {
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: methods `spawn_canonical_stream` and `single_frame_fallback` are never used
+   --> crates\decoder\src\streaming\process.rs:159:19
+    |
+ 85 | impl StreamingVideoProvider {
+    | --------------------------- methods in this implementation
+...
+159 |     pub(crate) fn spawn_canonical_stream(&self, seek_ms: f64) -> Result<Stream> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^
+...
+479 |     pub(crate) fn single_frame_fallback(&self, target_ms: f64) -> Result<VideoFrame> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^
+
+warning: methods `note_fallback_eos`, `resolve_tail_frame`, and `prime_tail_frame` are never used
+   --> crates\decoder\src\streaming\tail.rs:167:19
+    |
+ 10 | impl StreamingVideoProvider {
+    | --------------------------- methods in this implementation
+...
+167 |     pub(crate) fn note_fallback_eos(&self, rescued_pts_ms: f64) {
+    |                   ^^^^^^^^^^^^^^^^^
+...
+183 |     pub(crate) fn resolve_tail_frame(
+    |                   ^^^^^^^^^^^^^^^^^^
+...
+248 |     pub(crate) fn prime_tail_frame(
+    |                   ^^^^^^^^^^^^^^^^
+
+warning: method `frame_index` is never used
+   --> crates\decoder\src\streaming\windows.rs:701:19
+    |
+ 85 | impl StreamingVideoProvider {
+    | --------------------------- method in this implementation
+...
+701 |     pub(crate) fn frame_index(&self, time_ms: f64) -> i64 {
+    |                   ^^^^^^^^^^^
+
+warning: method `with_color` is never used
+   --> crates\decoder\src\video_provider.rs:487:19
+    |
+384 | impl VideoProvider {
+    | ------------------ method in this implementation
+...
+487 |     pub(crate) fn with_color(mut self, color: DecodedColorMetadata) -> Self {
+    |                   ^^^^^^^^^^
+
+warning: calls to `std::mem::drop` with a value that implements `Copy` does nothing
+   --> crates\decoder\src\tests.rs:286:5
+    |
+286 |     drop(floor);
+    |     ^^^^^-----^
+    |          |
+    |          argument has type `f64`
+    |
+    = note: `#[warn(dropping_copy_types)]` on by default
+help: use `let _ = ...` to ignore the expression or result
+    |
+286 -     drop(floor);
+286 +     let _ = floor;
+    |
+
+warning: calls to `std::mem::drop` with a value that implements `Copy` does nothing
+   --> crates\decoder\src\tests.rs:290:5
+    |
+290 |     drop(shrunk);
+    |     ^^^^^------^
+    |          |
+    |          argument has type `f64`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+290 -     drop(shrunk);
+290 +     let _ = shrunk;
+    |
+
+warning: `ner-decoder` (lib test) generated 31 warnings (run `cargo fix --lib -p ner-decoder --tests` to apply 22 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 3m 02s
+     Running unittests src\lib.rs (D:/octavius-tauri-target\debug\deps\ner_decoder-5ade9954a1ed7c01.exe)
+
+running 2 tests
+test still_timeline::tests::timeline_scope_records_cancel_and_reap_without_leaking ... ok
+test still_timeline::tests::diagnostic_stages_are_opt_in_and_bounded ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 207 filtered out; finished in 0.00s
+
