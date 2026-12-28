@@ -105,3 +105,6 @@ jobs:
 
       - name: Typecheck
         run: pnpm typecheck
+
+      - name: Native bridge surface contracts
+        run: node --import tsx --test tests/ci-native-surface-contracts.test.ts

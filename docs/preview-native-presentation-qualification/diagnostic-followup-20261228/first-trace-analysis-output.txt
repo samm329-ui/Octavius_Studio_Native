@@ -1,0 +1,153 @@
+{
+  "event_counts": {
+    "clock_anchor": 1,
+    "startup": 18,
+    "ipc_enter": 29,
+    "request_admitted": 29,
+    "scheduler_enqueue": 29,
+    "scheduler_start": 28,
+    "render_begin": 28,
+    "raster_complete": 27,
+    "still_present": 21,
+    "scheduler_complete": 28,
+    "ipc_complete": 29,
+    "peek_begin": 22,
+    "peek_miss": 22,
+    "still_submit": 22,
+    "decoder_start": 22,
+    "decoder_end": 22,
+    "still_wait_complete": 22,
+    "live_present": 617
+  },
+  "request_us": {
+    "admission_us": {
+      "count": 29,
+      "p50": 131,
+      "p95": 543,
+      "p99": 639,
+      "max": 639
+    },
+    "scheduler_queue_us": {
+      "count": 28,
+      "p50": 46,
+      "p95": 380,
+      "p99": 387,
+      "max": 387
+    },
+    "snapshot_us": {
+      "count": 0
+    },
+    "raster_us": {
+      "count": 27,
+      "p50": 26505,
+      "p95": 371772,
+      "p99": 613645,
+      "max": 613645
+    },
+    "scene_decode_us": {
+      "count": 0
+    },
+    "scene_eval_us": {
+      "count": 0
+    },
+    "scene_composite_us": {
+      "count": 0
+    },
+    "scene_upload_us": {
+      "count": 0
+    },
+    "scene_alloc_us": {
+      "count": 0
+    },
+    "present_cpu_us": {
+      "count": 21,
+      "p50": 1726,
+      "p95": 6295,
+      "p99": 7647,
+      "max": 7647
+    },
+    "enter_to_present_ack_us": {
+      "count": 21,
+      "p50": 25574,
+      "p95": 273857,
+      "p99": 618736,
+      "max": 618736
+    },
+    "ipc_round_trip_us": {
+      "count": 29,
+      "p50": 28315,
+      "p95": 372641,
+      "p99": 619385,
+      "max": 619385
+    }
+  },
+  "acquisition_us_by_operation": {
+    "memo": {
+      "count": 10,
+      "p50": 1481,
+      "p95": 5649,
+      "p99": 5649,
+      "max": 5649
+    },
+    "rebuild": {
+      "count": 3,
+      "p50": 211197,
+      "p95": 515961,
+      "p99": 515961,
+      "max": 515961
+    },
+    "reuse": {
+      "count": 5,
+      "p50": 199016,
+      "p95": 343786,
+      "p99": 343786,
+      "max": 343786
+    },
+    "seek": {
+      "count": 4,
+      "p50": 62999,
+      "p95": 76365,
+      "p99": 76365,
+      "max": 76365
+    }
+  },
+  "live": {
+    "samples": 617,
+    "index_gaps": 37,
+    "missing_indices_within_epoch": 39,
+    "cpu_submit_us": {
+      "count": 617,
+      "p50": 4528,
+      "p95": 8258,
+      "p99": 11568,
+      "max": 29175
+    },
+    "publication_age_us": {
+      "count": 617,
+      "p50": 3220,
+      "p95": 5521,
+      "p99": 8904,
+      "max": 24036
+    },
+    "wall_delta_us": {
+      "count": 613,
+      "p50": 34044,
+      "p95": 46071,
+      "p99": 56520,
+      "max": 255496
+    },
+    "absolute_clock_drift_us": {
+      "count": 559,
+      "p50": 12920,
+      "p95": 104018,
+      "p99": 146373,
+      "max": 155933
+    },
+    "ring_dropped_total_max": null
+  },
+  "limitations": [
+    "Index gaps are not physical display drops.",
+    "GPU stage counters are CPU-observed spans.",
+    "Old traces infer parent by epoch when no explicit parent is recorded."
+  ]
+}

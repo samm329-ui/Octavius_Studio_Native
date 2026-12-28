@@ -171,7 +171,10 @@ impl StillExecutor {
             let completion = queued.completion;
             drop(s);
 
-            let timeline = Arc::new(DecodeTimeline::default());
+            req.diagnostic("decoder_start", || serde_json::Value::Null);
+            let timeline = Arc::new(if crate::preview_production_diag::enabled() {
+                DecodeTimeline::with_diagnostics()
+            } else { DecodeTimeline::default() });
             // A panicking decoder must not kill the single worker and strand
             // all future stills as Busy forever.
             let canonical_req = req.canonical;
@@ -206,6 +209,19 @@ impl StillExecutor {
             // current request wants. (Register F5.)
             let reusable = s.newest.provider_key == req.provider_key
                 && s.newest.source_ref == req.source_ref;
+            req.diagnostic("decoder_end", || {
+                let (pts, synthetic) = match &decode_result {
+                    Ok(StillOutcome::Frame(f)) => (Some(f.pts_ms), Some(f.synthetic)),
+                    _ => (None, None),
+                };
+                let error = decode_result.as_ref().err().map(|e| format!("{e:#}"));
+                let stages: Vec<_> = timeline.diagnostic_stages().iter().map(|s|
+                    serde_json::json!({"stage":s.stage,"elapsed_us":s.elapsed_us,"detail":s.detail})
+                ).collect();
+                serde_json::json!({"pts_ms":pts,"synthetic":synthetic,"original_error":error,
+                    "epoch_current":publish,"same_target_reusable":reusable,
+                    "stages_from_decoder_start":stages})
+            });
             let (result, cause) = match decode_result {
                 Ok(outcome) if publish || reusable => {
                     inner.counters.add(StillCounter::Delivered);
@@ -255,6 +271,7 @@ impl StillExecutor {
     /// Admit a request. Never blocks on the worker. Newest-wins on full.
     /// After [`Self::shutdown`] every request is rejected immediately.
     pub fn submit(&self, req: StillRequest) -> StillTicket {
+        req.diagnostic("still_submit", || serde_json::Value::Null);
         if self.inner.state.lock().shutdown {
             self.inner.counters.add(StillCounter::Unavailable);
             let completion = Arc::new(StillCompletion::new());
@@ -294,6 +311,7 @@ impl StillExecutor {
             // will be served by exactly this decode, so cancelling it kills the
             // work the current request needs. (Register F5.)
             if is_older(&inf.req.identity(), &identity) && !same_decode_target(&inf.req, &req) {
+                inf.req.diagnostic("cancel_requested", || serde_json::json!({"reason":"newer_different_target"}));
                 inf.req.cancel.store(true, Ordering::Release);
                 s.cancel_requested_us = now_us();
                 s.timeline.cancel_requested_us = s.cancel_requested_us;
@@ -504,6 +522,8 @@ mod shutdown_tests {
     fn request() -> StillRequest {
         let provider: Arc<dyn ner_decoder::FrameProvider> = Arc::new(UnusedProvider);
         StillRequest {
+            diagnostic_id: 0,
+            parent_render_request_id: None,
             request_id: 1,
             generation: 1,
             revision: 0,
@@ -516,6 +536,18 @@ mod shutdown_tests {
             correlation: crate::preview_diag::Correlation::new(1, 0, 1, 0, 0.0),
             provider,
         }
+    }
+
+    #[test]
+    fn diagnostic_identity_keeps_parent_and_still_sequences_distinct() {
+        let mut req = request();
+        req.diagnostic_id = 13;
+        req.parent_render_request_id = Some(77);
+        let fields = req.diagnostic_fields(serde_json::Value::Null);
+        assert_eq!(fields["parent_render_request_id"], 77);
+        assert_eq!(fields["still_request_id"], 1);
+        assert_eq!(fields["acquisition_id"], 13);
+        assert_eq!(fields["generation"], 1);
     }
 
     #[test]

@@ -42,6 +42,7 @@ pub struct FrameControl {
     pub(crate) timestamp_us: i64,
     pub(crate) generation: u64,
     pub(crate) revision: u64,
+    pub(crate) project_epoch: uuid::Uuid,
 }
 
 impl FrameControl {
@@ -51,7 +52,13 @@ impl FrameControl {
             timestamp_us,
             generation,
             revision,
+            project_epoch: uuid::Uuid::nil(),
         }
+    }
+
+    pub fn with_project_epoch(mut self, epoch: uuid::Uuid) -> Self {
+        self.project_epoch = epoch;
+        self
     }
 
     pub fn sequence(&self) -> u64 {
@@ -101,6 +108,7 @@ pub struct FrameDescriptor {
     pub(crate) stride: u32,
     pub(crate) generation: u64,
     pub(crate) revision: u64,
+    pub(crate) project_epoch: uuid::Uuid,
     pub(crate) pixel_source: PreviewPixelSource,
     pub(crate) slot: u32,
     pub(crate) received_at: std::time::Instant,
@@ -646,6 +654,7 @@ impl PreviewRing {
                 stride,
                 generation: control.generation(),
                 revision: control.revision(),
+                project_epoch: control.project_epoch,
                 pixel_source,
                 slot: slot_id,
                 // The frame ENTERS the presentation queue here. This stamp

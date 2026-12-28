@@ -116,6 +116,8 @@ impl StillDecode for ControlledDecode {
 fn request(id: u64, gen: u64, rev: u64, key: &str, source_ms: f64, provider: Arc<dyn FrameProvider>) -> (StillRequest, Arc<AtomicBool>) {
     let cancel = Arc::new(AtomicBool::new(false));
     let r = StillRequest {
+        diagnostic_id: 0,
+        parent_render_request_id: None,
         request_id: id, generation: gen, revision: rev, provider_key: key.to_string(),
         source_ref: StillSourceRef::from_source_ms(source_ms), source_ms,
         quality: StillQuality::Delivered, canonical: false, cancel: Arc::clone(&cancel),

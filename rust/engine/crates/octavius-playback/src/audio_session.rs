@@ -98,7 +98,10 @@ pub const SEEK_PREROLL_MAX_FRAMES: u64 = 96_000;
 /// 48 kHz Ã¢â‚¬â€ measured headroom against an 8 ms worker wake granularity; the
 /// benchmark in `deterministic_batch_8_streaming_acceptance` validates both
 /// 8 and 16).
-const DEFAULT_RING_BLOCKS: usize = 32;
+// 8192 stereo frames provide ~171 ms at 48 kHz. Desktop qualification
+// observed ~81 ms producer gaps exhausting the previous 4096-frame ring.
+// The larger queue increases the maximum queued-audio latency accordingly.
+const DEFAULT_RING_BLOCKS: usize = 64;
 /// PRA-08-FU1 Phase A: estimated PCM bytes (dry + rendered, ~2x the
 /// single-buffer estimate) prepared synchronously at `create` before the
 /// session installs. The single nearest clip to the priority position is
@@ -326,7 +329,79 @@ pub struct PrepReadiness {
 /// Lock-free transport/position/ring state shared between the control
 /// thread, the render worker and the output callback. The callback sees no
 /// mutex and no allocation Ã¢â‚¬â€ atomics only.
+// A bounded callback-side record; control readers never block the audio thread.
+struct UnderrunDiagnostics {
+    session_id: u64,
+    last_producer_write_ns: AtomicU64,
+    last_worker_block_ns: AtomicU64,
+    last_callback_duration_ns: AtomicU64,
+    producer_gap_ns: AtomicU64,
+    worker_block_ns: AtomicU64,
+    previous_callback_duration_ns: AtomicU64,
+    requested_frames: AtomicU64,
+    previous_device_callback_ns: AtomicU64,
+    sequence: AtomicU64,
+    generation: AtomicU64,
+    occupancy_before: AtomicU64,
+    generated: AtomicU64,
+    consumed: AtomicU64,
+    callback_ns: AtomicU64,
+    interval_ns: AtomicU64,
+    missing: AtomicU64,
+}
+static NEXT_AUDIO_DIAGNOSTIC_ID: AtomicU64 = AtomicU64::new(1);
+
+impl UnderrunDiagnostics {
+    fn new() -> Self {
+        Self {
+            session_id: NEXT_AUDIO_DIAGNOSTIC_ID.fetch_add(1, Ordering::Relaxed),
+            last_producer_write_ns: AtomicU64::new(0),
+            last_worker_block_ns: AtomicU64::new(0),
+            last_callback_duration_ns: AtomicU64::new(0),
+            producer_gap_ns: AtomicU64::new(0),
+            worker_block_ns: AtomicU64::new(0),
+            previous_callback_duration_ns: AtomicU64::new(0),
+            requested_frames: AtomicU64::new(0),
+            previous_device_callback_ns: AtomicU64::new(0),
+            sequence: AtomicU64::new(0),
+            generation: AtomicU64::new(0),
+            occupancy_before: AtomicU64::new(0),
+            generated: AtomicU64::new(0),
+            consumed: AtomicU64::new(0),
+            callback_ns: AtomicU64::new(0),
+            interval_ns: AtomicU64::new(0),
+            missing: AtomicU64::new(0),
+        }
+    }
+
+    fn snapshot(&self) -> Option<UnderrunObservation> {
+        for _ in 0..3 {
+            let seq = self.sequence.load(Ordering::Acquire);
+            if seq == 0 { return None; }
+            if seq & 1 != 0 { continue; }
+            let value = UnderrunObservation {
+                session_id: self.session_id,
+                producer_gap_ns: self.producer_gap_ns.load(Ordering::Relaxed),
+                worker_block_ns: self.worker_block_ns.load(Ordering::Relaxed),
+                previous_callback_duration_ns: self.previous_callback_duration_ns.load(Ordering::Relaxed),
+                requested_frames: self.requested_frames.load(Ordering::Relaxed),
+                event_sequence: seq / 2,
+                generation: self.generation.load(Ordering::Relaxed),
+                occupancy_before: self.occupancy_before.load(Ordering::Relaxed),
+                generated_frames: self.generated.load(Ordering::Relaxed),
+                consumed_frames: self.consumed.load(Ordering::Relaxed),
+                callback_ns: self.callback_ns.load(Ordering::Relaxed),
+                interval_ns: self.interval_ns.load(Ordering::Relaxed),
+                missing_frames: self.missing.load(Ordering::Relaxed),
+            };
+            if self.sequence.load(Ordering::Acquire) == seq { return Some(value); }
+        }
+        None
+    }
+}
+
 struct SharedIo {
+    underrun_diagnostics: UnderrunDiagnostics,
     ring: PcmRing,
     device_clock: crate::device_clock::DeviceClock,
     /// Continuous parameter mailbox (control Ã¢â€ â€™ worker, block-boundary).
@@ -561,6 +636,7 @@ impl SharedIo {
             device_status: AtomicU8::new(0),
             device_sample_rate: AtomicU32::new(SESSION_RATE),
             last_device_pcm_ms: AtomicU64::new(0),
+            underrun_diagnostics: UnderrunDiagnostics::new(),
             clock_origin: std::time::Instant::now(),
             alc_max_latency_frames: AtomicU64::new(0),
             swaps_adopted: AtomicU64::new(0),
@@ -651,6 +727,7 @@ impl SharedIo {
     }
 
     fn record_block_duration(&self, ns: u64) {
+        self.underrun_diagnostics.last_worker_block_ns.store(ns, Ordering::Relaxed);
         if let Ok(mut g) = self.block_durations_1s.lock() {
             g.push(ns);
         }
@@ -660,10 +737,19 @@ impl SharedIo {
     }
 
     fn record_callback_duration(&self, ns: u64) {
+        self.underrun_diagnostics.last_callback_duration_ns.store(ns, Ordering::Relaxed);
         self.callback_count.fetch_add(1, Ordering::Relaxed);
         if self.record_perf.load(Ordering::Relaxed) {
             self.callback_durations_ns.record(ns);
         }
+    }
+
+    fn record_generated(&self, frames: u64) {
+        self.generated_frames.fetch_add(frames, Ordering::Relaxed);
+        self.underrun_diagnostics.last_producer_write_ns.store(
+            self.clock_origin.elapsed().as_nanos().min(u64::MAX as u128) as u64,
+            Ordering::Release,
+        );
     }
 }
 
@@ -1578,10 +1664,30 @@ pub struct AudioClockObservation {
     pub source_position_x256: u64,
 }
 
+/// Last consumer starvation event. Times are monotonic offsets, not hardware time.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UnderrunObservation {
+    pub session_id: u64,
+    pub producer_gap_ns: u64,
+    pub worker_block_ns: u64,
+    pub previous_callback_duration_ns: u64,
+    pub requested_frames: u64,
+    pub event_sequence: u64,
+    pub generation: u64,
+    pub occupancy_before: u64,
+    pub generated_frames: u64,
+    pub consumed_frames: u64,
+    pub callback_ns: u64,
+    pub interval_ns: u64,
+    pub missing_frames: u64,
+}
+
 /// Immutable statistics snapshot for benchmarks and acceptance runs.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StreamStats {
+    pub last_underrun: Option<UnderrunObservation>,
     pub clock: Option<AudioClockObservation>,
     pub ring_blocks: usize,
     pub capacity_frames: u64,
@@ -4187,6 +4293,7 @@ impl AudioSession {
         let prep = self.prep_readiness();
 
         StreamStats {
+            last_underrun: self.shared.underrun_diagnostics.snapshot(),
             clock: self.clock_observation(),
             ring_blocks: self.shared.ring.capacity_frames() / BLOCK_FRAMES,
             capacity_frames: rs.capacity_frames,
@@ -4837,6 +4944,10 @@ fn drain_ring(
     let prebuffer = ((frames as u128 * SESSION_RATE as u128 * 2)
         .div_ceil(device_rate as u128) as u64)
         .min(shared.ring.capacity_frames() as u64);
+    let diagnostic = &shared.underrun_diagnostics;
+    let previous_ns = if is_device {
+        diagnostic.previous_device_callback_ns.swap(callback_ns, Ordering::Relaxed)
+    } else { 0 };
     let held = resampler.as_deref().map_or(0, |converter| converter.held_frames(gen));
     let priming = is_device
         && !shared.device_clock_recent()
@@ -4854,6 +4965,7 @@ fn drain_ring(
         shared.release_consumer();
         return;
     }
+    let occupancy_before = shared.ring.occupancy_frames().saturating_add(held);
     let mut f = 0usize;
     let mut consumed_advance = 0u64;
     while f < frames && consumed_x256.saturating_add(consumed_advance) < total.saturating_mul(256) {
@@ -4879,6 +4991,20 @@ fn drain_ring(
     let missing = (frames - f).min(remaining_after_out);
     if missing > 0 {
         let underrun_f = missing as u64;
+        // The consumer owns this record. No allocation, logging or locks.
+        diagnostic.sequence.fetch_add(1, Ordering::AcqRel);
+        diagnostic.producer_gap_ns.store(callback_ns.saturating_sub(diagnostic.last_producer_write_ns.load(Ordering::Acquire)), Ordering::Relaxed);
+        diagnostic.worker_block_ns.store(diagnostic.last_worker_block_ns.load(Ordering::Relaxed), Ordering::Relaxed);
+        diagnostic.previous_callback_duration_ns.store(diagnostic.last_callback_duration_ns.load(Ordering::Relaxed), Ordering::Relaxed);
+        diagnostic.requested_frames.store(frames as u64, Ordering::Relaxed);
+        diagnostic.generation.store(gen, Ordering::Relaxed);
+        diagnostic.occupancy_before.store(occupancy_before, Ordering::Relaxed);
+        diagnostic.generated.store(shared.generated_frames.load(Ordering::Relaxed), Ordering::Relaxed);
+        diagnostic.consumed.store(shared.consumed_output_frames.load(Ordering::Relaxed), Ordering::Relaxed);
+        diagnostic.callback_ns.store(callback_ns, Ordering::Relaxed);
+        diagnostic.interval_ns.store(if previous_ns == 0 { 0 } else { callback_ns.saturating_sub(previous_ns) }, Ordering::Relaxed);
+        diagnostic.missing.store(underrun_f, Ordering::Relaxed);
+        diagnostic.sequence.fetch_add(1, Ordering::Release);
         shared.ring.add_underrun(underrun_f);
         let win_start = shared.underrun_window_start_frame.load(Ordering::Relaxed);
         let count = if position >= win_start && position - win_start < SESSION_RATE as u64 {
@@ -5948,7 +6074,7 @@ fn render_worker_main(shared: Arc<SharedIo>, stop: Arc<AtomicBool>) {
                 let _guard = shared.plan.lock().unwrap();
                 if shared.generation.load(Ordering::Acquire) == local_gen {
                     shared.ring.write_block(&flush_buf[..k * 2]);
-                    shared.generated_frames.fetch_add(k as u64, Ordering::Relaxed);
+                    shared.record_generated(k as u64);
                     src_pos += k as f64;
                 }
                 continue;
@@ -5984,7 +6110,7 @@ fn render_worker_main(shared: Arc<SharedIo>, stop: Arc<AtomicBool>) {
                         let _guard = shared.plan.lock().unwrap();
                         if shared.generation.load(Ordering::Acquire) == local_gen {
                             shared.ring.write_block(&inter[..emit_n * 2]);
-                            shared.generated_frames.fetch_add(emit_n as u64, Ordering::Relaxed);
+                            shared.record_generated(emit_n as u64);
                             src_pos += emit_n as f64;
                         }
                     } else {
@@ -6192,7 +6318,7 @@ fn render_worker_main(shared: Arc<SharedIo>, stop: Arc<AtomicBool>) {
                         shared.ring.write_block(&out_buf[..k * 2])
                     };
                     debug_assert_eq!(written, k, "ring capacity always holds k frames");
-                    shared.generated_frames.fetch_add(k as u64, Ordering::Relaxed);
+                    shared.record_generated(k as u64);
                     src_pos += k as f64;
                 }
             } else {
@@ -6332,7 +6458,7 @@ fn emit_rate_converted(
         if written == 0 {
             break;
         }
-        shared.generated_frames.fetch_add(emitted as u64, Ordering::Relaxed);
+        shared.record_generated(emitted as u64);
         *src_pos += emitted as f64 * rate;
         shared
             .source_frames
@@ -9810,6 +9936,10 @@ mod tests {
         fill_f32(&session.shared, 2, &mut out);
         assert!(out.iter().all(|&s| s == 0.0), "starved callback must emit silence, never torn PCM");
         assert_eq!(session.shared.ring.underrun_frames(), 128);
+        let observation = session.stream_stats().last_underrun.expect("starvation recorded");
+        assert_eq!(observation.missing_frames, 128);
+        assert_eq!(observation.occupancy_before, 0);
+        assert_eq!(observation.generation, session.shared.generation.load(Ordering::Acquire));
         // Recovery: remove the delay; the worker catches up; audio resumes.
         session.inject_worker_delay_ns(0);
         std::thread::sleep(std::time::Duration::from_millis(200));

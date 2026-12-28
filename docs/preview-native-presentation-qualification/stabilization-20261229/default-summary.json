@@ -1,0 +1,97 @@
+{
+  "events": {
+    "clock_anchor": 1,
+    "startup": 18,
+    "ipc_enter": 11,
+    "request_admitted": 10,
+    "scheduler_enqueue": 10,
+    "scheduler_start": 10,
+    "render_begin": 10,
+    "snapshot_ready": 10,
+    "peek_begin": 9,
+    "peek_miss": 9,
+    "still_submit": 9,
+    "decoder_start": 9,
+    "decoder_end": 9,
+    "still_wait_complete": 9,
+    "raster_complete": 10,
+    "still_present": 8,
+    "scheduler_complete": 10,
+    "ipc_complete": 10,
+    "audio_session_sample": 122,
+    "cancel_checkpoint": 1,
+    "live_present": 3169
+  },
+  "wall_spans": {
+    "decoder_build": {
+      "n": 1,
+      "p50_ms": 429.812,
+      "p95_ms": 429.812,
+      "max_ms": 429.812
+    },
+    "decoder_seek": {
+      "n": 2,
+      "p50_ms": 3.02,
+      "p95_ms": 13.7,
+      "max_ms": 13.7
+    },
+    "live_present": {
+      "n": 3169,
+      "p50_ms": 4.606,
+      "p95_ms": 12.103,
+      "max_ms": 60.875
+    },
+    "raster_complete": {
+      "n": 10,
+      "p50_ms": 20.821,
+      "p95_ms": 533.933,
+      "max_ms": 533.933
+    },
+    "scheduler_complete": {
+      "n": 10,
+      "p50_ms": 22.962,
+      "p95_ms": 550.052,
+      "max_ms": 550.052
+    },
+    "scheduler_start": {
+      "n": 10,
+      "p50_ms": 0.044,
+      "p95_ms": 0.773,
+      "max_ms": 0.773
+    },
+    "snapshot_ready": {
+      "n": 10,
+      "p50_ms": 0.008,
+      "p95_ms": 0.045,
+      "max_ms": 0.045
+    },
+    "still_present": {
+      "n": 8,
+      "p50_ms": 1.253,
+      "p95_ms": 13.959,
+      "max_ms": 13.959
+    }
+  },
+  "audio": {
+    "samples": 122,
+    "max_underrun_frames": 448,
+    "capacities": [
+      4096
+    ],
+    "last_underrun": {
+      "callbackNs": 78532271000,
+      "consumedFrames": 2462848,
+      "eventSequence": 2,
+      "generatedFrames": 2497419,
+      "generation": 11,
+      "intervalNs": 8699500,
+      "missingFrames": 224,
+      "occupancyBefore": 256,
+      "previousCallbackDurationNs": 21600,
+      "producerGapNs": 80919500,
+      "requestedFrames": 480,
+      "sessionId": 1,
+      "workerBlockNs": 5800
+    }
+  }
+}

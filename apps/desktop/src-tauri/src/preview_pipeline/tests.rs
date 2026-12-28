@@ -486,6 +486,7 @@
             skipped_sources: vec![],
         };
         let descriptor = FrameDescriptor {
+            project_epoch: uuid::Uuid::nil(),
             sequence: 1,
             ring_sequence: 0,
             frame_index: 0,
@@ -665,6 +666,7 @@
                 .expect("root sequence exists")
                 .fps = root_fps;
             let snapshot = RenderSnapshot {
+                project_epoch: uuid::Uuid::nil(),
                 revision: 0,
                 complete: true,
                 project: Arc::new(project.clone()),
@@ -932,6 +934,7 @@
     #[test]
     fn cancelled_preview_render_returns_no_frame() {
         let snapshot = RenderSnapshot {
+            project_epoch: uuid::Uuid::nil(),
             revision: 0,
             complete: true,
             project: Arc::new(octavius_core::model::create_empty_project("")),
@@ -973,6 +976,7 @@
         assert!(!cache.is_fresh());
         let project = Arc::new(octavius_core::model::create_empty_project(""));
         let snap = RenderSnapshot {
+            project_epoch: uuid::Uuid::nil(),
             revision: 0,
             complete: true,
             // Derived before `project` is moved by the shorthand below.
@@ -999,6 +1003,7 @@
         // A rebuild against the new revision restores freshness.
         let project2 = Arc::new(octavius_core::model::create_empty_project(""));
         cache.publish(RenderSnapshot {
+            project_epoch: uuid::Uuid::nil(),
             revision: 0,
             complete: true,
             state: Arc::new(octavius_playback::scene::project_to_state(&project2)),
@@ -1014,6 +1019,7 @@
     fn reuse_test_snapshot(revision: u64) -> RenderSnapshot {
         let project = Arc::new(octavius_core::model::create_empty_project(""));
         RenderSnapshot {
+            project_epoch: uuid::Uuid::nil(),
             revision,
             complete: true,
             state: Arc::new(octavius_playback::scene::project_to_state(&project)),
@@ -1187,6 +1193,7 @@
         let cache = SnapshotCache::new();
         let project = Arc::new(octavius_core::model::create_empty_project(""));
         cache.publish(RenderSnapshot {
+            project_epoch: uuid::Uuid::nil(),
             revision: 0,
             complete: true,
             project: Arc::clone(&project),
@@ -1202,6 +1209,7 @@
         cache.invalidate();
         assert!(!cache.publish_if_current(
             RenderSnapshot {
+                project_epoch: uuid::Uuid::nil(),
                 revision: 0,
                 complete: true,
                 // Derived before `project` is moved by the shorthand below.
@@ -1267,6 +1275,7 @@
     fn incomplete_snapshot_is_served_but_never_fresh() {
         let cache = SnapshotCache::new();
         cache.publish(RenderSnapshot {
+            project_epoch: uuid::Uuid::nil(),
             revision: 0,
             complete: false,
             project: Arc::new(octavius_core::model::create_empty_project("")),
@@ -1521,6 +1530,7 @@
         // a different stage (already covered). This test isolates the
         // clock → scheduler → render → delivery advancement invariant.
         let snapshot = std::sync::Arc::new(RenderSnapshot {
+            project_epoch: uuid::Uuid::nil(),
             revision: 0,
             complete: true,
             project: Arc::new(project.clone()),
@@ -1742,6 +1752,7 @@
     fn collect_skipped_lists_sources_not_in_provider_map() {
         // No providers for any source — every required source is "skipped".
         let snap = RenderSnapshot {
+            project_epoch: uuid::Uuid::nil(),
             revision: 0,
             complete: true,
             project: Arc::new(octavius_core::model::create_empty_project("")),
@@ -1759,6 +1770,7 @@
 
         // Every source present → no skips.
         let snap_all_present = RenderSnapshot {
+            project_epoch: uuid::Uuid::nil(),
             revision: 0,
             complete: true,
             project: Arc::new(octavius_core::model::create_empty_project("")),
@@ -1797,6 +1809,7 @@
     #[test]
     fn collect_skipped_names_never_attempted_sources_the_failure_map_omits() {
         let snap = RenderSnapshot {
+            project_epoch: uuid::Uuid::nil(),
             revision: 0,
             complete: true,
             project: Arc::new(octavius_core::model::create_empty_project("")),
@@ -1842,6 +1855,7 @@
         .expect("motion-graphic clip fixture");
         project.clips.insert("mg1".to_string(), clip);
         let snap = RenderSnapshot {
+            project_epoch: uuid::Uuid::nil(),
             revision: 0,
             complete: true,
             project: Arc::new(project.clone()),

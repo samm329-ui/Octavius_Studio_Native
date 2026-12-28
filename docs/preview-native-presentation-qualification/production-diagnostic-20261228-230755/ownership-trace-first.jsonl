@@ -1,0 +1,6 @@
+{"event":"visibility_request","fields":{"attached":false,"visible":true},"timestamp_ms":1798480297447}
+{"event":"visibility_request","fields":{"attached":true,"visible":true},"timestamp_ms":1798480297494}
+{"event":"present_outcome","fields":{"device_generation":1,"error":null,"frame_index":0,"height":400,"outcome":"presented","width":225},"timestamp_ms":1798480298478}
+{"event":"visibility_transition","fields":{"desired":true},"timestamp_ms":1798480298480}
+{"event":"win32_visibility","fields":{"actual":true,"requested":true},"timestamp_ms":1798480298483}
+{"event":"window_composition","fields":{"center_hit_class":"OCTAVIUS_PREVIEW_SURFACE","center_hit_is_preview":true,"class":"OCTAVIUS_PREVIEW_SURFACE","extended_style":0,"parent_class":"Tauri Window","previous_sibling_class":null,"screen_rect":[487,154,1198,554],"style":1442840576},"timestamp_ms":1798480298484}

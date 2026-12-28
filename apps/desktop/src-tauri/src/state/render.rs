@@ -309,6 +309,11 @@ impl AppState {
         let check_cancel = |cp: CancelCheckpoint| -> Result<(), String> {
             if job_cancel.is_some_and(|c| c.is_cancelled())
                 || private_cancel.as_ref().is_some_and(|c| c.load(Ordering::Acquire)) {
+                crate::preview_production_diag::event("cancel_checkpoint", || serde_json::json!({
+                    "parent_render_request_id":req_id, "checkpoint":format!("{cp:?}"),
+                    "scheduler_cancelled":job_cancel.is_some_and(|c| c.is_cancelled()),
+                    "private_cancelled":private_cancel.as_ref().is_some_and(|c| c.load(Ordering::Acquire))
+                }));
                 self.render_scheduler.note_checkpoint_cancel(cp);
                 return Err(RENDER_SUPERSEDED_MESSAGE.to_string());
             }
@@ -347,6 +352,10 @@ impl AppState {
                 )
             }
         };
+        crate::preview_production_diag::event("render_begin", || serde_json::json!({
+            "request_id":req_id,"generation":generation,"revision":revision,
+            "timeline_ms":time_ms,"reason":reason
+        }));
         // Export inspection is independent of program seeks and playback generations.
         // It still belongs to one project lifetime and one content revision.
         let output_is_current = || match private_project_epoch {
@@ -391,7 +400,24 @@ impl AppState {
         let snapshot = ensure_snapshot_with_budget(self, snapshot_budget).ok_or_else(|| {
             "preview snapshot unavailable: no render state has been built yet".to_string()
         })?;
+        if snapshot.project_epoch != self.store.lock().epoch() {
+            return Err(RENDER_SUPERSEDED_MESSAGE.to_string());
+        }
         let snapshot_us = snapshot_t0.elapsed().as_micros() as u64;
+        crate::preview_production_diag::event("snapshot_ready", || serde_json::json!({
+            "request_id":req_id,"generation":generation,"revision":revision,"snapshot_us":snapshot_us,
+            "project_epoch":snapshot.project_epoch.to_string(),
+            "time_ms":time_ms,"snapshot_revision":snapshot.revision,"complete":snapshot.complete,
+            "project_clip_count":snapshot.project.clips.len(),"state_clip_count":snapshot.state.clips.len(),
+            "project_active":snapshot.project.clips.values()
+                .filter(|c| c.display.from <= time_ms && time_ms < c.display.to).take(16)
+                .map(|c| serde_json::json!({"id":c.id,"track":c.track_id,"from":c.display.from,"to":c.display.to}))
+                .collect::<Vec<_>>(),
+            "state_active":snapshot.state.clips.iter()
+                .filter(|c| c.display.from <= time_ms && time_ms < c.display.to).take(16)
+                .map(|c| serde_json::json!({"id":c.id,"track":c.track_id,"from":c.display.from,"to":c.display.to}))
+                .collect::<Vec<_>>()
+        }));
         // Phase 5: invalidate retained pixels when the expected composition
         // structure changes (clip transition, asset replacement, relink or a
         // relevant revision) — no explicit asset-replacement command needed.
@@ -560,11 +586,12 @@ impl AppState {
                         decode_config,
                         Some(render_deadline),
                         job_cancel.map(|c| c.arc()),
-                    );
+                    ).with_parent_render_request_id(req_id);
                     (key.clone(), std::sync::Arc::new(w) as std::sync::Arc<dyn ner_decoder::FrameProvider>)
                 })
                 .collect();
             let still_snapshot = preview_pipeline::RenderSnapshot {
+                project_epoch: snapshot.project_epoch,
                 revision: snapshot.revision,
                 complete: snapshot.complete,
                 project: Arc::clone(&snapshot.project),
@@ -574,6 +601,7 @@ impl AppState {
                 font_store: Arc::clone(&snapshot.font_store),
                 font_key: snapshot.font_key.clone(),
             };
+            let raster_started = std::time::Instant::now();
             let render_result = preview_pipeline::render_frame_cancellable(
                 &mut *paused_ctx,
                 &still_snapshot,
@@ -585,6 +613,14 @@ impl AppState {
                 &cancel,
                 raster_scale,
             );
+            crate::preview_production_diag::event("raster_complete", || serde_json::json!({
+                "request_id":req_id,"generation":generation,"revision":revision,
+                "project_epoch":snapshot.project_epoch.to_string(),
+                "elapsed_us":raster_started.elapsed().as_micros() as u64,
+                "success":render_result.is_ok(),
+                "scene_timing":render_result.as_ref().ok().and_then(|r| r.as_ref())
+                    .map(|(_, t)| crate::preview_production_diag::scene_timing(t))
+            }));
             // Drain the frame's primary-fetch failures BEFORE releasing the
             // context: a provider-present fetch failure leaves unwritten
             // (black) pixels for real media, and publishing those as a valid
@@ -593,8 +629,20 @@ impl AppState {
             // the error; the next request recovers. Missing providers
             // (offline media) stay tolerant â€” the skip list reports them.
             let fetch_failures = paused_ctx.take_fetch_failures();
+            if !fetch_failures.is_empty() {
+                crate::preview_production_diag::event("fetch_failures", || serde_json::json!({
+                    "request_id":req_id,"generation":generation,"revision":revision,
+                    "failures":fetch_failures.iter().map(|f| serde_json::json!({
+                        "clip_id":f.clip_id,"node_id":f.node_id,"source_ms":f.local_time_ms,
+                        "reason":format!("{:?}", f.reason)
+                    })).collect::<Vec<_>>()
+                }));
+            }
             paused_ctx.set_readback_enabled(previous_readback);
             drop(paused_ctx);
+            let render_result = complete_raster_if_current(render_result, || {
+                check_cancel(CancelCheckpoint::PostRaster)
+            })?;
             let output = render_result.map_err(|e| {
                 if private_project_epoch.is_none() {
                     let _gate = self.native_presentation_gate.lock();
@@ -654,8 +702,24 @@ impl AppState {
             if !output_is_current() {
                 return Err(RENDER_SUPERSEDED_MESSAGE.to_string());
             }
+            // Fence the physical present against Store::replace_project.
+            // The store lock is released before tracing or updating caches.
+            let store = self.store.lock();
+            if snapshot.project_epoch != store.epoch() {
+                return Err(RENDER_SUPERSEDED_MESSAGE.to_string());
+            }
             let published = self.still_publish_identity(generation, revision, frame_index, time_ms);
-            match crate::preview_surface::present(self, &rendered)? {
+            let present_started = std::time::Instant::now();
+            let present_result = crate::preview_surface::present(self, &rendered);
+            drop(store);
+            crate::preview_production_diag::event("still_present", || serde_json::json!({
+                "request_id":req_id,"generation":generation,"revision":revision,
+                "project_epoch":snapshot.project_epoch.to_string(),
+                "frame_index":frame_index,"timeline_ms":time_ms,
+                "elapsed_us":present_started.elapsed().as_micros() as u64,
+                "outcome":format!("{present_result:?}")
+            }));
+            match present_result? {
                 ner_gpu::PresentResult::Presented => {
                     let sequence = self.native_presentation_sequence.fetch_add(1, Ordering::AcqRel) + 1;
                     crate::preview_surface::trace_frame(self, &rendered, published,
@@ -760,6 +824,34 @@ impl AppState {
             skipped_sources: skipped,
             revision,
         })
+    }
+}
+
+/// Check supersession before interpreting a completed raster's provider errors.
+/// A cancelled provider wait can otherwise be reported as a decode failure.
+fn complete_raster_if_current<T>(
+    result: T,
+    check_cancel: impl FnOnce() -> Result<(), String>,
+) -> Result<T, String> {
+    check_cancel()?;
+    Ok(result)
+}
+
+#[cfg(test)]
+mod raster_completion_tests {
+    use super::complete_raster_if_current;
+
+    #[test]
+    fn superseded_raster_does_not_report_a_provider_error() {
+        let provider_result: Result<(), &str> = Err("stream wait cancelled");
+        assert_eq!(
+            complete_raster_if_current(provider_result, || Err("superseded".into())),
+            Err("superseded".into())
+        );
+        assert_eq!(
+            complete_raster_if_current(provider_result, || Ok(())),
+            Ok(Err("stream wait cancelled"))
+        );
     }
 }
 

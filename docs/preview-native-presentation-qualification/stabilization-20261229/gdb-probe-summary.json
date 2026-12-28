@@ -1,0 +1,122 @@
+{
+  "cancel_cold / initial_seek_call / error": {
+    "n": 6,
+    "p50_ms": 2.209,
+    "p95_ms": 8.201,
+    "max_ms": 8.201
+  },
+  "cancel_cold / paused_state / error": {
+    "n": 6,
+    "p50_ms": 99.061,
+    "p95_ms": 239.186,
+    "max_ms": 239.186
+  },
+  "cancel_cold / preroll_pull / error": {
+    "n": 6,
+    "p50_ms": 100.994,
+    "p95_ms": 183.586,
+    "max_ms": 183.586
+  },
+  "cancel_cold / total / error": {
+    "n": 6,
+    "p50_ms": 303.039,
+    "p95_ms": 360.861,
+    "max_ms": 360.861
+  },
+  "cancel_cold / window_build / error": {
+    "n": 6,
+    "p50_ms": 302.574,
+    "p95_ms": 360.179,
+    "max_ms": 360.179
+  },
+  "cold / initial_seek_call / frame": {
+    "n": 12,
+    "p50_ms": 2.274,
+    "p95_ms": 4.399,
+    "max_ms": 4.399
+  },
+  "cold / paused_state / frame": {
+    "n": 12,
+    "p50_ms": 59.221,
+    "p95_ms": 2073.509,
+    "max_ms": 2073.509
+  },
+  "cold / preroll_pull / frame": {
+    "n": 12,
+    "p50_ms": 82.124,
+    "p95_ms": 376.957,
+    "max_ms": 376.957
+  },
+  "cold / total / frame": {
+    "n": 12,
+    "p50_ms": 185.845,
+    "p95_ms": 3958.161,
+    "max_ms": 3958.161
+  },
+  "cold / window_build / frame": {
+    "n": 12,
+    "p50_ms": 157.797,
+    "p95_ms": 3919.843,
+    "max_ms": 3919.843
+  },
+  "far / seek / frame": {
+    "n": 12,
+    "p50_ms": 2.572,
+    "p95_ms": 7.369,
+    "max_ms": 7.369
+  },
+  "far / total / frame": {
+    "n": 12,
+    "p50_ms": 37.171,
+    "p95_ms": 68.412,
+    "max_ms": 68.412
+  },
+  "memo / total / frame": {
+    "n": 48,
+    "p50_ms": 1.371,
+    "p95_ms": 3.099,
+    "max_ms": 5.104
+  },
+  "near / total / frame": {
+    "n": 12,
+    "p50_ms": 2.197,
+    "p95_ms": 11.428,
+    "max_ms": 11.428
+  },
+  "rebuild / initial_seek_call / frame": {
+    "n": 12,
+    "p50_ms": 2.916,
+    "p95_ms": 9.173,
+    "max_ms": 9.173
+  },
+  "rebuild / paused_state / frame": {
+    "n": 12,
+    "p50_ms": 30.063,
+    "p95_ms": 122.235,
+    "max_ms": 122.235
+  },
+  "rebuild / preroll_pull / frame": {
+    "n": 12,
+    "p50_ms": 120.155,
+    "p95_ms": 369.606,
+    "max_ms": 369.606
+  },
+  "rebuild / retire / frame": {
+    "n": 12,
+    "p50_ms": 12.377,
+    "p95_ms": 38.589,
+    "max_ms": 38.589
+  },
+  "rebuild / total / frame": {
+    "n": 12,
+    "p50_ms": 227.242,
+    "p95_ms": 796.421,
+    "max_ms": 796.421
+  },
+  "rebuild / window_build / frame": {
+    "n": 12,
+    "p50_ms": 171.787,
+    "p95_ms": 544.803,
+    "max_ms": 544.803
+  }
+}

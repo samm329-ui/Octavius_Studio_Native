@@ -7,6 +7,8 @@
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::Mutex;
+use std::time::Instant;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 fn now_us() -> u64 {
@@ -23,9 +25,44 @@ pub struct DecodeTimeline {
     pub cancel_observed_us: AtomicU64,
     pub child_terminated_us: AtomicU64,
     pub child_reaped_us: AtomicU64,
+    diagnostic_start: Option<Instant>,
+    diagnostic_stages: Mutex<Vec<DecodeStage>>,
+}
+
+/// Optional, bounded timings for a single production still acquisition.
+#[derive(Debug, Clone)]
+pub struct DecodeStage {
+    pub stage: &'static str,
+    pub elapsed_us: u64,
+    pub detail: Option<String>,
 }
 
 impl DecodeTimeline {
+    pub fn diagnostics_enabled(&self) -> bool {
+        self.diagnostic_start.is_some()
+    }
+
+    pub fn with_diagnostics() -> Self {
+        Self { diagnostic_start: Some(Instant::now()), ..Self::default() }
+    }
+
+    pub fn mark(&self, stage: &'static str, detail: impl FnOnce() -> Option<String>) {
+        let Some(start) = self.diagnostic_start else { return };
+        let mut stages = self.diagnostic_stages.lock().unwrap_or_else(|p| p.into_inner());
+        // Polling can revisit the same reusable window many times. Preserve
+        // space for the terminal frame/queue markers in the bounded trace.
+        if stage == "window_reuse" && stages.last().is_some_and(|s| s.stage == stage) {
+            return;
+        }
+        if stages.len() < 32 {
+            stages.push(DecodeStage { stage, elapsed_us: start.elapsed().as_micros() as u64, detail: detail() });
+        }
+    }
+
+    pub fn diagnostic_stages(&self) -> Vec<DecodeStage> {
+        self.diagnostic_stages.lock().unwrap_or_else(|p| p.into_inner()).clone()
+    }
+
     pub fn cancel_observed_us(&self) -> u64 {
         self.cancel_observed_us.load(Ordering::Relaxed)
     }
@@ -91,6 +128,19 @@ pub(crate) fn note_child_killed_and_reaped() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn diagnostic_stages_are_opt_in_and_bounded() {
+        let off = DecodeTimeline::default();
+        off.mark("ignored", || panic!("disabled detail must not be evaluated"));
+        assert!(off.diagnostic_stages().is_empty());
+        let on = DecodeTimeline::with_diagnostics();
+        for _ in 0..40 { on.mark("seek", || Some("original error".into())); }
+        let stages = on.diagnostic_stages();
+        assert_eq!(stages.len(), 32);
+        assert_eq!(stages[0].detail.as_deref(), Some("original error"));
+        assert!(stages.windows(2).all(|w| w[0].elapsed_us <= w[1].elapsed_us));
+    }
 
     #[test]
     fn timeline_scope_records_cancel_and_reap_without_leaking() {

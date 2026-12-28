@@ -1034,8 +1034,13 @@ impl Drop for PipelineTeardown {
 /// Wait, with a bounded deadline, for an asynchronous state change to settle.
 /// `seek_simple` fails on a pipeline that has not prerolled yet.
 fn wait_for_state(pipeline: &Pipeline, target: State, timeout: Duration) -> Result<()> {
+    wait_for_state_cancel(pipeline, target, timeout, None)
+}
+
+fn wait_for_state_cancel(pipeline: &Pipeline, target: State, timeout: Duration, cancel: Option<&AtomicBool>) -> Result<()> {
     let deadline = Instant::now() + timeout;
     while pipeline.current_state() != target {
+        check_still_cancel(cancel)?;
         if Instant::now() >= deadline {
             // Both states, so a failed transition (pipeline stuck in READY
             // because a decoder could not allocate) is distinguishable from a
@@ -1084,6 +1089,13 @@ fn acquire_gst_window_guard(essential: bool) -> Result<crate::streaming::types::
 /// exists so the fallback can be measured under the real application pipeline
 /// rather than only in an isolated gst-launch; unset or any other value keeps
 /// the default GPU-first selection, so normal behaviour is unchanged.
+fn check_still_cancel(cancel: Option<&AtomicBool>) -> Result<()> {
+    if cancel.is_some_and(|flag| flag.load(Ordering::Acquire)) {
+        return Err(crate::preview_cancel_error());
+    }
+    Ok(())
+}
+
 fn build_window(
     path: &Path,
     width: u32,
@@ -1094,7 +1106,10 @@ fn build_window(
     fps: f64,
     format: StreamPixelFormat,
     essential: bool,
+    diagnostics: Option<&crate::DecodeTimeline>,
+    cancel: Option<&AtomicBool>,
 ) -> Result<GstWindow> {
+    check_still_cancel(cancel)?;
     let forced_software = std::env::var("OCTAVIUS_PREVIEW_CONVERT")
         .map(|value| value.eq_ignore_ascii_case("software"))
         .unwrap_or(false);
@@ -1107,9 +1122,10 @@ fn build_window(
         && ElementFactory::find("d3d11download").is_some();
     if gpu_available {
         let guard = acquire_gst_window_guard(essential)?;
-        match build_window_path(path, width, height, start_ms, consumer, epoch, true, fps, format, guard) {
+        match build_window_path(path, width, height, start_ms, consumer, epoch, true, fps, format, guard, diagnostics, cancel) {
             Ok(window) => return Ok(window),
             Err(error) => {
+                check_still_cancel(cancel)?;
                 tracing::warn!(
                     target: "ner_decoder",
                     consumer,
@@ -1120,7 +1136,8 @@ fn build_window(
         }
     }
     let guard = acquire_gst_window_guard(essential)?;
-    build_window_path(path, width, height, start_ms, consumer, epoch, false, fps, format, guard)
+    check_still_cancel(cancel)?;
+    build_window_path(path, width, height, start_ms, consumer, epoch, false, fps, format, guard, diagnostics, cancel)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1135,7 +1152,13 @@ fn build_window_path(
     fps: f64,
     format: StreamPixelFormat,
     window_guard: crate::streaming::types::GlobalWindowGuard,
+    diagnostics: Option<&crate::DecodeTimeline>,
+    cancel: Option<&AtomicBool>,
 ) -> Result<GstWindow> {
+    check_still_cancel(cancel)?;
+    let mark = |stage| {
+        if let Some(timeline) = diagnostics { timeline.mark(stage, || None); }
+    };
     let caps = gstreamer::Caps::builder("video/x-raw")
         .field(
             "format",
@@ -1260,8 +1283,12 @@ fn build_window_path(
     let ended = Arc::new(AtomicBool::new(false));
     let error = Arc::new(Mutex::new(String::new()));
 
+    mark("preroll_begin");
+    mark("state_paused_begin");
     pipeline.set_state(State::Paused)?;
-    wait_for_state(&pipeline, State::Paused, Duration::from_secs(3))?;
+    wait_for_state_cancel(&pipeline, State::Paused, Duration::from_secs(3), cancel)?;
+    check_still_cancel(cancel)?;
+    mark("state_paused_end");
 
     // Record which decoder decodebin actually selected. Hardware decode is
     // never assumed: `d3d11*` means hardware, `avdec_*` means software.
@@ -1298,16 +1325,38 @@ fn build_window_path(
         // appsink async=false lets the pipeline report Paused before decodebin
         // has linked its dynamic video pad. A state alone is not preroll.
         // Wait for a real video preroll before issuing the initial seek.
-        if appsink.try_pull_preroll(Some(ClockTime::from_seconds(3))).is_none() {
+        mark("preroll_pull_begin");
+        let deadline = Instant::now() + Duration::from_secs(3);
+        let preroll = loop {
+            check_still_cancel(cancel)?;
+            if let Some(sample) = appsink.try_pull_preroll(Some(ClockTime::from_mseconds(50))) {
+                break Some(sample);
+            }
+            if Instant::now() >= deadline { break None; }
+        };
+        mark("preroll_pull_end");
+        check_still_cancel(cancel)?;
+        if preroll.is_none() {
             return Err(anyhow!("video preroll unavailable before initial seek"));
         }
+        drop(preroll);
+        mark("initial_seek_begin");
+        mark("initial_seek_call_begin");
         appsink.seek_simple(
             SeekFlags::FLUSH | SeekFlags::ACCURATE,
             ClockTime::from_mseconds(start_ms.max(0.0) as u64),
         ).map_err(|error| anyhow!("initial seek failed: {error}; state={:?}, pending={:?}, gpu={use_gpu}",
             pipeline.current_state(), pipeline.pending_state()))?;
-        wait_for_state(&pipeline, State::Paused, Duration::from_secs(3))?;
+        mark("initial_seek_call_end");
+        check_still_cancel(cancel)?;
+        mark("initial_seek_state_begin");
+        wait_for_state_cancel(&pipeline, State::Paused, Duration::from_secs(3), cancel)?;
+        check_still_cancel(cancel)?;
+        mark("initial_seek_state_end");
+        mark("initial_seek_end");
     }
+    mark("preroll_end");
+    check_still_cancel(cancel)?;
     pipeline.set_state(State::Playing)?;
 
     let reader_queue = Arc::clone(&queue);
@@ -2232,6 +2281,8 @@ impl GStreamerVideoProvider {
             self.fps,
             self.preview_format(),
             false,
+            None,
+            None,
         );
         let build_us = build_t0.elapsed().as_micros() as u64;
         let window = match built {
@@ -2386,7 +2437,10 @@ impl GStreamerVideoProvider {
         &self,
         target_ms: f64,
         force_reposition: bool,
+        timeline: &crate::DecodeTimeline,
+        cancel: &AtomicBool,
     ) -> Result<(Arc<GstWindow>, u64)> {
+        check_still_cancel(Some(cancel))?;
         let (width, height) = self.preview_dims_still();
         let fd = self.frame_duration_ms();
         let existing = self.still_window.lock().unwrap().clone();
@@ -2403,14 +2457,20 @@ impl GStreamerVideoProvider {
                         .covers(target_ms, fd, *window.first_ms.lock().unwrap()),
                 );
                 if covers && !force_reposition {
+                    check_still_cancel(Some(cancel))?;
+                    timeline.mark("window_reuse", || None);
                     window.touch_last_served();
                     return Ok((window.clone(), lease));
                 }
                 // In-place seek: same pipeline, new epoch. `seek` resets the
                 // queue/held frame and revives an EOS-parked reader.
                 let epoch = self.next_epoch.fetch_add(1, Ordering::Relaxed);
-                match window.seek(target_ms, epoch) {
+                timeline.mark("seek_begin", || None);
+                let seek = window.seek(target_ms, epoch);
+                timeline.mark("seek_end", || seek.as_ref().err().map(|e| format!("{e:#}")));
+                match seek {
                     Ok(()) => {
+                        check_still_cancel(Some(cancel))?;
                         let lease = window.queue.access_lease.load(Ordering::Acquire);
                         return Ok((window, lease));
                     }
@@ -2421,13 +2481,16 @@ impl GStreamerVideoProvider {
                         // below; the rebuild itself is the single bounded
                         // retry, and its failure is propagated.
                         let pipeline_error = window.error.lock().unwrap().clone();
-                        tracing::warn!(
-                            target: "ner_decoder",
-                            target_ms = target_ms,
-                            error = %error,
-                            pipeline_error = %pipeline_error,
-                            "still window seek failed; retiring it and rebuilding once",
-                        );
+                        if !cancel.load(Ordering::Acquire) {
+                            timeline.mark("seek_failed_rebuild", || Some(format!("{error:#}; {pipeline_error}")));
+                            tracing::warn!(
+                                target: "ner_decoder",
+                                target_ms = target_ms,
+                                error = %error,
+                                pipeline_error = %pipeline_error,
+                                "still window seek failed; retiring it and rebuilding once",
+                            );
+                        }
                         let taken = {
                             let mut slot = self.still_window.lock().unwrap();
                             if slot.as_ref().is_some_and(|w| Arc::ptr_eq(w, &window)) {
@@ -2439,10 +2502,12 @@ impl GStreamerVideoProvider {
                         if taken.is_some() {
                             window.close();
                         }
+                        check_still_cancel(Some(cancel))?;
                     }
                 }
             }
             // Dead or insufficient geometry: retire it outside the lock.
+            timeline.mark("window_retire_begin", || None);
             let taken = {
                 let mut slot = self.still_window.lock().unwrap();
                 if slot.as_ref().is_some_and(|w| Arc::ptr_eq(w, &window)) {
@@ -2454,9 +2519,12 @@ impl GStreamerVideoProvider {
             if taken.is_some() {
                 window.close();
             }
+            timeline.mark("window_retire_end", || None);
         }
         let epoch = self.next_epoch.fetch_add(1, Ordering::Relaxed);
-        let window = Arc::new(build_window(
+        check_still_cancel(Some(cancel))?;
+        timeline.mark("window_build_begin", || None);
+        let built = build_window(
             &self.path,
             width,
             height,
@@ -2466,7 +2534,15 @@ impl GStreamerVideoProvider {
             self.fps,
             self.preview_format(),
             true,
-        )?);
+            Some(timeline),
+            Some(cancel),
+        );
+        timeline.mark("window_build_end", || built.as_ref().err().map(|e| format!("{e:#}")));
+        let window = Arc::new(built?);
+        if cancel.load(Ordering::Acquire) {
+            window.close();
+            return Err(crate::preview_cancel_error());
+        }
         let lease = window.queue.access_lease.load(Ordering::Acquire);
         let mut slot = self.still_window.lock().unwrap();
         if slot.is_none() {
@@ -2810,7 +2886,7 @@ impl FrameProvider for GStreamerVideoProvider {
         _consumer: &str,
         source_ms: f64,
         cancel: Arc<AtomicBool>,
-        _timeline: Arc<crate::DecodeTimeline>,
+        timeline: Arc<crate::DecodeTimeline>,
         timeout: Duration,
     ) -> Result<VideoFrame> {
         // Dedicated still acquisition (WP2.1/WP2.4): served exclusively by
@@ -2822,16 +2898,21 @@ impl FrameProvider for GStreamerVideoProvider {
             return Err(crate::preview_cancel_error());
         }
         if let Some(frame) = self.still_memo_get(source_ms) {
+            check_still_cancel(Some(&cancel))?;
+            timeline.mark("memo_hit", || None);
             return Ok(frame);
         }
+        timeline.mark("memo_miss", || None);
         let frame_duration = self.frame_duration_ms();
         let deadline = Instant::now() + timeout;
         let mut force_reposition = false;
+        let mut poll_sleeps = 0u64;
+        let mut sleep_us = 0u64;
         loop {
             if cancel.load(Ordering::Acquire) {
                 return Err(crate::preview_cancel_error());
             }
-            let (window, lease) = self.ensure_still_window(source_ms, force_reposition)?;
+            let (window, lease) = self.ensure_still_window(source_ms, force_reposition, &timeline, &cancel)?;
             force_reposition = false;
             if window.dead.load(Ordering::Acquire) {
                 return Err(anyhow!(window.error.lock().unwrap().clone()));
@@ -2845,10 +2926,13 @@ impl FrameProvider for GStreamerVideoProvider {
                 false,
                 lease,
             ) {
+                check_still_cancel(Some(&cancel))?;
                 // Frame pts may differ from the request at stream start
                 // (the clamp below); memoize under the REQUESTED index so a
                 // repeated still at this target is served identically.
                 self.still_memoize(source_ms, &frame);
+                timeline.mark("queue_poll_summary", || Some(format!("sleeps={poll_sleeps};sleep_us={sleep_us}")));
+                timeline.mark("frame_available", || None);
                 return Ok(frame);
             }
             if cancel.load(Ordering::Acquire) {
@@ -2869,12 +2953,14 @@ impl FrameProvider for GStreamerVideoProvider {
             ) {
                 StillPollAction::ServeOldest => {
                     if let Some(frame) = window.queue.take_oldest_owned(window_epoch) {
+                        check_still_cancel(Some(&cancel))?;
                         self.still_memoize(source_ms, &frame);
                         return Ok(frame);
                     }
                 }
                 StillPollAction::ServeNewestAtEos => {
                     if let Some(frame) = window.queue.take_newest_owned(window_epoch) {
+                        check_still_cancel(Some(&cancel))?;
                         self.still_memoize(source_ms, &frame);
                         return Ok(frame);
                     }
@@ -2915,7 +3001,12 @@ impl FrameProvider for GStreamerVideoProvider {
                 );
                 return Err(anyhow!("GStreamer still decode timed out"));
             }
+            let sleep_start = timeline.diagnostics_enabled().then(Instant::now);
             thread::sleep(Duration::from_millis(2));
+            if let Some(start) = sleep_start {
+                sleep_us = sleep_us.saturating_add(start.elapsed().as_micros() as u64);
+                poll_sleeps += 1;
+            }
         }
     }
 
@@ -2978,6 +3069,43 @@ impl Drop for GStreamerVideoProvider {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    #[ignore = "requires OCTAVIUS_TEST_GST_MEDIA and a working GStreamer installation"]
+    fn repeated_still_cancellation_then_success() {
+        use super::*;
+        use crate::FrameProvider;
+        let path = std::env::var_os("OCTAVIUS_TEST_GST_MEDIA").expect("fixture path");
+        let provider = GStreamerVideoProvider::open_blocking_with_timeout(
+            Path::new(&path), Duration::from_secs(5)).unwrap();
+        for i in 0..6 {
+            let cancel = Arc::new(AtomicBool::new(false));
+            let setter = Arc::clone(&cancel);
+            let trigger = thread::spawn(move || {
+                thread::sleep(Duration::from_millis(5));
+                setter.store(true, Ordering::Release);
+            });
+            let result = provider.decode_still_for("cancel-regression", 1000.0 + i as f64 * 400.0,
+                cancel, Arc::new(crate::DecodeTimeline::default()), Duration::from_secs(5));
+            trigger.join().unwrap();
+            let error = result.expect_err("cold acquisition should observe cancellation");
+            assert!(crate::is_preview_cancel_error(&error), "{error:#}");
+        }
+        let frame = provider.decode_still_for("cancel-regression", 3000.0,
+            Arc::new(AtomicBool::new(false)), Arc::new(crate::DecodeTimeline::default()),
+            Duration::from_secs(5)).unwrap();
+        assert!((frame.pts_ms - 3000.0).abs() < 100.0);
+    }
+
+    #[test]
+    fn still_cancellation_checkpoint_preserves_typed_error() {
+        use super::*;
+        let cancel = AtomicBool::new(false);
+        assert!(check_still_cancel(Some(&cancel)).is_ok());
+        cancel.store(true, Ordering::Release);
+        let error = check_still_cancel(Some(&cancel)).unwrap_err();
+        assert!(crate::is_preview_cancel_error(&error));
+        assert!(check_still_cancel(None).is_ok());
+    }
     use super::*;
 
     fn envelope(consumer: &str, window_epoch: u64, segment: u64, source_ms: f64) -> GstFrameEnvelope {

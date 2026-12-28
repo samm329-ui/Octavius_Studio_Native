@@ -98,6 +98,7 @@ impl LastFrameTap {
             width, height, rgba, ..Default::default()
         };
         let descriptor = FrameDescriptor {
+            project_epoch: uuid::Uuid::nil(),
             sequence, ring_sequence: 0, frame_index: identity.frame_index,
             timestamp_us: identity.timestamp_us, width, height,
             stride: width.saturating_mul(4), generation: identity.generation,
@@ -111,6 +112,7 @@ impl LastFrameTap {
         identity: &crate::preview_identity::FramePublishIdentity, sequence: u64)
     {
         let descriptor = FrameDescriptor {
+            project_epoch: uuid::Uuid::nil(),
             sequence, ring_sequence: 0, frame_index: identity.frame_index,
             timestamp_us: identity.timestamp_us, width: frame.width, height: frame.height,
             stride: frame.width.saturating_mul(4), generation: identity.generation,
@@ -312,6 +314,7 @@ mod oamr_tap_tests {
             ..Default::default()
         };
         let mut descriptor = FrameDescriptor {
+            project_epoch: uuid::Uuid::nil(),
             sequence: 1,
             ring_sequence: 0,
             frame_index: 0,

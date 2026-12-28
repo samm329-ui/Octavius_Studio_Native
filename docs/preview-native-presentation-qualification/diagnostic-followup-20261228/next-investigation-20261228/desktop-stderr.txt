@@ -1,0 +1,75 @@
+[startup-probe] probe-installed
+[startup-probe] stage=process-entry t_ms=10
+[startup-probe] stage=run-enter t_ms=26
+[startup-probe] stage=builder t_ms=30
+[startup-probe] stage=plugin-dialog t_ms=37
+[startup-probe] stage=plugin-fs t_ms=44
+[startup-probe] stage=state-new-enter t_ms=49
+[startup-probe] stage=state-new-exit t_ms=55
+[startup-probe] stage=handler-registered t_ms=68
+[startup-probe] stage=event-loop-enter t_ms=93
+[startup-probe] stage=setup-enter t_ms=1404
+[startup-probe] stage=gst-configured t_ms=1523
+[startup-probe] stage=app-data-ready t_ms=1540
+[startup-probe] stage=governor-started t_ms=1543
+[preview-service-timing] find_ffmpeg_ms=4
+[preview-service-timing] find_ffprobe_ms=0
+[preview-service-timing] store_open_ms=2305
+[preview-service-timing] reconcile_ms=0 (delegated to store::open)
+[preview-service-timing] status_broadcast_ms=0
+[preview-service-timing] worker_spawns_ms=0 total_ms=2316
+[startup-probe] stage=preview-service-bound t_ms=3865
+[startup-probe] stage=workers-spawned t_ms=3866
+[startup-probe] stage=setup-exit t_ms=3868
+[startup-probe] stage=window-shown t_ms=3918
+[startup-probe] stage=ipc-ready t_ms=5183
+[media-debug] assets base: C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects
+[media-debug] project assets dir: C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-299b5a64a5a34acbb8d3a\assets
+[media-debug] asset scope entry "$APPDATA/Octavius/**" -> "C:\\Users\\jishu\\AppData\\Roaming\\studio.octavius.editor\\Octavius\\**" covers_project_dir=false
+[media-debug] asset scope entry "$APPDATA/projects/**" -> "C:\\Users\\jishu\\AppData\\Roaming\\studio.octavius.editor\\projects\\**" covers_project_dir=true
+[media-debug] asset scope entry "$APPDATA/studio.octavius.editor/**" -> "C:\\Users\\jishu\\AppData\\Roaming\\studio.octavius.editor\\studio.octavius.editor\\**" covers_project_dir=false
+[media-debug] asset scope entry "$TEMP/native-export/**" -> "C:\\Users\\jishu\\AppData\\Local\\Temp\\native-export\\**" covers_project_dir=false
+[media-debug] asset scope entry "$HOME/Videos/**" -> "C:\\Users\\jishu\\Videos\\**" covers_project_dir=false
+[media-debug] asset scope entry "$HOME/Pictures/**" -> "C:\\Users\\jishu\\Pictures\\**" covers_project_dir=false
+[media-debug] asset scope entry "$HOME/Music/**" -> "C:\\Users\\jishu\\Music\\**" covers_project_dir=false
+[media-debug] asset scope entry "$HOME/Downloads/**" -> "C:\\Users\\jishu\\Downloads\\**" covers_project_dir=false
+[media-debug] asset scope verdict project_dir=C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-299b5a64a5a34acbb8d3a\assets servable=true via $APPDATA/projects/**
+[media-debug] assets base: C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects
+[DIAG] audio.session.inner t_us=1798484977682709 clips=0 pending=0 session_pcm_bytes=0 prep_us=298 assemble_us=5 finish_us=1199
+[media-debug] project assets dir: C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-299b5a64a5a34acbb8d3a\assets
+[media-debug] asset scope entry "$APPDATA/Octavius/**" -> "C:\\Users\\jishu\\AppData\\Roaming\\studio.octavius.editor\\Octavius\\**" covers_project_dir=false
+[media-debug] asset scope entry "$APPDATA/projects/**" -> "C:\\Users\\jishu\\AppData\\Roaming\\studio.octavius.editor\\projects\\**" covers_project_dir=true
+[media-debug] asset scope entry "$APPDATA/studio.octavius.editor/**" -> "C:\\Users\\jishu\\AppData\\Roaming\\studio.octavius.editor\\studio.octavius.editor\\**" covers_project_dir=false
+[media-debug] asset scope entry "$TEMP/native-export/**" -> "C:\\Users\\jishu\\AppData\\Local\\Temp\\native-export\\**" covers_project_dir=false
+[media-debug] asset scope entry "$HOME/Videos/**" -> "C:\\Users\\jishu\\Videos\\**" covers_project_dir=false
+[media-debug] asset scope entry "$HOME/Pictures/**" -> "C:\\Users\\jishu\\Pictures\\**" covers_project_dir=false
+[media-debug] asset scope entry "$HOME/Music/**" -> "C:\\Users\\jishu\\Music\\**" covers_project_dir=false
+[media-debug] asset scope entry "$HOME/Downloads/**" -> "C:\\Users\\jishu\\Downloads\\**" covers_project_dir=false
+[media-debug] asset scope verdict project_dir=C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-299b5a64a5a34acbb8d3a\assets servable=true via $APPDATA/projects/**
+[PREVIEW-GPU-PRESENT] id=0 cpu_present_return_us=2358
+[PREVIEW-GPU-FENCE] id=0 submit_us=464 observed_complete_us=2959
+[DIAG] audio.session.inner t_us=1798485032809640 clips=2 pending=0 session_pcm_bytes=0 prep_us=523876 assemble_us=175 finish_us=706
+[PREVIEW-GPU-PRESENT] id=30 cpu_present_return_us=552
+[PREVIEW-GPU-FENCE] id=30 submit_us=404 observed_complete_us=3309
+[PREVIEW-GPU-PRESENT] id=60 cpu_present_return_us=569
+[PREVIEW-GPU-FENCE] id=60 submit_us=449 observed_complete_us=1937
+[PREVIEW-GPU-PRESENT] id=90 cpu_present_return_us=667
+[PREVIEW-GPU-FENCE] id=90 submit_us=564 observed_complete_us=2115
+[PREVIEW-GPU-PRESENT] id=120 cpu_present_return_us=1976
+[PREVIEW-GPU-FENCE] id=120 submit_us=1345 observed_complete_us=8244
+[PREVIEW-GPU-PRESENT] id=150 cpu_present_return_us=925
+[PREVIEW-GPU-FENCE] id=150 submit_us=773 observed_complete_us=2421
+[PREVIEW-GPU-PRESENT] id=180 cpu_present_return_us=711
+[PREVIEW-GPU-FENCE] id=180 submit_us=617 observed_complete_us=2167
+[PREVIEW-GPU-PRESENT] id=210 cpu_present_return_us=2281
+[PREVIEW-GPU-FENCE] id=210 submit_us=1831 observed_complete_us=7435
+[shutdown_diag] phase=close_request_received pid=25656 tid=ThreadId(1)
+[shutdown_diag] phase=surface_detach_start pid=25656 tid=ThreadId(1)
+[shutdown_diag] phase=surface_detach_done elapsed_ms=106 pid=25656 tid=ThreadId(1)
+[shutdown_diag] phase=historical_end_start pid=25656 tid=ThreadId(1)
+[shutdown_diag] phase=historical_end_done elapsed_ms=110 pid=25656 tid=ThreadId(1)
+[shutdown_diag] phase=frame_stream_detach_start pid=25656 tid=ThreadId(1)
+[shutdown_diag] phase=frame_stream_detach_done elapsed_ms=113 pid=25656 tid=ThreadId(1)
+[shutdown_diag] phase=close_handler_return elapsed_ms=118 pid=25656 tid=ThreadId(1)
+[shutdown_diag] phase=exit_requested_begin pid=25656
+[shutdown_diag] phase=run_event_exit pid=25656 tid=ThreadId(1)

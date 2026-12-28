@@ -1,0 +1,52 @@
+FILTER still_acquisition_tests::
+
+running 18 tests
+test tests::still_acquisition_tests::different_target_supersession_still_cancels ... ok
+test tests::still_acquisition_tests::high_bit_depth_canonical_acquisition_receives_the_request_token ... ok
+test tests::still_acquisition_tests::inv1_only_newest_publishes ... ok
+test tests::still_acquisition_tests::inv2_obsolete_generation_and_revision_rejected ... ok
+test tests::still_acquisition_tests::inv3_cancel_never_touches_shared_provider ... ok
+test tests::still_acquisition_tests::inv4_failed_request_does_not_corrupt_or_clear_state ... ok
+test tests::still_acquisition_tests::inv5_new_asset_invalidates_old_result ... ok
+test tests::still_acquisition_tests::inv6_inspect_raster_submit_is_nonblocking ... ok
+test tests::still_acquisition_tests::job_token_cancels_blocked_still_promptly ... ok
+test tests::still_acquisition_tests::live_underrun_parks_still_consumer ... ok
+test tests::still_acquisition_tests::queue_is_bounded_under_flood ... ok
+test tests::still_acquisition_tests::rapid_abc_seeks_single_flight_and_cancellation_timestamps ... ok
+test tests::still_acquisition_tests::same_target_resupersession_delivers_instead_of_cancelling ... ok
+test tests::still_acquisition_tests::still_wrapper_forwards_precision_and_resolves_failures ... ok
+test tests::still_acquisition_tests::unavailable_admission_is_classified_unavailable ... ok
+test tests::still_acquisition_tests::unified_render_deadline_bounds_dependency_waits ... ok
+test tests::still_acquisition_tests::wrapper_delegation_is_complete_against_sentinel_provider ... ok
+test tests::still_acquisition_tests::wrapper_rejects_silent_precision_downgrade_and_delivers_real_16bit ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 1425 filtered out; finished in 1.11s
+
+FILTER still_quarantine_tests::
+
+running 2 tests
+test tests::still_quarantine_tests::delayed_termination_quarantines_and_requires_reaping ... ok
+test tests::still_quarantine_tests::submit_recovers_a_quarantined_worker_without_an_explicit_recover ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1441 filtered out; finished in 0.75s
+
+FILTER state::render_scheduler::tests::
+
+running 7 tests
+test state::render_scheduler::tests::bounded_active_and_pending_capacity_enforced ... ok
+test state::render_scheduler::tests::generation_fencing_and_revision_invalidation_cancel_safely_and_clean_up ... ok
+test state::render_scheduler::tests::newest_wins_supersedes_pending_same_target_and_never_publishes_obsolete ... ok
+test state::render_scheduler::tests::playback_and_interactive_prioritized_over_background_without_starvation ... ok
+test state::render_scheduler::tests::shutdown_cancels_active_and_pending_rejects_new_and_is_idempotent ... ok
+test state::render_scheduler::tests::sustained_mixed_priority_concurrent_requests_stay_bounded ... ok
+test state::render_scheduler::tests::timing_metrics_are_independent_and_frame_age_comes_from_production_time ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 1436 filtered out; finished in 0.19s
+
+FILTER raster_completion_tests::
+
+running 1 test
+test state::render::raster_completion_tests::superseded_raster_does_not_report_a_provider_error ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1442 filtered out; finished in 0.00s
+

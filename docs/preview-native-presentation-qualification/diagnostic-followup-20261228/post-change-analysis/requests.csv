@@ -1,0 +1,17 @@
+parent_render_request_id,timeline_ms,reason,enter_us,generation,revision,admission_us,scheduler_queue_us,snapshot_us,raster_us,scene_alloc_us,scene_backend,scene_composite_us,scene_decode_us,scene_effects_us,scene_eval_us,scene_fetch_only_us,scene_grading_us,scene_readback_us,scene_rendered_clips,scene_scale_us,scene_transition_us,scene_upload_us,scene_visible_clips,present_cpu_us,presentation,enter_to_present_ack_us,scheduler_cancelled,scheduler_execution_us,ipc_round_trip_us,outcome
+1,0.0,manual,5307688,7,3,80,39,4,288712,515,Gpu,25891,250354,0,241,244981,0,0,1,0,0,3793,1,2656,Ok(Presented),291872,False,291843,292088,accepted
+2,0.0,drag,5612443,8,3,124,28,4,11981,512,Gpu,4006,4336,0,117,1269,0,0,1,0,0,2348,1,675,Ok(Presented),13082,False,12994,13307,accepted
+3,0.0,drag,60590712,12,5,153,1113,326,17697,203,Gpu,5985,5984,0,127,1997,0,0,1,0,0,3063,1,6698,Ok(Presented),26884,False,26069,27526,accepted
+4,0.0,revision,61022764,14,5,997,34,9,19789,1412,Gpu,4970,9862,0,85,4118,0,0,1,0,0,4134,1,3791,Ok(Presented),26246,False,25236,26537,accepted
+5,0.0,revision,61513166,15,5,565,117,33,237744,131,Gpu,13554,216248,0,492,203462,0,0,1,0,0,676,1,2356,Ok(Presented),241627,False,241107,242063,accepted
+6,12000.0,transport,90113738,18,5,110,43,7,13131,0,Gpu,563,0,0,30,0,0,0,0,0,0,0,0,959,Ok(Presented),14599,False,14556,14850,accepted
+7,495.001220703125,transport,150230023,21,5,147,40,6,86030,289,Gpu,10840,71445,0,117,64998,0,0,1,0,0,1025,1,,,,True,86517,93883,preview render superseded by newer request
+8,495.001220703125,transport,150334402,23,5,511,157,33,15166,109,Gpu,9674,2082,0,272,1581,0,0,1,0,0,357,1,742,Ok(Presented),17397,False,16733,17616,accepted
+9,12000.0,transport,173281581,26,5,345,202,16,9336,0,Gpu,381,0,0,159,0,0,0,0,0,0,0,0,1092,Ok(Presented),11482,False,11202,11971,accepted
+10,287.04561098934875,transport,278318460,29,5,254,379,30,52228,577,Gpu,10292,35297,0,544,31689,0,0,1,0,0,2835,1,6909,Ok(Presented),61452,False,60978,61874,accepted
+11,287.04561098934875,transport,278411356,31,5,121,22,6,15237,166,Gpu,10133,3438,0,76,2794,0,0,1,0,0,426,1,718,Ok(Presented),16376,False,16327,16992,accepted
+12,234.15439891952883,transport,292201285,34,5,472,593,35,44607,220,Gpu,11774,27819,0,255,26884,0,0,1,0,0,637,1,2447,Ok(Presented),49168,False,48309,49872,accepted
+13,234.15439891952883,transport,292343410,35,5,106,44,7,13012,107,Gpu,8846,2833,0,161,2285,0,0,1,0,0,405,1,,,,True,13384,13684,preview render superseded by newer request
+14,57.84991032129536,transport,352104601,39,5,117,55,8,41519,286,Gpu,12241,22144,0,99,20431,0,0,1,0,0,1254,1,5124,Ok(Presented),47273,False,48170,49372,accepted
+15,57.84991032129536,transport,352257303,40,5,127,45,7,14968,116,Gpu,9496,3387,0,66,2421,0,0,1,0,0,799,1,,,,True,15329,15631,preview render superseded by newer request
+16,12000.0,transport,373555592,44,5,511,334,23,10108,0,Gpu,664,0,0,184,0,0,0,0,0,0,0,0,6765,Ok(Presented),19217,False,18600,19928,accepted
