@@ -565,11 +565,16 @@ pub fn resolve_overwrite_clips(
             let group: Vec<Clip> = std::iter::once(neighbor.clone())
                 .chain(link_peers)
                 .collect();
-            if group
-                .iter()
-                .any(|m| project.tracks.get(&m.track_id).is_some_and(|t| t.locked))
-            {
-                continue;
+            // Link-group content commands may cascade beyond equal display
+            // ranges. A locked companion makes the entire overwrite invalid.
+            let locked_link = neighbor.link_group_id.as_deref().is_some_and(|group_id| {
+                project.clips.values().any(|member| {
+                    member.link_group_id.as_deref() == Some(group_id)
+                        && project.tracks.get(&member.track_id).is_some_and(|t| t.locked)
+                })
+            });
+            if locked_link || project.tracks.get(&neighbor.track_id).is_some_and(|t| t.locked) {
+                return Err("Overwrite requires editing a linked clip on a locked track".into());
             }
             for member in &group {
                 handled.insert(member.id.clone());
