@@ -296,9 +296,9 @@ pub fn decode_audio_via_ffmpeg(path: &Path) -> Result<DecodedAudio> {
     })
 }
 
-/// Range-aware sibling of [`decode_audio_via_ffmpeg`]. AAC is decoded from
-/// its origin before sample trimming to preserve priming. Other codecs use
-/// input seeking and a bounded output filter.
+/// Range-aware sibling of [`decode_audio_via_ffmpeg`]. AAC seeks with a
+/// decoder warm-up interval before sample trimming. This keeps repeated
+/// window requests bounded even for long recordings.
 pub fn decode_audio_range_via_ffmpeg(
     path: &Path,
     start_sec: f64,
@@ -323,28 +323,383 @@ pub fn decode_audio_range_via_ffmpeg_cancellable(
     cancel: &dyn Fn() -> bool,
 ) -> Result<DecodedAudio> {
     anyhow::ensure!(!cancel(), "audio decode cancelled");
-    let ffmpeg = find_ffmpeg()?;
     anyhow::ensure!(start_sec.is_finite() && start_sec >= 0.0, "invalid audio start");
     anyhow::ensure!(duration_sec.is_none_or(|d| d.is_finite() && d >= 0.0), "invalid audio duration");
-    let (sample_rate, channels, codec) = probe_audio_geometry(path, audio_stream)?;
+    let (sample_rate, channels, codec) = probe_audio_geometry_cached(path, audio_stream)?;
     if duration_sec == Some(0.0) {
         return Ok(DecodedAudio { sample_rate, channels, data: Vec::new() });
     }
-    // Input-side AAC seeks can omit decoder priming. Decode from the
-    // beginning and trim on the same sample timeline as the full decode.
-    let origin_trim = codec.as_deref() == Some("aac") && start_sec > 0.0;
+    // Try the persistent stateful FFmpeg pipe for bounded range requests so
+    // sequential playback windows (including ±250ms padding overlaps) and
+    // sequential waveform tiles reuse one decoder instead of spawning
+    // ffprobe+ffmpeg on every window.
+    if let Some(duration) = duration_sec {
+        if let Some(decoded) = try_decode_range_persistent(
+            path, audio_stream, sample_rate, channels, codec.as_deref(),
+            start_sec, duration, cancel,
+        )? {
+            return Ok(decoded);
+        }
+    }
+    decode_audio_range_oneshot_ffmpeg(
+        path, audio_stream, sample_rate, channels, codec.as_deref(),
+        start_sec, duration_sec, cancel,
+    )
+}
+
+#[derive(Clone, Hash, PartialEq, Eq)]
+struct AudioSourceKey {
+    canonical: std::path::PathBuf,
+    len: u64,
+    mtime_ns: u128,
+    audio_stream: usize,
+}
+
+impl AudioSourceKey {
+    fn from_path(path: &Path, audio_stream: usize) -> Option<Self> {
+        let meta = std::fs::metadata(path).ok()?;
+        let canonical = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        let mtime_ns = meta
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        Some(Self { canonical, len: meta.len(), mtime_ns, audio_stream })
+    }
+}
+
+type GeometryTuple = (u32, u16, Option<String>);
+const MAX_GEOMETRY_CACHE: usize = 64;
+const MAX_PERSISTENT_DECODERS: usize = 8;
+// Retain 1.0 s of trailing PCM so overlapping ±250 ms window padding is served
+// from memory on sequential windows with zero seek or subprocess respawn.
+const PERSISTENT_HISTORY_SECS: f64 = 1.0;
+const PERSISTENT_MAX_SKIP_SECS: f64 = 1.0;
+
+static GEOMETRY_CACHE: std::sync::LazyLock<
+    std::sync::Mutex<std::collections::HashMap<AudioSourceKey, (u64, GeometryTuple)>>,
+> = std::sync::LazyLock::new(Default::default);
+static GEOMETRY_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn probe_audio_geometry_cached(path: &Path, audio_stream: usize) -> Result<GeometryTuple> {
+    let key = AudioSourceKey::from_path(path, audio_stream);
+    if let Some(ref k) = key {
+        if let Ok(mut cache) = GEOMETRY_CACHE.lock() {
+            if let Some((seq, geom)) = cache.get_mut(k) {
+                *seq = GEOMETRY_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                return Ok(geom.clone());
+            }
+        }
+    }
+    let geom = probe_audio_geometry(path, audio_stream)?;
+    if let Some(k) = key {
+        if let Ok(mut cache) = GEOMETRY_CACHE.lock() {
+            if cache.len() >= MAX_GEOMETRY_CACHE {
+                if let Some(oldest) = cache.iter().min_by_key(|(_, (s, _))| *s).map(|(k, _)| k.clone()) {
+                    cache.remove(&oldest);
+                }
+            }
+            let seq = GEOMETRY_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            cache.insert(k, (seq, geom.clone()));
+        }
+    }
+    Ok(geom)
+}
+
+struct PersistentFfmpegDecoder {
+    child: std::process::Child,
+    stdout: std::io::BufReader<std::process::ChildStdout>,
+    sample_rate: u32,
+    channels: u16,
+    /// Absolute source frame index of the next sample to read from `stdout`.
+    next_frame: u64,
+    /// Absolute source frame index of the first frame retained in `history`.
+    history_start_frame: u64,
+    /// Trailing interleaved f32 PCM frames (capped at `history_cap_frames`).
+    history: std::collections::VecDeque<f32>,
+    history_cap_frames: usize,
+    eof: bool,
+    last_used: std::time::Instant,
+}
+
+impl PersistentFfmpegDecoder {
+    fn spawn(
+        path: &Path,
+        audio_stream: usize,
+        sample_rate: u32,
+        channels: u16,
+        codec: Option<&str>,
+        target_start_sec: f64,
+    ) -> Result<Self> {
+        let ffmpeg = find_ffmpeg()?;
+        // Keep the full validated AAC preroll on discontinuous seeks; the win
+        // comes from reusing this live decoder sequentially instead of
+        // respawning and re-preroll-decoding every 5 s window.
+        const AAC_PREROLL_SEC: f64 = 2.0;
+        let aac_trim = codec == Some("aac") && target_start_sec > 0.0;
+        let seek_sec = if aac_trim {
+            (target_start_sec.floor() - AAC_PREROLL_SEC).max(0.0)
+        } else {
+            target_start_sec
+        };
+        let mut cmd = StdCommand::new(&ffmpeg);
+        crate::ffmpeg::no_window::no_window(&mut cmd);
+        cmd.arg("-hide_banner").arg("-loglevel").arg("error");
+        if seek_sec > 0.0 {
+            cmd.arg("-ss").arg(format!("{seek_sec:.6}"));
+        }
+        cmd.arg("-i").arg(path)
+            .arg("-af").arg(AUDIO_TIMESTAMP_FILTER)
+            .arg("-vn")
+            .arg("-map").arg(format!("0:a:{audio_stream}"))
+            .arg("-f").arg("f32le")
+            .arg("-acodec").arg("pcm_f32le")
+            .arg("pipe:1")
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null());
+        let mut child = cmd
+            .spawn()
+            .map_err(|e| anyhow::anyhow!("failed to spawn persistent ffmpeg audio decoder: {e}"))?;
+        let _ = crate::streaming::process::contain_child_process(child.id());
+        let stdout = child
+            .stdout
+            .take()
+            .ok_or_else(|| anyhow::anyhow!("persistent ffmpeg stdout missing"))?;
+        let seek_frame = (seek_sec * f64::from(sample_rate)).round() as u64;
+        let history_cap_frames = ((PERSISTENT_HISTORY_SECS * f64::from(sample_rate)).round() as usize).max(1);
+        Ok(Self {
+            child,
+            stdout: std::io::BufReader::with_capacity(64 * 1024, stdout),
+            sample_rate,
+            channels,
+            next_frame: seek_frame,
+            history_start_frame: seek_frame,
+            history: std::collections::VecDeque::new(),
+            history_cap_frames,
+            eof: false,
+            last_used: std::time::Instant::now(),
+        })
+    }
+
+    fn covers_start(&self, want_frame: u64) -> bool {
+        let max_forward = (PERSISTENT_MAX_SKIP_SECS * f64::from(self.sample_rate)).round() as u64;
+        want_frame >= self.history_start_frame && want_frame <= self.next_frame.saturating_add(max_forward)
+    }
+
+    fn read_frames(
+        &mut self,
+        want_start: u64,
+        want_frames: usize,
+        cancel: &dyn Fn() -> bool,
+    ) -> Result<Vec<f32>> {
+        use std::io::Read as _;
+        let ch = usize::from(self.channels).max(1);
+        let frame_bytes = ch * std::mem::size_of::<f32>();
+        let mut out = Vec::with_capacity(want_frames.saturating_mul(ch));
+
+        // 1. Serve any overlapping prefix straight from trailing history.
+        if want_start < self.next_frame {
+            let skip = (want_start.saturating_sub(self.history_start_frame)) as usize;
+            let hist_frames = self.history.len() / ch;
+            let avail = hist_frames.saturating_sub(skip);
+            let take = avail.min(want_frames);
+            let sample_lo = skip * ch;
+            let sample_hi = sample_lo + take * ch;
+            for i in sample_lo..sample_hi {
+                out.push(self.history[i]);
+            }
+        }
+
+        // 2. Advance pipe forward to `want_start` (for preroll / small gaps).
+        let cur_target = want_start.saturating_add((out.len() / ch) as u64);
+        let mut chunk = vec![0u8; 16384 * frame_bytes.min(32)];
+        let chunk_usable = chunk.len() - (chunk.len() % frame_bytes);
+        let chunk_slice = &mut chunk[..chunk_usable];
+
+        while !self.eof && self.next_frame < cur_target {
+            anyhow::ensure!(!cancel(), "audio decode cancelled");
+            let rem_frames = (cur_target - self.next_frame) as usize;
+            let want_b = (rem_frames * frame_bytes).min(chunk_slice.len());
+            let mut got = 0usize;
+            while got < want_b {
+                anyhow::ensure!(!cancel(), "audio decode cancelled");
+                let n = self.stdout.read(&mut chunk_slice[got..want_b])?;
+                if n == 0 {
+                    self.eof = true;
+                    break;
+                }
+                got += n;
+            }
+            let usable = got - (got % frame_bytes);
+            if usable == 0 {
+                break;
+            }
+            let frames_read = usable / frame_bytes;
+            for c in chunk_slice[..usable].chunks_exact(4) {
+                self.history.push_back(f32::from_le_bytes([c[0], c[1], c[2], c[3]]));
+            }
+            self.next_frame = self.next_frame.saturating_add(frames_read as u64);
+            self.trim_history(ch);
+        }
+
+        // 3. Read remaining requested frames.
+        let need_more = want_frames.saturating_sub(out.len() / ch);
+        let mut remaining_frames = need_more;
+        while !self.eof && remaining_frames > 0 {
+            anyhow::ensure!(!cancel(), "audio decode cancelled");
+            let want_b = (remaining_frames * frame_bytes).min(chunk_slice.len());
+            let mut got = 0usize;
+            while got < want_b {
+                anyhow::ensure!(!cancel(), "audio decode cancelled");
+                let n = self.stdout.read(&mut chunk_slice[got..want_b])?;
+                if n == 0 {
+                    self.eof = true;
+                    break;
+                }
+                got += n;
+            }
+            let usable = got - (got % frame_bytes);
+            if usable == 0 {
+                break;
+            }
+            let frames_read = usable / frame_bytes;
+            for c in chunk_slice[..usable].chunks_exact(4) {
+                let s = f32::from_le_bytes([c[0], c[1], c[2], c[3]]);
+                out.push(s);
+                self.history.push_back(s);
+            }
+            self.next_frame = self.next_frame.saturating_add(frames_read as u64);
+            self.trim_history(ch);
+            remaining_frames = remaining_frames.saturating_sub(frames_read);
+        }
+        self.last_used = std::time::Instant::now();
+        Ok(out)
+    }
+
+    fn trim_history(&mut self, ch: usize) {
+        let max_samples = self.history_cap_frames.saturating_mul(ch);
+        if self.history.len() > max_samples {
+            let excess = self.history.len() - max_samples;
+            self.history.drain(..excess);
+            self.history_start_frame = self
+                .history_start_frame
+                .saturating_add((excess / ch) as u64);
+        }
+    }
+}
+
+impl Drop for PersistentFfmpegDecoder {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+static PERSISTENT_AUDIO_POOL: std::sync::LazyLock<
+    std::sync::Mutex<std::collections::HashMap<AudioSourceKey, PersistentFfmpegDecoder>>,
+> = std::sync::LazyLock::new(Default::default);
+
+fn try_decode_range_persistent(
+    path: &Path,
+    audio_stream: usize,
+    sample_rate: u32,
+    channels: u16,
+    codec: Option<&str>,
+    start_sec: f64,
+    duration_sec: f64,
+    cancel: &dyn Fn() -> bool,
+) -> Result<Option<DecodedAudio>> {
+    let Some(key) = AudioSourceKey::from_path(path, audio_stream) else {
+        return Ok(None);
+    };
+    let want_start = (start_sec * f64::from(sample_rate)).round() as u64;
+    let want_frames = (duration_sec * f64::from(sample_rate)).round() as usize;
+    if want_frames == 0 {
+        return Ok(Some(DecodedAudio { sample_rate, channels, data: Vec::new() }));
+    }
+
+    // Extract or spawn OUTSIDE the pool lock so concurrent streams (A1, A2,
+    // waveform) do not block each other on pipe I/O.
+    let mut decoder = {
+        let mut pool = PERSISTENT_AUDIO_POOL.lock().unwrap_or_else(|p| p.into_inner());
+        let existing = pool.remove(&key);
+        match existing {
+            Some(d) if d.covers_start(want_start) => d,
+            Some(stale) => {
+                drop(stale);
+                PersistentFfmpegDecoder::spawn(path, audio_stream, sample_rate, channels, codec, start_sec)?
+            }
+            None => {
+                PersistentFfmpegDecoder::spawn(path, audio_stream, sample_rate, channels, codec, start_sec)?
+            }
+        }
+    };
+
+    let result = decoder.read_frames(want_start, want_frames, cancel);
+    match result {
+        Ok(samples) if !samples.is_empty() => {
+            if !decoder.eof {
+                let mut pool = PERSISTENT_AUDIO_POOL.lock().unwrap_or_else(|p| p.into_inner());
+                while pool.len() >= MAX_PERSISTENT_DECODERS {
+                    let victim = pool
+                        .iter()
+                        .min_by_key(|(_, d)| d.last_used)
+                        .map(|(k, _)| k.clone());
+                    let Some(victim) = victim else { break };
+                    pool.remove(&victim);
+                }
+                pool.insert(key, decoder);
+            }
+            Ok(Some(DecodedAudio { sample_rate, channels, data: samples }))
+        }
+        Ok(_) => Ok(None),
+        Err(e) => {
+            // Drop desynced/cancelled decoder; propagate cancellation immediately.
+            drop(decoder);
+            if cancel() {
+                return Err(e);
+            }
+            debug!("persistent ffmpeg audio decoder failed; falling back to oneshot: {e:#}");
+            Ok(None)
+        }
+    }
+}
+
+fn decode_audio_range_oneshot_ffmpeg(
+    path: &Path,
+    audio_stream: usize,
+    sample_rate: u32,
+    channels: u16,
+    codec: Option<&str>,
+    start_sec: f64,
+    duration_sec: Option<f64>,
+    cancel: &dyn Fn() -> bool,
+) -> Result<DecodedAudio> {
+    let ffmpeg = find_ffmpeg()?;
+    // Decode a preroll before the requested AAC position. Seeking directly
+    // to the boundary can omit decoder overlap/priming. Decoding from zero
+    // on every window makes a long clip progressively more expensive.
+    const AAC_PREROLL_SEC: f64 = 2.0;
+    let aac_trim = codec.as_deref() == Some("aac") && start_sec > 0.0;
+    let seek_sec = if aac_trim {
+        (start_sec.floor() - AAC_PREROLL_SEC).max(0.0)
+    } else {
+        start_sec
+    };
 
     let mut cmd = StdCommand::new(&ffmpeg);
     crate::ffmpeg::no_window::no_window(&mut cmd);
     cmd.arg("-hide_banner").arg("-loglevel").arg("error");
-    if start_sec > 0.0 && !origin_trim {
-        cmd.arg("-ss").arg(format!("{start_sec:.6}"));
+    if seek_sec > 0.0 {
+        cmd.arg("-ss").arg(format!("{seek_sec:.6}"));
     }
     cmd.arg("-i").arg(path);
     // Preserve source timestamps, including container gaps, before trimming.
     let mut filter = String::from(AUDIO_TIMESTAMP_FILTER);
-    if origin_trim {
-        let start = (start_sec * f64::from(sample_rate)).round() as u64;
+    if aac_trim {
+        let start = ((start_sec - seek_sec) * f64::from(sample_rate)).round() as u64;
         filter.push_str(&format!(",atrim=start_sample={start}"));
         if let Some(duration) = duration_sec {
             let count = (duration * f64::from(sample_rate)).round() as u64;
