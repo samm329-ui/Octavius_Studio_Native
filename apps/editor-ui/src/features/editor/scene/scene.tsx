@@ -31,12 +31,16 @@ import { ObjectSelectionOverlay } from "../player/object-selection-overlay";
 import Board from "./board";
 import SceneEmpty from "./empty";
 import GuideLayer from "./guides/GuideLayer";
+import { useNativePassiveOverlays } from "./guides/native-passive-overlays";
+import type { PreviewGuideState } from "./guides/types";
 import { SceneInteractions } from "./interactions";
 import MonitorGrid, {
 	nextGridMode,
 	type MonitorGridMode,
 } from "./monitor-grid";
 import { useNativeSurfaceActive } from "../player/native-preview-surface-host";
+import { useMaskDrawing } from "../panels/mask-drawing-context";
+import { useOptionalHSLEyedropper } from "../panels/hsl-eyedropper-context";
 import NativePreviewSurface from "./native-preview-surface";
 import PreviewTransport from "./preview-transport";
 import { SceneRef } from "./scene.types";
@@ -72,6 +76,11 @@ const Scene = forwardRef<SceneRef, SceneProps>((props, ref) => {
 	const canvasSize = useEngineSelector(selectCanvasSize);
 	const pixelAspect = useEngineSelector(selectPixelAspect);
 	const engineClipCount = useEngineSelector(selectClipCount);
+	const activeTool = useEngineSelector((s) => s.ui?.activeTool ?? "select");
+	const guides = useEngineSelector((s) => (s.ui?.guides as PreviewGuideState | undefined) ?? null);
+	const isPlaying = useEngineSelector((s) => !!s.ui?.isPlaying);
+	const { isDrawingMode, isObjectSelectionMode } = useMaskDrawing();
+	const eyedropper = useOptionalHSLEyedropper();
 
 	// Monitor-wide display mode — owned here, pushed to the native presenter
 	// by the surface, and reflected by the Fit/Fill/Actual chips in the
@@ -91,10 +100,16 @@ const Scene = forwardRef<SceneRef, SceneProps>((props, ref) => {
 	useImperativeHandle(ref, () => ({ recalculateZoom }));
 
 	const hasClips = engineClipCount > 0;
-	// Native child HWNDs sit above every WebView2 DOM node. While the experiment
-	// is live, DOM overlays over the footage would be hidden behind it, so they
-	// are explicitly withheld (review P1-4). The whole state is flag-gated and
-	// reversible; with the flag off this list is byte-for-byte unchanged.
+	// Passive guides are drawn in the native presentation pass. Interactive
+	// tools retain their existing ownership until Stage B is qualified.
+	const customGuideVisible = !!(guides?.visible && guides.customOverlay.enabled);
+	const editorOwnsMonitor =
+		customGuideVisible ||
+		activeTool !== "select" ||
+		isDrawingMode ||
+		isObjectSelectionMode ||
+		(eyedropper?.active ?? false);
+	useNativePassiveOverlays(canvasSize, showChrome ? gridMode : "none", guides, !editorOwnsMonitor, isPlaying, zoom);
 	const nativeSurfaceActive = useNativeSurfaceActive();
 
 	return (
@@ -156,12 +171,14 @@ const Scene = forwardRef<SceneRef, SceneProps>((props, ref) => {
 					/>
 					<Board size={canvasSize}>
 						<NativePreviewSurface
+							clipRef={videoAreaRef}
 							canvasWidth={canvasSize.width}
 							canvasHeight={canvasSize.height}
 							pixelAspectNum={pixelAspect.num}
 							pixelAspectDen={pixelAspect.den}
 							zoom={zoom}
 							displayMode={displayMode}
+							presenting={!editorOwnsMonitor}
 						/>
 						{!nativeSurfaceActive && (
 							<>
