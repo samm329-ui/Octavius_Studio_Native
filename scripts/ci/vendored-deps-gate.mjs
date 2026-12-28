@@ -51,7 +51,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = resolve(HERE, '..', '..');
 
 export const CPAL_TREE_SHA256 =
-  '68c8340e83662d78eb13e20f83eb152148dfc080f2de58a99a0f7ff5aa0d8108';
+  // Includes the WASAPI queued-frame timestamp correction in 32ff96448.
+  'a3899cedcf6e01e2af099a0aa46a7637bb00da0eff61d488995c24b5896c808b';
 export const CPAL_FILE_COUNT = 89;
 export const ENGINE_CPAL_PATCH = '../vendor/cpal';
 export const SHELL_CPAL_PATCH = '../../../rust/vendor/cpal';
