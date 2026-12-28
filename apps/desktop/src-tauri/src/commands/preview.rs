@@ -568,9 +568,17 @@ pub(crate) async fn octavius_render_frame(
     // InspectRaster policy; absent/any other value keeps Delivered. This is
     // deliberately NOT overloaded onto `reason` (drag/seek/manual, etc.).
     still_quality: Option<String>,
+    frontend_timing: Option<crate::preview_production_diag::FrontendTiming>,
 ) -> Result<RenderedFrameView, String> {
     use crate::state::render_scheduler::{RenderPriority, RenderTargetKey};
 
+    let diagnostic_started = crate::preview_production_diag::now_us();
+    crate::preview_production_diag::event("ipc_enter", || serde_json::json!({
+        "request_id":req_id, "timeline_ms":time_ms, "reason":reason,
+        "frontend_request_epoch_ms":frontend_timing.as_ref().map(|t| t.request_epoch_ms),
+        "frontend_ipc_epoch_ms":frontend_timing.as_ref().map(|t| t.ipc_epoch_ms),
+        "native_wall_ms":std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis()
+    }));
     let state = app.state::<AppState>();
     if reason.as_deref() == Some("export-workspace-preview") {
         // Export inspection owns a private still. It must not advance the
@@ -616,6 +624,9 @@ pub(crate) async fn octavius_render_frame(
     let epoch = state.begin_still_request(time_ms, reason.as_deref() == Some("transport"))?;
     let generation = epoch.generation;
     let revision = epoch.revision;
+    crate::preview_production_diag::event("request_admitted", || serde_json::json!({
+        "request_id":req_id,"generation":generation,"revision":revision,"timeline_ms":time_ms
+    }));
     let target = RenderTargetKey {
         priority,
         width,
@@ -667,6 +678,11 @@ pub(crate) async fn octavius_render_frame(
     if outcome.is_ok() {
         state.render_scheduler.record_frame_publish();
     }
+    crate::preview_production_diag::event("ipc_complete", || serde_json::json!({
+        "request_id":req_id,"generation":generation,"revision":revision,
+        "elapsed_us":crate::preview_production_diag::now_us().saturating_sub(diagnostic_started),
+        "outcome":outcome.as_ref().err().map(String::as_str).unwrap_or("accepted")
+    }));
     outcome
 }
 
@@ -745,6 +761,14 @@ pub(crate) async fn octavius_preview_readback<R: tauri::Runtime>(app: tauri::App
 ///
 /// This is the *only* way `enabled` becomes true: the toggle is a real user
 /// action, never a compiled-in default.
+#[derive(serde::Serialize)]
+pub(crate) struct PreviewConfigResponse {
+    #[serde(flatten)]
+    config: PreviewConfig,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    production_diagnostics: Option<bool>,
+}
+
 #[tauri::command]
 pub(crate) fn octavius_preview_config(
     state: State<'_, AppState>,
@@ -752,7 +776,7 @@ pub(crate) fn octavius_preview_config(
     width: u32,
     height: u32,
     rendering_profile: Option<String>,
-) -> Result<PreviewConfig, String> {
+) -> Result<PreviewConfigResponse, String> {
     // Tauri sends command arguments in camelCase, but the wire value is the
     // canonical snake_case profile spelling. An unknown spelling is rejected:
     // guessing RGBA8 here would silently ignore the application's quality
@@ -763,7 +787,10 @@ pub(crate) fn octavius_preview_config(
             .ok_or_else(|| format!("unknown rendering profile '{raw}'"))?,
         None => ner_protocol::rendering_profile::RenderingProfile::Rgba8Fast,
     };
-    Ok(state.preview_configure_with_profile(enabled, width, height, profile))
+    Ok(PreviewConfigResponse {
+        config: state.preview_configure_with_profile(enabled, width, height, profile),
+        production_diagnostics: crate::preview_production_diag::enabled().then_some(true),
+    })
 }
 
 /// Read the current preview configuration.
