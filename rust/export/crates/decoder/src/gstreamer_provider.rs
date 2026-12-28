@@ -297,7 +297,12 @@ fn still_decide_after_miss(
         // start-of-stream clamp, not a raced-ahead producer. A large gap
         // keeps the Reposition path below: the window overshot the target.
         let first_available = oldest_ms.unwrap_or(first_ms);
-        if target_ms < first_available - frame_duration_ms * 0.5
+        // Accurate seeks can start at the next frame. The normal queue take
+        // only accepts frames at or before target + 0.5 ms. Accept the first
+        // available frame in that gap too, including when it is less than
+        // half a frame ahead. Otherwise covers() can remain true forever
+        // while neither the take nor this recovery can make progress.
+        if first_available > target_ms + 0.5
             && first_available - target_ms <= frame_duration_ms * 2.0
         {
             return StillPollAction::ServeOldest;
@@ -864,6 +869,7 @@ struct GstWindow {
     /// Explicit reader lifecycle; handover is claimed from `Parked` only.
     reader_state: Arc<AtomicU8>,
     pipeline: Pipeline,
+    video_sink: AppSink,
     decodebin: Element,
     pad_handler: Mutex<Option<gstreamer::glib::SignalHandlerId>>,
     queue: Arc<WindowQueue>,
@@ -922,7 +928,7 @@ impl GstWindow {
     /// rebuilding it. This is what Playback_EXP does; recreating on every
     /// reposition caused multi-hundred-millisecond stalls during scrubbing.
     fn seek(&self, target_ms: f64, epoch: u64) -> Result<()> {
-        self.pipeline.seek_simple(
+        self.video_sink.seek_simple(
             // D7: an accurate seek must not also request KEY_UNIT — the
             // keyframe-then-decode region delivered pre-target frames that the
             // old tolerance then treated as current. Scrubbing keeps one seek
@@ -1289,10 +1295,17 @@ fn build_window_path(
     );
 
     if start_ms > 0.0 {
-        pipeline.seek_simple(
-            SeekFlags::FLUSH | SeekFlags::KEY_UNIT | SeekFlags::ACCURATE,
+        // appsink async=false lets the pipeline report Paused before decodebin
+        // has linked its dynamic video pad. A state alone is not preroll.
+        // Wait for a real video preroll before issuing the initial seek.
+        if appsink.try_pull_preroll(Some(ClockTime::from_seconds(3))).is_none() {
+            return Err(anyhow!("video preroll unavailable before initial seek"));
+        }
+        appsink.seek_simple(
+            SeekFlags::FLUSH | SeekFlags::ACCURATE,
             ClockTime::from_mseconds(start_ms.max(0.0) as u64),
-        )?;
+        ).map_err(|error| anyhow!("initial seek failed: {error}; state={:?}, pending={:?}, gpu={use_gpu}",
+            pipeline.current_state(), pipeline.pending_state()))?;
         wait_for_state(&pipeline, State::Paused, Duration::from_secs(3))?;
     }
     pipeline.set_state(State::Playing)?;
@@ -1345,6 +1358,7 @@ fn build_window_path(
         consumer: consumer_label,
         reader_state,
         pipeline,
+        video_sink: appsink,
         decodebin,
         pad_handler: Mutex::new(Some(pad_handler)),
         queue,
@@ -2996,6 +3010,17 @@ mod tests {
 
     #[test]
     fn still_decide_covers_all_timestamp_cases() {
+        // Production scrub regression at 24 fps: an accurate seek may start
+        // at 1875 ms for a 1855 ms request. The at-or-before queue take
+        // cannot serve it, even though the gap is less than half a frame.
+        assert_eq!(
+            still_decide_after_miss(1855.0, 1000.0 / 24.0, 1855.0, Some(1875.0), true, 4, false),
+            StillPollAction::ServeOldest
+        );
+        assert_eq!(
+            still_decide_after_miss(1760.0, 1000.0 / 24.0, 1760.0, Some(1791.67), true, 4, false),
+            StillPollAction::ServeOldest
+        );
         // Target before the first stream frame (40 ms container start),
         // buffer already producing: serve the first frame, never wait for
         // the impossible pts=0.
