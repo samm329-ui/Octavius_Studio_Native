@@ -4,12 +4,15 @@
  * Encapsulates timeline ripple delete actions and preview state.
  */
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { engineStore, type Project, type Clip } from "../engine/engine-core";
 import { planRippleDelete, type RipplePlan } from "../engine/ripple-delete";
 import { rippleDelete } from "../engine/commands";
 import { rippleDeleteIntent } from "./timeline-delete-ownership";
+import { dispatchEditorCommand } from "../bridge/dispatch-facade";
+import { isNativeShell } from "../bridge/native-event-bridge";
+import { getProjectSwitchGeneration, isProjectSwitchInProgress } from "../bridge/project-switch";
 
 interface UseTimelineRippleActionsParams {
   dispatch: (command: any) => void;
@@ -22,6 +25,7 @@ export function useTimelineRippleActions({
 }: UseTimelineRippleActionsParams) {
   const [ripplePreview, setRipplePreview] = useState<RipplePlan | null>(null);
   const [rippleProject, setRippleProject] = useState<Project | null>(null);
+  const confirming = useRef(false);
 
   const doRipple = useCallback((regions: { from: number; to: number }[]) => {
     const state = engineStore.getState() as Project;
@@ -45,21 +49,44 @@ export function useTimelineRippleActions({
     setRipplePreview(plan);
   }, []);
 
-  const handleRippleConfirm = useCallback(() => {
-    if (!ripplePreview) return;
+  const handleRippleConfirm = useCallback(async () => {
+    if (!ripplePreview || !rippleProject || confirming.current) return;
+    const current = engineStore.getState();
+    if (isProjectSwitchInProgress() || current.clips !== rippleProject.clips ||
+        current.tracks !== rippleProject.tracks || current.transitions !== rippleProject.transitions ||
+        current.keyframesByClip !== rippleProject.keyframesByClip) {
+      toast.warning("Timeline changed. Review the ripple delete again.");
+      setRipplePreview(null);
+      setRippleProject(null);
+      return;
+    }
+    const generation = getProjectSwitchGeneration();
+    confirming.current = true;
     const regions = ripplePreview.regions.map((r) => ({ from: r.from, to: r.to }));
     const explicit = ripplePreview.scope.explicitTrackIds;
     const scope =
       explicit.length > 0
         ? { mode: "selected-tracks" as const, trackIds: explicit }
         : { mode: "all-unlocked" as const };
-    dispatch(rippleDelete(regions, scope, { preserveLinkedSync: true }));
-    const secs = (ripplePreview.summary.removedMs / 1000).toFixed(1);
-    toast.success(`Ripple delete complete — ${secs}s removed`);
-    if (ripplePreview.blocked.length) toast.warning(ripplePreview.blocked[0].message);
-    setRipplePreview(null);
-    setRippleProject(null);
-  }, [ripplePreview, dispatch]);
+    try {
+      const command = rippleDelete(regions, scope, { preserveLinkedSync: true });
+      const applied = isNativeShell() ? await dispatchEditorCommand(command) : (dispatch(command), true);
+      if (generation !== getProjectSwitchGeneration()) return;
+      if (applied !== true) {
+        toast.error("Ripple delete could not be confirmed. Check the refreshed timeline.");
+        return;
+      }
+      const secs = (ripplePreview.summary.removedMs / 1000).toFixed(1);
+      toast.success(`Ripple delete complete — ${secs}s removed`);
+      if (ripplePreview.blocked.length) toast.warning(ripplePreview.blocked[0].message);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Ripple delete failed");
+    } finally {
+      confirming.current = false;
+      setRipplePreview(null);
+      setRippleProject(null);
+    }
+  }, [ripplePreview, rippleProject, dispatch]);
 
   const handleRippleCancel = useCallback(() => {
     setRipplePreview(null);
