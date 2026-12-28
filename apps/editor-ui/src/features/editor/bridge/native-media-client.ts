@@ -142,7 +142,13 @@ export interface NativeMediaClient {
 	ingestBlobAbort(uploadId: string): Promise<boolean | null>;
 	/** Finish a session: store + probe + register. Returns the import row. */
 	ingestBlobFinish(uploadId: string): Promise<NativeImportResult | null>;
+	ingestBlobStatus?(uploadId: string): Promise<NativeBlobFinishStatus | null>;
 }
+
+export type NativeBlobFinishStatus =
+	| { state: "running" | "unknown" }
+	| { state: "completed"; result: NativeImportResult }
+	| { state: "failed"; error: string };
 
 /**
  * Build the client over an injectable `invoke`.
@@ -207,6 +213,8 @@ export function createNativeMediaClient(
 			settle(
 				invoke<NativeImportResult>("octavius_ingest_blob_finish", { uploadId }),
 			),
+		ingestBlobStatus: (uploadId: string) =>
+			settle(invoke<NativeBlobFinishStatus>("octavius_ingest_blob_status", { uploadId })),
 	};
 }
 
