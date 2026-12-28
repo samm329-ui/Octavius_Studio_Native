@@ -27,6 +27,7 @@ import type { NativeInvoke } from "./native-media-client";
 
 /** `PreviewReadbackView` wire shape (Rust struct, serde field names verbatim). */
 export interface NativePreviewReadback {
+	frame_index: number;
 	sequence: number;
 	timestamp_us: number;
 	generation: number;
@@ -50,7 +51,7 @@ export interface NativePreviewReadback {
  */
 export interface NativeReadbackClient {
 	/** Clone of the newest delivered frame; null off-shell. */
-	readPreviewFrame(): Promise<NativePreviewReadback | null>;
+	readPreviewFrame(expectedSequence?: number): Promise<NativePreviewReadback | null>;
 	/**
 	 * Why the monitor has no pixels. Read-only and cheap; `null` off-shell.
 	 *
@@ -170,8 +171,9 @@ export function createNativeReadbackClient(
 		pending ?? Promise.resolve(null);
 
 	return {
-		readPreviewFrame: () =>
-			settle(invoke<NativePreviewReadback>("octavius_preview_readback")),
+		readPreviewFrame: (expectedSequence?: number) =>
+			settle(invoke<NativePreviewReadback>("octavius_preview_readback",
+              expectedSequence === undefined ? undefined : { expectedSequence })),
 		readPreviewDiagnostics: () =>
 			settle(invoke<NativePreviewDiagnostics>("octavius_preview_diagnostics")),
 		readAudioDiagnostics: () =>
