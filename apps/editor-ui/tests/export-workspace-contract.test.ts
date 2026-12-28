@@ -40,6 +40,7 @@ import {
   fetchExportStatus,
   rationalFromFrameRate,
   renderPreviewFrame,
+  type NativeInvoke,
   startArgsFromConfig,
   startExport,
 } from "../src/features/editor/export-workspace/export-client";
@@ -294,6 +295,11 @@ test("capabilities/status/cancel/frame clients issue the declared commands", asy
     "octavius_export_cancel",
     "octavius_render_frame",
   ]);
+});
+
+test("export preview rejects an empty native still", async () => {
+  const invoke: NativeInvoke = <T>() => Promise.resolve({ png_base64: "" } as T);
+  await assert.rejects(renderPreviewFrame(0, 100, 100, invoke), /no image data/);
 });
 
 test("wire literals stay visible for the bridge gate", () => {
