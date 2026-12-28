@@ -406,12 +406,31 @@ fn playback_clock_main(app: tauri::AppHandle, stop: tokio_util::sync::Cancellati
     // When the audio target first became unavailable. Cleared once PCM is
     // ready or the position no longer expects audio.
     let mut audio_hold_since: Option<std::time::Instant> = None;
+    let mut last_audio_diagnostic = std::time::Instant::now();
 
     loop {
         if stop.is_cancelled() {
             break;
         }
         let state = app.state::<AppState>();
+
+        if crate::preview_production_diag::enabled()
+            && last_audio_diagnostic.elapsed() >= std::time::Duration::from_secs(1)
+        {
+            last_audio_diagnostic = std::time::Instant::now();
+            if let Some(session) = state.audio_session.lock().as_ref() {
+                let stats = session.stream_stats();
+                crate::preview_production_diag::event("audio_session_sample", || serde_json::json!({
+                    "playing": session.is_playing(), "clock": stats.clock,
+                    "generation": stats.plan_generation, "occupancy": stats.occupancy_frames,
+                    "capacity": stats.capacity_frames, "generated": stats.generated_frames,
+                    "consumed": stats.consumed_source_frames, "underrun_frames": stats.underruns,
+                    "last_underrun": stats.last_underrun, "device_status": stats.device_status,
+                    "callback_count": stats.callback_count, "callback_mean_ns": stats.callback_mean_ns,
+                    "callback_max_ns": stats.callback_max_ns, "worker_p99_ns": stats.worker_block_p99_ns
+                }));
+            }
+        }
 
         // A historical VCS preview owns transport. Freeze the live clock
         // entirely: no advance, no store mirror, no tick events. The next
