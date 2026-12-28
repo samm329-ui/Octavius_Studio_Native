@@ -20,6 +20,7 @@
  */
 
 import { editGestureBatch } from "../bridge/native-gesture-batch";
+import { drainPendingNativeDispatches } from "../bridge/dispatch-facade";
 import {
 	noteEffectDragTick,
 	setEffectDragGestureActive,
@@ -31,13 +32,33 @@ export function beginEffectDrag(): void {
 	setEffectDragGestureActive(true);
 }
 
+let pendingTickDrain: Promise<void> | null = null;
+let tickQueued = false;
+
 /**
- * One slider movement: throttled preview-quality render of the value the
+ * One slider movement: coalesced preview-quality render of the value the
  * slider holds right now (at most one per `DRAG_PREVIEW_THROTTLE_MS`;
  * no-op while playing, where the live stream self-heals).
+ *
+ * A slider updates the local projection before its native command finishes.
+ * Coalesce rapid ticks into a single in-flight drain so intermediate moves
+ * never queue N redundant waits or fire stale frames out of order.
  */
 export function tickEffectDrag(): void {
-	noteEffectDragTick();
+	tickQueued = true;
+	if (pendingTickDrain !== null) return;
+	pendingTickDrain = Promise.resolve()
+		.then(async () => {
+			while (tickQueued) {
+				tickQueued = false;
+				if (await drainPendingNativeDispatches()) {
+					noteEffectDragTick();
+				}
+			}
+		})
+		.finally(() => {
+			pendingTickDrain = null;
+		});
 }
 
 /**
