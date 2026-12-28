@@ -1,0 +1,656 @@
+warning: function `parse_cpu_model_linux` is never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\protocol\src\resource_pressure.rs:640:4
+    |
+640 | fn parse_cpu_model_linux(cpuinfo: &str) -> Option<String> {
+    |    ^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ner-protocol` (lib) generated 1 warning
+warning: unused import: `crate::is_tail_zone`
+ --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\tail.rs:6:5
+  |
+6 | use crate::is_tail_zone;
+  |     ^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `MAX_WINDOWS` is never used
+  --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\gstreamer_provider.rs:64:7
+   |
+64 | const MAX_WINDOWS: usize = 4;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `last_pts_ms` is never read
+    --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\gstreamer_provider.rs:1685:5
+     |
+1675 | pub struct GStreamerVideoProvider {
+     |            ---------------------- field in this struct
+...
+1685 |     last_pts_ms: f64,
+     |     ^^^^^^^^^^^
+
+warning: method `still_memo_retained_bytes` is never used
+    --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\gstreamer_provider.rs:1872:8
+     |
+1757 | impl GStreamerVideoProvider {
+     | --------------------------- method in this implementation
+...
+1872 |     fn still_memo_retained_bytes(&self) -> usize {
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `REANCHOR_LAG_FRAMES` is never used
+  --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\lag.rs:17:18
+   |
+17 | pub(crate) const REANCHOR_LAG_FRAMES: f64 = 4.0;
+   |                  ^^^^^^^^^^^^^^^^^^^
+
+warning: method `note_lag` is never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\lag.rs:100:19
+    |
+ 96 | impl Shared {
+    | ----------- method in this implementation
+...
+100 |     pub(crate) fn note_lag(&self, target_ms: f64, frame_duration_ms: f64) {
+    |                   ^^^^^^^^
+
+warning: associated functions `await_canonical_frame` and `take_canonical_frame` are never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\canonical.rs:164:19
+    |
+ 21 | impl StreamingVideoProvider {
+    | --------------------------- associated functions in this implementation
+...
+164 |     pub(crate) fn await_canonical_frame(
+    |                   ^^^^^^^^^^^^^^^^^^^^^
+...
+205 |     fn take_canonical_frame(
+    |        ^^^^^^^^^^^^^^^^^^^^
+
+warning: methods `spawn_canonical_stream` and `single_frame_fallback` are never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\process.rs:159:19
+    |
+ 85 | impl StreamingVideoProvider {
+    | --------------------------- methods in this implementation
+...
+159 |     pub(crate) fn spawn_canonical_stream(&self, seek_ms: f64) -> Result<Stream> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^
+...
+479 |     pub(crate) fn single_frame_fallback(&self, target_ms: f64) -> Result<VideoFrame> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^
+
+warning: methods `note_fallback_eos`, `resolve_tail_frame`, `prime_tail_frame`, and `dead_tail_step_back` are never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\tail.rs:167:19
+    |
+ 10 | impl StreamingVideoProvider {
+    | --------------------------- methods in this implementation
+...
+167 |     pub(crate) fn note_fallback_eos(&self, rescued_pts_ms: f64) {
+    |                   ^^^^^^^^^^^^^^^^^
+...
+183 |     pub(crate) fn resolve_tail_frame(
+    |                   ^^^^^^^^^^^^^^^^^^
+...
+248 |     pub(crate) fn prime_tail_frame(
+    |                   ^^^^^^^^^^^^^^^^
+...
+321 |     pub(crate) fn dead_tail_step_back(&self, target_ms: f64) -> f64 {
+    |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: method `live` is never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\types.rs:603:19
+    |
+596 | impl WindowLimiter {
+    | ------------------ method in this implementation
+...
+603 |     pub(crate) fn live(&self) -> usize {
+    |                   ^^^^
+
+warning: function `discard_is_lag` is never used
+  --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\windows.rs:15:15
+   |
+15 | pub(crate) fn discard_is_lag(
+   |               ^^^^^^^^^^^^^^
+
+warning: method `frame_index` is never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\windows.rs:701:19
+    |
+ 85 | impl StreamingVideoProvider {
+    | --------------------------- method in this implementation
+...
+701 |     pub(crate) fn frame_index(&self, time_ms: f64) -> i64 {
+    |                   ^^^^^^^^^^^
+
+warning: methods `with_color` and `memo_retained_bytes` are never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\video_provider.rs:487:19
+    |
+384 | impl VideoProvider {
+    | ------------------ methods in this implementation
+...
+487 |     pub(crate) fn with_color(mut self, color: DecodedColorMetadata) -> Self {
+    |                   ^^^^^^^^^^
+...
+564 |     pub(crate) fn memo_retained_bytes(&self) -> usize {
+    |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: `ner-decoder` (lib) generated 13 warnings (run `cargo fix --lib -p ner-decoder` to apply 1 suggestion)
+warning: unused import: `Clip`
+  --> D:\Octavius_Studio_Native\rust\export\crates\evaluation\src\interval_index.rs:25:20
+   |
+25 | use ner_snapshot::{Clip, ClipType, ProjectState, TransitionPlacement};
+   |                    ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `PxScale`
+ --> D:\Octavius_Studio_Native\rust\export\crates\evaluation\src\text_renderer\word_run.rs:1:31
+  |
+1 | use ab_glyph::{Font, FontRef, PxScale, ScaleFont};
+  |                               ^^^^^^^
+
+warning: use of deprecated associated function `skia_safe::surface::<impl skia_safe::RCHandle<skia_bindings::SkSurface>>::new_raster_n32_premul`: use surfaces::raster_n32_premul()
+   --> D:\Octavius_Studio_Native\rust\export\crates\evaluation\src\text_renderer\skia_paint.rs:266:35
+    |
+266 |     let Some(mut surf) = Surface::new_raster_n32_premul((w, h)) else { return };
+    |                                   ^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: use of deprecated associated function `skia_safe::gradient_shader::<impl skia_safe::RCHandle<skia_bindings::SkShader>>::radial_gradient`: Use gradient::shaders::radial_gradient() instead
+   --> D:\Octavius_Studio_Native\rust\export\crates\evaluation\src\text_renderer\skia_paint.rs:320:17
+    |
+320 |         Shader::radial_gradient(Point::new(cx, cy), r, colors.as_slice(), Some(&positions[..]), TileMode::Clamp, None, None)
+    |                 ^^^^^^^^^^^^^^^
+
+warning: use of deprecated associated function `skia_safe::gradient_shader::<impl skia_safe::RCHandle<skia_bindings::SkShader>>::linear_gradient`: Use gradient::shaders::linear_gradient() instead
+   --> D:\Octavius_Studio_Native\rust\export\crates\evaluation\src\text_renderer\skia_paint.rs:326:17
+    |
+326 |         Shader::linear_gradient(
+    |                 ^^^^^^^^^^^^^^^
+
+warning: use of deprecated associated function `skia_safe::surface::<impl skia_safe::RCHandle<skia_bindings::SkSurface>>::new_raster_n32_premul`: use surfaces::raster_n32_premul()
+   --> D:\Octavius_Studio_Native\rust\export\crates\evaluation\src\text_renderer\skia_paint.rs:446:36
+    |
+446 |             let surface = Surface::new_raster_n32_premul((canvas_w as i32, canvas_h as i32))
+    |                                    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: `ner-evaluation` (lib) generated 6 warnings (run `cargo fix --lib -p ner-evaluation` to apply 2 suggestions)
+warning: function `clamp_trim_value` is never used
+   --> D:\Octavius_Studio_Native\rust\engine\crates\octavius-core\src\reducer\clips.rs:137:15
+    |
+137 | pub(crate) fn clamp_trim_value(trim: TimeRange, lo: f64, hi: f64) -> TimeRange {
+    |               ^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `split_clip` is never used
+   --> D:\Octavius_Studio_Native\rust\engine\crates\octavius-core\src\reducer\clips.rs:415:15
+    |
+415 | pub(crate) fn split_clip(project: &mut Project, clip_id: &str, split_time_ms: f64) -> bool {
+    |               ^^^^^^^^^^
+
+warning: `octavius-core` (lib) generated 2 warnings
+warning: unused import: `wgpu::util::DeviceExt`
+ --> D:\Octavius_Studio_Native\rust\export\crates\gpu\src\executor\fp16.rs:9:5
+  |
+9 | use wgpu::util::DeviceExt;
+  |     ^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ner-gpu` (lib) generated 1 warning (run `cargo fix --lib -p ner-gpu` to apply 1 suggestion)
+warning: function `composite_block_transform` is never used
+  --> D:\Octavius_Studio_Native\rust\export\crates\renderer\src\transform.rs:19:15
+   |
+19 | pub(crate) fn composite_block_transform(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `try_zeroed_f64` is never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\renderer\src\types.rs:146:15
+    |
+146 | pub(crate) fn try_zeroed_f64(tag: &'static str, len: usize) -> anyhow::Result<Vec<f64>> {
+    |               ^^^^^^^^^^^^^^
+
+warning: methods `resident_bytes` and `clear` are never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\renderer\src\types.rs:466:19
+    |
+452 | impl TemporalFrameCache {
+    | ----------------------- methods in this implementation
+...
+466 |     pub(crate) fn resident_bytes(&self) -> usize {
+    |                   ^^^^^^^^^^^^^^
+...
+514 |     pub(crate) fn clear(&mut self) {
+    |                   ^^^^^
+
+warning: `ner-renderer` (lib) generated 3 warnings
+warning: unused import: `Resampler`
+   --> D:\Octavius_Studio_Native\rust\export\crates\audio\src\lib.rs:836:17
+    |
+836 |                 Resampler, SincFixedIn, SincInterpolationParameters, SincInterpolationType,
+    |                 ^^^^^^^^^
+    |
+    = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> D:\Octavius_Studio_Native\rust\export\crates\audio\src\lib.rs:687:13
+    |
+687 |         let mut format_reader = probed.format;
+    |             ----^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> D:\Octavius_Studio_Native\rust\export\crates\audio\src\lib.rs:1522:14
+     |
+1522 |         let (mut rack, tail_seconds) = if owned.is_empty() {
+     |              ----^^^^
+     |              |
+     |              help: remove this `mut`
+
+warning: method `insert_decoded` is never used
+  --> D:\Octavius_Studio_Native\rust\export\crates\audio\src\lib.rs:99:8
+   |
+65 | impl DecodedAudioCache {
+   | ---------------------- method in this implementation
+...
+99 |     fn insert_decoded(
+   |        ^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated functions `open` and `open_ffmpeg_pipe` are never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\audio\src\lib.rs:439:8
+    |
+438 | impl SourceReader {
+    | ----------------- associated functions in this implementation
+439 |     fn open(_mixer: &AudioMixer, path: &Path) -> Result<Self> {
+    |        ^^^^
+...
+468 |     fn open_ffmpeg_pipe(path: &Path) -> Result<Self> {
+    |        ^^^^^^^^^^^^^^^^
+
+warning: associated function `decode_audio_range_ffmpeg` is never used
+    --> D:\Octavius_Studio_Native\rust\export\crates\audio\src\lib.rs:2934:8
+     |
+1814 | impl AudioMixer {
+     | --------------- associated function in this implementation
+...
+2934 |     fn decode_audio_range_ffmpeg(
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `ner-audio` (lib) generated 6 warnings (run `cargo fix --lib -p ner-audio` to apply 3 suggestions)
+   Compiling ner-runtime v0.1.0 (D:\Octavius_Studio_Native\rust\export\crates\runtime)
+warning: unexpected `cfg` condition value: `ui`
+   --> D:\Octavius_Studio_Native\rust\engine\crates\craft-audio\src\lib.rs:112:7
+    |
+112 | #[cfg(feature = "ui")]
+    |       ^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `aac-decode`, `aac-encode`, `ac3-decode`, `ac3-encode`, `adpcm`, `alac-decode`, `alac-encode`, `decode`, `decode-native`, `dsd`, `eac3-encode`, `encode`, `flac-decode`, `flac-encode`, `g722`, `g726`, `gsm`, `gsm-decode`, `gsm-encode`, `lossless-encode`, `mp3-decode`, `mp3-encode`, `mpa-decode`, `mpa-encode`, `opus-decode`, `opus-encode`, `pcm-encode`, `peaks`, `qoa`, `qoa-decode`, `qoa-encode`, `rayon`, `s302m`, `sbc`, and `serde` and 4 more
+    = help: consider adding `ui` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: unexpected `cfg` condition value: `screen-testing`
+   --> D:\Octavius_Studio_Native\rust\engine\crates\craft-audio\src\lib.rs:885:7
+    |
+885 | #[cfg(feature = "screen-testing")]
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `aac-decode`, `aac-encode`, `ac3-decode`, `ac3-encode`, `adpcm`, `alac-decode`, `alac-encode`, `decode`, `decode-native`, `dsd`, `eac3-encode`, `encode`, `flac-decode`, `flac-encode`, `g722`, `g726`, `gsm`, `gsm-decode`, `gsm-encode`, `lossless-encode`, `mp3-decode`, `mp3-encode`, `mpa-decode`, `mpa-encode`, `opus-decode`, `opus-encode`, `pcm-encode`, `peaks`, `qoa`, `qoa-decode`, `qoa-encode`, `rayon`, `s302m`, `sbc`, and `serde` and 4 more
+    = help: consider adding `screen-testing` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: `craft-audio` (lib) generated 2 warnings
+warning: unused variable: `metrics_path`
+   --> D:\Octavius_Studio_Native\rust\export\crates\mds\src\integrations\opsharness.rs:191:9
+    |
+191 |     let metrics_path = write_metrics(&root, &samples)?;
+    |         ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_metrics_path`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `logs_path`
+   --> D:\Octavius_Studio_Native\rust\export\crates\mds\src\integrations\opsharness.rs:192:9
+    |
+192 |     let logs_path = write_logs(&root, &events)?;
+    |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_logs_path`
+
+warning: unused variable: `traces_path`
+   --> D:\Octavius_Studio_Native\rust\export\crates\mds\src\integrations\opsharness.rs:193:9
+    |
+193 |     let traces_path = write_traces(&root, &events)?;
+    |         ^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_traces_path`
+
+warning: function `write_manifest` is never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\mds\src\integrations\opsharness.rs:153:4
+    |
+153 | fn write_manifest(dir: &Path, files: &[String]) -> Result<String, String> {
+    |    ^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `octavius-mds` (lib) generated 4 warnings (run `cargo fix --lib -p octavius-mds` to apply 3 suggestions)
+warning: field `filename` is never read
+  --> D:\Octavius_Studio_Native\rust\engine\crates\octavius-captions\src\observability.rs:22:5
+   |
+21 | pub struct PipelineLogger {
+   |            -------------- field in this struct
+22 |     filename: String,
+   |     ^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `octavius-captions` (lib) generated 1 warning
+warning: function `temp_output_path` is never used
+  --> D:\Octavius_Studio_Native\rust\export\crates\runtime\src\validate.rs:49:15
+   |
+49 | pub(crate) fn temp_output_path(final_path: &Path, job_id: &str) -> PathBuf {
+   |               ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ner-runtime` (lib) generated 1 warning
+warning: octavius-tauri-shell@0.1.0: Pinned ONNX Runtime and DirectML verified
+warning: octavius-tauri-shell@0.1.0: browser runtime pinned: 10 files verified
+warning: octavius-tauri-shell@0.1.0: FFmpeg 9.0.2 pinned: ffmpeg=3256173f3f8bffd7 ffprobe=f0d36ecbbdd3bcfa
+warning: octavius-tauri-shell@0.1.0: GStreamer SDK present at C:\Users\jishu\AppData\Local\Programs\gstreamer\1.0\msvc_x86_64 (core + preview plugins verified)
+warning: unused import: `ViolationSeverity`
+  --> D:\Octavius_Studio_Native\rust\engine\crates\octavius-vcs\src\adapter\sequence.rs:12:32
+   |
+12 |     SubsystemState, Violation, ViolationSeverity,
+   |                                ^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `Track`
+ --> D:\Octavius_Studio_Native\rust\engine\crates\octavius-vcs\src\merge\entity.rs:3:45
+  |
+3 | use octavius_core::model::{Clip, TimeRange, Track};
+  |                                             ^^^^^
+
+warning: `octavius-vcs` (lib) generated 2 warnings (run `cargo fix --lib -p octavius-vcs` to apply 2 suggestions)
+   Compiling octavius-tauri-shell v0.1.0 (D:\Octavius_Studio_Native\apps\desktop\src-tauri)
+warning: unused variable: `t`
+   --> src\preview_render\service.rs:257:13
+    |
+257 |         let t = std::time::Instant::now();
+    |             ^ help: if this is intentional, prefix it with an underscore: `_t`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `cache_ready_at`
+   --> src\state\render.rs:455:17
+    |
+455 |             let cache_ready_at = std::time::Instant::now();
+    |                 ^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_cache_ready_at`
+
+warning: variable does not need to be mutable
+   --> src\preview_loop\delivery.rs:177:19
+    |
+177 |         let Some((mut frame, descriptor, coalesced)) =
+    |                   ----^^^^^
+    |                   |
+    |                   help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `hold_streak` is never read
+   --> src\preview_loop\render.rs:164:32
+    |
+164 |     let mut hold_streak: u64 = 0;
+    |                                ^ this value is reassigned later and never used
+...
+827 |         hold_streak = 0;
+    |         --------------- `hold_streak` is overwritten here before the previous value is read
+    |
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `invalidate` is never read
+   --> src\commands\browser_cmd\research_acquisition.rs:860:30
+    |
+860 |         let mut invalidate = false;
+    |                              ^^^^^ this value is reassigned later and never used
+...
+877 |             invalidate = true;
+    |             ----------------- `invalidate` is overwritten here before the previous value is read
+
+warning: variable does not need to be mutable
+   --> src\app.rs:832:45
+    |
+832 | ...                   if let Some(mut rec) = state.recovery_session.lock().take() {
+    |                                   ----^^^
+    |                                   |
+    |                                   help: remove this `mut`
+
+warning: type `media_providers::resolution::SourceSelection` is more private than the item `media_providers::cache::MediaProviderCache::snapshot_with_selection`
+   --> src\media_providers\cache.rs:201:5
+    |
+201 | /     pub fn snapshot_with_selection(
+202 | |         &self,
+203 | |         project: &Project,
+204 | |         deadline: Instant,
+205 | |         selection: SourceSelection,
+206 | |         registry: Option<&octavius_media::AssetRegistry>,
+207 | |     ) -> MediaSnapshot {
+    | |______________________^ method `media_providers::cache::MediaProviderCache::snapshot_with_selection` is reachable at visibility `pub`
+    |
+note: but type `media_providers::resolution::SourceSelection` is only usable at visibility `pub(crate)`
+   --> src\media_providers\resolution.rs:427:1
+    |
+427 | pub(crate) enum SourceSelection {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: `#[warn(private_interfaces)]` on by default
+
+warning: type `preview_loop::types::StillQuality` is more private than the item `still_acquisition_provider::StillAcquiringProvider::new`
+  --> src\state\still_acquisition_provider.rs:68:5
+   |
+68 | /     pub fn new(
+69 | |         shared: Arc<dyn FrameProvider>,
+70 | |         executor: Arc<StillExecutor>,
+71 | |         provider_key: String,
+...  |
+79 | |         job_cancel: Option<Arc<AtomicBool>>,
+80 | |     ) -> Self {
+   | |_____________^ associated function `still_acquisition_provider::StillAcquiringProvider::new` is reachable at visibility `pub`
+   |
+note: but type `preview_loop::types::StillQuality` is only usable at visibility `pub(crate)`
+  --> src\preview_loop\types.rs:79:1
+   |
+79 | pub(crate) enum StillQuality {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `preview_loop::types::StillQuality` is more private than the item `still_acquisition_types::StillRequest::quality`
+   --> src\state\still_acquisition_types.rs:136:5
+    |
+136 |     pub quality: StillQuality,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^ field `still_acquisition_types::StillRequest::quality` is reachable at visibility `pub`
+    |
+note: but type `preview_loop::types::StillQuality` is only usable at visibility `pub(crate)`
+   --> src\preview_loop\types.rs:79:1
+    |
+ 79 | pub(crate) enum StillQuality {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: method `request_id` is never used
+   --> src\media_slot_metrics.rs:170:12
+    |
+140 | impl SlotTimer {
+    | -------------- method in this implementation
+...
+170 |     pub fn request_id(&self) -> u64 {
+    |            ^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `active_workers` is never read
+   --> src\process_lifecycle.rs:235:5
+    |
+233 | pub struct ShutdownCoordinator {
+    |            ------------------- field in this struct
+234 |     shutting_down: std::sync::atomic::AtomicBool,
+235 |     active_workers: std::sync::atomic::AtomicUsize,
+    |     ^^^^^^^^^^^^^^
+    |
+    = note: `ShutdownCoordinator` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: methods `is_shutting_down`, `active_workers`, and `run_supervised` are never used
+   --> src\process_lifecycle.rs:248:12
+    |
+238 | impl ShutdownCoordinator {
+    | ------------------------ methods in this implementation
+...
+248 |     pub fn is_shutting_down(&self) -> bool {
+    |            ^^^^^^^^^^^^^^^^
+...
+253 |     pub fn active_workers(&self) -> usize {
+    |            ^^^^^^^^^^^^^^
+...
+260 |     pub fn run_supervised<F, T>(&self, label: &'static str, work: F) -> Result<T, String>
+    |            ^^^^^^^^^^^^^^
+
+warning: variant `Task` is never constructed
+   --> src\process_lifecycle.rs:433:5
+    |
+431 | pub enum WorkerHandle {
+    |          ------------ variant in this enum
+432 |     Thread(std::thread::JoinHandle<()>),
+433 |     Task(tokio::task::JoinHandle<()>),
+    |     ^^^^
+
+warning: variant `WouldBlockRuntime` is never constructed
+   --> src\process_lifecycle.rs:449:5
+    |
+443 | pub enum ShutdownTimeout {
+    |          --------------- variant in this enum
+...
+449 |     WouldBlockRuntime,
+    |     ^^^^^^^^^^^^^^^^^
+    |
+    = note: `ShutdownTimeout` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: methods `stop_token`, `state`, `spawn_task`, `spawn_child`, `abandon`, and `shutdown_blocking` are never used
+   --> src\process_lifecycle.rs:508:12
+    |
+476 | impl WorkerSupervisor {
+    | --------------------- methods in this implementation
+...
+508 |     pub fn stop_token(&self) -> tokio_util::sync::CancellationToken {
+    |            ^^^^^^^^^^
+...
+512 |     pub fn state(&self) -> SupervisorState {
+    |            ^^^^^
+...
+534 |     pub fn spawn_task<F>(&self, label: &'static str, fut: F) -> Result<WorkerId, SupervisorError>
+    |            ^^^^^^^^^^
+...
+550 |     pub fn spawn_child<F>(&self, fut: F) -> Result<WorkerId, SupervisorError>
+    |            ^^^^^^^^^^^
+...
+564 |     pub fn abandon(&self, worker_id: WorkerId) -> bool {
+    |            ^^^^^^^
+...
+659 |     pub fn shutdown_blocking(&self, timeout: std::time::Duration) -> Result<(), ShutdownTimeout> {
+    |            ^^^^^^^^^^^^^^^^^
+
+warning: function `queue_fast_path_warm_requests` is never used
+   --> src\preview_pipeline\render.rs:276:15
+    |
+276 | pub(crate) fn queue_fast_path_warm_requests(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `lease` is never read
+  --> src\preview_render\reader.rs:77:5
+   |
+69 | struct SegmentSlot {
+   |        ----------- field in this struct
+...
+77 |     lease: ReaderLease,
+   |     ^^^^^
+
+warning: static `FIRST_FRAME_REV` is never used
+  --> src\preview_edit_trace.rs:26:8
+   |
+26 | static FIRST_FRAME_REV: AtomicU64 = AtomicU64::new(u64::MAX);
+   |        ^^^^^^^^^^^^^^^
+
+warning: function `trace_first_frame_sent` is never used
+   --> src\preview_edit_trace.rs:143:8
+    |
+143 | pub fn trace_first_frame_sent(
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: method `preview_configure` is never used
+   --> src\state\transport.rs:844:19
+    |
+110 | impl AppState {
+    | ------------- method in this implementation
+...
+844 |     pub(crate) fn preview_configure(&self, enabled: bool, width: u32, height: u32) -> PreviewConfig {
+    |                   ^^^^^^^^^^^^^^^^^
+
+warning: methods `is_empty` and `remove_asset` are never used
+    --> src\commands\audio.rs:1217:19
+     |
+1195 | impl WaveformCache {
+     | ------------------ methods in this implementation
+...
+1217 |     pub(crate) fn is_empty(&self) -> bool {
+     |                   ^^^^^^^^
+...
+1283 |     pub(crate) fn remove_asset(&mut self, canonical: &str) -> usize {
+     |                   ^^^^^^^^^^^^
+
+warning: function `export_work_output` is never used
+  --> src\commands\export.rs:11:15
+   |
+11 | pub(crate) fn export_work_output(caller_output_path: &str, job_id: &str) -> std::path::PathBuf {
+   |               ^^^^^^^^^^^^^^^^^^
+
+warning: function `project_ingest_source` is never used
+   --> src\commands\media.rs:338:15
+    |
+338 | pub(crate) fn project_ingest_source(
+    |               ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `project_ingest_source_timed` is never used
+   --> src\commands\media.rs:348:15
+    |
+348 | pub(crate) fn project_ingest_source_timed(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `project_ingest_source_with_cancel` is never used
+   --> src\commands\media.rs:362:4
+    |
+362 | fn project_ingest_source_with_cancel(
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `contained_existing_dir` is never used
+  --> src\commands\path_guard.rs:40:15
+   |
+40 | pub(crate) fn contained_existing_dir(root: &Path, dir: &Path) -> Result<PathBuf, String> {
+   |               ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `cached_frame_rgba` is never used
+   --> src\commands\preview.rs:887:15
+    |
+887 | pub(crate) fn cached_frame_rgba(cache: &parking_lot::Mutex<FrameCache>, key: FrameKey) -> Option<RgbaFrame> {
+    |               ^^^^^^^^^^^^^^^^^
+
+rustc-LLVM ERROR: out of memory
+Allocation failed
+warning: `octavius-tauri-shell` (lib) generated 27 warnings (run `cargo fix --lib -p octavius-tauri-shell` to apply 4 suggestions)
+warning: octavius-tauri-shell@0.1.0: Pinned ONNX Runtime and DirectML verified
+warning: octavius-tauri-shell@0.1.0: browser runtime pinned: 10 files verified
+warning: octavius-tauri-shell@0.1.0: FFmpeg 9.0.2 pinned: ffmpeg=3256173f3f8bffd7 ffprobe=f0d36ecbbdd3bcfa
+warning: octavius-tauri-shell@0.1.0: GStreamer SDK present at C:\Users\jishu\AppData\Local\Programs\gstreamer\1.0\msvc_x86_64 (core + preview plugins verified)
+error: could not compile `octavius-tauri-shell` (lib); 27 warnings emitted
+
+Caused by:
+  process didn't exit successfully: `C:\Users\jishu\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin\rustc.exe --crate-name octavius_tauri_shell --edition=2021 src\lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --check-cfg cfg(docsrs,test) --check-cfg "cfg(feature, values(\"vcs-test\"))" -C metadata=3fea38aaa1e60bf8 -C extra-filename=-591e830906ba9ce1 --out-dir D:\octavius-tauri-target\debug\deps -C strip=debuginfo -L dependency=D:\octavius-tauri-target\debug\deps --extern anyhow=D:\octavius-tauri-target\debug\deps\libanyhow-3c9050fbcaf34c8f.rmeta --extern base64=D:\octavius-tauri-target\debug\deps\libbase64-7f8fe1c18be8a9f1.rmeta --extern bytemuck=D:\octavius-tauri-target\debug\deps\libbytemuck-581c330bb0ae575e.rmeta --extern craft_audio=D:\octavius-tauri-target\debug\deps\libcraft_audio-5ece58f4281bc167.rmeta --extern futures_util=D:\octavius-tauri-target\debug\deps\libfutures_util-e8d7f0222db400f2.rmeta --extern hex=D:\octavius-tauri-target\debug\deps\libhex-54deb17ece82d11a.rmeta --extern keyring=D:\octavius-tauri-target\debug\deps\libkeyring-de7a7475bfff0063.rmeta --extern ner_audio=D:\octavius-tauri-target\debug\deps\libner_audio-9b9c65880422171c.rmeta --extern ner_decoder=D:\octavius-tauri-target\debug\deps\libner_decoder-d68700c7ea875666.rmeta --extern ner_evaluation=D:\octavius-tauri-target\debug\deps\libner_evaluation-90af0caa7b5f343f.rmeta --extern ner_gpu=D:\octavius-tauri-target\debug\deps\libner_gpu-c72017b43fadc195.rmeta --extern ner_mask_intel=D:\octavius-tauri-target\debug\deps\libner_mask_intel-1e16c093022ecf14.rmeta --extern ner_muxer=D:\octavius-tauri-target\debug\deps\libner_muxer-55b4112ec9db9ffe.rmeta --extern ner_protocol=D:\octavius-tauri-target\debug\deps\libner_protocol-734d7bea687f4c24.rmeta --extern ner_renderer=D:\octavius-tauri-target\debug\deps\libner_renderer-6dd28d332c54aab0.rmeta --extern ner_runtime=D:\octavius-tauri-target\debug\deps\libner_runtime-a499ac3e137ed686.rmeta --extern octavius_app=D:\octavius-tauri-target\debug\deps\liboctavius_app-e2f5c79ad2e0cea9.rmeta --extern octavius_audio_lab_core=D:\octavius-tauri-target\debug\deps\liboctavius_audio_lab_core-505ace9047e93813.rmeta --extern octavius_captions=D:\octavius-tauri-target\debug\deps\liboctavius_captions-a52a9e106cf1f6ae.rmeta --extern octavius_clipping=D:\octavius-tauri-target\debug\deps\liboctavius_clipping-056c2362aa958040.rmeta --extern octavius_core=D:\octavius-tauri-target\debug\deps\liboctavius_core-d6f29ee5d22080bf.rmeta --extern octavius_format=D:\octavius-tauri-target\debug\deps\liboctavius_format-9a2445f08f5d649d.rmeta --extern octavius_mds=D:\octavius-tauri-target\debug\deps\liboctavius_mds-4dba8d1506b46662.rmeta --extern octavius_media=D:\octavius-tauri-target\debug\deps\liboctavius_media-3a14eeda9bb6dbe9.rmeta --extern octavius_playback=D:\octavius-tauri-target\debug\deps\liboctavius_playback-9cd83944768bcb19.rmeta --extern octavius_preview_cache=D:\octavius-tauri-target\debug\deps\liboctavius_preview_cache-0dbfef75ee97632c.rmeta --extern octavius_vcs=D:\octavius-tauri-target\debug\deps\liboctavius_vcs-18bc55f8225696a6.rmeta --extern parking_lot=D:\octavius-tauri-target\debug\deps\libparking_lot-4f1814109aee1103.rmeta --extern png=D:\octavius-tauri-target\debug\deps\libpng-37da5ecc7a019fb1.rmeta --extern raw_window_handle=D:\octavius-tauri-target\debug\deps\libraw_window_handle-4a060cb41bca4576.rmeta --extern reqwest=D:\octavius-tauri-target\debug\deps\libreqwest-b54423d26983bfa6.rmeta --extern rfd=D:\octavius-tauri-target\debug\deps\librfd-6c3b5640343c9f8c.rmeta --extern serde=D:\octavius-tauri-target\debug\deps\libserde-6d8d86d733f7c1c8.rmeta --extern serde_json=D:\octavius-tauri-target\debug\deps\libserde_json-ef830afa933dc0ba.rmeta --extern sha2=D:\octavius-tauri-target\debug\deps\libsha2-7c41136095d6c088.rmeta --extern sysinfo=D:\octavius-tauri-target\debug\deps\libsysinfo-98d6103f04db13c8.rmeta --extern tauri=D:\octavius-tauri-target\debug\deps\libtauri-026499e7763c496e.rmeta --extern tauri_plugin_dialog=D:\octavius-tauri-target\debug\deps\libtauri_plugin_dialog-6c6a2b8a9918ebf7.rmeta --extern tauri_plugin_fs=D:\octavius-tauri-target\debug\deps\libtauri_plugin_fs-fc05b0af06fdb043.rmeta --extern tempfile=D:\octavius-tauri-target\debug\deps\libtempfile-db4f2ab3d8a72e13.rmeta --extern thiserror=D:\octavius-tauri-target\debug\deps\libthiserror-0b7a1ae105753e09.rmeta --extern tokio=D:\octavius-tauri-target\debug\deps\libtokio-8a2f730771ee8f2b.rmeta --extern tokio_util=D:\octavius-tauri-target\debug\deps\libtokio_util-6dd8ee50bcec0e00.rmeta --extern tracing=D:\octavius-tauri-target\debug\deps\libtracing-6598e92501c13399.rmeta --extern tracing_subscriber=D:\octavius-tauri-target\debug\deps\libtracing_subscriber-dc6df5f343608438.rmeta --extern tungstenite=D:\octavius-tauri-target\debug\deps\libtungstenite-d03b1ca56947dc7d.rmeta --extern uuid=D:\octavius-tauri-target\debug\deps\libuuid-17e3c53aa07f917f.rmeta --extern webview2_com=D:\octavius-tauri-target\debug\deps\libwebview2_com-f65f6e8308c08586.rmeta --extern wgpu=D:\octavius-tauri-target\debug\deps\libwgpu-6c236776110e1721.rmeta --extern windows=D:\octavius-tauri-target\debug\deps\libwindows-4bb739f6b1272261.rmeta --extern zeroize=D:\octavius-tauri-target\debug\deps\libzeroize-6e4a0477b3b340a3.rmeta -L D:\octavius-tauri-target\debug\build\skia-bindings-d04a79b8702f8169\out\skia -L native=D:\octavius-tauri-target\debug\build\ring-1433f36b680b4dbe\out -L native=D:\octavius-tauri-target\debug\build\bzip2-sys-f6ea82a8105dd047\out\lib -L native=D:\octavius-tauri-target\debug\build\zstd-sys-291145cdfe15c33e\out -L native=D:\octavius-tauri-target\debug\build\rnnoise-1131de5780585e58\out -L native=D:\octavius-tauri-target\debug\build\rnnoise-1131de5780585e58\out -L native=D:\octavius-tauri-target\debug\build\rnnoise-1131de5780585e58\out -L native=D:\octavius-tauri-target\debug\build\rnnoise-1131de5780585e58\out -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ALL_BUILD.dir -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ALL_BUILD.dir\Debug -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ALL_BUILD.dir\MinSizeRel -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ALL_BUILD.dir\Release -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ALL_BUILD.dir\RelWithDebInfo -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\CMakeFiles -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\CMakeFiles\4.3.1-msvc1 -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\CMakeFiles\4.3.1-msvc1\CompilerIdC -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\CMakeFiles\4.3.1-msvc1\CompilerIdC\Debug -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\CMakeFiles\4.3.1-msvc1\CompilerIdC\Debug\CompilerIdC.tlog -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\CMakeFiles\4.3.1-msvc1\CompilerIdC\tmp -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\CMakeFiles\4.3.1-msvc1\CompilerIdCXX -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\CMakeFiles\4.3.1-msvc1\CompilerIdCXX\Debug -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\CMakeFiles\4.3.1-msvc1\CompilerIdCXX\Debug\CompilerIdCXX.tlog -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\CMakeFiles\4.3.1-msvc1\CompilerIdCXX\tmp -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\CMakeFiles\4.3.1-msvc1\VCTargetsPath -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\CMakeFiles\4.3.1-msvc1\VCTargetsPath\x64 -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\CMakeFiles\4.3.1-msvc1\VCTargetsPath\x64\Debug -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\CMakeFiles\4.3.1-msvc1\VCTargetsPath\x64\Debug\VCTargetsPath.tlog -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\CMakeFiles\4.3.1-msvc1\x64 -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\CMakeFiles\4.3.1-msvc1\x64\Debug -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\CMakeFiles\418c60fd127f6dd9382195bfaf858948 -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\CMakeFiles\98936d9a3359dc16e55b12e012a65536 -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\CMakeFiles\a053e9339bdcc8b945fe0b179741432e -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\CMakeFiles\c229daca3ef660c16043447c7e26e2e5 -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\CMakeFiles\c3a8dde73b236c27d87daf3b83a519ae -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\CMakeFiles\pkgRedirects -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\ALL_BUILD.dir -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\ALL_BUILD.dir\Debug -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\ALL_BUILD.dir\MinSizeRel -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\ALL_BUILD.dir\Release -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\ALL_BUILD.dir\RelWithDebInfo -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\CMakeFiles -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\INSTALL.dir -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\INSTALL.dir\Debug -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\INSTALL.dir\MinSizeRel -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\INSTALL.dir\Release -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\INSTALL.dir\RelWithDebInfo -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\CMakeFiles -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml-base.dir -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml-base.dir\Debug -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml-base.dir\MinSizeRel -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml-base.dir\Release -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml-base.dir\Release\ggml-base.tlog -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml-base.dir\RelWithDebInfo -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml-cpu -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml-cpu\CMakeFiles -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml-cpu\INSTALL.dir -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml-cpu\INSTALL.dir\Debug -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml-cpu\INSTALL.dir\MinSizeRel -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml-cpu\INSTALL.dir\Release -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml-cpu\INSTALL.dir\RelWithDebInfo -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml-cpu.dir -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml-cpu.dir\Debug -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml-cpu.dir\MinSizeRel -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml-cpu.dir\Release -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml-cpu.dir\Release\ggml-cpu -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml-cpu.dir\Release\ggml-cpu.tlog -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml-cpu.dir\RelWithDebInfo -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml.dir -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml.dir\Debug -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml.dir\MinSizeRel -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml.dir\Release -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml.dir\Release\ggml.tlog -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\ggml.dir\RelWithDebInfo -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\INSTALL.dir -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\INSTALL.dir\Debug -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\INSTALL.dir\MinSizeRel -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\INSTALL.dir\Release -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\INSTALL.dir\RelWithDebInfo -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ggml\src\Release -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\INSTALL.dir -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\INSTALL.dir\Debug -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\INSTALL.dir\MinSizeRel -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\INSTALL.dir\Release -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\INSTALL.dir\RelWithDebInfo -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\src -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\src\CMakeFiles -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\src\INSTALL.dir -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\src\INSTALL.dir\Debug -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\src\INSTALL.dir\MinSizeRel -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\src\INSTALL.dir\Release -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\src\INSTALL.dir\RelWithDebInfo -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\src\Release -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\src\whisper.dir -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\src\whisper.dir\Debug -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\src\whisper.dir\MinSizeRel -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\src\whisper.dir\Release -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\src\whisper.dir\Release\whisper.tlog -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\src\whisper.dir\RelWithDebInfo -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\x64 -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\x64\Release -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\x64\Release\ALL_BUILD -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\x64\Release\ALL_BUILD\ALL_BUILD.tlog -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\x64\Release\INSTALL -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\x64\Release\INSTALL\INSTALL.tlog -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\x64\Release\ZERO_CHECK -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\x64\Release\ZERO_CHECK\ZERO_CHECK.tlog -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ZERO_CHECK.dir -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ZERO_CHECK.dir\Debug -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ZERO_CHECK.dir\MinSizeRel -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ZERO_CHECK.dir\Release -L D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out\build\ZERO_CHECK.dir\RelWithDebInfo -L native=D:\octavius-tauri-target\debug\build\whisper-rs-sys-cc4f9c8f75899806\out -L native=D:\octavius-tauri-target\debug\build\webview2-com-sys-c8bc06ce8c01f65f\out\x64 -L native=C:\Users\jishu\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\windows_x86_64_msvc-0.53.1\lib -L native=C:/Users/jishu/AppData/Local/Programs/gstreamer/1.0/msvc_x86_64/lib/pkgconfig/../../lib -L native=C:/Users/jishu/AppData/Local/Programs/gstreamer/1.0/msvc_x86_64/lib/pkgconfig/../../lib -L native=C:/Users/jishu/AppData/Local/Programs/gstreamer/1.0/msvc_x86_64/lib/pkgconfig/../../lib -L native=C:/Users/jishu/AppData/Local/Programs/gstreamer/1.0/msvc_x86_64/lib/pkgconfig/../../lib -L native=C:/Users/jishu/AppData/Local/Programs/gstreamer/1.0/msvc_x86_64/lib/pkgconfig/../../lib -L native=C:/Users/jishu/AppData/Local/Programs/gstreamer/1.0/msvc_x86_64/lib/pkgconfig/../../lib -L native=C:/Users/jishu/AppData/Local/Programs/gstreamer/1.0/msvc_x86_64/lib/pkgconfig/../../lib -L native=C:/Users/jishu/AppData/Local/Programs/gstreamer/1.0/msvc_x86_64/lib/pkgconfig/../../lib -L native=C:\Users\jishu\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\windows_x86_64_msvc-0.52.6\lib -L native=C:\Users\jishu\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\windows_x86_64_msvc-0.48.5\lib -C link-arg=D:\octavius-tauri-target\debug\build\octavius-tauri-shell-f7d2b78edd10ae5a\out\test-harness.res --cfg desktop --cfg dev --check-cfg cfg(desktop) --check-cfg cfg(mobile) --check-cfg cfg(dev)` (exit code: 0xc0000409, STATUS_STACK_BUFFER_OVERRUN)
