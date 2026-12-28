@@ -17,7 +17,7 @@ use octavius_app::timeline_ops::drop::{commit_external_drop, DropIntent};
 
 /// Import the selected generated clips into the timeline in one undo batch.
 #[tauri::command]
-pub(crate) fn octavius_clipping_import(
+pub(crate) async fn octavius_clipping_import(
     app: AppHandle,
     state: State<'_, AppState>,
     clip_id: String,
@@ -28,6 +28,22 @@ pub(crate) fn octavius_clipping_import(
         return Err("historical preview is active; timeline is read-only".to_string());
     }
     let set = set_store(&app).load(&clip_id).map_err(|e| error_text(&e))?;
+    let (source_path, project_epoch) = {
+        let store = state.store.lock();
+        let clip = store.project.clips.get(&clip_id)
+            .ok_or_else(|| format!("source clip not found: {clip_id}"))?;
+        let path = clip.details.get("nativePath").and_then(serde_json::Value::as_str)
+            .or_else(|| clip.details.get("src").and_then(serde_json::Value::as_str))
+            .ok_or_else(|| "source clip has no media path".to_string())?;
+        (PathBuf::from(path), store.epoch())
+    };
+    let hash_path = source_path.clone();
+    let fingerprint = tauri::async_runtime::spawn_blocking(move || {
+        octavius_media::media_hash::sha256_of_file(&hash_path).map_err(|e| format!("{e:#}"))
+    }).await.map_err(|e| format!("source verification failed: {e}"))??;
+    if fingerprint != set.asset_fingerprint {
+        return Err("CLIPPING_SOURCE_CHANGED: regenerate results for this source".into());
+    }
     let selected: Vec<(usize, &octavius_clipping::ClipCandidate)> = set
         .candidates
         .iter()
@@ -52,6 +68,9 @@ pub(crate) fn octavius_clipping_import(
 
     let (before, after, changed, audio_revision, clip_ids, error, rejections) = {
         let mut store = state.store.lock();
+        if store.epoch() != project_epoch {
+            return Err("PROJECT_CHANGED".into());
+        }
         if let Some(expected) = expected_revision {
             if store.revision() != expected {
                 return Err("PROJECT_REVISION_STALE".to_string());
@@ -62,6 +81,11 @@ pub(crate) fn octavius_clipping_import(
             .clips
             .get(&clip_id)
             .ok_or_else(|| format!("source clip not found: {clip_id}"))?;
+        let current_path = source_clip.details.get("nativePath").and_then(serde_json::Value::as_str)
+            .or_else(|| source_clip.details.get("src").and_then(serde_json::Value::as_str));
+        if current_path.map(PathBuf::from).as_ref() != Some(&source_path) {
+            return Err("CLIPPING_SOURCE_CHANGED".into());
+        }
         let insert_at = source_clip.display.to;
         // Verify every accepted candidate against the original source window
         // before any project mutation. Never import a clip whose source ranges
