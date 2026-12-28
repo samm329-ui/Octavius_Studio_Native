@@ -64,7 +64,7 @@ import {
 } from "./webgpu-preview-state";
 import { notePublished } from "./playback-diagnostics";
 
-import type { NativePlaybackTransport } from "./native-transport";
+import { getNativeTransport, type NativePlaybackTransport } from "./native-transport";
 
 // Phase 5 Retirement: WebGL2 and SharedBuffer bridge are completely retired.
 // Retained typed stubs maintain export contract without any WebGL runtime logic.
@@ -151,6 +151,7 @@ export interface NativePreviewImage {
 	height: number;
 	/** PNG bytes, standard base64, with NO data-url prefix. */
 	png_base64: string;
+	native_presented?: boolean;
 	/**
 	 * `details.src` of every clip the shell had to SKIP when it produced this
 	 * frame — sources it could not resolve to a decodable file. Empty normally.
@@ -415,6 +416,10 @@ export function getPreviewSurfaceState(): PreviewSurfaceState {
 	if (stream.status === "failed") return "failed";
 	if (stream.status === "idle") return "waiting";
 	if (stream.status === "live") {
+		// While paused, a valid presented frame remains current indefinitely
+		// until a new frame is requested or the project changes. Only active
+		// playback expires liveness when frames stop arriving.
+		if (getNativeTransport()?.playing !== true) return "live";
 		// Presence of a past frame record is NOT proof of a working monitor.
 		// Freshness comes from the last successful presentation only.
 		const age = stream.lastFrameAt > 0 ? Date.now() - stream.lastFrameAt : Infinity;
@@ -664,9 +669,10 @@ export function subscribeNativePreview(
 export function installNativePreview(): UnlistenFn {
 	if (installed) return uninstallNativePreview;
 	installed = true;
-	const myGeneration = ++generation;
-	streamGeneration = myGeneration;
-	subscribePreviewStream(myGeneration);
+	++generation;
+	streamGeneration = generation;
+	// Native surface presentation owns program pixels. No frame stream is attached.
+	streamState = "idle";
 	// The live path: inert without a WebView2 host, so the web build and
 	// non-Windows shells install a no-op here. When the shared surface
 	// activates, any stored fallback PNG predates it — drop it so a stale
@@ -679,71 +685,9 @@ export function installNativePreview(): UnlistenFn {
 	return uninstallNativePreview;
 }
 
-function subscribePreviewStream(myGeneration: number): void {
-	streamState = "pending";
-	notifyChanged();
-	const stop = listenNativeEvent<NativePreviewFrame>(
-		NATIVE_PREVIEW_FRAME_EVENT,
-		(frame) => {
-			// Ignore frames addressed to a retired lifetime. This covers both the
-			// window between teardown and the Rust-side unlisten settling, and a
-			// stale callback still registered after a re-install.
-			if (generation !== myGeneration) return;
-			// Narrow the wire payload to what is paintable; `transport` describes
-			// why the frame exists, not what to draw. `skipped_sources` IS carried:
-			// it describes these pixels, not the transport.
-			publishNativePreviewImage({
-				width: frame.width,
-				height: frame.height,
-				png_base64: frame.png_base64,
-				frame_index: frame.frame_index,
-				transport_sequence: frame.transport_sequence,
-				ring_sequence: frame.ring_sequence,
-				generation: frame.generation,
-				timestamp_us: frame.timestamp_us,
-				skipped_sources: frame.skipped_sources,
-				...(typeof frame.revision === "number" ? { revision: frame.revision } : {}),
-			});
-		},
-		{
-			onReady: () => {
-				if (generation !== myGeneration) return;
-				streamState = "ready";
-				notifyChanged();
-			},
-			onError: (error) => {
-				if (generation !== myGeneration) return;
-				streamState = "failed";
-				if (isNativeShell()) {
-					console.error(
-						"[octavius] native preview stream subscription failed",
-						error,
-					);
-				}
-				notifyChanged();
-			},
-		},
-	);
-
-	if (!stop) {
-		streamState = isNativeShell() ? "failed" : "idle";
-		notifyChanged();
-		return;
-	}
-	unlisten = stop;
-}
-
-/**
- * Retry a failed live subscription in the same lifetime. The retry is
- * event-driven: transport transitions call it when playback starts. One-shot
- * frames remain available while the stream is down.
- */
+/** Native presentation recovers through the native surface lifecycle. */
 export function retryNativePreviewStream(): boolean {
-	if (!installed || streamState !== "failed" || generation !== streamGeneration)
-		return false;
-	if (!isNativeShell()) return false;
-	subscribePreviewStream(streamGeneration);
-	return true;
+  return false;
 }
 
 /**
