@@ -324,6 +324,11 @@ pub(crate) fn delivery_worker_main(
             PresentationDecision::ReportFailure => "ReportFailure",
         };
         if !matches!(decision, PresentationDecision::Present | PresentationDecision::PresentLate) {
+            crate::preview_production_diag::event("live_not_presented", || serde_json::json!({
+                "generation":identity.generation,"revision":identity.revision,
+                "frame_index":identity.frame_index,"timeline_us":identity.timestamp_us,
+                "decision":decision_key,"publication_age_us":age_us
+            }));
             // Drop/HoldPrevious is a PRESENTATION decision only. The retained
             // image stays on screen, audio keeps playing, and the 8 ms clock
             // keeps publishing desired frames — nothing here touches either
@@ -357,8 +362,30 @@ pub(crate) fn delivery_worker_main(
                 state.preview_delivery.release(descriptor.slot());
                 continue;
             }
+            // Hold the store through the native present so replacement cannot
+            // interleave with the final lifetime check.
+            let store = state.store.lock();
+            if descriptor.project_epoch != store.epoch() {
+                drop(store);
+                state.preview_delivery.release(descriptor.slot());
+                continue;
+            }
             let sink_started = std::time::Instant::now();
+            let present_started = std::time::Instant::now();
             let result = crate::preview_surface::present(&state, &frame);
+            drop(store);
+            crate::preview_production_diag::event("live_present", || serde_json::json!({
+                "generation":identity.generation,"revision":identity.revision,
+                "frame_index":identity.frame_index,"timeline_us":identity.timestamp_us,
+                "elapsed_us":present_started.elapsed().as_micros() as u64,
+                "audio_clock_master":state.audio_clock_master.load(Ordering::Relaxed),
+                "audio_drift_valid":state.av_drift_valid.load(Ordering::Relaxed),
+                "audio_drift_us":state.av_drift_us.load(Ordering::Relaxed),
+                "ring_dropped_total":state.preview_delivery.dropped_count(),
+                "ring_published_total":state.preview_delivery.published_count(),
+                "decision":decision_key,
+                "publication_age_us":age_us,"outcome":format!("{result:?}")
+            }));
             if let Err(error) = &result {
                 state.perf.increment("render-loop.native-present-failed");
                 tracing::warn!(target: "native_preview", error = %error,
