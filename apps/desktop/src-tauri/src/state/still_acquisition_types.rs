@@ -126,6 +126,10 @@ pub struct StillIdentity {
 
 #[derive(Clone)]
 pub struct StillRequest {
+    pub diagnostic_id: u64,
+    /// Outer IPC render ID, when supplied. The executor's request_id is a
+    /// separate still-render sequence used for ownership and fencing.
+    pub parent_render_request_id: Option<u64>,
     pub request_id: u64,
     pub generation: u64,
     pub revision: u64,
@@ -146,6 +150,20 @@ pub struct StillRequest {
 }
 
 impl StillRequest {
+    pub fn diagnostic_fields(&self, detail: serde_json::Value) -> serde_json::Value {
+        serde_json::json!({
+            "acquisition_id": self.diagnostic_id,
+            "parent_render_request_id": self.parent_render_request_id,
+            "still_request_id": self.request_id, "request_id": self.request_id,
+            "generation": self.generation, "revision": self.revision,
+            "source_fingerprint": crate::preview_production_diag::fingerprint(&self.provider_key),
+            "source_ms": self.source_ms, "canonical": self.canonical,
+            "cancelled": self.cancel.load(Ordering::Acquire), "detail": detail
+        })
+    }
+    pub fn diagnostic(&self, event: &str, extra: impl FnOnce() -> serde_json::Value) {
+        crate::preview_production_diag::event(event, || self.diagnostic_fields(extra()));
+    }
     pub fn identity(&self) -> StillIdentity {
         StillIdentity {
             request_id: self.request_id,
