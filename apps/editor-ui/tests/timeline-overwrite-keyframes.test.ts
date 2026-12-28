@@ -12,6 +12,8 @@ import {
 	type Track,
 } from "../src/features/editor/engine/engine-core";
 import { planOverwriteCommands } from "../src/features/editor/timeline/timeline-overwrite";
+import { sampleKeyValue } from "../src/features/editor/engine/keyframe-engine";
+import { splitAnimationRejection } from "../src/features/editor/engine/split-guard";
 
 type K = { id: string; time: number; value: number; interpolation: string };
 const kf = (id: string, time: number, value: number): K => ({
@@ -62,6 +64,12 @@ function times(bag: unknown): Array<[string, number]> {
 	return Object.values(tracks).flatMap((t) => t.keyframes.map((k) => [k.id, k.time] as [string, number]));
 }
 
+function assertSampleClose(actual: unknown, expected: unknown) {
+	assert.equal(typeof actual, "number");
+	assert.equal(typeof expected, "number");
+	assert.ok(Math.abs((actual as number) - (expected as number)) < 1e-9);
+}
+
 function resolve(p: Project, movedId = "mover"): Project {
 	const store = new EngineStoreClass(p);
 	for (const command of planOverwriteCommands(p, [movedId])) store.dispatch(command);
@@ -87,12 +95,24 @@ describe("overwrite keyframe preservation (TS preview)", () => {
 		assert.deepEqual(tail.keyframeIds, ["k3", "k4", "k5"]);
 	});
 
-	test("head and tail trims keep only surviving keys", () => {
+	test("head and tail trims retain authored keys and preserve the boundary interpolation", () => {
 		const headP = project([clip("base", 1000, 5000), clip("mover", 1000, 2500)], bag);
-		assert.deepEqual(times(resolve(headP).keyframesByClip.base), [["k3", 500], ["k4", 1000], ["k5", 2000]]);
+		const head = resolve(headP).keyframesByClip.base.opacity;
+		assert.deepEqual(times({ opacity: head }).filter(([id]) => /^k[0-9]+$/.test(id)), [["k3", 500], ["k4", 1000], ["k5", 2000]]);
+		assert.equal(head.keyframes[0].time, 0);
+		assert.equal(head.keyframes[0].value, 37.5);
+		for (const time of [0, 0.01, 250, 500, 1250, 2000]) {
+			assertSampleClose(sampleKeyValue(head, time), sampleKeyValue(headP.keyframesByClip.base.opacity, time + 1500));
+		}
 
 		const tailP = project([clip("base", 1000, 5000), clip("mover", 2500, 5000)], bag);
-		assert.deepEqual(times(resolve(tailP).keyframesByClip.base), [["k1", 500], ["k2", 1000]]);
+		const tail = resolve(tailP).keyframesByClip.base.opacity;
+		assert.deepEqual(times({ opacity: tail }).filter(([id]) => /^k[0-9]+$/.test(id)), [["k1", 500], ["k2", 1000]]);
+		assert.equal(tail.keyframes.at(-1)?.time, 1500);
+		assert.equal(tail.keyframes.at(-1)?.value, 37.5);
+		for (const time of [0, 500, 1000, 1250, 1499.99, 1500]) {
+			assertSampleClose(sampleKeyValue(tail, time), sampleKeyValue(tailP.keyframesByClip.base.opacity, time));
+		}
 	});
 
 	test("malformed authored track rejects the gesture without partial state", () => {
@@ -100,6 +120,21 @@ describe("overwrite keyframe preservation (TS preview)", () => {
 			[clip("base", 1000, 5000), clip("mover", 2000, 3000)],
 			{ opacity: { property: "opacity", keyframes: "bad" } },
 		);
-		assert.throws(() => planOverwriteCommands(p, ["mover"]), /Malformed keyframe track/);
+		const before = structuredClone(p);
+		assert.throws(() => planOverwriteCommands(p, ["mover"]), /Unsupported or malformed animated curve; overwrite rejected/);
+		assert.deepEqual(p, before);
+	});
+
+	test("interactive split explains an unsupported color curve before dispatch", () => {
+		const p = project([clip("base", 1000, 5000)], {
+			tint: { property: "tint", valueTypeName: "color", defaultValue: 0, keyframes: [
+				{ id: "a", time: 0, value: "#000000", interpolation: "linear" },
+				{ id: "b", time: 4000, value: "#ffffff", interpolation: "linear" },
+			] },
+		});
+		const before = structuredClone(p);
+		assert.match(splitAnimationRejection(p, "base", 3000) ?? "", /base.*tint.*Adjust or remove/);
+		assert.equal(splitAnimationRejection(p, "base", 1000), null);
+		assert.deepEqual(p, before);
 	});
 });
