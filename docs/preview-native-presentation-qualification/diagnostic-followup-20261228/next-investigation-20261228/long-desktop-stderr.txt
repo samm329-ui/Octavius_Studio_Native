@@ -1,0 +1,273 @@
+[startup-probe] probe-installed
+[startup-probe] stage=process-entry t_ms=7
+[startup-probe] stage=run-enter t_ms=15
+[startup-probe] stage=builder t_ms=23
+[startup-probe] stage=plugin-dialog t_ms=29
+[startup-probe] stage=plugin-fs t_ms=38
+[startup-probe] stage=state-new-enter t_ms=54
+[startup-probe] stage=state-new-exit t_ms=72
+[startup-probe] stage=handler-registered t_ms=91
+[startup-probe] stage=event-loop-enter t_ms=98
+[startup-probe] stage=setup-enter t_ms=1427
+[startup-probe] stage=gst-configured t_ms=1569
+[startup-probe] stage=app-data-ready t_ms=1630
+[startup-probe] stage=governor-started t_ms=1633
+[preview-service-timing] find_ffmpeg_ms=0
+[preview-service-timing] find_ffprobe_ms=0
+[preview-service-timing] store_open_ms=2534
+[preview-service-timing] reconcile_ms=0 (delegated to store::open)
+[preview-service-timing] status_broadcast_ms=0
+[preview-service-timing] worker_spawns_ms=0 total_ms=2544
+[startup-probe] stage=preview-service-bound t_ms=4209
+[startup-probe] stage=workers-spawned t_ms=4213
+[startup-probe] stage=setup-exit t_ms=4214
+[startup-probe] stage=window-shown t_ms=4301
+[startup-probe] stage=ipc-ready t_ms=6137
+[media-debug] assets base: C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects
+[media-debug] project assets dir: C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-bc0d93eff0534d288e327\assets
+[media-debug] asset scope entry "$APPDATA/Octavius/**" -> "C:\\Users\\jishu\\AppData\\Roaming\\studio.octavius.editor\\Octavius\\**" covers_project_dir=false
+[media-debug] asset scope entry "$APPDATA/projects/**" -> "C:\\Users\\jishu\\AppData\\Roaming\\studio.octavius.editor\\projects\\**" covers_project_dir=true
+[media-debug] asset scope entry "$APPDATA/studio.octavius.editor/**" -> "C:\\Users\\jishu\\AppData\\Roaming\\studio.octavius.editor\\studio.octavius.editor\\**" covers_project_dir=false
+[media-debug] asset scope entry "$TEMP/native-export/**" -> "C:\\Users\\jishu\\AppData\\Local\\Temp\\native-export\\**" covers_project_dir=false
+[media-debug] asset scope entry "$HOME/Videos/**" -> "C:\\Users\\jishu\\Videos\\**" covers_project_dir=false
+[media-debug] asset scope entry "$HOME/Pictures/**" -> "C:\\Users\\jishu\\Pictures\\**" covers_project_dir=false
+[media-debug] asset scope entry "$HOME/Music/**" -> "C:\\Users\\jishu\\Music\\**" covers_project_dir=false
+[media-debug] asset scope entry "$HOME/Downloads/**" -> "C:\\Users\\jishu\\Downloads\\**" covers_project_dir=false
+[media-debug] asset scope verdict project_dir=C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-bc0d93eff0534d288e327\assets servable=true via $APPDATA/projects/**
+[media-debug] assets base: C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects
+[media-debug] project assets dir: C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-bc0d93eff0534d288e327\assets
+[media-debug] asset scope entry "$APPDATA/Octavius/**" -> "C:\\Users\\jishu\\AppData\\Roaming\\studio.octavius.editor\\Octavius\\**" covers_project_dir=false
+[media-debug] asset scope entry "$APPDATA/projects/**" -> "C:\\Users\\jishu\\AppData\\Roaming\\studio.octavius.editor\\projects\\**" covers_project_dir=true
+[media-debug] asset scope entry "$APPDATA/studio.octavius.editor/**" -> "C:\\Users\\jishu\\AppData\\Roaming\\studio.octavius.editor\\studio.octavius.editor\\**" covers_project_dir=false
+[media-debug] asset scope entry "$TEMP/native-export/**" -> "C:\\Users\\jishu\\AppData\\Local\\Temp\\native-export\\**" covers_project_dir=false
+[DIAG] audio.session.inner t_us=1798485320598980 clips=2 pending=0 session_pcm_bytes=0 prep_us=418868 assemble_us=11 finish_us=3176
+[media-debug] asset scope entry "$HOME/Videos/**" -> "C:\\Users\\jishu\\Videos\\**" covers_project_dir=false
+[media-debug] asset scope entry "$HOME/Pictures/**" -> "C:\\Users\\jishu\\Pictures\\**" covers_project_dir=false
+[media-debug] asset scope entry "$HOME/Music/**" -> "C:\\Users\\jishu\\Music\\**" covers_project_dir=false
+[media-debug] asset scope entry "$HOME/Downloads/**" -> "C:\\Users\\jishu\\Downloads\\**" covers_project_dir=false
+[media-debug] asset scope verdict project_dir=C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-bc0d93eff0534d288e327\assets servable=true via $APPDATA/projects/**
+[PREVIEW-GPU-PRESENT] id=0 cpu_present_return_us=2917
+[PREVIEW-GPU-FENCE] id=0 submit_us=526 observed_complete_us=9516
+[DIAG] audio.session.inner t_us=1798485351983909 clips=1 pending=0 session_pcm_bytes=0 prep_us=427718 assemble_us=17 finish_us=1665
+[PREVIEW-GPU-PRESENT] id=30 cpu_present_return_us=604
+[PREVIEW-GPU-FENCE] id=30 submit_us=491 observed_complete_us=4292
+[PREVIEW-GPU-PRESENT] id=60 cpu_present_return_us=3472
+[PREVIEW-GPU-FENCE] id=60 submit_us=3101 observed_complete_us=4552
+[PREVIEW-GPU-PRESENT] id=90 cpu_present_return_us=2017
+[PREVIEW-GPU-FENCE] id=90 submit_us=1407 observed_complete_us=59316
+[PREVIEW-GPU-PRESENT] id=120 cpu_present_return_us=1217
+[PREVIEW-GPU-FENCE] id=120 submit_us=1081 observed_complete_us=31735
+[PREVIEW-GPU-PRESENT] id=150 cpu_present_return_us=764
+[PREVIEW-GPU-FENCE] id=150 submit_us=648 observed_complete_us=11775
+[PREVIEW-GPU-PRESENT] id=180 cpu_present_return_us=659
+[PREVIEW-GPU-FENCE] id=180 submit_us=548 observed_complete_us=1702
+[PREVIEW-GPU-PRESENT] id=210 cpu_present_return_us=4683
+[PREVIEW-GPU-FENCE] id=210 submit_us=4562 observed_complete_us=17735
+[PREVIEW-GPU-PRESENT] id=240 cpu_present_return_us=663
+[PREVIEW-GPU-FENCE] id=240 submit_us=551 observed_complete_us=13468
+[PREVIEW-GPU-PRESENT] id=270 cpu_present_return_us=1008
+[PREVIEW-GPU-FENCE] id=270 submit_us=870 observed_complete_us=13274
+[PREVIEW-GPU-PRESENT] id=300 cpu_present_return_us=812
+[PREVIEW-GPU-FENCE] id=300 submit_us=697 observed_complete_us=2076
+[PREVIEW-GPU-PRESENT] id=330 cpu_present_return_us=399
+[PREVIEW-GPU-FENCE] id=330 submit_us=318 observed_complete_us=1472
+[PREVIEW-GPU-PRESENT] id=360 cpu_present_return_us=2472
+[PREVIEW-GPU-FENCE] id=360 submit_us=1378 observed_complete_us=7167
+[PREVIEW-GPU-PRESENT] id=390 cpu_present_return_us=559
+[PREVIEW-GPU-FENCE] id=390 submit_us=431 observed_complete_us=9615
+[PREVIEW-GPU-PRESENT] id=420 cpu_present_return_us=2948
+[PREVIEW-GPU-FENCE] id=420 submit_us=2020 observed_complete_us=15021
+[PREVIEW-GPU-PRESENT] id=450 cpu_present_return_us=1382
+[PREVIEW-GPU-FENCE] id=450 submit_us=971 observed_complete_us=3048
+[PREVIEW-GPU-PRESENT] id=480 cpu_present_return_us=717
+[PREVIEW-GPU-FENCE] id=480 submit_us=561 observed_complete_us=13827
+[PREVIEW-GPU-PRESENT] id=510 cpu_present_return_us=4261
+[PREVIEW-GPU-FENCE] id=510 submit_us=2837 observed_complete_us=5653
+[PREVIEW-GPU-PRESENT] id=540 cpu_present_return_us=654
+[PREVIEW-GPU-FENCE] id=540 submit_us=545 observed_complete_us=13438
+[PREVIEW-GPU-PRESENT] id=570 cpu_present_return_us=613
+[PREVIEW-GPU-FENCE] id=570 submit_us=495 observed_complete_us=1905
+[PREVIEW-GPU-PRESENT] id=600 cpu_present_return_us=982
+[PREVIEW-GPU-FENCE] id=600 submit_us=880 observed_complete_us=10901
+[PREVIEW-GPU-PRESENT] id=630 cpu_present_return_us=1432
+[PREVIEW-GPU-FENCE] id=630 submit_us=1284 observed_complete_us=3320
+[PREVIEW-GPU-PRESENT] id=660 cpu_present_return_us=3314
+[PREVIEW-GPU-FENCE] id=660 submit_us=3050 observed_complete_us=4963
+[PREVIEW-GPU-PRESENT] id=690 cpu_present_return_us=1660
+[PREVIEW-GPU-FENCE] id=690 submit_us=1464 observed_complete_us=7835
+[PREVIEW-GPU-PRESENT] id=720 cpu_present_return_us=622
+[PREVIEW-GPU-FENCE] id=720 submit_us=522 observed_complete_us=12430
+[PREVIEW-GPU-PRESENT] id=750 cpu_present_return_us=644
+[PREVIEW-GPU-FENCE] id=750 submit_us=540 observed_complete_us=1816
+[PREVIEW-GPU-PRESENT] id=780 cpu_present_return_us=547
+[PREVIEW-GPU-FENCE] id=780 submit_us=457 observed_complete_us=19657
+[PREVIEW-GPU-PRESENT] id=810 cpu_present_return_us=825
+[PREVIEW-GPU-FENCE] id=810 submit_us=696 observed_complete_us=4199
+[PREVIEW-GPU-PRESENT] id=840 cpu_present_return_us=6231
+[PREVIEW-GPU-FENCE] id=840 submit_us=4841 observed_complete_us=8547
+[PREVIEW-GPU-PRESENT] id=870 cpu_present_return_us=1033
+[PREVIEW-GPU-FENCE] id=870 submit_us=624 observed_complete_us=4559
+[PREVIEW-GPU-PRESENT] id=900 cpu_present_return_us=1138
+[PREVIEW-GPU-FENCE] id=900 submit_us=906 observed_complete_us=4124
+[PREVIEW-GPU-PRESENT] id=930 cpu_present_return_us=1019
+[PREVIEW-GPU-FENCE] id=930 submit_us=830 observed_complete_us=2284
+[PREVIEW-GPU-PRESENT] id=960 cpu_present_return_us=3362
+[PREVIEW-GPU-FENCE] id=960 submit_us=2674 observed_complete_us=8399
+[PREVIEW-GPU-PRESENT] id=990 cpu_present_return_us=1964
+[PREVIEW-GPU-FENCE] id=990 submit_us=767 observed_complete_us=6867
+[PREVIEW-GPU-PRESENT] id=1020 cpu_present_return_us=7841
+[PREVIEW-GPU-FENCE] id=1020 submit_us=7033 observed_complete_us=16968
+[PREVIEW-GPU-PRESENT] id=1050 cpu_present_return_us=2063
+[PREVIEW-GPU-FENCE] id=1050 submit_us=1585 observed_complete_us=12856
+[PREVIEW-GPU-PRESENT] id=1080 cpu_present_return_us=1509
+[PREVIEW-GPU-FENCE] id=1080 submit_us=1374 observed_complete_us=14102
+[PREVIEW-GPU-PRESENT] id=1110 cpu_present_return_us=971
+[PREVIEW-GPU-FENCE] id=1110 submit_us=855 observed_complete_us=14571
+[PREVIEW-GPU-PRESENT] id=1140 cpu_present_return_us=554
+[PREVIEW-GPU-FENCE] id=1140 submit_us=435 observed_complete_us=1777
+[PREVIEW-GPU-PRESENT] id=1170 cpu_present_return_us=856
+[PREVIEW-GPU-FENCE] id=1170 submit_us=648 observed_complete_us=10423
+[PREVIEW-GPU-PRESENT] id=1200 cpu_present_return_us=1617
+[PREVIEW-GPU-FENCE] id=1200 submit_us=1479 observed_complete_us=2995
+[PREVIEW-GPU-PRESENT] id=1230 cpu_present_return_us=1614
+[PREVIEW-GPU-FENCE] id=1230 submit_us=1446 observed_complete_us=2904
+[PREVIEW-GPU-PRESENT] id=1260 cpu_present_return_us=987
+[PREVIEW-GPU-FENCE] id=1260 submit_us=829 observed_complete_us=2117
+[PREVIEW-GPU-PRESENT] id=1290 cpu_present_return_us=1464
+[PREVIEW-GPU-FENCE] id=1290 submit_us=889 observed_complete_us=7818
+[PREVIEW-GPU-PRESENT] id=1320 cpu_present_return_us=3944
+[PREVIEW-GPU-FENCE] id=1320 submit_us=3166 observed_complete_us=10713
+[PREVIEW-GPU-PRESENT] id=1350 cpu_present_return_us=5465
+[PREVIEW-GPU-FENCE] id=1350 submit_us=5306 observed_complete_us=18828
+[PREVIEW-GPU-PRESENT] id=1380 cpu_present_return_us=706
+[PREVIEW-GPU-FENCE] id=1380 submit_us=593 observed_complete_us=19355
+[PREVIEW-GPU-PRESENT] id=1410 cpu_present_return_us=3118
+[PREVIEW-GPU-FENCE] id=1410 submit_us=2610 observed_complete_us=17129
+[PREVIEW-GPU-PRESENT] id=1440 cpu_present_return_us=7548
+[PREVIEW-GPU-FENCE] id=1440 submit_us=7322 observed_complete_us=20629
+[PREVIEW-GPU-PRESENT] id=1470 cpu_present_return_us=9648
+[PREVIEW-GPU-FENCE] id=1470 submit_us=7297 observed_complete_us=22278
+[PREVIEW-GPU-PRESENT] id=1500 cpu_present_return_us=1639
+[PREVIEW-GPU-FENCE] id=1500 submit_us=1481 observed_complete_us=3066
+[PREVIEW-GPU-PRESENT] id=1530 cpu_present_return_us=11055
+[PREVIEW-GPU-FENCE] id=1530 submit_us=10344 observed_complete_us=12561
+[PREVIEW-GPU-PRESENT] id=1560 cpu_present_return_us=1366
+[PREVIEW-GPU-FENCE] id=1560 submit_us=854 observed_complete_us=6878
+[PREVIEW-GPU-PRESENT] id=1590 cpu_present_return_us=3713
+[PREVIEW-GPU-FENCE] id=1590 submit_us=2728 observed_complete_us=9315
+[PREVIEW-GPU-PRESENT] id=1620 cpu_present_return_us=1448
+[PREVIEW-GPU-FENCE] id=1620 submit_us=1273 observed_complete_us=4844
+[PREVIEW-GPU-PRESENT] id=1650 cpu_present_return_us=1169
+[PREVIEW-GPU-FENCE] id=1650 submit_us=1016 observed_complete_us=2224
+[PREVIEW-GPU-PRESENT] id=1680 cpu_present_return_us=1675
+[PREVIEW-GPU-FENCE] id=1680 submit_us=1551 observed_complete_us=5093
+[PREVIEW-GPU-PRESENT] id=1710 cpu_present_return_us=563
+[PREVIEW-GPU-FENCE] id=1710 submit_us=446 observed_complete_us=1900
+[PREVIEW-GPU-PRESENT] id=1740 cpu_present_return_us=2090
+[PREVIEW-GPU-FENCE] id=1740 submit_us=1493 observed_complete_us=6823
+[PREVIEW-GPU-PRESENT] id=1770 cpu_present_return_us=4235
+[PREVIEW-GPU-FENCE] id=1770 submit_us=4080 observed_complete_us=6082
+[PREVIEW-GPU-PRESENT] id=1800 cpu_present_return_us=1994
+[PREVIEW-GPU-FENCE] id=1800 submit_us=1520 observed_complete_us=8279
+[PREVIEW-GPU-PRESENT] id=1830 cpu_present_return_us=8146
+[PREVIEW-GPU-FENCE] id=1830 submit_us=7540 observed_complete_us=9717
+[PREVIEW-GPU-PRESENT] id=1860 cpu_present_return_us=707
+[PREVIEW-GPU-FENCE] id=1860 submit_us=547 observed_complete_us=2798
+[PREVIEW-GPU-PRESENT] id=1890 cpu_present_return_us=1418
+[PREVIEW-GPU-FENCE] id=1890 submit_us=877 observed_complete_us=7227
+[PREVIEW-GPU-PRESENT] id=1920 cpu_present_return_us=3635
+[PREVIEW-GPU-FENCE] id=1920 submit_us=3253 observed_complete_us=4961
+[PREVIEW-GPU-PRESENT] id=1950 cpu_present_return_us=1244
+[PREVIEW-GPU-FENCE] id=1950 submit_us=1051 observed_complete_us=2665
+[PREVIEW-GPU-PRESENT] id=1980 cpu_present_return_us=931
+[PREVIEW-GPU-FENCE] id=1980 submit_us=697 observed_complete_us=2601
+[PREVIEW-GPU-PRESENT] id=2010 cpu_present_return_us=898
+[PREVIEW-GPU-FENCE] id=2010 submit_us=761 observed_complete_us=19410
+[PREVIEW-GPU-PRESENT] id=2040 cpu_present_return_us=738
+[PREVIEW-GPU-FENCE] id=2040 submit_us=581 observed_complete_us=3334
+[PREVIEW-GPU-PRESENT] id=2070 cpu_present_return_us=1740
+[PREVIEW-GPU-FENCE] id=2070 submit_us=1607 observed_complete_us=2919
+[PREVIEW-GPU-PRESENT] id=2100 cpu_present_return_us=922
+[PREVIEW-GPU-FENCE] id=2100 submit_us=730 observed_complete_us=28189
+[PREVIEW-GPU-PRESENT] id=2130 cpu_present_return_us=2548
+[PREVIEW-GPU-FENCE] id=2130 submit_us=2034 observed_complete_us=5901
+[PREVIEW-GPU-PRESENT] id=2160 cpu_present_return_us=1353
+[PREVIEW-GPU-FENCE] id=2160 submit_us=662 observed_complete_us=2745
+[PREVIEW-GPU-PRESENT] id=2190 cpu_present_return_us=1880
+[PREVIEW-GPU-FENCE] id=2190 submit_us=1721 observed_complete_us=247576
+[PREVIEW-GPU-PRESENT] id=2220 cpu_present_return_us=2510
+[PREVIEW-GPU-FENCE] id=2220 submit_us=2266 observed_complete_us=124091
+[PREVIEW-GPU-PRESENT] id=2250 cpu_present_return_us=931
+[PREVIEW-GPU-FENCE] id=2250 submit_us=812 observed_complete_us=9286
+[PREVIEW-GPU-PRESENT] id=2280 cpu_present_return_us=3366
+[PREVIEW-GPU-FENCE] id=2280 submit_us=2243 observed_complete_us=17308
+[PREVIEW-GPU-PRESENT] id=2310 cpu_present_return_us=2358
+[PREVIEW-GPU-FENCE] id=2310 submit_us=1863 observed_complete_us=13774
+[PREVIEW-GPU-PRESENT] id=2340 cpu_present_return_us=686
+[PREVIEW-GPU-FENCE] id=2340 submit_us=538 observed_complete_us=12536
+[PREVIEW-GPU-PRESENT] id=2370 cpu_present_return_us=2980
+[PREVIEW-GPU-FENCE] id=2370 submit_us=2849 observed_complete_us=8817
+[PREVIEW-GPU-PRESENT] id=2400 cpu_present_return_us=1468
+[PREVIEW-GPU-FENCE] id=2400 submit_us=951 observed_complete_us=3209
+[PREVIEW-GPU-PRESENT] id=2430 cpu_present_return_us=3212
+[PREVIEW-GPU-FENCE] id=2430 submit_us=2536 observed_complete_us=10015
+[PREVIEW-GPU-PRESENT] id=2460 cpu_present_return_us=4686
+[PREVIEW-GPU-FENCE] id=2460 submit_us=2995 observed_complete_us=20626
+[PREVIEW-GPU-PRESENT] id=2490 cpu_present_return_us=570
+[PREVIEW-GPU-FENCE] id=2490 submit_us=458 observed_complete_us=16872
+[PREVIEW-GPU-PRESENT] id=2520 cpu_present_return_us=1006
+[PREVIEW-GPU-FENCE] id=2520 submit_us=879 observed_complete_us=11456
+[PREVIEW-GPU-PRESENT] id=2550 cpu_present_return_us=1172
+[PREVIEW-GPU-FENCE] id=2550 submit_us=1060 observed_complete_us=12305
+[PREVIEW-GPU-PRESENT] id=2580 cpu_present_return_us=1113
+[PREVIEW-GPU-FENCE] id=2580 submit_us=957 observed_complete_us=13916
+[PREVIEW-GPU-PRESENT] id=2610 cpu_present_return_us=1217
+[PREVIEW-GPU-FENCE] id=2610 submit_us=1096 observed_complete_us=15299
+[PREVIEW-GPU-PRESENT] id=2640 cpu_present_return_us=3921
+[PREVIEW-GPU-FENCE] id=2640 submit_us=2854 observed_complete_us=22319
+[PREVIEW-GPU-PRESENT] id=2670 cpu_present_return_us=672
+[PREVIEW-GPU-FENCE] id=2670 submit_us=553 observed_complete_us=9913
+[PREVIEW-GPU-PRESENT] id=2700 cpu_present_return_us=700
+[PREVIEW-GPU-FENCE] id=2700 submit_us=582 observed_complete_us=8533
+[PREVIEW-GPU-PRESENT] id=2730 cpu_present_return_us=4617
+[PREVIEW-GPU-FENCE] id=2730 submit_us=2915 observed_complete_us=17905
+[PREVIEW-GPU-PRESENT] id=2760 cpu_present_return_us=1448
+[PREVIEW-GPU-FENCE] id=2760 submit_us=1315 observed_complete_us=13853
+[PREVIEW-GPU-PRESENT] id=2790 cpu_present_return_us=4147
+[PREVIEW-GPU-FENCE] id=2790 submit_us=4006 observed_complete_us=26721
+[PREVIEW-GPU-PRESENT] id=2820 cpu_present_return_us=7817
+[PREVIEW-GPU-FENCE] id=2820 submit_us=7042 observed_complete_us=48326
+[PREVIEW-GPU-PRESENT] id=2850 cpu_present_return_us=895
+[PREVIEW-GPU-FENCE] id=2850 submit_us=746 observed_complete_us=9839
+[PREVIEW-GPU-PRESENT] id=2880 cpu_present_return_us=2531
+[PREVIEW-GPU-FENCE] id=2880 submit_us=2111 observed_complete_us=4628
+[PREVIEW-GPU-PRESENT] id=2910 cpu_present_return_us=11538
+[PREVIEW-GPU-FENCE] id=2910 submit_us=11325 observed_complete_us=12605
+[PREVIEW-GPU-PRESENT] id=2940 cpu_present_return_us=729
+[PREVIEW-GPU-FENCE] id=2940 submit_us=621 observed_complete_us=10586
+[PREVIEW-GPU-PRESENT] id=2970 cpu_present_return_us=868
+[PREVIEW-GPU-FENCE] id=2970 submit_us=630 observed_complete_us=13343
+[PREVIEW-GPU-PRESENT] id=3000 cpu_present_return_us=1254
+[PREVIEW-GPU-FENCE] id=3000 submit_us=1131 observed_complete_us=12456
+[PREVIEW-GPU-PRESENT] id=3030 cpu_present_return_us=499
+[PREVIEW-GPU-FENCE] id=3030 submit_us=341 observed_complete_us=9450
+[PREVIEW-GPU-PRESENT] id=3060 cpu_present_return_us=5373
+[PREVIEW-GPU-FENCE] id=3060 submit_us=5242 observed_complete_us=18576
+[PREVIEW-GPU-PRESENT] id=3090 cpu_present_return_us=482
+[PREVIEW-GPU-FENCE] id=3090 submit_us=384 observed_complete_us=12880
+[PREVIEW-GPU-PRESENT] id=3120 cpu_present_return_us=2736
+[PREVIEW-GPU-FENCE] id=3120 submit_us=2246 observed_complete_us=9137
+[PREVIEW-GPU-PRESENT] id=3150 cpu_present_return_us=325
+[PREVIEW-GPU-FENCE] id=3150 submit_us=252 observed_complete_us=3361
+[PREVIEW-GPU-PRESENT] id=3180 cpu_present_return_us=2069
+[PREVIEW-GPU-FENCE] id=3180 submit_us=687 observed_complete_us=8902
+[shutdown_diag] phase=close_request_received pid=9828 tid=ThreadId(1)
+[shutdown_diag] phase=surface_detach_start pid=9828 tid=ThreadId(1)
+[shutdown_diag] phase=surface_detach_done elapsed_ms=106 pid=9828 tid=ThreadId(1)
+[shutdown_diag] phase=historical_end_start pid=9828 tid=ThreadId(1)
+[shutdown_diag] phase=historical_end_done elapsed_ms=111 pid=9828 tid=ThreadId(1)
+[shutdown_diag] phase=frame_stream_detach_start pid=9828 tid=ThreadId(1)
+[shutdown_diag] phase=frame_stream_detach_done elapsed_ms=113 pid=9828 tid=ThreadId(1)
+[shutdown_diag] phase=close_handler_return elapsed_ms=116 pid=9828 tid=ThreadId(1)
+[shutdown_diag] phase=exit_requested_begin pid=9828
+[shutdown_diag] phase=run_event_exit pid=9828 tid=ThreadId(1)
