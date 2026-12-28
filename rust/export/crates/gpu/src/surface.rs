@@ -315,6 +315,29 @@ impl SurfacePresenter {
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
                 label: Some("preview_surface_present"),
             });
+        // Sample the native blit and its overlay pass using GPU timestamps.
+        // This measures this pass only, excluding scene rendering and upload.
+        static TIMESTAMP_SUBMISSIONS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let timestamp_enabled = self.device.device.features().contains(wgpu::Features::TIMESTAMP_QUERY);
+        let timestamp_sample = if timestamp_enabled {
+            let id = TIMESTAMP_SUBMISSIONS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            (id < 3600 && id % 30 == 0).then(|| {
+                let queries = self.device.device.create_query_set(&wgpu::QuerySetDescriptor {
+                    label: Some("preview blit timestamps"), ty: wgpu::QueryType::Timestamp, count: 2,
+                });
+                let resolve = self.device.device.create_buffer(&wgpu::BufferDescriptor {
+                    label: Some("preview timestamp resolve"), size: 16,
+                    usage: wgpu::BufferUsages::QUERY_RESOLVE | wgpu::BufferUsages::COPY_SRC,
+                    mapped_at_creation: false,
+                });
+                let read = std::sync::Arc::new(self.device.device.create_buffer(&wgpu::BufferDescriptor {
+                    label: Some("preview timestamp read"), size: 16,
+                    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+                    mapped_at_creation: false,
+                }));
+                (id, queries, resolve, read)
+            })
+        } else { None };
         {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("preview_surface_blit"),
@@ -327,7 +350,9 @@ impl SurfacePresenter {
                     },
                 })],
                 depth_stencil_attachment: None,
-                timestamp_writes: None,
+                timestamp_writes: timestamp_sample.as_ref().map(|(_, queries, _, _)| wgpu::RenderPassTimestampWrites {
+                    query_set: queries, beginning_of_pass_write_index: Some(0), end_of_pass_write_index: Some(1),
+                }),
                 occlusion_query_set: None,
             });
             pass.set_pipeline(if fp16 {
@@ -338,6 +363,10 @@ impl SurfacePresenter {
             pass.set_bind_group(0, &bind_group, &[]);
             pass.draw(0..6, 0..1);
             self.overlay_renderer.draw(&mut pass);
+        }
+        if let Some((_, queries, resolve, read)) = timestamp_sample.as_ref() {
+            encoder.resolve_query_set(queries, 0..2, resolve, 0);
+            encoder.copy_buffer_to_buffer(resolve, 0, read, 0, 16);
         }
         // Qualification only. Copy the actual render attachment before present
         // when the surface supports COPY_SRC. Never used as a delivery path.
@@ -364,7 +393,46 @@ impl SurfacePresenter {
                 wgpu::Extent3d { width, height, depth_or_array_layers: 1 });
             Some((buffer, pitch))
         } else { None };
+        // Opt-in completion observation. A queue callback includes polling and
+        // scheduling delay; it is an upper bound, not a GPU timestamp query.
+        static COMPLETION_PROBE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        static SUBMISSIONS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let sample = if *COMPLETION_PROBE.get_or_init(|| {
+            std::env::var_os("OCTAVIUS_PREVIEW_GPU_COMPLETION").as_deref()
+                == Some(std::ffi::OsStr::new("1"))
+        }) {
+            let id = SUBMISSIONS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            (id < 3600 && id % 30 == 0).then(|| (id, std::time::Instant::now()))
+        } else { None };
         self.device.queue.submit(Some(encoder.finish()));
+        if let Some((id, _queries, _resolve, read)) = timestamp_sample {
+            let period = self.device.queue.get_timestamp_period() as f64;
+            let mapped = std::sync::Arc::clone(&read);
+            read.slice(..).map_async(wgpu::MapMode::Read, move |result| {
+                if result.is_ok() {
+                    let data = mapped.slice(..).get_mapped_range();
+                    let begin = u64::from_le_bytes(data[0..8].try_into().unwrap());
+                    let end = u64::from_le_bytes(data[8..16].try_into().unwrap());
+                    if let Some(ticks) = end.checked_sub(begin) {
+                        eprintln!("[PREVIEW-GPU-TIMESTAMP] id={id} blit_and_overlay_ns={:.0} period_ns={period}", ticks as f64 * period);
+                    }
+                    drop(data);
+                    mapped.unmap();
+                } else {
+                    eprintln!("[PREVIEW-GPU-TIMESTAMP] id={id} map_failed={result:?}");
+                }
+            });
+        }
+        if timestamp_enabled {
+            self.device.device.poll(wgpu::Maintain::Poll);
+        }
+        if let Some((id, started)) = sample {
+            let submitted_us = started.elapsed().as_micros();
+            self.device.queue.on_submitted_work_done(move || {
+                eprintln!("[PREVIEW-GPU-FENCE] id={id} submit_us={submitted_us} observed_complete_us={}",
+                    started.elapsed().as_micros());
+            });
+        }
         if let Some((buffer, pitch)) = readback {
             let (tx, rx) = std::sync::mpsc::channel();
             buffer.slice(..).map_async(wgpu::MapMode::Read, move |r| { let _ = tx.send(r); });
@@ -384,6 +452,11 @@ impl SurfacePresenter {
             }
         }
         surface_texture.present();
+        if let Some((id, started)) = sample {
+            eprintln!("[PREVIEW-GPU-PRESENT] id={id} cpu_present_return_us={}",
+                started.elapsed().as_micros());
+            self.device.device.poll(wgpu::Maintain::Poll);
+        }
 
         if suboptimal {
             self.resize(width, height)?;
