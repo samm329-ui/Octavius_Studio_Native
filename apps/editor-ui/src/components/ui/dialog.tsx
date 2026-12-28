@@ -5,6 +5,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { XIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { setPreviewRef, usePreviewOcclusion } from "@/features/editor/player/native-preview-occlusion";
 
 function Dialog({
   ...props
@@ -54,6 +55,12 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
 }) {
+  const occlusionRef = usePreviewOcclusion<HTMLDivElement>();
+  const forwardedRef = props.ref;
+  const contentRef = React.useCallback((node: HTMLDivElement | null) => {
+    occlusionRef(node);
+    setPreviewRef(forwardedRef, node);
+  }, [occlusionRef, forwardedRef]);
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -64,6 +71,7 @@ function DialogContent({
           className
         )}
         {...props}
+        ref={contentRef}
       >
         {children}
         {showCloseButton && (
