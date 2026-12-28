@@ -47,7 +47,7 @@ impl AppState {
     ) -> preview_identity::FramePublishIdentity {
         preview_identity::FramePublishIdentity {
             kind: preview_identity::PreviewContextKind::PausedStill,
-            context_id: self.frame_stream.context_id(),
+            context_id: self.native_program_context_id,
             generation,
             revision,
             frame_index,
@@ -111,12 +111,9 @@ impl AppState {
         present_ready_at: std::time::Instant,
     ) {
         use crate::monitor_presentation::*;
-        let Some(candidate) = self.presentation_sidecar.lookup(published.context_id, sequence) else {
-            self.presentation_sidecar.note_frame_rejected();
-            self.note_presentation_decision(PresentationDecision::HoldPrevious, false);
-            return;
-        };
-        let structure = self.build_composition_identity(snapshot, published, time_ms).structure;
+        let mut candidate = self.build_composition_identity(snapshot, published, time_ms);
+        candidate.sequence = sequence;
+        let structure = candidate.structure.clone();
         let expected = CompositionRequestIdentity {
             kind: candidate.kind,
             context_id: candidate.context_id,
@@ -307,8 +304,11 @@ impl AppState {
         epoch: Option<StillEpoch>,
     ) -> Result<RenderedFrameView, String> {
         use crate::state::render_scheduler::CancelCheckpoint;
+        let private_cancel = epoch.as_ref().filter(|e| e.private_project_epoch.is_some())
+            .map(|e| e.cancel.clone());
         let check_cancel = |cp: CancelCheckpoint| -> Result<(), String> {
-            if job_cancel.is_some_and(|c| c.is_cancelled()) {
+            if job_cancel.is_some_and(|c| c.is_cancelled())
+                || private_cancel.as_ref().is_some_and(|c| c.load(Ordering::Acquire)) {
                 self.render_scheduler.note_checkpoint_cancel(cp);
                 return Err(RENDER_SUPERSEDED_MESSAGE.to_string());
             }
@@ -322,6 +322,7 @@ impl AppState {
             PreviewConfig::clamp_dimensions(width, height)
         };
         let transport_still = reason == Some("transport");
+        let private_project_epoch = epoch.as_ref().and_then(|e| e.private_project_epoch);
         let (generation, revision, cancel) = match epoch {
             Some(epoch) => (epoch.generation, epoch.revision, epoch.cancel),
             None => {
@@ -346,6 +347,13 @@ impl AppState {
                 )
             }
         };
+        // Export inspection is independent of program seeks and playback generations.
+        // It still belongs to one project lifetime and one content revision.
+        let output_is_current = || match private_project_epoch {
+            Some(epoch) => self.store.lock().epoch() == epoch
+                && self.preview_snapshot.revision() == revision,
+            None => self.render_output_is_current(generation, revision),
+        };
         // Reason-derived quality base (the full display-need ladder runs after
         // the snapshot build): gesture intermediates render Half, everything
         // else Full. Logged here so even superseded renders show which path
@@ -360,17 +368,10 @@ impl AppState {
         let provisional_initial =
             reason == Some("revision") && self.initial_still_pending.swap(false, Ordering::AcqRel);
         let raster_reason = if provisional_initial { Some("attach") } else { reason };
-        // Whether this still needs CPU pixels rather than the zero-readback
-        // GPU texture. A GPU-only frame can be presented natively, but it
-        // can never feed the PNG/base64 leg â€” so any request that will end
-        // in the encoder (a forced PNG, or a frame produced while the
-        // native presenter is unavailable) must ask the renderer for a
-        // full CPU readback. Without it `rgba` comes back empty and the
-        // PNG leg blows up inside the encoder.
-        let force_png = matches!(reason, Some("snapshot") | Some("export"));
-        // Stills always want CPU pixels: the frame stream consumes RGBA and
-        // there is no texture-only presentation backend anymore.
-        let wants_cpu_pixels = true;
+        // Only explicit snapshot/export requests return encoded pixels.
+        // Program stills are presented through the native swapchain.
+        let force_png = matches!(reason, Some("snapshot") | Some("export") | Some("export-workspace-preview"));
+        let wants_cpu_pixels = force_png;
         tracing::info!(
             target: "native_preview",
             "[NATIVE-PREVIEW][RENDER] {} request t={time_ms}ms out={width}x{height} gen={generation} rev={revision} qbase={} want_cpu={wants_cpu_pixels}",
@@ -394,7 +395,7 @@ impl AppState {
         // Phase 5: invalidate retained pixels when the expected composition
         // structure changes (clip transition, asset replacement, relink or a
         // relevant revision) — no explicit asset-replacement command needed.
-        {
+        if private_project_epoch.is_none() {
             use crate::monitor_presentation::CompositionStructureEntry;
             let structure: Vec<CompositionStructureEntry> = snapshot.required_sources.iter()
                 .enumerate()
@@ -428,7 +429,7 @@ impl AppState {
             STILL_MAX_DECODE_EDGE,
         );
         check_cancel(CancelCheckpoint::PreRaster)?;
-        if !self.render_generation_is_current(generation) {
+        if !output_is_current() {
             tracing::info!(
                 target: "native_preview",
                 "[NATIVE-PREVIEW][RENDER] {} superseded pre-render (generation moved during snapshot build)",
@@ -446,86 +447,27 @@ impl AppState {
             octavius_core::selectors::select_frame_rate(&snapshot.project)
                 .frame_at_ms(time_ms.max(0.0))
         };
-        if transport_still && StillQuality::from_ipc(still_quality) == StillQuality::Delivered {
-            let identity = self.still_publish_identity(generation, revision, frame_index, time_ms);
-            if let Some(frame) = self.preview_tap.frame_for_pause(&identity, width, height) {
-                if !self.render_output_is_current(generation, revision) {
-                    return Err(RENDER_SUPERSEDED_MESSAGE.to_string());
-                }
-                let sent = self.frame_stream.send_rgba(width, height, &frame.rgba, &identity);
-                let png_base64 = if matches!(sent, crate::frame_stream::StreamSend::Sent) {
-                    String::new()
-                } else {
-                    let png = encode_rgba_to_png(&frame.rgba, width, height)
-                        .map_err(|error| format!("{error:#}"))?;
-                    base64::engine::general_purpose::STANDARD.encode(png)
-                };
-                if !self.render_output_is_current(generation, revision) {
-                    return Err(RENDER_SUPERSEDED_MESSAGE.to_string());
-                }
-                tracing::debug!(target: "native_preview", frame_index, "reused live frame on pause");
-                return Ok(RenderedFrameView {
-                    width,
-                    height,
-                    png_base64,
-                    skipped_sources: Vec::new(),
-                    revision,
-                });
-            }
-        }
-        if let Some(cached) = preview_render::still::cached_still_for(self, frame_index, width, height) {
+        if let Some(cached) = preview_render::still::cached_still_for(self, frame_index, width, height).filter(|_| force_png) {
             let cache_ready_at = std::time::Instant::now();
             tracing::info!(
                 target: "preview_render",
                 "[NATIVE-PREVIEW][RENDER] {} CACHE t={time_ms}ms out={width}x{height} frame={frame_index} rev={revision}",
                 req.tag(),
             );
-            if !force_png && self.frame_stream.is_attached() {
-                let published = self.still_publish_identity(generation, revision, frame_index, time_ms);
-                let composition = self.build_composition_identity(&snapshot, &published, time_ms);
-                let (send_outcome, seq) = self.frame_stream.send_rgba_with_composition(
-                        cached.width,
-                        cached.height,
-                        &cached.rgba,
-                        &published,
-                        &self.presentation_sidecar,
-                        composition,
-                    );
-                match send_outcome {
-                    crate::frame_stream::StreamSend::Sent
-                    | crate::frame_stream::StreamSend::NotAttached => {
-                        self.accept_presented_still(&snapshot, &published, time_ms, seq, cache_ready_at);
-                        return Ok(RenderedFrameView {
-                            width: cached.width,
-                            height: cached.height,
-                            png_base64: String::new(),
-                            skipped_sources: Vec::new(),
-                            revision,
-                        });
-                    }
-                    crate::frame_stream::StreamSend::Dead => {
-                        // Channel is gone; the stream already detached itself.
-                        // Fall through to the PNG leg so this frame still
-                        // reaches a page that can paint it.
-                        tracing::warn!("[FRAME-STREAM] cached still channel dead; using the PNG leg");
-                    }
-                    crate::frame_stream::StreamSend::Backpressured => {
-                        // In-flight budget exhausted: fall through to the PNG
-                        // leg (one-shot stills must complete under load).
-                        tracing::debug!("[FRAME-STREAM] cached still backpressured; using the PNG leg");
-                    }
-                }
-            }
             check_cancel(CancelCheckpoint::PrePublish)?;
-        let png_t0 = std::time::Instant::now();
+            if !output_is_current() { return Err(RENDER_SUPERSEDED_MESSAGE.to_string()); }
+            let png_t0 = std::time::Instant::now();
             let png = encode_rgba_to_png(&cached.rgba, cached.width, cached.height)
                 .map_err(|e| format!("{e:#}"))?;
+            check_cancel(CancelCheckpoint::PrePublish)?;
+            if !output_is_current() { return Err(RENDER_SUPERSEDED_MESSAGE.to_string()); }
             tracing::debug!(
                 target: "preview_render",
                 png_us = png_t0.elapsed().as_micros() as u64,
                 "cache-still png encoded"
             );
             return Ok(RenderedFrameView {
+                native_presented: false,
                 width: cached.width,
                 height: cached.height,
                 png_base64: base64::engine::general_purpose::STANDARD.encode(&png),
@@ -561,7 +503,16 @@ impl AppState {
         // applied to this snapshot's providers below (Full edge for stills).
         // No process-global environment state is written here.
         let output = {
-            let mut paused_ctx = self.paused_preview_context.lock();
+            let mut paused_ctx = if private_project_epoch.is_some() {
+                self.export_preview_context.lock()
+            } else {
+                self.paused_preview_context.lock()
+            };
+            check_cancel(CancelCheckpoint::PreRaster)?;
+            if private_project_epoch.is_some() {
+                let profile = self.preview.lock().rendering_profile;
+                paused_ctx.set_rendering_profile(profile);
+            }
             // Same matte resolution as live playback and export: a scrub or
             // seek frame must show the staged matte, not a geometry stand-in
             // (or, with nothing staged, fail loudly the way the mask's
@@ -573,9 +524,7 @@ impl AppState {
             // context's flag afterwards so later attached stills stay
             // zero-readback.
             let previous_readback = paused_ctx.is_readback_enabled();
-            if wants_cpu_pixels {
-                paused_ctx.set_readback_enabled(true);
-            }
+            paused_ctx.set_readback_enabled(wants_cpu_pixels);
             // The still's own token is passed to the cancellable renderer. It
             // is deliberately NOT injected into the snapshot's shared
             // providers: those same providers serve live playback, and a still
@@ -647,6 +596,10 @@ impl AppState {
             paused_ctx.set_readback_enabled(previous_readback);
             drop(paused_ctx);
             let output = render_result.map_err(|e| {
+                if private_project_epoch.is_none() {
+                    let _gate = self.native_presentation_gate.lock();
+                    if output_is_current() { crate::preview_surface::clear_unavailable(self); }
+                }
                 tracing::warn!(
                     target: "native_preview",
                     "[NATIVE-PREVIEW][RENDER] {} render FAILED: {e:#}",
@@ -655,6 +608,10 @@ impl AppState {
                 format!("{e:#}")
             })?;
             if let Some(detail) = Self::hard_fetch_failure_detail(&fetch_failures) {
+                if private_project_epoch.is_none() {
+                    let _gate = self.native_presentation_gate.lock();
+                    if output_is_current() { crate::preview_surface::clear_unavailable(self); }
+                }
                 tracing::warn!(
                     target: "native_preview",
                     "[NATIVE-PREVIEW][RENDER] {} fetch FAILED: {detail}",
@@ -678,7 +635,7 @@ impl AppState {
         self.perf
             .record_timing(&timing.with_snapshot_us(snapshot_us));
         check_cancel(CancelCheckpoint::PreRaster)?;
-        if !self.render_generation_is_current(generation) {
+        if !output_is_current() {
             tracing::info!(
                 target: "native_preview",
                 "[NATIVE-PREVIEW][RENDER] {} superseded post-render (generation moved during raster)",
@@ -691,31 +648,23 @@ impl AppState {
         let stall_after = Self::stall_snapshot(&snapshot.providers);
         let stall_detail = Self::stall_delta_detail(&stall_before, &stall_after);
 
-        if !force_png && self.frame_stream.is_attached() {
+        if !force_png {
+            let _presentation = self.native_presentation_gate.lock();
+            check_cancel(CancelCheckpoint::PrePublish)?;
+            if !output_is_current() {
+                return Err(RENDER_SUPERSEDED_MESSAGE.to_string());
+            }
             let published = self.still_publish_identity(generation, revision, frame_index, time_ms);
-            let composition = self.build_composition_identity(&snapshot, &published, time_ms);
-            let (send_outcome, seq) = self.frame_stream.send_rgba_with_composition(
-                    rendered.width,
-                    rendered.height,
-                    &rendered.rgba,
-                    &published,
-                    &self.presentation_sidecar,
-                    composition,
-                );
-            match send_outcome {
-                crate::frame_stream::StreamSend::Sent
-                | crate::frame_stream::StreamSend::NotAttached => {
-                    self.accept_presented_still(&snapshot, &published, time_ms, seq, still_ready_at);
-                    tracing::info!(
-                        target: "native_preview",
-                        "[NATIVE-PREVIEW][RENDER] {} done streamed frame=#{} {}x{} skipped={} {skipped:?}",
-                        req.tag(),
-                        timing.frame_index(),
-                        rendered.width,
-                        rendered.height,
-                        skipped.len(),
-                    );
+            match crate::preview_surface::present(self, &rendered)? {
+                ner_gpu::PresentResult::Presented => {
+                    let sequence = self.native_presentation_sequence.fetch_add(1, Ordering::AcqRel) + 1;
+                    crate::preview_surface::trace_frame(self, &rendered, published,
+                        crate::preview_surface::source_fingerprint(&snapshot.required_sources),
+                        sequence, "presented");
+                    self.preview_tap.tap_native_still(&rendered, &published, sequence);
+                    self.accept_presented_still(&snapshot, &published, time_ms, sequence, still_ready_at);
                     return Ok(RenderedFrameView {
+                        native_presented: true,
                         width: rendered.width,
                         height: rendered.height,
                         png_base64: String::new(),
@@ -723,17 +672,7 @@ impl AppState {
                         revision,
                     });
                 }
-                crate::frame_stream::StreamSend::Dead => {
-                    // Channel is gone; the stream already detached itself.
-                    // Fall through to the PNG leg so this frame still
-                    // reaches a page that can paint it.
-                    tracing::warn!("[FRAME-STREAM] live frame channel dead; using the PNG leg");
-                }
-                crate::frame_stream::StreamSend::Backpressured => {
-                    // In-flight budget exhausted: fall through to the PNG
-                    // leg (one-shot stills must complete under load).
-                    tracing::debug!("[FRAME-STREAM] live frame backpressured; using the PNG leg");
-                }
+                _ => return Err("NATIVE_PREVIEW_NOT_PRESENTED".into()),
             }
         }
         check_cancel(CancelCheckpoint::PrePublish)?;
@@ -752,7 +691,7 @@ impl AppState {
         let png_us = png_t0.elapsed().as_micros() as u64;
         let png_kb = png.len() / 1024;
         check_cancel(CancelCheckpoint::PreRaster)?;
-        if !self.render_generation_is_current(generation) {
+        if !output_is_current() {
             tracing::info!(
                 target: "native_preview",
                 "[NATIVE-PREVIEW][RENDER] {} superseded pre-encode (generation moved during raster)",
@@ -808,6 +747,7 @@ impl AppState {
                 .unwrap_or_default(),
         );
         Ok(RenderedFrameView {
+                native_presented: false,
             width: rendered.width,
             height: rendered.height,
             png_base64: base64::engine::general_purpose::STANDARD.encode(&png),
