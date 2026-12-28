@@ -345,7 +345,7 @@ fn texture_format_bpp(format: wgpu::TextureFormat) -> u64 {
     u64::from(format.block_copy_size(None).unwrap_or(4))
 }
 
-fn texture_retained_bytes(texture: &wgpu::Texture) -> u64 {
+pub(super) fn texture_retained_bytes(texture: &wgpu::Texture) -> u64 {
     let s = texture.size();
     (s.width as u64)
         .saturating_mul(s.height as u64)
