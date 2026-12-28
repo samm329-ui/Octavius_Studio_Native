@@ -9,6 +9,7 @@
  */
 
 import { useState, useRef, useEffect, useCallback } from "react";
+import { usePreviewOcclusion } from "./player/native-preview-occlusion";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import { ChevronRight, ZoomIn, ZoomOut, Check } from "lucide-react";
@@ -94,6 +95,7 @@ interface MenuDropdownProps {
 
 const MenuDropdown: React.FC<MenuDropdownProps> = ({ label, items, isOpen, anyMenuOpen, onToggle, onClose, onRightClick }) => {
   const ref = useRef<HTMLDivElement>(null);
+  const menuSurface = usePreviewOcclusion<HTMLDivElement>(isOpen);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -127,7 +129,7 @@ const MenuDropdown: React.FC<MenuDropdownProps> = ({ label, items, isOpen, anyMe
         {label}
       </button>
       {isOpen && (
-        <div className="absolute left-0 top-full z-[10000] mt-0.5 min-w-[260px] bg-popover border border-border rounded-md shadow-2xl py-1 animate-in fade-in duration-100 pointer-events-auto">
+        <div ref={menuSurface} className="absolute left-0 top-full z-[10000] mt-0.5 min-w-[260px] bg-popover border border-border rounded-md shadow-2xl py-1 animate-in fade-in duration-100 pointer-events-auto">
           {items.map((item, i) => (
             <div key={i}>
               {item.separator && <div className="my-1 border-t border-border/40" />}
@@ -142,6 +144,7 @@ const MenuDropdown: React.FC<MenuDropdownProps> = ({ label, items, isOpen, anyMe
 
 const MenuItemRow: React.FC<{ item: MenuItem; onClose?: () => void }> = ({ item, onClose }) => {
   const [subOpen, setSubOpen] = useState(false);
+  const submenuSurface = usePreviewOcclusion<HTMLDivElement>(subOpen);
   const hasSub = item.submenu && item.submenu.length > 0;
   const ref = useRef<HTMLDivElement>(null);
 
@@ -204,7 +207,7 @@ const MenuItemRow: React.FC<{ item: MenuItem; onClose?: () => void }> = ({ item,
           <>
             <ChevronRight className="w-3 h-3 opacity-60" />
             {subOpen && (
-              <div className="absolute left-full top-0 z-[10000] min-w-[220px] bg-popover border border-border rounded-md shadow-2xl py-1 animate-in fade-in duration-100 pointer-events-auto">
+              <div ref={submenuSurface} className="absolute left-full top-0 z-[10000] min-w-[220px] bg-popover border border-border rounded-md shadow-2xl py-1 animate-in fade-in duration-100 pointer-events-auto">
                 {item.submenu!.map((sub, j) => (
                   <div key={j}>
                     {sub.separator && <div className="my-1 border-t border-border/40" />}
