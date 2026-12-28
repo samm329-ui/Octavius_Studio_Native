@@ -51,6 +51,7 @@ export interface CaptionModelEvent {
 }
 
 export interface CaptionProgressEvent {
+	jobId: string;
 	stage: string;
 	percent: number;
 	phase: string;
@@ -72,6 +73,7 @@ export interface CaptionLayerDto {
 }
 
 export interface NativeCaptionResult {
+	jobId: string;
 	layers: CaptionLayerDto[];
 	audioDurationS: number;
 	totalChunks: number;
@@ -87,6 +89,10 @@ let lastDownloadJobId: string | null = null;
 function newJobId(prefix: string): string {
 	const uuid = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto?.randomUUID?.();
 	return `${prefix}-${uuid ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
+}
+
+export function createCaptionGenerateJobId(): string {
+	return newJobId("caption-generate");
 }
 
 /** The most recent generation job id; callers may also pass an explicit id. */
