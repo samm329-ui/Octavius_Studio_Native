@@ -72,6 +72,50 @@ pub enum PresentResult {
     Skipped,
 }
 
+/// Correlation supplied by the preview owner for an opt-in sampled presentation.
+#[derive(Clone, Copy)]
+pub struct GpuPresentTrace {
+    pub context_id: u64,
+    pub generation: u64,
+    pub revision: u64,
+    pub frame_index: u64,
+    pub timestamp_us: i64,
+    pub emit: fn(GpuPresentTraceEvent),
+}
+
+#[derive(Clone, Copy)]
+pub struct GpuPresentTraceEvent {
+    pub trace: GpuPresentTrace,
+    pub stage: &'static str,
+    pub elapsed_us: u64,
+    pub gpu_ns: Option<f64>,
+    pub device_generation: u64,
+}
+
+impl GpuPresentTrace {
+    fn record(self, stage: &'static str, elapsed_us: u64, gpu_ns: Option<f64>, device_generation: u64) {
+        (self.emit)(GpuPresentTraceEvent { trace: self, stage, elapsed_us, gpu_ns, device_generation });
+    }
+}
+
+/// Bound diagnostic query readbacks even if the device stops making progress.
+struct TraceReadbackPermit;
+impl TraceReadbackPermit {
+    fn acquire() -> Option<Self> {
+        trace_readbacks().fetch_update(std::sync::atomic::Ordering::AcqRel, std::sync::atomic::Ordering::Relaxed,
+            |n| (n < 4).then_some(n + 1)).ok().map(|_| Self)
+    }
+}
+impl Drop for TraceReadbackPermit {
+    fn drop(&mut self) {
+        trace_readbacks().fetch_sub(1, std::sync::atomic::Ordering::AcqRel);
+    }
+}
+fn trace_readbacks() -> &'static std::sync::atomic::AtomicUsize {
+    static PENDING: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    &PENDING
+}
+
 /// Presents `RenderedFrame.texture` onto a Win32-child-window swapchain.
 ///
 /// Drop this **before** destroying its HWND: the `wgpu::Surface` borrows the
@@ -132,14 +176,21 @@ impl SurfacePresenter {
         &mut self,
         frame: &crate::canonical::GpuCanonicalFrame,
     ) -> Result<PresentResult, SurfacePresentError> {
-        frame
-            .validate_consumer_generation(self.generation)
+        self.present_canonical_with_trace(frame, None)
+    }
+
+    /// Optional diagnostics carry identity only. Presentation ownership is unchanged.
+    pub fn present_canonical_with_trace(
+        &mut self,
+        frame: &crate::canonical::GpuCanonicalFrame,
+        trace: Option<GpuPresentTrace>,
+    ) -> Result<PresentResult, SurfacePresentError> {
+        frame.validate_consumer_generation(self.generation)
             .map_err(|_| SurfacePresentError::DeviceMismatch {
-                frame: Some(frame.device_generation),
-                presenter: self.generation,
+                frame: Some(frame.device_generation), presenter: self.generation,
             })?;
         let fp16 = frame.descriptor.format == ner_color::frame::PixelFormat::Rgba16Float;
-        self.present_with_pipeline(&frame.texture, Some(frame.device_generation), fp16)
+        self.present_with_pipeline(&frame.texture, Some(frame.device_generation), fp16, trace)
     }
     /// Create a presenter for `hwnd` using the process's existing warm device.
     ///
@@ -254,7 +305,7 @@ impl SurfacePresenter {
         texture: &wgpu::Texture,
         device_generation: Option<u64>,
     ) -> Result<PresentResult, SurfacePresentError> {
-        self.present_with_pipeline(texture, device_generation, false)
+        self.present_with_pipeline(texture, device_generation, false, None)
     }
 
     fn present_with_pipeline(
@@ -262,6 +313,7 @@ impl SurfacePresenter {
         texture: &wgpu::Texture,
         device_generation: Option<u64>,
         fp16: bool,
+        trace: Option<GpuPresentTrace>,
     ) -> Result<PresentResult, SurfacePresentError> {
         if self.device.is_lost() {
             return Err(SurfacePresentError::DeviceLost);
@@ -274,6 +326,7 @@ impl SurfacePresenter {
             }),
         }
 
+        let acquire_started = trace.map(|_| std::time::Instant::now());
         let (width, height) = (self.config.width, self.config.height);
         // wgpu 0.19 reports "should be reconfigured" as `SurfaceTexture.suboptimal`,
         // NOT as a `SurfaceError` variant (review P0-2).
@@ -289,6 +342,9 @@ impl SurfacePresenter {
             Err(wgpu::SurfaceError::Lost) => return Err(SurfacePresentError::SurfaceLost),
             Err(e) => return Err(SurfacePresentError::Gpu(e.to_string())),
         };
+        if let (Some(trace), Some(started)) = (trace, acquire_started) {
+            trace.record("surface_acquire", started.elapsed().as_micros() as u64, None, self.generation);
+        }
         let suboptimal = surface_texture.suboptimal;
 
         let source_view = texture.create_view(&wgpu::TextureViewDescriptor::default());
@@ -321,7 +377,8 @@ impl SurfacePresenter {
         let timestamp_enabled = self.device.device.features().contains(wgpu::Features::TIMESTAMP_QUERY);
         let timestamp_sample = if timestamp_enabled {
             let id = TIMESTAMP_SUBMISSIONS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            (id < 3600 && id % 30 == 0).then(|| {
+            let selected = trace.is_some() || (id < 3600 && id % 30 == 0);
+            selected.then(TraceReadbackPermit::acquire).flatten().map(|permit| {
                 let queries = self.device.device.create_query_set(&wgpu::QuerySetDescriptor {
                     label: Some("preview blit timestamps"), ty: wgpu::QueryType::Timestamp, count: 2,
                 });
@@ -335,7 +392,7 @@ impl SurfacePresenter {
                     usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
                     mapped_at_creation: false,
                 }));
-                (id, queries, resolve, read)
+                (id, queries, resolve, read, permit)
             })
         } else { None };
         {
@@ -350,7 +407,7 @@ impl SurfacePresenter {
                     },
                 })],
                 depth_stencil_attachment: None,
-                timestamp_writes: timestamp_sample.as_ref().map(|(_, queries, _, _)| wgpu::RenderPassTimestampWrites {
+                timestamp_writes: timestamp_sample.as_ref().map(|(_, queries, _, _, _)| wgpu::RenderPassTimestampWrites {
                     query_set: queries, beginning_of_pass_write_index: Some(0), end_of_pass_write_index: Some(1),
                 }),
                 occlusion_query_set: None,
@@ -364,7 +421,7 @@ impl SurfacePresenter {
             pass.draw(0..6, 0..1);
             self.overlay_renderer.draw(&mut pass);
         }
-        if let Some((_, queries, resolve, read)) = timestamp_sample.as_ref() {
+        if let Some((_, queries, resolve, read, _)) = timestamp_sample.as_ref() {
             encoder.resolve_query_set(queries, 0..2, resolve, 0);
             encoder.copy_buffer_to_buffer(resolve, 0, read, 0, 16);
         }
@@ -404,23 +461,52 @@ impl SurfacePresenter {
             let id = SUBMISSIONS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             (id < 3600 && id % 30 == 0).then(|| (id, std::time::Instant::now()))
         } else { None };
+        let submit_started = trace.map(|_| std::time::Instant::now());
         self.device.queue.submit(Some(encoder.finish()));
-        if let Some((id, _queries, _resolve, read)) = timestamp_sample {
+        if let (Some(trace), Some(started)) = (trace, submit_started) {
+            let submitted_at = std::time::Instant::now();
+            trace.record("finish_and_submit", submitted_at.duration_since(started).as_micros() as u64, None, self.generation);
+            if let Some(permit) = TraceReadbackPermit::acquire() {
+                let device_generation = self.generation;
+                self.device.queue.on_submitted_work_done(move || {
+                    trace.record("queue_completion_observed", submitted_at.elapsed().as_micros() as u64, None, device_generation);
+                    drop(permit);
+                });
+            } else {
+                trace.record("completion_sample_capacity", 0, None, self.generation);
+            }
+            if !timestamp_enabled {
+                trace.record("gpu_timestamp_unavailable", 0, None, self.generation);
+            } else if timestamp_sample.is_none() {
+                trace.record("gpu_query_capacity", 0, None, self.generation);
+            }
+        }
+        if let Some((id, _queries, _resolve, read, permit)) = timestamp_sample {
             let period = self.device.queue.get_timestamp_period() as f64;
             let mapped = std::sync::Arc::clone(&read);
+            let device_generation_for_trace = self.generation;
             read.slice(..).map_async(wgpu::MapMode::Read, move |result| {
                 if result.is_ok() {
                     let data = mapped.slice(..).get_mapped_range();
                     let begin = u64::from_le_bytes(data[0..8].try_into().unwrap());
                     let end = u64::from_le_bytes(data[8..16].try_into().unwrap());
                     if let Some(ticks) = end.checked_sub(begin) {
-                        eprintln!("[PREVIEW-GPU-TIMESTAMP] id={id} blit_and_overlay_ns={:.0} period_ns={period}", ticks as f64 * period);
+                        if let Some(trace) = trace {
+                            trace.record("blit_and_overlay_gpu", 0, Some(ticks as f64 * period), device_generation_for_trace);
+                        } else {
+                            eprintln!("[PREVIEW-GPU-TIMESTAMP] id={id} blit_and_overlay_ns={:.0} period_ns={period}", ticks as f64 * period);
+                        }
                     }
                     drop(data);
                     mapped.unmap();
                 } else {
-                    eprintln!("[PREVIEW-GPU-TIMESTAMP] id={id} map_failed={result:?}");
+                    if let Some(trace) = trace {
+                        trace.record("gpu_query_map_failed", 0, None, device_generation_for_trace);
+                    } else {
+                        eprintln!("[PREVIEW-GPU-TIMESTAMP] id={id} map_failed={result:?}");
+                    }
                 }
+                drop(permit);
             });
         }
         if timestamp_enabled {
@@ -451,7 +537,11 @@ impl SurfacePresenter {
                 other => eprintln!("[PREVIEW-SWAPCHAIN] readback failed: {other:?}"),
             }
         }
+        let present_started = trace.map(|_| std::time::Instant::now());
         surface_texture.present();
+        if let (Some(trace), Some(started)) = (trace, present_started) {
+            trace.record("present_call_return", started.elapsed().as_micros() as u64, None, self.generation);
+        }
         if let Some((id, started)) = sample {
             eprintln!("[PREVIEW-GPU-PRESENT] id={id} cpu_present_return_us={}",
                 started.elapsed().as_micros());
@@ -494,6 +584,13 @@ impl SurfacePresenter {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn diagnostic_readback_permits_are_bounded_and_released() {
+        let permits: Vec<_> = (0..4).map(|_| super::TraceReadbackPermit::acquire().unwrap()).collect();
+        assert!(super::TraceReadbackPermit::acquire().is_none());
+        drop(permits);
+        assert!(super::TraceReadbackPermit::acquire().is_some());
+    }
     use super::*;
 
     #[tokio::test]
