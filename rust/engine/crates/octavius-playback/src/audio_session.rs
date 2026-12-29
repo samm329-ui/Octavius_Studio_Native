@@ -430,6 +430,10 @@ struct SharedIo {
     /// and on starvation so the video clock never follows a stalled cursor.
     last_device_pcm_ms: AtomicU64,
     clock_origin: std::time::Instant,
+    // Opt-in startup observations. The device callback only writes atomics.
+    startup_probe_enabled: bool,
+    play_requested_ns: AtomicU64,
+    first_nonzero_latency_ns: AtomicU64,
     /// Stage E: prepared structural rack replacements adopted by the worker
     /// (reset never; monotonic per session).
     swaps_adopted: AtomicU64,
@@ -488,6 +492,9 @@ struct SharedIo {
     block_durations_ns: DurationRecorder,
     callback_durations_ns: DurationRecorder,
     callback_count: AtomicU64,
+    device_callback_count: AtomicU64,
+    device_callback_over_budget: AtomicU64,
+    device_callback_max_ns: AtomicU64,
     block_durations_1s: Mutex<BlockDurationRing375>,
     underrun_window_count: AtomicU32,
     underrun_window_start_frame: AtomicU64,
@@ -638,6 +645,9 @@ impl SharedIo {
             last_device_pcm_ms: AtomicU64::new(0),
             underrun_diagnostics: UnderrunDiagnostics::new(),
             clock_origin: std::time::Instant::now(),
+            startup_probe_enabled: std::env::var_os("OCTAVIUS_PREVIEW_DIAGNOSTICS").as_deref() == Some(std::ffi::OsStr::new("1")),
+            play_requested_ns: AtomicU64::new(0),
+            first_nonzero_latency_ns: AtomicU64::new(0),
             alc_max_latency_frames: AtomicU64::new(0),
             swaps_adopted: AtomicU64::new(0),
             last_swap_frame: AtomicU64::new(u64::MAX),
@@ -654,6 +664,9 @@ impl SharedIo {
             block_durations_ns: DurationRecorder::new(),
             callback_durations_ns: DurationRecorder::new(),
             callback_count: AtomicU64::new(0),
+            device_callback_count: AtomicU64::new(0),
+            device_callback_over_budget: AtomicU64::new(0),
+            device_callback_max_ns: AtomicU64::new(0),
             block_durations_1s: Mutex::new(BlockDurationRing375::new()),
             underrun_window_count: AtomicU32::new(0),
             underrun_window_start_frame: AtomicU64::new(0),
@@ -1715,6 +1728,12 @@ pub struct StreamStats {
     pub callback_count: u64,
     pub callback_mean_ns: f64,
     pub callback_max_ns: u64,
+    /// Device callback wall time compared with the nominal duration of its output buffer.
+    pub device_callback_count: u64,
+    pub device_callback_over_budget: u64,
+    pub device_callback_max_ns: u64,
+    /// First nonzero device PCM after the latest play request, when probed.
+    pub first_nonzero_latency_ns: Option<u64>,
     /// Lane B: fallback-PCM swaps adopted by the worker from the background
     /// re-render pool (whole-buffer re-renders of non-live-eligible clips).
     pub fallback_swaps_adopted: u64,
@@ -2949,6 +2968,17 @@ impl AudioSession {
             .unwrap_or(false)
     }
 
+    /// Open the output stream asynchronously while the session is parked.
+    /// The stream emits silence until play; no device work runs on the caller.
+    pub fn prepare_output(&mut self) -> Result<()> {
+        if self.is_active()
+            && self.cmd_tx.lock().map_err(|_| anyhow!("session cmd_tx lock poisoned"))?.is_none()
+        {
+            self.spawn_audio_thread()?;
+        }
+        Ok(())
+    }
+
     /// Arm the transport. Opens the audio device lazily on first call
     /// (best-effort, silent when no device is available) and restarts from the
     /// top when the previous play reached the end. A fresh play republishes
@@ -2975,8 +3005,20 @@ impl AudioSession {
         self.shared.underrun_window_count.store(0, Ordering::Relaxed);
         self.shared.underrun_autopause.store(false, Ordering::Release);
         self.shared.buffer_hold.store(false, Ordering::Relaxed);
+        if self.shared.startup_probe_enabled {
+            let now = self.shared.clock_origin.elapsed().as_nanos().min(u64::MAX as u128) as u64;
+            self.shared.first_nonzero_latency_ns.store(0, Ordering::Relaxed);
+            self.shared.play_requested_ns.store(now.saturating_add(1), Ordering::Release);
+        }
         self.shared.playing.store(true, Ordering::Release);
-        let need_thread = self.cmd_tx.lock().map(|g| g.is_none()).unwrap_or(true);
+        let need_thread = self.cmd_tx.lock().map(|mut g| {
+            // A failed pre-open must not prevent a later Play from retrying.
+            if self.shared.device_status.load(Ordering::Acquire) == 2 {
+                *g = None;
+                self.shared.device_status.store(0, Ordering::Release);
+            }
+            g.is_none()
+        }).unwrap_or(true);
         if need_thread {
             let _ = self.spawn_audio_thread();
         }
@@ -3743,6 +3785,9 @@ impl AudioSession {
         let (ready_tx, ready_rx) = std::sync::mpsc::channel();
         let shared = self.shared.clone();
         std::thread::spawn(move || {
+            let probe = shared.startup_probe_enabled;
+            let started = std::time::Instant::now();
+            if probe { eprintln!("[audio-startup] device-build-begin"); }
             let stream = match cpal_impl::build_output_stream(&shared) {
                 Ok(stream) => stream,
                 Err(e) => {
@@ -3752,12 +3797,14 @@ impl AudioSession {
                     return;
                 }
             };
+            if probe { eprintln!("[audio-startup] device-build-complete us={}", started.elapsed().as_micros()); }
             if let Err(error) = stream.play() {
                 shared.device_status.store(2, Ordering::Release);
                 eprintln!("octavius audio session: device could not start ({error})");
                 let _ = ready_tx.send(Err(format!("start output stream: {error}")));
                 return;
             }
+            if probe { eprintln!("[audio-startup] device-play-return us={}", started.elapsed().as_micros()); }
             // The callback emits silence while parked. Keep the hardware
             // stream running so a normal resume lands at its next callback.
             let _ = shared.device_status.compare_exchange(
@@ -4319,6 +4366,10 @@ impl AudioSession {
             callback_count: self.shared.callback_count.load(Ordering::Relaxed),
             callback_mean_ns: c_mean,
             callback_max_ns: c_max,
+            device_callback_count: self.shared.device_callback_count.load(Ordering::Relaxed),
+            device_callback_over_budget: self.shared.device_callback_over_budget.load(Ordering::Relaxed),
+            device_callback_max_ns: self.shared.device_callback_max_ns.load(Ordering::Relaxed),
+            first_nonzero_latency_ns: self.shared.first_nonzero_latency_ns.load(Ordering::Acquire).checked_sub(1),
             fallback_swaps_adopted: self.shared.fallback_swaps_adopted.load(Ordering::Relaxed),
             laneb_stale_dropped: self.shared.laneb_stale_dropped.load(Ordering::Relaxed),
             laneb_postrender_dropped: self
@@ -5231,8 +5282,7 @@ mod cpal_impl {
                 device.build_output_stream(
                     &fixed_config,
                     move |data: &mut [$ty], info: &cpal::OutputCallbackInfo| {
-                        write_samples(&shared_clone, device_channels, data, device_delay_frames(info, device_rate),
-                            converter.as_mut())
+                        write_device_samples(&shared_clone, device_channels, data, info, device_rate, converter.as_mut())
                     },
                     mk_err_fn(shared),
                     None,
@@ -5244,8 +5294,7 @@ mod cpal_impl {
                     device.build_output_stream(
                         &stream_config,
                         move |data: &mut [$ty], info: &cpal::OutputCallbackInfo| {
-                            write_samples(&shared_clone2, device_channels, data, device_delay_frames(info, device_rate),
-                                converter.as_mut())
+                            write_device_samples(&shared_clone2, device_channels, data, info, device_rate, converter.as_mut())
                         },
                         mk_err_fn(shared),
                         None,
@@ -5288,6 +5337,28 @@ mod cpal_impl {
         })
     }
 
+    // The buffer duration is a nominal budget, not a hardware deadline.
+    // Only atomics are written here; reporting happens on the control thread.
+    fn write_device_samples<T: cpal::Sample + FromSample<f32>>(
+        shared: &Arc<SharedIo>,
+        channels: u16,
+        data: &mut [T],
+        info: &cpal::OutputCallbackInfo,
+        rate: u32,
+        converter: Option<&mut crate::device_resampler::DeviceResampler>,
+    ) {
+        let start = std::time::Instant::now();
+        let frames = data.len() / usize::from(channels.max(1));
+        write_samples(shared, channels, data, device_delay_frames(info, rate), converter);
+        let elapsed = start.elapsed().as_nanos().min(u64::MAX as u128) as u64;
+        let budget = (frames as u128 * 1_000_000_000 / u128::from(rate.max(1))) as u64;
+        shared.device_callback_count.fetch_add(1, Ordering::Relaxed);
+        shared.device_callback_max_ns.fetch_max(elapsed, Ordering::Relaxed);
+        if frames > 0 && elapsed > budget {
+            shared.device_callback_over_budget.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
     pub(super) fn write_samples<T: cpal::Sample + FromSample<f32>>(
         shared: &Arc<SharedIo>,
         device_channels: u16,
@@ -5305,6 +5376,9 @@ mod cpal_impl {
             return;
         }
         let vol = shared.volume_f32();
+        let probe = shared.startup_probe_enabled
+            && shared.first_nonzero_latency_ns.load(Ordering::Acquire) == 0;
+        let mut nonzero = false;
         drain_ring(shared, frames, AudioOutput::Device, device_delay_frames, resampler, |f, l, r| {
             let base = f * dv_ch;
             for c in 0..dv_ch {
@@ -5313,9 +5387,20 @@ mod cpal_impl {
                     1 => r,
                     _ => 0.0,
                 } * vol;
+                if probe && v != 0.0 { nonzero = true; }
                 data[base + c] = T::from_sample(v);
             }
         });
+        if nonzero {
+            let requested = shared.play_requested_ns.load(Ordering::Acquire);
+            if requested != 0 {
+                let now = shared.clock_origin.elapsed().as_nanos().min(u64::MAX as u128) as u64;
+                let latency = now.saturating_sub(requested - 1).saturating_add(1);
+                let _ = shared.first_nonzero_latency_ns.compare_exchange(
+                    0, latency, Ordering::Release, Ordering::Relaxed,
+                );
+            }
+        }
     }
 }
 
