@@ -314,6 +314,13 @@ pub fn run(shared: Arc<PreviewRenderShared>) {
                     }
                     store.epoch()
                 };
+                // The cached CPU frame still requires native presentation.
+                // Charge it to the same bounded live GPU budget before delivery.
+                let Some(permit) = app_state.preview_gpu_budget.lock()
+                    .try_acquire(&app_state.shared_gpu_device) else {
+                    retry_after = Instant::now() + Duration::from_millis(5);
+                    break;
+                };
                 let mut item = queue.pop_front().expect("front checked");
                 // Provenance verified above: attach the CURRENT presentation
                 // identity at the delivery boundary.
@@ -348,7 +355,7 @@ pub fn run(shared: Arc<PreviewRenderShared>) {
                 ).with_project_epoch(project_epoch);
                 match app_state
                         .preview_delivery
-                        .publish_with_desired(frame, control, desired_now) {
+                        .publish_with_permit(frame, control, desired_now, Some(permit)) {
                     Ok(_descriptor) => {
                         crate::mds::on_reader_publish(
                             head_frame,
