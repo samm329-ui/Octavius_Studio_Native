@@ -1461,7 +1461,8 @@ impl RenderPipeline {
             let t_render = std::time::Instant::now();
             match gpu.execute_with_textures(&graph, providers, evaluated.frame_index, 0, self.readback_enabled) {
                 Ok((maybe_rgba, output_texture, before_texture)) => {
-                    let render_ms = t_render.elapsed().as_millis();
+                    let render_us = t_render.elapsed().as_micros() as u64;
+                    let render_ms = render_us / 1000;
                     if log_timing {
                         tracing::info!(
                             "[PIPELINE_TIMING] frame={} graph_build_ms={} gpu_execute_ms={} backend=GPU readback={}",
@@ -1490,7 +1491,32 @@ impl RenderPipeline {
                     // wait inside a Media node. Graph construction has no node
                     // of its own, so it joins the remainder.
                     let nodes = gpu.last_node_timings();
+                    // Opt-in, bounded attribution for the live render investigation.
+                    // The normal stage summary omits the executor's wall time.
+                    if log_timing {
+                        tracing::info!(
+                            target: "octavius_render_perf",
+                            frame = frame_idx,
+                            graph_us = graph_build_us,
+                            execute_us = render_us,
+                            media_us = nodes.media_us,
+                            fetch_us = nodes.media_fetch_us,
+                            alloc_us = nodes.media_alloc_us,
+                            upload_us = nodes.media_upload_us,
+                            effects_us = nodes.effect_us,
+                            transition_us = nodes.transition_us,
+                            composite_us = nodes.composite_us,
+                            grading_us = nodes.grading_us,
+                            readback_us = nodes.readback_us,
+                            other_us = nodes.other_us,
+                            pipeline_builds = nodes.pipeline_builds,
+                            readback = self.readback_enabled,
+                            "gpu-render-attribution"
+                        );
+                    }
                     gpu_timings.media_fetch_us = nodes.media_us;
+                    gpu_timings.convert_us = nodes.media_convert_us;
+                    gpu_timings.submit_us = nodes.submit_us;
                     gpu_timings.alloc_us = nodes.media_alloc_us;
                     gpu_timings.upload_us = nodes.media_upload_us;
                     gpu_timings.fetch_only_us = nodes.media_fetch_us;
