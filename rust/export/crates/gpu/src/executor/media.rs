@@ -93,8 +93,12 @@ impl RenderGraphExecutor {
         let fetch_t0 = std::time::Instant::now();
         let live_tick = self.live_tick;
         let live_mode = self.live_nonblocking;
+        let provider_us;
         let frame = if self.live_nonblocking {
-            match provider.try_get_frame_for(provider_key, local_time_ms) {
+            let provider_started = std::time::Instant::now();
+            let fetched = provider.try_get_frame_for(provider_key, local_time_ms);
+            provider_us = provider_started.elapsed().as_micros() as u64;
+            match fetched {
                 Some(f) => {
                     // The frame ARRIVED. It is either usable, or the provider
                     // handed back broken data — which is a genuine fault and
@@ -296,7 +300,10 @@ impl RenderGraphExecutor {
                 }
             }
         } else {
-            match provider.get_frame(local_time_ms) {
+            let provider_started = std::time::Instant::now();
+            let fetched = provider.get_frame(local_time_ms);
+            provider_us = provider_started.elapsed().as_micros() as u64;
+            match fetched {
                 Ok(f) => {
                     // Metadata validation: the shape the transport promised must
                     // match the bytes it delivered. A synthetic placeholder is
@@ -395,7 +402,9 @@ impl RenderGraphExecutor {
                 }
             }
         };
+        let format_started = std::time::Instant::now();
         let frame = ner_decoder::video_frame_for_renderer(frame, &provider.decoded_color())?;
+        let format_us = format_started.elapsed().as_micros() as u64;
         // Slow-fetch attribution (Task 1): a live fetch that waited is the
         // blocking-contract violation this log exists to catch. Thresholded
         // so healthy streams stay silent.
@@ -410,7 +419,7 @@ impl RenderGraphExecutor {
             self.node_timings.media_fetch_us += fetch_us;
             if fetch_us > 50_000 {
                 let path = if live_mode {
-                    "LIVE (a blocking fetch here is a CONTRACT VIOLATION)"
+                    "LIVE (provider, validation and format conversion)"
                 } else {
                     "PAUSED still (a blocking decode is expected here)"
                 };
@@ -425,6 +434,8 @@ impl RenderGraphExecutor {
                     frame = frame_idx,
                     transport_frame = frame_index.unwrap_or(0),
                     fetch_us = fetch_us,
+                    provider_us = provider_us,
+                    format_us = format_us,
                     live_mode = live_mode,
                     path = path,
                     "[GPU] slow media fetch ({path})",
