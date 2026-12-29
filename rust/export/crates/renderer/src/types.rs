@@ -206,6 +206,10 @@ pub enum PreviewRenderCancelled {
 /// construction.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct RasterStageTimings {
+    /// Subspan of media work spent converting to the working format.
+    pub convert_us: u64,
+    /// CPU time spent submitting the GPU command batch.
+    pub submit_us: u64,
     /// `provider.get_frame` across media clips (all paths).
     pub media_fetch_us: u64,
     /// `apply_effects` across media clips.
