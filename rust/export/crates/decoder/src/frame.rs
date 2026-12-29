@@ -115,6 +115,15 @@ pub(crate) fn video_frame_to_canonical_with_alpha(
     Ok(canonical)
 }
 
+/// Move an already-owned decoder payload into the canonical frame.
+pub(crate) fn video_frame_into_canonical_with_alpha(
+    frame: VideoFrame, color: &DecodedColorMetadata, alpha: AlphaMode,
+) -> Result<CanonicalFrame, FrameError> {
+    let mut canonical = video_frame_into_canonical_with_color(frame, color)?;
+    canonical.descriptor.alpha = alpha;
+    Ok(canonical)
+}
+
 /// Wrap a decoder [`VideoFrame`] whose payload is integer 16-bit RGBA
 /// (`rgba64le`, 8 bytes/pixel, straight alpha) as a validated
 /// [`CanonicalFrame`] with `PixelFormat::Rgba16`.
@@ -228,6 +237,19 @@ mod tests {
             data,
             pts_ms,
             synthetic: false,
+        }
+    }
+
+    #[test]
+    fn owned_canonical_bridge_preserves_pixels_metadata_and_allocation() {
+        let color = DecodedColorMetadata::transport_default();
+        for alpha in [AlphaMode::Opaque, AlphaMode::Straight, AlphaMode::Premultiplied] {
+            let source = video_frame(2, 1, vec![17, 34, 51, 128, 255, 0, 42, 255], 33.333);
+            let expected = video_frame_to_canonical_with_alpha(&source, &color, alpha).unwrap();
+            let allocation = source.data.as_ptr();
+            let actual = video_frame_into_canonical_with_alpha(source, &color, alpha).unwrap();
+            assert_eq!(actual.data.as_ptr(), allocation);
+            assert_eq!(actual, expected);
         }
     }
 
