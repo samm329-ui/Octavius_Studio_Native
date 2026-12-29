@@ -91,6 +91,10 @@ fn wait_for_preview_change_or_stop(
 }
 
 pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::CancellationToken) {
+    // Qualification can force the complete sequence raster and bypass the
+    // adaptive scale. Normal playback retains its existing policy.
+    let full_raster_qualification =
+        std::env::var_os("OCTAVIUS_PREVIEW_FULL_RASTER").as_deref() == Some(std::ffi::OsStr::new("1"));
     let mut next_tick = std::time::Instant::now();
     // Frame-rate governor: a raster-scale multiplier stepped down after
     // sustained over-budget render iterations and back up after sustained
@@ -507,7 +511,11 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
             .max(f64::from(cfg.height.max(1)) / f64::from(canvas_h.max(1)))
             .min(1.0);
         let base_live_scale = need.clamp(DRAG_MIN_RASTER_SCALE, 1.0);
-        let raster_scale = (base_live_scale * governor_m).clamp(DRAG_MIN_RASTER_SCALE, 1.0);
+        let raster_scale = if full_raster_qualification {
+            1.0
+        } else {
+            (base_live_scale * governor_m).clamp(DRAG_MIN_RASTER_SCALE, 1.0)
+        };
         let (raster_w, raster_h) =
             octavius_playback::scene::raster_size(canvas_w, canvas_h, raster_scale);
         // Publish the scale actually used: the PNG fallback sink derives its
@@ -518,7 +526,12 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
             .store((raster_scale * 1000.0).round() as u32, Ordering::Release);
         // Use the same cap for generic rendering and the simple-video path.
         const LIVE_MAX_DECODE_EDGE: u32 = 1920;
-        let decode_edge = raster_w.max(raster_h).clamp(16, LIVE_MAX_DECODE_EDGE);
+        let decode_limit = if full_raster_qualification {
+            canvas_w.max(canvas_h).max(16)
+        } else {
+            LIVE_MAX_DECODE_EDGE
+        };
+        let decode_edge = raster_w.max(raster_h).clamp(16, decode_limit);
         // SIZE TRACE — one line per distinct geometry, never per frame.
         //
         // Four numbers have been conflated in every report of this defect:
@@ -557,7 +570,7 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
         let decode_config = ner_decoder::PreviewDecodeConfig::with_output_box_limited(
             raster_w,
             raster_h,
-            LIVE_MAX_DECODE_EDGE,
+            decode_limit,
         );
         state.media.set_decode_config(decode_config);
         let budget = preview_pipeline::frame_deadline_rate(rate);
@@ -802,6 +815,10 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
             last_supply_at = std::time::Instant::now();
         }
         preview_diag::diag().set_gstreamer_stream(ner_decoder::gstreamer_last_diagnostics());
+        let Some(preview_permit) = state.preview_gpu_budget.lock().try_acquire(&state.shared_gpu_device) else {
+            // Re-sample the latest transport target on the next tick.
+            continue;
+        };
         AppState::apply_decode_config(&snapshot_arc.providers, decode_config);
         // Program presentation requires a GPU output. The CPU-only fast
         // compositor cannot supply a native swapchain texture.
@@ -1127,6 +1144,13 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
         // Seed on the first sample so an EMA of 0 never masquerades as
         // "instant".
         let frame_total_us = timing.frame_total_us();
+        crate::preview_production_diag::event("live_render", || serde_json::json!({
+            "frame_index": timing.frame_index(), "generation": tick_generation,
+            "revision": snapshot_revision, "timeline_ms": time_ms,
+            "full_raster_qualification": full_raster_qualification,
+            "raster_scale": raster_scale,
+            "scene_timing": crate::preview_production_diag::scene_timing(&timing)
+        }));
         render_ema_us = if render_ema_us == 0.0 {
             frame_total_us as f64
         } else {
@@ -1211,7 +1235,7 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
         preview_diag::diag().render_outcome("completed", frame_total_us, diag_corr);
         match state
                     .preview_delivery
-                    .publish_with_desired(rendered, control, desired.frame_index) {
+                    .publish_with_permit(rendered, control, desired.frame_index, Some(preview_permit)) {
             Ok(descriptor) => {
                 // Frames are flowing again: release the still-acquisition
                 // priority gate so paused/gesture stills can proceed.
