@@ -5,6 +5,16 @@ use crate::*;
 #[path = "waveform_store.rs"]
 mod waveform_store;
 
+// Open only the installed program session's device, after retiring the old
+// session. Opening happens on the audio owner thread and never waits here.
+fn prepare_current_audio_output(state: &AppState) {
+    if let Some(session) = state.audio_session.lock().as_mut() {
+        if let Err(error) = session.prepare_output() {
+            tracing::warn!(target: "native_preview", %error, "audio output pre-open failed");
+        }
+    }
+}
+
 /// Invalidate installed and preparing program sessions after a project switch.
 pub(crate) fn invalidate_program_audio(state: &AppState) {
     let previous = {
@@ -162,6 +172,7 @@ pub(crate) async fn octavius_audio_load(state: State<'_, AppState>, assets_dir: 
         state.audio_session.lock().replace(session)
     };
     drop(previous);
+    prepare_current_audio_output(&state);
     crate::resource_telemetry::log_memory_boundary("audio_session_create:after");
     if let Some(s) = mds_span {
         s.with_detail(format!("clips={clip_count}")).finish_ok();
@@ -445,6 +456,7 @@ pub(crate) async fn octavius_audio_session_create(
         slot.replace(session)
     };
     drop(previous);
+    prepare_current_audio_output(&state);
     let diag_install = diag_t0.elapsed();
     tracing::info!(
         target: "native_preview",
