@@ -599,6 +599,35 @@ pub(crate) fn present(
     state: &AppState,
     frame: &crate::preview_pipeline::RenderedFrame,
 ) -> Result<PresentResult, String> {
+    present_with_trace(state, frame, None)
+}
+
+fn record_gpu_present(event: ner_gpu::surface::GpuPresentTraceEvent) {
+    crate::preview_production_diag::event("native_gpu_sample", || serde_json::json!({
+        "context_id": event.trace.context_id, "generation": event.trace.generation,
+        "revision": event.trace.revision, "frame_index": event.trace.frame_index,
+        "timestamp_us": event.trace.timestamp_us, "device_generation": event.device_generation,
+        "stage": event.stage, "elapsed_us": event.elapsed_us, "gpu_ns": event.gpu_ns,
+        "calibrated": false, "pending_upload_gpu_timed": false
+    }));
+}
+
+pub(crate) fn present_with_trace(
+    state: &AppState,
+    frame: &crate::preview_pipeline::RenderedFrame,
+    identity: Option<&crate::preview_identity::FramePublishIdentity>,
+) -> Result<PresentResult, String> {
+    // Sample at a fixed rate. The diagnostic writer is bounded and never waits.
+    static PRESENT_SAMPLES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let trace = if crate::preview_production_diag::enabled() {
+        identity.and_then(|id| {
+            let n = PRESENT_SAMPLES.fetch_add(1, Ordering::Relaxed);
+            (n % 30 == 0).then_some(ner_gpu::surface::GpuPresentTrace {
+                context_id: id.context_id, generation: id.generation, revision: id.revision,
+                frame_index: id.frame_index, timestamp_us: id.timestamp_us, emit: record_gpu_present,
+            })
+        })
+    } else { None };
     // Qualification mode holds the known pattern on the same native surface.
     if diagnostic_pattern_enabled() { return Ok(PresentResult::Skipped); }
     if !active() {
@@ -654,7 +683,7 @@ pub(crate) fn present(
                             "frame dimensions disagree with GPU texture".to_string(),
                         ))
                     } else {
-                        presenter.present_canonical(&canonical)
+                        presenter.present_canonical_with_trace(&canonical, trace)
                     }
                 }
             }
