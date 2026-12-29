@@ -153,6 +153,37 @@ fn bgra8_uses_bgra_channel_order() {
 }
 
 #[test]
+fn opaque_8bit_working_matches_scalar_half_conversion() {
+    for transfer in [Transfer::Srgb, Transfer::Bt709] {
+        for format in [PixelFormat::Rgba8, PixelFormat::Bgra8] {
+            let color = ColorInfo { transfer, ..ColorInfo::SRGB_FULL };
+            let descriptor = FrameDescriptor::tight(259, 1, format, AlphaMode::Opaque, color).unwrap();
+            let mut data = Vec::new();
+            let mut expected = Vec::new();
+            for index in 0..259 {
+                let i = index as u8;
+                let pixel = [i, 255 - i, i.wrapping_mul(73), i];
+                data.extend_from_slice(&pixel);
+                let rgb = if format == PixelFormat::Bgra8 {
+                    [pixel[2], pixel[1], pixel[0]]
+                } else {
+                    [pixel[0], pixel[1], pixel[2]]
+                };
+                for channel in rgb {
+                    let linear = super::to_linear(channel as f32 / 255.0, transfer) * 1.0;
+                    expected.extend_from_slice(&f32_to_f16(linear.clamp(-65504.0, 65504.0)).to_le_bytes());
+                }
+                expected.extend_from_slice(&f32_to_f16(1.0).to_le_bytes());
+            }
+            let frame = CanonicalFrame::new(descriptor, data).unwrap();
+            let working = frame.to_working().unwrap();
+            assert_eq!(working.data, expected, "{transfer:?} {format:?}");
+            assert!(working.descriptor.is_canonical_working());
+        }
+    }
+}
+
+#[test]
 fn sixteen_bit_precision_survives_conversion() {
     // 0x8000 (16-bit mid) has no exact 8-bit equivalent: sRGB(0.5000076) ≈ 188.
     let data: Vec<u8> = [32768u16, 0, 0, 65535]
