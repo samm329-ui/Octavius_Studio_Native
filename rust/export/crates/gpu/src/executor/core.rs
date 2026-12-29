@@ -90,6 +90,7 @@ impl RenderGraphExecutor {
             pipeline_builds: std::cell::Cell::new(0),
             upload_scratch: std::cell::RefCell::new(Vec::new()),
             texture_pool: std::cell::RefCell::new(HashMap::new()),
+            pool_fence: std::cell::RefCell::new(Some(Arc::new(std::sync::atomic::AtomicBool::new(true)))),
             batch: Arc::new(std::sync::Mutex::new(SubmissionBatchState::default())),
             uniform_ring: std::cell::RefCell::new(None),
             node_timings: GpuNodeTimings::default(),
@@ -487,7 +488,30 @@ impl RenderGraphExecutor {
             self.pool_accounting.set(pool_bytes as u64);
         }
 
+        self.seal_pool_fence();
         Ok((output_texture, before_texture, lease))
+    }
+
+    /// Gate reuse until all work submitted before the pool was sealed completes.
+    /// This polls without waiting. A failed batch leaves the pool sealed shut
+    /// until a later successful submission establishes a new fence.
+    pub(crate) fn pool_reuse_ready(&self) -> bool {
+        use std::sync::atomic::Ordering;
+        let fence = self.pool_fence.borrow().clone();
+        let Some(fence) = fence else { return false; };
+        if !fence.load(Ordering::Acquire) && !self.device.is_lost() {
+            self.device.device.poll(wgpu::Maintain::Poll);
+        }
+        fence.load(Ordering::Acquire) && !self.device.is_lost()
+    }
+
+    pub(crate) fn seal_pool_fence(&self) {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        if self.pool_fence.borrow().is_some() { return; }
+        let ready = Arc::new(AtomicBool::new(false));
+        let signal = ready.clone();
+        self.device.queue.on_submitted_work_done(move || signal.store(true, Ordering::Release));
+        *self.pool_fence.borrow_mut() = Some(ready);
     }
 
     /// This executor's pool byte budget for a tier (Phase 7): integrated
@@ -540,6 +564,7 @@ impl RenderGraphExecutor {
             return false;
         }
         bucket.push(texture);
+        *self.pool_fence.borrow_mut() = None;
         *total += 1;
         *pool_bytes += tex_bytes;
         true
@@ -581,6 +606,9 @@ impl RenderGraphExecutor {
             texture,
         ) {
             self.pool_accounting.set(pool_bytes as u64);
+            if lock_batch(&self.batch).depth == 0 {
+                self.seal_pool_fence();
+            }
         }
     }
 
