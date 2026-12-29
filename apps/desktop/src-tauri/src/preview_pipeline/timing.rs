@@ -7,6 +7,10 @@ use super::*;
 /// preparation, decoding, effects, compositing, scaling, or presentation.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct PreviewTiming {
+    pub(crate) convert_us: u64,
+    pub(crate) submit_us: u64,
+    pub(crate) graph_build_us: u64,
+    pub(crate) other_us: u64,
     pub(crate) frame_index: u64,
     pub(crate) snapshot_us: u64,
     pub(crate) project_to_state_us: u64,
@@ -79,6 +83,10 @@ impl PreviewTiming {
         dropped: bool,
     ) -> Self {
         Self {
+            convert_us: stages.raster.convert_us,
+            submit_us: stages.raster.submit_us,
+            graph_build_us: stages.raster.graph_build_us,
+            other_us: stages.raster.other_us,
             frame_index,
             snapshot_us,
             project_to_state_us: stages.project_to_state_us,

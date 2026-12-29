@@ -312,6 +312,91 @@ pub struct CanonicalFrame {
     pub data: Vec<u8>,
 }
 
+// Cache the exact binary16 result of the existing opaque 8-bit transform.
+// Separate tables retain the transfer function's original rounding behavior.
+fn opaque_half_table(transfer: Transfer) -> &'static [i32; 256] {
+    use std::sync::OnceLock;
+    static SRGB: OnceLock<[i32; 256]> = OnceLock::new();
+    static BT709: OnceLock<[i32; 256]> = OnceLock::new();
+    let table = match transfer {
+        Transfer::Srgb => &SRGB,
+        Transfer::Bt709 => &BT709,
+        _ => unreachable!("opaque table requires sRGB or BT.709"),
+    };
+    table.get_or_init(|| {
+        std::array::from_fn(|i| {
+            let linear = crate::to_linear(i as f32 / 255.0, transfer);
+            i32::from(f32_to_f16(finite_half(linear * 1.0)))
+        })
+    })
+}
+
+fn opaque_pixels_to_half(
+    src: &[u8],
+    dst: &mut [std::mem::MaybeUninit<u8>],
+    table: &[i32; 256],
+    bgra: bool,
+) {
+    assert_eq!(src.len() % 4, 0);
+    assert_eq!(dst.len(), src.len() / 4 * 8);
+    #[cfg(target_arch = "x86_64")]
+    let processed = if std::is_x86_feature_detected!("avx2") {
+        // The caller provides exactly four input and eight output bytes per
+        // pixel. The SIMD routine processes only complete groups of eight.
+        unsafe { opaque_pixels_to_half_avx2(src, dst, table, bgra) }
+    } else { 0 };
+    #[cfg(not(target_arch = "x86_64"))]
+    let processed = 0;
+    opaque_pixels_to_half_scalar(&src[processed * 4..], &mut dst[processed * 8..], table, bgra);
+}
+
+fn opaque_pixels_to_half_scalar(
+    src: &[u8], dst: &mut [std::mem::MaybeUninit<u8>], table: &[i32; 256], bgra: bool,
+) {
+    let (r, b) = if bgra { (2, 0) } else { (0, 2) };
+    for (px, out) in src.chunks_exact(4).zip(dst.chunks_exact_mut(8))
+    {
+        let red = (table[px[r] as usize] as u16).to_le_bytes();
+        let green = (table[px[1] as usize] as u16).to_le_bytes();
+        let blue = (table[px[b] as usize] as u16).to_le_bytes();
+        for (dst, value) in out.iter_mut().zip([red[0], red[1], green[0], green[1], blue[0], blue[1], 0, 0x3c]) {
+            dst.write(value);
+        }
+    }
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn opaque_pixels_to_half_avx2(
+    src: &[u8], dst: &mut [std::mem::MaybeUninit<u8>], table: &[i32; 256], bgra: bool,
+) -> usize {
+    use std::arch::x86_64::*;
+    let blocks = (src.len() / 32).min(dst.len() / 64);
+    let mask = _mm256_set1_epi32(255);
+    let alpha = _mm256_set1_epi32(0x3c00_0000);
+    for i in 0..blocks {
+        // Unaligned loads/stores stay inside the complete slices above.
+        let pixels = _mm256_loadu_si256(src.as_ptr().add(i * 32).cast());
+        let low = _mm256_and_si256(pixels, mask);
+        let green = _mm256_and_si256(_mm256_srli_epi32::<8>(pixels), mask);
+        let high = _mm256_and_si256(_mm256_srli_epi32::<16>(pixels), mask);
+        let (red, blue) = if bgra { (high, low) } else { (low, high) };
+        // Every gather index is masked to 0..=255.
+        let r = _mm256_i32gather_epi32::<4>(table.as_ptr(), red);
+        let g = _mm256_i32gather_epi32::<4>(table.as_ptr(), green);
+        let b = _mm256_i32gather_epi32::<4>(table.as_ptr(), blue);
+        let rg = _mm256_or_si256(r, _mm256_slli_epi32::<16>(g));
+        let ba = _mm256_or_si256(b, alpha);
+        let lo = _mm256_unpacklo_epi32(rg, ba);
+        let hi = _mm256_unpackhi_epi32(rg, ba);
+        let first = _mm256_permute2x128_si256::<0x20>(lo, hi);
+        let second = _mm256_permute2x128_si256::<0x31>(lo, hi);
+        _mm256_storeu_si256(dst.as_mut_ptr().add(i * 64).cast(), first);
+        _mm256_storeu_si256(dst.as_mut_ptr().add(i * 64 + 32).cast(), second);
+    }
+    blocks * 8
+}
+
 impl CanonicalFrame {
     /// Validate `descriptor` and `data` against each other and take ownership.
     pub fn new(descriptor: FrameDescriptor, data: Vec<u8>) -> Result<Self, FrameError> {
@@ -398,6 +483,19 @@ impl CanonicalFrame {
             && matches!(self.descriptor.alpha, AlphaMode::Straight | AlphaMode::Opaque)
             && self.descriptor.stride as usize == self.descriptor.width as usize * 4
         {
+            if self.descriptor.alpha == AlphaMode::Opaque {
+                let table = opaque_half_table(self.descriptor.color.transfer);
+                let bgra = self.descriptor.format == PixelFormat::Bgra8;
+                let pixels = self.descriptor.width as usize * self.descriptor.height as usize;
+                let out_len = pixels * 8;
+                let mut out = Vec::<u8>::with_capacity(out_len);
+                let src = &self.data[..pixels * 4];
+                opaque_pixels_to_half(src, &mut out.spare_capacity_mut()[..out_len], table, bgra);
+                // SAFETY: the converter writes every byte, including the scalar
+                // tail, before returning. No initialized elements are exposed early.
+                unsafe { out.set_len(out_len); }
+                return CanonicalFrame::new(out_descriptor, out);
+            }
             {
                 let mut lin = [0.0f32; 256];
                 let mut alp = [0.0f32; 256];
@@ -778,4 +876,29 @@ pub fn f16_to_f32(h: u16) -> f32 {
         sign | ((exp + 127 - 15) << 23) | (mant << 13)
     };
     f32::from_bits(bits)
+}
+
+#[cfg(test)]
+mod opaque_conversion_tests {
+    use super::*;
+    use std::mem::MaybeUninit;
+
+    #[test]
+    fn dispatched_opaque_conversion_matches_scalar_for_all_tails() {
+        for transfer in [Transfer::Srgb, Transfer::Bt709] {
+            let table = opaque_half_table(transfer);
+            for bgra in [false, true] {
+                for pixels in 0..=35 {
+                    let src: Vec<u8> = (0..pixels * 4).map(|i| (i * 73 + 19) as u8).collect();
+                    let mut scalar = vec![MaybeUninit::new(0xa5); pixels * 8];
+                    let mut dispatched = scalar.clone();
+                    opaque_pixels_to_half_scalar(&src, &mut scalar, table, bgra);
+                    opaque_pixels_to_half(&src, &mut dispatched, table, bgra);
+                    // Both arrays were initialized with a sentinel before conversion.
+                    let bytes = |v: &[MaybeUninit<u8>]| v.iter().map(|b| unsafe { b.assume_init() }).collect::<Vec<_>>();
+                    assert_eq!(bytes(&dispatched), bytes(&scalar), "{transfer:?} bgra={bgra} pixels={pixels}");
+                }
+            }
+        }
+    }
 }

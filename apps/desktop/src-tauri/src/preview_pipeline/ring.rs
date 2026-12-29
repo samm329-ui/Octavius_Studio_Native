@@ -218,6 +218,7 @@ struct PreviewSlot {
     state: PreviewSlotState,
     frame: Option<RenderedFrame>,
     descriptor: Option<FrameDescriptor>,
+    permit: Option<super::gpu_flight::PreviewGpuPermit>,
 }
 
 struct RingInner {
@@ -394,6 +395,7 @@ impl PreviewRing {
                 .map(|_| PreviewSlot {
                     state: PreviewSlotState::Free,
                     frame: None,
+                    permit: None,
                     descriptor: None,
                 })
                 .collect(),
@@ -431,6 +433,7 @@ impl PreviewRing {
                     }
                     inner.slots[obsolete].state = PreviewSlotState::Free;
                     inner.slots[obsolete].descriptor = None;
+                    inner.slots[obsolete].permit = None;
                     if let Some(d) = dropped_weak.upgrade() {
                         d.fetch_add(1, Ordering::Relaxed);
                     }
@@ -494,6 +497,16 @@ impl PreviewRing {
         frame: RenderedFrame,
         control: FrameControl,
         desired_frame_index: u64,
+    ) -> Result<FrameDescriptor, PreviewRingError> {
+        self.publish_with_permit(frame, control, desired_frame_index, None)
+    }
+
+    pub(crate) fn publish_with_permit(
+        &self,
+        frame: RenderedFrame,
+        control: FrameControl,
+        desired_frame_index: u64,
+        permit: Option<super::gpu_flight::PreviewGpuPermit>,
     ) -> Result<FrameDescriptor, PreviewRingError> {
         let pixel_source = if frame.encoded_png.is_some() {
             PreviewPixelSource::EncodedPng
@@ -665,6 +678,7 @@ impl PreviewRing {
             };
             inner.slots[slot].state = PreviewSlotState::Ready;
             inner.slots[slot].frame = Some(frame);
+            inner.slots[slot].permit = permit;
             inner.slots[slot].descriptor = Some(descriptor);
             inner.ready.push_back(slot);
             self.accounting.set(ring_retained_bytes(&inner.slots));
@@ -732,6 +746,7 @@ impl PreviewRing {
         while let Some(obsolete) = inner.ready.pop_front() {
             inner.slots[obsolete].state = PreviewSlotState::Free;
             inner.slots[obsolete].frame = None;
+            inner.slots[obsolete].permit = None;
             inner.slots[obsolete].descriptor = None;
         }
         if skipped > 0 {
@@ -761,6 +776,7 @@ impl PreviewRing {
         while let Some(obsolete) = inner.ready.pop_front() {
             inner.slots[obsolete].state = PreviewSlotState::Free;
             inner.slots[obsolete].frame = None;
+            inner.slots[obsolete].permit = None;
             inner.slots[obsolete].descriptor = None;
         }
         if skipped > 0 {
@@ -807,6 +823,9 @@ impl PreviewRing {
             return false;
         }
         entry.state = PreviewSlotState::Free;
+        let permit = entry.permit.take();
+        drop(inner);
+        drop(permit);
         true
     }
 
@@ -823,6 +842,7 @@ impl PreviewRing {
         };
         inner.slots[oldest].state = PreviewSlotState::Free;
         inner.slots[oldest].frame = None;
+        inner.slots[oldest].permit = None;
         inner.slots[oldest].descriptor = None;
         self.dropped.fetch_add(1, Ordering::Relaxed);
         Ok(oldest)

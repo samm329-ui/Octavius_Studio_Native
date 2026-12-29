@@ -1345,6 +1345,20 @@ impl RenderGraphExecutor {
         Ok(target)
     }
 
+    fn upload_profiled_fp16_media(
+        &mut self,
+        frame: &ner_color::frame::CanonicalFrame,
+        label: &str,
+    ) -> Result<wgpu::Texture> {
+        let (texture, timing) = crate::canonical::upload_canonical_working_texture_timed(
+            &self.device, frame, label,
+        )?;
+        self.node_timings.media_convert_us += timing.convert_us;
+        self.node_timings.media_alloc_us += timing.alloc_us;
+        self.node_timings.media_upload_us += timing.upload_us;
+        Ok(texture)
+    }
+
     pub(crate) fn execute_fp16_to_textures(
         &mut self,
         graph: &RenderGraph,
@@ -1369,6 +1383,7 @@ impl RenderGraphExecutor {
             graph.nodes.iter().map(|n| (n.node_id(), n)).collect();
         let mut outputs: HashMap<String, Arc<wgpu::Texture>> = HashMap::new();
         for id in sorted {
+            let node_started = std::time::Instant::now();
             if let RenderNode::Adjustment { node_id, input, .. } = nodes[id] {
                 if input.node_id == "__composite_accumulator" {
                     let below = adjustment_below_layers(graph, node_id)?;
@@ -1422,7 +1437,10 @@ impl RenderGraphExecutor {
                     // Still rendering blocks through the (wrapped, bounded)
                     // provider and fails explicitly on error.
                     let frame = if self.live_nonblocking {
-                        match provider.try_get_canonical_frame_for(provider_key, *local_time_ms) {
+                        let fetch_started = std::time::Instant::now();
+                        let fetched = provider.try_get_canonical_frame_for(provider_key, *local_time_ms);
+                        self.node_timings.media_fetch_us += fetch_started.elapsed().as_micros() as u64;
+                        match fetched {
                             Ok(ner_decoder::CanonicalFetch::Frame(f)) => {
                                 let declared = provider.canonical_source_bits();
                                 let valid = match declared {
@@ -1443,11 +1461,7 @@ impl RenderGraphExecutor {
                                         declared
                                     );
                                 }
-                                let tex = crate::canonical::upload_canonical_working_texture(
-                                    &self.device,
-                                    &f,
-                                    "fp16_media",
-                                )?;
+                                let tex = self.upload_profiled_fp16_media(&f, "fp16_media")?;
                                 let tex = Arc::new(tex);
                                 self.hold_last_good_media(hold_key.clone(), Arc::clone(&tex));
                                 tex
@@ -1495,9 +1509,10 @@ impl RenderGraphExecutor {
                             }
                         }
                     } else {
-                        let frame = provider
-                            .get_canonical_frame(*local_time_ms)
-                            .with_context(|| format!("FP16 media '{}' decode failed", node_id))?;
+                        let fetch_started = std::time::Instant::now();
+                        let fetched = provider.get_canonical_frame(*local_time_ms);
+                        self.node_timings.media_fetch_us += fetch_started.elapsed().as_micros() as u64;
+                        let frame = fetched.with_context(|| format!("FP16 media '{}' decode failed", node_id))?;
                         // WP1.2/WP3.2: delivered precision must match the
                         // provider declaration before upload. A mismatch is
                         // an explicit InvalidCanonicalFrame, never a silent
@@ -1515,11 +1530,7 @@ impl RenderGraphExecutor {
                                 declared
                             );
                         }
-                        let tex = crate::canonical::upload_canonical_working_texture(
-                            &self.device,
-                            &frame,
-                            "fp16_media",
-                        )?;
+                        let tex = self.upload_profiled_fp16_media(&frame, "fp16_media")?;
                         let tex = Arc::new(tex);
                         self.hold_last_good_media(hold_key.clone(), Arc::clone(&tex));
                         tex
@@ -1596,11 +1607,7 @@ impl RenderGraphExecutor {
                                 );
                             }
                             let neighbour_tex =
-                                crate::canonical::upload_canonical_working_texture(
-                                    &self.device,
-                                    &neighbour,
-                                    "fp16_media_temporal_neighbour",
-                                )?;
+                                self.upload_profiled_fp16_media(&neighbour, "fp16_media_temporal_neighbour")?;
                             Arc::new(self.blend_fp16_temporal(
                                 &primary_arc,
                                 &neighbour_tex,
@@ -1769,6 +1776,15 @@ impl RenderGraphExecutor {
                         .context("FP16 output source missing")?,
                 ),
             };
+            let node_us = node_started.elapsed().as_micros() as u64;
+            match nodes[id] {
+                RenderNode::Media { .. } => self.node_timings.media_us += node_us,
+                RenderNode::EffectStack { .. } | RenderNode::Adjustment { .. } | RenderNode::MaskNode { .. } => self.node_timings.effect_us += node_us,
+                RenderNode::Transition { .. } => self.node_timings.transition_us += node_us,
+                RenderNode::Composite { .. } => self.node_timings.composite_us += node_us,
+                RenderNode::GlobalGrading { .. } => self.node_timings.grading_us += node_us,
+                _ => self.node_timings.other_us += node_us,
+            }
             outputs.insert(id.to_string(), texture);
             if matches!(nodes[id], RenderNode::Adjustment { .. }) {
                 outputs.remove("__composite_accumulator");
@@ -1779,7 +1795,9 @@ impl RenderGraphExecutor {
                 .get(graph.output_node.as_str())
                 .context("FP16 output missing")?,
         );
+        let submit_started = std::time::Instant::now();
         batch_guard.commit();
+        self.node_timings.submit_us = submit_started.elapsed().as_micros() as u64;
         Ok((output, None))
     }
 }

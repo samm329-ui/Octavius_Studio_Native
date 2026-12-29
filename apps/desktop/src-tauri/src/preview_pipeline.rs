@@ -23,6 +23,7 @@ pub mod settings;
 pub mod timing;
 pub mod scheduler;
 pub mod ring;
+pub(crate) mod gpu_flight;
 pub mod tap;
 pub mod waker;
 pub mod snapshot;

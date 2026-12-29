@@ -190,6 +190,11 @@ opt-level = 3
 [profile.dev.package.ner-gpu]
 opt-level = 2
 
+# Canonical frame conversion runs on the render path for every media frame.
+# Keep its color math optimized in desktop dev builds as well.
+[profile.dev.package.ner-color]
+opt-level = 3
+
 [profile.dev.package.ner-renderer]
 opt-level = 2
 

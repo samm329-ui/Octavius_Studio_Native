@@ -205,6 +205,7 @@ pub struct AppState {
     /// takes the newest ready frame. Never accumulates a backlog ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â a slow
     /// presentation path coalesces intermediate frames.
     pub preview_delivery: PreviewRing,
+    pub(crate) preview_gpu_budget: parking_lot::Mutex<crate::preview_pipeline::gpu_flight::PreviewGpuBudget>,
     /// Non-destructive tap on the newest DELIVERED frame (Phase 1). The
     /// delivery worker records a copy of every consumed frame here; analysis
     /// consumers (scopes, AI vision, eyedropper) read clones of it through
@@ -598,6 +599,7 @@ impl AppState {
             preview_scheduler: FrameScheduler::new(),
             preview_desired_stamp: Mutex::new(None),
             preview_delivery: PreviewRing::new(),
+            preview_gpu_budget: parking_lot::Mutex::new(crate::preview_pipeline::gpu_flight::PreviewGpuBudget::new()),
             preview_tap: LastFrameTap::new(),
             preview_snapshot: SnapshotCache::new(),
             preview_generation: AtomicU64::new(0),

@@ -3037,8 +3037,8 @@ impl FrameProvider for GStreamerVideoProvider {
             anyhow::bail!("synthetic decoder frame cannot enter precision-aware renderer");
         }
         let canonical: ner_color::frame::CanonicalFrame = match self.preview_format() {
-            StreamPixelFormat::Rgba8 => crate::frame::video_frame_to_canonical_with_alpha(
-                &frame,
+            StreamPixelFormat::Rgba8 => crate::frame::video_frame_into_canonical_with_alpha(
+                frame,
                 &self.decoded_color(),
                 self.source_alpha,
             )

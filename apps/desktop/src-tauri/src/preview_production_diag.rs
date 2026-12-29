@@ -44,6 +44,11 @@ pub fn fingerprint(key: &str) -> u64 {
 pub fn scene_timing(t: &crate::preview_pipeline::PreviewTiming) -> Value {
     let mut v = serde_json::json!({
         "backend":format!("{:?}", t.backend), "eval_us":t.eval_us,
+        "convert_us":t.convert_us, "submit_us":t.submit_us,
+        "graph_build_us":t.graph_build_us, "other_us":t.other_us,
+        "frame_total_us":t.frame_total_us, "internal_width":t.internal_width,
+        "internal_height":t.internal_height, "output_width":t.output_width,
+        "output_height":t.output_height, "project_to_state_us":t.project_to_state_us,
         "decode_us":t.decode_us, "fetch_only_us":t.fetch_only_us,
         "alloc_us":t.alloc_us, "upload_us":t.upload_us
     });
@@ -63,14 +68,44 @@ fn sender() -> Option<&'static mpsc::SyncSender<Value>> {
     SENDER.get_or_init(|| {
         if !enabled() { return None; }
         let path = std::env::temp_dir().join(format!("octavius-preview-diagnostic-{}.jsonl", std::process::id()));
-        let mut file = std::fs::File::create(path).ok()?;
         let (tx, rx) = mpsc::sync_channel::<Value>(4096);
         let wall_ms = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis();
         let mono_us = now_us();
         std::thread::Builder::new().name("preview-diagnostic-writer".into()).spawn(move || {
+            // File creation and writes stay on the diagnostic worker.
+            let Ok(mut file) = std::fs::File::create(&path) else { return };
             let _ = writeln!(file, "{}", serde_json::json!({"event":"clock_anchor","wall_ms":wall_ms,"mono_us":mono_us}));
-            for value in rx.into_iter().take(200_000) {
+            // Keep long qualification sessions bounded on disk without silently
+            // stopping at the first segment. All segments share the clock anchor.
+            const EVENTS_PER_SEGMENT: usize = 200_000;
+            const MAX_SEGMENTS: usize = 8;
+            let mut segment = 0usize;
+            let mut count = 0usize;
+            for value in rx {
+                if count == EVENTS_PER_SEGMENT {
+                    if segment + 1 == MAX_SEGMENTS {
+                        let _ = writeln!(file, "{}", serde_json::json!({"event":"diagnostic_limit_reached","segment":segment}));
+                        break;
+                    }
+                    let next = segment + 1;
+                    let next_path = path.with_extension(format!("part-{next}.jsonl"));
+                    match std::fs::File::create(next_path) {
+                        Ok(next_file) => {
+                            file = next_file;
+                            segment = next;
+                            count = 0;
+                            let _ = writeln!(file, "{}", serde_json::json!({
+                                "event":"clock_anchor","wall_ms":wall_ms,"mono_us":mono_us,"segment":segment
+                            }));
+                        }
+                        Err(_) => {
+                            let _ = writeln!(file, "{}", serde_json::json!({"event":"diagnostic_segment_open_failed","segment":next}));
+                            break;
+                        }
+                    }
+                }
                 let _ = writeln!(file, "{}", value);
+                count += 1;
             }
         }).ok()?;
         Some(tx)

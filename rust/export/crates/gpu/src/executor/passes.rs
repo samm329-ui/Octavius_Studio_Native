@@ -2,6 +2,17 @@
 
 use super::*;
 
+// Bound retained CPU row-padding storage. Oversize uploads still use their
+// full dimensions and precision through a temporary allocation.
+fn upload_scratch_limit() -> usize {
+    use ner_protocol::resource_pressure::{current_pressure_tier, ResourcePressureTier};
+    match current_pressure_tier() {
+        ResourcePressureTier::Normal => 32 * 1024 * 1024,
+        ResourcePressureTier::Elevated => 8 * 1024 * 1024,
+        ResourcePressureTier::Critical => 0,
+    }
+}
+
 impl RenderGraphExecutor {
     pub(crate) fn shader(&self, name: &str) -> Result<&wgpu::ShaderModule> {
         self.shaders.get(name).with_context(|| {
@@ -43,7 +54,9 @@ impl RenderGraphExecutor {
         }
         let w = w.min(limit).max(1);
         let h = h.min(limit).max(1);
+        let reuse_ready = self.pool_reuse_ready();
         let popped = {
+            if !reuse_ready { None } else {
             let mut pool = self.texture_pool.borrow_mut();
             let key = TexturePoolKey { width: w, height: h, format, usage: RENDER_TARGET_USAGE };
             let tex = pool.get_mut(&key).and_then(|bucket| bucket.pop());
@@ -58,6 +71,7 @@ impl RenderGraphExecutor {
                 self.pool_accounting.set(remaining_bytes);
             }
             tex
+            }
         };
         if let Some(pooled) = popped {
             if let Ok(texture) = Arc::try_unwrap(pooled) {
@@ -123,7 +137,11 @@ impl RenderGraphExecutor {
                 );
                 return;
             };
-            let mut padded = self.upload_scratch.borrow_mut();
+            let mut scratch = self.upload_scratch.borrow_mut();
+            let limit = upload_scratch_limit();
+            if scratch.capacity() > limit { *scratch = Vec::new(); }
+            let mut temporary = Vec::new();
+            let padded = if needed > limit { &mut temporary } else { &mut *scratch };
             if padded.len() < needed {
                 let extra = needed - padded.len();
                 if padded.try_reserve_exact(extra).is_err() {
@@ -256,7 +274,11 @@ impl RenderGraphExecutor {
             );
             return;
         };
-        let mut padded = self.upload_scratch.borrow_mut();
+        let mut scratch = self.upload_scratch.borrow_mut();
+        let limit = upload_scratch_limit();
+        if scratch.capacity() > limit { *scratch = Vec::new(); }
+        let mut temporary = Vec::new();
+        let padded = if needed > limit { &mut temporary } else { &mut *scratch };
         if padded.len() < needed {
             let extra = needed - padded.len();
             if padded.try_reserve_exact(extra).is_err() {
