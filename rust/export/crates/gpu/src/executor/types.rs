@@ -214,6 +214,10 @@ pub enum GpuFetchFailureReason {
 /// later if transition frames dominate the misses.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct GpuNodeTimings {
+    /// CPU wall time converting media into the linear FP16 working format.
+    pub media_convert_us: u64,
+    /// CPU wall time finishing and submitting the batched command encoder.
+    pub submit_us: u64,
     /// `Media` nodes: provider `get_frame` + decode + texture upload.
     pub media_us: u64,
     /// Sub-span of `media_us`: provider fetch only (`try_get_frame_for` /
@@ -420,6 +424,8 @@ pub struct RenderGraphExecutor {
     /// `last_good_media`, `output_texture`, or `before_texture`) are returned
     /// at the end of `execute_to_textures`, guaranteeing zero aliasing.
     pub(crate) texture_pool: std::cell::RefCell<HashMap<TexturePoolKey, Vec<Arc<wgpu::Texture>>>>,
+    // None means newly pooled textures await a fence after batch submission.
+    pub(crate) pool_fence: std::cell::RefCell<Option<Arc<std::sync::atomic::AtomicBool>>>,
     /// Batched submission state (Phase 5) behind `Arc<Mutex>` so the RAII
     /// batch guard can hold the state without borrowing the executor
     /// (execute helpers take `&mut self`) while keeping the executor
