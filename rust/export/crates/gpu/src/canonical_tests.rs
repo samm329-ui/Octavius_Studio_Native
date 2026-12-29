@@ -558,7 +558,7 @@ async fn gpu_upload_and_readback_preserve_rgba8_bytes_exactly() {
     else {
         return;
     };
-    // 7x3 exercises the 256-byte row-padding path (row = 28 bytes -> 256).
+    // 7x3 exercises a tightly packed 28-byte row (not 256-byte aligned).
     let pixels: Vec<[u8; 4]> = (0..21u32)
         .map(|i| {
             [
@@ -582,6 +582,23 @@ async fn gpu_upload_and_readback_preserve_rgba8_bytes_exactly() {
     assert_eq!(back.descriptor.color, ColorInfo::SRGB_FULL);
     assert_eq!(back.descriptor.alpha, AlphaMode::Straight);
     assert!(back.descriptor.is_renderer_rgba8());
+}
+
+#[tokio::test]
+async fn gpu_working_upload_preserves_unaligned_fp16_rows() {
+    let Some(dev) = gpu_or_skip("gpu_working_upload_preserves_unaligned_fp16_rows").await else {
+        return;
+    };
+    // Distinct rows and premultiplied values, including values above 1.0.
+    let pixels: Vec<[f32; 4]> = (0..21)
+        .map(|i| [i as f32 * 0.125, 0.25, 0.0625, 0.5])
+        .collect();
+    let frame = working_frame(7, 3, &pixels);
+    let texture = upload_canonical_working_texture(&dev, &frame, "unaligned_fp16").expect("upload");
+    let back = readback_canonical(&dev, &texture).expect("readback");
+    assert_eq!(back.data, frame.data);
+    assert_eq!(back.descriptor.color, frame.descriptor.color);
+    assert_eq!(back.descriptor.alpha, frame.descriptor.alpha);
 }
 
 #[tokio::test]
