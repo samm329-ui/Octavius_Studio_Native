@@ -303,6 +303,24 @@ impl AppState {
         // path, which keeps the self-contained allocation below.
         epoch: Option<StillEpoch>,
     ) -> Result<RenderedFrameView, String> {
+        // Scheduled stills share the live presentation budget. Waiting occurs
+        // only on the bounded blocking worker, and supersession interrupts it.
+        // Legacy synchronous callers fail promptly when the budget is full.
+        let admission_started = std::time::Instant::now();
+        let _preview_permit = loop {
+            if job_cancel.is_some_and(|c| c.is_cancelled())
+                || epoch.as_ref().is_some_and(|e| e.cancel.load(Ordering::Acquire))
+            {
+                return Err(RENDER_SUPERSEDED_MESSAGE.to_string());
+            }
+            if let Some(permit) = self.preview_gpu_budget.lock().try_acquire(&self.shared_gpu_device) {
+                break permit;
+            }
+            if epoch.is_none() || admission_started.elapsed() >= std::time::Duration::from_secs(45) {
+                return Err("RENDER_OVERLOADED: preview GPU budget exhausted".to_string());
+            }
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        };
         use crate::state::render_scheduler::CancelCheckpoint;
         let private_cancel = epoch.as_ref().filter(|e| e.private_project_epoch.is_some())
             .map(|e| e.cancel.clone());
