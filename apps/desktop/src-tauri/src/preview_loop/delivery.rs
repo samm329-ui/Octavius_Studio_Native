@@ -372,7 +372,7 @@ pub(crate) fn delivery_worker_main(
             }
             let sink_started = std::time::Instant::now();
             let present_started = std::time::Instant::now();
-            let result = crate::preview_surface::present(&state, &frame);
+            let result = crate::preview_surface::present_with_trace(&state, &frame, Some(&identity));
             drop(store);
             crate::preview_production_diag::event("live_present", || serde_json::json!({
                 "generation":identity.generation,"revision":identity.revision,
