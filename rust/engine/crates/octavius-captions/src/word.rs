@@ -50,6 +50,14 @@ pub struct Word {
     /// `None` means no inference evidence was available. Never default to 1.0.
     #[serde(default)]
     pub timing_confidence: Option<f32>,
+    /// Stable 0-based speaker cluster id. `None` = no speaker evidence.
+    /// Owned exclusively by `crate::speakers`.
+    #[serde(default)]
+    pub speaker: Option<u32>,
+    /// Word window is materially covered by a second speaker's turn.
+    /// Owned exclusively by `crate::speakers`.
+    #[serde(default)]
+    pub speaker_overlap: bool,
 }
 
 impl Word {
@@ -62,6 +70,8 @@ impl Word {
             is_power: false,
             alignment: AlignmentMethod::Interpolated,
             timing_confidence: None,
+            speaker: None,
+            speaker_overlap: false,
         }
     }
 
@@ -80,6 +90,8 @@ impl Word {
             is_power: false,
             alignment: AlignmentMethod::WhisperToken,
             timing_confidence: confidence,
+            speaker: None,
+            speaker_overlap: false,
         }
     }
 
