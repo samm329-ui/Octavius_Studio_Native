@@ -181,6 +181,9 @@ cpal = { path = "../../../rust/vendor/cpal" }
 # Keep `octavius-tauri-shell` itself unoptimized for fast incremental rebuilds,
 # while optimizing real-time audio DSP, GPU executor, decoder, and playback crates
 # so `tauri dev` does not run media hot paths at `opt-level = 0`.
+[profile.dev.package.rubato]
+opt-level = 3
+
 [profile.dev.package.ner-audio]
 opt-level = 3
 
