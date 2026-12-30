@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
-use octavius_captions::caption_layer::{segments_to_caption_layers, validate_layers};
+use octavius_captions::caption_layer::{segments_to_caption_layers, validate_layers_with_duration};
 use octavius_captions::models::manager::{
     download_model, import_local, list_installed, models_dir, profile_summary,
 };
@@ -225,17 +225,58 @@ pub(crate) async fn octavius_captions_generate(
     profile: String,
     words_per_line: usize,
     job_id: String,
+    range_start_s: Option<f64>,
+    range_end_s: Option<f64>,
+    detect_speakers: Option<bool>,
 ) -> Result<GenerateResult, String> {
     let p = parse_profile(&profile)?;
-    let lang = Language::parse(&language).ok_or_else(|| format!("unknown language: {language}"))?;
+    // A Whisper language code (e.g. "hi", "ja", "sw") is forwarded unchanged;
+    // Auto-detect is represented by an empty/auto request. The legacy enum is
+    // only the prompt/scoring hint and must not reject a supported code.
+    let normalized_language = language.trim().to_ascii_lowercase();
+    // "hinglish" is a legacy prompt style, not a Whisper code (older callers
+    // such as the AI transcribe path still send it). Map it to auto-detect
+    // with the Hinglish prompt hint, exactly as the pre-registry backend did,
+    // instead of rejecting it as an unsupported code.
+    let hinglish_requested = normalized_language == "hinglish";
+    let requested_code = if normalized_language.is_empty()
+        || normalized_language == "auto"
+        || hinglish_requested
+    {
+        None
+    } else {
+        Some(normalized_language)
+    };
+    if let Some(code) = requested_code.as_deref() {
+        if !octavius_captions::language::is_supported_language(code) {
+            return Err(format!("unsupported language code: {code}"));
+        }
+    }
+    let lang = if hinglish_requested {
+        Language::Hinglish
+    } else {
+        Language::parse(requested_code.as_deref().unwrap_or("hinglish"))
+            .unwrap_or(Language::En)
+    };
     let intensity = match intensity.as_str() {
-        "light" => Intensity::Light, "aggressive" => Intensity::Aggressive, _ => Intensity::Medium,
+        "none" => Intensity::None,
+        "light" => Intensity::Light,
+        "aggressive" => Intensity::Aggressive,
+        _ => Intensity::Medium,
     };
     let cancel = Arc::new(AtomicBool::new(false));
     {
+        // Single-flight policy (F9): at most one generation may load a model
+        // at a time. A second, different job is rejected with a typed busy
+        // error instead of loading a second Whisper state and competing for
+        // CPU/RAM. The editor UI generates targets sequentially, so this
+        // never blocks the normal flow.
         let mut jobs = state.caption_jobs.lock();
         if jobs.generation.contains_key(&job_id) {
             return Err("CAPTION_JOB_ALREADY_RUNNING".to_string());
+        }
+        if !jobs.generation.is_empty() {
+            return Err("caption generation already in progress".to_string());
         }
         jobs.generation.insert(job_id.clone(), Arc::clone(&cancel));
     }
@@ -254,9 +295,28 @@ pub(crate) async fn octavius_captions_generate(
             use std::os::windows::process::CommandExt;
             cmd.creation_flags(0x0800_0000);
         }
-        cmd.arg("-hide_banner").arg("-loglevel").arg("error").arg("-y")
-            .arg("-i").arg(&source_path).arg("-vn")
-            .arg("-c:a").arg("pcm_s16le").arg("-ar").arg("16000").arg("-ac").arg("1")
+        let range_start = range_start_s.unwrap_or(0.0);
+        let range_end = range_end_s;
+        if !range_start.is_finite() || range_start < 0.0
+            || range_end.is_some_and(|end| !end.is_finite() || end <= range_start)
+        {
+            return Err("invalid caption source range".to_string());
+        }
+        let requested_range = range_end.map(|end| end - range_start);
+        // Input-side seeking (-ss/-t before -i): ffmpeg seeks by timestamp
+        // and decodes/discards to the exact requested sample, so a trimmed
+        // clip no longer pays full-file decode time. Range behaviour was
+        // verified sample-identical against output seeking on a generated
+        // WAV; only the requested range is converted and transcribed.
+        cmd.arg("-hide_banner").arg("-loglevel").arg("error").arg("-y");
+        if range_start > 0.0 {
+            cmd.arg("-ss").arg(format!("{range_start:.3}"));
+        }
+        if let Some(duration) = requested_range {
+            cmd.arg("-t").arg(format!("{duration:.3}"));
+        }
+        cmd.arg("-i").arg(&source_path).arg("-vn");
+        cmd.arg("-c:a").arg("pcm_s16le").arg("-ar").arg("16000").arg("-ac").arg("1")
             .arg(&wav)
             .stderr(std::process::Stdio::piped());
         let mut child = cmd
@@ -281,13 +341,16 @@ pub(crate) async fn octavius_captions_generate(
         // only if it is verified-installed in the shared model root.
         let resolved = octavius_captions::models::resolver::resolve_profile(&dir, Some(p))
             .map_err(err)?;
-        let engines = EngineBundle::installed(resolved, &dir, lang).map_err(err)?;
+        let engines = EngineBundle::installed(resolved, &dir, requested_code.as_deref()).map_err(err)?;
+        engines.set_cancel_flag(Arc::clone(&cancel));
         let mut cfg = PipelineConfig::default();
         let words = words_per_line.clamp(1, 8);
         cfg.values.sentence_max_words = words;
         cfg.values.sentence_max_words_strict = words;
         let options = CaptionOptions {
-            target_lang: lang, intensity, profile: p,
+            target_lang: lang, requested_language: requested_code.clone(),
+            detect_speakers: detect_speakers.unwrap_or(false),
+            intensity, profile: p,
             source_lang_override: None, data_dir: Some(dir),
             scoring_mode: octavius_captions::ScoringMode::KeywordOnly,
         };
@@ -302,22 +365,31 @@ pub(crate) async fn octavius_captions_generate(
             || cancel.load(Ordering::SeqCst),
         ).map_err(err)?;
         let layers = segments_to_caption_layers(&result);
-        validate_layers(&layers).map_err(err)?;
+        validate_layers_with_duration(&layers, result.audio_duration_s).map_err(err)?;
         Ok(GenerateResult {
             job_id: job_id.clone(),
             layers: layers.into_iter().map(|l| CaptionLayerDto {
                 text: l.text, start_ms: (l.start * 1000.0) as i64,
-                end_ms: (l.end * 1000.0) as i64,
+                end_ms: (l.end * 1000.0) as i64, speaker: l.speaker,
                 words: l.words.into_iter().map(|w| CaptionWordDto {
                     text: w.text, start_ms: (w.start * 1000.0) as i64,
                     end_ms: (w.end * 1000.0) as i64, score: w.score, bold: w.bold,
                     alignment: w.alignment.as_str().to_string(),
                     timing_confidence: w.timing_confidence,
+                    speaker: w.speaker, speaker_overlap: w.speaker_overlap,
                 }).collect(),
             }).collect(),
             audio_duration_s: result.audio_duration_s,
             total_chunks: result.metrics.total_chunks, accepted: result.metrics.accepted,
             rejected: result.metrics.rejected, avg_score: result.metrics.avg_score,
+            job_id,
+            requested_language: result.requested_language,
+            detected_language: result.detected_language,
+            detected_languages: result.detected_languages,
+            mixed_language: result.mixed_language,
+            warnings: result.warnings,
+            source_offset_s: range_start,
+            speaker_count: result.speaker_count,
         })
     }).await.map_err(|e| format!("caption generation worker failed: {e}"))?
 }

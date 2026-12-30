@@ -25,9 +25,16 @@ pub fn compute_dual_score(raw: &str, corrected: &str, cfg: &PipelineConfig, mode
     let norm_raw = normalize_for_scoring(raw);
     let norm_corr = normalize_for_scoring(corrected);
     if norm_raw.is_empty() || norm_corr.is_empty() { return 0.0; }
-    let semantic = semantic_similarity(&norm_raw, &norm_corr, mode);
     let keyword = keyword_retention(&norm_raw, &norm_corr);
-    semantic * cfg.values.semantic_weight + keyword * cfg.values.keyword_weight
+    match mode {
+        // Truthful contract: keyword-only scoring never receives a constant
+        // semantic contribution. The mode names what the arithmetic does.
+        ScoringMode::KeywordOnly => keyword,
+        ScoringMode::Embedding => {
+            let semantic = semantic_similarity(&norm_raw, &norm_corr, mode);
+            semantic * cfg.values.semantic_weight + keyword * cfg.values.keyword_weight
+        }
+    }
 }
 
 #[cfg(test)]
@@ -50,9 +57,22 @@ mod tests {
 
     #[test]
     fn t061_dual_keyword_only_expected() {
+        // Keyword-only is exactly the Jaccard retention: no constant semantic
+        // contribution may leak into this mode.
         let s = compute_dual_score("hello world", "hello there", &cfg(), ScoringMode::KeywordOnly);
+        assert!((s - (1.0 / 3.0)).abs() < 1e-9, "{s} != {}", 1.0 / 3.0);
+    }
+
+    #[test]
+    fn dual_embedding_mode_uses_configured_weights() {
+        // Embedding mode keeps the documented weighted formula (semantic
+        // unavailable-provider fallback is 1.0), so the two modes must
+        // demonstrably disagree on the same input.
+        let keyword_only = compute_dual_score("hello world", "hello there", &cfg(), ScoringMode::KeywordOnly);
+        let embedding = compute_dual_score("hello world", "hello there", &cfg(), ScoringMode::Embedding);
         let expected = 0.6 * 1.0 + 0.4 * (1.0 / 3.0);
-        assert!((s - expected).abs() < 1e-9, "{s} != {expected}");
+        assert!((embedding - expected).abs() < 1e-9, "{embedding} != {expected}");
+        assert!(embedding > keyword_only);
     }
 
     #[test]

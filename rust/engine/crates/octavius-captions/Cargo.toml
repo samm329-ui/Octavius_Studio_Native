@@ -18,6 +18,8 @@ sha2 = "0.10"
 tracing = "0.1"
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"], optional = true }
 whisper-rs = { version = "0.14", optional = true }
+# Local pyannote-style diarization (native Rust CPU, no Python, no ONNX Runtime).
+speakrs = { version = "0.8", optional = true, default-features = false, features = ["cpu"] }
 
 [features]
 default = []
@@ -26,6 +28,9 @@ model-download = ["dep:reqwest"]
 # Real whisper.cpp transcription. Off by default so the core crate builds
 # without a C++ toolchain; the desktop shell enables both features.
 backend-whisper = ["dep:whisper-rs"]
+# Real speaker diarization via speakrs (native CPU). Off by default like
+# backend-whisper; the desktop shell enables it.
+backend-diarization = ["dep:speakrs"]
 # Reserved for a future grammar-refinement engine. No code is linked today.
 backend-llama = []
 # Optional, unused-in-source cache (O-02).

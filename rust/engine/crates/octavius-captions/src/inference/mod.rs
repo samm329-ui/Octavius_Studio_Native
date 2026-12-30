@@ -2,13 +2,15 @@
 //! deterministic implementations. Real C/C++ backends are opt-in features.
 
 use std::path::Path;
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
 
 use crate::alignment::engine::align_text;
 use crate::alignment::evidence::RawToken;
 use crate::error::{CaptionError, ErrorCode};
 use crate::models::manager::ensure_installed;
 use crate::models::manifest::ModelRole;
-use crate::types::{Language, Profile, Segment, TimedText, AUDIO_SAMPLE_RATE};
+use crate::types::{Profile, Segment, TimedText, AUDIO_SAMPLE_RATE};
 
 #[cfg(feature = "backend-whisper")]
 pub mod whisper;
@@ -22,16 +24,26 @@ pub struct TimedTranscript {
     pub tokens: Vec<RawToken>,
     pub start_s: f64,
     pub end_s: f64,
+    /// Whisper's detected code when Auto-detect or language identification
+    /// actually ran. Forced requests intentionally leave this empty unless a
+    /// backend reports an independent result.
+    pub detected_language: Option<String>,
 }
 
 impl TimedTranscript {
     pub fn from_text(text: String, start_s: f64, end_s: f64) -> Self {
-        Self { text, tokens: Vec::new(), start_s, end_s }
+        Self { text, tokens: Vec::new(), start_s, end_s, detected_language: None }
     }
 }
 
 pub trait Transcriber: Send + Sync {
     fn transcribe(&self, samples: &[f32]) -> Result<String, CaptionError>;
+
+    /// Backends with a long-running native inference call can observe this
+    /// flag and abort between internal decode steps. The default backend has
+    /// no native loop to interrupt and is cancelled by the pipeline between
+    /// chunks.
+    fn set_cancel_flag(&self, _flag: Arc<AtomicBool>) {}
 
     /// Preferred entry point. The default is honest: it produces text only,
     /// with no fabricated timing evidence.
@@ -111,18 +123,36 @@ impl TextRefiner for IdentityRefiner {
     }
 }
 
+/// Real local speaker diarization. Implementations run fully offline; ids are
+/// stable per run and `None`-like failure happens through `Err`, never through
+/// fabricated ids.
+pub trait SpeakerDiarizer: Send + Sync {
+    fn diarize(&self, samples: &[f32]) -> Result<crate::speakers::SpeakerAttribution, CaptionError>;
+}
+
 pub struct EngineBundle {
     pub transcriber: Box<dyn Transcriber>,
     pub aligner: Box<dyn WordAligner>,
     pub refiner: Box<dyn TextRefiner>,
+    /// Optional, capability-gated diarization. `None` is a normal state; the
+    /// pipeline surfaces `speaker_detection_unavailable` when it is requested.
+    pub diarizer: Option<Box<dyn SpeakerDiarizer>>,
 }
 
 impl EngineBundle {
+    /// Forward a cancellation flag to the active transcriber. Real Whisper
+    /// inference is a single blocking call, so polling between chunks alone
+    /// cannot cancel it promptly.
+    pub fn set_cancel_flag(&self, flag: Arc<AtomicBool>) {
+        self.transcriber.set_cancel_flag(flag);
+    }
+
     pub fn offline() -> Self {
         Self {
             transcriber: Box::new(UnavailableTranscriber),
             aligner: Box::new(DeterministicAligner),
             refiner: Box::new(IdentityRefiner),
+            diarizer: None,
         }
     }
 
@@ -131,7 +161,29 @@ impl EngineBundle {
             transcriber: Box::new(SuppliedTranscriber::new(texts)),
             aligner: Box::new(DeterministicAligner),
             refiner: Box::new(IdentityRefiner),
+            diarizer: None,
         }
+    }
+
+    /// Attach the local diarization backend when the binary was built with
+    /// `backend-diarization` and its verified model files are present. A
+    /// missing install is a normal, non-fatal state.
+    #[must_use]
+    #[allow(unused_mut, unused_variables)]
+    pub fn with_offline_diarization(mut self, data_dir: &Path) -> Self {
+        #[cfg(feature = "backend-diarization")]
+        {
+            let dir = crate::models::manager::models_dir(data_dir);
+            if crate::speakers::speakrs_backend::models_installed(&dir) {
+                match crate::speakers::speakrs_backend::SpeakrsDiarizer::new(&dir) {
+                    Ok(d) => self.diarizer = Some(Box::new(d)),
+                    Err(e) => tracing::warn!(
+                        "diarization models present but the pipeline failed to load: {}", e.message
+                    ),
+                }
+            }
+        }
+        self
     }
 
     /// Build a real, offline engine bundle from a verified model install.
@@ -141,7 +193,7 @@ impl EngineBundle {
     pub fn installed(
         profile: Profile,
         data_dir: &Path,
-        language: Language,
+        language: Option<&str>,
     ) -> Result<Self, CaptionError> {
         let installed = ensure_installed(profile, data_dir, &crate::config::PipelineConfig::default())?;
         let model_path = installed.path(ModelRole::Transcription).ok_or_else(|| {
@@ -157,7 +209,9 @@ impl EngineBundle {
                 // Identity is an explicit, honest behaviour — never a hidden
                 // claim that an LLM is running.
                 refiner: Box::new(IdentityRefiner),
-            });
+                diarizer: None,
+            }
+            .with_offline_diarization(data_dir));
         }
         #[cfg(not(feature = "backend-whisper"))]
         {

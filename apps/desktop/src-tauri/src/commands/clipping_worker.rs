@@ -1,4 +1,4 @@
-﻿//! Offline clipping worker: audio extraction, local Whisper transcription,
+//! Offline clipping worker: audio extraction, local Whisper transcription,
 //! pipeline analysis, rendering and durable persistence. Runs on a dedicated
 //! thread; no HTTP server, no Python and no network at inference.
 
@@ -97,13 +97,22 @@ pub(crate) fn run(
             return Err(ClippingError::MediaIo("audio conversion failed".to_string()));
         }
 
-        let engines = EngineBundle::installed(profile, app_data, lang)
+        let requested_code = match lang {
+            Language::En => Some("en"),
+            Language::Hi => Some("hi"),
+            Language::Bn => Some("bn"),
+            // Hinglish is a prompt style, not a Whisper code: use auto-detect.
+            Language::Hinglish => None,
+        };
+        let engines = EngineBundle::installed(profile, app_data, requested_code)
             .map_err(|e| ClippingError::ModelMissing(e.to_string()))?;
         let mut cfg = PipelineConfig::default();
         cfg.values.sentence_max_words = 8;
         cfg.values.sentence_max_words_strict = 8;
         let options = CaptionOptions {
             target_lang: lang,
+            requested_language: requested_code.map(str::to_string),
+            detect_speakers: false,
             intensity: Intensity::Medium,
             profile,
             source_lang_override: None,

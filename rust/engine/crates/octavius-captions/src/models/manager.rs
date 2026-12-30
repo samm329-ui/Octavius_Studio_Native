@@ -76,6 +76,43 @@ pub fn sha256_bytes(bytes: &[u8]) -> String {
     format!("{:x}", h.finalize())
 }
 
+/// In-process digest cache for status probes only: `(len, mtime) -> sha256`.
+///
+/// `list_installed` is called on UI paths (probe/status) where re-hashing a
+/// multi-gigabyte GGUF on every call is pure waste. The cache is keyed by
+/// path + length + modification time, so an in-place change of different
+/// size or time misses and re-hashes. This cache is deliberately NOT used by
+/// `ensure_installed` or `publish_verified`: generation and publication
+/// always verify the full file bytes fail-closed (F11 boundary).
+fn sha256_file_cached(path: &Path) -> Result<String, CaptionError> {
+    use std::collections::HashMap;
+    use std::sync::{Mutex, OnceLock};
+    use std::time::SystemTime;
+
+    static CACHE: OnceLock<Mutex<HashMap<PathBuf, (u64, SystemTime, String)>>> = OnceLock::new();
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+
+    let stamp = std::fs::metadata(path)
+        .ok()
+        .and_then(|m| m.modified().ok().map(|mtime| (m.len(), mtime)));
+    if let Some((len, mtime)) = stamp {
+        if let Ok(map) = cache.lock() {
+            if let Some((cached_len, cached_mtime, digest)) = map.get(path) {
+                if *cached_len == len && *cached_mtime == mtime {
+                    return Ok(digest.clone());
+                }
+            }
+        }
+    }
+    let digest = sha256_file(path)?;
+    if let Some((len, mtime)) = stamp {
+        if let Ok(mut map) = cache.lock() {
+            map.insert(path.to_path_buf(), (len, mtime, digest.clone()));
+        }
+    }
+    Ok(digest)
+}
+
 pub fn sha256_file(path: &Path) -> Result<String, CaptionError> {
     let mut file = std::fs::File::open(path).map_err(|e| {
         CaptionError::new(ErrorCode::IoError, "verify", e.to_string())
@@ -224,7 +261,9 @@ pub fn list_installed(profile: Profile, data_dir: &Path) -> BTreeMap<String, Mod
         let state = if !path.exists() {
             ModelState::NotInstalled
         } else {
-            match sha256_file(&path) {
+            // Status reporting may use the (len, mtime)-keyed probe cache;
+            // the generation path still re-verifies in `ensure_installed`.
+            match sha256_file_cached(&path) {
                 Ok(h) if h == model.sha256 => ModelState::Installed,
                 _ => ModelState::Failed,
             }
@@ -247,3 +286,26 @@ pub fn profile_summary(profile: Profile) -> ProfileEntry {
 
 #[cfg(feature = "model-download")]
 pub use crate::models::download::download_model;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn probe_cache_tracks_content_changes() {
+        let dir = std::env::temp_dir().join(format!("octavius-hash-cache-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("model.gguf");
+        std::fs::write(&path, b"first-bytes").unwrap();
+        let first = sha256_file_cached(&path).unwrap();
+        assert_eq!(first, sha256_file(&path).unwrap());
+        // Second call hits the cache and returns the identical digest.
+        assert_eq!(sha256_file_cached(&path).unwrap(), first);
+        // Different length must miss the (len, mtime) key and re-hash.
+        std::fs::write(&path, b"second-longer-bytes").unwrap();
+        let second = sha256_file_cached(&path).unwrap();
+        assert_ne!(second, first);
+        assert_eq!(second, sha256_file(&path).unwrap());
+        let _ = std::fs::remove_file(&path);
+    }
+}

@@ -64,6 +64,7 @@
     "isliye", "shayad", "phir"
   ],
   "intensity": {
+    "none": { "max_per_segment": 0, "divisor": 0 },
     "light": { "max_per_segment": 1, "divisor": 3 },
     "medium": { "max_per_segment": 2, "divisor": 2 },
     "aggressive": { "max_per_segment": 3, "divisor": 1 }

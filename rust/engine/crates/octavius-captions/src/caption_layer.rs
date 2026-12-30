@@ -3,7 +3,7 @@
 
 use serde::Serialize;
 
-use crate::error::{CaptionError, ErrorCode};
+use crate::error::CaptionError;
 use crate::types::{AlignmentMethod, PipelineResult, Segment};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -16,6 +16,10 @@ pub struct CaptionLayerWord {
     /// Downstream must know whether these boundaries were measured.
     pub alignment: AlignmentMethod,
     pub timing_confidence: Option<f32>,
+    /// Stable 0-based speaker id; `None` = no diarization evidence.
+    pub speaker: Option<u32>,
+    /// Word is materially covered by a second speaker's turn.
+    pub speaker_overlap: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -24,6 +28,8 @@ pub struct CaptionLayer {
     pub start: f64,
     pub end: f64,
     pub words: Vec<CaptionLayerWord>,
+    /// Majority word-speaker id; `None` = no diarization evidence.
+    pub speaker: Option<u32>,
 }
 
 impl From<&Segment> for CaptionLayer {
@@ -40,7 +46,10 @@ impl From<&Segment> for CaptionLayer {
                 bold: w.is_power,
                 alignment: w.alignment,
                 timing_confidence: w.timing_confidence,
+                speaker: w.speaker,
+                speaker_overlap: w.speaker_overlap,
             }).collect(),
+            speaker: seg.speaker,
         }
     }
 }
@@ -51,39 +60,38 @@ pub fn segments_to_caption_layers(result: &PipelineResult) -> Vec<CaptionLayer> 
 
 /// Fail-closed check before the editor publishes caption layers.
 pub fn validate_layers(layers: &[CaptionLayer]) -> Result<(), CaptionError> {
-    for layer in layers {
-        if layer.start < 0.0 || layer.end < layer.start {
-            return Err(CaptionError::new(
-                ErrorCode::AlignmentFailed, "caption-layer", "invalid segment time window",
-            ));
-        }
-        let mut prev_end = f64::NEG_INFINITY;
-        for word in &layer.words {
-            if word.start < prev_end || word.end < word.start || !(0.0..=1.0).contains(&word.score) {
-                return Err(CaptionError::new(
-                    ErrorCode::AlignmentFailed, "caption-layer", "invalid word timing or score",
-                ));
-            }
-            prev_end = word.end;
-        }
-    }
-    Ok(())
+    validate_layers_with_duration(layers, f64::MAX)
+}
+
+/// Publication boundary with the actual decoded source duration.
+pub fn validate_layers_with_duration(layers: &[CaptionLayer], duration: f64) -> Result<(), CaptionError> {
+    let segments: Vec<Segment> = layers.iter().map(|layer| Segment {
+        text: layer.text.clone(), start: layer.start, end: layer.end, speaker: layer.speaker,
+        words: layer.words.iter().map(|w| crate::types::Word {
+            word: w.text.clone(), start: w.start, end: w.end, score: w.score,
+            is_power: w.bold, alignment: w.alignment, timing_confidence: w.timing_confidence,
+            speaker: w.speaker, speaker_overlap: w.speaker_overlap,
+        }).collect(),
+    }).collect();
+    crate::alignment::validate::validate_timing(&segments, duration)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::types::{PipelineMetrics, Word};
+    use crate::error::ErrorCode;
 
     fn result() -> PipelineResult {
         PipelineResult::success(
             vec![Segment {
-                text: "Hello world".into(), start: 0.0, end: 2.0,
+                text: "Hello world".into(), start: 0.0, end: 2.0, speaker: None,
                 words: vec![
                     Word::new("Hello", 0.0, 1.0, 0.9),
                     Word {
                         word: "world".into(), start: 1.1, end: 2.0, score: 0.8, is_power: true,
                         alignment: AlignmentMethod::WhisperToken, timing_confidence: Some(0.94),
+                        speaker: None, speaker_overlap: false,
                     },
                 ],
             }],

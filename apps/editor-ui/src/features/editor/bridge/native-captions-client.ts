@@ -61,6 +61,7 @@ export interface CaptionLayerDto {
 	text: string;
 	startMs: number;
 	endMs: number;
+	speaker: number | null;
 	words: Array<{
 		text: string;
 		startMs: number;
@@ -69,21 +70,31 @@ export interface CaptionLayerDto {
 		bold: boolean;
 		alignment: "whisper_token" | "forced_alignment" | "interpolated";
 		timingConfidence: number | null;
+		speaker: number | null;
+		speakerOverlap: boolean;
 	}>;
 }
 
 export interface NativeCaptionResult {
-	jobId: string;
 	layers: CaptionLayerDto[];
 	audioDurationS: number;
 	totalChunks: number;
 	accepted: number;
 	rejected: number;
 	avgScore: number;
+	jobId: string;
+	requestedLanguage: string | null;
+	detectedLanguage: string | null;
+	detectedLanguages: string[];
+	mixedLanguage: boolean;
+	warnings: string[];
+	sourceOffsetS: number;
+	speakerCount: number | null;
 }
 
 /** Job ids are generated per invocation so cancelling one job cannot cancel another. */
 let lastGenerateJobId: string | null = null;
+const activeGenerateJobIds = new Set<string>();
 let lastDownloadJobId: string | null = null;
 
 function newJobId(prefix: string): string {
@@ -140,25 +151,36 @@ export function generateCaptionsNative(args: {
 	intensity: string;
 	profile: CaptionProfileId;
 	wordsPerLine: number;
+	rangeStartS?: number;
+	rangeEndS?: number;
+	detectSpeakers?: boolean;
 	jobId?: string;
 }): Promise<NativeCaptionResult | null> {
 	const jobId = args.jobId ?? newJobId("caption-generate");
 	lastGenerateJobId = jobId;
-	return invokeNative<NativeCaptionResult>("octavius_captions_generate", {
+	activeGenerateJobIds.add(jobId);
+	return (invokeNative<NativeCaptionResult>("octavius_captions_generate", {
 		sourcePath: args.sourcePath,
 		language: args.language,
 		intensity: args.intensity,
 		profile: args.profile,
 		wordsPerLine: args.wordsPerLine,
+		rangeStartS: args.rangeStartS ?? null,
+		rangeEndS: args.rangeEndS ?? null,
+		detectSpeakers: args.detectSpeakers ?? false,
 		jobId,
-	}, { timeoutMs: 0 }) ?? Promise.resolve(null);
+	}, { timeoutMs: 0 }) ?? Promise.resolve(null)).finally(() => {
+		activeGenerateJobIds.delete(jobId);
+	});
 }
 
 export function cancelCaptionGeneration(jobId?: string): Promise<void | null> {
-	const id = jobId ?? lastGenerateJobId;
-	if (!id) return Promise.resolve(null);
-	return invokeNative<void>("octavius_captions_cancel_generate", { jobId: id })
-		?? Promise.resolve(null);
+	const ids = jobId ? [jobId] : Array.from(activeGenerateJobIds);
+	if (ids.length === 0 && lastGenerateJobId) ids.push(lastGenerateJobId);
+	if (ids.length === 0) return Promise.resolve(null);
+	return Promise.all(ids.map((id) =>
+		invokeNative<void>("octavius_captions_cancel_generate", { jobId: id }) ?? Promise.resolve(null),
+	)).then(() => undefined);
 }
 
 export function listenCaptionModelEvents(

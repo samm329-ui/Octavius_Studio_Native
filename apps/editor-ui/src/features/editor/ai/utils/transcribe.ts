@@ -24,7 +24,6 @@ import {
 	captionPlacementFromClip,
 } from "@/features/editor/captions/caption-timeline";
 import { isNativeShell } from "@/features/editor/bridge/native-event-bridge";
-import { loadFonts } from "@/features/editor/utils/fonts";
 import { safeError } from "../security/credentials";
 import { CAPTION_COPY, friendlyCaptionError } from "@/features/editor/captions/caption-copy";
 
@@ -59,7 +58,9 @@ export async function runTranscription(
 	try {
 		const wordsPerLine = opts.wordsPerLine ?? 1;
 		const intensity = opts.intensity ?? "medium";
-		const language = opts.language ?? "en";
+		// "hinglish" is a prompt style, not a Whisper language code: send
+		// auto-detect (the native bridge maps it the same way, defensively).
+		const language = !opts.language || opts.language === "hinglish" ? "auto" : opts.language;
 		const displayFrom = opts.displayFrom ?? 0;
 		if (!Number.isFinite(wordsPerLine) || !Number.isFinite(displayFrom)) {
 			return { ok: false, error: CAPTION_COPY.failure };
@@ -72,7 +73,21 @@ export async function runTranscription(
 				error: CAPTION_COPY.offline,
 			};
 		}
-		const ready = probe.profiles.find((p) => isProfileInstalled(p));
+		// Same profile precedence as the timeline header (F8): persisted user
+		// preference (if still installed), then the device recommendation,
+		// then any installed profile. Never a silent quality-over-lite flip.
+		let storedProfile: string | null = null;
+		try {
+			storedProfile = globalThis.localStorage?.getItem("octavius.captionProfile") ?? null;
+		} catch {
+			storedProfile = null;
+		}
+		const ready =
+			probe.profiles.find((p) => p.id === storedProfile && isProfileInstalled(p))
+			?? probe.profiles.find(
+				(p) => p.id === probe.capabilities.recommendedProfile && isProfileInstalled(p),
+			)
+			?? probe.profiles.find((p) => isProfileInstalled(p));
 		if (!ready) {
 			return {
 				ok: false,
@@ -102,10 +117,10 @@ export async function runTranscription(
 		}
 		const via: TranscribeResult["via"] = "native-whisper";
 
+		// Same offline font contract as the timeline header path: captions
+		// must not depend on a network font fetch to render.
 		const fontInfo = {
-			fontFamily: "Inter-Bold",
-			fontUrl:
-				"https://fonts.gstatic.com/s/inter/v13/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuFuYAZ9hiA.woff2",
+			fontFamily: "Inter Variable",
 			fontSize: 32,
 		};
 
@@ -120,7 +135,6 @@ export async function runTranscription(
 			: undefined;
 		const placement = parentClip ? captionPlacementFromClip(parentClip) : undefined;
 
-		await loadFonts([{ family: fontInfo.fontFamily, url: fontInfo.fontUrl }]);
 		const captions = buildCaptionClips({
 			layers: result.layers,
 			wordsPerLine,
@@ -167,6 +181,8 @@ export async function runTranscription(
 					is_power: w.isPower,
 					alignment: w.alignment,
 					timingConfidence: w.timingConfidence,
+					speaker: w.speaker ?? null,
+					speakerOverlap: w.speakerOverlap ?? false,
 				}));
 				const clip: Clip = {
 					id,
@@ -191,7 +207,6 @@ export async function runTranscription(
 						text: captionItem.text,
 						fontSize: fontInfo.fontSize,
 						fontFamily: fontInfo.fontFamily,
-						fontUrl: fontInfo.fontUrl,
 						textAlign: "center",
 						words,
 						appearedColor: "#FFFFFF",

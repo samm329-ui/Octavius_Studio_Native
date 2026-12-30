@@ -55,6 +55,8 @@ pub(crate) struct CaptionWordDto {
     pub(crate) bold: bool,
     pub(crate) alignment: String,
     pub(crate) timing_confidence: Option<f32>,
+    pub(crate) speaker: Option<u32>,
+    pub(crate) speaker_overlap: bool,
 }
 
 #[derive(Clone, Serialize)]
@@ -63,6 +65,7 @@ pub(crate) struct CaptionLayerDto {
     pub(crate) text: String,
     pub(crate) start_ms: i64,
     pub(crate) end_ms: i64,
+    pub(crate) speaker: Option<u32>,
     pub(crate) words: Vec<CaptionWordDto>,
 }
 
@@ -76,6 +79,14 @@ pub struct GenerateResult {
     pub(crate) accepted: usize,
     pub(crate) rejected: usize,
     pub(crate) avg_score: f64,
+    pub(crate) job_id: String,
+    pub(crate) requested_language: Option<String>,
+    pub(crate) detected_language: Option<String>,
+    pub(crate) detected_languages: Vec<String>,
+    pub(crate) mixed_language: bool,
+    pub(crate) warnings: Vec<String>,
+    pub(crate) source_offset_s: f64,
+    pub(crate) speaker_count: Option<usize>,
 }
 
 pub(crate) fn parse_profile(s: &str) -> Result<Profile, String> {

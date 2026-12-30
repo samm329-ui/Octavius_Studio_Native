@@ -21,6 +21,7 @@ pub mod power;
 pub mod quality;
 pub mod quality_validate;
 pub mod scoring;
+pub mod speakers;
 pub mod text;
 pub mod types;
 pub mod util;
@@ -30,6 +31,7 @@ pub use config::{PipelineConfig, PowerWordRules};
 pub use error::{CaptionError, ErrorCode};
 pub use inference::{EngineBundle, TextRefiner, TimedTranscript, Transcriber, WordAligner};
 pub use pipeline::run_pipeline;
+pub use speakers::{SpeakerAttribution, SpeakerMethod, SpeakerTurn};
 pub use types::{
     AdaptiveThresholds, AlignmentMethod, AudioMetrics, CaptionOptions, Chunk, Intensity, Language, LlmMode,
     PipelineMetrics, PipelineResult, ProgressEvent, ProgressPhase, Profile, ScoringMode,

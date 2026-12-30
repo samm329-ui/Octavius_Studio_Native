@@ -78,8 +78,8 @@ test("the Rust shell defines and registers every caption command", () => {
 		assert.ok(app.includes(`        ${cmd},`), `${cmd} must be in generate_handler!`);
 	}
 	const cargo = read("apps/desktop/src-tauri/Cargo.toml");
-	assert.ok(cargo.includes("features = [\"backend-whisper\", \"model-download\"]"),
-		"the shell must enable the real whisper.cpp backend and model download");
+	assert.ok(cargo.includes("features = [\"backend-whisper\", \"backend-diarization\", \"model-download\"]"),
+		"the shell must enable the real whisper.cpp backend, diarization, and model download");
 });
 
 test("cancellation is scoped to individual caption jobs", () => {
