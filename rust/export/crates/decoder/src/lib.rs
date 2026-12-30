@@ -23,6 +23,7 @@ pub use streaming::{
 
 pub mod asset_store;
 pub mod audio_provider;
+pub mod audio_stage_trace;
 pub mod ffmpeg;
 pub mod frame;
 pub mod image_provider;

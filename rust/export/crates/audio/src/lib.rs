@@ -26,6 +26,37 @@ use symphonia::core::meta::MetadataOptions;
 use symphonia::core::probe::Hint;
 use tracing::{debug, info, warn};
 
+// Auto deliberately rejects AAC in Symphonia for priming correctness. Remember
+// only that explicit rejection, never arbitrary probe/decode failures. The
+// fingerprint is checked again before insertion and on every lookup.
+#[derive(Clone, PartialEq, Eq)]
+struct AacProbeKey {
+    path: PathBuf,
+    len: u64,
+    modified: SystemTime,
+    requested_stream: Option<usize>,
+}
+fn aac_probe_key(path: &Path, stream: Option<usize>) -> Option<AacProbeKey> {
+    let meta = std::fs::metadata(path).ok()?;
+    Some(AacProbeKey { path: path.to_path_buf(), len: meta.len(),
+        modified: meta.modified().ok()?, requested_stream: stream })
+}
+fn aac_probe_cache() -> &'static Mutex<std::collections::VecDeque<(AacProbeKey, usize)>> {
+    static CACHE: std::sync::OnceLock<Mutex<std::collections::VecDeque<(AacProbeKey, usize)>>> =
+        std::sync::OnceLock::new();
+    CACHE.get_or_init(Default::default)
+}
+fn cached_aac_stream(key: &AacProbeKey) -> Option<usize> {
+    let cache = aac_probe_cache().lock().unwrap_or_else(|p| p.into_inner());
+    cache.iter().find(|(k, _)| k == key).map(|(_, stream)| *stream)
+}
+fn remember_aac_stream(key: AacProbeKey, stream: usize) {
+    let mut cache = aac_probe_cache().lock().unwrap_or_else(|p| p.into_inner());
+    if cache.iter().any(|(k, _)| k == &key) { return; }
+    if cache.len() >= 64 { cache.pop_front(); }
+    cache.push_back((key, stream));
+}
+
 // ─── Decoded Audio Cache (Phase 4: 128 MB LRU budget for 8 GB baseline) ──────
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -2899,13 +2930,20 @@ impl AudioMixer {
     ) -> Result<(DecodedAudioData, f64, AudioDecodeReport)> {
         anyhow::ensure!(!cancel(), "audio decode cancelled");
         let selected_stream = std::cell::Cell::new(audio_stream);
+        let aac_rejected = std::cell::Cell::new(false);
         let report = |backend: &'static str, fallback_reason| AudioDecodeReport {
             backend, fallback_reason,
             audio_stream: Some(selected_stream.get().unwrap_or(0)),
         };
         let require_qualified_origin = !matches!(policy, AudioDecoderPolicy::SymphoniaOnly);
-        let symphonia = || self.decode_audio_range_symphonia(path, start_ms, end_ms, audio_stream, cancel, &selected_stream, require_qualified_origin);
-        let ffmpeg = || Self::decode_audio_range_ffmpeg_selected(path, start_ms, end_ms, selected_stream.get().unwrap_or(0), cancel);
+        let symphonia = || {
+            let _stage = ner_decoder::audio_stage_trace::stage("symphonia_attempt");
+            self.decode_audio_range_symphonia(path, start_ms, end_ms, audio_stream, cancel, &selected_stream, require_qualified_origin, &aac_rejected)
+        };
+        let ffmpeg = || {
+            let _stage = ner_decoder::audio_stage_trace::stage("ffmpeg_range");
+            Self::decode_audio_range_ffmpeg_selected(path, start_ms, end_ms, selected_stream.get().unwrap_or(0), cancel)
+        };
         match policy {
             AudioDecoderPolicy::SymphoniaOnly => {
                 let (audio, start) = symphonia()?;
@@ -2915,16 +2953,34 @@ impl AudioMixer {
                 let (audio, start) = ffmpeg()?;
                 Ok((audio, start, report("ffmpeg", None)))
             }
-            AudioDecoderPolicy::Auto => match symphonia() {
+            AudioDecoderPolicy::Auto => {
+                let key = aac_probe_key(path, audio_stream);
+                if let Some(stream) = key.as_ref().and_then(cached_aac_stream) {
+                    selected_stream.set(Some(stream));
+                    anyhow::ensure!(!cancel(), "audio decode cancelled");
+                    let reason = "AAC requires the priming-aware FFmpeg decoder".to_owned();
+                    let (audio, start) = ffmpeg()
+                        .with_context(|| format!("Failed to decode audio range {} (in-process decoder: {reason})", path.display()))?;
+                    return Ok((audio, start, report("ffmpeg", Some(reason))));
+                }
+                match symphonia() {
                 Ok((audio, start)) => Ok((audio, start, report("symphonia", None))),
                 Err(error) => {
                     anyhow::ensure!(!cancel(), "audio decode cancelled");
+                    if aac_rejected.get() {
+                        if let (Some(key), Some(stream)) = (key, selected_stream.get()) {
+                            if aac_probe_key(path, audio_stream).as_ref() == Some(&key) {
+                                remember_aac_stream(key, stream);
+                            }
+                        }
+                    }
                     let reason = format!("{error:#}");
                     let (audio, start) = ffmpeg()
                         .with_context(|| format!("Failed to decode audio range {} (in-process decoder: {reason})", path.display()))?;
                     Ok((audio, start, report("ffmpeg", Some(reason))))
                 }
-            },
+                }
+            }
         }
     }
 
@@ -3002,7 +3058,9 @@ impl AudioMixer {
         cancel: &dyn Fn() -> bool,
         selected_stream: &std::cell::Cell<Option<usize>>,
         require_qualified_origin: bool,
+        aac_rejected: &std::cell::Cell<bool>,
     ) -> Result<(DecodedAudioData, f64)> {
+        let probe_stage = ner_decoder::audio_stage_trace::stage("symphonia_open_probe_decoder");
         let start_ms = start_ms.max(0.0);
 
         let file = File::open(path).with_context(|| format!("Failed to open audio file: {:?}", path))?;
@@ -3024,9 +3082,9 @@ impl AudioMixer {
         .context("No audio tracks found")?;
         let track_id = track.id;
         selected_stream.set(format_reader.tracks().iter().filter(|t| is_audio_track(t)).position(|t| t.id == track_id));
-        if require_qualified_origin {
-            anyhow::ensure!(track.codec_params.codec != symphonia::core::codecs::CODEC_TYPE_AAC,
-                "AAC requires the priming-aware FFmpeg decoder");
+        if require_qualified_origin && track.codec_params.codec == symphonia::core::codecs::CODEC_TYPE_AAC {
+            aac_rejected.set(true);
+            anyhow::bail!("AAC requires the priming-aware FFmpeg decoder");
         }
         let codec_params = track.codec_params.clone();
         let time_base = codec_params.time_base;
@@ -3034,10 +3092,12 @@ impl AudioMixer {
         let mut decoder: Box<dyn Decoder> = symphonia::default::get_codecs()
             .make(&codec_params, &DecoderOptions::default())
             .context("Failed to create decoder")?;
+        drop(probe_stage);
 
         let mut geometry = None;
 
         let mut seeked = false;
+        let seek_stage = ner_decoder::audio_stage_trace::stage("symphonia_seek");
         if start_ms > 500.0 {
             let seek_secs = ((start_ms - 250.0).max(0.0)) / 1000.0;
             let time = symphonia::core::units::Time::from(seek_secs);
@@ -3054,11 +3114,13 @@ impl AudioMixer {
                 seeked = true;
             }
         }
+        drop(seek_stage);
 
         let mut samples: Vec<f32> = Vec::new();
         let mut actual_start_ms: Option<f64> = None;
         let stop_ms = end_ms.map(|e| e + 250.0);
 
+        let packet_stage = ner_decoder::audio_stage_trace::stage("symphonia_packets_decode_and_copy");
         loop {
             anyhow::ensure!(!cancel(), "audio decode cancelled");
             let packet = match format_reader.next_packet() {
@@ -3115,6 +3177,7 @@ impl AudioMixer {
                 }
             }
         }
+        drop(packet_stage);
 
         // Packet seeks may land before the requested sample. Return the same
         // source-frame interval as the FFmpeg path, including for seeks that
@@ -3138,6 +3201,7 @@ impl AudioMixer {
             let end_frame = (end.max(start_ms) * f64::from(sample_rate) / 1000.0).round() as i64;
             end_frame.saturating_sub(requested_start).max(0) as usize
         }).unwrap_or(available - skip).min(available - skip);
+        let _slice_stage = ner_decoder::audio_stage_trace::stage("symphonia_range_slice");
         samples.copy_within(skip * channel_count..(skip + count) * channel_count, 0);
         samples.truncate(count * channel_count);
         let duration_secs = if sample_rate > 0 {
@@ -3223,6 +3287,12 @@ impl AudioMixer {
         if frame_count == 0 {
             return Ok(Vec::new());
         }
+        ner_decoder::audio_stage_trace::detail(|| serde_json::json!({
+            "kind": "resample_input", "source_rate": src_rate,
+            "target_rate": self.target_sample_rate, "channels": channels,
+            "input_frames": frame_count
+        }));
+        let deinterleave_stage = ner_decoder::audio_stage_trace::stage("resample_deinterleave");
 
         // Deinterleave into per-channel buffers, reserving fallibly so a long
         // clip reports an error instead of aborting inside `with_capacity`.
@@ -3239,6 +3309,7 @@ impl AudioMixer {
                 }
             }
         }
+        drop(deinterleave_stage);
 
         use rubato::{
             Resampler, SincFixedIn, SincInterpolationParameters, SincInterpolationType,
@@ -3254,14 +3325,18 @@ impl AudioMixer {
         };
 
         let ratio = self.target_sample_rate as f64 / src_rate as f64;
+        let init_stage = ner_decoder::audio_stage_trace::stage("resample_sinc_init");
         let mut resampler = SincFixedIn::<f32>::new(ratio, 2.0, params, frame_count, ch)
             .context("Failed to create resampler")?;
-
+        drop(init_stage);
+        let process_stage = ner_decoder::audio_stage_trace::stage("resample_sinc_process");
         let output = resampler
             .process(&deinterleaved, None)
             .context("Resampling failed")?;
+        drop(process_stage);
 
         // Re-interleave
+        let interleave_stage = ner_decoder::audio_stage_trace::stage("resample_reinterleave");
         let out_frames = output.iter().map(|c| c.len()).min().unwrap_or(0);
         let mut result = Vec::new();
         reserve_pcm(&mut result, out_frames, ch)?;
@@ -3274,6 +3349,10 @@ impl AudioMixer {
                 }
             }
         }
+        drop(interleave_stage);
+        ner_decoder::audio_stage_trace::detail(|| serde_json::json!({
+            "kind": "resample_output", "output_frames": out_frames, "process_calls": 1
+        }));
 
         Ok(result)
     }
@@ -3377,6 +3456,20 @@ impl AudioMixer {
         clip: &ner_protocol::snapshot::ExportClip,
         assets_dir: &Path,
     ) -> Result<Option<PreparedDryClip>> {
+        self.prepare_dry_clip_cancellable(snapshot, clip, assets_dir, &|| false)
+    }
+
+    /// Preview preparation may stop at decoder-safe boundaries when its
+    /// destination is superseded. Export uses the non-cancellable entry point.
+    pub fn prepare_dry_clip_cancellable(
+        &self,
+        snapshot: &ExportSnapshot,
+        clip: &ner_protocol::snapshot::ExportClip,
+        assets_dir: &Path,
+        cancel: &dyn Fn() -> bool,
+    ) -> Result<Option<PreparedDryClip>> {
+        let mapping_stage = ner_decoder::audio_stage_trace::stage("source_path_and_time_mapping");
+        anyhow::ensure!(!cancel(), "audio preparation cancelled");
         let is_video = clip.clip_type == "video";
         if clip.clip_type != "audio" && !is_video {
             return Ok(None);
@@ -3424,12 +3517,15 @@ impl AudioMixer {
             None
         };
 
-        let decoded_range = match clip_audio_stream_ordinal(clip) {
-            Some(stream) => self.decode_audio_range_on_stream_with_policy(
-                &asset_path, trim_from_ms, needed_end_ms, AudioDecoderPolicy::Auto, stream,
-            ).map(|(audio, start, _)| (audio, start)),
-            None => self.decode_audio_range(&asset_path, trim_from_ms, needed_end_ms),
+        drop(mapping_stage);
+        let decoded_range = {
+            let _stage = ner_decoder::audio_stage_trace::stage("decode_range");
+            self.decode_audio_range_selected(
+                &asset_path, trim_from_ms, needed_end_ms, AudioDecoderPolicy::Auto,
+                clip_audio_stream_ordinal(clip), cancel,
+            ).map(|(audio, start, _)| (audio, start))
         };
+        anyhow::ensure!(!cancel(), "audio preparation cancelled");
         let (decoded, actual_start_ms) = match decoded_range {
             Ok(d) => d,
             Err(e) => {
@@ -3442,11 +3538,16 @@ impl AudioMixer {
             }
         };
         let channels = decoded.channels.max(1);
-        let samples = if decoded.sample_rate != self.target_sample_rate {
-            self.resample(&decoded.samples, decoded.sample_rate, channels)?
-        } else {
-            decoded.samples
+        let samples = {
+            let _stage = ner_decoder::audio_stage_trace::stage("sample_rate_conversion");
+            if decoded.sample_rate != self.target_sample_rate {
+                self.resample(&decoded.samples, decoded.sample_rate, channels)?
+            } else {
+                decoded.samples
+            }
         };
+        anyhow::ensure!(!cancel(), "audio preparation cancelled");
+        let pcm_stage = ner_decoder::audio_stage_trace::stage("trim_rate_and_stereo_pcm");
         // Trim offset & end bound BEFORE rate manipulation (source-time domain).
         let trim_offset_secs = (trim_from_ms - actual_start_ms).max(0.0) / 1000.0;
         let trim_samples = ((trim_offset_secs * self.target_sample_rate as f64) as usize)
@@ -3496,6 +3597,7 @@ impl AudioMixer {
             trimmed
         };
         let (l, r) = to_stereo(&rated, channels);
+        drop(pcm_stage);
         if l.is_empty() {
             return Ok(None);
         }
@@ -3510,6 +3612,7 @@ impl AudioMixer {
             .cloned()
             .collect();
         if !owned.is_empty() {
+            let _stage = ner_decoder::audio_stage_trace::stage("effect_measurement");
             inject_measurements(&mut owned, &(l.clone(), r.clone()), self.target_sample_rate);
         }
         Ok(Some(PreparedDryClip {
@@ -3862,6 +3965,14 @@ mod tests {
             assert_eq!(auto_report.audio_stream, Some(stream));
             assert_eq!(auto_report.backend, "ffmpeg");
             assert_eq!(auto.samples, ff.samples, "automatic AAC uses the qualified origin");
+            let key = aac_probe_key(&media, Some(stream)).unwrap();
+            assert_eq!(cached_aac_stream(&key), Some(stream));
+            let (cached, _, cached_report) = mixer.decode_audio_range_on_stream_with_policy(
+                &media, 100.0, Some(300.0), AudioDecoderPolicy::Auto, stream,
+            ).unwrap();
+            assert_eq!(cached_report.audio_stream, Some(stream));
+            assert_eq!(cached_report.backend, "ffmpeg");
+            assert_eq!(cached.samples, auto.samples, "cached AAC routing preserves PCM");
             assert_eq!(sym.channels, ff.channels);
             assert_eq!(sym.sample_rate, ff.sample_rate);
             assert_eq!(sym.samples.len(), 8_820);

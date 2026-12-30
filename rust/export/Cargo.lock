@@ -2317,6 +2317,7 @@ dependencies = [
  "gstreamer-app",
  "gstreamer-video",
  "image",
+ "libc",
  "ner-color",
  "ner-protocol",
  "serde_json",
