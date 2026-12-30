@@ -12,6 +12,7 @@
 pub mod audio_chain;
 pub mod audio_export;
 pub mod audio_session;
+mod audio_trace;
 pub mod audio_sink;
 pub mod param_mailbox;
 pub mod pcm_ring;
