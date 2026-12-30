@@ -8,6 +8,7 @@ import { EDIT_OBJECT } from "../../store/use-store";
 import { useEngineDispatch } from "../../engine/engine-provider";
 import { updateDetails, updateTransform } from "../../engine/commands";
 import { dispatchEditorCommand } from "../../bridge/dispatch-facade";
+import { beginEffectDrag, endEffectDrag, tickEffectDrag } from "../../player/effect-drag";
 
 function formatearNumero(num: number): number {
   return Number.isInteger(num) ? num : parseFloat(num.toFixed(2));
@@ -23,6 +24,12 @@ export const AnimationDuration = () => {
   const [inDuration, setInDuration] = useState(0);
   const [outDuration, setOutDuration] = useState(0);
   const [loopDuration, setLoopDuration] = useState(0);
+
+  useEffect(() => {
+    return () => {
+      endEffectDrag("animation duration unmounted");
+    };
+  }, []);
 
   useEffect(() => {
     if (!item) return;
@@ -65,6 +72,7 @@ export const AnimationDuration = () => {
     (value: number[]) => {
       setInDuration(value[0]);
       dispatchAnimationUpdate("in", value[0]);
+      tickEffectDrag();
     },
     [dispatchAnimationUpdate]
   );
@@ -73,6 +81,7 @@ export const AnimationDuration = () => {
     (value: number[]) => {
       setOutDuration(value[0]);
       dispatchAnimationUpdate("out", value[0]);
+      tickEffectDrag();
     },
     [dispatchAnimationUpdate]
   );
@@ -81,6 +90,7 @@ export const AnimationDuration = () => {
     (value: number[]) => {
       setLoopDuration(value[0]);
       dispatchAnimationUpdate("loop", value[0]);
+      tickEffectDrag();
     },
     [dispatchAnimationUpdate]
   );
@@ -109,7 +119,9 @@ export const AnimationDuration = () => {
           max={Math.max(0, max)}
           value={[value]}
           step={1}
+          onPointerDown={() => beginEffectDrag()}
           onValueChange={onChange}
+          onValueCommit={() => endEffectDrag(label)}
         />
         <div>{formatearNumero(max / 1000)}</div>
       </div>

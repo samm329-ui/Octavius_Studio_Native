@@ -1,0 +1,1176 @@
+1 .M N... 100644 100644 100644 83978be6586d54f399ef42c9007de8d2c9b38f17 83978be6586d54f399ef42c9007de8d2c9b38f17 apps/desktop/src-tauri/Cargo.lock
+1 .M N... 100644 100644 100644 f27cbe6184b4c733e875b5c43a02dda6db870bbe f27cbe6184b4c733e875b5c43a02dda6db870bbe apps/desktop/src-tauri/src/ai/gateway/stream.rs
+1 .M N... 100644 100644 100644 db8132b3c560a5d77383b22b7e095c89d5f47142 db8132b3c560a5d77383b22b7e095c89d5f47142 apps/desktop/src-tauri/src/ai/gateway/stream_sink.rs
+1 .M N... 100644 100644 100644 de478bafbffc87ae424a865cfe12f01b0237374a de478bafbffc87ae424a865cfe12f01b0237374a apps/desktop/src-tauri/src/app.rs
+1 .M N... 100644 100644 100644 07ad30378a5270a9708e48462f035ae3c559e4ff 07ad30378a5270a9708e48462f035ae3c559e4ff apps/desktop/src-tauri/src/commands/audio.rs
+1 .M N... 100644 100644 100644 edcb8b5d4b7d21289af532bff44e9918b89c0a8e edcb8b5d4b7d21289af532bff44e9918b89c0a8e apps/desktop/src-tauri/src/commands/captions.rs
+1 .M N... 100644 100644 100644 fdb49042eadb4c2278b2b9aae559bd3bba020dd5 fdb49042eadb4c2278b2b9aae559bd3bba020dd5 apps/desktop/src-tauri/src/commands/captions_dto.rs
+1 .M N... 100644 100644 100644 828e0bfe4b763f871d043e09b41f99d3e7ba4e5c 828e0bfe4b763f871d043e09b41f99d3e7ba4e5c apps/desktop/src-tauri/src/commands/clipping.rs
+1 .M N... 100644 100644 100644 2d66b5e91b5160663ddde2918fb328f5069581e0 2d66b5e91b5160663ddde2918fb328f5069581e0 apps/desktop/src-tauri/src/commands/clipping_import.rs
+1 .M N... 100644 100644 100644 bec403f942368527ac81dea8d1fdf40dab23d5eb bec403f942368527ac81dea8d1fdf40dab23d5eb apps/desktop/src-tauri/src/commands/clipping_worker.rs
+1 .M N... 100644 100644 100644 af8026f1d81bff887ec7987ebae285f57b25e726 af8026f1d81bff887ec7987ebae285f57b25e726 apps/desktop/src-tauri/src/commands/export.rs
+1 .M N... 100644 100644 100644 c8880257406091f764542b662b8e744f1aae00fe c8880257406091f764542b662b8e744f1aae00fe apps/desktop/src-tauri/src/commands/mask_intel.rs
+1 .M N... 100644 100644 100644 1d0a6dcceb97bb40a5fb0518f6791bf8055c57cb 1d0a6dcceb97bb40a5fb0518f6791bf8055c57cb apps/desktop/src-tauri/src/commands/media.rs
+1 .M N... 100644 100644 100644 ff13dd61b25ae1a97cff5bd81b81bf45bb388fbc ff13dd61b25ae1a97cff5bd81b81bf45bb388fbc apps/desktop/src-tauri/src/commands/mod.rs
+1 .M N... 100644 100644 100644 3afd58ee7abb957a7e047c2a4234aa58ed06b4d0 3afd58ee7abb957a7e047c2a4234aa58ed06b4d0 apps/desktop/src-tauri/src/commands/preview.rs
+1 .M N... 100644 100644 100644 52a699cae4e1ba4d292174aa671d560d602b50e0 52a699cae4e1ba4d292174aa671d560d602b50e0 apps/desktop/src-tauri/src/commands/project.rs
+1 .M N... 100644 100644 100644 db994a9266ea68aa29c47964c38b07c4af2110db db994a9266ea68aa29c47964c38b07c4af2110db apps/desktop/src-tauri/src/commands/scopes.rs
+1 .M N... 100644 100644 100644 0330c38c82cbf87ad838089a2298cebd5bbb3c0c 0330c38c82cbf87ad838089a2298cebd5bbb3c0c apps/desktop/src-tauri/src/commands/vcs.rs
+1 .M N... 100644 100644 100644 986ad554adb0b9eead40bcd54ab755a0baf05993 986ad554adb0b9eead40bcd54ab755a0baf05993 apps/desktop/src-tauri/src/commands/waveform_store.rs
+1 .M N... 100644 100644 100644 933b525084e849cf739d72c6674b819d022436f5 933b525084e849cf739d72c6674b819d022436f5 apps/desktop/src-tauri/src/frame_stream.rs
+1 .M N... 100644 100644 100644 dcce53712a5dc9a91413e4eff43a1ca7e97460a2 dcce53712a5dc9a91413e4eff43a1ca7e97460a2 apps/desktop/src-tauri/src/models.rs
+1 .M N... 100644 100644 100644 09511186894bdd3aaad45528668f98711f1b4d3b 09511186894bdd3aaad45528668f98711f1b4d3b apps/desktop/src-tauri/src/playback_clock.rs
+1 .M N... 100644 100644 100644 9ef9fca769bb832ace6e2579383ec7ca1d68e8ff 9ef9fca769bb832ace6e2579383ec7ca1d68e8ff apps/desktop/src-tauri/src/preview_loop/delivery.rs
+1 .M N... 100644 100644 100644 e8c2d6b1e12318e9538aecc53b0e186e6b1af6c7 e8c2d6b1e12318e9538aecc53b0e186e6b1af6c7 apps/desktop/src-tauri/src/preview_loop/render.rs
+1 .M N... 100644 100644 100644 38490eec4f3ab0db3b42fa1d74f5c00c70ceea0b 38490eec4f3ab0db3b42fa1d74f5c00c70ceea0b apps/desktop/src-tauri/src/preview_perf.rs
+1 .M N... 100644 100644 100644 19d89b19742c6e9e8124df1ce1f83852d93bcf93 19d89b19742c6e9e8124df1ce1f83852d93bcf93 apps/desktop/src-tauri/src/preview_pipeline.rs
+1 .M N... 100644 100644 100644 0a6aaef925bf1812bc3e1d625cca6b6951be7cda 0a6aaef925bf1812bc3e1d625cca6b6951be7cda apps/desktop/src-tauri/src/preview_pipeline/ring.rs
+1 .M N... 100644 100644 100644 c012c03949e40b1978673f9aada5fe3da0f71ce7 c012c03949e40b1978673f9aada5fe3da0f71ce7 apps/desktop/src-tauri/src/preview_pipeline/tap.rs
+1 .M N... 100644 100644 100644 76f1c49c87bc630b9b951415f641c4acfc0495ab 76f1c49c87bc630b9b951415f641c4acfc0495ab apps/desktop/src-tauri/src/preview_render/service.rs
+1 .M N... 100644 100644 100644 b28eda32894245a22fbb84d9fd5f6ff9bd50761a b28eda32894245a22fbb84d9fd5f6ff9bd50761a apps/desktop/src-tauri/src/preview_surface/commands.rs
+1 .M N... 100644 100644 100644 b1a5c11eafba78805c387ddcec95cf0ea0ae31d9 b1a5c11eafba78805c387ddcec95cf0ea0ae31d9 apps/desktop/src-tauri/src/preview_surface/mod.rs
+1 .M N... 100644 100644 100644 71eeb35e63fbb25f46050ebd482e3ebdc6791ef0 71eeb35e63fbb25f46050ebd482e3ebdc6791ef0 apps/desktop/src-tauri/src/preview_surface/win32.rs
+1 .M N... 100644 100644 100644 a06733632ab4471c1f3f9f92da0ce3ff7b1f9f69 a06733632ab4471c1f3f9f92da0ce3ff7b1f9f69 apps/desktop/src-tauri/src/process_lifecycle.rs
+1 .M N... 100644 100644 100644 2e70d224857726807c031a021749e0254214cc42 2e70d224857726807c031a021749e0254214cc42 apps/desktop/src-tauri/src/state/core.rs
+1 .M N... 100644 100644 100644 cd36f552d75b79991c2066b47860a08dd4a949d0 cd36f552d75b79991c2066b47860a08dd4a949d0 apps/desktop/src-tauri/src/state/render.rs
+1 .M N... 100644 100644 100644 f8bca0b57a87d471e3744f1affdb5df6568bfe61 f8bca0b57a87d471e3744f1affdb5df6568bfe61 apps/desktop/src-tauri/src/state/still_acquisition_provider.rs
+1 .M N... 100644 100644 100644 516eec1a243c4e74ebab113663c16ffce46ff4ee 516eec1a243c4e74ebab113663c16ffce46ff4ee apps/desktop/src-tauri/src/state/still_acquisition_types.rs
+1 .M N... 100644 100644 100644 8d0c38c0133c1e10d60262a12f7535da82b7d230 8d0c38c0133c1e10d60262a12f7535da82b7d230 apps/desktop/src-tauri/src/state/transport.rs
+1 .M N... 100644 100644 100644 c8630500f80c8e4795aecba1ff4c6555baa11192 c8630500f80c8e4795aecba1ff4c6555baa11192 apps/desktop/src-tauri/src/tests/preview_pipeline_tests.rs
+1 .M N... 100644 100644 100644 f7757189b48a7f918437dd16f02908ff57c6c325 f7757189b48a7f918437dd16f02908ff57c6c325 apps/desktop/src-tauri/src/tests/storage_readback_tests.rs
+1 .M N... 100644 100644 100644 8e46814180dc8c4f96da050471debfdcf480244d 8e46814180dc8c4f96da050471debfdcf480244d apps/desktop/src-tauri/src/tests/worker_clock_tests.rs
+1 .M N... 100644 100644 100644 0dfc0481a2a19f4ac2d93fe6a82c769a29561961 0dfc0481a2a19f4ac2d93fe6a82c769a29561961 apps/editor-ui/src/components/ui/dialog.tsx
+1 .M N... 100644 100644 100644 3e9f203e50a90c68f7deffa5bc09ba874f4fe5aa 3e9f203e50a90c68f7deffa5bc09ba874f4fe5aa apps/editor-ui/src/components/ui/popover.tsx
+1 .M N... 100644 100644 100644 a7f8897eb39089485a656651f0ca0367779b642e a7f8897eb39089485a656651f0ca0367779b642e apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_02.ts
+1 .M N... 100644 100644 100644 5772ed60d7cda0d3a8db49e0fca54587006d3005 5772ed60d7cda0d3a8db49e0fca54587006d3005 apps/editor-ui/src/features/editor/bridge/audio-param-sync.ts
+1 .M N... 100644 100644 100644 eadbc0c983d9a7ff20885ce1236a79002e200388 eadbc0c983d9a7ff20885ce1236a79002e200388 apps/editor-ui/src/features/editor/bridge/dispatch-facade.ts
+1 .M N... 100644 100644 100644 23c9f04e3500b9d8b52b8d67e00167ce785a770e 23c9f04e3500b9d8b52b8d67e00167ce785a770e apps/editor-ui/src/features/editor/bridge/mds-client.ts
+1 .M N... 100644 100644 100644 fd17be07e90c816d15a5d76a256aab834e58b652 fd17be07e90c816d15a5d76a256aab834e58b652 apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts
+1 .M N... 100644 100644 100644 9df7cb48264759f412dc598e2304e5e75b423d71 9df7cb48264759f412dc598e2304e5e75b423d71 apps/editor-ui/src/features/editor/bridge/native-captions-client.ts
+1 .M N... 100644 100644 100644 af128f488b04c1ac2854a1987820b847e142c49c af128f488b04c1ac2854a1987820b847e142c49c apps/editor-ui/src/features/editor/bridge/native-event-bridge.ts
+1 .M N... 100644 100644 100644 840c4619e767ad1581193640a519cab661df4877 840c4619e767ad1581193640a519cab661df4877 apps/editor-ui/src/features/editor/bridge/native-ingest.ts
+1 .M N... 100644 100644 100644 25057366405a512f69004e98d1f9fa6f31431a11 25057366405a512f69004e98d1f9fa6f31431a11 apps/editor-ui/src/features/editor/bridge/native-media-client.ts
+1 .M N... 100644 100644 100644 905525b999d8da3de79f0fa4774163ef2b1a11a4 905525b999d8da3de79f0fa4774163ef2b1a11a4 apps/editor-ui/src/features/editor/bridge/native-readback-client.ts
+1 .M N... 100644 100644 100644 de31e555adef923db22d1e20b74566450c05f01f de31e555adef923db22d1e20b74566450c05f01f apps/editor-ui/src/features/editor/bridge/native-waveform-client.ts
+1 .M N... 100644 100644 100644 e6feb85784a0d047ebc28374ee2df29cdf3e0daa e6feb85784a0d047ebc28374ee2df29cdf3e0daa apps/editor-ui/src/features/editor/control-item/common/animation-duration.tsx
+1 .M N... 100644 100644 100644 b02fee64c8e0138a6392f57e374e4b1257fa56ec b02fee64c8e0138a6392f57e374e4b1257fa56ec apps/editor-ui/src/features/editor/control-item/common/text/part_01.tsx
+1 .M N... 100644 100644 100644 75f29e4115dd566e52ccdebdcd9d2d4f92fb709f 75f29e4115dd566e52ccdebdcd9d2d4f92fb709f apps/editor-ui/src/features/editor/drag/pointer-media-drag.ts
+1 .M N... 100644 100644 100644 4a1aa3835476aaa09e01fa5cfe42eddf798839d6 4a1aa3835476aaa09e01fa5cfe42eddf798839d6 apps/editor-ui/src/features/editor/editing-toolbar.tsx
+1 .M N... 100644 100644 100644 5220c010fe8e8cc245cacb335aec8f8223b591d2 5220c010fe8e8cc245cacb335aec8f8223b591d2 apps/editor-ui/src/features/editor/editor-notice.tsx
+1 .M N... 100644 100644 100644 2a4200b7a6bd4ee92723dd7fa2702cb2375bd648 2a4200b7a6bd4ee92723dd7fa2702cb2375bd648 apps/editor-ui/src/features/editor/editor.tsx
+1 .M N... 100644 100644 100644 b82febd3ea1764e9d2fcd76c374fde580f426ac2 b82febd3ea1764e9d2fcd76c374fde580f426ac2 apps/editor-ui/src/features/editor/engine/split-guard.ts
+1 .M N... 100644 100644 100644 79b5928959e47dfa4dc074bb1f461232b87b61e6 79b5928959e47dfa4dc074bb1f461232b87b61e6 apps/editor-ui/src/features/editor/export-workspace/export-client.ts
+1 .M N... 100644 100644 100644 62b915bd1c5a3e47a11fd09e8a24b0e759880781 62b915bd1c5a3e47a11fd09e8a24b0e759880781 apps/editor-ui/src/features/editor/export-workspace/use-export-workspace.ts
+1 .M N... 100644 100644 100644 b5fdc0d91ff73acc35f6c1239aed392f337095dd b5fdc0d91ff73acc35f6c1239aed392f337095dd apps/editor-ui/src/features/editor/layout/resizable-panel-wrapper.tsx
+1 .M N... 100644 100644 100644 a298b140572105554fdb2b36ad1df69a7397d8fb a298b140572105554fdb2b36ad1df69a7397d8fb apps/editor-ui/src/features/editor/menu-bar.tsx
+1 .M N... 100644 100644 100644 d4651a5765d3f08d9b45997b05c4e98522ea71b5 d4651a5765d3f08d9b45997b05c4e98522ea71b5 apps/editor-ui/src/features/editor/menu-item/ai-voice-add.ts
+1 .M N... 100644 100644 100644 447256f73b6a807899d06e5be89469082478a8f8 447256f73b6a807899d06e5be89469082478a8f8 apps/editor-ui/src/features/editor/panels/effect-controls/effect-controls-inner.tsx
+1 .M N... 100644 100644 100644 73e8bdaa4317587adb6049f9420203689ca9a459 73e8bdaa4317587adb6049f9420203689ca9a459 apps/editor-ui/src/features/editor/panels/session-health-notice.tsx
+1 .M N... 100644 100644 100644 34e956b778d54eddf0da1bcd722e60fa7fcc6cb6 34e956b778d54eddf0da1bcd722e60fa7fcc6cb6 apps/editor-ui/src/features/editor/panels/source-monitor/source-edit.ts
+1 .M N... 100644 100644 100644 427ee5654bbce9c321b37e7f840177c783e65061 427ee5654bbce9c321b37e7f840177c783e65061 apps/editor-ui/src/features/editor/panels/video-scopes/compute-scopes.ts
+1 .M N... 100644 100644 100644 ddfc4ea9dda453b5a368c0f69f51e326c8ddb329 ddfc4ea9dda453b5a368c0f69f51e326c8ddb329 apps/editor-ui/src/features/editor/player/components/hsl-eyedropper-overlay.tsx
+1 .M N... 100644 100644 100644 884dded8484940e96b167bb2faf0a244916a5c5d 884dded8484940e96b167bb2faf0a244916a5c5d apps/editor-ui/src/features/editor/player/effect-drag.ts
+1 .M N... 100644 100644 100644 7c2e1465b1613b1c7b08ba06802e926bf5b257df 7c2e1465b1613b1c7b08ba06802e926bf5b257df apps/editor-ui/src/features/editor/player/native-audio-driver.ts
+1 .M N... 100644 100644 100644 9fc34ef23b78519a0f6d8b1e55a5e4278413d78e 9fc34ef23b78519a0f6d8b1e55a5e4278413d78e apps/editor-ui/src/features/editor/player/native-preview-driver.ts
+1 .M N... 100644 100644 100644 88f49492a7d04611b31b224d87808787ca815e42 88f49492a7d04611b31b224d87808787ca815e42 apps/editor-ui/src/features/editor/player/native-preview-revision.ts
+1 .M N... 100644 100644 100644 3524b309ac1c42e24ad4f32bb3c21b8c4e86c588 3524b309ac1c42e24ad4f32bb3c21b8c4e86c588 apps/editor-ui/src/features/editor/player/native-preview-scrub.ts
+1 .M N... 100644 100644 100644 4e42816b4f6a1fc5ee067bcae60798affec4a5af 4e42816b4f6a1fc5ee067bcae60798affec4a5af apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts
+1 .M N... 100644 100644 100644 0e215156909a61f717207ad44f34dc300ae774c7 0e215156909a61f717207ad44f34dc300ae774c7 apps/editor-ui/src/features/editor/player/native-preview.ts
+1 .M N... 100644 100644 100644 27f4ec57d5416a13a97b053146d00873bda0d35f 27f4ec57d5416a13a97b053146d00873bda0d35f apps/editor-ui/src/features/editor/player/native-transport.ts
+1 .M N... 100644 100644 100644 472fdbec4b8c58e8f3954460d740321135e49b0d 472fdbec4b8c58e8f3954460d740321135e49b0d apps/editor-ui/src/features/editor/player/preview-context.ts
+1 .M N... 100644 100644 100644 a940f07e16aff0aaf4d9cef5cacf249c0f9e5daf a940f07e16aff0aaf4d9cef5cacf249c0f9e5daf apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx
+1 .M N... 100644 100644 100644 a0e4ffefd43aff302eaab9e45504150a036f0b7f a0e4ffefd43aff302eaab9e45504150a036f0b7f apps/editor-ui/src/features/editor/player/webgpu-preview-state.ts
+1 .M N... 100644 100644 100644 cd27a99e6c3e9c7ea6427cbe55a2c52868907412 cd27a99e6c3e9c7ea6427cbe55a2c52868907412 apps/editor-ui/src/features/editor/preview-readback/preview-readback.ts
+1 .M N... 100644 100644 100644 44194ba0b9971a0e99b22665f713eacf0030de98 44194ba0b9971a0e99b22665f713eacf0030de98 apps/editor-ui/src/features/editor/render/tauri-export-adapter.ts
+1 .M N... 100644 100644 100644 8a16ed43c8df846f4622a33ae0ef321ac45456fd 8a16ed43c8df846f4622a33ae0ef321ac45456fd apps/editor-ui/src/features/editor/scene/guides/GuideLayer.tsx
+1 .M N... 100644 100644 100644 27511de3650d5978648fb9bf5d0b92e7c1c20c21 27511de3650d5978648fb9bf5d0b92e7c1c20c21 apps/editor-ui/src/features/editor/scene/native-preview-surface.tsx
+1 .M N... 100644 100644 100644 b0e61f4f97dbd4477645ecf91161d060017474db b0e61f4f97dbd4477645ecf91161d060017474db apps/editor-ui/src/features/editor/scene/scene.tsx
+1 .M N... 100644 100644 100644 e5612c49143cbaa236765e3f705df1ff18af6836 e5612c49143cbaa236765e3f705df1ff18af6836 apps/editor-ui/src/features/editor/settings/preferences-dialog.tsx
+1 .M N... 100644 100644 100644 162774c1b8db0e636bc110723b412782423a94b5 162774c1b8db0e636bc110723b412782423a94b5 apps/editor-ui/src/features/editor/snapshot-capture.ts
+1 .M N... 100644 100644 100644 fafc7e23e6cc9ada6d41031412de9b0c55d07bb6 fafc7e23e6cc9ada6d41031412de9b0c55d07bb6 apps/editor-ui/src/features/editor/timeline/header.tsx
+1 .M N... 100644 100644 100644 a89068675767bdd8b3409e2cc55cb438e4ad330c a89068675767bdd8b3409e2cc55cb438e4ad330c apps/editor-ui/src/features/editor/timeline/items/audio-waveform.tsx
+1 .M N... 100644 100644 100644 5e4fcf2068aefde884bdb3d616accf83de36c267 5e4fcf2068aefde884bdb3d616accf83de36c267 apps/editor-ui/src/features/editor/timeline/playhead.tsx
+1 .M N... 100644 100644 100644 f10ae6a7b881ff57562b04dbccc08e36560d3003 f10ae6a7b881ff57562b04dbccc08e36560d3003 apps/editor-ui/src/features/editor/timeline/timeline-clip-interactions.ts
+1 .M N... 100644 100644 100644 9c7b7731eddb4ea394a6560a151796f9a1c56f20 9c7b7731eddb4ea394a6560a151796f9a1c56f20 apps/editor-ui/src/features/editor/timeline/timeline-drag-session.ts
+1 .M N... 100644 100644 100644 1ad70eba05024b619f4aa96b00e463f104ba2a56 1ad70eba05024b619f4aa96b00e463f104ba2a56 apps/editor-ui/src/features/editor/timeline/timeline-overwrite.ts
+1 .M N... 100644 100644 100644 5b2c72a31ceac64682edb99a6aae1ff82d621a7c 5b2c72a31ceac64682edb99a6aae1ff82d621a7c apps/editor-ui/src/features/editor/timeline/timeline-ripple-actions.ts
+1 .M N... 100644 100644 100644 628f9a4053edf8941bd88aefaf3206c6e345d52f 628f9a4053edf8941bd88aefaf3206c6e345d52f apps/editor-ui/tests/audio-param-sync.test.ts
+1 .M N... 100644 100644 100644 2b4eb0e61db4ffc0340ab21ff0e805c661f7aab2 2b4eb0e61db4ffc0340ab21ff0e805c661f7aab2 apps/editor-ui/tests/command-mailbox.test.ts
+1 .M N... 100644 100644 100644 704585325ce1935f6b65e4a0b7bcabf56572e9c6 704585325ce1935f6b65e4a0b7bcabf56572e9c6 apps/editor-ui/tests/export-workspace-contract.test.ts
+1 .M N... 100644 100644 100644 e3425b3d5f560970b7282dc3f8f85eaad7331c45 e3425b3d5f560970b7282dc3f8f85eaad7331c45 apps/editor-ui/tests/native-asset-ingest-contract.test.ts
+1 .M N... 100644 100644 100644 a44419e949f2546d53e892644454a7ec39e04657 a44419e949f2546d53e892644454a7ec39e04657 apps/editor-ui/tests/native-audio-authority-contract.test.ts
+1 .M N... 100644 100644 100644 1536249682f0b628954f020351b88cb4eb3f54ca 1536249682f0b628954f020351b88cb4eb3f54ca apps/editor-ui/tests/native-audio-stale-play.test.ts
+1 .M N... 100644 100644 100644 437027c2a2902b78e83e46fead61c160a288f4ec 437027c2a2902b78e83e46fead61c160a288f4ec apps/editor-ui/tests/native-audio-structure-invalidation.test.ts
+1 .M N... 100644 100644 100644 23217948c9324bbce5101c723298ff1c49d5a8ce 23217948c9324bbce5101c723298ff1c49d5a8ce apps/editor-ui/tests/native-audio-transport-contract.test.ts
+1 .M N... 100644 100644 100644 29386b8f79aeb9258e888b92267113c6583bb54c 29386b8f79aeb9258e888b92267113c6583bb54c apps/editor-ui/tests/native-audio-waveform-peaks-contract.test.ts
+1 .M N... 100644 100644 100644 f24a5703fe71e83a8976ba252c9df3dc8c9e3548 f24a5703fe71e83a8976ba252c9df3dc8c9e3548 apps/editor-ui/tests/native-execution-proof.test.ts
+1 .M N... 100644 100644 100644 35e350b63566334e9c2436ace5ce0e7b9b3cc372 35e350b63566334e9c2436ace5ce0e7b9b3cc372 apps/editor-ui/tests/native-export-driver-contract.test.ts
+1 .M N... 100644 100644 100644 37ae7d832a8e36cfceb628e1a7fdac340987b775 37ae7d832a8e36cfceb628e1a7fdac340987b775 apps/editor-ui/tests/native-preview-drag-regression.test.ts
+1 .M N... 100644 100644 100644 54eb0db919318816dec37a1af279586b0eb110c9 54eb0db919318816dec37a1af279586b0eb110c9 apps/editor-ui/tests/native-preview-scrub-contract.test.ts
+1 .M N... 100644 100644 100644 1d1512a5787a007ebb5f1cff53a4be06d3dad04b 1d1512a5787a007ebb5f1cff53a4be06d3dad04b apps/editor-ui/tests/native-preview-surface-contract.test.ts
+1 .M N... 100644 100644 100644 d9fb601ac9cb609db3c7dc132acc32e06bd92af9 d9fb601ac9cb609db3c7dc132acc32e06bd92af9 apps/editor-ui/tests/native-readback-contract.test.ts
+1 .M N... 100644 100644 100644 41de8d85746419d4ed281d58eaaef81fb97eb633 41de8d85746419d4ed281d58eaaef81fb97eb633 apps/editor-ui/tests/timeline-overwrite-keyframes.test.ts
+1 .M N... 100644 100644 100644 7d45927a84bd66d1a9644dc288bd8b767f674c19 7d45927a84bd66d1a9644dc288bd8b767f674c19 docs/implementation/audio-playback-waveform-investigation-2026-12-26/DESKTOP_FOLLOWUP.md
+1 .M N... 100644 100644 100644 8ba893ecbb6aeaa91b1f48027944d6307066192d 8ba893ecbb6aeaa91b1f48027944d6307066192d docs/native-professional-qualification-2026-12-26/run-package-qualification.py
+1 .M N... 100644 100644 100644 5f25d10558996e4634f748446cf5a229dc21e46e 5f25d10558996e4634f748446cf5a229dc21e46e rust/engine/crates/octavius-app/src/dispatch.rs
+1 .M N... 100644 100644 100644 7267c51588aa3fc40d5a6dc68dd1c2b061f31c63 7267c51588aa3fc40d5a6dc68dd1c2b061f31c63 rust/engine/crates/octavius-app/src/dispatch_fenced.rs
+1 .M N... 100644 100644 100644 5965d125fdd931ff50ea091e7e83ac50a48f4694 5965d125fdd931ff50ea091e7e83ac50a48f4694 rust/engine/crates/octavius-core/src/timeline_ops.rs
+1 .M N... 100644 100644 100644 19b924b6517e97811133fd0580ea17ffb1e2ff6d 19b924b6517e97811133fd0580ea17ffb1e2ff6d rust/engine/crates/octavius-core/src/timeline_ops_tests.rs
+1 .M N... 100644 100644 100644 b0b93dc2586c6714658e91d99d42d79868d63a6b b0b93dc2586c6714658e91d99d42d79868d63a6b rust/engine/crates/octavius-playback/src/audio_session.rs
+1 .M N... 100644 100644 100644 6e63257f45f16e4cfcae36ac8db87d1c7274a6be 6e63257f45f16e4cfcae36ac8db87d1c7274a6be rust/export/Cargo.lock
+1 .M N... 100644 100644 100644 d8ece6956133300a08224dca105b4875d40e3264 d8ece6956133300a08224dca105b4875d40e3264 rust/export/crates/audio/src/analysis/channel_waveform.rs
+1 .M N... 100644 100644 100644 0047a6c8c1b1b3667eec5ff16ba316b0f20fdb2f 0047a6c8c1b1b3667eec5ff16ba316b0f20fdb2f rust/export/crates/audio/src/lib.rs
+1 .M N... 100644 100644 100644 84ab5e0b365469bdf028ecba8c6fc02a0c8e8d79 84ab5e0b365469bdf028ecba8c6fc02a0c8e8d79 rust/export/crates/decoder/src/audio_provider.rs
+1 .M N... 100644 100644 100644 b598fbb0e906e36bef111712a3cbcf0b1f3bb606 b598fbb0e906e36bef111712a3cbcf0b1f3bb606 rust/export/crates/decoder/src/gstreamer_provider.rs
+1 .M N... 100644 100644 100644 19860eaaeff7319b195c4dc635ea70aac161aa87 19860eaaeff7319b195c4dc635ea70aac161aa87 rust/export/crates/gpu/Cargo.toml
+1 .M N... 100644 100644 100644 edc1236511b96f20e8d70af917b8e9ffc64a15cd edc1236511b96f20e8d70af917b8e9ffc64a15cd rust/export/crates/gpu/src/executor/core.rs
+1 .M N... 100644 100644 100644 674a0e7b73757fe3d64d9e99fe6a71d4c657f342 674a0e7b73757fe3d64d9e99fe6a71d4c657f342 rust/export/crates/gpu/src/surface.rs
+1 .M N... 100644 100644 100644 c00dbd1cee9269052458cd13951ec0df2417c832 c00dbd1cee9269052458cd13951ec0df2417c832 rust/export/crates/protocol/src/lib.rs
+1 .M N... 100644 100644 100644 d96331de00d5781be0efefe26531fb83070de822 d96331de00d5781be0efefe26531fb83070de822 rust/export/crates/protocol/src/resource_pressure.rs
+? .acl-recovery/acl-backup-37de17dbb4c649cbb3f16ce4ec402955.json
+? .acl-recovery/acl-backup-37de17dbb4c649cbb3f16ce4ec402955.json.ps1
+? .acl-recovery/acl-report-b5316c70d9214e629ce176089cffb8e8.jsonl
+? Trimora_v2-main.zip
+? apps/desktop/src-tauri/src/commands/audio_output.rs
+? apps/desktop/src-tauri/src/preview_surface/ownership_trace.rs
+? apps/desktop/src-tauri/src/preview_surface/qualification.rs
+? apps/editor-ui/.next.cold-build-audit/BUILD_ID
+? apps/editor-ui/.next.cold-build-audit/app-path-routes-manifest.json
+? apps/editor-ui/.next.cold-build-audit/build-manifest.json
+? apps/editor-ui/.next.cold-build-audit/cache/.previewinfo
+? apps/editor-ui/.next.cold-build-audit/cache/.rscinfo
+? apps/editor-ui/.next.cold-build-audit/diagnostics/build-diagnostics.json
+? apps/editor-ui/.next.cold-build-audit/diagnostics/framework.json
+? apps/editor-ui/.next.cold-build-audit/diagnostics/route-bundle-stats.json
+? apps/editor-ui/.next.cold-build-audit/export-marker.json
+? apps/editor-ui/.next.cold-build-audit/fallback-build-manifest.json
+? apps/editor-ui/.next.cold-build-audit/images-manifest.json
+? apps/editor-ui/.next.cold-build-audit/next-minimal-server.js.nft.json
+? apps/editor-ui/.next.cold-build-audit/next-server.js.nft.json
+? apps/editor-ui/.next.cold-build-audit/package.json
+? apps/editor-ui/.next.cold-build-audit/prerender-manifest.json
+? apps/editor-ui/.next.cold-build-audit/required-server-files.js
+? apps/editor-ui/.next.cold-build-audit/required-server-files.json
+? apps/editor-ui/.next.cold-build-audit/routes-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app-paths-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/_global-error.html
+? apps/editor-ui/.next.cold-build-audit/server/app/_global-error.meta
+? apps/editor-ui/.next.cold-build-audit/server/app/_global-error.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/_global-error.segments/__PAGE__.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/_global-error.segments/_full.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/_global-error.segments/_head.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/_global-error.segments/_index.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/_global-error.segments/_tree.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/_global-error/page.js
+? apps/editor-ui/.next.cold-build-audit/server/app/_global-error/page.js.map
+? apps/editor-ui/.next.cold-build-audit/server/app/_global-error/page.js.nft.json
+? apps/editor-ui/.next.cold-build-audit/server/app/_global-error/page/app-paths-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/_global-error/page/build-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/_global-error/page/next-font-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/_global-error/page/react-loadable-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/_global-error/page/server-reference-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/_global-error/page_client-reference-manifest.js
+? apps/editor-ui/.next.cold-build-audit/server/app/_not-found.html
+? apps/editor-ui/.next.cold-build-audit/server/app/_not-found.meta
+? apps/editor-ui/.next.cold-build-audit/server/app/_not-found.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/_not-found.segments/_full.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/_not-found.segments/_head.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/_not-found.segments/_index.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/_not-found.segments/_not-found.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/_not-found.segments/_not-found/__PAGE__.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/_not-found.segments/_tree.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/_not-found/page.js
+? apps/editor-ui/.next.cold-build-audit/server/app/_not-found/page.js.map
+? apps/editor-ui/.next.cold-build-audit/server/app/_not-found/page.js.nft.json
+? apps/editor-ui/.next.cold-build-audit/server/app/_not-found/page/app-paths-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/_not-found/page/build-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/_not-found/page/next-font-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/_not-found/page/react-loadable-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/_not-found/page/server-reference-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/_not-found/page_client-reference-manifest.js
+? apps/editor-ui/.next.cold-build-audit/server/app/edit.html
+? apps/editor-ui/.next.cold-build-audit/server/app/edit.meta
+? apps/editor-ui/.next.cold-build-audit/server/app/edit.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/edit.segments/_full.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/edit.segments/_head.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/edit.segments/_index.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/edit.segments/_tree.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/edit.segments/edit.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/edit.segments/edit/__PAGE__.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/edit/[...id]/page.js
+? apps/editor-ui/.next.cold-build-audit/server/app/edit/[...id]/page.js.map
+? apps/editor-ui/.next.cold-build-audit/server/app/edit/[...id]/page.js.nft.json
+? apps/editor-ui/.next.cold-build-audit/server/app/edit/[...id]/page/app-paths-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/edit/[...id]/page/build-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/edit/[...id]/page/next-font-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/edit/[...id]/page/react-loadable-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/edit/[...id]/page/server-reference-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/edit/[...id]/page_client-reference-manifest.js
+? apps/editor-ui/.next.cold-build-audit/server/app/edit/page.js
+? apps/editor-ui/.next.cold-build-audit/server/app/edit/page.js.map
+? apps/editor-ui/.next.cold-build-audit/server/app/edit/page.js.nft.json
+? apps/editor-ui/.next.cold-build-audit/server/app/edit/page/app-paths-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/edit/page/build-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/edit/page/next-font-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/edit/page/react-loadable-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/edit/page/server-reference-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/edit/page_client-reference-manifest.js
+? apps/editor-ui/.next.cold-build-audit/server/app/export.html
+? apps/editor-ui/.next.cold-build-audit/server/app/export.meta
+? apps/editor-ui/.next.cold-build-audit/server/app/export.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/export.segments/_full.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/export.segments/_head.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/export.segments/_index.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/export.segments/_tree.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/export.segments/export.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/export.segments/export/__PAGE__.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/export/page.js
+? apps/editor-ui/.next.cold-build-audit/server/app/export/page.js.map
+? apps/editor-ui/.next.cold-build-audit/server/app/export/page.js.nft.json
+? apps/editor-ui/.next.cold-build-audit/server/app/export/page/app-paths-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/export/page/build-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/export/page/next-font-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/export/page/react-loadable-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/export/page/server-reference-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/export/page_client-reference-manifest.js
+? apps/editor-ui/.next.cold-build-audit/server/app/icon.png.body
+? apps/editor-ui/.next.cold-build-audit/server/app/icon.png.meta
+? apps/editor-ui/.next.cold-build-audit/server/app/icon.png/route.js
+? apps/editor-ui/.next.cold-build-audit/server/app/icon.png/route.js.map
+? apps/editor-ui/.next.cold-build-audit/server/app/icon.png/route.js.nft.json
+? apps/editor-ui/.next.cold-build-audit/server/app/icon.png/route/app-paths-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/icon.png/route/build-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/index.html
+? apps/editor-ui/.next.cold-build-audit/server/app/index.meta
+? apps/editor-ui/.next.cold-build-audit/server/app/index.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/index.segments/__PAGE__.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/index.segments/_full.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/index.segments/_head.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/index.segments/_index.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/index.segments/_tree.segment.rsc
+? apps/editor-ui/.next.cold-build-audit/server/app/page.js
+? apps/editor-ui/.next.cold-build-audit/server/app/page.js.map
+? apps/editor-ui/.next.cold-build-audit/server/app/page.js.nft.json
+? apps/editor-ui/.next.cold-build-audit/server/app/page/app-paths-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/page/build-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/page/next-font-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/page/react-loadable-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/page/server-reference-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/app/page_client-reference-manifest.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/[externals]_next_dist_0iuj5m_._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/[externals]_next_dist_0iuj5m_._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/[root-of-the-server]__20siq8-._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/[root-of-the-server]__20siq8-._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/[turbopack]_runtime.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/[turbopack]_runtime.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/apps_editor-ui__next-internal_server_app_icon_png_route_actions_1m0j9fg.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/apps_editor-ui__next-internal_server_app_icon_png_route_actions_1m0j9fg.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/1v98__pnpm_0-87azu._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/1v98__pnpm_0-87azu._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/1v98__pnpm_0_ywog_._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/1v98__pnpm_0_ywog_._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/2142_next_dist_0twmp-n._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/2142_next_dist_0twmp-n._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/2142_next_dist_client_components_0k_fmus._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/2142_next_dist_client_components_0k_fmus._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/2142_next_dist_client_components_builtin_forbidden_1kq4xk2.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/2142_next_dist_client_components_builtin_forbidden_1kq4xk2.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/2142_next_dist_client_components_builtin_global-error_1598ilt.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/2142_next_dist_client_components_builtin_global-error_1598ilt.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/2142_next_dist_client_components_builtin_unauthorized_0etvk0y.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/2142_next_dist_client_components_builtin_unauthorized_0etvk0y.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/2142_next_dist_esm_build_templates_app-page_0-d8h7e.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/2142_next_dist_esm_build_templates_app-page_0-d8h7e.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/2142_next_dist_esm_build_templates_app-page_09sadqb.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/2142_next_dist_esm_build_templates_app-page_09sadqb.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/2142_next_dist_esm_build_templates_app-page_0ahpql3.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/2142_next_dist_esm_build_templates_app-page_0ahpql3.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/2142_next_dist_esm_build_templates_app-page_0oqr1n9.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/2142_next_dist_esm_build_templates_app-page_0oqr1n9.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/2142_next_dist_esm_build_templates_app-page_1bpwk-d.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/2142_next_dist_esm_build_templates_app-page_1bpwk-d.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/2142_next_dist_esm_build_templates_app-page_1oc4cpz.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/2142_next_dist_esm_build_templates_app-page_1oc4cpz.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[root-of-the-server]__0-abz2h._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[root-of-the-server]__0-abz2h._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[root-of-the-server]__05-58-r._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[root-of-the-server]__05-58-r._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[root-of-the-server]__0_j3_2r._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[root-of-the-server]__0_j3_2r._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[root-of-the-server]__0krc5uu._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[root-of-the-server]__0krc5uu._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[root-of-the-server]__0uc_zox._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[root-of-the-server]__0uc_zox._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[root-of-the-server]__0xq_nbd._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[root-of-the-server]__0xq_nbd._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[root-of-the-server]__0zodqqx._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[root-of-the-server]__0zodqqx._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[root-of-the-server]__111bg0j._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[root-of-the-server]__111bg0j._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[root-of-the-server]__13alwya._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[root-of-the-server]__13alwya._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[root-of-the-server]__1hxfjm4._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[root-of-the-server]__1hxfjm4._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[root-of-the-server]__1pfz-89._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[root-of-the-server]__1pfz-89._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[turbopack]_runtime.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/[turbopack]_runtime.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui_0ltr-ys._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui_0ltr-ys._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui_1mn69h8._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui_1mn69h8._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui_1zx5r1s._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui_1zx5r1s._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui__next-internal_server_app__global-error_page_actions_0pd7fm7.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui__next-internal_server_app__global-error_page_actions_0pd7fm7.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui__next-internal_server_app__not-found_page_actions_01idgp_.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui__next-internal_server_app__not-found_page_actions_01idgp_.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui__next-internal_server_app_edit_[___id]_page_actions_0w837rj.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui__next-internal_server_app_edit_[___id]_page_actions_0w837rj.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui__next-internal_server_app_edit_page_actions_1ujt0ft.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui__next-internal_server_app_edit_page_actions_1ujt0ft.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui__next-internal_server_app_export_page_actions_0rf1c9k.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui__next-internal_server_app_export_page_actions_0rf1c9k.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui__next-internal_server_app_page_actions_1wwpvbn.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui__next-internal_server_app_page_actions_1wwpvbn.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui_src_app_export_page_tsx_02qoduq._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui_src_app_export_page_tsx_02qoduq._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui_src_features_editor_render_diagnostics_ts_0ilkjuc._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui_src_features_editor_render_diagnostics_ts_0ilkjuc._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui_src_features_editor_render_raf-monitor_ts_132-8im._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui_src_features_editor_render_raf-monitor_ts_132-8im._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui_src_features_editor_render_raf-monitor_ts_1owwapd._.js
+? apps/editor-ui/.next.cold-build-audit/server/chunks/ssr/apps_editor-ui_src_features_editor_render_raf-monitor_ts_1owwapd._.js.map
+? apps/editor-ui/.next.cold-build-audit/server/functions-config-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/interception-route-rewrite-manifest.js
+? apps/editor-ui/.next.cold-build-audit/server/middleware-build-manifest.js
+? apps/editor-ui/.next.cold-build-audit/server/middleware-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/next-font-manifest.js
+? apps/editor-ui/.next.cold-build-audit/server/next-font-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/pages-manifest.json
+? apps/editor-ui/.next.cold-build-audit/server/pages/404.html
+? apps/editor-ui/.next.cold-build-audit/server/pages/500.html
+? apps/editor-ui/.next.cold-build-audit/server/prefetch-hints.json
+? apps/editor-ui/.next.cold-build-audit/server/server-reference-manifest.js
+? apps/editor-ui/.next.cold-build-audit/server/server-reference-manifest.json
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0-0ms0xswktcz.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0-_nuzr7co1kn.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/00a2psdoj5i2g.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/00agcd--k4_20.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/01bfrykvontu2.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/01v9aqvdwawvm.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/02g04896brrml.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/031o9qbnsi7qe.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/03el7kcx3_esv.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/04jboaykiwcpx.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/04wrwvdjbsh6x.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/069a67surbs5_.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/06p-soesk8ibz.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/07bfzl6k0rsvr.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/082i5koq5dca3.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/08sby4oyydn59.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0920auram8t19.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0bdn3gwsxvonq.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0bik76m3tkm7r.css
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0byjb28ck237k.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0cz1d0mv5g_q7.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0d0x1jc3re2y2.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0d0xe5elhg404.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0d5hwpe-srvvu.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0d69r0qzv-w6l.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0dew57bickox1.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0e62x55mkv0sf.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0e7qdf10y-2cc.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0ebwjbhgvz3e2.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0ekc6wsxeuv53.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0erxnft7-r4pu.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0f7k7hz8zuums.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0f9jx8rvs-fvk.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0fyw7cl67ipvb.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0gg0ey0-ls1cv.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0gmxqyl7-5wji.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0go1wk-l100v1.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0h5hmf8e1f597.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0h_hi682zbd4r.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0hczy87rdf4g6.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0hjg4wb_8o_c1.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0hpjnhi9xe6b5.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0kg9jgmxl14n-.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0kgndy4dumh__.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0kiiup-ks7_74.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0klpt0apaaffp.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0kp_tnsd00768.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0kz8dteb9sbpz.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0lj1g38qs77qc.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0lmf9_y2azyt4.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0m1ekjpqza2lk.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0m65lhf-fayet.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0mqd2pqxilwse.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0nioz3qeh6ax4.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0p4of1mj9d5vi.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0plrbj9j864f_.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0pthp2nn-xoix.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0qhvysxar720b.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0qumea0o3rup3.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0qyqpta-1mq7s.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0r_nny90zunbb.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0rj_8pmw8_pjm.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0s5-9sh_ys_9q.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0si3demjcalam.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0srbnuxxec0pz.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0srs-9aire89k.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0sswqa-bsbtal.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0stmb5s8g414p.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0tbh-dk4q64w6.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0ui04jily3s29.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0v0zpqpie8bjk.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0v9ub4r7mtd1q.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0vbgwnhfq8g_v.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0vvg6-qj71oe0.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0w8bavhqb7u5_.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0wetj9aig8omg.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0x-x-5brv5r7j.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0xejuctj5cxmo.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0xnjcy6vy8rmf.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0y95af5_p39z5.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0ye2xr049ujmx.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0zuvp8b-we9pv.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/0zwtx3fxinnkj.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1-2a9posluqe-.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1-36750-_0q7i.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/10rkk8arz9mi5.css
+? apps/editor-ui/.next.cold-build-audit/static/chunks/111gqcos7gepc.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/136tdnpjq76av.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/13yre6bkf19uq.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/14fiyv-3h19ib.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/14kza7ff1fzjd.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/152n49zg-6k1g.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/159xaakrk_5l6.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/15qw26bb7_p7a.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/17eoit4ux9tfu.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/17rrx3bjgfui-.css
+? apps/editor-ui/.next.cold-build-audit/static/chunks/18-a6s6k3qjji.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/185fnm6lec2tw.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/18hqzk460pe4e.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1989g1_42ls4i.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/19h4o2ct448cv.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/19jhqe2og__5z.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/19s_mzb6odtug.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1_1q9frqlvf5m.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1_5dtnzbn-aaj.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1_xwxqfrxdvnm.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1ar3_33ktenft.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1b2icsvxsjdd1.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1bw_z7fzxuik4.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1cd_-w4vvl1tt.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1d5y7t0pptj9y.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1d8pnpfg5qtl6.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1dcubakwv7cg8.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1e4efourpf3jl.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1egw5kw0j2znc.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1er4x31w9_ph5.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1fdqx6yupo8yb.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1flrdy41ieufn.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1fnbkzorur47u.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1h282jadu5x10.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1hkrqsxdj48qh.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1hyvggeqbyld2.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1ke4bunfme9wr.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1khz5vaeowymk.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1kv5gj_yuy1g9.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1l9hkhchduwmg.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1lkbz78q2ca17.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1mq536_cyy5ue.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1mx20712vspw2.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1nrvoi4asplo2.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1owm9zl-qkr8_.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1puget04p5edr.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1pv9z9upzip86.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1q0a7kiw-91ge.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1q9nzkp-v1d-d.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1qaw_s0hewy81.css
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1qmt26ezajm8w.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1qmyomcvd5cw1.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1r96ehf_29mx2.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1rjadfnyngee_.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1rof_-lklph9q.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1squ504-3_w7s.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1t6gx7cb_e--g.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1tmxv1xa8haxr.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1tu6ugli5y8q5.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1u2z75_4gddf5.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1v11r7wcbl7g-.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1vf3u9ne0a226.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1virb1y4fma9r.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1vy99po2w6mkc.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1wjg2jb487w7c.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1x6cnc0tmlklg.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1y_xag438bmyp.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1yfv2k99i4d6g.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1yghcocx5jw2k.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1ysx4uk2b861m.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1z4l8a1xbkqbu.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1zcc4y35d9ukk.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/1ze_6fs2mn8ym.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/20gdzyiode3wu.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/20hm6toc5yns3.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/210snpdxp3004.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/21xn7lxnrwr5p.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/21xtfhpuubpvg.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/22y18hwip758w.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/23nnbbtwpj9dl.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/252vvdfsvn_z5.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/257hm6uhiqfto.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/25d7gqiruc8cw.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/25n5ho7gsvyu8.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/25som2tk_-n7g.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2732r5nus93aw.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/274k45kf14kgw.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/276l6m7m-t7wq.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/27jfxvp55hzsv.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/28-nugevqjnfr.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/28apaomatpknk.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/29chj3r2e5bmv.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/29rqb29d5nxcs.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2_i-bj2ot8wfr.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2_znpqs74di-0.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2a-4udrt21zh1.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2bfo6n0cpz0os.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2bllif0cxg1k1.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2c06y64r0zp63.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2d50yo_5le3tm.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2d9n7_o1vfih-.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2dp-ggp2f33_l.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2fidyf2bz67hl.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2ft2g2py7c7j4.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2g7bkejwff0mb.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2gup8tk8gi7ml.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2h-shzwlw_eyp.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2hcx06kqqa30s.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2hh5abgcn-u2s.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2hi6hupzfej9w.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2hjdekhim8b3p.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2iqmm-j0t5nig.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2ivv4g0xjer5l.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2j4n9rfd2t33m.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2j5zbi4zpc2id.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2j9dsqzbm_fsv.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2jf3tcs9ovhm3.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2jp1f0cfr3pf2.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2jqivjkbbxl8v.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2jzm-7uuao1--.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2ketv9jfhcu86.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2l2wo8tjqfxat.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2l52k8cl102ti.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2lh-eq0quw2pu.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2lopl743zr3r2.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2mcawchzx25wb.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2nfp832pa6hiq.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2nyaz3o1cb448.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2oj0-72-t_s7o.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2p06cv_0oz7iu.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2p8jyfj506b0j.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2pl6ww1s_i8vk.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2q_wqjnw85__-.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2r8u5es33selg.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2r_7qtnfywc8o.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2ro3yn-_occa9.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2s256v1yfosgw.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2sh812077t2pg.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2sj57iibzoux7.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2sky_df93_5w2.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2sn9tfy903p4b.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2tk1a9fg4a-wi.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2toerwrny7uol.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2uofj8o1rtpuk.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2v1kpt1inv5l9.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2v7nzu-x6j531.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2vu00uoh0vhqc.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2w54k9ho5996_.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2wxunswkza6qo.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2yw05uamy1-du.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2z3sh82dl8glu.js.map
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2z6g4mfim56nn.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2zbznfqoba09a.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2zhez-rmqv887.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/2zmup3i0jo7fz.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3-13cctviby18.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3-7crrr6q0khw.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3-hjsjnxxevfg.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/30ixp7ryqp-3s.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/30mfluvgndcmn.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/31zlsx-mh1pk9.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3254xnc8qhi-g.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/32uh6lev69-7a.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/33-xs3ffr4ddn.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/334b8_d_dwr5q.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/34-lcxpwqw93m.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/34cvzimoexlde.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/35m0jrblcms9q.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/35ssan6exz_3g.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/36fkd5nnph_eq.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/36iktp38j2tix.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/36qtq681igsgs.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/375oye5urfqrm.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/37ey4sy8otdtt.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/38lvf-w9v-8yt.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/38pjmd-88j17w.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/392nbmqt37k-t.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/39d1bcomo3has.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/39qjh51-o0c9l.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3_abwjoidkxo2.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3_n7y61p90968.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3adwsubof-ec9.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3amxdpzmw0ewq.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3b1o1xjzf58sh.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3b9pt7zvk21pp.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3btarhpdqwv_h.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3d6_mzmwe6son.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3f05aflv8z-7-.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3gf35ywnyver9.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3gfbsfrqcq_j9.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3gidvecu7u73g.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3h453f16i09sq.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3j-x8n7e-ns04.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3j_kzk5-i_b8_.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3jt4_t9beiece.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3jv_83molv1w2.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3kp88ax9kny2j.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3kza3w0u84ibt.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3l3ct67i3h4mw.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3ldcjsqnq5evn.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3llcs7xn0c20x.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3mdj4eyuqip35.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3mn-abc3eorfa.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3mpzm6371053f.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3na62nfyssfbw.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3nbnc_g761qtn.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3nz7n5ucf5snq.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3ohf48p1ji4xg.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3p6v-3rcmlcip.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3qd0lfb2ienyz.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3qzx1fknwo3wl.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3r86sc46aagyq.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3snovh3n1f-ah.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3swzps12d-5oy.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3tjb-a41be1cv.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3trxnxu4l6-ln.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3u6pd-wducu4p.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3vfdt03bwpp5a.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3vihs709s80us.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3vlvigsjqcdh5.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3w0es9__9nfzb.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3w4tiokbg06n7.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3y7nf3bwtxut5.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/3zvcddhxio9wz.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/40-dkr2v49se3.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/407fei3dzdup_.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/40c1atbnz52ud.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/40ca3ajm4ne80.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/40j_td35noct-.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/40z2xtyk9sjmn.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/41-uyf4w8p_s8.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/419syv9wcsia3.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/41bmqlaa1pmi0.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/41ep7ncqn4ddh.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/41wgqqw8wa62d.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/42334as8dzu59.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/44806smzvdgjc.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/44s5a6f42lk8o.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/turbopack-1k59hefwbua1e.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/turbopack-21ue20ijgyv64.js
+? apps/editor-ui/.next.cold-build-audit/static/chunks/turbopack-worker-2gqdcwp7k90ea.js
+? apps/editor-ui/.next.cold-build-audit/static/ib9nlnZL031LWFqvbBLOy/_buildManifest.js
+? apps/editor-ui/.next.cold-build-audit/static/ib9nlnZL031LWFqvbBLOy/_clientMiddlewareManifest.js
+? apps/editor-ui/.next.cold-build-audit/static/ib9nlnZL031LWFqvbBLOy/_ssgManifest.js
+? apps/editor-ui/.next.cold-build-audit/static/media/1bffadaabf893a1e-s.3fktc8x8zr9e8.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/2bbe8d2671613f1f-s.40nt-n84502dc.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/2c55a0e60120577a-s.374pt361uf0i1.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/4fa387ec64143e14-s.2tuy5pz7dlieh.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/5476f68d60460930-s.0l8w208wxq0b6.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/5ce348bf30bf5439-s.31988l_ccedte.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/6306c77e7c8268e4-s.2dbetqa9o8jxf.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/797e433ab948586e-s.p.0r6juujl39pe6.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/7d817b4c03b0c5f1-s.1uyisp29ctx0d.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/83afe278b6a6bb3c-s.p.27fa3ydrbgk29.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/9c72aa0f40e4eef8-s.40cuxcnm0oaf2.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/ad66f9afd8947f86-s.32x6y39z_3rlw.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/anek-bangla-bengali-wght-normal.1qhttg1m_baex.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/anek-bangla-latin-ext-wght-normal.3i1qlz49-o8tb.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/anek-bangla-latin-wght-normal.23wgwz-v5o1km.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/bangers-latin-400-normal.2a1s7hed12h_4.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/bangers-latin-400-normal.2akgy_ujbqx8_.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/bangers-latin-ext-400-normal.117w6x8apt-q4.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/bangers-latin-ext-400-normal.1qjavg414ib1u.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/bangers-vietnamese-400-normal.0ydlhtrs56m1v.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/bangers-vietnamese-400-normal.3ic2mxw_yxsiu.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/bbc41e54d2fcbd21-s.1rgnod-3esatf.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/bebas-neue-latin-400-normal.2cmc76j2knfd_.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/bebas-neue-latin-400-normal.366o6889yliib.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/bebas-neue-latin-ext-400-normal.13ygg3_i4iws_.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/bebas-neue-latin-ext-400-normal.1qm60_xdo907k.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/caveat-cyrillic-400-normal.04p2b1377vle2.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/caveat-cyrillic-400-normal.2vfkyx_ufxehh.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/caveat-cyrillic-700-normal.1fa8ivsk7jg7u.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/caveat-cyrillic-700-normal.3ox17telc49nw.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/caveat-cyrillic-ext-400-normal.0iceskwztskd2.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/caveat-cyrillic-ext-400-normal.368id_i9pi269.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/caveat-cyrillic-ext-700-normal.01jrdi3u_l767.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/caveat-cyrillic-ext-700-normal.3e0pryymw5k5y.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/caveat-latin-400-normal.058ck91smx8lk.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/caveat-latin-400-normal.3r_2tlsk65eum.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/caveat-latin-700-normal.05jlb5hscku72.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/caveat-latin-700-normal.0r62mwb8etlhp.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/caveat-latin-ext-400-normal.2phajxqihfssk.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/caveat-latin-ext-400-normal.3huf8t1qmhq8o.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/caveat-latin-ext-700-normal.20roc3v3t_opq.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/caveat-latin-ext-700-normal.2xkeu7jqe_l5j.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-cyrillic-400-normal.1j66mrznmjy8v.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-cyrillic-400-normal.3inys_a6icas8.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-cyrillic-600-normal.1zkzb5qdusjzm.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-cyrillic-600-normal.2fmgmbkm8z7r7.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-cyrillic-700-normal.2ubedi6y8ncwh.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-cyrillic-700-normal.3uyk_n-6xa-3k.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-cyrillic-ext-400-normal.13-qxyt2ndsce.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-cyrillic-ext-400-normal.2cm1lmmxgyuzi.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-cyrillic-ext-600-normal.17rt44mbdjop9.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-cyrillic-ext-600-normal.2s_8-y3ia5w_g.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-cyrillic-ext-700-normal.0lsjtbf3ea4im.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-cyrillic-ext-700-normal.3dvvxx0dk7dkz.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-latin-400-normal.1fm7t8dmldrtt.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-latin-400-normal.38f0-_0_stt74.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-latin-600-normal.0ya_yl54k7n41.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-latin-600-normal.2k7r9iymu8ux8.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-latin-700-normal.0ehq3873lu_8h.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-latin-700-normal.1-5xu_6todx-o.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-latin-ext-400-normal.3e1hzg9uz-984.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-latin-ext-400-normal.3l9zym-e3q4nf.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-latin-ext-600-normal.17ydyk694bdhw.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-latin-ext-600-normal.3xa3r62iod_40.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-latin-ext-700-normal.1atdc8eh-vcv3.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-latin-ext-700-normal.3zn7gp99h80d6.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-vietnamese-400-normal.2nfyw9kszoq2g.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-vietnamese-400-normal.3jk2oynaxz96y.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-vietnamese-600-normal.0zks6pg0392kd.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-vietnamese-600-normal.2qj53-v7i4ih5.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-vietnamese-700-normal.1t499zri-ajec.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/cormorant-garamond-vietnamese-700-normal.3-wx8s8fdmu8e.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/dancing-script-latin-400-normal.00j-u3_4nefv7.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/dancing-script-latin-400-normal.04ut155c_0ygm.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/dancing-script-latin-700-normal.23rzxyq__ds_4.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/dancing-script-latin-700-normal.3bfdrn-qpvdqt.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/dancing-script-latin-ext-400-normal.0af5e1ds6jel3.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/dancing-script-latin-ext-400-normal.227ctyvfxxw6d.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/dancing-script-latin-ext-700-normal.2clv94l3v4d3y.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/dancing-script-latin-ext-700-normal.2tv-fchtcpj--.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/dancing-script-vietnamese-400-normal.0j80f-og7a8bv.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/dancing-script-vietnamese-400-normal.2l3h51b774cpw.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/dancing-script-vietnamese-700-normal.16jaayni9wzd-.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/dancing-script-vietnamese-700-normal.3r0mxe094kjyd.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/dm-sans-latin-ext-wght-normal.0hiocdn10l05a.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/dm-sans-latin-wght-normal.0tm8u-h63rec8.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-cyrillic-400-normal.3hpg-8-i0_7bh.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-cyrillic-400-normal.3p-4fft8y4ne4.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-cyrillic-600-normal.1d7tkf5zsq1q2.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-cyrillic-600-normal.3be88ba8ov1h9.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-cyrillic-ext-400-normal.1udv00yu_q9lg.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-cyrillic-ext-400-normal.3o174edr_29j4.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-cyrillic-ext-600-normal.2c9joz2zdxsax.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-cyrillic-ext-600-normal.2n0hbt579u4dq.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-greek-400-normal.12gh_gtugyahw.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-greek-400-normal.21boiyw7hfouf.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-greek-600-normal.1vq6ocvr57cpk.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-greek-600-normal.2wzoasplqh-1m.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-greek-ext-400-normal.0uqonoyu0l63v.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-greek-ext-400-normal.42enyq82atj1s.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-greek-ext-600-normal.14mxnlk1qt207.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-greek-ext-600-normal.21isa_vezzl87.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-latin-400-normal.1ze2dss3phfym.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-latin-400-normal.2oexgdqe2k8tz.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-latin-600-normal.380y9kjzobf7l.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-latin-600-normal.3v-jid9olj94i.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-latin-ext-400-normal.12x1gduvj9qad.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-latin-ext-400-normal.3h4x_9wldil76.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-latin-ext-600-normal.0v-e3h7i6x6y0.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-latin-ext-600-normal.0zetrp516je5n.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-symbols2-400-normal.2i3odeo153e--.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-symbols2-400-normal.3z8_bpm14xquk.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-symbols2-600-normal.3086p4zgr5uzb.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/fira-code-symbols2-600-normal.3fjzom7hv8dp3.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/great-vibes-cyrillic-400-normal.2t-5urx-uliyl.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/great-vibes-cyrillic-400-normal.3kza-gh19kva7.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/great-vibes-cyrillic-ext-400-normal.3ck5-xpyz-bqq.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/great-vibes-cyrillic-ext-400-normal.3nyrbfxv7m586.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/great-vibes-greek-ext-400-normal.16db7z_qeb9vm.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/great-vibes-greek-ext-400-normal.19kojqyk5mtzk.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/great-vibes-latin-400-normal.3nz511_qzx7bj.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/great-vibes-latin-400-normal.3sgi49med5vai.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/great-vibes-latin-ext-400-normal.2o-lmz_li7gzd.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/great-vibes-latin-ext-400-normal.3wj082otg2fyg.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/great-vibes-vietnamese-400-normal.1c1id-dg-a5eo.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/great-vibes-vietnamese-400-normal.3oyo3yforrt6a.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/icon.3c33w1jt699te.png
+? apps/editor-ui/.next.cold-build-audit/static/media/inter-cyrillic-ext-wght-normal.20g3-bbbhdq0_.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/inter-cyrillic-wght-normal.2cxlyxah-fd35.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/inter-greek-ext-wght-normal.0mkxydxl0e43d.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/inter-greek-wght-normal.1rx9vjatjkdar.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/inter-latin-ext-wght-normal.3gdi_th3seg1n.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/inter-latin-wght-normal.0gsaq8ukbf34m.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/inter-vietnamese-wght-normal.2kcj5i_8uff48.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/jetbrains-mono-cyrillic-ext-wght-normal.1ladf10s224e1.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/jetbrains-mono-cyrillic-wght-normal.0x7cg5h5x34js.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/jetbrains-mono-greek-wght-normal.1k07jbkicvzf3.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/jetbrains-mono-latin-ext-wght-normal.3rxtet6g9i1k3.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/jetbrains-mono-latin-wght-normal.2rmhnsrc80fag.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/jetbrains-mono-vietnamese-wght-normal.0a13tgqsi9z78.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/jost-cyrillic-wght-normal.0q-st8qq75k6v.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/jost-latin-ext-wght-normal.3hwlhy-7zi3w2.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/jost-latin-wght-normal.2_4ymh7gr-8lu.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/kalam-devanagari-400-normal.1auyvic40g0h2.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/kalam-devanagari-400-normal.1u9d3hhjcqy44.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/kalam-devanagari-700-normal.066296j0mdg9u.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/kalam-devanagari-700-normal.1dei8wbf0seoq.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/kalam-latin-400-normal.0c2u9btsv1byy.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/kalam-latin-400-normal.1-9e4vl8a8-if.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/kalam-latin-700-normal.2iuhv1zyq6zeb.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/kalam-latin-700-normal.41yr755lkswx3.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/kalam-latin-ext-400-normal.0-ppf4drhx8la.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/kalam-latin-ext-400-normal.2tuah9gsb36-i.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/kalam-latin-ext-700-normal.1anzhv-4dr2sa.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/kalam-latin-ext-700-normal.1zkm6x8i5obgk.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/lato-latin-400-normal.06xm0acgp3nvl.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/lato-latin-400-normal.379-vtpl7qgg-.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/lato-latin-700-normal.333d3z2fu_wmp.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/lato-latin-700-normal.3q8ipc2b_3lty.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/lato-latin-ext-400-normal.3bwqxuvpybzko.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/lato-latin-ext-400-normal.44-ypts28fi-j.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/lato-latin-ext-700-normal.2qrlwv60u10a4.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/lato-latin-ext-700-normal.3qg-baw7e5--u.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/lobster-cyrillic-400-normal.1-4ct5qbhf4z7.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/lobster-cyrillic-400-normal.13b_ftw9bw7xn.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/lobster-cyrillic-ext-400-normal.2p0jnq8fhnyg6.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/lobster-cyrillic-ext-400-normal.2u9jyfbrx1585.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/lobster-latin-400-normal.2cu6uy4mrurem.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/lobster-latin-400-normal.3o-rzwsc5buca.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/lobster-latin-ext-400-normal.07i42s7y_c0vi.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/lobster-latin-ext-400-normal.2vl5-ch-mx4-1.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/lobster-vietnamese-400-normal.0p64rrnx-iipv.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/lobster-vietnamese-400-normal.1go8d8eg_adgo.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/luckiest-guy-latin-400-normal.22hvy4ngl06j5.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/luckiest-guy-latin-400-normal.2o1ovqic9mkua.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/luckiest-guy-latin-ext-400-normal.13pg_2y-aa3gw.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/luckiest-guy-latin-ext-400-normal.272v8ai0oc3aj.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/manrope-cyrillic-ext-wght-normal.1dtltwig2y3wh.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/manrope-cyrillic-wght-normal.1hmx3sz6swr8m.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/manrope-greek-wght-normal.37b2k1x9f-55d.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/manrope-latin-ext-wght-normal.0-hru0xfwhnbp.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/manrope-latin-wght-normal.1p_a2k8qd5zhp.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/manrope-vietnamese-wght-normal.3xvzy9_grgcx4.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/merriweather-cyrillic-400-normal.1cd4mtzhyp-g4.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/merriweather-cyrillic-400-normal.2vcx07kpo63_y.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/merriweather-cyrillic-700-normal.37xx9fp589ls1.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/merriweather-cyrillic-700-normal.43j0ybps8q_l7.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/merriweather-cyrillic-ext-400-normal.0mwnw2eknexjc.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/merriweather-cyrillic-ext-400-normal.3rw8ourc0l8rq.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/merriweather-cyrillic-ext-700-normal.0en8ggkw2_ko8.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/merriweather-cyrillic-ext-700-normal.10cy-0ziocsr_.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/merriweather-latin-400-normal.15i_apm7eo5q0.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/merriweather-latin-400-normal.29_1cypd4-_1g.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/merriweather-latin-700-normal.1_6dc2uj3h-ao.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/merriweather-latin-700-normal.2i4ve5-s38qas.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/merriweather-latin-ext-400-normal.0bq-v3zp3u6w-.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/merriweather-latin-ext-400-normal.3q985d6h018q6.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/merriweather-latin-ext-700-normal.07r6_54-o-qb3.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/merriweather-latin-ext-700-normal.2l9_iklmmt9v1.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/merriweather-vietnamese-400-normal.26csx_srxwcdv.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/merriweather-vietnamese-400-normal.36ohs5bviavpj.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/merriweather-vietnamese-700-normal.0o5wggltbi3qw.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/merriweather-vietnamese-700-normal.0z1_cq3er2rou.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/montserrat-cyrillic-ext-wght-normal.31kzpg2b0a5rp.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/montserrat-cyrillic-wght-normal.34sqywawp5ooo.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/montserrat-latin-ext-wght-normal.0qrnuj2_50brc.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/montserrat-latin-wght-normal.0s216eisv2o7-.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/montserrat-vietnamese-wght-normal.3-nce-jb_9bxk.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/mukta-devanagari-400-normal.33g-_b0h_3fql.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/mukta-devanagari-400-normal.3pa3x4ggliuha.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/mukta-devanagari-700-normal.0_dm2kchmpv0g.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/mukta-devanagari-700-normal.0h-vtmeqmkcd5.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/mukta-latin-400-normal.2w9_h5074rn2l.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/mukta-latin-400-normal.437vy_zxyx1tq.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/mukta-latin-700-normal.07kro3hclbw_q.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/mukta-latin-700-normal.317ayjhhk-n3f.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/mukta-latin-ext-400-normal.2obqsa4kv314j.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/mukta-latin-ext-400-normal.3jwrp19zusu2-.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/mukta-latin-ext-700-normal.0p_gmk05koavs.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/mukta-latin-ext-700-normal.37b6-q5pkrnk7.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-cyrillic-400-normal.2xqq0_4u1iee9.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-cyrillic-400-normal.33mld4ujprgfn.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-cyrillic-600-normal.04qbk902l428p.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-cyrillic-600-normal.0fkysucbnyalt.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-cyrillic-700-normal.21l9819n87tz5.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-cyrillic-700-normal.2nesg71bhpi6_.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-cyrillic-ext-400-normal.1i6zdaa700em1.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-cyrillic-ext-400-normal.3irlv02bsrure.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-cyrillic-ext-600-normal.2no-q5dbt0s8u.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-cyrillic-ext-600-normal.3lv0basytg0t4.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-cyrillic-ext-700-normal.1l8o0t_ozib-q.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-cyrillic-ext-700-normal.3po0x89pdz_3l.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-greek-400-normal.0glj47g98k-3p.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-greek-400-normal.2axrm3niuufvy.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-greek-600-normal.0h-c9bf4-ezfq.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-greek-600-normal.1a40513b5yil5.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-greek-700-normal.071jv-ngpmj-3.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-greek-700-normal.3lz4bdh9-kea_.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-greek-ext-400-normal.1vynidhnjriyy.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-greek-ext-400-normal.2zxw1930j2lx4.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-greek-ext-600-normal.1d8d6bwjo887w.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-greek-ext-600-normal.2_zj4e1kp-kcs.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-greek-ext-700-normal.18b449nd-vdu6.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-greek-ext-700-normal.2frur6id5o_-n.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-hebrew-400-normal.1e8x0qftjf_hl.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-hebrew-400-normal.39_-3f2mo9-up.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-hebrew-600-normal.034qbhmix8ydp.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-hebrew-600-normal.1jfee_x13l5qm.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-hebrew-700-normal.0sx7hjdolf88g.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-hebrew-700-normal.0ujmw4iz2y3n4.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-latin-400-normal.331jqme-8yluc.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-latin-400-normal.34xmh-n4wgyp6.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-latin-600-normal.2lsxlfoxurs3n.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-latin-600-normal.34baavpivw_qg.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-latin-700-normal.1uxvf9mj3xor1.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-latin-700-normal.3ljhf88d9rj6y.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-latin-ext-400-normal.0arxegv-90tg6.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-latin-ext-400-normal.3gvg114s0iw_6.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-latin-ext-600-normal.1jx48i2d13d1b.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-latin-ext-600-normal.23w0e2qf7ti4d.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-latin-ext-700-normal.04r92qrn0d8j_.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-latin-ext-700-normal.1ut0xxaouhvi2.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-math-400-normal.0dfkb1k6z3zim.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-math-400-normal.0mufra3xtozri.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-math-600-normal.0j5ilyimq8zc8.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-math-600-normal.3_g44v34ud0mj.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-math-700-normal.1qepln3rvq5w_.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-math-700-normal.3j-nv4x68r66w.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-symbols-400-normal.0ksxhl1-1fxwu.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-symbols-400-normal.34xb4v3c5atvz.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-symbols-600-normal.1-2qplkmj6gh8.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-symbols-600-normal.1mgzcocbtxeqt.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-symbols-700-normal.0xo47gvndkyvq.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-symbols-700-normal.2akq-syy9akly.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-vietnamese-400-normal.1xfx23c07hkgq.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-vietnamese-400-normal.42w7s1ctjtmet.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-vietnamese-600-normal.0j1c63lucj2yf.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-vietnamese-600-normal.30trm4behnia8.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-vietnamese-700-normal.0dpaxhvp56d6s.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/open-sans-vietnamese-700-normal.209d28spbz1q6.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/oswald-cyrillic-ext-wght-normal.27d5fqdwirrc7.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/oswald-cyrillic-wght-normal.0hrvobmxxmrlj.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/oswald-latin-ext-wght-normal.2n73w3fm9s7u8.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/oswald-latin-wght-normal.01c2-di5e_1xz.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/oswald-vietnamese-wght-normal.3nj0pa0cpiiwd.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/outfit-latin-ext-wght-normal.3tnx94v3g9ied.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/outfit-latin-wght-normal.3l9rzm26h_u0r.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/pacifico-cyrillic-400-normal.0582-rdfsb6t5.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/pacifico-cyrillic-400-normal.3jza_b43k_k3m.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/pacifico-cyrillic-ext-400-normal.1z4d_logag_a-.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/pacifico-cyrillic-ext-400-normal.26xqeuueow433.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/pacifico-latin-400-normal.0wjlr_z8cki_v.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/pacifico-latin-400-normal.14y50tihzqebd.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/pacifico-latin-ext-400-normal.1g5y56w5-qble.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/pacifico-latin-ext-400-normal.2wn_0jzan17d7.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/pacifico-vietnamese-400-normal.203mi494-jzos.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/pacifico-vietnamese-400-normal.3ht0iew7zl-oi.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/playfair-display-cyrillic-wght-normal.2k45saqu94y7o.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/playfair-display-latin-ext-wght-normal.35b9e1hr6h5k1.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/playfair-display-latin-wght-normal.1izqcz-wkfvza.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/playfair-display-vietnamese-wght-normal.1uspqum1g73ck.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-devanagari-400-normal.00hnp78sc5kb3.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-devanagari-400-normal.1zudn0idao2xf.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-devanagari-500-normal.24jkpbk8cc_p_.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-devanagari-500-normal.3lk4qg1ffz9fs.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-devanagari-600-normal.1gdysnd3hwybd.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-devanagari-600-normal.21r_bxb3vzlmx.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-devanagari-700-normal.0b_a_2_q6uss_.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-devanagari-700-normal.3cojj70chwa-9.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-latin-400-normal.26axoheojcvao.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-latin-400-normal.3ljb2hz1-w8db.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-latin-500-normal.01tiwsu2c6vk3.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-latin-500-normal.2oe8cx0p3dt__.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-latin-600-normal.112z-3ilvt19k.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-latin-600-normal.14nztc_w4mkh_.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-latin-700-normal.2_x1nd8dnflsk.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-latin-700-normal.3raw8inii9jva.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-latin-ext-400-normal.3cid9bjc4mem4.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-latin-ext-400-normal.3qnto_os8e_o_.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-latin-ext-500-normal.1bd884zhjda8t.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-latin-ext-500-normal.2bhmv-ax4l2ym.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-latin-ext-600-normal.0yfcb6wtd1b1y.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-latin-ext-600-normal.3akwhu8439i8g.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-latin-ext-700-normal.1x6ewect_y6lb.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/poppins-latin-ext-700-normal.2ytdket2kj8xv.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-cyrillic-400-normal.22_rcy8kzb80r.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-cyrillic-400-normal.3lh88y2ul26no.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-cyrillic-500-normal.03vgs_9u90ybh.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-cyrillic-500-normal.1_nnrihbvuqu6.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-cyrillic-700-normal.12mdecfqx_cch.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-cyrillic-700-normal.2u0235bnw72ex.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-cyrillic-ext-400-normal.2b_t_gng0uazr.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-cyrillic-ext-400-normal.2fpt8mvzrrlj3.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-cyrillic-ext-500-normal.2-7vmy9pf6-cm.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-cyrillic-ext-500-normal.2k6uelhkw2pqg.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-cyrillic-ext-700-normal.0-vtri8lzaaz-.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-cyrillic-ext-700-normal.3axk300e_b8cn.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-greek-400-normal.1yxjqivlqt6dh.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-greek-400-normal.34ssg49-ia-1e.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-greek-500-normal.2e_g0q9f_ckaa.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-greek-500-normal.2n445yg1f7o73.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-greek-700-normal.1ac3dosyjiczf.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-greek-700-normal.28q-cuohysapm.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-greek-ext-400-normal.0v5to2hh589f5.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-greek-ext-400-normal.0wl6hrck7nqdx.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-greek-ext-500-normal.0bne002wwukcq.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-greek-ext-500-normal.2ba7hju77sa25.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-greek-ext-700-normal.0agh_an354u3s.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-greek-ext-700-normal.1c-_xd8tnb9tq.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-latin-400-normal.3748bjrmw_ck7.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-latin-400-normal.3jabhztqv7kn0.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-latin-500-normal.02dq5aaovc5rh.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-latin-500-normal.43162ka3da5dh.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-latin-700-normal.25zm6111a02b_.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-latin-700-normal.2atvad8fcocya.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-latin-ext-400-normal.1e7ss92pq4-d9.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-latin-ext-400-normal.37_vrwx_7lfmf.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-latin-ext-500-normal.2z62v66tmcnyq.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-latin-ext-500-normal.407pgiuyayl77.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-latin-ext-700-normal.14nm1q636sw29.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-latin-ext-700-normal.26jf9n7wltccx.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-math-400-normal.34n7o2-tawz94.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-math-400-normal.3kt52j7_-7z83.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-math-500-normal.19jqerp-9fz7-.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-math-500-normal.3b8zqsq7ah6nh.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-math-700-normal.06hzp4cfxz0rf.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-math-700-normal.3jzi-87kixbce.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-symbols-400-normal.0e_mk9a9zcw9r.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-symbols-400-normal.2d_024w8rgmvq.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-symbols-500-normal.0k_5kp5u-71be.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-symbols-500-normal.3ufgy23syykw_.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-symbols-700-normal.1vxd7aewf-ejz.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-symbols-700-normal.3kafyqzxgmcu2.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-vietnamese-400-normal.0el3w1f323_ft.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-vietnamese-400-normal.3yjogq51r79bs.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-vietnamese-500-normal.1dukhg-6a9_ds.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-vietnamese-500-normal.1ebuu7in76si4.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-vietnamese-700-normal.15rw8no6bdg-7.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/roboto-vietnamese-700-normal.2dskjprrc59sq.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/rotoscope.worker.0-hmitkq55t37.ts
+? apps/editor-ui/.next.cold-build-audit/static/media/vt323-latin-400-normal.1rqqvv-tpuy10.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/vt323-latin-400-normal.2sq_ap69xq50f.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/vt323-latin-ext-400-normal.06wtbre84qwrx.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/vt323-latin-ext-400-normal.1-w4l54-r-_iw.woff2
+? apps/editor-ui/.next.cold-build-audit/static/media/vt323-vietnamese-400-normal.1pijyhuxtu0rd.woff
+? apps/editor-ui/.next.cold-build-audit/static/media/vt323-vietnamese-400-normal.330sr21t4yt_e.woff2
+? apps/editor-ui/.next.cold-build-audit/trace
+? apps/editor-ui/.next.cold-build-audit/trace-build
+? apps/editor-ui/.next.cold-build-audit/turbopack
+? apps/editor-ui/.next.cold-build-audit/types/cache-life.d.ts
+? apps/editor-ui/.next.cold-build-audit/types/routes.d.ts
+? apps/editor-ui/.next.cold-build-audit/types/validator.ts
+? apps/editor-ui/src/features/editor/bridge/audio-session-owner.ts
+? apps/editor-ui/src/features/editor/bridge/native-audio-output.ts
+? apps/editor-ui/src/features/editor/player/native-preview-occlusion.ts
+? apps/editor-ui/src/features/editor/player/native-preview-ownership.ts
+? apps/editor-ui/src/features/editor/scene/guides/native-overlay-geometry.ts
+? apps/editor-ui/src/features/editor/scene/guides/native-passive-overlays.ts
+? apps/editor-ui/src/features/editor/scene/guides/use-guide-geometry.ts
+? apps/editor-ui/src/features/editor/timeline/timeline-split-request.ts
+? apps/editor-ui/tests/native-preview-passive-overlays.test.ts
+? apps/editor-ui/tests/source-edit-audio-streams.test.ts
+? apps/editor-ui/tests/timeline-audio-ownership-regression.test.ts
+? apps/editor-ui/tests/timeline-locked-overwrite-regression.test.ts
+? docs/Octavius_Audit_Handoff_20261226T195239Z.zip
+? docs/analysis-output/2026-12-28-audio-preview-path.md
+? docs/implementation/2026-12-28-audio-monitoring-process-containment.md
+? docs/implementation/2026-12-28-coordinated-vram-admission.md
+? docs/native-professional-qualification-2026-12-26/verify-integrated-audio-preview.py
+? docs/octavius-connection-map-2026-12-28/Agents verdict/Connection gaps.md
+? docs/octavius-connection-map-2026-12-28/Connections/CONNECTION_CORRECTIONS.md
+? docs/octavius-connection-map-2026-12-28/Connections/CURRENT_COMMAND_LOGIC_INDEX.md
+? docs/octavius-connection-map-2026-12-28/Connections/CURRENT_EVENT_LOGIC_INDEX.md
+? docs/octavius-connection-map-2026-12-28/Connections/CURRENT_FRONTEND_BACKEND_CONNECTION_LOGIC.md
+? docs/octavius-connection-map-2026-12-28/Connections/FRONTEND_BACKEND_CONNECTION_ASSESSMENT.md
+? docs/octavius-connection-map-2026-12-28/Connections/build_crates.py
+? docs/octavius-connection-map-2026-12-28/Connections/build_index.py
+? docs/octavius-connection-map-2026-12-28/Connections/build_view.py
+? docs/octavius-connection-map-2026-12-28/Connections/command-index.md
+? docs/octavius-connection-map-2026-12-28/Connections/crate-map.md
+? docs/octavius-connection-map-2026-12-28/Connections/event-index.md
+? docs/octavius-connection-map-2026-12-28/Connections/map.html
+? docs/octavius-connection-map-2026-12-28/PREVIEW/PREVIEW_CONNECTION_REASSESSMENT.md
+? docs/octavius-connection-map-2026-12-28/PREVIEW/PREVIEW_INTEGRATION_IMPLEMENTATION.md
+? docs/octavius-connection-map-2026-12-28/PREVIEW/PREVIEW_NATIVE_ONLY_STATUS.md
+? docs/octavius-connection-map-2026-12-28/PREVIEW/PREVIEW_PANEL_CONNECTION_MATRIX.md
+? docs/octavius-connection-map-2026-12-28/PREVIEW/PREVIEW_PANEL_INTEGRATION_AUDIT.md
+? docs/octavius-connection-map-2026-12-28/README.md
+? docs/octavius-connection-map-2026-12-28/Timeline/BREAKING POINT.md
+? docs/octavius-connection-map-2026-12-28/Timeline/TIMELINE EVENT BREAK INFO.md
+? docs/octavius-connection-map-2026-12-28/Timeline/TIMELINE FRONTEND AND BACKEND LOGICS.md
+? docs/octavius-connection-map-2026-12-28/Timeline/TIMELINE.md
+? docs/octavius-connection-map-2026-12-28/Timeline/timeline-qualification/README.md
+? docs/octavius-connection-map-2026-12-28/Timeline/timeline-qualification/TIMELINE_ARCHITECTURE.md
+? docs/octavius-connection-map-2026-12-28/Timeline/timeline-qualification/TIMELINE_CHANGELOG.md
+? docs/octavius-connection-map-2026-12-28/Timeline/timeline-qualification/TIMELINE_COMPONENT_INVENTORY.md
+? docs/octavius-connection-map-2026-12-28/Timeline/timeline-qualification/TIMELINE_CONNECTION_MATRIX.md
+? docs/octavius-connection-map-2026-12-28/Timeline/timeline-qualification/TIMELINE_FAILURE_REGISTER.md
+? docs/octavius-connection-map-2026-12-28/Timeline/timeline-qualification/TIMELINE_INTEGRATION_REFERENCE.md
+? docs/octavius-connection-map-2026-12-28/Timeline/timeline-qualification/TIMELINE_IPC_CONTRACTS.md
+? docs/octavius-connection-map-2026-12-28/Timeline/timeline-qualification/TIMELINE_OPERATION_PATHS.md
+? docs/octavius-connection-map-2026-12-28/Timeline/timeline-qualification/TIMELINE_OPERATION_REGISTER.md
+? docs/octavius-connection-map-2026-12-28/Timeline/timeline-qualification/TIMELINE_PERFORMANCE_REPORT.md
+? docs/octavius-connection-map-2026-12-28/Timeline/timeline-qualification/TIMELINE_RELEASE_QUALIFICATION.md
+? docs/octavius-connection-map-2026-12-28/Timeline/timeline-qualification/TIMELINE_TEST_EVIDENCE.md
+? docs/octavius-connection-map-2026-12-28/Timeline/timeline-qualification/TIMELINE_VISUAL_QUALIFICATION.md
+? docs/octavius-connection-map-2026-12-28/animation-panels-qualification/README.md
+? docs/octavius-connection-map-2026-12-28/animation-panels-qualification/architecture.md
+? docs/octavius-connection-map-2026-12-28/animation-panels-qualification/connection-matrix.md
+? docs/octavius-connection-map-2026-12-28/animation-panels-qualification/panel-inventory.md
+? docs/octavius-connection-map-2026-12-28/animation-panels-qualification/qualification.md
+? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/12_CINEMATIC_PRODUCTION/OFS-20261223-AUDIO-MIX-10S-01-mix.wav
+? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/12_CINEMATIC_PRODUCTION/OFS-20261223-AUDIO-MIX-60S-02-mix.wav
+? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/audio_48k_stereo_10s.wav
+? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/fixture_1080p60_shortgop_5s.mp4
+? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/fixture_720p30_300s.mp4
+? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/fixture_720p30_intra_5s.mp4
+? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/fixture_720p30_longgop_10s.mp4
+? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/ramp10_ffv1.mkv
+? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/ramp10_hevc.mkv
+? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/ramp8_ffv1.mkv
+? docs/preview-native-presentation-qualification/BASELINE_STATUS.txt
+? docs/preview-native-presentation-qualification/BLACK_FRAME_INVESTIGATION.md
+? docs/preview-native-presentation-qualification/BLACK_FRAME_MEDIA_TRACE.jsonl
+? docs/preview-native-presentation-qualification/BLACK_FRAME_PATTERN_TRACE.jsonl
+? docs/preview-native-presentation-qualification/COMPOSITION_AND_SEEK_FOLLOWUP.md
+? docs/preview-native-presentation-qualification/FULLSCREEN_COMPOSITION_FOLLOWUP.md
+? docs/preview-native-presentation-qualification/NATIVE_OWNERSHIP_TRACE.jsonl
+? docs/preview-native-presentation-qualification/ROOT_CAUSE_AND_PROPOSAL.md
+? docs/preview-native-presentation-qualification/STAGE_A_NATIVE_TRACE.jsonl
+? docs/preview-native-presentation-qualification/STAGE_A_STATUS.md
+? docs/preview-native-presentation-qualification/production-qualification-20261228-222117/baseline.txt
+? docs/preview-native-presentation-qualification/production-qualification-20261228-222117/decoder-probe.rs
+? docs/preview-native-presentation-qualification/production-qualification-20261228-222117/decoder-probe.txt
+? docs/preview-native-presentation-qualification/production-qualification-20261228-222117/final-git-status.txt
+? docs/preview-native-presentation-qualification/production-qualification-20261228-222117/frontend-tests.txt
+? docs/preview-native-presentation-qualification/production-qualification-20261228-222117/fullscreen-frozen-hashes.txt
+? docs/preview-native-presentation-qualification/production-qualification-20261228-222117/git-status.txt
+? docs/preview-native-presentation-qualification/production-qualification-20261228-222117/media.txt
+? docs/preview-native-presentation-qualification/production-qualification-20261228-222117/native-tests.txt
+? docs/preview-native-presentation-qualification/production-qualification-20261228-222117/path-map.txt
+? docs/preview-native-presentation-qualification/production-qualification-20261228-222117/preview-baseline.txt
+? docs/preview-native-presentation-qualification/production-qualification-20261228-222117/production-frame-samples.csv
+? docs/preview-native-presentation-qualification/production-qualification-20261228-222117/production-native-trace.jsonl
+? docs/preview-native-presentation-qualification/production-qualification-20261228-222117/status-differences.txt
+? packaging/output.msi
+? rust/engine/crates/octavius-core/tests/fixtures/timeline-linked-boundaries.json
+? rust/export/crates/decoder/examples/preview_qualification.rs
+? rust/export/crates/gpu/src/surface/overlay.rs
+? rust/export/crates/protocol/src/vram.rs
+? rust/export/test_output.txt

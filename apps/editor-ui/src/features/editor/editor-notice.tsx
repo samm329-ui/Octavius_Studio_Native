@@ -15,6 +15,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { usePreviewOcclusion } from "./player/native-preview-occlusion";
 
 type NoticeKind = "info" | "confirm" | "prompt";
 
@@ -65,6 +66,7 @@ function dismiss(req: NoticeRequest, result: string | boolean): void {
 
 function NoticeDialog({ req }: { req: NoticeRequest }) {
   const [value, setValue] = useState(req.value ?? "");
+  const dialogSurface = usePreviewOcclusion<HTMLDivElement>();
 
   return (
     <div
@@ -72,6 +74,7 @@ function NoticeDialog({ req }: { req: NoticeRequest }) {
       onClick={() => dismiss(req, req.kind === "confirm" ? false : req.kind === "prompt" ? "" : true)}
     >
       <div
+        ref={dialogSurface}
         className="bg-popover border border-border rounded-lg shadow-2xl w-[340px] p-4 flex flex-col gap-3"
         onClick={(e) => e.stopPropagation()}
       >

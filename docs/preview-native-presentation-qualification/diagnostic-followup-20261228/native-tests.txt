@@ -1,0 +1,3432 @@
+warning: function `parse_cpu_model_linux` is never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\protocol\src\resource_pressure.rs:640:4
+    |
+640 | fn parse_cpu_model_linux(cpuinfo: &str) -> Option<String> {
+    |    ^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ner-protocol` (lib) generated 1 warning
+warning: unused import: `crate::is_tail_zone`
+ --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\tail.rs:6:5
+  |
+6 | use crate::is_tail_zone;
+  |     ^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `MAX_WINDOWS` is never used
+  --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\gstreamer_provider.rs:64:7
+   |
+64 | const MAX_WINDOWS: usize = 4;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `last_pts_ms` is never read
+    --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\gstreamer_provider.rs:1685:5
+     |
+1675 | pub struct GStreamerVideoProvider {
+     |            ---------------------- field in this struct
+...
+1685 |     last_pts_ms: f64,
+     |     ^^^^^^^^^^^
+
+warning: method `still_memo_retained_bytes` is never used
+    --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\gstreamer_provider.rs:1872:8
+     |
+1757 | impl GStreamerVideoProvider {
+     | --------------------------- method in this implementation
+...
+1872 |     fn still_memo_retained_bytes(&self) -> usize {
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `REANCHOR_LAG_FRAMES` is never used
+  --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\lag.rs:17:18
+   |
+17 | pub(crate) const REANCHOR_LAG_FRAMES: f64 = 4.0;
+   |                  ^^^^^^^^^^^^^^^^^^^
+
+warning: method `note_lag` is never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\lag.rs:100:19
+    |
+ 96 | impl Shared {
+    | ----------- method in this implementation
+...
+100 |     pub(crate) fn note_lag(&self, target_ms: f64, frame_duration_ms: f64) {
+    |                   ^^^^^^^^
+
+warning: associated functions `await_canonical_frame` and `take_canonical_frame` are never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\canonical.rs:164:19
+    |
+ 21 | impl StreamingVideoProvider {
+    | --------------------------- associated functions in this implementation
+...
+164 |     pub(crate) fn await_canonical_frame(
+    |                   ^^^^^^^^^^^^^^^^^^^^^
+...
+205 |     fn take_canonical_frame(
+    |        ^^^^^^^^^^^^^^^^^^^^
+
+warning: methods `spawn_canonical_stream` and `single_frame_fallback` are never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\process.rs:159:19
+    |
+ 85 | impl StreamingVideoProvider {
+    | --------------------------- methods in this implementation
+...
+159 |     pub(crate) fn spawn_canonical_stream(&self, seek_ms: f64) -> Result<Stream> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^
+...
+479 |     pub(crate) fn single_frame_fallback(&self, target_ms: f64) -> Result<VideoFrame> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^
+
+warning: methods `note_fallback_eos`, `resolve_tail_frame`, `prime_tail_frame`, and `dead_tail_step_back` are never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\tail.rs:167:19
+    |
+ 10 | impl StreamingVideoProvider {
+    | --------------------------- methods in this implementation
+...
+167 |     pub(crate) fn note_fallback_eos(&self, rescued_pts_ms: f64) {
+    |                   ^^^^^^^^^^^^^^^^^
+...
+183 |     pub(crate) fn resolve_tail_frame(
+    |                   ^^^^^^^^^^^^^^^^^^
+...
+248 |     pub(crate) fn prime_tail_frame(
+    |                   ^^^^^^^^^^^^^^^^
+...
+321 |     pub(crate) fn dead_tail_step_back(&self, target_ms: f64) -> f64 {
+    |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: method `live` is never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\types.rs:603:19
+    |
+596 | impl WindowLimiter {
+    | ------------------ method in this implementation
+...
+603 |     pub(crate) fn live(&self) -> usize {
+    |                   ^^^^
+
+warning: function `discard_is_lag` is never used
+  --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\windows.rs:15:15
+   |
+15 | pub(crate) fn discard_is_lag(
+   |               ^^^^^^^^^^^^^^
+
+warning: method `frame_index` is never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\windows.rs:701:19
+    |
+ 85 | impl StreamingVideoProvider {
+    | --------------------------- method in this implementation
+...
+701 |     pub(crate) fn frame_index(&self, time_ms: f64) -> i64 {
+    |                   ^^^^^^^^^^^
+
+warning: methods `with_color` and `memo_retained_bytes` are never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\video_provider.rs:487:19
+    |
+384 | impl VideoProvider {
+    | ------------------ methods in this implementation
+...
+487 |     pub(crate) fn with_color(mut self, color: DecodedColorMetadata) -> Self {
+    |                   ^^^^^^^^^^
+...
+564 |     pub(crate) fn memo_retained_bytes(&self) -> usize {
+    |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: `ner-decoder` (lib) generated 13 warnings (run `cargo fix --lib -p ner-decoder` to apply 1 suggestion)
+warning: unused import: `Clip`
+  --> D:\Octavius_Studio_Native\rust\export\crates\evaluation\src\interval_index.rs:25:20
+   |
+25 | use ner_snapshot::{Clip, ClipType, ProjectState, TransitionPlacement};
+   |                    ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `PxScale`
+ --> D:\Octavius_Studio_Native\rust\export\crates\evaluation\src\text_renderer\word_run.rs:1:31
+  |
+1 | use ab_glyph::{Font, FontRef, PxScale, ScaleFont};
+  |                               ^^^^^^^
+
+warning: use of deprecated associated function `skia_safe::surface::<impl skia_safe::RCHandle<skia_bindings::SkSurface>>::new_raster_n32_premul`: use surfaces::raster_n32_premul()
+   --> D:\Octavius_Studio_Native\rust\export\crates\evaluation\src\text_renderer\skia_paint.rs:266:35
+    |
+266 |     let Some(mut surf) = Surface::new_raster_n32_premul((w, h)) else { return };
+    |                                   ^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: use of deprecated associated function `skia_safe::gradient_shader::<impl skia_safe::RCHandle<skia_bindings::SkShader>>::radial_gradient`: Use gradient::shaders::radial_gradient() instead
+   --> D:\Octavius_Studio_Native\rust\export\crates\evaluation\src\text_renderer\skia_paint.rs:320:17
+    |
+320 |         Shader::radial_gradient(Point::new(cx, cy), r, colors.as_slice(), Some(&positions[..]), TileMode::Clamp, None, None)
+    |                 ^^^^^^^^^^^^^^^
+
+warning: use of deprecated associated function `skia_safe::gradient_shader::<impl skia_safe::RCHandle<skia_bindings::SkShader>>::linear_gradient`: Use gradient::shaders::linear_gradient() instead
+   --> D:\Octavius_Studio_Native\rust\export\crates\evaluation\src\text_renderer\skia_paint.rs:326:17
+    |
+326 |         Shader::linear_gradient(
+    |                 ^^^^^^^^^^^^^^^
+
+warning: use of deprecated associated function `skia_safe::surface::<impl skia_safe::RCHandle<skia_bindings::SkSurface>>::new_raster_n32_premul`: use surfaces::raster_n32_premul()
+   --> D:\Octavius_Studio_Native\rust\export\crates\evaluation\src\text_renderer\skia_paint.rs:446:36
+    |
+446 |             let surface = Surface::new_raster_n32_premul((canvas_w as i32, canvas_h as i32))
+    |                                    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: `ner-evaluation` (lib) generated 6 warnings (run `cargo fix --lib -p ner-evaluation` to apply 2 suggestions)
+warning: function `clamp_trim_value` is never used
+   --> D:\Octavius_Studio_Native\rust\engine\crates\octavius-core\src\reducer\clips.rs:137:15
+    |
+137 | pub(crate) fn clamp_trim_value(trim: TimeRange, lo: f64, hi: f64) -> TimeRange {
+    |               ^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `split_clip` is never used
+   --> D:\Octavius_Studio_Native\rust\engine\crates\octavius-core\src\reducer\clips.rs:415:15
+    |
+415 | pub(crate) fn split_clip(project: &mut Project, clip_id: &str, split_time_ms: f64) -> bool {
+    |               ^^^^^^^^^^
+
+warning: `octavius-core` (lib) generated 2 warnings
+warning: unused import: `wgpu::util::DeviceExt`
+ --> D:\Octavius_Studio_Native\rust\export\crates\gpu\src\executor\fp16.rs:9:5
+  |
+9 | use wgpu::util::DeviceExt;
+  |     ^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ner-gpu` (lib) generated 1 warning (run `cargo fix --lib -p ner-gpu` to apply 1 suggestion)
+warning: function `composite_block_transform` is never used
+  --> D:\Octavius_Studio_Native\rust\export\crates\renderer\src\transform.rs:19:15
+   |
+19 | pub(crate) fn composite_block_transform(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `try_zeroed_f64` is never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\renderer\src\types.rs:146:15
+    |
+146 | pub(crate) fn try_zeroed_f64(tag: &'static str, len: usize) -> anyhow::Result<Vec<f64>> {
+    |               ^^^^^^^^^^^^^^
+
+warning: methods `resident_bytes` and `clear` are never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\renderer\src\types.rs:466:19
+    |
+452 | impl TemporalFrameCache {
+    | ----------------------- methods in this implementation
+...
+466 |     pub(crate) fn resident_bytes(&self) -> usize {
+    |                   ^^^^^^^^^^^^^^
+...
+514 |     pub(crate) fn clear(&mut self) {
+    |                   ^^^^^
+
+warning: `ner-renderer` (lib) generated 3 warnings
+warning: unused import: `Resampler`
+   --> D:\Octavius_Studio_Native\rust\export\crates\audio\src\lib.rs:836:17
+    |
+836 |                 Resampler, SincFixedIn, SincInterpolationParameters, SincInterpolationType,
+    |                 ^^^^^^^^^
+    |
+    = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> D:\Octavius_Studio_Native\rust\export\crates\audio\src\lib.rs:687:13
+    |
+687 |         let mut format_reader = probed.format;
+    |             ----^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> D:\Octavius_Studio_Native\rust\export\crates\audio\src\lib.rs:1522:14
+     |
+1522 |         let (mut rack, tail_seconds) = if owned.is_empty() {
+     |              ----^^^^
+     |              |
+     |              help: remove this `mut`
+
+warning: method `insert_decoded` is never used
+  --> D:\Octavius_Studio_Native\rust\export\crates\audio\src\lib.rs:99:8
+   |
+65 | impl DecodedAudioCache {
+   | ---------------------- method in this implementation
+...
+99 |     fn insert_decoded(
+   |        ^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated functions `open` and `open_ffmpeg_pipe` are never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\audio\src\lib.rs:439:8
+    |
+438 | impl SourceReader {
+    | ----------------- associated functions in this implementation
+439 |     fn open(_mixer: &AudioMixer, path: &Path) -> Result<Self> {
+    |        ^^^^
+...
+468 |     fn open_ffmpeg_pipe(path: &Path) -> Result<Self> {
+    |        ^^^^^^^^^^^^^^^^
+
+warning: associated function `decode_audio_range_ffmpeg` is never used
+    --> D:\Octavius_Studio_Native\rust\export\crates\audio\src\lib.rs:2934:8
+     |
+1814 | impl AudioMixer {
+     | --------------- associated function in this implementation
+...
+2934 |     fn decode_audio_range_ffmpeg(
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `ner-audio` (lib) generated 6 warnings (run `cargo fix --lib -p ner-audio` to apply 3 suggestions)
+   Compiling ner-runtime v0.1.0 (D:\Octavius_Studio_Native\rust\export\crates\runtime)
+warning: unexpected `cfg` condition value: `ui`
+   --> D:\Octavius_Studio_Native\rust\engine\crates\craft-audio\src\lib.rs:112:7
+    |
+112 | #[cfg(feature = "ui")]
+    |       ^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `aac-decode`, `aac-encode`, `ac3-decode`, `ac3-encode`, `adpcm`, `alac-decode`, `alac-encode`, `decode`, `decode-native`, `dsd`, `eac3-encode`, `encode`, `flac-decode`, `flac-encode`, `g722`, `g726`, `gsm`, `gsm-decode`, `gsm-encode`, `lossless-encode`, `mp3-decode`, `mp3-encode`, `mpa-decode`, `mpa-encode`, `opus-decode`, `opus-encode`, `pcm-encode`, `peaks`, `qoa`, `qoa-decode`, `qoa-encode`, `rayon`, `s302m`, `sbc`, and `serde` and 4 more
+    = help: consider adding `ui` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: unexpected `cfg` condition value: `screen-testing`
+   --> D:\Octavius_Studio_Native\rust\engine\crates\craft-audio\src\lib.rs:885:7
+    |
+885 | #[cfg(feature = "screen-testing")]
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `aac-decode`, `aac-encode`, `ac3-decode`, `ac3-encode`, `adpcm`, `alac-decode`, `alac-encode`, `decode`, `decode-native`, `dsd`, `eac3-encode`, `encode`, `flac-decode`, `flac-encode`, `g722`, `g726`, `gsm`, `gsm-decode`, `gsm-encode`, `lossless-encode`, `mp3-decode`, `mp3-encode`, `mpa-decode`, `mpa-encode`, `opus-decode`, `opus-encode`, `pcm-encode`, `peaks`, `qoa`, `qoa-decode`, `qoa-encode`, `rayon`, `s302m`, `sbc`, and `serde` and 4 more
+    = help: consider adding `screen-testing` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: `craft-audio` (lib) generated 2 warnings
+warning: unused variable: `metrics_path`
+   --> D:\Octavius_Studio_Native\rust\export\crates\mds\src\integrations\opsharness.rs:191:9
+    |
+191 |     let metrics_path = write_metrics(&root, &samples)?;
+    |         ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_metrics_path`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `logs_path`
+   --> D:\Octavius_Studio_Native\rust\export\crates\mds\src\integrations\opsharness.rs:192:9
+    |
+192 |     let logs_path = write_logs(&root, &events)?;
+    |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_logs_path`
+
+warning: unused variable: `traces_path`
+   --> D:\Octavius_Studio_Native\rust\export\crates\mds\src\integrations\opsharness.rs:193:9
+    |
+193 |     let traces_path = write_traces(&root, &events)?;
+    |         ^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_traces_path`
+
+warning: function `write_manifest` is never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\mds\src\integrations\opsharness.rs:153:4
+    |
+153 | fn write_manifest(dir: &Path, files: &[String]) -> Result<String, String> {
+    |    ^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `octavius-mds` (lib) generated 4 warnings (run `cargo fix --lib -p octavius-mds` to apply 3 suggestions)
+warning: field `filename` is never read
+  --> D:\Octavius_Studio_Native\rust\engine\crates\octavius-captions\src\observability.rs:22:5
+   |
+21 | pub struct PipelineLogger {
+   |            -------------- field in this struct
+22 |     filename: String,
+   |     ^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `octavius-captions` (lib) generated 1 warning
+warning: function `temp_output_path` is never used
+  --> D:\Octavius_Studio_Native\rust\export\crates\runtime\src\validate.rs:49:15
+   |
+49 | pub(crate) fn temp_output_path(final_path: &Path, job_id: &str) -> PathBuf {
+   |               ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ner-runtime` (lib) generated 1 warning
+warning: octavius-tauri-shell@0.1.0: Pinned ONNX Runtime and DirectML verified
+warning: octavius-tauri-shell@0.1.0: browser runtime pinned: 10 files verified
+warning: octavius-tauri-shell@0.1.0: FFmpeg 9.0.2 pinned: ffmpeg=3256173f3f8bffd7 ffprobe=f0d36ecbbdd3bcfa
+warning: octavius-tauri-shell@0.1.0: GStreamer SDK present at C:\Users\jishu\AppData\Local\Programs\gstreamer\1.0\msvc_x86_64 (core + preview plugins verified)
+warning: unused import: `ViolationSeverity`
+  --> D:\Octavius_Studio_Native\rust\engine\crates\octavius-vcs\src\adapter\sequence.rs:12:32
+   |
+12 |     SubsystemState, Violation, ViolationSeverity,
+   |                                ^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `Track`
+ --> D:\Octavius_Studio_Native\rust\engine\crates\octavius-vcs\src\merge\entity.rs:3:45
+  |
+3 | use octavius_core::model::{Clip, TimeRange, Track};
+  |                                             ^^^^^
+
+warning: `octavius-vcs` (lib) generated 2 warnings (run `cargo fix --lib -p octavius-vcs` to apply 2 suggestions)
+   Compiling octavius-tauri-shell v0.1.0 (D:\Octavius_Studio_Native\apps\desktop\src-tauri)
+warning: unused import: `std::path::PathBuf`
+ --> src\browser\chromium_host\tests.rs:6:5
+  |
+6 | use std::path::PathBuf;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `super::*`
+ --> src\browser\chromium_host\tests.rs:8:5
+  |
+8 | use super::*;
+  |     ^^^^^^^^
+
+warning: unused import: `self`
+ --> src\browser\host\imp\windows_imp\mod.rs:6:5
+  |
+6 |     self, Cancellation, FairQueue, PerceiveSlotGuard, PerceiveSlots, Priority, TabQueues,
+  |     ^^^^
+
+warning: unused import: `super::tab::*`
+ --> src\browser\host\imp\windows_imp\ui_thread.rs:1:5
+  |
+1 | use super::tab::*;
+  |     ^^^^^^^^^^^^^
+
+warning: unused import: `super::shared_core::*`
+ --> src\browser\host\imp\windows_imp\ui_thread.rs:2:5
+  |
+2 | use super::shared_core::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::win32::*`
+ --> src\browser\host\imp\windows_imp\ui_thread.rs:3:5
+  |
+3 | use super::win32::*;
+  |     ^^^^^^^^^^^^^^^
+
+warning: unused import: `super::lifecycle::*`
+ --> src\browser\host\imp\windows_imp\ui_thread.rs:4:5
+  |
+4 | use super::lifecycle::*;
+  |     ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::placement_cdp::*`
+ --> src\browser\host\imp\windows_imp\ui_thread.rs:5:5
+  |
+5 | use super::placement_cdp::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::events_sync::*`
+ --> src\browser\host\imp\windows_imp\ui_thread.rs:6:5
+  |
+6 | use super::events_sync::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::ui_thread::*`
+ --> src\browser\host\imp\windows_imp\tab.rs:1:5
+  |
+1 | use super::ui_thread::*;
+  |     ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::shared_core::*`
+ --> src\browser\host\imp\windows_imp\tab.rs:2:5
+  |
+2 | use super::shared_core::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::win32::*`
+ --> src\browser\host\imp\windows_imp\tab.rs:3:5
+  |
+3 | use super::win32::*;
+  |     ^^^^^^^^^^^^^^^
+
+warning: unused import: `super::lifecycle::*`
+ --> src\browser\host\imp\windows_imp\tab.rs:4:5
+  |
+4 | use super::lifecycle::*;
+  |     ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::placement_cdp::*`
+ --> src\browser\host\imp\windows_imp\tab.rs:5:5
+  |
+5 | use super::placement_cdp::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::events_sync::*`
+ --> src\browser\host\imp\windows_imp\tab.rs:6:5
+  |
+6 | use super::events_sync::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::ui_thread::*`
+ --> src\browser\host\imp\windows_imp\shared_core.rs:1:5
+  |
+1 | use super::ui_thread::*;
+  |     ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::lifecycle::*`
+ --> src\browser\host\imp\windows_imp\shared_core.rs:4:5
+  |
+4 | use super::lifecycle::*;
+  |     ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::placement_cdp::*`
+ --> src\browser\host\imp\windows_imp\shared_core.rs:5:5
+  |
+5 | use super::placement_cdp::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::events_sync::*`
+ --> src\browser\host\imp\windows_imp\shared_core.rs:6:5
+  |
+6 | use super::events_sync::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::tab::*`
+ --> src\browser\host\imp\windows_imp\placement_cdp.rs:2:5
+  |
+2 | use super::tab::*;
+  |     ^^^^^^^^^^^^^
+
+warning: unused import: `super::lifecycle::*`
+ --> src\browser\host\imp\windows_imp\placement_cdp.rs:5:5
+  |
+5 | use super::lifecycle::*;
+  |     ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::tab::*`
+ --> src\browser\host\imp\windows_imp\events_sync.rs:2:5
+  |
+2 | use super::tab::*;
+  |     ^^^^^^^^^^^^^
+
+warning: unused import: `super::tab::*`
+ --> src\browser\host\imp\windows_imp\win32.rs:2:5
+  |
+2 | use super::tab::*;
+  |     ^^^^^^^^^^^^^
+
+warning: unused import: `super::lifecycle::*`
+ --> src\browser\host\imp\windows_imp\win32.rs:4:5
+  |
+4 | use super::lifecycle::*;
+  |     ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::placement_cdp::*`
+ --> src\browser\host\imp\windows_imp\win32.rs:5:5
+  |
+5 | use super::placement_cdp::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::events_sync::*`
+ --> src\browser\host\imp\windows_imp\win32.rs:6:5
+  |
+6 | use super::events_sync::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::placement_cdp::*`
+ --> src\browser\host\imp\windows_imp\tests.rs:6:5
+  |
+6 | use super::placement_cdp::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::events_sync::*`
+ --> src\browser\host\imp\windows_imp\tests.rs:7:5
+  |
+7 | use super::events_sync::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `ui_thread::*`
+  --> src\browser\host\imp\windows_imp\mod.rs:52:16
+   |
+52 | pub(crate) use ui_thread::*;
+   |                ^^^^^^^^^^^^
+
+warning: unused import: `lifecycle::*`
+  --> src\browser\host\imp\windows_imp\mod.rs:55:16
+   |
+55 | pub(crate) use lifecycle::*;
+   |                ^^^^^^^^^^^^
+
+warning: unused import: `placement_cdp::*`
+  --> src\browser\host\imp\windows_imp\mod.rs:56:16
+   |
+56 | pub(crate) use placement_cdp::*;
+   |                ^^^^^^^^^^^^^^^^
+
+warning: unused import: `events_sync::*`
+  --> src\browser\host\imp\windows_imp\mod.rs:57:16
+   |
+57 | pub(crate) use events_sync::*;
+   |                ^^^^^^^^^^^^^^
+
+warning: unused import: `win32::*`
+  --> src\browser\host\imp\windows_imp\mod.rs:58:16
+   |
+58 | pub(crate) use win32::*;
+   |                ^^^^^^^^
+
+warning: unused import: `super::*`
+ --> src\browser\host\tests\host_tests.rs:1:5
+  |
+1 | use super::*;
+  |     ^^^^^^^^
+
+warning: unused import: `super::*`
+ --> src\browser\host\tests\readiness_tests.rs:1:5
+  |
+1 | use super::*;
+  |     ^^^^^^^^
+
+warning: unused import: `crate::browser::host::*`
+ --> src\browser\host\tests\readiness_tests.rs:2:5
+  |
+2 | use crate::browser::host::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: duplicated attribute
+  --> src\browser\host\tests\tab_lifecycle_tests.rs:14:1
+   |
+14 | #[test]
+   | ^^^^^^^
+   |
+   = note: `#[warn(duplicate_macro_attributes)]` on by default
+
+warning: unused import: `std::sync::Arc`
+ --> src\browser\host\tests\tab_lifecycle_tests.rs:1:5
+  |
+1 | use std::sync::Arc;
+  |     ^^^^^^^^^^^^^^
+
+warning: unused import: `super::*`
+ --> src\browser\host\tests\cdp_purpose_tests.rs:1:5
+  |
+1 | use super::*;
+  |     ^^^^^^^^
+
+warning: unused import: `crate::browser::perception::model::PageElement`
+   --> src\browser\perception\cdp\correlation.rs:118:9
+    |
+118 |     use crate::browser::perception::model::PageElement;
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::*`
+ --> src\browser\runtime\tests.rs:3:5
+  |
+3 | use super::*;
+  |     ^^^^^^^^
+
+warning: unused import: `std::sync::Arc`
+ --> src\media_providers\tests\fixtures\common.rs:3:5
+  |
+3 | use std::sync::Arc;
+  |     ^^^^^^^^^^^^^^
+
+warning: unused imports: `ClipType` and `MediaAsset`
+ --> src\media_providers\tests\fixtures\common.rs:6:11
+  |
+6 |     Clip, ClipType, MediaAsset, Project, Transition, TransitionAlignment, TransitionEasing,
+  |           ^^^^^^^^  ^^^^^^^^^^
+
+warning: unused import: `std::sync::Arc`
+ --> src\media_providers\tests\fixtures\projects.rs:3:5
+  |
+3 | use std::sync::Arc;
+  |     ^^^^^^^^^^^^^^
+
+warning: unused imports: `ClipType`, `TransitionHandles`, and `Transition`
+ --> src\media_providers\tests\fixtures\projects.rs:6:11
+  |
+6 |     Clip, ClipType, MediaAsset, Project, Transition, TransitionAlignment, TransitionEasing,
+  |           ^^^^^^^^                       ^^^^^^^^^^
+7 |     TransitionHandles, TransitionPlacement,
+  |     ^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::media_providers::*`
+ --> src\media_providers\tests\fixtures\projects.rs:9:5
+  |
+9 | use crate::media_providers::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: glob import doesn't reexport anything with visibility `pub` because no imported item is public enough
+ --> src\media_providers\tests\fixtures\mod.rs:4:9
+  |
+4 | pub use common::*;
+  |         ^^^^^^^^^
+  |
+note: the most public imported item is `pub(crate)`
+ --> src\media_providers\tests\fixtures\mod.rs:4:9
+  |
+4 | pub use common::*;
+  |         ^^^^^^^^^
+  = help: reduce the glob import's visibility or increase visibility of imported items
+
+warning: glob import doesn't reexport anything with visibility `pub` because no imported item is public enough
+ --> src\media_providers\tests\fixtures\mod.rs:5:9
+  |
+5 | pub use projects::*;
+  |         ^^^^^^^^^^^
+  |
+note: the most public imported item is `pub(crate)`
+ --> src\media_providers\tests\fixtures\mod.rs:5:9
+  |
+5 | pub use projects::*;
+  |         ^^^^^^^^^^^
+  = help: reduce the glob import's visibility or increase visibility of imported items
+
+warning: unused import: `HashSet`
+ --> src\media_providers\tests\video_tests.rs:1:33
+  |
+1 | use std::collections::{HashMap, HashSet};
+  |                                 ^^^^^^^
+
+warning: unused import: `Path`
+ --> src\media_providers\tests\video_tests.rs:2:17
+  |
+2 | use std::path::{Path, PathBuf};
+  |                 ^^^^
+
+warning: unused import: `std::sync::Arc`
+ --> src\media_providers\tests\video_tests.rs:3:5
+  |
+3 | use std::sync::Arc;
+  |     ^^^^^^^^^^^^^^
+
+warning: unused imports: `Duration` and `Instant`
+ --> src\media_providers\tests\video_tests.rs:4:17
+  |
+4 | use std::time::{Duration, Instant};
+  |                 ^^^^^^^^  ^^^^^^^
+
+warning: unused imports: `ClipType`, `Clip`, `MediaAsset`, `Project`, `TransitionAlignment`, `TransitionEasing`, `TransitionHandles`, `TransitionPlacement`, and `Transition`
+ --> src\media_providers\tests\video_tests.rs:7:5
+  |
+7 |     Clip, ClipType, MediaAsset, Project, Transition, TransitionAlignment, TransitionEasing,
+  |     ^^^^  ^^^^^^^^  ^^^^^^^^^^  ^^^^^^^  ^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^
+8 |     TransitionHandles, TransitionPlacement,
+  |     ^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `parking_lot::Mutex`
+  --> src\media_providers\tests\video_tests.rs:10:5
+   |
+10 | use parking_lot::Mutex;
+   |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `HashMap` and `HashSet`
+ --> src\media_providers\tests\slot_tests.rs:1:24
+  |
+1 | use std::collections::{HashMap, HashSet};
+  |                        ^^^^^^^  ^^^^^^^
+
+warning: unused imports: `PathBuf` and `Path`
+ --> src\media_providers\tests\slot_tests.rs:2:17
+  |
+2 | use std::path::{Path, PathBuf};
+  |                 ^^^^  ^^^^^^^
+
+warning: unused imports: `Duration` and `Instant`
+ --> src\media_providers\tests\slot_tests.rs:4:17
+  |
+4 | use std::time::{Duration, Instant};
+  |                 ^^^^^^^^  ^^^^^^^
+
+warning: unused imports: `ClipType`, `Clip`, `MediaAsset`, `TransitionAlignment`, `TransitionEasing`, `TransitionHandles`, `TransitionPlacement`, and `Transition`
+ --> src\media_providers\tests\slot_tests.rs:7:5
+  |
+7 |     Clip, ClipType, MediaAsset, Project, Transition, TransitionAlignment, TransitionEasing,
+  |     ^^^^  ^^^^^^^^  ^^^^^^^^^^           ^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^
+8 |     TransitionHandles, TransitionPlacement,
+  |     ^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `parking_lot::Mutex`
+  --> src\media_providers\tests\slot_tests.rs:10:5
+   |
+10 | use parking_lot::Mutex;
+   |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `HashSet`
+ --> src\media_providers\tests\failure_tests.rs:1:33
+  |
+1 | use std::collections::{HashMap, HashSet};
+  |                                 ^^^^^^^
+
+warning: unused import: `Path`
+ --> src\media_providers\tests\failure_tests.rs:2:17
+  |
+2 | use std::path::{Path, PathBuf};
+  |                 ^^^^
+
+warning: unused imports: `ClipType`, `Clip`, `MediaAsset`, `Project`, `TransitionAlignment`, `TransitionEasing`, `TransitionHandles`, `TransitionPlacement`, and `Transition`
+ --> src\media_providers\tests\failure_tests.rs:8:5
+  |
+8 |     Clip, ClipType, MediaAsset, Project, Transition, TransitionAlignment, TransitionEasing,
+  |     ^^^^  ^^^^^^^^  ^^^^^^^^^^  ^^^^^^^  ^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^
+9 |     TransitionHandles, TransitionPlacement,
+  |     ^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `parking_lot::Mutex`
+  --> src\media_providers\tests\failure_tests.rs:11:5
+   |
+11 | use parking_lot::Mutex;
+   |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `HashMap` and `HashSet`
+ --> src\media_providers\tests\path_isolation_tests.rs:1:24
+  |
+1 | use std::collections::{HashMap, HashSet};
+  |                        ^^^^^^^  ^^^^^^^
+
+warning: unused import: `PathBuf`
+ --> src\media_providers\tests\path_isolation_tests.rs:2:23
+  |
+2 | use std::path::{Path, PathBuf};
+  |                       ^^^^^^^
+
+warning: unused import: `std::sync::Arc`
+ --> src\media_providers\tests\path_isolation_tests.rs:3:5
+  |
+3 | use std::sync::Arc;
+  |     ^^^^^^^^^^^^^^
+
+warning: unused imports: `Duration` and `Instant`
+ --> src\media_providers\tests\path_isolation_tests.rs:4:17
+  |
+4 | use std::time::{Duration, Instant};
+  |                 ^^^^^^^^  ^^^^^^^
+
+warning: unused imports: `ClipType`, `Clip`, `Project`, `TransitionAlignment`, `TransitionEasing`, `TransitionHandles`, `TransitionPlacement`, and `Transition`
+ --> src\media_providers\tests\path_isolation_tests.rs:7:5
+  |
+7 |     Clip, ClipType, MediaAsset, Project, Transition, TransitionAlignment, TransitionEasing,
+  |     ^^^^  ^^^^^^^^              ^^^^^^^  ^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^
+8 |     TransitionHandles, TransitionPlacement,
+  |     ^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `parking_lot::Mutex`
+  --> src\media_providers\tests\path_isolation_tests.rs:10:5
+   |
+10 | use parking_lot::Mutex;
+   |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `HashMap` and `HashSet`
+ --> src\media_providers\tests\asset_record_tests.rs:1:24
+  |
+1 | use std::collections::{HashMap, HashSet};
+  |                        ^^^^^^^  ^^^^^^^
+
+warning: unused import: `std::sync::Arc`
+ --> src\media_providers\tests\asset_record_tests.rs:3:5
+  |
+3 | use std::sync::Arc;
+  |     ^^^^^^^^^^^^^^
+
+warning: unused imports: `ClipType`, `Clip`, `MediaAsset`, `TransitionAlignment`, `TransitionEasing`, `TransitionHandles`, `TransitionPlacement`, and `Transition`
+ --> src\media_providers\tests\asset_record_tests.rs:7:5
+  |
+7 |     Clip, ClipType, MediaAsset, Project, Transition, TransitionAlignment, TransitionEasing,
+  |     ^^^^  ^^^^^^^^  ^^^^^^^^^^           ^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^
+8 |     TransitionHandles, TransitionPlacement,
+  |     ^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `parking_lot::Mutex`
+  --> src\media_providers\tests\asset_record_tests.rs:10:5
+   |
+10 | use parking_lot::Mutex;
+   |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::*`
+ --> src\preview_pipeline\tests.rs:4:9
+  |
+4 |     use super::*;
+  |         ^^^^^^^^
+
+warning: unused import: `crate::html_dom::*`
+   --> src\research.rs:292:9
+    |
+292 |     use crate::html_dom::*;
+    |         ^^^^^^^^^^^^^^^^^^
+
+warning: unused doc comment
+   --> src\playback_clock.rs:240:1
+    |
+240 | / /// Test-only seam that fires at the exact former lost-wakeup boundary: between
+241 | | /// the waker-generation snapshot and the armed-preroll read. A regression test
+242 | | /// arms a play (and notifies) from here, so the interleaving is deterministic
+243 | | /// instead of relying on a sleep. Production never installs the probe.
+    | |_----------------------------------------------------------------------^
+    |   |
+    |   rustdoc does not generate documentation for macro invocations
+    |
+    = help: to document an item produced by a macro, the macro must produce the documentation as part of its expansion
+    = note: `#[warn(unused_doc_comments)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `audio_lab::*`
+  --> src\commands\mod.rs:40:16
+   |
+40 | pub(crate) use audio_lab::*;
+   |                ^^^^^^^^^^^^
+
+warning: unused import: `clipping_import::*`
+  --> src\commands\mod.rs:46:16
+   |
+46 | pub(crate) use clipping_import::*;
+   |                ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `preview_stream::*`
+  --> src\commands\mod.rs:55:16
+   |
+55 | pub(crate) use preview_stream::*;
+   |                ^^^^^^^^^^^^^^^^^
+
+warning: unused import: `source_monitor::*`
+  --> src\commands\mod.rs:59:16
+   |
+59 | pub(crate) use source_monitor::*;
+   |                ^^^^^^^^^^^^^^^^^
+
+warning: unused import: `source_stream::*`
+  --> src\commands\mod.rs:60:16
+   |
+60 | pub(crate) use source_stream::*;
+   |                ^^^^^^^^^^^^^^^^
+
+warning: unused imports: `octavius_vcs_preview_begin`, `octavius_vcs_preview_end`, and `octavius_vcs_preview_frame`
+ --> src\app.rs:5:5
+  |
+5 |     octavius_vcs_preview_begin, octavius_vcs_preview_end, octavius_vcs_preview_frame,
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::sync::atomic::AtomicBool`
+ --> src\tests\helpers.rs:2:5
+  |
+2 | use std::sync::atomic::AtomicBool;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::sync::Arc`
+ --> src\tests\helpers.rs:3:5
+  |
+3 | use std::sync::Arc;
+  |     ^^^^^^^^^^^^^^
+
+warning: unused import: `crate::preview_loop::*`
+ --> src\tests\helpers.rs:5:5
+  |
+5 | use crate::preview_loop::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::preview_pipeline::*`
+ --> src\tests\helpers.rs:6:5
+  |
+6 | use crate::preview_pipeline::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `octavius_playback::scene::*`
+ --> src\tests\helpers.rs:8:5
+  |
+8 | use octavius_playback::scene::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::*`
+  --> src\tests\ab_4k_preview.rs:18:5
+   |
+18 | use crate::*;
+   |     ^^^^^^^^
+
+warning: unused import: `std::collections::HashMap`
+ --> src\tests\benchmark_timing_tests.rs:1:5
+  |
+1 | use std::collections::HashMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::path::PathBuf`
+ --> src\tests\benchmark_timing_tests.rs:2:5
+  |
+2 | use std::path::PathBuf;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::sync::atomic::AtomicBool`
+ --> src\tests\benchmark_timing_tests.rs:3:5
+  |
+3 | use std::sync::atomic::AtomicBool;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `octavius_playback::scene::*`
+ --> src\tests\benchmark_timing_tests.rs:9:5
+  |
+9 | use octavius_playback::scene::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::helpers::*`
+  --> src\tests\benchmark_timing_tests.rs:11:5
+   |
+11 | use super::helpers::*;
+   |     ^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::collections::HashMap`
+ --> src\tests\browser_perception_tests.rs:1:5
+  |
+1 | use std::collections::HashMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::path::PathBuf`
+ --> src\tests\browser_perception_tests.rs:2:5
+  |
+2 | use std::path::PathBuf;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::sync::atomic::AtomicBool`
+ --> src\tests\browser_perception_tests.rs:3:5
+  |
+3 | use std::sync::atomic::AtomicBool;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::sync::Arc`
+ --> src\tests\browser_perception_tests.rs:4:5
+  |
+4 | use std::sync::Arc;
+  |     ^^^^^^^^^^^^^^
+
+warning: unused import: `crate::preview_loop::*`
+ --> src\tests\browser_perception_tests.rs:6:5
+  |
+6 | use crate::preview_loop::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::preview_pipeline::*`
+ --> src\tests\browser_perception_tests.rs:8:5
+  |
+8 | use crate::preview_pipeline::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `octavius_playback::scene::*`
+  --> src\tests\browser_perception_tests.rs:10:5
+   |
+10 | use octavius_playback::scene::*;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::helpers::*`
+  --> src\tests\browser_perception_tests.rs:12:5
+   |
+12 | use super::helpers::*;
+   |     ^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::collections::HashMap`
+ --> src\tests\ipc_clipboard_tests.rs:1:5
+  |
+1 | use std::collections::HashMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::path::PathBuf`
+ --> src\tests\ipc_clipboard_tests.rs:2:5
+  |
+2 | use std::path::PathBuf;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::sync::atomic::AtomicBool`
+ --> src\tests\ipc_clipboard_tests.rs:3:5
+  |
+3 | use std::sync::atomic::AtomicBool;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::sync::Arc`
+ --> src\tests\ipc_clipboard_tests.rs:4:5
+  |
+4 | use std::sync::Arc;
+  |     ^^^^^^^^^^^^^^
+
+warning: unused import: `crate::preview_loop::*`
+ --> src\tests\ipc_clipboard_tests.rs:6:5
+  |
+6 | use crate::preview_loop::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::preview_pipeline::*`
+ --> src\tests\ipc_clipboard_tests.rs:7:5
+  |
+7 | use crate::preview_pipeline::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::*`
+ --> src\tests\ipc_clipboard_tests.rs:8:5
+  |
+8 | use crate::*;
+  |     ^^^^^^^^
+
+warning: unused import: `octavius_playback::scene::*`
+ --> src\tests\ipc_clipboard_tests.rs:9:5
+  |
+9 | use octavius_playback::scene::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::collections::HashMap`
+ --> src\tests\preview_pipeline_tests.rs:1:5
+  |
+1 | use std::collections::HashMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::path::PathBuf`
+ --> src\tests\preview_pipeline_tests.rs:2:5
+  |
+2 | use std::path::PathBuf;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::sync::atomic::AtomicBool`
+ --> src\tests\preview_pipeline_tests.rs:3:5
+  |
+3 | use std::sync::atomic::AtomicBool;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::sync::Arc`
+ --> src\tests\preview_pipeline_tests.rs:4:5
+  |
+4 | use std::sync::Arc;
+  |     ^^^^^^^^^^^^^^
+
+warning: unused import: `octavius_playback::scene::*`
+ --> src\tests\preview_pipeline_tests.rs:9:5
+  |
+9 | use octavius_playback::scene::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::preview_loop::*`
+  --> src\tests\rendering_identity_integration_tests.rs:10:5
+   |
+10 | use crate::preview_loop::*;
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::*`
+ --> src\tests\snap_session_tests.rs:9:5
+  |
+9 | use crate::*;
+  |     ^^^^^^^^
+
+warning: unused import: `std::collections::HashMap`
+ --> src\tests\state_cache_tests.rs:1:5
+  |
+1 | use std::collections::HashMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::path::PathBuf`
+ --> src\tests\state_cache_tests.rs:2:5
+  |
+2 | use std::path::PathBuf;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::sync::atomic::AtomicBool`
+ --> src\tests\state_cache_tests.rs:3:5
+  |
+3 | use std::sync::atomic::AtomicBool;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::preview_loop::*`
+ --> src\tests\state_cache_tests.rs:6:5
+  |
+6 | use crate::preview_loop::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::preview_pipeline::*`
+ --> src\tests\state_cache_tests.rs:7:5
+  |
+7 | use crate::preview_pipeline::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::collections::HashMap`
+ --> src\tests\storage_readback_tests.rs:1:5
+  |
+1 | use std::collections::HashMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::path::PathBuf`
+ --> src\tests\storage_readback_tests.rs:2:5
+  |
+2 | use std::path::PathBuf;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::sync::atomic::AtomicBool`
+ --> src\tests\storage_readback_tests.rs:3:5
+  |
+3 | use std::sync::atomic::AtomicBool;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::sync::Arc`
+ --> src\tests\storage_readback_tests.rs:4:5
+  |
+4 | use std::sync::Arc;
+  |     ^^^^^^^^^^^^^^
+
+warning: unused import: `octavius_playback::scene::*`
+ --> src\tests\storage_readback_tests.rs:9:5
+  |
+9 | use octavius_playback::scene::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::io::Write as _`
+   --> src\tests\storage_readback_tests.rs:368:9
+    |
+368 |     use std::io::Write as _;
+    |         ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::collections::HashMap`
+ --> src\tests\transport_tests.rs:1:5
+  |
+1 | use std::collections::HashMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::path::PathBuf`
+ --> src\tests\transport_tests.rs:2:5
+  |
+2 | use std::path::PathBuf;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::sync::atomic::AtomicBool`
+ --> src\tests\transport_tests.rs:3:5
+  |
+3 | use std::sync::atomic::AtomicBool;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::preview_pipeline::*`
+ --> src\tests\transport_tests.rs:7:5
+  |
+7 | use crate::preview_pipeline::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `octavius_playback::scene::*`
+ --> src\tests\transport_tests.rs:9:5
+  |
+9 | use octavius_playback::scene::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::preview_loop::*`
+ --> src\tests\worker_clock_tests.rs:6:5
+  |
+6 | use crate::preview_loop::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::preview_pipeline::*`
+ --> src\tests\worker_clock_tests.rs:8:5
+  |
+8 | use crate::preview_pipeline::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `octavius_playback::scene::*`
+  --> src\tests\worker_clock_tests.rs:10:5
+   |
+10 | use octavius_playback::scene::*;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `MatteFrameProvider`
+   --> src\tests\preview_matte_tests.rs:264:26
+    |
+264 |     use ner_mask_intel::{MatteFrameProvider, MediaTime};
+    |                          ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `MatteFrameProvider`
+   --> src\tests\preview_matte_tests.rs:373:51
+    |
+373 |     use ner_mask_intel::{MatteFormat, MatteFrame, MatteFrameProvider, MediaTime};
+    |                                                   ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `tauri::Manager`
+  --> src\tests\ipc_boundary_tests.rs:19:5
+   |
+19 | use tauri::Manager as _;
+   |     ^^^^^^^^^^^^^^
+
+warning: variable does not need to be mutable
+    --> src\browser\research_session.rs:1283:13
+     |
+1283 |         let mut session = session_with(&["https://a.example/1"]);
+     |             ----^^^^^^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> src\preview_pipeline\tests.rs:438:13
+    |
+438 |         let mut publish_and_tap = |index: u64, byte: u8| {
+    |             ----^^^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `t`
+   --> src\preview_render\service.rs:257:13
+    |
+257 |         let t = std::time::Instant::now();
+    |             ^ help: if this is intentional, prefix it with an underscore: `_t`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `context_id`
+    --> src\frame_stream.rs:1073:13
+     |
+1073 |         let context_id = stream.attach_channel(channel);
+     |             ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_context_id`
+
+warning: unused variable: `cache_ready_at`
+   --> src\state\render.rs:463:17
+    |
+463 |             let cache_ready_at = std::time::Instant::now();
+    |                 ^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_cache_ready_at`
+
+warning: variable does not need to be mutable
+   --> src\preview_loop\delivery.rs:177:19
+    |
+177 |         let Some((mut frame, descriptor, coalesced)) =
+    |                   ----^^^^^
+    |                   |
+    |                   help: remove this `mut`
+
+warning: value assigned to `hold_streak` is never read
+   --> src\preview_loop\render.rs:164:32
+    |
+164 |     let mut hold_streak: u64 = 0;
+    |                                ^ this value is reassigned later and never used
+...
+827 |         hold_streak = 0;
+    |         --------------- `hold_streak` is overwritten here before the previous value is read
+    |
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `invalidate` is never read
+   --> src\commands\browser_cmd\research_acquisition.rs:860:30
+    |
+860 |         let mut invalidate = false;
+    |                              ^^^^^ this value is reassigned later and never used
+...
+877 |             invalidate = true;
+    |             ----------------- `invalidate` is overwritten here before the previous value is read
+
+warning: variable does not need to be mutable
+   --> src\app.rs:832:45
+    |
+832 | ...                   if let Some(mut rec) = state.recovery_session.lock().take() {
+    |                                   ----^^^
+    |                                   |
+    |                                   help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\tests\benchmark_timing_tests.rs:672:9
+    |
+672 |     let mut miss_project_us: Vec<u64> = Vec::new();
+    |         ----^^^^^^^^^^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\tests\benchmark_timing_tests.rs:673:9
+    |
+673 |     let mut miss_eval_us: Vec<u64> = Vec::new();
+    |         ----^^^^^^^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\tests\benchmark_timing_tests.rs:674:9
+    |
+674 |     let mut miss_raster_us: Vec<u64> = Vec::new();
+    |         ----^^^^^^^^^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\tests\benchmark_timing_tests.rs:675:9
+    |
+675 |     let mut miss_composite_us: Vec<u64> = Vec::new();
+    |         ----^^^^^^^^^^^^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\tests\benchmark_timing_tests.rs:676:9
+    |
+676 |     let mut miss_render_us: Vec<u64> = Vec::new();
+    |         ----^^^^^^^^^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\tests\benchmark_timing_tests.rs:677:9
+    |
+677 |     let mut serve_us: Vec<u64> = Vec::new();
+    |         ----^^^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\tests\worker_clock_tests.rs:193:9
+    |
+193 |     let mut app = AppState::new();
+    |         ----^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: unused variable: `armed`
+   --> src\tests\worker_clock_tests.rs:859:9
+    |
+859 |     let armed = app.playback_preroll.lock().as_ref().cloned().expect("armed");
+    |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_armed`
+
+warning: type `media_providers::resolution::SourceSelection` is more private than the item `media_providers::cache::MediaProviderCache::snapshot_with_selection`
+   --> src\media_providers\cache.rs:201:5
+    |
+201 | /     pub fn snapshot_with_selection(
+202 | |         &self,
+203 | |         project: &Project,
+204 | |         deadline: Instant,
+205 | |         selection: SourceSelection,
+206 | |         registry: Option<&octavius_media::AssetRegistry>,
+207 | |     ) -> MediaSnapshot {
+    | |______________________^ method `media_providers::cache::MediaProviderCache::snapshot_with_selection` is reachable at visibility `pub`
+    |
+note: but type `media_providers::resolution::SourceSelection` is only usable at visibility `pub(crate)`
+   --> src\media_providers\resolution.rs:427:1
+    |
+427 | pub(crate) enum SourceSelection {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: `#[warn(private_interfaces)]` on by default
+
+warning: type `preview_loop::types::StillQuality` is more private than the item `still_acquisition_provider::StillAcquiringProvider::new`
+  --> src\state\still_acquisition_provider.rs:69:5
+   |
+69 | /     pub fn new(
+70 | |         shared: Arc<dyn FrameProvider>,
+71 | |         executor: Arc<StillExecutor>,
+72 | |         provider_key: String,
+...  |
+80 | |         job_cancel: Option<Arc<AtomicBool>>,
+81 | |     ) -> Self {
+   | |_____________^ associated function `still_acquisition_provider::StillAcquiringProvider::new` is reachable at visibility `pub`
+   |
+note: but type `preview_loop::types::StillQuality` is only usable at visibility `pub(crate)`
+  --> src\preview_loop\types.rs:79:1
+   |
+79 | pub(crate) enum StillQuality {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `preview_loop::types::StillQuality` is more private than the item `still_acquisition_types::StillRequest::quality`
+   --> src\state\still_acquisition_types.rs:139:5
+    |
+139 |     pub quality: StillQuality,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^ field `still_acquisition_types::StillRequest::quality` is reachable at visibility `pub`
+    |
+note: but type `preview_loop::types::StillQuality` is only usable at visibility `pub(crate)`
+   --> src\preview_loop\types.rs:79:1
+    |
+ 79 | pub(crate) enum StillQuality {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `context` is never used
+   --> src\browser\embedded.rs:599:8
+    |
+599 |     fn context() -> TransportContext {
+    |        ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `UiState` is never constructed
+  --> src\browser\host\imp\windows_imp\ui_thread.rs:54:19
+   |
+54 | pub(crate) struct UiState {
+   |                   ^^^^^^^
+
+warning: associated items `new` and `claim` are never used
+  --> src\browser\host\imp\windows_imp\ui_thread.rs:68:19
+   |
+67 | impl UiState {
+   | ------------ associated items in this implementation
+68 |     pub(crate) fn new() -> Self {
+   |                   ^^^
+...
+79 |     pub(crate) fn claim(&mut self, what: &str) -> Result<(), String> {
+   |                   ^^^^^
+
+warning: function `with_ui` is never used
+  --> src\browser\host\imp\windows_imp\ui_thread.rs:99:15
+   |
+99 | pub(crate) fn with_ui<T>(what: &str, work: impl FnOnce(&mut UiState) -> Result<T, String>) -> Result<T, String> {
+   |               ^^^^^^^
+
+warning: function `ui_controller` is never used
+   --> src\browser\host\imp\windows_imp\ui_thread.rs:112:15
+    |
+112 | pub(crate) fn ui_controller(id: &str) -> Option<ICoreWebView2Controller> {
+    |               ^^^^^^^^^^^^^
+
+warning: function `ui_store_or_close` is never used
+   --> src\browser\host\imp\windows_imp\ui_thread.rs:129:15
+    |
+129 | pub(crate) fn ui_store_or_close(
+    |               ^^^^^^^^^^^^^^^^^
+
+warning: field `child` is never read
+  --> src\browser\host\imp\windows_imp\tab.rs:32:12
+   |
+30 | pub(crate) struct Tab {
+   |                   --- field in this struct
+31 | pub(crate) id: String,
+32 | pub(crate) child: isize,
+   |            ^^^^^
+   |
+   = note: `Tab` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: methods `note_navigation_started`, `note_navigation_completed`, `note_title`, and `note_document` are never used
+   --> src\browser\host\imp\windows_imp\tab.rs:109:15
+    |
+ 48 | impl Tab {
+    | -------- methods in this implementation
+...
+109 | pub(crate) fn note_navigation_started(&mut self, url: &str) {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^
+...
+120 | pub(crate) fn note_navigation_completed(&mut self, success: bool) {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+125 | pub(crate) fn note_title(&mut self, title: &str) {
+    |               ^^^^^^^^^^
+...
+136 | pub(crate) fn note_document(&mut self, url: Option<&str>, title: Option<&str>) {
+    |               ^^^^^^^^^^^^^
+
+warning: constant `HOST_TAB_NOT_FOUND` is never used
+   --> src\browser\host\imp\windows_imp\tab.rs:153:7
+    |
+153 | const HOST_TAB_NOT_FOUND: &str = "BROWSER_HOST_TAB_NOT_FOUND";
+    |       ^^^^^^^^^^^^^^^^^^
+
+warning: multiple fields are never read
+   --> src\browser\host\imp\windows_imp\shared_core.rs:18:16
+    |
+ 13 | pub struct Shared {
+    |            ------ fields in this struct
+...
+ 18 |     pub(crate) env_ready: Mutex<bool>,
+    |                ^^^^^^^^^
+ 19 |     pub(crate) tabs: Mutex<Vec<Tab>>,
+    |                ^^^^
+ 20 |     /// Index into `tabs` of the visible tab. `None` means "no tabs".
+ 21 |     pub(crate) active: Mutex<Option<usize>>,
+    |                ^^^^^^
+...
+ 25 |     pub(crate) next_tab: Mutex<u64>,
+    |                ^^^^^^^^
+...
+ 29 |     pub(crate) bounds: Mutex<PhysicalRect>,
+    |                ^^^^^^
+ 30 |     pub(crate) visible: Mutex<bool>,
+    |                ^^^^^^^
+ 31 |     pub(crate) profile: Mutex<Option<PathBuf>>,
+    |                ^^^^^^^
+...
+ 34 |     pub(crate) gate: Mutex<()>,
+    |                ^^^^
+...
+ 44 |     pub(crate) app_handle: Mutex<Option<tauri::AppHandle>>,
+    |                ^^^^^^^^^^
+...
+ 53 |     pub(crate) downloads: Mutex<Vec<DownloadRecord>>,
+    |                ^^^^^^^^^
+...
+ 57 |     pub(crate) attention: Mutex<HashMap<String, AttentionKind>>,
+    |                ^^^^^^^^^
+...
+ 61 |     pub(crate) interaction: Mutex<InteractionMonitor>,
+    |                ^^^^^^^^^^^
+...
+ 64 |     pub(crate) human_seq: std::sync::atomic::AtomicU64,
+    |                ^^^^^^^^^
+...
+ 73 |     pub(crate) queues: TabQueues,
+    |                ^^^^^^
+...
+ 86 |     pub(crate) perceiving: PerceiveSlots,
+    |                ^^^^^^^^^^
+...
+ 91 |     pub(crate) view_seq: std::sync::atomic::AtomicU64,
+    |                ^^^^^^^^
+...
+ 94 | pub(crate) session_generation: std::sync::atomic::AtomicU64,
+    |            ^^^^^^^^^^^^^^^^^^
+...
+ 98 |     pub(crate) readiness: Mutex<BrowserReadiness>,
+    |                ^^^^^^^^^
+...
+107 |     pub(crate) download_seq: std::sync::atomic::AtomicU64,
+    |                ^^^^^^^^^^^^
+...
+116 |     pub(crate) origin_floor: std::sync::atomic::AtomicU8,
+    |                ^^^^^^^^^^^^
+
+warning: function `note_view` is never used
+   --> src\browser\host\imp\windows_imp\shared_core.rs:162:15
+    |
+162 | pub(crate) fn note_view(host: &Arc<Shared>) {
+    |               ^^^^^^^^^
+
+warning: function `note_session` is never used
+   --> src\browser\host\imp\windows_imp\shared_core.rs:180:15
+    |
+180 | pub(crate) fn note_session(host: &Arc<Shared>) {
+    |               ^^^^^^^^^^^^
+
+warning: function `note_readiness` is never used
+   --> src\browser\host\imp\windows_imp\shared_core.rs:188:15
+    |
+188 | pub(crate) fn note_readiness(host: &Arc<Shared>, event: ReadinessEvent) {
+    |               ^^^^^^^^^^^^^^
+
+warning: function `queue_for` is never used
+   --> src\browser\host\imp\windows_imp\shared_core.rs:203:15
+    |
+203 | pub(crate) fn queue_for(host: &Arc<Shared>, tab: Option<&str>) -> Arc<FairQueue> {
+    |               ^^^^^^^^^
+
+warning: function `acquire_perceive` is never used
+   --> src\browser\host\imp\windows_imp\shared_core.rs:212:15
+    |
+212 | pub(crate) fn acquire_perceive(host: &Arc<Shared>, tab: Option<&str>) -> PerceiveSlotGuard {
+    |               ^^^^^^^^^^^^^^^^
+
+warning: function `reset_cancel` is never used
+   --> src\browser\host\imp\windows_imp\shared_core.rs:225:8
+    |
+225 | pub fn reset_cancel(host: &Arc<Shared>) {
+    |        ^^^^^^^^^^^^
+
+warning: function `cancellation` is never used
+   --> src\browser\host\imp\windows_imp\shared_core.rs:233:8
+    |
+233 | pub fn cancellation(host: &Arc<Shared>) -> Cancellation {
+    |        ^^^^^^^^^^^^
+
+warning: function `perceive_slot` is never used
+   --> src\browser\host\imp\windows_imp\shared_core.rs:242:8
+    |
+242 | pub fn perceive_slot(
+    |        ^^^^^^^^^^^^^
+
+warning: function `admission_floor` is never used
+   --> src\browser\host\imp\windows_imp\shared_core.rs:255:8
+    |
+255 | pub fn admission_floor(
+    |        ^^^^^^^^^^^^^^^
+
+warning: function `perception_in_flight` is never used
+   --> src\browser\host\imp\windows_imp\shared_core.rs:264:8
+    |
+264 | pub fn perception_in_flight(host: &Arc<Shared>, tab: Option<&str>) -> bool {
+    |        ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `is_live` is never used
+   --> src\browser\host\imp\windows_imp\shared_core.rs:272:8
+    |
+272 | pub fn is_live(host: &Arc<Shared>) -> bool {
+    |        ^^^^^^^
+
+warning: function `active_tab_id` is never used
+   --> src\browser\host\imp\windows_imp\shared_core.rs:276:8
+    |
+276 | pub fn active_tab_id(host: &Arc<Shared>) -> Option<String> {
+    |        ^^^^^^^^^^^^^
+
+warning: function `tab_index` is never used
+   --> src\browser\host\imp\windows_imp\shared_core.rs:285:15
+    |
+285 | pub(crate) fn tab_index(host: &Arc<Shared>, tab: Option<&str>) -> Result<usize, String> {
+    |               ^^^^^^^^^
+
+warning: function `ensure` is never used
+ --> src\browser\host\imp\windows_imp\lifecycle.rs:9:8
+  |
+9 | pub fn ensure(
+  |        ^^^^^^
+
+warning: function `quarantine_profile` is never used
+   --> src\browser\host\imp\windows_imp\lifecycle.rs:162:8
+    |
+162 | pub fn quarantine_profile(profile: &std::path::Path) -> bool {
+    |        ^^^^^^^^^^^^^^^^^^
+
+warning: function `ensure_environment` is never used
+   --> src\browser\host\imp\windows_imp\lifecycle.rs:207:15
+    |
+207 | pub(crate) fn ensure_environment(
+    |               ^^^^^^^^^^^^^^^^^^
+
+warning: function `create_tab_inner` is never used
+   --> src\browser\host\imp\windows_imp\lifecycle.rs:314:15
+    |
+314 | pub(crate) fn create_tab_inner(
+    |               ^^^^^^^^^^^^^^^^
+
+warning: function `create_tab` is never used
+   --> src\browser\host\imp\windows_imp\lifecycle.rs:570:8
+    |
+570 | pub fn create_tab(
+    |        ^^^^^^^^^^
+
+warning: function `switch_tab` is never used
+   --> src\browser\host\imp\windows_imp\lifecycle.rs:621:8
+    |
+621 | pub fn switch_tab(
+    |        ^^^^^^^^^^
+
+warning: function `close_tab` is never used
+   --> src\browser\host\imp\windows_imp\lifecycle.rs:658:8
+    |
+658 | pub fn close_tab(
+    |        ^^^^^^^^^
+
+warning: function `list_tabs` is never used
+   --> src\browser\host\imp\windows_imp\lifecycle.rs:728:8
+    |
+728 | pub fn list_tabs(host: &Arc<Shared>, app: &tauri::AppHandle) -> Vec<super::TabInfo> {
+    |        ^^^^^^^^^
+
+warning: function `set_child_visible` is never used
+  --> src\browser\host\imp\windows_imp\placement_cdp.rs:11:15
+   |
+11 | pub(crate) fn set_child_visible(child: isize, visible: bool) -> Result<(), String> {
+   |               ^^^^^^^^^^^^^^^^^
+
+warning: function `set_region` is never used
+  --> src\browser\host\imp\windows_imp\placement_cdp.rs:24:8
+   |
+24 | pub fn set_region(
+   |        ^^^^^^^^^^
+
+warning: function `set_visible` is never used
+  --> src\browser\host\imp\windows_imp\placement_cdp.rs:42:8
+   |
+42 | pub fn set_visible(
+   |        ^^^^^^^^^^^
+
+warning: function `focus_active_tab` is never used
+  --> src\browser\host\imp\windows_imp\placement_cdp.rs:64:8
+   |
+64 | pub fn focus_active_tab(
+   |        ^^^^^^^^^^^^^^^^
+
+warning: function `set_surface` is never used
+  --> src\browser\host\imp\windows_imp\placement_cdp.rs:95:8
+   |
+95 | pub fn set_surface(
+   |        ^^^^^^^^^^^
+
+warning: function `cdp` is never used
+   --> src\browser\host\imp\windows_imp\placement_cdp.rs:155:8
+    |
+155 | pub fn cdp(
+    |        ^^^
+
+warning: function `cdp_for` is never used
+   --> src\browser\host\imp\windows_imp\placement_cdp.rs:167:8
+    |
+167 | pub fn cdp_for(
+    |        ^^^^^^^
+
+warning: function `navigate` is never used
+   --> src\browser\host\imp\windows_imp\placement_cdp.rs:321:8
+    |
+321 | pub fn navigate(
+    |        ^^^^^^^^
+
+warning: function `session_info` is never used
+   --> src\browser\host\imp\windows_imp\placement_cdp.rs:355:8
+    |
+355 | pub fn session_info(host: &Arc<Shared>, app: &tauri::AppHandle) -> HostSessionInfo {
+    |        ^^^^^^^^^^^^
+
+warning: function `active_child` is never used
+   --> src\browser\host\imp\windows_imp\placement_cdp.rs:416:15
+    |
+416 | pub(crate) fn active_child(host: &Arc<Shared>) -> Option<i64> {
+    |               ^^^^^^^^^^^^
+
+warning: function `active_child_handle` is never used
+   --> src\browser\host\imp\windows_imp\placement_cdp.rs:422:8
+    |
+422 | pub fn active_child_handle(host: &Arc<Shared>) -> Option<isize> {
+    |        ^^^^^^^^^^^^^^^^^^^
+
+warning: function `describe_tab` is never used
+   --> src\browser\host\imp\windows_imp\placement_cdp.rs:442:15
+    |
+442 | pub(crate) fn describe_tab(host: &Arc<Shared>, app: &tauri::AppHandle, id: &str) -> super::TabInfo {
+    |               ^^^^^^^^^^^^
+
+warning: function `cached_tabs` is never used
+   --> src\browser\host\imp\windows_imp\placement_cdp.rs:489:15
+    |
+489 | pub(crate) fn cached_tabs(host: &Arc<Shared>, active_id: Option<&str>) -> Vec<super::TabInfo> {
+    |               ^^^^^^^^^^^
+
+warning: function `destroy` is never used
+ --> src\browser\host\imp\windows_imp\events_sync.rs:9:8
+  |
+9 | pub fn destroy(host: &Arc<Shared>, app: &tauri::AppHandle) -> Result<(), String> {
+  |        ^^^^^^^
+
+warning: function `subscribe_tab_events` is never used
+  --> src\browser\host\imp\windows_imp\events_sync.rs:79:15
+   |
+79 | pub(crate) fn subscribe_tab_events(
+   |               ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `subscribe_download_progress` is never used
+   --> src\browser\host\imp\windows_imp\events_sync.rs:311:15
+    |
+311 | pub(crate) fn subscribe_download_progress(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `update_download_from_operation` is never used
+   --> src\browser\host\imp\windows_imp\events_sync.rs:342:15
+    |
+342 | pub(crate) fn update_download_from_operation(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `note_navigation_started` is never used
+   --> src\browser\host\imp\windows_imp\events_sync.rs:393:15
+    |
+393 | pub(crate) fn note_navigation_started(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `note_navigation_completed` is never used
+   --> src\browser\host\imp\windows_imp\events_sync.rs:416:15
+    |
+416 | pub(crate) fn note_navigation_completed(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `note_title` is never used
+   --> src\browser\host\imp\windows_imp\events_sync.rs:436:15
+    |
+436 | pub(crate) fn note_title(host: &Arc<Shared>, app: &tauri::AppHandle, tab_id: &str, title: &str) {
+    |               ^^^^^^^^^^
+
+warning: function `note_attention` is never used
+   --> src\browser\host\imp\windows_imp\events_sync.rs:451:15
+    |
+451 | pub(crate) fn note_attention(
+    |               ^^^^^^^^^^^^^^
+
+warning: function `next_download_id` is never used
+   --> src\browser\host\imp\windows_imp\events_sync.rs:470:15
+    |
+470 | pub(crate) fn next_download_id(host: &Arc<Shared>) -> String {
+    |               ^^^^^^^^^^^^^^^^
+
+warning: function `record_download` is never used
+   --> src\browser\host\imp\windows_imp\events_sync.rs:479:15
+    |
+479 | pub(crate) fn record_download(host: &Arc<Shared>, record: DownloadRecord) {
+    |               ^^^^^^^^^^^^^^^
+
+warning: function `session_info_cached` is never used
+   --> src\browser\host\imp\windows_imp\events_sync.rs:493:8
+    |
+493 | pub fn session_info_cached(host: &Arc<Shared>, _app: &tauri::AppHandle) -> HostSessionInfo {
+    |        ^^^^^^^^^^^^^^^^^^^
+
+warning: function `emit_cached_host_state` is never used
+   --> src\browser\host\imp\windows_imp\events_sync.rs:551:15
+    |
+551 | pub(crate) fn emit_cached_host_state(host: &Arc<Shared>, app: &tauri::AppHandle) {
+    |               ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `downloads_snapshot` is never used
+   --> src\browser\host\imp\windows_imp\events_sync.rs:556:8
+    |
+556 | pub fn downloads_snapshot(host: &Arc<Shared>) -> Vec<DownloadRecord> {
+    |        ^^^^^^^^^^^^^^^^^^
+
+warning: function `waiting_for_user` is never used
+   --> src\browser\host\imp\windows_imp\events_sync.rs:561:8
+    |
+561 | pub fn waiting_for_user(host: &Arc<Shared>) -> bool {
+    |        ^^^^^^^^^^^^^^^^
+
+warning: function `tab_url` is never used
+   --> src\browser\host\imp\windows_imp\events_sync.rs:568:8
+    |
+568 | pub fn tab_url(host: &Arc<Shared>, tab: &str) -> Option<String> {
+    |        ^^^^^^^
+
+warning: function `tab_title` is never used
+   --> src\browser\host\imp\windows_imp\events_sync.rs:576:8
+    |
+576 | pub fn tab_title(host: &Arc<Shared>, tab: &str) -> Option<String> {
+    |        ^^^^^^^^^
+
+warning: function `install_input_observer` is never used
+   --> src\browser\host\imp\windows_imp\events_sync.rs:597:15
+    |
+597 | pub(crate) fn install_input_observer(child: isize, host: &Arc<Shared>) {
+    |               ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `INPUT_SUBCLASS_ID` is never used
+   --> src\browser\host\imp\windows_imp\events_sync.rs:619:7
+    |
+619 | const INPUT_SUBCLASS_ID: usize = 0x4F43_5441;
+    |       ^^^^^^^^^^^^^^^^^
+
+warning: function `input_subclass_proc` is never used
+   --> src\browser\host\imp\windows_imp\events_sync.rs:625:27
+    |
+625 | unsafe extern "system" fn input_subclass_proc(
+    |                           ^^^^^^^^^^^^^^^^^^^
+
+warning: function `note_input_signal` is never used
+   --> src\browser\host\imp\windows_imp\events_sync.rs:651:15
+    |
+651 | pub(crate) fn note_input_signal(host: &Arc<Shared>, signal: InputSignal) {
+    |               ^^^^^^^^^^^^^^^^^
+
+warning: function `note_agent_action` is never used
+   --> src\browser\host\imp\windows_imp\events_sync.rs:666:8
+    |
+666 | pub fn note_agent_action(host: &Arc<Shared>) {
+    |        ^^^^^^^^^^^^^^^^^
+
+warning: function `human_seq` is never used
+   --> src\browser\host\imp\windows_imp\events_sync.rs:672:8
+    |
+672 | pub fn human_seq(host: &Arc<Shared>) -> u64 {
+    |        ^^^^^^^^^
+
+warning: function `apply_plan` is never used
+   --> src\browser\host\imp\windows_imp\events_sync.rs:682:15
+    |
+682 | pub(crate) fn apply_plan(host: &Arc<Shared>, plan: RegionPlan) -> Result<(), String> {
+    |               ^^^^^^^^^^
+
+warning: function `focus_child` is never used
+  --> src\browser\host\imp\windows_imp\win32.rs:22:15
+   |
+22 | pub(crate) fn focus_child(child: isize, controller: &ICoreWebView2Controller) {
+   |               ^^^^^^^^^^^
+
+warning: function `active_tab` is never used
+  --> src\browser\host\imp\windows_imp\win32.rs:36:15
+   |
+36 | pub(crate) fn active_tab(host: &Arc<Shared>) -> Option<(isize, ICoreWebView2Controller)> {
+   |               ^^^^^^^^^^
+
+warning: function `apply_visible` is never used
+  --> src\browser\host\imp\windows_imp\win32.rs:51:15
+   |
+51 | pub(crate) fn apply_visible(host: &Arc<Shared>, visible: bool) -> Result<(), String> {
+   |               ^^^^^^^^^^^^^
+
+warning: function `resolve_controller` is never used
+  --> src\browser\host\imp\windows_imp\win32.rs:72:15
+   |
+72 | pub(crate) fn resolve_controller(
+   |               ^^^^^^^^^^^^^^^^^^
+
+warning: function `on_ui_thread` is never used
+   --> src\browser\host\imp\windows_imp\win32.rs:102:15
+    |
+102 | pub(crate) fn on_ui_thread<T, F>(app: &tauri::AppHandle, what: &str, work: F) -> Result<T, String>
+    |               ^^^^^^^^^^^^
+
+warning: function `wait` is never used
+   --> src\browser\host\imp\windows_imp\win32.rs:158:15
+    |
+158 | pub(crate) fn wait<T>(
+    |               ^^^^
+
+warning: function `parent_window` is never used
+   --> src\browser\host\imp\windows_imp\win32.rs:209:15
+    |
+209 | pub(crate) fn parent_window(app: &tauri::AppHandle) -> Result<isize, String> {
+    |               ^^^^^^^^^^^^^
+
+warning: function `client_viewport` is never used
+   --> src\browser\host\imp\windows_imp\win32.rs:220:15
+    |
+220 | pub(crate) fn client_viewport(parent: isize) -> Result<Viewport, String> {
+    |               ^^^^^^^^^^^^^^^
+
+warning: function `webview_origin` is never used
+   --> src\browser\host\imp\windows_imp\win32.rs:239:15
+    |
+239 | pub(crate) fn webview_origin(platform: &PlatformWebview) -> (i32, i32) {
+    |               ^^^^^^^^^^^^^^
+
+warning: function `parent_client_to_screen` is never used
+   --> src\browser\host\imp\windows_imp\win32.rs:255:15
+    |
+255 | pub(crate) fn parent_client_to_screen(parent: isize) -> (i32, i32) {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `child_screen_rect` is never used
+   --> src\browser\host\imp\windows_imp\win32.rs:270:15
+    |
+270 | pub(crate) fn child_screen_rect(child: isize) -> Option<crate::browser::region::PhysicalRect> {
+    |               ^^^^^^^^^^^^^^^^^
+
+warning: function `geometry_proof` is never used
+   --> src\browser\host\imp\windows_imp\win32.rs:305:8
+    |
+305 | pub fn geometry_proof(
+    |        ^^^^^^^^^^^^^^
+
+warning: function `child_window_proc` is never used
+   --> src\browser\host\imp\windows_imp\win32.rs:376:27
+    |
+376 | unsafe extern "system" fn child_window_proc(
+    |                           ^^^^^^^^^^^^^^^^^
+
+warning: function `create_child` is never used
+   --> src\browser\host\imp\windows_imp\win32.rs:387:15
+    |
+387 | pub(crate) fn create_child(parent: isize) -> Result<isize, String> {
+    |               ^^^^^^^^^^^^
+
+warning: function `wide` is never used
+   --> src\browser\host\imp\windows_imp\win32.rs:431:15
+    |
+431 | pub(crate) fn wide(value: &str) -> Vec<u16> {
+    |               ^^^^
+
+warning: function `emit_state` is never used
+   --> src\mds.rs:314:15
+    |
+314 | pub(crate) fn emit_state(app: &tauri::AppHandle, status: &serde_json::Value) {
+    |               ^^^^^^^^^^
+
+warning: function `pause_session` is never used
+   --> src\mds.rs:363:15
+    |
+363 | pub(crate) fn pause_session() -> Result<serde_json::Value, String> {
+    |               ^^^^^^^^^^^^^
+
+warning: function `resume_session` is never used
+   --> src\mds.rs:372:15
+    |
+372 | pub(crate) fn resume_session() -> Result<serde_json::Value, String> {
+    |               ^^^^^^^^^^^^^^
+
+warning: methods `set_output_id` and `set_revision` are never used
+   --> src\mds.rs:431:19
+    |
+394 | impl SpanGuard {
+    | -------------- methods in this implementation
+...
+431 |     pub(crate) fn set_output_id(&mut self, output_id: impl Into<String>) {
+    |                   ^^^^^^^^^^^^^
+...
+437 |     pub(crate) fn set_revision(&mut self, revision: u64) {
+    |                   ^^^^^^^^^^^^
+
+warning: function `parse_profile` is never used
+   --> src\mds.rs:837:15
+    |
+837 | pub(crate) fn parse_profile(raw: Option<&str>) -> Result<MeasurementProfile, String> {
+    |               ^^^^^^^^^^^^^
+
+warning: function `pid_is_alive` is never used
+  --> src\process_lifecycle.rs:29:15
+   |
+29 | pub(crate) fn pid_is_alive(pid: u32) -> bool {
+   |               ^^^^^^^^^^^^
+
+warning: function `sweep_project_staging` is never used
+  --> src\process_lifecycle.rs:59:15
+   |
+59 | pub(crate) fn sweep_project_staging(dir: &Path) -> StagingSweepReport {
+   |               ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `sweep_all_project_staging` is never used
+  --> src\process_lifecycle.rs:81:15
+   |
+81 | pub(crate) fn sweep_all_project_staging(projects_root: &Path) -> StagingSweepReport {
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: method `abandon` is never used
+   --> src\process_lifecycle.rs:564:12
+    |
+476 | impl WorkerSupervisor {
+    | --------------------- method in this implementation
+...
+564 |     pub fn abandon(&self, worker_id: WorkerId) -> bool {
+    |            ^^^^^^^
+
+warning: field `lease` is never read
+  --> src\preview_render\reader.rs:77:5
+   |
+69 | struct SegmentSlot {
+   |        ----------- field in this struct
+...
+77 |     lease: ReaderLease,
+   |     ^^^^^
+
+warning: struct `OcclusionRect` is never constructed
+  --> src\preview_surface\mod.rs:28:19
+   |
+28 | pub(crate) struct OcclusionRect {
+   |                   ^^^^^^^^^^^^^
+
+warning: function `present_diagnostic_pattern` is never used
+  --> src\preview_surface\mod.rs:45:4
+   |
+45 | fn present_diagnostic_pattern(state: &AppState) {
+   |    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `attach` is never used
+   --> src\preview_surface\mod.rs:233:15
+    |
+233 | pub(crate) fn attach(app: &tauri::AppHandle, state: &AppState) -> Result<PreviewSurfaceStatus, String> {
+    |               ^^^^^^
+
+warning: function `set_bounds` is never used
+   --> src\preview_surface\mod.rs:255:15
+    |
+255 | pub(crate) fn set_bounds(
+    |               ^^^^^^^^^^
+
+warning: function `set_visible` is never used
+   --> src\preview_surface\mod.rs:365:15
+    |
+365 | pub(crate) fn set_visible(
+    |               ^^^^^^^^^^^
+
+warning: function `octavius_preview_surface_attach` is never used
+  --> src\preview_surface\commands.rs:14:15
+   |
+14 | pub(crate) fn octavius_preview_surface_attach(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_preview_surface_set_bounds` is never used
+  --> src\preview_surface\commands.rs:23:15
+   |
+23 | pub(crate) fn octavius_preview_surface_set_bounds(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_preview_surface_set_visible` is never used
+  --> src\preview_surface\commands.rs:45:15
+   |
+45 | pub(crate) fn octavius_preview_surface_set_visible(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_preview_surface_set_overlay` is never used
+  --> src\preview_surface\commands.rs:55:15
+   |
+55 | pub(crate) fn octavius_preview_surface_set_overlay(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_preview_surface_detach` is never used
+  --> src\preview_surface\commands.rs:74:15
+   |
+74 | pub(crate) fn octavius_preview_surface_detach(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_preview_surface_geometry_proof` is never used
+  --> src\preview_surface\commands.rs:83:15
+   |
+83 | pub(crate) fn octavius_preview_surface_geometry_proof(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `CLASS_NAME` is never used
+  --> src\preview_surface\win32.rs:20:7
+   |
+20 | const CLASS_NAME: &str = "OCTAVIUS_PREVIEW_SURFACE";
+   |       ^^^^^^^^^^
+
+warning: constant `WINDOW_NAME` is never used
+  --> src\preview_surface\win32.rs:21:7
+   |
+21 | const WINDOW_NAME: &str = "Octavius preview surface";
+   |       ^^^^^^^^^^^
+
+warning: function `wide` is never used
+  --> src\preview_surface\win32.rs:23:4
+   |
+23 | fn wide(value: &str) -> Vec<u16> {
+   |    ^^^^
+
+warning: function `surface_window_proc` is never used
+  --> src\preview_surface\win32.rs:48:27
+   |
+48 | unsafe extern "system" fn surface_window_proc(
+   |                           ^^^^^^^^^^^^^^^^^^^
+
+warning: function `create_child` is never used
+  --> src\preview_surface\win32.rs:58:4
+   |
+58 | fn create_child(parent: isize) -> Result<isize, String> {
+   |    ^^^^^^^^^^^^
+
+warning: function `create` is never used
+  --> src\preview_surface\win32.rs:97:15
+   |
+97 | pub(crate) fn create(app: &tauri::AppHandle, parent: isize) -> Result<isize, String> {
+   |               ^^^^^^
+
+warning: function `client_viewport` is never used
+   --> src\preview_surface\win32.rs:101:4
+    |
+101 | fn client_viewport(parent: isize) -> Result<region::Viewport, String> {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `set_bounds` is never used
+   --> src\preview_surface\win32.rs:113:15
+    |
+113 | pub(crate) fn set_bounds(
+    |               ^^^^^^^^^^
+
+warning: function `apply_occlusions` is never used
+   --> src\preview_surface\win32.rs:152:11
+    |
+152 | unsafe fn apply_occlusions(
+    |           ^^^^^^^^^^^^^^^^
+
+warning: struct `GeometryProof` is never constructed
+   --> src\preview_surface\win32.rs:279:12
+    |
+279 | pub struct GeometryProof {
+    |            ^^^^^^^^^^^^^
+
+warning: function `geometry_proof` is never used
+   --> src\preview_surface\win32.rs:287:15
+    |
+287 | pub(crate) fn geometry_proof(
+    |               ^^^^^^^^^^^^^^
+
+warning: function `octavius_vcs_preview_begin` is never used
+   --> src\historical_preview.rs:205:15
+    |
+205 | pub(crate) fn octavius_vcs_preview_begin(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_vcs_preview_frame` is never used
+   --> src\historical_preview.rs:214:21
+    |
+214 | pub(crate) async fn octavius_vcs_preview_frame(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_vcs_preview_end` is never used
+   --> src\historical_preview.rs:229:15
+    |
+229 | pub(crate) fn octavius_vcs_preview_end(state: State<'_, AppState>) -> Result<(), String> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `FrontendTiming` is never constructed
+  --> src\preview_production_diag.rs:12:12
+   |
+12 | pub struct FrontendTiming {
+   |            ^^^^^^^^^^^^^^
+
+warning: field `export_preview_work_gate` is never read
+   --> src\state\core.rs:240:16
+    |
+ 54 | pub struct AppState {
+    |            -------- field in this struct
+...
+240 |     pub(crate) export_preview_work_gate: Mutex<()>,
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: method `is_empty` is never used
+    --> src\commands\audio.rs:1217:19
+     |
+1195 | impl WaveformCache {
+     | ------------------ method in this implementation
+...
+1217 |     pub(crate) fn is_empty(&self) -> bool {
+     |                   ^^^^^^^^
+
+warning: constant `LAB_SLOT_WAIT` is never used
+  --> src\commands\audio_lab.rs:28:7
+   |
+28 | const LAB_SLOT_WAIT: Duration = Duration::from_secs(45);
+   |       ^^^^^^^^^^^^^
+
+warning: static `LAB_PROCESSING` is never used
+  --> src\commands\audio_lab.rs:32:8
+   |
+32 | static LAB_PROCESSING: AtomicBool = AtomicBool::new(false);
+   |        ^^^^^^^^^^^^^^
+
+warning: struct `ProcessingGuard` is never constructed
+  --> src\commands\audio_lab.rs:34:8
+   |
+34 | struct ProcessingGuard;
+   |        ^^^^^^^^^^^^^^^
+
+warning: function `fnv1a` is never used
+  --> src\commands\audio_lab.rs:41:4
+   |
+41 | fn fnv1a(bytes: &[u8]) -> u64 {
+   |    ^^^^^
+
+warning: function `settings_hash` is never used
+  --> src\commands\audio_lab.rs:52:4
+   |
+52 | fn settings_hash(state: &serde_json::Value) -> String {
+   |    ^^^^^^^^^^^^^
+
+warning: function `source_fingerprint` is never used
+  --> src\commands\audio_lab.rs:57:4
+   |
+57 | fn source_fingerprint(path: &Path) -> Result<(u64, u64, String), String> {
+   |    ^^^^^^^^^^^^^^^^^^
+
+warning: function `resolve_lab_source` is never used
+  --> src\commands\audio_lab.rs:75:4
+   |
+75 | fn resolve_lab_source(state: &AppState, native_path: &str) -> Result<(PathBuf, PathBuf), String> {
+   |    ^^^^^^^^^^^^^^^^^^
+
+warning: function `decode_trimmed` is never used
+  --> src\commands\audio_lab.rs:89:4
+   |
+89 | fn decode_trimmed(
+   |    ^^^^^^^^^^^^^^
+
+warning: function `encode_wav` is never used
+   --> src\commands\audio_lab.rs:133:4
+    |
+133 | fn encode_wav(buf: &AudioBuffer) -> Result<Vec<u8>, String> {
+    |    ^^^^^^^^^^
+
+warning: struct `LabReservation` is never constructed
+   --> src\commands\audio_lab.rs:142:8
+    |
+142 | struct LabReservation {
+    |        ^^^^^^^^^^^^^^
+
+warning: function `reserve_lab_work` is never used
+   --> src\commands\audio_lab.rs:147:4
+    |
+147 | fn reserve_lab_work(path: &Path, in_ms: Option<f64>, out_ms: Option<f64>)
+    |    ^^^^^^^^^^^^^^^^
+
+warning: function `exported_true_peak` is never used
+   --> src\commands\audio_lab.rs:166:4
+    |
+166 | fn exported_true_peak(bytes: &[u8], fallback: f32) -> f32 {
+    |    ^^^^^^^^^^^^^^^^^^
+
+warning: function `outcome_json` is never used
+   --> src\commands\audio_lab.rs:172:4
+    |
+172 | fn outcome_json(
+    |    ^^^^^^^^^^^^
+
+warning: function `octavius_audio_lab_process` is never used
+   --> src\commands\audio_lab.rs:211:21
+    |
+211 | pub(crate) async fn octavius_audio_lab_process(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `PreparedAudioLabResult` is never constructed
+   --> src\commands\audio_lab.rs:268:19
+    |
+268 | pub(crate) struct PreparedAudioLabResult {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_audio_lab_apply` is never used
+   --> src\commands\audio_lab.rs:279:21
+    |
+279 | pub(crate) async fn octavius_audio_lab_apply(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_status` is never used
+ --> src\commands\browser_cmd\control.rs:7:15
+  |
+7 | pub(crate) fn octavius_browser_status(
+  |               ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_open` is never used
+  --> src\commands\browser_cmd\control.rs:27:21
+   |
+27 | pub(crate) async fn octavius_browser_open(
+   |                     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_close` is never used
+   --> src\commands\browser_cmd\control.rs:100:21
+    |
+100 | pub(crate) async fn octavius_browser_close(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `agent_browser_request` is never used
+   --> src\commands\browser_cmd\control.rs:125:15
+    |
+125 | pub(crate) fn agent_browser_request(
+    |               ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_command` is never used
+   --> src\commands\browser_cmd\control.rs:143:21
+    |
+143 | pub(crate) async fn octavius_browser_command(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_perceive` is never used
+   --> src\commands\browser_cmd\control.rs:171:21
+    |
+171 | pub(crate) async fn octavius_browser_perceive(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_act` is never used
+   --> src\commands\browser_cmd\control.rs:211:21
+    |
+211 | pub(crate) async fn octavius_browser_act(
+    |                     ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_diag_snapshot` is never used
+   --> src\commands\browser_cmd\control.rs:244:15
+    |
+244 | pub(crate) fn octavius_browser_diag_snapshot(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_stop` is never used
+   --> src\commands\browser_cmd\control.rs:313:21
+    |
+313 | pub(crate) async fn octavius_browser_stop(
+    |                     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_list_sessions` is never used
+   --> src\commands\browser_cmd\control.rs:366:15
+    |
+366 | pub(crate) fn octavius_browser_list_sessions(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_window_front` is never used
+   --> src\commands\browser_cmd\control.rs:391:21
+    |
+391 | pub(crate) async fn octavius_browser_window_front(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<bool, String> {
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_window_minimize` is never used
+   --> src\commands\browser_cmd\control.rs:401:21
+    |
+401 | pub(crate) async fn octavius_browser_window_minimize(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<bool, String> {
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `emit_browser_host_state` is never used
+  --> src\commands\browser_cmd\host.rs:18:15
+   |
+18 | pub(crate) fn emit_browser_host_state(app: &tauri::AppHandle, state: &AppState) {
+   |               ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_host_ensure` is never used
+  --> src\commands\browser_cmd\host.rs:29:21
+   |
+29 | pub(crate) async fn octavius_browser_host_ensure(
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_host_set_bounds` is never used
+  --> src\commands\browser_cmd\host.rs:60:21
+   |
+60 | pub(crate) async fn octavius_browser_host_set_bounds(
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_host_set_surface` is never used
+  --> src\commands\browser_cmd\host.rs:78:21
+   |
+78 | pub(crate) async fn octavius_browser_host_set_surface(
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_host_geometry_proof` is never used
+   --> src\commands\browser_cmd\host.rs:139:21
+    |
+139 | pub(crate) async fn octavius_browser_host_geometry_proof(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_host_set_visible` is never used
+   --> src\commands\browser_cmd\host.rs:158:21
+    |
+158 | pub(crate) async fn octavius_browser_host_set_visible(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_host_session_info` is never used
+   --> src\commands\browser_cmd\host.rs:184:15
+    |
+184 | pub(crate) fn octavius_browser_host_session_info(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_host_destroy` is never used
+   --> src\commands\browser_cmd\host.rs:192:21
+    |
+192 | pub(crate) async fn octavius_browser_host_destroy(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_web_search` is never used
+  --> src\commands\browser_cmd\media.rs:13:15
+   |
+13 | pub(crate) fn octavius_web_search(
+   |               ^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_media_fetch` is never used
+  --> src\commands\browser_cmd\media.rs:81:21
+   |
+81 | pub(crate) async fn octavius_media_fetch(
+   |                     ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `browser_asset_provenance` is never used
+ --> src\commands\browser_cmd\research_acquisition.rs:6:15
+  |
+6 | pub(crate) fn browser_asset_provenance(
+  |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_research_acquire` is never used
+  --> src\commands\browser_cmd\research_acquisition.rs:50:21
+   |
+50 | pub(crate) async fn octavius_browser_research_acquire(
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `settle_fulfillment` is never used
+   --> src\commands\browser_cmd\research_acquisition.rs:645:4
+    |
+645 | fn settle_fulfillment(
+    |    ^^^^^^^^^^^^^^^^^^
+
+warning: function `terminal_reason` is never used
+   --> src\commands\browser_cmd\research_acquisition.rs:673:4
+    |
+673 | fn terminal_reason(failure: &browser::research_acquisition::AcquisitionFailure) -> String {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `acquisition_iso8601_now` is never used
+   --> src\commands\browser_cmd\research_acquisition.rs:688:4
+    |
+688 | fn acquisition_iso8601_now() -> String {
+    |    ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `civil_from_days` is never used
+   --> src\commands\browser_cmd\research_acquisition.rs:704:4
+    |
+704 | fn civil_from_days(z: i64) -> (i64, i64, i64) {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_import_download` is never used
+   --> src\commands\browser_cmd\research_acquisition.rs:718:21
+    |
+718 | pub(crate) async fn octavius_browser_import_download(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `commit_staged_import` is never used
+   --> src\commands\browser_cmd\research_acquisition.rs:748:15
+    |
+748 | pub(crate) fn commit_staged_import(
+    |               ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_add_to_timeline` is never used
+   --> src\commands\browser_cmd\research_acquisition.rs:809:21
+    |
+809 | pub(crate) async fn octavius_browser_add_to_timeline(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_research_extract` is never used
+   --> src\commands\browser_cmd\research_acquisition.rs:910:21
+    |
+910 | pub(crate) async fn octavius_research_extract(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_research_expand` is never used
+  --> src\commands\browser_cmd\research_session.rs:29:21
+   |
+29 | pub(crate) async fn octavius_browser_research_expand(
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_research_takeover` is never used
+  --> src\commands\browser_cmd\research_session.rs:54:21
+   |
+54 | pub(crate) async fn octavius_browser_research_takeover(
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_research_resume` is never used
+   --> src\commands\browser_cmd\research_session.rs:119:21
+    |
+119 | pub(crate) async fn octavius_browser_research_resume(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_research_start` is never used
+   --> src\commands\browser_cmd\research_session.rs:143:21
+    |
+143 | pub(crate) async fn octavius_browser_research_start(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_browser_research_discover` is never used
+   --> src\commands\browser_cmd\research_session.rs:215:21
+    |
+215 | pub(crate) async fn octavius_browser_research_discover(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `TokenGuard` is never constructed
+  --> src\commands\captions.rs:32:8
+   |
+32 | struct TokenGuard {
+   |        ^^^^^^^^^^
+
+warning: struct `TempWavDir` is never constructed
+  --> src\commands\captions.rs:51:8
+   |
+51 | struct TempWavDir(PathBuf);
+   |        ^^^^^^^^^^
+
+warning: constant `MODEL_EVENT` is never used
+  --> src\commands\captions.rs:59:7
+   |
+59 | const MODEL_EVENT: &str = "octavius://captions-model-event";
+   |       ^^^^^^^^^^^
+
+warning: constant `PROGRESS_EVENT` is never used
+  --> src\commands\captions.rs:60:7
+   |
+60 | const PROGRESS_EVENT: &str = "octavius://captions-progress";
+   |       ^^^^^^^^^^^^^^
+
+warning: function `data_dir` is never used
+  --> src\commands\captions.rs:67:4
+   |
+67 | fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+   |    ^^^^^^^^
+
+warning: function `model_infos` is never used
+  --> src\commands\captions.rs:71:4
+   |
+71 | fn model_infos(profile: Profile, dir: &Path) -> Vec<ModelInfo> {
+   |    ^^^^^^^^^^^
+
+warning: function `emit_model` is never used
+  --> src\commands\captions.rs:86:4
+   |
+86 | fn emit_model(app: &AppHandle, profile: Profile, role: ModelRole, state: &str,
+   |    ^^^^^^^^^^
+
+warning: function `octavius_captions_probe` is never used
+  --> src\commands\captions.rs:99:15
+   |
+99 | pub(crate) fn octavius_captions_probe(app: AppHandle) -> Result<serde_json::Value, String> {
+   |               ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_captions_status` is never used
+   --> src\commands\captions.rs:139:15
+    |
+139 | pub(crate) fn octavius_captions_status(app: AppHandle, profile: String) -> Result<serde_json::Value, String> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_captions_download` is never used
+   --> src\commands\captions.rs:147:21
+    |
+147 | pub(crate) async fn octavius_captions_download(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_captions_import` is never used
+   --> src\commands\captions.rs:202:21
+    |
+202 | pub(crate) async fn octavius_captions_import(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_captions_generate` is never used
+   --> src\commands\captions.rs:219:21
+    |
+219 | pub(crate) async fn octavius_captions_generate(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `ModelInfo` is never constructed
+  --> src\commands\captions_dto.rs:10:19
+   |
+10 | pub(crate) struct ModelInfo {
+   |                   ^^^^^^^^^
+
+warning: struct `Capabilities` is never constructed
+  --> src\commands\captions_dto.rs:20:19
+   |
+20 | pub(crate) struct Capabilities {
+   |                   ^^^^^^^^^^^^
+
+warning: struct `ModelEvent` is never constructed
+  --> src\commands\captions_dto.rs:29:19
+   |
+29 | pub(crate) struct ModelEvent {
+   |                   ^^^^^^^^^^
+
+warning: struct `GenerateProgress` is never constructed
+  --> src\commands\captions_dto.rs:41:19
+   |
+41 | pub(crate) struct GenerateProgress {
+   |                   ^^^^^^^^^^^^^^^^
+
+warning: function `parse_profile` is never used
+  --> src\commands\captions_dto.rs:81:15
+   |
+81 | pub(crate) fn parse_profile(s: &str) -> Result<Profile, String> {
+   |               ^^^^^^^^^^^^^
+
+warning: function `err` is never used
+   --> src\commands\captions_dto.rs:100:15
+    |
+100 | pub(crate) fn err(e: octavius_captions::CaptionError) -> String {
+    |               ^^^
+
+warning: constant `DONE_EVENT` is never used
+  --> src\commands\clipping.rs:22:7
+   |
+22 | const DONE_EVENT: &str = "octavius://clipping-done";
+   |       ^^^^^^^^^^
+
+warning: associated function `new` is never used
+  --> src\commands\clipping.rs:36:8
+   |
+35 | impl JobState {
+   | ------------- associated function in this implementation
+36 |     fn new(clip_id: String) -> Self {
+   |        ^^^
+
+warning: function `app_data_dir` is never used
+  --> src\commands\clipping.rs:59:15
+   |
+59 | pub(crate) fn app_data_dir(app: &AppHandle) -> PathBuf {
+   |               ^^^^^^^^^^^^
+
+warning: function `data_root` is never used
+  --> src\commands\clipping.rs:78:15
+   |
+78 | pub(crate) fn data_root(app: &AppHandle) -> PathBuf {
+   |               ^^^^^^^^^
+
+warning: function `set_store` is never used
+  --> src\commands\clipping.rs:82:15
+   |
+82 | pub(crate) fn set_store(app: &AppHandle) -> ClipSetStore {
+   |               ^^^^^^^^^
+
+warning: function `update_job` is never used
+  --> src\commands\clipping.rs:86:15
+   |
+86 | pub(crate) fn update_job(queue: &mut ClippingQueue, job_id: &str, event: &ProgressEvent) {
+   |               ^^^^^^^^^^
+
+warning: function `finish_job` is never used
+  --> src\commands\clipping.rs:97:15
+   |
+97 | pub(crate) fn finish_job(queue: &mut ClippingQueue, job_id: &str, status: ClippingStatus, error: Option<String>, count: usize) {
+   |               ^^^^^^^^^^
+
+warning: function `octavius_clipping_start` is never used
+   --> src\commands\clipping.rs:111:15
+    |
+111 | pub(crate) fn octavius_clipping_start(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_clipping_results` is never used
+   --> src\commands\clipping.rs:274:15
+    |
+274 | pub(crate) fn octavius_clipping_results(app: AppHandle, clip_id: String) -> Result<Option<crate::commands::clipping_dto::ClipSetDto...
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `set_is_referenced` is never used
+   --> src\commands\clipping.rs:300:15
+    |
+300 | pub(crate) fn set_is_referenced(project: &octavius_core::model::Project, set_dir: &Path) -> bool {
+    |               ^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_clipping_delete` is never used
+   --> src\commands\clipping.rs:338:15
+    |
+338 | pub(crate) fn octavius_clipping_delete(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `ClippingStartResult` is never constructed
+  --> src\commands\clipping_dto.rs:11:19
+   |
+11 | pub(crate) struct ClippingStartResult {
+   |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: struct `ClippingProgress` is never constructed
+  --> src\commands\clipping_dto.rs:30:19
+   |
+30 | pub(crate) struct ClippingProgress {
+   |                   ^^^^^^^^^^^^^^^^
+
+warning: struct `ClippingDone` is never constructed
+  --> src\commands\clipping_dto.rs:40:19
+   |
+40 | pub(crate) struct ClippingDone {
+   |                   ^^^^^^^^^^^^
+
+warning: struct `ClipCandidateDto` is never constructed
+  --> src\commands\clipping_dto.rs:50:19
+   |
+50 | pub(crate) struct ClipCandidateDto {
+   |                   ^^^^^^^^^^^^^^^^
+
+warning: struct `RankEvidenceDto` is never constructed
+  --> src\commands\clipping_dto.rs:65:19
+   |
+65 | pub(crate) struct RankEvidenceDto {
+   |                   ^^^^^^^^^^^^^^^
+
+warning: struct `EliminationEvidenceDto` is never constructed
+   --> src\commands\clipping_dto.rs:117:19
+    |
+117 | pub(crate) struct EliminationEvidenceDto {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `ClipSetDto` is never constructed
+   --> src\commands\clipping_dto.rs:134:19
+    |
+134 | pub(crate) struct ClipSetDto {
+    |                   ^^^^^^^^^^
+
+warning: function `clip_set_dto` is never used
+   --> src\commands\clipping_dto.rs:182:15
+    |
+182 | pub(crate) fn clip_set_dto(set: &ClipSet, root: &std::path::Path) -> ClipSetDto {
+    |               ^^^^^^^^^^^^
+
+warning: function `clip_candidate_dto` is never used
+   --> src\commands\clipping_dto.rs:203:4
+    |
+203 | fn clip_candidate_dto(
+    |    ^^^^^^^^^^^^^^^^^^
+
+warning: function `error_text` is never used
+   --> src\commands\clipping_dto.rs:227:15
+    |
+227 | pub(crate) fn error_text(error: &ClippingError) -> String {
+    |               ^^^^^^^^^^
+
+warning: constant `PROGRESS_EVENT` is never used
+  --> src\commands\clipping_worker.rs:23:18
+   |
+23 | pub(crate) const PROGRESS_EVENT: &str = "octavius://clipping-progress";
+   |                  ^^^^^^^^^^^^^^
+
+warning: struct `CleanupDirectory` is never constructed
+  --> src\commands\clipping_worker.rs:25:8
+   |
+25 | struct CleanupDirectory(std::path::PathBuf);
+   |        ^^^^^^^^^^^^^^^^
+
+warning: function `run` is never used
+  --> src\commands\clipping_worker.rs:38:15
+   |
+38 | pub(crate) fn run(
+   |               ^^^
+
+warning: function `octavius_clipping_import` is never used
+  --> src\commands\clipping_import.rs:20:21
+   |
+20 | pub(crate) async fn octavius_clipping_import(
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `wire_command_type` is never used
+  --> src\commands\dispatch.rs:36:4
+   |
+36 | fn wire_command_type(command: &serde_json::Value) -> String {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `validate_settings_wire` is never used
+  --> src\commands\dispatch.rs:46:4
+   |
+46 | fn validate_settings_wire(
+   |    ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `command_type_name` is never used
+   --> src\commands\dispatch.rs:102:15
+    |
+102 | pub(crate) fn command_type_name(cmd: &EditorCommand) -> String {
+    |               ^^^^^^^^^^^^^^^^^
+
+warning: function `log_dispatch_outcome` is never used
+   --> src\commands\dispatch.rs:138:15
+    |
+138 | pub(crate) fn log_dispatch_outcome(
+    |               ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_dispatch` is never used
+   --> src\commands\dispatch.rs:164:15
+    |
+164 | pub(crate) fn octavius_dispatch(
+    |               ^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_track_mask` is never used
+   --> src\commands\dispatch.rs:329:21
+    |
+329 | pub(crate) async fn octavius_track_mask(
+    |                     ^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_undo` is never used
+   --> src\commands\dispatch.rs:451:15
+    |
+451 | pub(crate) fn octavius_undo(app: tauri::AppHandle, state: State<'_, AppState>) -> bool {
+    |               ^^^^^^^^^^^^^
+
+warning: function `octavius_redo` is never used
+   --> src\commands\dispatch.rs:470:15
+    |
+470 | pub(crate) fn octavius_redo(app: tauri::AppHandle, state: State<'_, AppState>) -> bool {
+    |               ^^^^^^^^^^^^^
+
+warning: function `octavius_batch_end` is never used
+   --> src\commands\dispatch.rs:502:15
+    |
+502 | pub(crate) fn octavius_batch_end(app: tauri::AppHandle, state: State<'_, AppState>) {
+    |               ^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_batch_cancel` is never used
+   --> src\commands\dispatch.rs:524:15
+    |
+524 | pub(crate) fn octavius_batch_cancel(app: tauri::AppHandle, state: State<'_, AppState>, restore: bool) {
+    |               ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `dispatch_content` is never used
+   --> src\commands\dispatch.rs:555:15
+    |
+555 | pub(crate) fn dispatch_content(app: &tauri::AppHandle, state: &State<'_, AppState>, cmd: EditorCommand) -> bool {
+    |               ^^^^^^^^^^^^^^^^
+
+warning: function `octavius_clipboard_paste` is never used
+   --> src\commands\dispatch.rs:589:15
+    |
+589 | pub(crate) fn octavius_clipboard_paste(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_clipboard_cut` is never used
+   --> src\commands\dispatch.rs:605:15
+    |
+605 | pub(crate) fn octavius_clipboard_cut(
+    |               ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_effect_paste` is never used
+   --> src\commands\dispatch.rs:634:15
+    |
+634 | pub(crate) fn octavius_effect_paste(app: tauri::AppHandle, state: State<'_, AppState>, clip_id: String) -> bool {
+    |               ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_keyframe_add` is never used
+   --> src\commands\dispatch.rs:640:15
+    |
+640 | pub(crate) fn octavius_keyframe_add(
+    |               ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_keyframe_update` is never used
+   --> src\commands\dispatch.rs:666:15
+    |
+666 | pub(crate) fn octavius_keyframe_update(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_keyframe_remove` is never used
+   --> src\commands\dispatch.rs:690:15
+    |
+690 | pub(crate) fn octavius_keyframe_remove(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_keyframe_move` is never used
+   --> src\commands\dispatch.rs:710:15
+    |
+710 | pub(crate) fn octavius_keyframe_move(
+    |               ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_mask_add` is never used
+   --> src\commands\dispatch.rs:732:15
+    |
+732 | pub(crate) fn octavius_mask_add(
+    |               ^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_mask_update` is never used
+   --> src\commands\dispatch.rs:752:15
+    |
+752 | pub(crate) fn octavius_mask_update(
+    |               ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_mask_remove` is never used
+   --> src\commands\dispatch.rs:774:15
+    |
+774 | pub(crate) fn octavius_mask_remove(
+    |               ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_shape_add` is never used
+   --> src\commands\dispatch.rs:795:15
+    |
+795 | pub(crate) fn octavius_shape_add(
+    |               ^^^^^^^^^^^^^^^^^^
+
+warning: struct `FencedDispatchResponse` is never constructed
+   --> src\commands\dispatch.rs:825:19
+    |
+825 | pub(crate) struct FencedDispatchResponse {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_dispatch_batch_fenced` is never used
+   --> src\commands\dispatch.rs:835:15
+    |
+835 | pub(crate) fn octavius_dispatch_batch_fenced(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_project_envelope` is never used
+   --> src\commands\dispatch.rs:876:15
+    |
+876 | pub(crate) fn octavius_project_envelope(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_transaction_status` is never used
+   --> src\commands\dispatch.rs:885:15
+    |
+885 | pub(crate) fn octavius_transaction_status(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_dispatch_fenced` is never used
+   --> src\commands\dispatch.rs:920:15
+    |
+920 | pub(crate) fn octavius_dispatch_fenced(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `export_work_output_for_container` is never used
+  --> src\commands\export.rs:21:4
+   |
+21 | fn export_work_output_for_container(
+   |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `stage_name` is never used
+   --> src\commands\export.rs:783:4
+    |
+783 | fn stage_name(stage: ner_runtime::Stage) -> &'static str {
+    |    ^^^^^^^^^^
+
+warning: struct `WorkerSink` is never constructed
+   --> src\commands\export.rs:803:8
+    |
+803 | struct WorkerSink {
+    |        ^^^^^^^^^^
+
+warning: function `octavius_export_start` is never used
+   --> src\commands\export.rs:879:15
+    |
+879 | pub(crate) fn octavius_export_start(
+    |               ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `queue_native_export` is never used
+   --> src\commands\export.rs:938:15
+    |
+938 | pub(crate) fn queue_native_export(
+    |               ^^^^^^^^^^^^^^^^^^^
+
+warning: function `spawn_export_worker` is never used
+    --> src\commands\export.rs:1204:4
+     |
+1204 | fn spawn_export_worker(app: tauri::AppHandle) {
+     |    ^^^^^^^^^^^^^^^^^^^
+
+warning: constant `HEARTBEAT_AFTER` is never used
+  --> src\commands\export_watchdog.rs:29:11
+   |
+29 | pub const HEARTBEAT_AFTER: Duration = Duration::from_secs(60);
+   |           ^^^^^^^^^^^^^^^
+
+warning: constant `STALL_LIMIT` is never used
+  --> src\commands\export_watchdog.rs:31:11
+   |
+31 | pub const STALL_LIMIT: Duration = Duration::from_secs(15 * 60);
+   |           ^^^^^^^^^^^
+
+warning: constant `POLL` is never used
+  --> src\commands\export_watchdog.rs:33:7
+   |
+33 | const POLL: Duration = Duration::from_secs(5);
+   |       ^^^^
+
+warning: function `now_ms` is never used
+  --> src\commands\export_watchdog.rs:35:4
+   |
+35 | fn now_ms() -> u64 {
+   |    ^^^^^^
+
+warning: struct `ExportWatchdog` is never constructed
+  --> src\commands\export_watchdog.rs:44:12
+   |
+44 | pub struct ExportWatchdog {
+   |            ^^^^^^^^^^^^^^
+
+warning: associated items `new`, `note_progress`, and `spawn` are never used
+  --> src\commands\export_watchdog.rs:56:12
+   |
+55 | impl ExportWatchdog {
+   | ------------------- associated items in this implementation
+56 |     pub fn new() -> Self {
+   |            ^^^
+...
+63 |     pub fn note_progress(&self, frame_index: u64, total_frames: u64) {
+   |            ^^^^^^^^^^^^^
+...
+71 |     pub fn spawn(
+   |            ^^^^^
+
+warning: function `cancelled_track_sequence_response` is never used
+   --> src\commands\mask_intel.rs:321:4
+    |
+321 | fn cancelled_track_sequence_response(
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_mask_track_sequence` is never used
+   --> src\commands\mask_intel.rs:339:21
+    |
+339 | pub(crate) async fn octavius_mask_track_sequence(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `default_output_root` is never used
+  --> src\commands\mds.rs:15:4
+   |
+15 | fn default_output_root() -> std::path::PathBuf {
+   |    ^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_mds_start` is never used
+  --> src\commands\mds.rs:24:15
+   |
+24 | pub(crate) fn octavius_mds_start(
+   |               ^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_mds_stop` is never used
+  --> src\commands\mds.rs:61:15
+   |
+61 | pub(crate) fn octavius_mds_stop(app: tauri::AppHandle) -> Result<serde_json::Value, String> {
+   |               ^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_mds_pause` is never used
+  --> src\commands\mds.rs:72:15
+   |
+72 | pub(crate) fn octavius_mds_pause(app: tauri::AppHandle) -> Result<serde_json::Value, String> {
+   |               ^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_mds_resume` is never used
+  --> src\commands\mds.rs:80:15
+   |
+80 | pub(crate) fn octavius_mds_resume(app: tauri::AppHandle) -> Result<serde_json::Value, String> {
+   |               ^^^^^^^^^^^^^^^^^^^
+
+warning: constant `MEDIA_SLOT_WAIT` is never used
+  --> src\commands\media.rs:18:7
+   |
+18 | const MEDIA_SLOT_WAIT: Duration = Duration::from_secs(45);
+   |       ^^^^^^^^^^^^^^^
+
+warning: constant `AUDIO_EXTRACT_TIMEOUT` is never used
+  --> src\commands\media.rs:26:7
+   |
+26 | const AUDIO_EXTRACT_TIMEOUT: Duration = Duration::from_secs(30);
+   |       ^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AUDIO_CONVERSION_TIMEOUT` is never used
+  --> src\commands\media.rs:87:18
+   |
+87 | pub(crate) const AUDIO_CONVERSION_TIMEOUT: Duration = Duration::from_secs(600);
+   |                  ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_assets_init` is never used
+   --> src\commands\media.rs:241:15
+    |
+241 | pub(crate) fn octavius_assets_init(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<String, String> {
+    |               ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `project_ingest_source_timed` is never used
+   --> src\commands\media.rs:348:15
+    |
+348 | pub(crate) fn project_ingest_source_timed(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `import_stored_media_as_timed` is never used
+   --> src\commands\media.rs:444:4
+    |
+444 | fn import_stored_media_as_timed(
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `is_large_video` is never used
+   --> src\commands\media.rs:590:4
+    |
+590 | fn is_large_video(path: &Path) -> bool {
+    |    ^^^^^^^^^^^^^^
+
+warning: function `octavius_import_media` is never used
+   --> src\commands\media.rs:646:21
+    |
+646 | pub(crate) async fn octavius_import_media(
+    |                     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `PreparedRelinkResult` is never constructed
+   --> src\commands\media.rs:719:19
+    |
+719 | pub(crate) struct PreparedRelinkResult {
+    |                   ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_prepare_relink_media` is never used
+   --> src\commands\media.rs:728:21
+    |
+728 | pub(crate) async fn octavius_prepare_relink_media(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_ingest_blob_finish` is never used
+   --> src\commands\media.rs:979:21
+    |
+979 | pub(crate) async fn octavius_ingest_blob_finish(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_extract_audio` is never used
+    --> src\commands\media.rs:1158:21
+     |
+1158 | pub(crate) async fn octavius_extract_audio(
+     |                     ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_drop_media` is never used
+    --> src\commands\media.rs:1457:15
+     |
+1457 | pub(crate) fn octavius_drop_media(
+     |               ^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_cancel_export_preview` is never used
+   --> src\commands\preview.rs:549:15
+    |
+549 | pub(crate) fn octavius_cancel_export_preview(state: State<'_, AppState>, req_id: u64) {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_render_frame` is never used
+   --> src\commands\preview.rs:560:21
+    |
+560 | pub(crate) async fn octavius_render_frame(
+    |                     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_preview_perf_export` is never used
+   --> src\commands\preview.rs:846:21
+    |
+846 | pub(crate) async fn octavius_preview_perf_export(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_new_project` is never used
+  --> src\commands\project.rs:22:15
+   |
+22 | pub(crate) fn octavius_new_project(
+   |               ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_resource_telemetry_export` is never used
+   --> src\commands\system.rs:104:15
+    |
+104 | pub(crate) fn octavius_resource_telemetry_export(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `hydrate_and_broadcast` is never used
+  --> src\commands\vcs.rs:70:4
+   |
+70 | fn hydrate_and_broadcast(
+   |    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_vcs_save_version` is never used
+   --> src\commands\vcs.rs:169:15
+    |
+169 | pub(crate) fn octavius_vcs_save_version(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_vcs_switch_branch` is never used
+   --> src\commands\vcs.rs:285:15
+    |
+285 | pub(crate) fn octavius_vcs_switch_branch(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_vcs_create_branch` is never used
+   --> src\commands\vcs.rs:333:15
+    |
+333 | pub(crate) fn octavius_vcs_create_branch(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_vcs_restore_version` is never used
+   --> src\commands\vcs.rs:350:15
+    |
+350 | pub(crate) fn octavius_vcs_restore_version(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_vcs_historical_export` is never used
+   --> src\commands\vcs.rs:386:15
+    |
+386 | pub(crate) fn octavius_vcs_historical_export(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_vcs_combine_branches` is never used
+   --> src\commands\vcs.rs:451:15
+    |
+451 | pub(crate) fn octavius_vcs_combine_branches(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_vcs_create_milestone` is never used
+   --> src\commands\vcs.rs:499:15
+    |
+499 | pub(crate) fn octavius_vcs_create_milestone(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_vcs_delete_milestone` is never used
+   --> src\commands\vcs.rs:518:15
+    |
+518 | pub(crate) fn octavius_vcs_delete_milestone(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_vcs_rollback_branch` is never used
+   --> src\commands\vcs.rs:533:15
+    |
+533 | pub(crate) fn octavius_vcs_rollback_branch(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_vcs_recover_candidate` is never used
+   --> src\commands\vcs.rs:567:15
+    |
+567 | pub(crate) fn octavius_vcs_recover_candidate(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `apply_delta_response` is never used
+   --> src\commands\vcs.rs:771:4
+    |
+771 | fn apply_delta_response(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_vcs_revert_commit` is never used
+   --> src\commands\vcs.rs:807:21
+    |
+807 | pub(crate) async fn octavius_vcs_revert_commit(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_vcs_cherry_pick` is never used
+   --> src\commands\vcs.rs:825:21
+    |
+825 | pub(crate) async fn octavius_vcs_cherry_pick(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_vcs_update_milestone` is never used
+   --> src\commands\vcs.rs:919:21
+    |
+919 | pub(crate) async fn octavius_vcs_update_milestone(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_vcs_unprotect_milestone` is never used
+   --> src\commands\vcs.rs:937:21
+    |
+937 | pub(crate) async fn octavius_vcs_unprotect_milestone(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_vcs_abandon_conflict` is never used
+   --> src\commands\vcs.rs:982:21
+    |
+982 | pub(crate) async fn octavius_vcs_abandon_conflict(
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `octavius_vcs_resolve_conflict` is never used
+    --> src\commands\vcs.rs:1004:21
+     |
+1004 | pub(crate) async fn octavius_vcs_resolve_conflict(
+     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `assert_send_sync` is never used
+  --> src\tests\helpers.rs:10:15
+   |
+10 | pub(crate) fn assert_send_sync<T: Send + Sync>() {}
+   |               ^^^^^^^^^^^^^^^^
+
+warning: variant `SlowThenComplete` is never constructed
+  --> src\tests\still_acquisition_tests.rs:39:5
+   |
+36 | enum Behavior {
+   |      -------- variant in this enum
+...
+39 |     SlowThenComplete { delay: Duration, pts: f64 },
+   |     ^^^^^^^^^^^^^^^^
+   |
+   = note: `Behavior` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: field `shared_cancel_installs` is never read
+  --> src\tests\still_acquisition_tests.rs:48:5
+   |
+43 | struct ControlledDecode {
+   |        ---------------- field in this struct
+...
+48 |     shared_cancel_installs: AtomicU64,
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused `std::result::Result` that must be used
+    --> src\preview_pipeline\tests.rs:1990:9
+     |
+1990 |         ring.publish(test_frame(3), FrameControl::new(3, 100_000, 2, 5));
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: this `Result` may be an `Err` variant, which should be handled
+     = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default
+help: use `let _ = ...` to ignore the resulting value
+     |
+1990 |         let _ = ring.publish(test_frame(3), FrameControl::new(3, 100_000, 2, 5));
+     |         +++++++
+
+warning: unused `std::result::Result` that must be used
+    --> src\preview_pipeline\tests.rs:1991:9
+     |
+1991 |         ring.publish(test_frame(4), FrameControl::new(4, 133_300, 2, 5));
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: this `Result` may be an `Err` variant, which should be handled
+help: use `let _ = ...` to ignore the resulting value
+     |
+1991 |         let _ = ring.publish(test_frame(4), FrameControl::new(4, 133_300, 2, 5));
+     |         +++++++
+
+warning: unused `std::result::Result` that must be used
+    --> src\preview_pipeline\tests.rs:2027:9
+     |
+2027 | /         ring.publish(
+2028 | |             test_frame(10),
+2029 | |             FrameControl::new(10, (333.33 * 1000.0) as i64, 4, 11),
+2030 | |         );
+     | |_________^
+     |
+     = note: this `Result` may be an `Err` variant, which should be handled
+help: use `let _ = ...` to ignore the resulting value
+     |
+2027 |         let _ = ring.publish(
+     |         +++++++
+
+warning: unused `std::result::Result` that must be used
+    --> src\preview_pipeline\tests.rs:2046:9
+     |
+2046 | /         ring_b.publish(
+2047 | |             test_frame(11),
+2048 | |             FrameControl::new(11, (366.66 * 1000.0) as i64, 4, 11),
+2049 | |         );
+     | |_________^
+     |
+     = note: this `Result` may be an `Err` variant, which should be handled
+help: use `let _ = ...` to ignore the resulting value
+     |
+2046 |         let _ = ring_b.publish(
+     |         +++++++
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+    --> src\tests\transport_tests.rs:1075:5
+     |
+1075 |     drop(session);
+     |     ^^^^^-------^
+     |          |
+     |          argument has type `&octavius_playback::audio_session::AudioSession`
+     |
+     = note: `#[warn(dropping_references)]` on by default
+help: use `let _ = ...` to ignore the expression or result
+     |
+1075 -     drop(session);
+1075 +     let _ = session;
+     |
+
+warning: `octavius-tauri-shell` (lib test) generated 464 warnings (run `cargo fix --lib -p octavius-tauri-shell --tests` to apply 146 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 1m 42s
+     Running unittests src\lib.rs (D:\octavius-tauri-target\debug\deps\octavius_tauri_shell-a68deba18d4843fd.exe)
+
+running 1 test
+test state::render::raster_completion_tests::superseded_raster_does_not_report_a_provider_error ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1442 filtered out; finished in 0.00s
+

@@ -3,6 +3,7 @@
 pub mod ai_cmd;
 pub mod audio;
 pub mod audio_lab;
+pub mod audio_output;
 pub mod browser_cmd;
 pub mod cache;
 pub mod captions;
@@ -37,6 +38,7 @@ pub mod vcs;
 pub(crate) use ai_cmd::*;
 pub(crate) use audio::*;
 pub(crate) use audio_lab::*;
+pub(crate) use audio_output::*;
 pub(crate) use browser_cmd::*;
 pub(crate) use cache::*;
 pub(crate) use captions::*;

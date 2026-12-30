@@ -823,12 +823,12 @@ fn live_transition_reads_both_clips_without_blocking() {
     // Halfway through a BETWEEN transition: progress 0.5, both sides real.
     let mut outgoing = temporal_media_clip("live://a.mp4", 9076.6, vec![]);
     outgoing.clip_id = "clip-out".to_string();
-    outgoing.transition_kind = Some("additive-dissolve".to_string());
+    outgoing.transition_kind = Some("ocx-cross-dissolve".to_string());
     outgoing.transition_progress = 0.5;
     outgoing.transition_pair_clip_id = Some("clip-in".to_string());
     let mut incoming = temporal_media_clip("live://b.mp4", 16.6, vec![]);
     incoming.clip_id = "clip-in".to_string();
-    incoming.transition_kind = Some("additive-dissolve".to_string());
+    incoming.transition_kind = Some("ocx-cross-dissolve".to_string());
     incoming.transition_progress = 0.5;
     incoming.transition_pair_clip_id = Some("clip-out".to_string());
     incoming.transition_is_incoming = true;
@@ -882,7 +882,7 @@ fn live_transition_reads_both_clips_without_blocking() {
         "the incoming side must be peeked at its head time, got {in_peeks:?}",
     );
     assert_eq!(renderer.take_live_underruns(), 0, "both sides were ready");
-    // Halfway additive-dissolve of (200,100,50) and (50,100,50) is a
+    // Halfway cross-dissolve of (200,100,50) and (50,100,50) is a
     // real blend, not either side alone and not a hole.
     let r = rendered.rgba[0];
     assert!(

@@ -1,0 +1,77 @@
+{
+  "events": {
+    "clock_anchor": 1,
+    "startup": 18,
+    "ipc_enter": 7,
+    "request_admitted": 7,
+    "scheduler_enqueue": 7,
+    "scheduler_start": 7,
+    "render_begin": 7,
+    "snapshot_ready": 7,
+    "peek_begin": 5,
+    "peek_miss": 5,
+    "still_submit": 5,
+    "decoder_start": 5,
+    "decoder_end": 5,
+    "still_wait_complete": 5,
+    "raster_complete": 7,
+    "still_present": 6,
+    "scheduler_complete": 7,
+    "ipc_complete": 7,
+    "audio_session_sample": 238,
+    "cancel_checkpoint": 1,
+    "live_present": 6906
+  },
+  "wall_spans": {
+    "decoder_build": {
+      "n": 1,
+      "p50_ms": 549.916,
+      "p95_ms": 549.916,
+      "max_ms": 549.916
+    },
+    "live_present": {
+      "n": 6906,
+      "p50_ms": 3.313,
+      "p95_ms": 7.903,
+      "max_ms": 37.882
+    },
+    "raster_complete": {
+      "n": 7,
+      "p50_ms": 12.79,
+      "p95_ms": 693.436,
+      "max_ms": 693.436
+    },
+    "scheduler_complete": {
+      "n": 7,
+      "p50_ms": 14.144,
+      "p95_ms": 722.065,
+      "max_ms": 722.065
+    },
+    "scheduler_start": {
+      "n": 7,
+      "p50_ms": 0.042,
+      "p95_ms": 3.612,
+      "max_ms": 3.612
+    },
+    "snapshot_ready": {
+      "n": 7,
+      "p50_ms": 0.01,
+      "p95_ms": 0.044,
+      "max_ms": 0.044
+    },
+    "still_present": {
+      "n": 6,
+      "p50_ms": 0.847,
+      "p95_ms": 15.461,
+      "max_ms": 15.461
+    }
+  },
+  "audio": {
+    "samples": 238,
+    "max_underrun_frames": 0,
+    "capacities": [
+      8192
+    ],
+    "last_underrun": null
+  }
+}

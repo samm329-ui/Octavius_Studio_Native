@@ -3,6 +3,16 @@
 use crate::*;
 use octavius_core::model::Project;
 
+/// Fence the outgoing transport and audio before installing another project.
+fn retire_project_preview(state: &AppState) {
+    state.transport_stop();
+    if let Some(cancel) = state.export_preview_request.lock().1.as_ref() {
+        cancel.store(true, std::sync::atomic::Ordering::Release);
+    }
+    crate::commands::audio::invalidate_program_audio(state);
+    crate::commands::source_audio::invalidate_source_monitor(state);
+}
+
 /// Reset the managed store to a fresh empty project (the same constructor the
 /// Slint shell used) and return the serialized project so the UI can hydrate.
 /// History belongs to the previous file, so [`Store::replace_project`] drops
@@ -14,6 +24,8 @@ pub(crate) fn octavius_new_project(
     state: State<'_, AppState>,
     name: Option<String>,
 ) -> Result<serde_json::Value, String> {
+    let _lifecycle = state.project_lifecycle.lock();
+    retire_project_preview(&state);
     let (revision, changed, audio_revision) = {
         let mut store = state.store.lock();
         let fresh = Store::new(
@@ -21,15 +33,23 @@ pub(crate) fn octavius_new_project(
                 .as_str(),
         );
         store.replace_project(fresh.project);
+        state.project_io_caps.lock().invalidate_all();
         log_project_asset_drift(&store.project);
         revision_and_changed(&store)
     };
     *state.current_project_path.lock() = None;
+    // Detach the old recovery session without deleting its recovery files.
+    drop(state.recovery_session.lock().take());
     *state.vcs_engine.lock() = None;
     *state.recovery_first_dirty.lock() = None;
     state.saved_revision.store(revision, Ordering::SeqCst);
     // Phase 11: a different project invalidates every cached frame.
     state.invalidate_render_caches();
+    {
+        let _presentation = state.native_presentation_gate.lock();
+        state.preview_tap.clear();
+        crate::preview_surface::invalidate_presented(&state);
+    }
     octavius_playback::audio_session::clear_audio_clip_reuse_cache();
     // Phase 0: the fresh project owns a fresh asset directory.
     state.sync_project_assets()?;
@@ -54,6 +74,7 @@ pub(crate) fn octavius_project_io_begin(
     operation: String,
 ) -> Result<Option<ProjectIoBeginResponse>, String> {
     let operation = ProjectIoOperation::from_command(&operation)?;
+    let epoch = state.store.lock().epoch();
     let dialog = rfd::FileDialog::new().add_filter("Octavius project", &["octavius", "json"]);
     let selected = match operation {
         ProjectIoOperation::Save | ProjectIoOperation::SaveCopy => dialog.save_file(),
@@ -69,6 +90,10 @@ pub(crate) fn octavius_project_io_begin(
         }
         ProjectIoOperation::Load => validate_load_target(&selected)?,
     };
+    let _lifecycle = state.project_lifecycle.lock();
+    if state.store.lock().epoch() != epoch {
+        return Err("project changed while the dialog was open; open it again".into());
+    }
     Ok(Some(state.project_io_caps.lock().issue(validated, operation)))
 }
 
@@ -127,11 +152,8 @@ pub(crate) async fn octavius_project_save(
     state: State<'_, AppState>,
     token: String,
 ) -> Result<ProjectIo, String> {
-    let path = state
-        .project_io_caps
-        .lock()
-        .consume(&token, ProjectIoOperation::Save)?;
-    save_project_to_path_async(&state, path, true).await
+    let (path, epoch) = consume_project_save_target(&state, &token, ProjectIoOperation::Save)?;
+    save_project_to_path_async(&state, Some(path), epoch, true).await?.ok_or_else(|| "missing save destination".to_string())
 }
 
 /// NAV-01: Save a Copy. Writes the same authoritative project snapshot to
@@ -146,11 +168,8 @@ pub(crate) async fn octavius_project_save_copy(
     state: State<'_, AppState>,
     token: String,
 ) -> Result<ProjectIo, String> {
-    let path = state
-        .project_io_caps
-        .lock()
-        .consume(&token, ProjectIoOperation::SaveCopy)?;
-    save_project_to_path_async(&state, path, false).await
+    let (path, epoch) = consume_project_save_target(&state, &token, ProjectIoOperation::SaveCopy)?;
+    save_project_to_path_async(&state, Some(path), epoch, false).await?.ok_or_else(|| "missing save destination".to_string())
 }
 
 /// Repeat-save without a second dialog. The destination is the path Rust
@@ -160,50 +179,89 @@ pub(crate) async fn octavius_project_save_copy(
 pub(crate) async fn octavius_project_save_current(
     state: State<'_, AppState>,
 ) -> Result<Option<ProjectIo>, String> {
-    let Some(path) = state.current_project_path.lock().clone() else {
-        return Ok(None);
-    };
-    save_project_to_path_async(&state, path, true).await.map(Some)
+    let epoch = state.store.lock().epoch();
+    save_project_to_path_async(&state, None, epoch, true).await
+}
+
+fn consume_project_save_target(
+    state: &AppState,
+    token: &str,
+    operation: ProjectIoOperation,
+) -> Result<(PathBuf, uuid::Uuid), String> {
+    let _lifecycle = state.project_lifecycle.lock();
+    let epoch = state.store.lock().epoch();
+    let path = state.project_io_caps.lock().consume(token, operation)?;
+    Ok((path, epoch))
+}
+
+/// Publish a completed save only to the lifecycle that produced the snapshot.
+/// The lifecycle gate keeps path and recovery updates together across replacement.
+pub(crate) fn publish_project_save(
+    state: &AppState,
+    epoch: uuid::Uuid,
+    persisted_revision: u64,
+    path: &std::path::Path,
+) -> bool {
+    let _lifecycle = state.project_lifecycle.lock();
+    let store = state.store.lock();
+    if store.epoch() != epoch {
+        return false;
+    }
+    *state.current_project_path.lock() = Some(path.to_path_buf());
+    if store.revision() == persisted_revision {
+        *state.recovery_first_dirty.lock() = None;
+        if let Some(rec) = state.recovery_session.lock().as_mut() {
+            if let Err(error) = rec.mark_clean(persisted_revision) {
+                tracing::warn!(%error, "could not mark project recovery clean");
+            }
+        }
+    }
+    *state.vcs_engine.lock() = None;
+    true
 }
 
 async fn save_project_to_path_async(
     state: &AppState,
-    path: PathBuf,
+    chosen_path: Option<PathBuf>,
+    expected_epoch: uuid::Uuid,
     retain_as_current: bool,
-) -> Result<ProjectIo, String> {
-    let (project, persisted_revision) = {
+) -> Result<Option<ProjectIo>, String> {
+    // Order writes through publication, including Save a Copy.
+    let _save_order = state.project_save_serial.lock().await;
+    let (project, fence, path) = {
+        let _lifecycle = state.project_lifecycle.lock();
+        let path = chosen_path.or_else(|| state.current_project_path.lock().clone());
+        let Some(path) = path else { return Ok(None) };
         let store = state.store.lock();
-        (store.project.clone(), store.revision())
+        if store.epoch() != expected_epoch {
+            return Err("project changed before the save started".into());
+        }
+        (store.project.clone(), store.fence(), path)
     };
     let path_for_io = path.clone();
+    let lifecycle = state.project_lifecycle.clone();
+    let store = state.store.clone();
     let bytes = tauri::async_runtime::spawn_blocking(move || -> Result<usize, String> {
+        // Replacement and VCS publication share the gate. Refuse queued stale saves.
+        let _lifecycle = lifecycle.lock();
+        if store.lock().fence() != fence {
+            return Err("project changed before the save could be written; save again".to_string());
+        }
         persistence_ops::save_project_to_file(&project, &path_for_io)
             .map_err(|e| format!("{e:#}"))?;
-        let len = serde_json::to_string(&project).map(|s| s.len()).unwrap_or(0);
-        Ok(len)
+        Ok(serde_json::to_string(&project).map(|s| s.len()).unwrap_or(0))
     })
     .await
     .map_err(|e| format!("project save task failed: {e}"))??;
 
-    // A plain file save is NOT a version save: it must never advance
-    // `saved_revision`. That counter means "this exact revision is
-    // committed in VCS" (see `is_dirty` in commands/vcs.rs); advancing it
-    // here would make unversioned edits look committed, and a later
-    // branch switch could then discard them without any warning. Only
-    // real VCS writes (save_version / restore / combine / …) advance it.
+    // Plain file saves do not advance the VCS saved_revision.
     if retain_as_current {
-        *state.current_project_path.lock() = Some(path.clone());
-        *state.recovery_first_dirty.lock() = None;
-        if let Some(rec) = state.recovery_session.lock().as_mut() {
-            let _ = rec.mark_clean(persisted_revision);
-        }
-        *state.vcs_engine.lock() = None; // Invalidate cached engine so it resolves to the new project dir
+        publish_project_save(state, fence.epoch, fence.revision, &path);
     }
-
-    Ok(ProjectIo {
+    Ok(Some(ProjectIo {
         path: path.to_string_lossy().into_owned(),
         bytes,
-    })
+    }))
 }
 
 /// Load a project from disk (bare project OR legacy envelope) into the
@@ -217,6 +275,7 @@ pub(crate) fn octavius_project_load(
     state: State<'_, AppState>,
     token: String,
 ) -> Result<serde_json::Value, String> {
+    let _lifecycle = state.project_lifecycle.lock();
     let path = state
         .project_io_caps
         .lock()
@@ -234,16 +293,21 @@ pub(crate) fn octavius_project_load(
     let path_str = path.to_string_lossy().into_owned();
     let project_id = project.id.clone();
     let project_name = project.name.clone();
+    project.ui.is_playing = false;
+    let (playhead, rate) = (project.ui.playhead_time, project.ui.playback_rate);
+    retire_project_preview(&state);
     let (revision, changed, audio_revision) = {
         let mut store = state.store.lock();
         store.replace_project(project);
+        state.project_io_caps.lock().invalidate_all();
         log_project_asset_drift(&store.project);
         revision_and_changed(&store)
     };
 
-    if let Some(old_rec) = state.recovery_session.lock().take() {
-        let _ = old_rec.shutdown();
-    }
+    state.transport_mirror_engine(playhead, false, rate);
+
+    // Preserve the previous project's recovery files for a later recovery.
+    drop(state.recovery_session.lock().take());
     if let Some(base_dir) = path.parent() {
         if let Ok(rec) = octavius_format::RecoverySession::start(
             base_dir,
@@ -262,6 +326,11 @@ pub(crate) fn octavius_project_load(
     *state.vcs_engine.lock() = None;
     // Phase 11: a different project invalidates every cached frame.
     state.invalidate_render_caches();
+    {
+        let _presentation = state.native_presentation_gate.lock();
+        state.preview_tap.clear();
+        crate::preview_surface::invalidate_presented(&state);
+    }
     octavius_playback::audio_session::clear_audio_clip_reuse_cache();
     // Phase 0: the loaded project owns its own asset directory — repoint
     // before the UI paints, or the first frames resolve against the old one.
@@ -306,19 +375,35 @@ pub(crate) fn octavius_project_hydrate(
     state: State<'_, AppState>,
     project: serde_json::Value,
 ) -> Result<serde_json::Value, String> {
+    let _lifecycle = state.project_lifecycle.lock();
     let (mut project, meta) =
         persistence_ops::load_project_from_value(&project).map_err(|e| format!("{e:#}"))?;
     materialize_loaded_project(&state, &mut project);
     super::media::allow_linked_video_sources(&app, &project);
+    project.ui.is_playing = false;
+    let (playhead, rate) = (project.ui.playhead_time, project.ui.playback_rate);
+    retire_project_preview(&state);
     let (revision, changed, audio_revision) = {
         let mut store = state.store.lock();
         store.replace_project(project);
+        state.project_io_caps.lock().invalidate_all();
         log_project_asset_drift(&store.project);
         revision_and_changed(&store)
     };
+    state.transport_mirror_engine(playhead, false, rate);
+    // Hydration carries no validated file path. It must not inherit the
+    // previous project's save target or recovery session.
+    *state.current_project_path.lock() = None;
+    drop(state.recovery_session.lock().take());
+    *state.recovery_first_dirty.lock() = None;
     *state.vcs_engine.lock() = None;
     // Same as File Open: a different project invalidates every cached frame.
     state.invalidate_render_caches();
+    {
+        let _presentation = state.native_presentation_gate.lock();
+        state.preview_tap.clear();
+        crate::preview_surface::invalidate_presented(&state);
+    }
     // A different project owns a different asset directory — repoint before
     // the UI paints, or the first frames resolve against the old project.
     state.sync_project_assets()?;
@@ -476,3 +561,66 @@ pub(crate) fn octavius_store_revision(state: State<'_, AppState>) -> u64 {
     state.store.lock().revision()
 }
 
+/// Read the content identity without serializing the project.
+#[tauri::command]
+pub(crate) fn octavius_store_fence(
+    state: State<'_, AppState>,
+) -> octavius_app::dispatch_fenced::RevisionFence {
+    state.store.lock().fence()
+}
+
+
+
+#[cfg(test)]
+mod save_ownership_tests {
+    use super::*;
+
+    #[test]
+    fn late_save_does_not_publish_to_replacement_with_same_project_id() {
+        let state = AppState::new();
+        let (project, fence) = {
+            let store = state.store.lock();
+            (store.project.clone(), store.fence())
+        };
+        let active_path = PathBuf::from("active-project.octavius");
+        *state.current_project_path.lock() = Some(active_path.clone());
+        *state.recovery_first_dirty.lock() = Some(std::time::Instant::now());
+        {
+            let _lifecycle = state.project_lifecycle.lock();
+            state.store.lock().replace_project(project);
+        }
+        assert!(!publish_project_save(
+            &state, fence.epoch, fence.revision, std::path::Path::new("old-project.octavius")
+        ));
+        assert_eq!(*state.current_project_path.lock(), Some(active_path));
+        assert!(state.recovery_first_dirty.lock().is_some());
+    }
+
+    #[test]
+    fn edits_after_snapshot_remain_recovery_dirty() {
+        let state = AppState::new();
+        let fence = state.store.lock().fence();
+        *state.recovery_first_dirty.lock() = Some(std::time::Instant::now());
+        assert!(state.store.lock().dispatch(EditorCommand::SetProjectName {
+            name: "Edited after save started".into(),
+        }));
+        assert!(state.store.lock().revision() > fence.revision);
+        let path = std::path::Path::new("saved-as.octavius");
+        assert!(publish_project_save(&state, fence.epoch, fence.revision, path));
+        assert_eq!(*state.current_project_path.lock(), Some(path.to_path_buf()));
+        assert!(state.recovery_first_dirty.lock().is_some());
+    }
+
+    #[test]
+    fn current_snapshot_publishes_without_marking_vcs_saved() {
+        let state = AppState::new();
+        let fence = state.store.lock().fence();
+        let saved = state.saved_revision.load(Ordering::SeqCst);
+        *state.recovery_first_dirty.lock() = Some(std::time::Instant::now());
+        let path = std::path::Path::new("saved-as.octavius");
+        assert!(publish_project_save(&state, fence.epoch, fence.revision, path));
+        assert_eq!(*state.current_project_path.lock(), Some(path.to_path_buf()));
+        assert!(state.recovery_first_dirty.lock().is_none());
+        assert_eq!(state.saved_revision.load(Ordering::SeqCst), saved);
+    }
+}

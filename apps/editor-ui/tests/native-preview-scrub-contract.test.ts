@@ -40,6 +40,13 @@ const SCRUB_SRC = join(SRC, "player/native-preview-scrub.ts");
 const TRANSPORT_DRIVER_SRC = join(SRC, "player/native-transport-driver.ts");
 const PREVIEW_SRC = join(SRC, "player/native-preview.ts");
 
+test("unavailable scrub frames do not open the development error overlay", () => {
+	const source = readFileSync(SCRUB_SRC, "utf8");
+	assert.match(source, /frameUnavailable = .*NATIVE_PREVIEW_NOT_PRESENTED.*DecodeError/);
+	assert.match(source, /if \(frameUnavailable\) \{[\s\S]*?console\.warn\(/);
+	assert.match(source, /else \{\s*console\.error\("\[octavius\] native preview scrub failed"/);
+});
+
 const TINY_PNG_B64 =
 	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
@@ -780,4 +787,12 @@ test("PLAY-001: refreshNow honours an explicit timeMs over the playhead ref", ()
 	const scrubber = createNativePreviewScrubber(h.deps);
 	scrubber.refreshNow({ timeMs: 999 });
 	assert.deepEqual(h.requests, [999]);
+});
+
+test("native presentation acknowledgements do not publish WebView pixels", async () => {
+  const h = harness();
+  createNativePreviewScrubber(h.deps).refreshAt(700);
+  h.settle(0, { width: 640, height: 360, png_base64: "", native_presented: true });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(h.published.length, 0);
 });

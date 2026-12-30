@@ -156,6 +156,7 @@ pub enum ConfigError {
     MaxBelowTarget,
     InvalidBitrate,
     InvalidSampleRate,
+    InvalidAudioBitDepth,
     InvalidQuality,
     HdrUnsupported,
     PrecisionUnsupported,
@@ -175,6 +176,7 @@ impl std::fmt::Display for ConfigError {
             Self::MaxBelowTarget => write!(f, "maximum bitrate must be >= target bitrate"),
             Self::InvalidBitrate => write!(f, "bitrate must be greater than zero"),
             Self::InvalidSampleRate => write!(f, "sample rate must be 44100 or 48000 Hz"),
+            Self::InvalidAudioBitDepth => write!(f, "explicit audio depth requires PCM at 16, 24 or 32 bits"),
             Self::InvalidQuality => write!(f, "quality must be between 0 and 100"),
             Self::HdrUnsupported => write!(f, "HDR output is not supported by this encoder"),
             Self::PrecisionUnsupported => write!(f, "requested video precision is not supported by the RGBA8 export pipeline"),
@@ -227,6 +229,11 @@ impl ExportConfiguration {
                 if b == 0 {
                     return Err(ConfigError::InvalidBitrate);
                 }
+            }
+            if self.audio.bit_depth.is_some_and(|depth| {
+                self.audio.codec != AudioCodec::Pcm || !matches!(depth, 16 | 24 | 32)
+            }) {
+                return Err(ConfigError::InvalidAudioBitDepth);
             }
         }
         // HDR is only representable when the pipeline actually tags it. Until
@@ -403,7 +410,6 @@ mod tests {
         assert_eq!(c.validate(), Err(ConfigError::ColorMetadataUnsupported));
     }
 
-    #[test]
     #[test]
     fn backend_selection_is_validated_not_guessed() {
         let mut c = config();

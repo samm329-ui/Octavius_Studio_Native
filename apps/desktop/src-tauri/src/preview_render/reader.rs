@@ -302,6 +302,25 @@ pub fn run(shared: Arc<PreviewRenderShared>) {
                         break;
                     }
                 };
+                // Cached pixels must be bound to the current store lifetime
+                // before entering the shared presentation ring.
+                let project_epoch = {
+                    let store = app_state.store.lock();
+                    let owned = app_state.preview_snapshot.current().is_some_and(|snapshot|
+                        snapshot.project_epoch == store.epoch() && snapshot.revision == revision);
+                    if !owned {
+                        retry_after = Instant::now() + Duration::from_millis(100);
+                        break;
+                    }
+                    store.epoch()
+                };
+                // The cached CPU frame still requires native presentation.
+                // Charge it to the same bounded live GPU budget before delivery.
+                let Some(permit) = app_state.preview_gpu_budget.lock()
+                    .try_acquire(&app_state.shared_gpu_device) else {
+                    retry_after = Instant::now() + Duration::from_millis(5);
+                    break;
+                };
                 let mut item = queue.pop_front().expect("front checked");
                 // Provenance verified above: attach the CURRENT presentation
                 // identity at the delivery boundary.
@@ -333,10 +352,10 @@ pub fn run(shared: Arc<PreviewRenderShared>) {
                     (time_ms * 1000.0).round() as i64,
                     item.generation,
                     item.revision,
-                );
+                ).with_project_epoch(project_epoch);
                 match app_state
                         .preview_delivery
-                        .publish_with_desired(frame, control, desired_now) {
+                        .publish_with_permit(frame, control, desired_now, Some(permit)) {
                     Ok(_descriptor) => {
                         crate::mds::on_reader_publish(
                             head_frame,

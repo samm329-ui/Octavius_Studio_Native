@@ -74,6 +74,7 @@ test("readWaveformPeaks issues a literal command with camelCase range args", asy
     durationSec: 2,
     buckets: 800,
     assetId: "asset-1",
+    audioStream: 1,
   });
 
   assert.deepEqual(calls, [
@@ -85,6 +86,7 @@ test("readWaveformPeaks issues a literal command with camelCase range args", asy
         durationSec: 2,
         buckets: 800,
         assetId: "asset-1",
+        audioStream: 1,
       },
     },
   ]);

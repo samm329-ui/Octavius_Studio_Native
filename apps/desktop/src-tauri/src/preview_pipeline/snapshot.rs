@@ -116,6 +116,9 @@ impl std::fmt::Debug for RenderedFrame {
 /// The `Arc<Project>` is the *only* handle on the project that the renderer
 /// sees — never a deep clone.
 pub struct RenderSnapshot {
+    /// Store lifetime at clone time. A reopened file receives a new lifetime
+    /// even when its persisted project ID is unchanged.
+    pub project_epoch: uuid::Uuid,
     /// Identity for invalidation. Increments when the project's render-relevant
     /// slices change (clips/tracks/sequences/transitions/effects/keyframes/fonts/
     /// mediaAssets). Not a counter on the project itself, because transport
@@ -539,6 +542,7 @@ pub fn build_snapshot_with_registry(
         "snapshot.end",
     );
     Ok(RenderSnapshot {
+        project_epoch: uuid::Uuid::nil(), // stamped by the live store's snapshot builder
         revision: 0, // stamped by SnapshotCache::publish_if_current
         complete,
         project,

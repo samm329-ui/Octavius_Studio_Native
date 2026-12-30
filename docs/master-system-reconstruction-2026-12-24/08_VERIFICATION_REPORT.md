@@ -1,5 +1,7 @@
 # Octavius Studio — Independent Architecture Verification Report (2026-12-24)
 
+> **Update 2026-12-26:** This is the original 2026-12-24 audit record and is preserved unchanged for history. For the current system state see `10_UPDATE_2026-12-26.md` in this folder (diagram, registers and data files there carry `update2026-12-26` blocks).
+
 Read-only, source-level verification of seven subjects raised against the master diagram.
 No application source was modified. Findings and machine-readable evidence live in
 `data/verification-findings.json` (28 findings) and new `RISK-065..071` entries were added to

@@ -885,6 +885,8 @@ pub(crate) fn octavius_project_envelope(
 pub(crate) fn octavius_transaction_status(
     state: State<'_, AppState>,
     transaction_id: String,
+    expected_fence: Option<octavius_app::dispatch_fenced::RevisionFence>,
+    commands: Option<Vec<serde_json::Value>>,
 ) -> Result<octavius_app::dispatch_fenced::ReceiptLookup, crate::error_envelope::CommandErrorEnvelope> {
     let tx_id = uuid::Uuid::parse_str(transaction_id.trim()).map_err(|e| {
         crate::error_envelope::CommandErrorEnvelope::new(
@@ -893,8 +895,23 @@ pub(crate) fn octavius_transaction_status(
             false,
         )
     })?;
-    let store = state.store.lock();
-    Ok(store.transaction_status(tx_id))
+    let invalid = |message: String| crate::error_envelope::CommandErrorEnvelope::new(
+        crate::error_envelope::CommandErrorCode::InvalidInput, message, false,
+    );
+    match (expected_fence, commands) {
+        (None, None) => Ok(state.store.lock().transaction_status(tx_id)),
+        (Some(base), Some(commands)) => {
+            let mut parsed = Vec::with_capacity(commands.len());
+            for command in commands {
+                validate_settings_wire(&command, &wire_command_type(&command)).map_err(&invalid)?;
+                parsed.push(serde_json::from_value::<EditorCommand>(command)
+                    .map_err(|e| invalid(format!("invalid batch command: {e:#}")))?);
+            }
+            state.store.lock().batch_transaction_status(tx_id, base, &parsed)
+                .map_err(crate::error_envelope::CommandErrorEnvelope::from)
+        }
+        _ => Err(invalid("expectedFence and commands must be supplied together".into())),
+    }
 }
 
 /// Fenced, idempotent command dispatch enforcing `ProjectEpoch`, `RevisionFence`,

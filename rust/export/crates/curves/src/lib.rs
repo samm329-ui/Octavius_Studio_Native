@@ -16,5 +16,5 @@ pub use curves::{
 pub use derivatives::evaluate_preset_derivative;
 
 pub use easing::evaluate_preset;
-pub use sampler::{sample_track, segment_progress, CurveKeyframe};
+pub use sampler::{sample_track, segment_progress, cubic_segment_controls, cubic_progress_integral, CurveKeyframe};
 pub use time::{RationalFrameRate, Ticks, TICKS_PER_SECOND};

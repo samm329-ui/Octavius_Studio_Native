@@ -74,47 +74,10 @@ export async function generateAndAddAiVoice(
 	return { ok: true };
 }
 
-/**
- * Real generation call. The route does not exist in this build yet, so
- * today this fails with an explicit HTTP-status message (never a fake
- * success, never a raw JSON parse error from an HTML 404 page).
- */
+/** Voice generation has no registered backend in this build. */
 export async function generateAiVoiceAudio(
-	voiceId: string,
-	text: string,
+	_voiceId: string,
+	_text: string,
 ): Promise<{ url: string; duration?: number }> {
-	const response = await fetch("/api/generate-voice", {
-		method: "POST",
-		headers: {
-			"Content-Type": "application/json",
-		},
-		body: JSON.stringify({
-			text,
-			voiceId,
-			folder: "ai-voice-generations",
-		}),
-	});
-
-	if (!response.ok) {
-		let detail = `HTTP ${response.status}`;
-		try {
-			const errorData = await response.json();
-			if (typeof errorData?.error === "string" && errorData.error) {
-				detail = errorData.error;
-			}
-		} catch {
-			// Non-JSON error body (e.g. framework HTML 404): keep the status.
-		}
-		throw new Error(
-			response.status === 404
-				? `Voice generation service is not available in this build (${detail}).`
-				: `Voice generation failed (${detail}).`,
-		);
-	}
-
-	const data = await response.json();
-	const url = data?.agent?.url;
-	const duration =
-		typeof data?.agent?.duration === "number" ? data.agent.duration : undefined;
-	return { url: typeof url === "string" ? url : "", duration };
+	throw new Error("Voice generation is not configured in this build.");
 }

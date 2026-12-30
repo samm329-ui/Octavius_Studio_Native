@@ -665,32 +665,11 @@ pub fn evaluate_transitions(
                 continue;
             }
 
-            // ── BETWEEN: every non-dissolve transition uses the same canonical
-            // A/B Transition-node pipeline (wiprosy/types.ts FAMILY_RENDERER —
-            // all non-dissolve families require outgoingTexture + incomingTexture
-            // + progress → one output). Dissolves (cross-dissolve /
-            // additive-dissolve / fade) are intentionally excluded: they render
-            // correctly via the TWO-layer opacity path proven by the reference
-            // snapshots (cross-dissolve + additive-dissolve). Every other
-            // BETWEEN kind — including non-additive-dissolve, dip-to-black/white
-            // (which fade through black/white *inside* the shader, not via the
-            // builder's black substitute), all wipes/irises/clock-wipe/center-
-            // split, all transform, distortion, perspective, and overlay kinds
-            // — must produce exactly one Transition node with two REAL clip
-            // chains (never opaque-black or transparent placeholders).
-            //
-            // Window check is presentation-window inclusive (not strict
-            // 0 < progress < 1) so boundary frames and handle-shortened render
-            // windows still produce a Transition output — the visual at p=0/1
-            // is A/B alone, but the pipeline must stay A/B → single output,
-            // never TWO separate composite layers. RW progress still drives the
-            // value (clamped 0..1), matching preview's computeTransitionProgress.
+            // BETWEEN cross-dissolves and other paired transitions produce a
+            // single A/B output. Two source-over layers attenuate A twice.
+            // Additive dissolve retains its separate additive-layer contract.
             let resolved_kind = crate::types::resolve_donor_transition_alias(&transition.kind);
-            let is_dissolve = matches!(
-                resolved_kind,
-                "ocx-cross-dissolve" | "ocx-additive-dissolve" | "fade"
-            );
-            if !is_dissolve {
+            if resolved_kind != "ocx-additive-dissolve" {
                 let in_window = ctx.time_ms + 0.5 >= pw.start && ctx.time_ms - 0.5 <= pw.end;
                 if in_window {
                     let is_subject = clip.clip_id == transition.outgoing_clip_id
@@ -723,16 +702,11 @@ pub fn evaluate_transitions(
                 }
             }
 
-            if is_dissolve {
+            if resolved_kind == "ocx-additive-dissolve" {
                 if clip.clip_id == transition.outgoing_clip_id {
                     let old_opacity = clip.transition_opacity;
-                    // For additive-dissolve, outgoing opacity stays at 1.0 (additive blend)
-                    // For all other dissolve transitions, outgoing fades out via opacity
-                    clip.transition_opacity = if resolved_kind == "ocx-additive-dissolve" {
-                        1.0
-                    } else {
-                        1.0 - progress
-                    };
+                    // Additive dissolve keeps the outgoing layer at full opacity.
+                    clip.transition_opacity = 1.0;
                     if log_this {
                         info!(
                             "[TRANSITION] frame={} outgoing_clip={} opacity: {:.3} -> {:.3} kind={}",

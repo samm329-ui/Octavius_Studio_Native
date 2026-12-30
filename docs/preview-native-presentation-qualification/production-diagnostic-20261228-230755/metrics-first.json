@@ -1,0 +1,210 @@
+{
+  "events": {
+    "clock_anchor": 1,
+    "startup": 18,
+    "ipc_enter": 29,
+    "request_admitted": 29,
+    "scheduler_enqueue": 29,
+    "scheduler_start": 28,
+    "render_begin": 28,
+    "raster_complete": 27,
+    "still_present": 21,
+    "scheduler_complete": 28,
+    "ipc_complete": 29,
+    "peek_begin": 22,
+    "peek_miss": 22,
+    "still_submit": 22,
+    "decoder_start": 22,
+    "decoder_end": 22,
+    "still_wait_complete": 22,
+    "live_present": 617
+  },
+  "metrics_us": {
+    "frontend_request_to_ipc": {
+      "count": 29,
+      "p50": 100.09765625,
+      "p95": 300.048828125,
+      "p99": 600.09765625,
+      "max": 600.09765625
+    },
+    "ipc_to_native_wall_estimate": {
+      "count": 29,
+      "p50": 6699.951171875,
+      "p95": 103300.048828125,
+      "p99": 121300.048828125,
+      "max": 121300.048828125
+    },
+    "native_enter_to_admission": {
+      "count": 29,
+      "p50": 131,
+      "p95": 543,
+      "p99": 639,
+      "max": 639
+    },
+    "scheduler_queue": {
+      "count": 28,
+      "p50": 46,
+      "p95": 380,
+      "p99": 387,
+      "max": 387
+    },
+    "raster_including_decode": {
+      "count": 27,
+      "p50": 26505,
+      "p95": 371772,
+      "p99": 613645,
+      "max": 613645
+    },
+    "native_ipc_to_present_ack": {
+      "count": 21,
+      "p50": 25574,
+      "p95": 273857,
+      "p99": 618736,
+      "max": 618736
+    },
+    "still_present_cpu_submit": {
+      "count": 21,
+      "p50": 1726,
+      "p95": 6295,
+      "p99": 7647,
+      "max": 7647
+    },
+    "native_ipc_round_trip": {
+      "count": 29,
+      "p50": 28315,
+      "p95": 372641,
+      "p99": 619385,
+      "max": 619385
+    },
+    "still_queue": {
+      "count": 22,
+      "p50": 95,
+      "p95": 406,
+      "p99": 1809,
+      "max": 1809
+    },
+    "provider_rebuild": {
+      "count": 3,
+      "p50": 211197,
+      "p95": 515961,
+      "p99": 515961,
+      "max": 515961
+    },
+    "seek_begin": {
+      "count": 8,
+      "p50": 5499,
+      "p95": 11579,
+      "p99": 11579,
+      "max": 11579
+    },
+    "preroll_begin": {
+      "count": 3,
+      "p50": 108132,
+      "p95": 198914,
+      "p99": 198914,
+      "max": 198914
+    },
+    "window_build_begin": {
+      "count": 3,
+      "p50": 113911,
+      "p95": 430978,
+      "p99": 430978,
+      "max": 430978
+    },
+    "initial_seek_begin": {
+      "count": 3,
+      "p50": 10536,
+      "p95": 13350,
+      "p99": 13350,
+      "max": 13350
+    },
+    "post_build_to_frame_available": {
+      "count": 3,
+      "p50": 75448,
+      "p95": 83678,
+      "p99": 83678,
+      "max": 83678
+    },
+    "provider_reuse": {
+      "count": 5,
+      "p50": 199016,
+      "p95": 343786,
+      "p99": 343786,
+      "max": 343786
+    },
+    "live_present_cpu_submit": {
+      "count": 617,
+      "p50": 4528,
+      "p95": 8258,
+      "p99": 11568,
+      "max": 29175
+    },
+    "provider_memo": {
+      "count": 10,
+      "p50": 1481,
+      "p95": 5649,
+      "p99": 5649,
+      "max": 5649
+    },
+    "provider_seek": {
+      "count": 4,
+      "p50": 62999,
+      "p95": 76365,
+      "p99": 76365,
+      "max": 76365
+    }
+  },
+  "audio_drift_us": {
+    "count": 559,
+    "p50": -11806,
+    "p95": 104018,
+    "p99": 146373,
+    "max": 155933
+  },
+  "absolute_audio_drift_us": {
+    "count": 559,
+    "p50": 12920,
+    "p95": 104018,
+    "p99": 146373,
+    "max": 155933
+  },
+  "live_frame_index_gaps_within_generation": 39,
+  "worst_raster_requests": [
+    {
+      "request_id": 4,
+      "generation": 13,
+      "raster_us": 613645,
+      "enter_to_raster_us": 617300,
+      "scene_timing": null
+    },
+    {
+      "request_id": 19,
+      "generation": 54,
+      "raster_us": 371772,
+      "enter_to_raster_us": 372120,
+      "scene_timing": null
+    },
+    {
+      "request_id": 21,
+      "generation": 59,
+      "raster_us": 326244,
+      "enter_to_raster_us": 326528,
+      "scene_timing": null
+    },
+    {
+      "request_id": 26,
+      "generation": 69,
+      "raster_us": 268025,
+      "enter_to_raster_us": 269273,
+      "scene_timing": null
+    },
+    {
+      "request_id": 13,
+      "generation": 39,
+      "raster_us": 229170,
+      "enter_to_raster_us": 229365,
+      "scene_timing": null
+    }
+  ],
+  "failures": []
+}

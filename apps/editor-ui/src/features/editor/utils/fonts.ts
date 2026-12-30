@@ -1,6 +1,9 @@
 import type { FontData } from "../engine/engine-core";
 import { ICompactFont, IFont } from "../interfaces/editor";
 import { groupBy } from "lodash";
+import { FONTS } from "../data/fonts";
+import type { FontCatalogItem } from "../data/fonts/types";
+import { findCatalogFace, faceSpecFromPostScriptName, isItalicStyle } from "./font-faces";
 
 export const loadFonts = async (
   fonts: { family: string; url?: string; weight?: string; style?: string }[]
@@ -36,6 +39,90 @@ export const loadFonts = async (
     }
   }
 };
+
+// Successful face loads are remembered per document. The old callers invoked
+// `loadFonts` with the family base URL on every render, deleting/re-inserting
+// the same font and never registering the requested weight/italic face.
+const catalogFaceLoads = new Map<string, Promise<boolean>>();
+
+/**
+ * Register the concrete catalog file for a requested face. Returns false when
+ * that exact face does not exist; callers must not invent one or silently
+ * substitute Regular and then call it a match.
+ */
+export function ensureCatalogFace(
+  family: string,
+  weight: unknown,
+  style: unknown,
+  catalog: FontCatalogItem[] = FONTS,
+): Promise<boolean> {
+  const face = findCatalogFace(family, weight, style, catalog);
+  if (!face?.url) return Promise.resolve(false);
+  const spec = faceSpecFromPostScriptName(face.postScriptName);
+  const key = `${family.trim().toLowerCase()}|${spec.weight}|${spec.italic}`;
+  const cached = catalogFaceLoads.get(key);
+  if (cached) return cached;
+  const weightText = String(spec.weight);
+  const styleText = spec.italic ? "italic" : "normal";
+  const existing = Array.from(document.fonts).find(
+    (item) =>
+      item.family === family &&
+      item.weight === weightText &&
+      item.style === styleText,
+  );
+  if (existing) document.fonts.delete(existing);
+  const load = new FontFace(
+    family,
+    `url(${face.url})`,
+    { weight: weightText, style: styleText },
+  )
+    .load()
+    .then((loaded) => {
+      document.fonts.add(loaded);
+      return true;
+    })
+    .catch((error) => {
+      console.warn(
+        `[fonts] Failed to load exact face "${family}" ${weightText} ${styleText} from ${face.url}:`,
+        error,
+      );
+      // A transient network failure must not poison the selection forever.
+      catalogFaceLoads.delete(key);
+      return false;
+    });
+  catalogFaceLoads.set(key, load);
+  return load;
+}
+
+/** Ensure every real face referenced by a caption/text clip is in the browser. */
+export async function ensureTextFaces(details: Record<string, any>): Promise<void> {
+  const family = typeof details.fontFamily === "string" ? details.fontFamily : "";
+  if (!family) return;
+  const weight = details.fontWeight;
+  const style = details.fontStyle;
+  const jobs: Promise<boolean>[] = [ensureCatalogFace(family, weight, style)];
+
+  const perWordFamilies = (details.wordFontFamilies ?? {}) as Record<string, unknown>;
+  const perWordWeights = (details.wordWeights ?? {}) as Record<string, unknown>;
+  const perWordStyles = (details.wordFontStyles ?? {}) as Record<string, unknown>;
+  for (const [index, perWordFamily] of Object.entries(perWordFamilies)) {
+    if (typeof perWordFamily !== "string" || !perWordFamily.trim()) continue;
+    jobs.push(
+      ensureCatalogFace(
+        perWordFamily,
+        perWordWeights[index] ?? weight,
+        perWordStyles[index] ?? style,
+      ),
+    );
+  }
+  // An italic override without a family override still needs the family's
+  // italic file. Regular overrides are covered by the base request.
+  for (const [index, perWordStyle] of Object.entries(perWordStyles)) {
+    if (!isItalicStyle(perWordStyle) || index in perWordFamilies) continue;
+    jobs.push(ensureCatalogFace(family, perWordWeights[index] ?? weight, perWordStyle));
+  }
+  await Promise.all(jobs);
+}
 
 // ─── Canonical ingestion ───────────────────────────────────────────────────
 // The font catalog arrives as legacy UI/DB rows. Convert ONCE, here, into the

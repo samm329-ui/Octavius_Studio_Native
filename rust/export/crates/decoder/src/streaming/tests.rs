@@ -175,6 +175,8 @@ fn unopened_provider() -> StreamingVideoProvider {
         last_pts_ms: None,
         color: Default::default(),
         source_bit_depth: 8,
+        source_alpha: ner_color::frame::AlphaMode::Opaque,
+        source_stat: (0, 0),
         path: PathBuf::new(),
         cache: Mutex::new(HashMap::new()),
         cache_size: 0,
@@ -446,6 +448,8 @@ fn stream_tail_provider() -> StreamingVideoProvider {
         last_pts_ms: None,
         color: Default::default(),
         source_bit_depth: 8,
+        source_alpha: ner_color::frame::AlphaMode::Opaque,
+        source_stat: (0, 0),
         path: PathBuf::from("clip.mp4"),
         cache: Mutex::new(HashMap::new()),
         cache_size: 8,
@@ -485,7 +489,8 @@ fn stream_tail_provider() -> StreamingVideoProvider {
 
 #[test]
 fn peek_serves_a_proven_tail_without_spawning() {
-    let provider = stream_tail_provider();
+    let mut provider = stream_tail_provider();
+    provider.last_pts_ms = Some(9043.27);
     provider.note_dead_tail(9043.27);
     {
         let mut slot = provider.fallback.lock().unwrap();
@@ -651,15 +656,15 @@ fn sequential_mode_does_not_add_memo_entries() {
 #[test]
 fn sequential_mode_keeps_existing_memo_entries_readable() {
     let provider = stream_tail_provider();
-    provider.remember_frame(0, &tiny_frame(0.0));
+    provider.remember_frame(0.0f64.to_bits() as i64, &tiny_frame(0.0));
     crate::FrameProvider::set_sequential_fetch(&provider, true);
-    provider.remember_frame(1, &tiny_frame(1000.0 / 30.0));
+    provider.remember_frame((1000.0f64 / 30.0).to_bits() as i64, &tiny_frame(1000.0 / 30.0));
 
     {
         let cache = provider.cache.lock().unwrap();
         assert!(cache.contains_key(&0), "pre-existing memo entry must survive");
         assert!(
-            !cache.contains_key(&1),
+            !cache.contains_key(&((1000.0f64 / 30.0).to_bits() as i64)),
             "sequential mode must not insert a new memo entry"
         );
     }
@@ -672,8 +677,8 @@ fn sequential_mode_keeps_existing_memo_entries_readable() {
 #[test]
 fn sequential_mode_serves_repeated_and_nonmonotonic_cached_requests() {
     let provider = stream_tail_provider();
-    for (idx, pts) in [(0, 0.0), (2, 2000.0 / 30.0), (5, 5000.0 / 30.0)] {
-        provider.remember_frame(idx, &tiny_frame(pts));
+    for pts in [0.0f64, 2000.0 / 30.0, 5000.0 / 30.0] {
+        provider.remember_frame(pts.to_bits() as i64, &tiny_frame(pts));
     }
     crate::FrameProvider::set_sequential_fetch(&provider, true);
 
@@ -732,8 +737,7 @@ fn priming_an_already_memoized_frame_never_touches_the_shared_child() {
     // served by the live peek, so priming it must return immediately
     // without opening/repositioning the stream.
     let provider = stream_tail_provider();
-    // frame_index(60.0) = round(60 * 30 / 1000) = round(1.8) = 2.
-    provider.memoize(2, tiny_frame(60.0));
+    provider.memoize(60.0f64.to_bits() as i64, tiny_frame(60.0));
     provider.prime_for_stream(60.0, "");
     assert!(
         matches!(*provider.state.lock().unwrap(), StreamState::Idle),

@@ -67,6 +67,7 @@ fn publish(app: &AppState, project: octavius_core::model::Project) -> Arc<Render
     let project = Arc::new(project);
     let state = Arc::new(project_to_state(&project));
     app.preview_snapshot.publish(RenderSnapshot {
+        project_epoch: app.store.lock().epoch(),
         revision: 0, // stamped with the cache's current revision
         complete: true,
         project,

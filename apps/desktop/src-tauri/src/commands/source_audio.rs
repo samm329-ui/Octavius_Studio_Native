@@ -19,21 +19,16 @@ use crate::AppState;
 use crate::commands::source_monitor_dto::SourceClockSnapshot;
 use crate::source_monitor::SourceCore;
 
-/// Dispose any previous source audio session and install a new one for
-/// `path`, returning the effective duration in ms (probed when the
-/// caller-supplied duration is not positive).
-pub(crate) fn install_source_audio(
-    state: &AppState,
+/// Prepare without modifying the active session. The caller publishes this
+/// only after checking the source open request under the monitor lock.
+pub(crate) fn prepare_source_audio(
     path: &Path,
     duration_ms: f64,
     fps: f64,
     width: u32,
     height: u32,
     assets_dir: &Path,
-) -> Result<f64, String> {
-    if let Some(old) = state.source_audio_session.lock().take() {
-        old.dispose();
-    }
+) -> Result<(octavius_playback::audio_session::AudioSession, f64), String> {
     let duration_ms = if duration_ms > 0.0 {
         duration_ms
     } else {
@@ -117,14 +112,41 @@ pub(crate) fn install_source_audio(
             0.0,
         )
         .map_err(|e| format!("{e:#}"))?;
-    *state.source_audio_session.lock() = Some(session);
-    Ok(duration_ms)
+    Ok((session, duration_ms))
 }
 
-pub(crate) fn dispose_source_audio(state: &AppState) {
-    if let Some(old) = state.source_audio_session.lock().take() {
-        old.dispose();
+/// Call while holding the source monitor lock. Dispose the returned session
+/// after releasing that lock.
+pub(crate) fn replace_source_audio(
+    state: &AppState,
+    session: Option<octavius_playback::audio_session::AudioSession>,
+) -> Option<octavius_playback::audio_session::AudioSession> {
+    std::mem::replace(&mut *state.source_audio_session.lock(), session)
+}
+
+/// Invalidate pending opens and detach the previous project's source session.
+/// Called under the project lifecycle gate after a replacement.
+pub(crate) fn invalidate_source_monitor(state: &AppState) {
+    let old = {
+        let mut monitor = state.source_monitor.lock();
+        monitor.begin_open();
+        let _ = monitor.take_current();
+        monitor.bump_generation();
+        replace_source_audio(state, None)
+    };
+    if let Some(old) = old { old.dispose(); }
+}
+
+fn with_owned_audio<T>(
+    state: &AppState,
+    id: &str,
+    f: impl FnOnce(&mut octavius_playback::audio_session::AudioSession) -> T,
+) -> Option<T> {
+    let monitor = state.source_monitor.lock();
+    if !monitor.owns_session(id) {
+        return None;
     }
+    state.source_audio_session.lock().as_mut().map(f)
 }
 
 /// Pause the Program audio session (exclusivity on source play).
@@ -134,25 +156,21 @@ pub(crate) fn pause_program_audio(state: &AppState) {
     }
 }
 
-pub(crate) fn source_audio_play(state: &AppState, position_ms: f64, rate: f64) {
-    if let Some(session) = state.source_audio_session.lock().as_mut() {
+pub(crate) fn source_audio_play(state: &AppState, id: &str, position_ms: f64, rate: f64) {
+    with_owned_audio(state, id, |session| {
         if rate > 0.0 {
             session.set_playback_rate(rate);
         }
         session.play_at(position_ms.max(0.0));
-    }
+    });
 }
 
-pub(crate) fn source_audio_pause(state: &AppState) {
-    if let Some(session) = state.source_audio_session.lock().as_mut() {
-        session.pause();
-    }
+pub(crate) fn source_audio_pause(state: &AppState, id: &str) {
+    with_owned_audio(state, id, |session| session.pause());
 }
 
-pub(crate) fn source_audio_seek(state: &AppState, position_ms: f64) {
-    if let Some(session) = state.source_audio_session.lock().as_mut() {
-        session.seek_ms(position_ms.max(0.0));
-    }
+pub(crate) fn source_audio_seek(state: &AppState, id: &str, position_ms: f64) {
+    with_owned_audio(state, id, |session| session.seek_ms(position_ms.max(0.0)));
 }
 
 pub(crate) fn source_audio_playhead(state: &AppState) -> Option<f64> {
@@ -160,7 +178,7 @@ pub(crate) fn source_audio_playhead(state: &AppState) -> Option<f64> {
         .source_audio_session
         .lock()
         .as_ref()
-        .and_then(|s| s.clock_playhead_ms())
+        .map(|s| s.clock_playhead_ms().unwrap_or_else(|| s.playhead_ms()))
 }
 
 pub(crate) fn source_audio_is_playing(state: &AppState) -> bool {
@@ -170,6 +188,10 @@ pub(crate) fn source_audio_is_playing(state: &AppState) -> bool {
         .as_ref()
         .map(|s| s.is_playing())
         .unwrap_or(false)
+}
+
+pub(crate) fn source_audio_rate(state: &AppState) -> f64 {
+    state.source_audio_session.lock().as_ref().map(|s| s.playback_rate()).unwrap_or(1.0)
 }
 
 pub(crate) fn source_audio_present(state: &AppState) -> bool {
@@ -213,7 +235,7 @@ pub(crate) fn audio_only_snapshot(
     Some(SourceClockSnapshot {
         session_id: session_id.to_string(),
         position_ms: source_audio_playhead(state).unwrap_or(0.0),
-        rate: 1.0,
+        rate: source_audio_rate(state),
         playing: source_audio_is_playing(state),
         duration_ms: guard.audio_duration_ms,
     })

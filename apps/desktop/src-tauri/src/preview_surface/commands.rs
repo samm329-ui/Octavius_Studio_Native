@@ -27,8 +27,17 @@ pub(crate) fn octavius_preview_surface_set_bounds(
     y: f64,
     width: f64,
     height: f64,
+    occlusions: Option<Vec<OcclusionRect>>,
+    clip: Option<OcclusionRect>,
 ) -> Result<PreviewSurfaceStatus, String> {
-    set_bounds(&app, &state, CssRect::new(x, y, width, height))
+    let occlusions = occlusions.unwrap_or_default();
+    if occlusions.len() > 32 || occlusions.iter().chain(clip.iter()).any(|r|
+        !r.x.is_finite() || !r.y.is_finite() || !r.width.is_finite()
+            || !r.height.is_finite() || r.width < 0.0 || r.height < 0.0)
+    {
+        return Err("invalid preview occlusion geometry".into());
+    }
+    set_bounds(&app, &state, CssRect::new(x, y, width, height), occlusions, clip)
 }
 
 /// Show or hide the child without changing its extent.
@@ -39,6 +48,25 @@ pub(crate) fn octavius_preview_surface_set_visible(
     visible: bool,
 ) -> Result<PreviewSurfaceStatus, String> {
     set_visible(&app, &state, visible)
+}
+
+/// Set editor-only geometry for the native presentation pass.
+#[tauri::command]
+pub(crate) fn octavius_preview_surface_set_overlay(
+    state: State<'_, AppState>,
+    overlay: Option<ner_gpu::surface::SurfaceOverlay>,
+) -> Result<(), String> {
+    if let Some(ref value) = overlay {
+        if value.shapes.len() > 256 || value.canvas.iter().any(|v| !v.is_finite() || *v <= 0.0) {
+            return Err("invalid preview overlay geometry".into());
+        }
+    }
+    let mut guard = state.preview_surface.lock();
+    guard.overlay = overlay.clone();
+    if let Some(presenter) = guard.presenter.as_mut() {
+        presenter.set_overlay(overlay);
+    }
+    Ok(())
 }
 
 /// Destroy the child and drop the presenter.

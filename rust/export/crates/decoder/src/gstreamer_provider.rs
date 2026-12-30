@@ -158,6 +158,86 @@ struct GstFrameEnvelope {
     source_ms: f64,
 }
 
+/// Opt-in diagnostics for copies of the held slot only. This excludes the
+/// appsink row copy and memo copies. The identity is local to this window;
+/// project generation is attached downstream by the shell.
+struct HeldCloneDiagnostics {
+    queue_id: u64,
+    stats: Mutex<HeldCloneStats>,
+}
+
+static NEXT_HELD_DIAG_QUEUE_ID: AtomicU64 = AtomicU64::new(1);
+
+#[derive(Default)]
+struct HeldCloneStats {
+    checks: u64,
+    accepted: u64,
+    rejected: u64,
+    selection_clones: u64,
+    reuse_clones: u64,
+    clone_bytes: u64,
+    rejected_clone_bytes: u64,
+    // Bucket i covers durations up to 2^i ns, with the last bucket
+    // also covering all larger durations.
+    duration_ns_buckets: [u64; 32],
+    last_identity: Option<(u64, u64, u64)>,
+    last_report_second: u64,
+}
+
+impl HeldCloneDiagnostics {
+    fn record_clone(&self, frame: &GstFrameEnvelope, selection: bool, elapsed: Duration) {
+        let mut stats = self.stats.lock().unwrap();
+        if selection {
+            stats.selection_clones += 1;
+        } else {
+            stats.reuse_clones += 1;
+        }
+        stats.clone_bytes += frame.frame.data.len() as u64;
+        let ns = elapsed.as_nanos().min(u64::MAX as u128) as u64;
+        let bucket = (u64::BITS - ns.saturating_sub(1).leading_zeros()).min(31) as usize;
+        stats.duration_ns_buckets[bucket] += 1;
+        stats.last_identity = Some((frame.window_epoch, frame.segment_epoch, frame.source_ms.to_bits()));
+    }
+
+    fn record_check(&self, accepted: bool, rejected_clone_bytes: usize) {
+        let mut stats = self.stats.lock().unwrap();
+        stats.checks += 1;
+        if accepted {
+            stats.accepted += 1;
+        } else {
+            stats.rejected += 1;
+            stats.rejected_clone_bytes += rejected_clone_bytes as u64;
+        }
+    }
+
+    fn report(&self, age: Duration) {
+        let second = age.as_secs();
+        let mut stats = self.stats.lock().unwrap();
+        if second < 5 || second < stats.last_report_second + 5 {
+            return;
+        }
+        stats.last_report_second = second;
+        let identity = stats.last_identity.map(|(window, segment, pts)| {
+            (window, segment, f64::from_bits(pts))
+        });
+        tracing::info!(
+            target: "held_frame_diag",
+            queue_id = self.queue_id,
+            checks = stats.checks,
+            accepted = stats.accepted,
+            rejected = stats.rejected,
+            selection_clones = stats.selection_clones,
+            reuse_clones = stats.reuse_clones,
+            rejected_reuse_clones = stats.reuse_clones.saturating_sub(stats.accepted),
+            clone_bytes = stats.clone_bytes,
+            rejected_clone_bytes = stats.rejected_clone_bytes,
+            duration_ns_buckets = ?stats.duration_ns_buckets,
+            last_window_segment_pts_ms = ?identity,
+            "held-frame clone diagnostics"
+        );
+    }
+}
+
 /// D1: the observed gap between two decoded frames, in **milliseconds**.
 ///
 /// Both inputs are already milliseconds. A non-positive delta (seek backwards)
@@ -297,7 +377,12 @@ fn still_decide_after_miss(
         // start-of-stream clamp, not a raced-ahead producer. A large gap
         // keeps the Reposition path below: the window overshot the target.
         let first_available = oldest_ms.unwrap_or(first_ms);
-        if target_ms < first_available - frame_duration_ms * 0.5
+        // Accurate seeks can start at the next frame. The normal queue take
+        // only accepts frames at or before target + 0.5 ms. Accept the first
+        // available frame in that gap too, including when it is less than
+        // half a frame ahead. Otherwise covers() can remain true forever
+        // while neither the take nor this recovery can make progress.
+        if first_available > target_ms + 0.5
             && first_available - target_ms <= frame_duration_ms * 2.0
         {
             return StillPollAction::ServeOldest;
@@ -380,6 +465,7 @@ struct WindowQueue {
     /// inside this frame's display interval gets it again ("show the current
     /// frame again") instead of a false underrun.
     held: Mutex<Option<GstFrameEnvelope>>,
+    held_clone_diag: Option<HeldCloneDiagnostics>,
     cvar: Condvar,
     shutdown: AtomicBool,
     frame_bytes: usize,
@@ -414,6 +500,22 @@ struct WindowQueue {
 }
 
 impl WindowQueue {
+    fn clone_held_frame(&self, frame: &GstFrameEnvelope, selection: bool) -> GstFrameEnvelope {
+        let Some(diag) = &self.held_clone_diag else {
+            return frame.clone();
+        };
+        let started = Instant::now();
+        let cloned = frame.clone();
+        diag.record_clone(frame, selection, started.elapsed());
+        cloned
+    }
+
+    fn record_held_check(&self, accepted: bool, rejected_clone_bytes: usize) {
+        if let Some(diag) = &self.held_clone_diag {
+            diag.record_check(accepted, rejected_clone_bytes);
+        }
+    }
+
     fn new(frame_bytes: usize, first_ms: f64, epoch: u64, pixel_format: StreamPixelFormat, capacity: usize) -> Self {
         Self {
             buf: Mutex::new(VecDeque::new()),
@@ -421,6 +523,12 @@ impl WindowQueue {
             pixel_format,
             capacity,
             held: Mutex::new(None),
+            held_clone_diag: std::env::var_os("OCTAVIUS_HELD_FRAME_DIAG")
+                .filter(|value| value == "1")
+                .map(|_| HeldCloneDiagnostics {
+                    queue_id: NEXT_HELD_DIAG_QUEUE_ID.fetch_add(1, Ordering::Relaxed),
+                    stats: Mutex::new(HeldCloneStats::default()),
+                }),
             cvar: Condvar::new(),
             shutdown: AtomicBool::new(false),
             frame_bytes,
@@ -680,17 +788,26 @@ impl WindowQueue {
             // D6: no newly-due frame. If the last frame we served still covers
             // this target (one display interval, including the 23.976-in-30
             // cadence case), repeating it is correct — not an underrun.
-            if let Some(held) = self.held.lock().unwrap().clone() {
-                let still_covers = allow_reuse
-                    && held.window_epoch == window_epoch
-                    && held.segment_epoch == current_segment
-                    && held.source_ms <= target_ms + 0.5
-                    && target_ms - held.source_ms <= frame_duration_ms * 1.5;
-                if still_covers {
-                    *self.last_served_at.lock().unwrap() = Some(Instant::now());
-                    return Some(held.frame);
-                }
+            // Check and clone the same held entry under its lock. A replacement
+            // or seek reset cannot swap the payload between those operations.
+            let held = {
+                let slot = self.held.lock().unwrap();
+                slot.as_ref()
+                    .filter(|held| {
+                        allow_reuse
+                            && held.window_epoch == window_epoch
+                            && held.segment_epoch == current_segment
+                            && held.source_ms <= target_ms + 0.5
+                            && target_ms - held.source_ms <= frame_duration_ms * 1.5
+                    })
+                    .map(|held| self.clone_held_frame(held, false))
+            };
+            if let Some(held) = held {
+                self.record_held_check(true, 0);
+                *self.last_served_at.lock().unwrap() = Some(Instant::now());
+                return Some(held.frame);
             }
+            self.record_held_check(false, 0);
             let newest = buf.back().map(|frame| frame.source_ms);
             let newest_epoch = buf.back().map(|frame| frame.window_epoch);
             // The owner tag now only explains WHAT produced the newest frame;
@@ -707,7 +824,7 @@ impl WindowQueue {
             envelope = Some(buf.pop_front().expect("front checked"));
         }
         if let Some(frame) = envelope.as_ref() {
-            *self.held.lock().unwrap() = Some(frame.clone());
+            *self.held.lock().unwrap() = Some(self.clone_held_frame(frame, true));
         }
         *self.last_served_ms.lock().unwrap() = served_ms;
         *self.last_served_at.lock().unwrap() = Some(Instant::now());
@@ -864,6 +981,7 @@ struct GstWindow {
     /// Explicit reader lifecycle; handover is claimed from `Parked` only.
     reader_state: Arc<AtomicU8>,
     pipeline: Pipeline,
+    video_sink: AppSink,
     decodebin: Element,
     pad_handler: Mutex<Option<gstreamer::glib::SignalHandlerId>>,
     queue: Arc<WindowQueue>,
@@ -922,7 +1040,7 @@ impl GstWindow {
     /// rebuilding it. This is what Playback_EXP does; recreating on every
     /// reposition caused multi-hundred-millisecond stalls during scrubbing.
     fn seek(&self, target_ms: f64, epoch: u64) -> Result<()> {
-        self.pipeline.seek_simple(
+        self.video_sink.seek_simple(
             // D7: an accurate seek must not also request KEY_UNIT — the
             // keyframe-then-decode region delivered pre-target frames that the
             // old tolerance then treated as current. Scrubbing keeps one seek
@@ -1028,8 +1146,13 @@ impl Drop for PipelineTeardown {
 /// Wait, with a bounded deadline, for an asynchronous state change to settle.
 /// `seek_simple` fails on a pipeline that has not prerolled yet.
 fn wait_for_state(pipeline: &Pipeline, target: State, timeout: Duration) -> Result<()> {
+    wait_for_state_cancel(pipeline, target, timeout, None)
+}
+
+fn wait_for_state_cancel(pipeline: &Pipeline, target: State, timeout: Duration, cancel: Option<&AtomicBool>) -> Result<()> {
     let deadline = Instant::now() + timeout;
     while pipeline.current_state() != target {
+        check_still_cancel(cancel)?;
         if Instant::now() >= deadline {
             // Both states, so a failed transition (pipeline stuck in READY
             // because a decoder could not allocate) is distinguishable from a
@@ -1078,6 +1201,13 @@ fn acquire_gst_window_guard(essential: bool) -> Result<crate::streaming::types::
 /// exists so the fallback can be measured under the real application pipeline
 /// rather than only in an isolated gst-launch; unset or any other value keeps
 /// the default GPU-first selection, so normal behaviour is unchanged.
+fn check_still_cancel(cancel: Option<&AtomicBool>) -> Result<()> {
+    if cancel.is_some_and(|flag| flag.load(Ordering::Acquire)) {
+        return Err(crate::preview_cancel_error());
+    }
+    Ok(())
+}
+
 fn build_window(
     path: &Path,
     width: u32,
@@ -1088,7 +1218,10 @@ fn build_window(
     fps: f64,
     format: StreamPixelFormat,
     essential: bool,
+    diagnostics: Option<&crate::DecodeTimeline>,
+    cancel: Option<&AtomicBool>,
 ) -> Result<GstWindow> {
+    check_still_cancel(cancel)?;
     let forced_software = std::env::var("OCTAVIUS_PREVIEW_CONVERT")
         .map(|value| value.eq_ignore_ascii_case("software"))
         .unwrap_or(false);
@@ -1101,9 +1234,10 @@ fn build_window(
         && ElementFactory::find("d3d11download").is_some();
     if gpu_available {
         let guard = acquire_gst_window_guard(essential)?;
-        match build_window_path(path, width, height, start_ms, consumer, epoch, true, fps, format, guard) {
+        match build_window_path(path, width, height, start_ms, consumer, epoch, true, fps, format, guard, diagnostics, cancel) {
             Ok(window) => return Ok(window),
             Err(error) => {
+                check_still_cancel(cancel)?;
                 tracing::warn!(
                     target: "ner_decoder",
                     consumer,
@@ -1114,7 +1248,8 @@ fn build_window(
         }
     }
     let guard = acquire_gst_window_guard(essential)?;
-    build_window_path(path, width, height, start_ms, consumer, epoch, false, fps, format, guard)
+    check_still_cancel(cancel)?;
+    build_window_path(path, width, height, start_ms, consumer, epoch, false, fps, format, guard, diagnostics, cancel)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1129,7 +1264,13 @@ fn build_window_path(
     fps: f64,
     format: StreamPixelFormat,
     window_guard: crate::streaming::types::GlobalWindowGuard,
+    diagnostics: Option<&crate::DecodeTimeline>,
+    cancel: Option<&AtomicBool>,
 ) -> Result<GstWindow> {
+    check_still_cancel(cancel)?;
+    let mark = |stage| {
+        if let Some(timeline) = diagnostics { timeline.mark(stage, || None); }
+    };
     let caps = gstreamer::Caps::builder("video/x-raw")
         .field(
             "format",
@@ -1254,8 +1395,12 @@ fn build_window_path(
     let ended = Arc::new(AtomicBool::new(false));
     let error = Arc::new(Mutex::new(String::new()));
 
+    mark("preroll_begin");
+    mark("state_paused_begin");
     pipeline.set_state(State::Paused)?;
-    wait_for_state(&pipeline, State::Paused, Duration::from_secs(3))?;
+    wait_for_state_cancel(&pipeline, State::Paused, Duration::from_secs(3), cancel)?;
+    check_still_cancel(cancel)?;
+    mark("state_paused_end");
 
     // Record which decoder decodebin actually selected. Hardware decode is
     // never assumed: `d3d11*` means hardware, `avdec_*` means software.
@@ -1289,12 +1434,41 @@ fn build_window_path(
     );
 
     if start_ms > 0.0 {
-        pipeline.seek_simple(
-            SeekFlags::FLUSH | SeekFlags::KEY_UNIT | SeekFlags::ACCURATE,
+        // appsink async=false lets the pipeline report Paused before decodebin
+        // has linked its dynamic video pad. A state alone is not preroll.
+        // Wait for a real video preroll before issuing the initial seek.
+        mark("preroll_pull_begin");
+        let deadline = Instant::now() + Duration::from_secs(3);
+        let preroll = loop {
+            check_still_cancel(cancel)?;
+            if let Some(sample) = appsink.try_pull_preroll(Some(ClockTime::from_mseconds(50))) {
+                break Some(sample);
+            }
+            if Instant::now() >= deadline { break None; }
+        };
+        mark("preroll_pull_end");
+        check_still_cancel(cancel)?;
+        if preroll.is_none() {
+            return Err(anyhow!("video preroll unavailable before initial seek"));
+        }
+        drop(preroll);
+        mark("initial_seek_begin");
+        mark("initial_seek_call_begin");
+        appsink.seek_simple(
+            SeekFlags::FLUSH | SeekFlags::ACCURATE,
             ClockTime::from_mseconds(start_ms.max(0.0) as u64),
-        )?;
-        wait_for_state(&pipeline, State::Paused, Duration::from_secs(3))?;
+        ).map_err(|error| anyhow!("initial seek failed: {error}; state={:?}, pending={:?}, gpu={use_gpu}",
+            pipeline.current_state(), pipeline.pending_state()))?;
+        mark("initial_seek_call_end");
+        check_still_cancel(cancel)?;
+        mark("initial_seek_state_begin");
+        wait_for_state_cancel(&pipeline, State::Paused, Duration::from_secs(3), cancel)?;
+        check_still_cancel(cancel)?;
+        mark("initial_seek_state_end");
+        mark("initial_seek_end");
     }
+    mark("preroll_end");
+    check_still_cancel(cancel)?;
     pipeline.set_state(State::Playing)?;
 
     let reader_queue = Arc::clone(&queue);
@@ -1345,6 +1519,7 @@ fn build_window_path(
         consumer: consumer_label,
         reader_state,
         pipeline,
+        video_sink: appsink,
         decodebin,
         pad_handler: Mutex::new(Some(pad_handler)),
         queue,
@@ -1670,6 +1845,7 @@ pub struct GStreamerVideoProvider {
     /// precision-aware path; deeper sources are rejected instead of being
     /// silently down-converted.
     source_bit_depth: u8,
+    source_alpha: ner_color::frame::AlphaMode,
     /// Probe `codec_name` captured at open (same ffprobe header query as
     /// `source_bit_depth`). Feeds the codec-aware window cap in
     /// `reposition`; empty when the probe reported none.
@@ -1747,6 +1923,7 @@ impl GStreamerVideoProvider {
             last_pts_ms: info.last_pts_ms.unwrap_or(0.0),
             color: info.decoded_color(ConversionBackend::GStreamerConvert),
             source_bit_depth,
+            source_alpha: crate::frame::source_rgba8_alpha(info.pixel_format.as_deref()),
             source_codec,
             decode_config: Mutex::new(crate::preview_decode_config()),
             still_decode_config: Mutex::new(None),
@@ -1892,8 +2069,16 @@ impl GStreamerVideoProvider {
         }
     }
 
+    // Distinct requests must not alias a rounded nominal frame index.
+    fn live_memo_key(&self, time_ms: f64) -> (crate::media_identity::MediaContentId, i64) {
+        (self.current_source_identity(), time_ms.to_bits() as i64)
+    }
+
     fn memo_get(&self, time_ms: f64) -> Option<VideoFrame> {
-        let key = self.memo_key(time_ms);
+        if !time_ms.is_finite() {
+            return None;
+        }
+        let key = self.live_memo_key(time_ms);
         self.memo.lock().unwrap().get(&key).cloned()
     }
 
@@ -1938,7 +2123,14 @@ impl GStreamerVideoProvider {
     /// by-value signature forced every caller to copy the RGBA payload even
     /// when the frame could never be admitted.
     fn memoize(&self, time_ms: f64, frame: &VideoFrame) {
-        let key = self.memo_key(time_ms);
+        // Live peeks may return a late fallback. Keep only timestamp-matched
+        // frames in the exact memo; other frames can still be served live.
+        if !time_ms.is_finite() || !frame.pts_ms.is_finite()
+            || (frame.pts_ms - time_ms).abs() > 0.5 || frame.synthetic
+        {
+            return;
+        }
+        let key = self.live_memo_key(time_ms);
         let bytes = frame.data.len();
         let mut map = self.memo.lock().unwrap();
         if map.contains_key(&key) {
@@ -2201,6 +2393,8 @@ impl GStreamerVideoProvider {
             self.fps,
             self.preview_format(),
             false,
+            None,
+            None,
         );
         let build_us = build_t0.elapsed().as_micros() as u64;
         let window = match built {
@@ -2318,9 +2512,10 @@ impl GStreamerVideoProvider {
             if frame.synthetic {
                 anyhow::bail!("synthetic decoder frame cannot enter precision-aware renderer");
             }
-            return crate::frame::video_frame_to_canonical_with_color(
+            return crate::frame::video_frame_to_canonical_with_alpha(
                 &frame,
                 &self.decoded_color(),
+                self.source_alpha,
             )
             .map_err(Into::into);
         }
@@ -2354,7 +2549,10 @@ impl GStreamerVideoProvider {
         &self,
         target_ms: f64,
         force_reposition: bool,
+        timeline: &crate::DecodeTimeline,
+        cancel: &AtomicBool,
     ) -> Result<(Arc<GstWindow>, u64)> {
+        check_still_cancel(Some(cancel))?;
         let (width, height) = self.preview_dims_still();
         let fd = self.frame_duration_ms();
         let existing = self.still_window.lock().unwrap().clone();
@@ -2371,14 +2569,20 @@ impl GStreamerVideoProvider {
                         .covers(target_ms, fd, *window.first_ms.lock().unwrap()),
                 );
                 if covers && !force_reposition {
+                    check_still_cancel(Some(cancel))?;
+                    timeline.mark("window_reuse", || None);
                     window.touch_last_served();
                     return Ok((window.clone(), lease));
                 }
                 // In-place seek: same pipeline, new epoch. `seek` resets the
                 // queue/held frame and revives an EOS-parked reader.
                 let epoch = self.next_epoch.fetch_add(1, Ordering::Relaxed);
-                match window.seek(target_ms, epoch) {
+                timeline.mark("seek_begin", || None);
+                let seek = window.seek(target_ms, epoch);
+                timeline.mark("seek_end", || seek.as_ref().err().map(|e| format!("{e:#}")));
+                match seek {
                     Ok(()) => {
+                        check_still_cancel(Some(cancel))?;
                         let lease = window.queue.access_lease.load(Ordering::Acquire);
                         return Ok((window, lease));
                     }
@@ -2389,13 +2593,16 @@ impl GStreamerVideoProvider {
                         // below; the rebuild itself is the single bounded
                         // retry, and its failure is propagated.
                         let pipeline_error = window.error.lock().unwrap().clone();
-                        tracing::warn!(
-                            target: "ner_decoder",
-                            target_ms = target_ms,
-                            error = %error,
-                            pipeline_error = %pipeline_error,
-                            "still window seek failed; retiring it and rebuilding once",
-                        );
+                        if !cancel.load(Ordering::Acquire) {
+                            timeline.mark("seek_failed_rebuild", || Some(format!("{error:#}; {pipeline_error}")));
+                            tracing::warn!(
+                                target: "ner_decoder",
+                                target_ms = target_ms,
+                                error = %error,
+                                pipeline_error = %pipeline_error,
+                                "still window seek failed; retiring it and rebuilding once",
+                            );
+                        }
                         let taken = {
                             let mut slot = self.still_window.lock().unwrap();
                             if slot.as_ref().is_some_and(|w| Arc::ptr_eq(w, &window)) {
@@ -2407,10 +2614,12 @@ impl GStreamerVideoProvider {
                         if taken.is_some() {
                             window.close();
                         }
+                        check_still_cancel(Some(cancel))?;
                     }
                 }
             }
             // Dead or insufficient geometry: retire it outside the lock.
+            timeline.mark("window_retire_begin", || None);
             let taken = {
                 let mut slot = self.still_window.lock().unwrap();
                 if slot.as_ref().is_some_and(|w| Arc::ptr_eq(w, &window)) {
@@ -2422,9 +2631,12 @@ impl GStreamerVideoProvider {
             if taken.is_some() {
                 window.close();
             }
+            timeline.mark("window_retire_end", || None);
         }
         let epoch = self.next_epoch.fetch_add(1, Ordering::Relaxed);
-        let window = Arc::new(build_window(
+        check_still_cancel(Some(cancel))?;
+        timeline.mark("window_build_begin", || None);
+        let built = build_window(
             &self.path,
             width,
             height,
@@ -2434,7 +2646,15 @@ impl GStreamerVideoProvider {
             self.fps,
             self.preview_format(),
             true,
-        )?);
+            Some(timeline),
+            Some(cancel),
+        );
+        timeline.mark("window_build_end", || built.as_ref().err().map(|e| format!("{e:#}")));
+        let window = Arc::new(built?);
+        if cancel.load(Ordering::Acquire) {
+            window.close();
+            return Err(crate::preview_cancel_error());
+        }
         let lease = window.queue.access_lease.load(Ordering::Acquire);
         let mut slot = self.still_window.lock().unwrap();
         if slot.is_none() {
@@ -2509,6 +2729,8 @@ impl FrameProvider for GStreamerVideoProvider {
     fn fps(&self) -> f64 {
         self.fps
     }
+
+    fn rgba8_alpha_mode(&self) -> ner_color::frame::AlphaMode { self.source_alpha }
 
     fn decoded_color(&self) -> DecodedColorMetadata {
         self.color.clone()
@@ -2625,10 +2847,8 @@ impl FrameProvider for GStreamerVideoProvider {
         }
         if let Some(frame) = &frame {
             window.touch_last_served();
-            // Retain frames the armed loop will request again after the wrap.
-            // `take_for` already chose the newest frame due at `time_ms` and
-            // `get_frame` keys its memo the same way, so the post-wrap hit is
-            // the same frame this tick shows — not an approximation.
+            // Retain only timestamp-matched frames. Late fallbacks remain
+            // usable for the live peek without entering the exact memo.
             if self.peek_should_memoize(time_ms) {
                 self.memoize(time_ms, frame);
             }
@@ -2648,7 +2868,7 @@ impl FrameProvider for GStreamerVideoProvider {
     }
 
     fn prime_for_consumer(&self, consumer: &str, time_ms: f64) {
-        let key = self.memo_key(time_ms);
+        let key = self.live_memo_key(time_ms);
         if self.memo.lock().unwrap().contains_key(&key) {
             return;
         }
@@ -2701,6 +2921,9 @@ impl FrameProvider for GStreamerVideoProvider {
         let mut copy_us_total = 0u64;
         let mut timed_frames = 0u64;
         for window in windows.iter() {
+            if let Some(diag) = &window.queue.held_clone_diag {
+                diag.report(window.queue.created_at.elapsed());
+            }
             match ReaderState::load(&window.reader_state) {
                 ReaderState::Parked => parked_windows += 1,
                 ReaderState::Blocked => blocked_windows += 1,
@@ -2778,7 +3001,7 @@ impl FrameProvider for GStreamerVideoProvider {
         _consumer: &str,
         source_ms: f64,
         cancel: Arc<AtomicBool>,
-        _timeline: Arc<crate::DecodeTimeline>,
+        timeline: Arc<crate::DecodeTimeline>,
         timeout: Duration,
     ) -> Result<VideoFrame> {
         // Dedicated still acquisition (WP2.1/WP2.4): served exclusively by
@@ -2790,16 +3013,21 @@ impl FrameProvider for GStreamerVideoProvider {
             return Err(crate::preview_cancel_error());
         }
         if let Some(frame) = self.still_memo_get(source_ms) {
+            check_still_cancel(Some(&cancel))?;
+            timeline.mark("memo_hit", || None);
             return Ok(frame);
         }
+        timeline.mark("memo_miss", || None);
         let frame_duration = self.frame_duration_ms();
         let deadline = Instant::now() + timeout;
         let mut force_reposition = false;
+        let mut poll_sleeps = 0u64;
+        let mut sleep_us = 0u64;
         loop {
             if cancel.load(Ordering::Acquire) {
                 return Err(crate::preview_cancel_error());
             }
-            let (window, lease) = self.ensure_still_window(source_ms, force_reposition)?;
+            let (window, lease) = self.ensure_still_window(source_ms, force_reposition, &timeline, &cancel)?;
             force_reposition = false;
             if window.dead.load(Ordering::Acquire) {
                 return Err(anyhow!(window.error.lock().unwrap().clone()));
@@ -2813,10 +3041,13 @@ impl FrameProvider for GStreamerVideoProvider {
                 false,
                 lease,
             ) {
+                check_still_cancel(Some(&cancel))?;
                 // Frame pts may differ from the request at stream start
                 // (the clamp below); memoize under the REQUESTED index so a
                 // repeated still at this target is served identically.
                 self.still_memoize(source_ms, &frame);
+                timeline.mark("queue_poll_summary", || Some(format!("sleeps={poll_sleeps};sleep_us={sleep_us}")));
+                timeline.mark("frame_available", || None);
                 return Ok(frame);
             }
             if cancel.load(Ordering::Acquire) {
@@ -2837,12 +3068,14 @@ impl FrameProvider for GStreamerVideoProvider {
             ) {
                 StillPollAction::ServeOldest => {
                     if let Some(frame) = window.queue.take_oldest_owned(window_epoch) {
+                        check_still_cancel(Some(&cancel))?;
                         self.still_memoize(source_ms, &frame);
                         return Ok(frame);
                     }
                 }
                 StillPollAction::ServeNewestAtEos => {
                     if let Some(frame) = window.queue.take_newest_owned(window_epoch) {
+                        check_still_cancel(Some(&cancel))?;
                         self.still_memoize(source_ms, &frame);
                         return Ok(frame);
                     }
@@ -2883,7 +3116,12 @@ impl FrameProvider for GStreamerVideoProvider {
                 );
                 return Err(anyhow!("GStreamer still decode timed out"));
             }
+            let sleep_start = timeline.diagnostics_enabled().then(Instant::now);
             thread::sleep(Duration::from_millis(2));
+            if let Some(start) = sleep_start {
+                sleep_us = sleep_us.saturating_add(start.elapsed().as_micros() as u64);
+                poll_sleeps += 1;
+            }
         }
     }
 
@@ -2914,9 +3152,10 @@ impl FrameProvider for GStreamerVideoProvider {
             anyhow::bail!("synthetic decoder frame cannot enter precision-aware renderer");
         }
         let canonical: ner_color::frame::CanonicalFrame = match self.preview_format() {
-            StreamPixelFormat::Rgba8 => crate::frame::video_frame_to_canonical_with_color(
-                &frame,
+            StreamPixelFormat::Rgba8 => crate::frame::video_frame_into_canonical_with_alpha(
+                frame,
                 &self.decoded_color(),
+                self.source_alpha,
             )
             .map_err(anyhow::Error::from)?,
             StreamPixelFormat::Rgba16 => crate::frame::video_frame_into_canonical_rgba16_with_color(
@@ -2945,6 +3184,43 @@ impl Drop for GStreamerVideoProvider {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    #[ignore = "requires OCTAVIUS_TEST_GST_MEDIA and a working GStreamer installation"]
+    fn repeated_still_cancellation_then_success() {
+        use super::*;
+        use crate::FrameProvider;
+        let path = std::env::var_os("OCTAVIUS_TEST_GST_MEDIA").expect("fixture path");
+        let provider = GStreamerVideoProvider::open_blocking_with_timeout(
+            Path::new(&path), Duration::from_secs(5)).unwrap();
+        for i in 0..6 {
+            let cancel = Arc::new(AtomicBool::new(false));
+            let setter = Arc::clone(&cancel);
+            let trigger = thread::spawn(move || {
+                thread::sleep(Duration::from_millis(5));
+                setter.store(true, Ordering::Release);
+            });
+            let result = provider.decode_still_for("cancel-regression", 1000.0 + i as f64 * 400.0,
+                cancel, Arc::new(crate::DecodeTimeline::default()), Duration::from_secs(5));
+            trigger.join().unwrap();
+            let error = result.expect_err("cold acquisition should observe cancellation");
+            assert!(crate::is_preview_cancel_error(&error), "{error:#}");
+        }
+        let frame = provider.decode_still_for("cancel-regression", 3000.0,
+            Arc::new(AtomicBool::new(false)), Arc::new(crate::DecodeTimeline::default()),
+            Duration::from_secs(5)).unwrap();
+        assert!((frame.pts_ms - 3000.0).abs() < 100.0);
+    }
+
+    #[test]
+    fn still_cancellation_checkpoint_preserves_typed_error() {
+        use super::*;
+        let cancel = AtomicBool::new(false);
+        assert!(check_still_cancel(Some(&cancel)).is_ok());
+        cancel.store(true, Ordering::Release);
+        let error = check_still_cancel(Some(&cancel)).unwrap_err();
+        assert!(crate::is_preview_cancel_error(&error));
+        assert!(check_still_cancel(None).is_ok());
+    }
     use super::*;
 
     fn envelope(consumer: &str, window_epoch: u64, segment: u64, source_ms: f64) -> GstFrameEnvelope {
@@ -2963,6 +3239,66 @@ mod tests {
         }
     }
 
+    #[test]
+    fn held_clone_diagnostics_skip_rejected_payloads() {
+        let mut queue = WindowQueue::new(4, 0.0, 1, StreamPixelFormat::Rgba8, QUEUE_CAPACITY);
+        queue.held_clone_diag = Some(HeldCloneDiagnostics {
+            queue_id: 0,
+            stats: Mutex::new(HeldCloneStats::default()),
+        });
+        assert!(queue.push(envelope("clip", 1, 1, 0.0)));
+        assert_eq!(queue.take_for("clip", 1, 0.0, 40.0, true).unwrap().data, vec![0; 4]);
+        assert!(queue.take_for("clip", 1, 10.0, 40.0, true).is_some());
+        assert!(queue.take_for("clip", 1, 100.0, 40.0, true).is_none());
+        queue.reset_for_seek(100.0, 2);
+        assert!(queue.take_for("clip", 1, 100.0, 40.0, true).is_none());
+        let stats = queue.held_clone_diag.as_ref().unwrap().stats.lock().unwrap();
+        assert_eq!((stats.checks, stats.accepted, stats.rejected), (3, 1, 2));
+        assert_eq!((stats.selection_clones, stats.reuse_clones, stats.clone_bytes), (1, 1, 8));
+        assert_eq!(stats.rejected_clone_bytes, 0);
+        assert_eq!(stats.duration_ns_buckets.iter().sum::<u64>(), 2);
+        assert_eq!(stats.last_identity, Some((1, 1, 0.0f64.to_bits())));
+    }
+
+    #[test]
+    fn held_reuse_preserves_owned_pixels_and_rejects_wrong_epochs() {
+        let queue = WindowQueue::new(4, 0.0, 1, StreamPixelFormat::Rgba8, QUEUE_CAPACITY);
+        let mut original = envelope("clip", 1, 1, 0.0);
+        original.frame.data = vec![1, 2, 3, 4];
+        assert!(queue.push(original));
+        let mut first = queue.take_for("clip", 1, 0.0, 40.0, true).unwrap();
+        first.data[0] = 99;
+        let repeated = queue.take_for("clip", 1, 10.0, 40.0, true).unwrap();
+        assert_eq!(repeated.data, vec![1, 2, 3, 4]);
+        assert_eq!(repeated.pts_ms, 0.0);
+        assert!(queue.take_for("clip", 2, 10.0, 40.0, true).is_none());
+        assert!(queue.take_for("clip", 1, 10.0, 40.0, false).is_none());
+        queue.reset_for_seek(10.0, 2);
+        assert!(queue.take_for("clip", 1, 10.0, 40.0, true).is_none());
+    }
+
+    #[test]
+    fn held_replacement_cannot_swap_payload_after_eligibility_check() {
+        let queue = Arc::new(WindowQueue::new(4, 0.0, 1, StreamPixelFormat::Rgba8, QUEUE_CAPACITY));
+        let mut valid = envelope("clip", 1, 1, 0.0);
+        valid.frame.data = vec![1; 4];
+        let mut invalid = envelope("clip", 1, 2, 0.0);
+        invalid.frame.data = vec![2; 4];
+        let writer = Arc::clone(&queue);
+        let thread = std::thread::spawn(move || {
+            for _ in 0..2000 {
+                *writer.held.lock().unwrap() = Some(invalid.clone());
+                *writer.held.lock().unwrap() = Some(valid.clone());
+            }
+        });
+        for _ in 0..2000 {
+            if let Some(frame) = queue.take_for("clip", 1, 10.0, 40.0, true) {
+                assert_eq!(frame.data, vec![1; 4]);
+            }
+        }
+        thread.join().unwrap();
+    }
+
     // ── WP2.4: still poll decision — the F1 timestamp contract ────────────    #[test]
     fn window_queue_capacity_is_byte_bounded_for_16bit_only() {
         let f8 = 1920 * 1080 * 4;
@@ -2977,6 +3313,17 @@ mod tests {
 
     #[test]
     fn still_decide_covers_all_timestamp_cases() {
+        // Production scrub regression at 24 fps: an accurate seek may start
+        // at 1875 ms for a 1855 ms request. The at-or-before queue take
+        // cannot serve it, even though the gap is less than half a frame.
+        assert_eq!(
+            still_decide_after_miss(1855.0, 1000.0 / 24.0, 1855.0, Some(1875.0), true, 4, false),
+            StillPollAction::ServeOldest
+        );
+        assert_eq!(
+            still_decide_after_miss(1760.0, 1000.0 / 24.0, 1760.0, Some(1791.67), true, 4, false),
+            StillPollAction::ServeOldest
+        );
         // Target before the first stream frame (40 ms container start),
         // buffer already producing: serve the first frame, never wait for
         // the impossible pts=0.
@@ -3706,6 +4053,7 @@ mod still_memo_accounting_tests {
             last_pts_ms: 0.0,
             color: ner_color::source::DecodedColorMetadata::transport_default(),
             source_bit_depth: 8,
+            source_alpha: ner_color::frame::AlphaMode::Opaque,
             source_codec: String::new(),
             decode_config: Mutex::new(crate::preview_decode_config()),
             still_decode_config: Mutex::new(None),
@@ -3920,6 +4268,24 @@ mod still_memo_accounting_tests {
         }
         assert_eq!(p.still_memo_accounting.get() as usize, stored_sum(&p));
         assert_eq!(p.still_memo_retained_bytes(), stored_sum(&p));
+    }
+
+    #[test]
+    fn late_live_frame_cannot_poison_exact_request_memo() {
+        let p = unopened_provider(PathBuf::from("x.mp4"));
+        let mut late = frame(100);
+        late.pts_ms = 233.333;
+        p.memoize(3000.0, &late);
+        assert!(p.memo_get(3000.0).is_none());
+        let mut exact = frame(200);
+        exact.pts_ms = 3000.0;
+        p.memoize(3000.0, &exact);
+        assert_eq!(p.memo_get(3000.0).unwrap().pts_ms, 3000.0);
+        assert!(p.memo_get(3000.1).is_none(), "distinct requests must not alias");
+        exact.synthetic = true;
+        exact.pts_ms = 3001.0;
+        p.memoize(3001.0, &exact);
+        assert!(p.memo_get(3001.0).is_none());
     }
 
     #[test]

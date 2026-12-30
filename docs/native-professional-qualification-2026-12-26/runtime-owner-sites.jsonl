@@ -1,0 +1,238 @@
+{"file": "apps/desktop/src-tauri/src/app.rs", "line": 683, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "apps/desktop/src-tauri/src/app.rs", "line": 767, "owner": "desktop-shell", "kind": "async_task", "excerpt": "tauri::async_runtime::spawn(async move {"}
+{"file": "apps/desktop/src-tauri/src/historical_preview.rs", "line": 220, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || {"}
+{"file": "apps/desktop/src-tauri/src/historical_preview.rs", "line": 297, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(move || render_frame(&state, 100.0, 320, 180))"}
+{"file": "apps/desktop/src-tauri/src/historical_preview.rs", "line": 323, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "apps/desktop/src-tauri/src/playback_clock.rs", "line": 339, "owner": "desktop-shell", "kind": "supervised_thread", "excerpt": ".spawn_thread(\"playback-clock\", move |stop| {"}
+{"file": "apps/desktop/src-tauri/src/process_lifecycle.rs", "line": 260, "owner": "desktop-shell", "kind": "supervised_thread", "excerpt": ".spawn_thread(\"cooperative\", move |stop| {"}
+{"file": "apps/desktop/src-tauri/src/process_lifecycle.rs", "line": 273, "owner": "desktop-shell", "kind": "supervised_thread", "excerpt": ".spawn_thread(\"after-begin\", |_| {}).is_err(),"}
+{"file": "apps/desktop/src-tauri/src/process_lifecycle.rs", "line": 298, "owner": "desktop-shell", "kind": "supervised_thread", "excerpt": ".spawn_thread(\"coop-thread\", |stop| {"}
+{"file": "apps/desktop/src-tauri/src/process_lifecycle.rs", "line": 315, "owner": "desktop-shell", "kind": "supervised_thread", "excerpt": ".spawn_thread(\"after-stop\", |_| {}).is_err());"}
+{"file": "apps/desktop/src-tauri/src/process_lifecycle.rs", "line": 321, "owner": "desktop-shell", "kind": "supervised_thread", "excerpt": ".spawn_thread(\"stuck-thread\", move |_| {"}
+{"file": "apps/desktop/src-tauri/src/process_lifecycle.rs", "line": 468, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "apps/desktop/src-tauri/src/process_lifecycle.rs", "line": 485, "owner": "desktop-shell", "kind": "async_task", "excerpt": "tokio::spawn(fut);"}
+{"file": "apps/desktop/src-tauri/src/process_lifecycle.rs", "line": 501, "owner": "desktop-shell", "kind": "async_task", "excerpt": "tokio::spawn(fut);"}
+{"file": "apps/desktop/src-tauri/src/process_lifecycle.rs", "line": 547, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "tokio::task::spawn_blocking(move || h.join()).await {"}
+{"file": "apps/desktop/src-tauri/src/proxy.rs", "line": 375, "owner": "desktop-shell", "kind": "process_constructor", "excerpt": "std::process::Command::new(&ffmpeg)"}
+{"file": "apps/desktop/src-tauri/src/proxy.rs", "line": 386, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "apps/desktop/src-tauri/src/proxy.rs", "line": 441, "owner": "desktop-shell", "kind": "process_constructor", "excerpt": "std::process::Command::new(ffprobe)"}
+{"file": "apps/desktop/src-tauri/src/proxy.rs", "line": 900, "owner": "desktop-shell", "kind": "process_constructor", "excerpt": "std::process::Command::new(ffmpeg)"}
+{"file": "apps/desktop/src-tauri/src/proxy.rs", "line": 962, "owner": "desktop-shell", "kind": "process_constructor", "excerpt": "std::process::Command::new(ffmpeg)"}
+{"file": "apps/desktop/src-tauri/src/resource_governor.rs", "line": 82, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "apps/desktop/src-tauri/src/resource_telemetry.rs", "line": 172, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "apps/desktop/src-tauri/src/resource_telemetry.rs", "line": 222, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "apps/desktop/src-tauri/src/source_monitor.rs", "line": 225, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "apps/desktop/src-tauri/src/startup_probe.rs", "line": 179, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "apps/desktop/src-tauri/src/ai/trace.rs", "line": 146, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "apps/desktop/src-tauri/src/bin/chrome_launch_probe.rs", "line": 119, "owner": "desktop-shell", "kind": "process_constructor", "excerpt": "Command::new(&exe);"}
+{"file": "apps/desktop/src-tauri/src/browser/cdp_client.rs", "line": 163, "owner": "desktop-shell", "kind": "thread", "excerpt": "thread::spawn(move || loop {"}
+{"file": "apps/desktop/src-tauri/src/browser/cdp_client.rs", "line": 378, "owner": "desktop-shell", "kind": "thread", "excerpt": "thread::spawn(move || while let Ok(value) = event_rx.recv() {"}
+{"file": "apps/desktop/src-tauri/src/browser/dispatch.rs", "line": 557, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "apps/desktop/src-tauri/src/browser/dispatch.rs", "line": 588, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "apps/desktop/src-tauri/src/browser/dispatch.rs", "line": 600, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "apps/desktop/src-tauri/src/browser/dispatch.rs", "line": 669, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "apps/desktop/src-tauri/src/browser/dispatch.rs", "line": 716, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "apps/desktop/src-tauri/src/browser/native_input.rs", "line": 140, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "apps/desktop/src-tauri/src/browser/chromium_host/diagnostics.rs", "line": 462, "owner": "desktop-shell", "kind": "process_constructor", "excerpt": "std::process::Command::new(&probe);"}
+{"file": "apps/desktop/src-tauri/src/browser/chromium_host/lifecycle.rs", "line": 401, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(|| {"}
+{"file": "apps/desktop/src-tauri/src/browser/chromium_host/lifecycle.rs", "line": 545, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "apps/desktop/src-tauri/src/browser/chromium_host/lifecycle.rs", "line": 745, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn({"}
+{"file": "apps/desktop/src-tauri/src/browser/chromium_host/process.rs", "line": 164, "owner": "desktop-shell", "kind": "process_constructor", "excerpt": "Command::new(exe)"}
+{"file": "apps/desktop/src-tauri/src/browser/chromium_host/process.rs", "line": 406, "owner": "desktop-shell", "kind": "process_constructor", "excerpt": "std::process::Command::new(&powershell);"}
+{"file": "apps/desktop/src-tauri/src/browser/chromium_host/tabs_cdp.rs", "line": 281, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "apps/desktop/src-tauri/src/browser/host/imp/windows_imp/events_sync.rs", "line": 181, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "apps/desktop/src-tauri/src/commands/audio.rs", "line": 77, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || {"}
+{"file": "apps/desktop/src-tauri/src/commands/audio.rs", "line": 302, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || {"}
+{"file": "apps/desktop/src-tauri/src/commands/audio.rs", "line": 967, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || {"}
+{"file": "apps/desktop/src-tauri/src/commands/audio.rs", "line": 1690, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || {"}
+{"file": "apps/desktop/src-tauri/src/commands/audio_lab.rs", "line": 218, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || -> Result<serde_json::Value, String> {"}
+{"file": "apps/desktop/src-tauri/src/commands/audio_lab.rs", "line": 278, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || -> Result<ImportResult, String> {"}
+{"file": "apps/desktop/src-tauri/src/commands/captions.rs", "line": 162, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || -> Result<serde_json::Value, String> {"}
+{"file": "apps/desktop/src-tauri/src/commands/captions.rs", "line": 207, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || -> Result<serde_json::Value, String> {"}
+{"file": "apps/desktop/src-tauri/src/commands/captions.rs", "line": 242, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || -> Result<GenerateResult, String> {"}
+{"file": "apps/desktop/src-tauri/src/commands/captions.rs", "line": 251, "owner": "desktop-shell", "kind": "process_constructor", "excerpt": "std::process::Command::new(&ffmpeg);"}
+{"file": "apps/desktop/src-tauri/src/commands/clipping.rs", "line": 173, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "apps/desktop/src-tauri/src/commands/clipping_worker.rs", "line": 50, "owner": "desktop-shell", "kind": "process_constructor", "excerpt": "std::process::Command::new(ffmpeg);"}
+{"file": "apps/desktop/src-tauri/src/commands/dispatch.rs", "line": 378, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || {"}
+{"file": "apps/desktop/src-tauri/src/commands/export.rs", "line": 1145, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(move || loop {"}
+{"file": "apps/desktop/src-tauri/src/commands/export_watchdog.rs", "line": 82, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "apps/desktop/src-tauri/src/commands/mask_intel.rs", "line": 341, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || {"}
+{"file": "apps/desktop/src-tauri/src/commands/media.rs", "line": 100, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "apps/desktop/src-tauri/src/commands/media.rs", "line": 144, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || probe_media_blocking(path))"}
+{"file": "apps/desktop/src-tauri/src/commands/media.rs", "line": 648, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || -> Result<ImportResult, String> {"}
+{"file": "apps/desktop/src-tauri/src/commands/media.rs", "line": 883, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || -> Result<ImportResult, String> {"}
+{"file": "apps/desktop/src-tauri/src/commands/media.rs", "line": 1013, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || -> Result<ImportResult, String> {"}
+{"file": "apps/desktop/src-tauri/src/commands/media.rs", "line": 1167, "owner": "desktop-shell", "kind": "process_constructor", "excerpt": "std::process::Command::new(&ffmpeg);"}
+{"file": "apps/desktop/src-tauri/src/commands/media.rs", "line": 1558, "owner": "desktop-shell", "kind": "process_constructor", "excerpt": "std::process::Command::new(\"powershell.exe\");"}
+{"file": "apps/desktop/src-tauri/src/commands/media.rs", "line": 1562, "owner": "desktop-shell", "kind": "process_constructor", "excerpt": "std::process::Command::new(\"sh\");"}
+{"file": "apps/desktop/src-tauri/src/commands/preview_stream.rs", "line": 59, "owner": "desktop-shell", "kind": "async_task", "excerpt": "tauri::async_runtime::spawn(async move {"}
+{"file": "apps/desktop/src-tauri/src/commands/project.rs", "line": 179, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || -> Result<usize, String> {"}
+{"file": "apps/desktop/src-tauri/src/commands/recovery_paths.rs", "line": 157, "owner": "desktop-shell", "kind": "process_constructor", "excerpt": "std::process::Command::new(\"cmd\")"}
+{"file": "apps/desktop/src-tauri/src/commands/source_monitor.rs", "line": 101, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || {"}
+{"file": "apps/desktop/src-tauri/src/commands/source_monitor.rs", "line": 142, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || {"}
+{"file": "apps/desktop/src-tauri/src/commands/source_monitor.rs", "line": 191, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || {"}
+{"file": "apps/desktop/src-tauri/src/commands/source_monitor.rs", "line": 202, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || {"}
+{"file": "apps/desktop/src-tauri/src/commands/source_monitor.rs", "line": 355, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || {"}
+{"file": "apps/desktop/src-tauri/src/commands/source_monitor.rs", "line": 392, "owner": "desktop-shell", "kind": "blocking_worker", "excerpt": "spawn_blocking(move || {"}
+{"file": "apps/desktop/src-tauri/src/commands/browser_cmd/control.rs", "line": 266, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(|| {"}
+{"file": "apps/desktop/src-tauri/src/commands/browser_cmd/control.rs", "line": 279, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(|| {"}
+{"file": "apps/desktop/src-tauri/src/commands/browser_cmd/win32_e2e.rs", "line": 247, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "apps/desktop/src-tauri/src/commands/browser_cmd/win32_e2e.rs", "line": 522, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "apps/desktop/src-tauri/src/preview_loop/delivery.rs", "line": 130, "owner": "desktop-shell", "kind": "supervised_thread", "excerpt": ".spawn_thread(\"preview-delivery-worker\", move |stop| {"}
+{"file": "apps/desktop/src-tauri/src/preview_loop/delivery.rs", "line": 625, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(move || take_latest_or_stop(&ring, &worker_stop));"}
+{"file": "apps/desktop/src-tauri/src/preview_loop/render.rs", "line": 33, "owner": "desktop-shell", "kind": "supervised_thread", "excerpt": ".spawn_thread(\"preview-render-worker\", move |stop| {"}
+{"file": "apps/desktop/src-tauri/src/preview_loop/render.rs", "line": 2045, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "apps/desktop/src-tauri/src/preview_loop/warmer_and_rebuilder.rs", "line": 98, "owner": "desktop-shell", "kind": "supervised_thread", "excerpt": ".spawn_thread(\"preview-decode-warmer\", move |stop| {"}
+{"file": "apps/desktop/src-tauri/src/preview_loop/warmer_and_rebuilder.rs", "line": 354, "owner": "desktop-shell", "kind": "supervised_thread", "excerpt": ".spawn_thread(\"preview-snapshot-rebuilder\", move |stop| {"}
+{"file": "apps/desktop/src-tauri/src/preview_render/service.rs", "line": 294, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "apps/desktop/src-tauri/src/preview_render/service.rs", "line": 301, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "apps/desktop/src-tauri/src/preview_render/status.rs", "line": 97, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "apps/desktop/src-tauri/src/state/core.rs", "line": 760, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "apps/desktop/src-tauri/src/state/render_scheduler.rs", "line": 182, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "apps/desktop/src-tauri/src/state/render_scheduler.rs", "line": 807, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "apps/desktop/src-tauri/src/state/still_acquisition.rs", "line": 143, "owner": "desktop-shell", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "rust/engine/crates/craft-media/src/file.rs", "line": 275, "owner": "rust/engine/crates/craft-media", "kind": "process_constructor", "excerpt": "std::process::Command::new(\"mkfifo\").arg(&fifo).status().is_ok_and(|s| s.success()) {"}
+{"file": "rust/engine/crates/craft-media/src/file.rs", "line": 288, "owner": "rust/engine/crates/craft-media", "kind": "process_constructor", "excerpt": "std::process::Command::new(\"mkfifo\").arg(&fifo).status().is_ok_and(|s| s.success()) {"}
+{"file": "rust/engine/crates/craft-media/src/file.rs", "line": 324, "owner": "rust/engine/crates/craft-media", "kind": "process_constructor", "excerpt": "std::process::Command::new(&exe)"}
+{"file": "rust/engine/crates/octavius-app/examples/project_scale_bench.rs", "line": 1184, "owner": "rust/engine/crates/octavius-app", "kind": "process_constructor", "excerpt": "std::process::Command::new(&exe);"}
+{"file": "rust/engine/crates/octavius-app/examples/project_scale_bench.rs", "line": 1219, "owner": "rust/engine/crates/octavius-app", "kind": "process_constructor", "excerpt": "std::process::Command::new(&exe)"}
+{"file": "rust/engine/crates/octavius-clipping/src/render.rs", "line": 71, "owner": "rust/engine/crates/octavius-clipping", "kind": "process_constructor", "excerpt": "Command::new(&args[0]);"}
+{"file": "rust/engine/crates/octavius-clipping/src/render.rs", "line": 113, "owner": "rust/engine/crates/octavius-clipping", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "rust/engine/crates/octavius-clipping/src/render.rs", "line": 349, "owner": "rust/engine/crates/octavius-clipping", "kind": "process_constructor", "excerpt": "Command::new(std::env::current_exe().unwrap());"}
+{"file": "rust/engine/crates/octavius-clipping/src/render.rs", "line": 398, "owner": "rust/engine/crates/octavius-clipping", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/engine/crates/octavius-media/src/media_probe.rs", "line": 78, "owner": "rust/engine/crates/octavius-media", "kind": "process_constructor", "excerpt": "Command::new(&ffprobe);"}
+{"file": "rust/engine/crates/octavius-media/src/media_probe.rs", "line": 101, "owner": "rust/engine/crates/octavius-media", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/engine/crates/octavius-media/src/media_probe.rs", "line": 108, "owner": "rust/engine/crates/octavius-media", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/engine/crates/octavius-media/src/media_thumb.rs", "line": 28, "owner": "rust/engine/crates/octavius-media", "kind": "process_constructor", "excerpt": "Command::new(&ffmpeg);"}
+{"file": "rust/engine/crates/octavius-media/src/media_thumb.rs", "line": 55, "owner": "rust/engine/crates/octavius-media", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/engine/crates/octavius-playback/src/audio_session.rs", "line": 2535, "owner": "rust/engine/crates/octavius-playback", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "rust/engine/crates/octavius-playback/src/audio_session.rs", "line": 2585, "owner": "rust/engine/crates/octavius-playback", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "rust/engine/crates/octavius-playback/src/audio_session.rs", "line": 2604, "owner": "rust/engine/crates/octavius-playback", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "rust/engine/crates/octavius-playback/src/audio_session.rs", "line": 3612, "owner": "rust/engine/crates/octavius-playback", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/engine/crates/octavius-playback/src/audio_session.rs", "line": 6684, "owner": "rust/engine/crates/octavius-playback", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/engine/crates/octavius-playback/src/audio_session.rs", "line": 6711, "owner": "rust/engine/crates/octavius-playback", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/engine/crates/octavius-playback/src/audio_session.rs", "line": 8588, "owner": "rust/engine/crates/octavius-playback", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/engine/crates/octavius-playback/src/audio_session.rs", "line": 9070, "owner": "rust/engine/crates/octavius-playback", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/engine/crates/octavius-playback/src/audio_session.rs", "line": 9213, "owner": "rust/engine/crates/octavius-playback", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/engine/crates/octavius-playback/src/audio_session.rs", "line": 9236, "owner": "rust/engine/crates/octavius-playback", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/engine/crates/octavius-playback/src/audio_session.rs", "line": 9328, "owner": "rust/engine/crates/octavius-playback", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/engine/crates/octavius-playback/src/audio_session_probe.rs", "line": 275, "owner": "rust/engine/crates/octavius-playback", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/engine/crates/octavius-playback/src/audio_session_probe.rs", "line": 360, "owner": "rust/engine/crates/octavius-playback", "kind": "process_constructor", "excerpt": "std::process::Command::new(ner_decoder::find_ffmpeg().unwrap())"}
+{"file": "rust/engine/crates/octavius-playback/src/audio_sink.rs", "line": 192, "owner": "rust/engine/crates/octavius-playback", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/engine/crates/octavius-preview-cache/src/codec.rs", "line": 227, "owner": "rust/engine/crates/octavius-preview-cache", "kind": "process_constructor", "excerpt": "std::process::Command::new(ffmpeg);"}
+{"file": "rust/engine/crates/octavius-preview-cache/src/encoder.rs", "line": 40, "owner": "rust/engine/crates/octavius-preview-cache", "kind": "process_constructor", "excerpt": "Command::new(ffmpeg);"}
+{"file": "rust/engine/crates/octavius-preview-cache/src/encoder.rs", "line": 155, "owner": "rust/engine/crates/octavius-preview-cache", "kind": "process_constructor", "excerpt": "Command::new(ffprobe);"}
+{"file": "rust/engine/crates/octavius-preview-cache/src/queue.rs", "line": 700, "owner": "rust/engine/crates/octavius-preview-cache", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/engine/crates/octavius-preview-cache/src/reader.rs", "line": 182, "owner": "rust/engine/crates/octavius-preview-cache", "kind": "process_constructor", "excerpt": "Command::new(ffmpeg);"}
+{"file": "rust/engine/crates/octavius-preview-cache/src/reader.rs", "line": 255, "owner": "rust/engine/crates/octavius-preview-cache", "kind": "thread", "excerpt": "std::thread::spawn(|| {"}
+{"file": "rust/engine/crates/octavius-preview-cache/src/reader.rs", "line": 308, "owner": "rust/engine/crates/octavius-preview-cache", "kind": "process_constructor", "excerpt": "Command::new(exe);"}
+{"file": "rust/export/crates/audio/src/lib.rs", "line": 475, "owner": "rust/export/crates/audio", "kind": "process_constructor", "excerpt": "std::process::Command::new(&ffmpeg);"}
+{"file": "rust/export/crates/audio/src/lib.rs", "line": 516, "owner": "rust/export/crates/audio", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "rust/export/crates/audio/src/lib.rs", "line": 582, "owner": "rust/export/crates/audio", "kind": "process_constructor", "excerpt": "std::process::Command::new(&ffprobe)"}
+{"file": "rust/export/crates/audio/src/lib.rs", "line": 3756, "owner": "rust/export/crates/audio", "kind": "process_constructor", "excerpt": "std::process::Command::new(ffmpeg)"}
+{"file": "rust/export/crates/audio/src/lib.rs", "line": 4010, "owner": "rust/export/crates/audio", "kind": "process_constructor", "excerpt": "std::process::Command::new(&ffmpeg)"}
+{"file": "rust/export/crates/audio/src/lib.rs", "line": 4091, "owner": "rust/export/crates/audio", "kind": "process_constructor", "excerpt": "std::process::Command::new(&ffmpeg)"}
+{"file": "rust/export/crates/audio/src/lib.rs", "line": 4145, "owner": "rust/export/crates/audio", "kind": "process_constructor", "excerpt": "std::process::Command::new(&ffmpeg)"}
+{"file": "rust/export/crates/audio/src/lib.rs", "line": 5244, "owner": "rust/export/crates/audio", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/export/crates/bootstrap/src/health.rs", "line": 66, "owner": "rust/export/crates/bootstrap", "kind": "process_constructor", "excerpt": "std::process::Command::new(\"tasklist\")"}
+{"file": "rust/export/crates/bootstrap/src/launcher.rs", "line": 70, "owner": "rust/export/crates/bootstrap", "kind": "process_constructor", "excerpt": "Command::new(\"taskkill\")"}
+{"file": "rust/export/crates/bootstrap/src/launcher.rs", "line": 95, "owner": "rust/export/crates/bootstrap", "kind": "process_constructor", "excerpt": "Command::new(runtime_binary);"}
+{"file": "rust/export/crates/bootstrap/src/launcher.rs", "line": 164, "owner": "rust/export/crates/bootstrap", "kind": "process_constructor", "excerpt": "Command::new(\"tasklist\")"}
+{"file": "rust/export/crates/decoder/examples/decode_stress.rs", "line": 306, "owner": "rust/export/crates/decoder", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/export/crates/decoder/src/asset_store.rs", "line": 279, "owner": "rust/export/crates/decoder", "kind": "blocking_worker", "excerpt": "tokio::task::spawn_blocking({"}
+{"file": "rust/export/crates/decoder/src/audio_provider.rs", "line": 225, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "StdCommand::new(&ffmpeg);"}
+{"file": "rust/export/crates/decoder/src/audio_provider.rs", "line": 328, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "StdCommand::new(&ffmpeg);"}
+{"file": "rust/export/crates/decoder/src/audio_provider.rs", "line": 405, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "StdCommand::new(&ffprobe);"}
+{"file": "rust/export/crates/decoder/src/ffmpeg.rs", "line": 89, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "StdCommand::new(\"taskkill\")"}
+{"file": "rust/export/crates/decoder/src/ffmpeg.rs", "line": 124, "owner": "rust/export/crates/decoder", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/export/crates/decoder/src/ffmpeg.rs", "line": 132, "owner": "rust/export/crates/decoder", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/export/crates/decoder/src/ffmpeg.rs", "line": 211, "owner": "rust/export/crates/decoder", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/export/crates/decoder/src/ffmpeg.rs", "line": 223, "owner": "rust/export/crates/decoder", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/export/crates/decoder/src/ffmpeg.rs", "line": 460, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "Command::new(&ffmpeg);"}
+{"file": "rust/export/crates/decoder/src/ffmpeg.rs", "line": 495, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "Command::new(&ffprobe);"}
+{"file": "rust/export/crates/decoder/src/ffmpeg.rs", "line": 529, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "StdCommand::new(&ffprobe);"}
+{"file": "rust/export/crates/decoder/src/ffmpeg.rs", "line": 637, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "StdCommand::new(&ffmpeg);"}
+{"file": "rust/export/crates/decoder/src/ffmpeg.rs", "line": 668, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "StdCommand::new(&ffprobe);"}
+{"file": "rust/export/crates/decoder/src/gstreamer_provider.rs", "line": 1322, "owner": "rust/export/crates/decoder", "kind": "thread", "excerpt": "thread::Builder::new()"}
+{"file": "rust/export/crates/decoder/src/gstreamer_provider.rs", "line": 3497, "owner": "rust/export/crates/decoder", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/export/crates/decoder/src/gstreamer_provider.rs", "line": 3910, "owner": "rust/export/crates/decoder", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/export/crates/decoder/src/image_provider.rs", "line": 123, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "StdCommand::new(&ffmpeg);"}
+{"file": "rust/export/crates/decoder/src/image_provider.rs", "line": 189, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "StdCommand::new(&ffprobe);"}
+{"file": "rust/export/crates/decoder/src/prefetch.rs", "line": 60, "owner": "rust/export/crates/decoder", "kind": "thread", "excerpt": "thread::spawn(move || {"}
+{"file": "rust/export/crates/decoder/src/types.rs", "line": 324, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "std::process::Command::new(&ffmpeg);"}
+{"file": "rust/export/crates/decoder/src/types.rs", "line": 350, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "std::process::Command::new(&ffmpeg);"}
+{"file": "rust/export/crates/decoder/src/types.rs", "line": 387, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "std::process::Command::new(&ffmpeg);"}
+{"file": "rust/export/crates/decoder/src/video_provider.rs", "line": 157, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "StdCommand::new(\"ffmpeg\");"}
+{"file": "rust/export/crates/decoder/src/video_provider.rs", "line": 170, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "StdCommand::new(\"ffmpeg\");"}
+{"file": "rust/export/crates/decoder/src/video_provider.rs", "line": 266, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "StdCommand::new(find_ffmpeg()?);"}
+{"file": "rust/export/crates/decoder/src/video_provider.rs", "line": 902, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "StdCommand::new(&ffmpeg);"}
+{"file": "rust/export/crates/decoder/src/video_provider.rs", "line": 1099, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "StdCommand::new(&ffmpeg);"}
+{"file": "rust/export/crates/decoder/src/video_provider.rs", "line": 1186, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "StdCommand::new(&ffmpeg);"}
+{"file": "rust/export/crates/decoder/src/video_provider.rs", "line": 1615, "owner": "rust/export/crates/decoder", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/export/crates/decoder/src/ffmpeg/capabilities.rs", "line": 132, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "std::process::Command::new(ffmpeg);"}
+{"file": "rust/export/crates/decoder/src/ffmpeg/resolver.rs", "line": 274, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "std::process::Command::new(\"where\");"}
+{"file": "rust/export/crates/decoder/src/ffmpeg/resolver.rs", "line": 290, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "std::process::Command::new(\"which\").arg(name).output() {"}
+{"file": "rust/export/crates/decoder/src/ffmpeg/version.rs", "line": 46, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "Command::new(path);"}
+{"file": "rust/export/crates/decoder/src/streaming/process.rs", "line": 245, "owner": "rust/export/crates/decoder", "kind": "process_constructor", "excerpt": "StdCommand::new(&ffmpeg);"}
+{"file": "rust/export/crates/decoder/src/streaming/process.rs", "line": 326, "owner": "rust/export/crates/decoder", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "rust/export/crates/decoder/src/streaming/process.rs", "line": 364, "owner": "rust/export/crates/decoder", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "rust/export/crates/evaluation/src/interval_index.rs", "line": 1367, "owner": "rust/export/crates/evaluation", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/export/crates/mask-intel/src/worker.rs", "line": 59, "owner": "rust/export/crates/mask-intel", "kind": "thread", "excerpt": "thread::Builder::new()"}
+{"file": "rust/export/crates/mds/src/session.rs", "line": 578, "owner": "rust/export/crates/mds", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "rust/export/crates/muxer/src/capabilities.rs", "line": 182, "owner": "rust/export/crates/muxer", "kind": "process_constructor", "excerpt": "Command::new(ffmpeg)"}
+{"file": "rust/export/crates/muxer/src/lib.rs", "line": 210, "owner": "rust/export/crates/muxer", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "rust/export/crates/muxer/src/lib.rs", "line": 698, "owner": "rust/export/crates/muxer", "kind": "process_constructor", "excerpt": "Command::new(ffmpeg_path);"}
+{"file": "rust/export/crates/muxer/src/lib.rs", "line": 731, "owner": "rust/export/crates/muxer", "kind": "process_constructor", "excerpt": "Command::new(ffmpeg_path);"}
+{"file": "rust/export/crates/muxer/src/lib.rs", "line": 780, "owner": "rust/export/crates/muxer", "kind": "process_constructor", "excerpt": "Command::new(ffmpeg_path);"}
+{"file": "rust/export/crates/muxer/src/lib.rs", "line": 885, "owner": "rust/export/crates/muxer", "kind": "process_constructor", "excerpt": "Command::new(ffmpeg_path);"}
+{"file": "rust/export/crates/muxer/src/lib.rs", "line": 920, "owner": "rust/export/crates/muxer", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "rust/export/crates/muxer/src/lib.rs", "line": 1132, "owner": "rust/export/crates/muxer", "kind": "process_constructor", "excerpt": "Command::new(ffmpeg_path);"}
+{"file": "rust/export/crates/muxer/src/lib.rs", "line": 1172, "owner": "rust/export/crates/muxer", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "rust/export/crates/muxer/src/lib.rs", "line": 1364, "owner": "rust/export/crates/muxer", "kind": "process_constructor", "excerpt": "Command::new(ffmpeg_path);"}
+{"file": "rust/export/crates/muxer/src/lib.rs", "line": 1404, "owner": "rust/export/crates/muxer", "kind": "process_constructor", "excerpt": "Command::new(ffmpeg_path);"}
+{"file": "rust/export/crates/muxer/src/lib.rs", "line": 1505, "owner": "rust/export/crates/muxer", "kind": "process_constructor", "excerpt": "Command::new(\"powershell\");"}
+{"file": "rust/export/crates/muxer/src/lib.rs", "line": 1515, "owner": "rust/export/crates/muxer", "kind": "process_constructor", "excerpt": "Command::new(\"sh\");"}
+{"file": "rust/export/crates/muxer/src/lib.rs", "line": 1632, "owner": "rust/export/crates/muxer", "kind": "process_constructor", "excerpt": "Command::new(\"powershell\");"}
+{"file": "rust/export/crates/muxer/src/lib.rs", "line": 1642, "owner": "rust/export/crates/muxer", "kind": "process_constructor", "excerpt": "Command::new(\"sh\");"}
+{"file": "rust/export/crates/muxer/src/lib.rs", "line": 1698, "owner": "rust/export/crates/muxer", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "rust/export/crates/muxer/src/lib.rs", "line": 1730, "owner": "rust/export/crates/muxer", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "rust/export/crates/muxer/src/lib.rs", "line": 1872, "owner": "rust/export/crates/muxer", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/export/crates/muxer/src/lib.rs", "line": 1942, "owner": "rust/export/crates/muxer", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/export/crates/muxer/src/lib.rs", "line": 1960, "owner": "rust/export/crates/muxer", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/export/crates/muxer/src/profiles.rs", "line": 565, "owner": "rust/export/crates/muxer", "kind": "process_constructor", "excerpt": "std::process::Command::new(ffmpeg)"}
+{"file": "rust/export/crates/protocol/src/perf.rs", "line": 1902, "owner": "rust/export/crates/protocol", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/export/crates/protocol/src/perf.rs", "line": 1912, "owner": "rust/export/crates/protocol", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/export/crates/renderer/src/pipeline.rs", "line": 1751, "owner": "rust/export/crates/renderer", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/export/crates/renderer/src/types.rs", "line": 875, "owner": "rust/export/crates/renderer", "kind": "thread", "excerpt": "std::thread::spawn(move || {"}
+{"file": "rust/export/crates/runtime/build.rs", "line": 13, "owner": "rust/export/crates/runtime", "kind": "process_constructor", "excerpt": "Command::new(bin)"}
+{"file": "rust/export/crates/runtime/build.rs", "line": 52, "owner": "rust/export/crates/runtime", "kind": "process_constructor", "excerpt": "Command::new(bin)"}
+{"file": "rust/export/crates/runtime/examples/export_profile.rs", "line": 41, "owner": "rust/export/crates/runtime", "kind": "process_constructor", "excerpt": "Command::new(program).args(args).output().ok()?;"}
+{"file": "rust/export/crates/runtime/examples/export_profile.rs", "line": 81, "owner": "rust/export/crates/runtime", "kind": "process_constructor", "excerpt": "Command::new(\"powershell\")"}
+{"file": "rust/export/crates/runtime/examples/export_profile.rs", "line": 102, "owner": "rust/export/crates/runtime", "kind": "thread", "excerpt": "std::thread::Builder::new()"}
+{"file": "rust/export/crates/runtime/examples/export_profile.rs", "line": 107, "owner": "rust/export/crates/runtime", "kind": "process_constructor", "excerpt": "Command::new(\"powershell\")"}
+{"file": "rust/export/crates/runtime/examples/export_profile.rs", "line": 126, "owner": "rust/export/crates/runtime", "kind": "process_constructor", "excerpt": "Command::new(program)"}
+{"file": "rust/export/crates/runtime/examples/export_profile.rs", "line": 464, "owner": "rust/export/crates/runtime", "kind": "process_constructor", "excerpt": "Command::new(&ffprobe).args([\"-v\", \"error\", \"-show_entries\","}
+{"file": "rust/export/crates/runtime/src/bake_job.rs", "line": 166, "owner": "rust/export/crates/runtime", "kind": "process_constructor", "excerpt": "std::process::Command::new(ffmpeg);"}
+{"file": "rust/export/crates/runtime/src/bake_job.rs", "line": 233, "owner": "rust/export/crates/runtime", "kind": "blocking_worker", "excerpt": "tokio::task::spawn_blocking(move || {"}
+{"file": "rust/export/crates/runtime/src/bake_job.rs", "line": 345, "owner": "rust/export/crates/runtime", "kind": "process_constructor", "excerpt": "std::process::Command::new(ffprobe)"}
+{"file": "rust/export/crates/runtime/src/bake_job.rs", "line": 507, "owner": "rust/export/crates/runtime", "kind": "process_constructor", "excerpt": "std::process::Command::new(ffprobe)"}
+{"file": "rust/export/crates/runtime/src/job.rs", "line": 45, "owner": "rust/export/crates/runtime", "kind": "async_task", "excerpt": "tokio::spawn(async move {"}
+{"file": "rust/export/crates/runtime/src/job.rs", "line": 862, "owner": "rust/export/crates/runtime", "kind": "blocking_worker", "excerpt": "tokio::task::spawn_blocking(move || {"}
+{"file": "rust/export/crates/runtime/src/main.rs", "line": 117, "owner": "rust/export/crates/runtime", "kind": "process_constructor", "excerpt": "std::process::Command::new(\"tasklist\")"}
+{"file": "rust/export/crates/runtime/src/main.rs", "line": 155, "owner": "rust/export/crates/runtime", "kind": "async_task", "excerpt": "tokio::spawn(async move {"}
+{"file": "rust/export/crates/runtime/src/pipeline.rs", "line": 546, "owner": "rust/export/crates/runtime", "kind": "blocking_worker", "excerpt": "tokio::task::spawn_blocking(move || {"}
+{"file": "rust/export/crates/runtime/src/pipeline.rs", "line": 1631, "owner": "rust/export/crates/runtime", "kind": "process_constructor", "excerpt": "std::process::Command::new(&ffmpeg)"}
+{"file": "rust/export/crates/runtime/src/pipeline.rs", "line": 1899, "owner": "rust/export/crates/runtime", "kind": "process_constructor", "excerpt": "std::process::Command::new(&ffmpeg)"}
+{"file": "rust/export/crates/runtime/src/pipeline.rs", "line": 2240, "owner": "rust/export/crates/runtime", "kind": "process_constructor", "excerpt": "std::process::Command::new(&ffmpeg)"}
+{"file": "rust/export/crates/runtime/src/server.rs", "line": 42, "owner": "rust/export/crates/runtime", "kind": "async_task", "excerpt": "tokio::spawn(async move {"}
+{"file": "rust/export/crates/runtime/src/server.rs", "line": 54, "owner": "rust/export/crates/runtime", "kind": "async_task", "excerpt": "tokio::spawn(async move {"}
+{"file": "rust/export/crates/runtime/src/server.rs", "line": 139, "owner": "rust/export/crates/runtime", "kind": "async_task", "excerpt": "tokio::spawn(async move {"}
+{"file": "rust/export/crates/runtime/src/server.rs", "line": 150, "owner": "rust/export/crates/runtime", "kind": "async_task", "excerpt": "tokio::spawn(async move {"}
+{"file": "rust/export/crates/runtime/src/service.rs", "line": 118, "owner": "rust/export/crates/runtime", "kind": "async_task", "excerpt": "tokio::spawn(async move {"}
+{"file": "rust/export/crates/runtime/src/session.rs", "line": 140, "owner": "rust/export/crates/runtime", "kind": "async_task", "excerpt": "tokio::spawn(async move {"}
+{"file": "rust/export/crates/runtime/src/session.rs", "line": 157, "owner": "rust/export/crates/runtime", "kind": "async_task", "excerpt": "tokio::spawn(async move {"}
+{"file": "rust/export/crates/runtime/src/session.rs", "line": 202, "owner": "rust/export/crates/runtime", "kind": "async_task", "excerpt": "tokio::spawn(async move {"}
+{"file": "rust/export/crates/runtime/src/session.rs", "line": 234, "owner": "rust/export/crates/runtime", "kind": "async_task", "excerpt": "tokio::spawn(async move {"}
+{"file": "rust/export/crates/runtime/src/transport_parity.rs", "line": 897, "owner": "rust/export/crates/runtime", "kind": "process_constructor", "excerpt": "std::process::Command::new(&ffmpeg)"}
+{"file": "rust/export/crates/runtime/src/validate.rs", "line": 272, "owner": "rust/export/crates/runtime", "kind": "process_constructor", "excerpt": "std::process::Command::new(&ffprobe)"}
+{"file": "rust/export/crates/runtime/src/validate.rs", "line": 530, "owner": "rust/export/crates/runtime", "kind": "process_constructor", "excerpt": "std::process::Command::new(ffmpeg)"}

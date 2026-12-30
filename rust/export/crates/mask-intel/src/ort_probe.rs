@@ -3,6 +3,7 @@
 use std::ffi::CStr;
 use std::os::raw::c_char;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use libloading::{Library, Symbol};
 
 use crate::error::{MaskError, MaskResult};
@@ -29,12 +30,19 @@ pub fn probe_onnxruntime() -> MaskResult<OrtLibraryInfo> {
     // 1. Explicit environment variable ORT_LIB_PATH
     // 2. Local app / checkpoints directory
     // 3. System32 (Windows built-in ONNX Runtime with DirectML)
-    let candidates: Vec<PathBuf> = vec![
+    let mut candidates: Vec<PathBuf> = vec![
         std::env::var("ORT_LIB_PATH").map(PathBuf::from).unwrap_or_default(),
-        PathBuf::from("checkpoints").join("onnxruntime.dll"),
-        PathBuf::from("C:\\Windows\\System32\\onnxruntime.dll"),
-    ]
-    .into_iter()
+    ];
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            candidates.push(dir.join("onnx-runtime").join("onnxruntime.dll"));
+            candidates.push(dir.join("onnxruntime.dll"));
+        }
+    }
+    #[cfg(debug_assertions)]
+    candidates.push(PathBuf::from("checkpoints").join("onnxruntime.dll"));
+    candidates.push(PathBuf::from("C:\\Windows\\System32\\onnxruntime.dll"));
+    let candidates: Vec<PathBuf> = candidates.into_iter()
     .filter(|p| !p.as_os_str().is_empty() && p.exists())
     .collect();
 
@@ -51,6 +59,15 @@ pub fn probe_onnxruntime() -> MaskResult<OrtLibraryInfo> {
 }
 
 fn probe_library_path(path: &Path) -> Result<OrtLibraryInfo, Box<dyn std::error::Error>> {
+    // DirectML is loaded lazily by ONNX Runtime. Keep the pinned sibling DLL
+    // loaded for the process lifetime so Windows resolves the same dependency.
+    static DIRECTML: OnceLock<Result<Library, String>> = OnceLock::new();
+    if let Some(directml) = path.parent().map(|p| p.join("DirectML.dll")).filter(|p| p.is_file()) {
+        let loaded = DIRECTML.get_or_init(|| unsafe { Library::new(&directml).map_err(|e| e.to_string()) });
+        if let Err(error) = loaded {
+            return Err(format!("Cannot load {}: {error}", directml.display()).into());
+        }
+    }
     unsafe {
         let lib = Library::new(path)?;
         let get_api_base: Symbol<OrtGetApiBaseFn> = lib.get(b"OrtGetApiBase")?;
@@ -68,9 +85,7 @@ fn probe_library_path(path: &Path) -> Result<OrtLibraryInfo, Box<dyn std::error:
 
         // Check if DirectML execution provider symbol or capability is present
         // On Windows System32, DirectML is integrated
-        let directml_supported = lib.get::<*const ()>(b"OrtSessionOptionsAppendExecutionProvider_DML").is_ok()
-            || path.to_string_lossy().to_lowercase().contains("system32")
-            || version.contains("1.");
+        let directml_supported = lib.get::<*const ()>(b"OrtSessionOptionsAppendExecutionProvider_DML").is_ok();
 
         Ok(OrtLibraryInfo {
             path: path.to_path_buf(),

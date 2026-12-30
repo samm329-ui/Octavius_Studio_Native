@@ -126,6 +126,10 @@ pub struct StillIdentity {
 
 #[derive(Clone)]
 pub struct StillRequest {
+    pub diagnostic_id: u64,
+    /// Outer IPC render ID, when supplied. The executor's request_id is a
+    /// separate still-render sequence used for ownership and fencing.
+    pub parent_render_request_id: Option<u64>,
     pub request_id: u64,
     pub generation: u64,
     pub revision: u64,
@@ -146,6 +150,20 @@ pub struct StillRequest {
 }
 
 impl StillRequest {
+    pub fn diagnostic_fields(&self, detail: serde_json::Value) -> serde_json::Value {
+        serde_json::json!({
+            "acquisition_id": self.diagnostic_id,
+            "parent_render_request_id": self.parent_render_request_id,
+            "still_request_id": self.request_id, "request_id": self.request_id,
+            "generation": self.generation, "revision": self.revision,
+            "source_fingerprint": crate::preview_production_diag::fingerprint(&self.provider_key),
+            "source_ms": self.source_ms, "canonical": self.canonical,
+            "cancelled": self.cancel.load(Ordering::Acquire), "detail": detail
+        })
+    }
+    pub fn diagnostic(&self, event: &str, extra: impl FnOnce() -> serde_json::Value) {
+        crate::preview_production_diag::event(event, || self.diagnostic_fields(extra()));
+    }
     pub fn identity(&self) -> StillIdentity {
         StillIdentity {
             request_id: self.request_id,
@@ -243,13 +261,26 @@ pub trait StillDecode: Send + Sync {
 pub struct ProviderStillDecode;
 impl StillDecode for ProviderStillDecode {
     fn decode(&self, req: &StillRequest, timeline: Arc<DecodeTimeline>) -> Result<VideoFrame> {
-        req.provider.decode_still_for(
+        let result = req.provider.decode_still_for(
             &req.provider_key,
             req.source_ms,
             Arc::clone(&req.cancel),
             timeline,
             STILL_DECODE_TIMEOUT,
-        )
+        );
+        // The executor calls the shared provider directly, bypassing the
+        // wrapper's decode_still_for trace. Record the actual returned PTS
+        // here for opt-in, bounded production scrub qualification.
+        let frame = result.as_ref().ok();
+        crate::preview_surface::trace_decode(
+            &req.provider_key, req.generation, req.revision, req.request_id,
+            req.source_ms, "executor_decode",
+            if frame.is_some() { "frame" } else { "error" },
+            frame.map(|f| f.data.as_slice()),
+            frame.map(|f| (f.width, f.height)),
+            frame.map(|f| f.pts_ms), frame.map(|f| f.synthetic),
+        );
+        result
     }
 
     fn decode_canonical(

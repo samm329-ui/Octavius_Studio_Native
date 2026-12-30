@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { calculateTextStyles, resolveStrokePaintLayers, resolveSharedTextStyle } from "../player/styles";
 import { normalizeEffectLayers } from "./utils/per-word-effects";
+import { ensureTextFaces } from "../utils/fonts";
 import { deriveEffectiveWords } from "./utils/caption-text";
 import {
 	breakWordsIntoRows,
@@ -77,6 +78,21 @@ export default function CaptionPreview({
 		observer.observe(containerRef.current);
 		return () => observer.disconnect();
 	}, []);
+
+	// This DOM canvas uses CSS font descriptors, not explicit font files.
+	// Make sure the exact requested weight/italic face is registered before
+	// the first paint; otherwise the browser synthesizes a face that does not
+	// match the native renderer.
+	useEffect(() => {
+		void ensureTextFaces(details);
+	}, [
+		details.fontFamily,
+		details.fontWeight,
+		details.fontStyle,
+		details.wordFontFamilies,
+		details.wordWeights,
+		details.wordFontStyles,
+	]);
 
 	// Preview scale: keep Y consistent between single-word and multi-word.
 	// Use a fixed 800px reference so "Caption" (default, no words) and

@@ -1,0 +1,9 @@
+# Export validation boundaries
+
+**Confirmed** `rust/export/crates/runtime/src/validate.rs:113-180` checks video presence, dimensions, optional expected codec, duration and frame count when available. It decodes a mid-frame through the provider stack. Pixel comparison is conditional on `expected_frame_rgba` being supplied. Audio presence is checked when required, while audio duration is checked only when reported. The probe fields and ffprobe selection at lines 264-278 do not include output frame rate, color primaries, transfer, matrix or range.
+
+**Confirmed** The historical proportional-duration tolerance is no longer present on this path. `video_duration_tolerance_ms` at line 192 uses two frame durations; audio tolerance adds bounded codec slack. Tests at lines 422 and 492 cover long-duration tolerance and frame-count boundaries. This is source evidence, not a fresh test execution.
+
+**Partial** Passing this validator does not establish requested frame timestamps, color tags, audio sample alignment or full-timeline pixel parity. Missing `nb_frames` removes the count check, and an absent pixel oracle removes image comparison. An average frame rate alone would also miss VFR timestamp errors. This is a validation coverage gap, not proof that an export is currently wrong.
+
+**Recommendation** Retain existing fast validation and add independent fixture qualification outside the normal hot path. Probe packet/frame timestamps against the submitted rational rate and range, check color metadata against the selected output profile, and compare decoded samples and frames at edit boundaries. Record missing metadata as unverified. Test cancellation and destination preservation on disposable outputs. Use format-specific tolerances and an independent oracle rather than the same evaluator as both expected and actual.

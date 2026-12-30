@@ -11,11 +11,33 @@ use sha2::{Digest, Sha256};
 use std::path::Path;
 
 fn main() {
+    verify_onnx_runtime();
     tauri_build::build();
     verify_browser_runtime();
     verify_ffmpeg_runtime();
     verify_gstreamer_runtime();
     embed_test_manifest();
+}
+
+/// Require the same native inference runtime on development and packaged hosts.
+fn verify_onnx_runtime() {
+    let manifest_path = Path::new("onnx-runtime-manifest.json");
+    println!("cargo:rerun-if-changed={}", manifest_path.display());
+    let manifest: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(manifest_path).expect("missing ONNX runtime manifest"),
+    ).expect("invalid ONNX runtime manifest");
+    let archives = manifest["archives"].as_array().expect("missing ONNX archives");
+    for archive in archives {
+        for file in archive["files"].as_array().expect("missing ONNX files") {
+            let target = file["target"].as_str().expect("missing ONNX target");
+            let expected = file["sha256"].as_str().expect("missing ONNX hash");
+            let path = Path::new("onnx-runtime").join(target);
+            println!("cargo:rerun-if-changed={}", path.display());
+            assert_eq!(sha256_file(&path), expected,
+                "ONNX runtime missing or changed at {}. Run packaging/scripts/prepare-onnx-runtime.py", path.display());
+        }
+    }
+    println!("cargo:warning=Pinned ONNX Runtime and DirectML verified");
 }
 
 /// Embed a Common-Controls v6 application manifest into TEST harness
@@ -165,7 +187,8 @@ fn verify_browser_runtime() {
         return;
     }
 
-    let manifest_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+    let manifest_dir = std::env::var_os("CARGO_MANIFEST_DIR").expect("Cargo manifest directory");
+    let manifest_path = Path::new(&manifest_dir)
         .join("browser-runtime")
         .join("manifest.json");
 
@@ -212,10 +235,25 @@ fn verify_browser_runtime() {
     for file in &required {
         if !runtime_dir.join(file).exists() {
             fail(&format!(
-                "browser-runtime is missing required file: {file}\n\
+                "browser-runtime is missing required file: {}\n\
                  populate apps/desktop/src-tauri/browser-runtime/ per README.txt"
+                , runtime_dir.join(file).display()
             ));
         }
+    }
+
+    let manifest: serde_json::Value = serde_json::from_str(&manifest_text)
+        .unwrap_or_else(|e| fail(&format!("invalid browser manifest: {e}")));
+    let executable = manifest["browser"]["executable"].as_str()
+        .unwrap_or_else(|| fail("browser manifest has no executable"));
+    if Path::new(executable).file_name().and_then(|s| s.to_str()) != Some(executable) {
+        fail("browser executable must be a filename");
+    }
+    let expected = manifest["browser"]["sha256"].as_str()
+        .unwrap_or_else(|| fail("browser manifest has no executable SHA-256"));
+    let actual = sha256_file(&runtime_dir.join(executable));
+    if expected.len() != 64 || !actual.eq_ignore_ascii_case(expected) {
+        fail(&format!("browser executable SHA-256 mismatch: expected {expected}, actual {actual}"));
     }
 
     println!(
@@ -248,7 +286,8 @@ fn verify_ffmpeg_runtime() {
         return;
     }
 
-    let ffmpeg_dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+    let manifest_dir = std::env::var_os("CARGO_MANIFEST_DIR").expect("Cargo manifest directory");
+    let ffmpeg_dir = Path::new(&manifest_dir)
         .join("ffmpeg-9.0.2-essentials_build")
         .join("bin");
 

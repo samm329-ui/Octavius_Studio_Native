@@ -37,6 +37,50 @@ export interface ViewportRefs {
 }
 
 /**
+ * Maximum edge of the monitor canvas backing store. This matches the largest
+ * frame the native preview can deliver (`MAX_DEVICE_EDGE`), so the browser
+ * never allocates a bigger target than the pixels it can actually receive.
+ */
+export const MAX_CANVAS_BACKING_EDGE = 3840;
+
+/**
+ * Size the canvas backing store in device pixels.
+ *
+ * The monitor's DOM container is scaled with a CSS transform (`zoom`), so the
+ * canvas' layout size is NOT the size it paints at. Sizing the backing store
+ * from `clientWidth` silently made zoomed monitors paint a smaller image and
+ * then upscale it in the browser. `visible*` must come from the transformed
+ * box (`getBoundingClientRect`) so one canvas pixel lands on one device pixel.
+ */
+export function canvasBackingSize(
+	visibleCssWidth: number,
+	visibleCssHeight: number,
+	dpr: number,
+	maxEdge = MAX_CANVAS_BACKING_EDGE,
+): { width: number; height: number } {
+	const safeDpr = Math.max(1, Math.min(2, Number.isFinite(dpr) ? dpr : 1));
+	let width = Math.max(1, Math.floor(visibleCssWidth * safeDpr));
+	let height = Math.max(1, Math.floor(visibleCssHeight * safeDpr));
+	const long = Math.max(width, height);
+	if (long > maxEdge) {
+		const k = maxEdge / long;
+		width = Math.max(1, Math.floor(width * k));
+		height = Math.max(1, Math.floor(height * k));
+	}
+	return { width, height };
+}
+
+/** The canvas' painted (post-transform) size in device pixels. */
+export function measureCanvasBacking(canvas: HTMLCanvasElement): {
+	width: number;
+	height: number;
+} {
+	const rect = canvas.getBoundingClientRect();
+	const dpr = window.devicePixelRatio || 1;
+	return canvasBackingSize(rect.width, rect.height, dpr);
+}
+
+/**
  * Normalized blit uniforms: [scale_x, scale_y, offset_x, offset_y].
  * The letterbox math is shared with the Rust mirror and the DOM overlays
  * (see `preview-geometry.ts`).
@@ -45,9 +89,11 @@ export function computeBlitUniforms(
 	canvas: HTMLCanvasElement,
 	refs: ViewportRefs,
 ): Float32Array {
-	const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
-	const vw = Math.max(1, Math.floor(canvas.clientWidth * dpr));
-	const vh = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+	// The backing store is the authority here. It is measured from the
+	// transformed box in resize() and can differ from clientWidth when the
+	// monitor is zoomed. Destination math must use the same pixels.
+	const vw = Math.max(1, canvas.width);
+	const vh = Math.max(1, canvas.height);
 	const resolved = squarePixels(
 		{ mode: refs.mode, customScale: refs.customScale, panX: 0, panY: 0 },
 		refs.sequenceWidth,
@@ -306,9 +352,7 @@ export async function createWebGPURenderer(
 	return {
 		kind: "webgpu",
 		resize() {
-			const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
-			const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
-			const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+			const { width: w, height: h } = measureCanvasBacking(canvas);
 			if (canvas.width !== w || canvas.height !== h) {
 				canvas.width = w;
 				canvas.height = h;
@@ -452,9 +496,7 @@ export function createWebGL2Renderer(
 	return {
 		kind: "webgl2",
 		resize() {
-			const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
-			const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
-			const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+			const { width: w, height: h } = measureCanvasBacking(canvas);
 			if (canvas.width !== w || canvas.height !== h) {
 				canvas.width = w;
 				canvas.height = h;

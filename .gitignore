@@ -272,5 +272,6 @@ Playback_EXP
 # GStreamer SDK redistribution copied in for bundling (~1.1 GB, 778 files).
 # Regenerable by copying the SDK bin/lib; needed locally to run/bundle.
 apps/desktop/src-tauri/gstreamer-runtime/
+apps/desktop/src-tauri/onnx-runtime/
 # Integration verify harness run artifacts (logs/outputs; regenerable by re-running verify/).
 verify/integrated-*/

@@ -87,6 +87,8 @@ macro_rules! octavius_registered_commands {
         octavius_assets_init,
         #[cfg(not(test))]
         octavius_import_media,
+        #[cfg(not(test))]
+        octavius_prepare_relink_media,
         octavius_cancel_import,
         #[cfg(not(test))]
         octavius_extract_audio,
@@ -95,6 +97,7 @@ macro_rules! octavius_registered_commands {
         octavius_ingest_blob_abort,
         #[cfg(not(test))]
         octavius_ingest_blob_finish,
+        octavius_ingest_blob_status,
         #[cfg(not(test))]
         #[cfg(not(test))]
         octavius_dispatch,
@@ -124,6 +127,7 @@ macro_rules! octavius_registered_commands {
         octavius_undo_redo_state,
         octavius_get_project,
         octavius_store_revision,
+        octavius_store_fence,
         octavius_get_media,
         octavius_runtime_status,
         octavius_playback_play,
@@ -141,6 +145,8 @@ macro_rules! octavius_registered_commands {
         octavius_evaluate_scene_at_playhead,
         #[cfg(not(test))]
         octavius_render_frame,
+        #[cfg(not(test))]
+        octavius_cancel_export_preview,
         #[cfg(not(test))]
         octavius_preview_attach_stream,
         #[cfg(not(test))]
@@ -215,6 +221,8 @@ macro_rules! octavius_registered_commands {
         octavius_audio_session_clip_preview,
         octavius_audio_session_dispose,
         octavius_audio_diagnose,
+        octavius_audio_output_devices,
+        octavius_audio_output_set,
         octavius_audio_waveform_bytes,
         octavius_audio_waveform_peaks,
         octavius_audio_waveform_prepare,
@@ -428,6 +436,8 @@ macro_rules! octavius_registered_commands {
         #[cfg(not(test))]
         octavius_preview_surface_set_visible,
         #[cfg(not(test))]
+        octavius_preview_surface_set_overlay,
+        #[cfg(not(test))]
         octavius_preview_surface_detach,
         #[cfg(not(test))]
         octavius_preview_surface_geometry_proof,
@@ -467,6 +477,9 @@ pub fn run() {
     // registration hook — the decoder itself gains no Windows dependency.
     // Registered before `AppState::new()` so no provider can spawn first.
     // Off Windows there is nothing to register: graceful kill/reap applies.
+    // Put the shell itself in the job first so every descendant — including
+    // muxer/export helpers that sit below the decoder hook — inherits it.
+    crate::process_lifecycle::install_process_containment();
     #[cfg(windows)]
     ner_decoder::streaming::process::register_child_containment_hook(Some(
         crate::process_lifecycle::assign_kill_on_close,
@@ -493,6 +506,10 @@ pub fn run() {
     let probe_setup = probe.clone();
     let builder = builder.setup(move |app| {
         probe_setup.stage(Stage::SetupEnter);
+        // Restore the user's monitoring device before any audio session can
+        // open. A stale/unplugged device falls back to the system default in
+        // the stream builder rather than blocking startup.
+        crate::commands::audio_output::load_preference(app.handle());
 
         // Dev launcher port override. Tauri embeds `build.devUrl` at compile
         // time, so when the configured frontend port is occupied the launcher
@@ -626,6 +643,9 @@ pub fn run() {
         // free reports `Normal` and every subsystem behaves as if nothing is
         // wrong. One 500 ms thread, one syscall per tick.
         resource_governor::start();
+        // The GPU budget monitor is also always on; preview and export cannot
+        // coordinate VRAM admission without a real per-process budget.
+        preview_perf::start_vram_monitor();
         probe_setup.stage(Stage::GovernorStarted);
 
         // Phase 0 resource telemetry is opt-in and instrumentation-only.

@@ -68,10 +68,25 @@ let snapshot: WebGPUPreviewSnapshot = {
 };
 
 let livenessTimer: ReturnType<typeof setTimeout> | null = null;
+let livenessActive = true;
+
+/** Control whether missing frames expire `status: "live"` into `"waiting"`.
+ * Must be `false` while paused so a valid still frame never looks stalled. */
+export function setPreviewLivenessActive(active: boolean): void {
+	livenessActive = active;
+	if (!active && livenessTimer !== null) {
+		clearTimeout(livenessTimer);
+		livenessTimer = null;
+		return;
+	}
+	if (active && snapshot.status === "live" && livenessTimer === null) {
+		livenessTimer = setTimeout(expireLiveness, PREVIEW_LIVENESS_MS);
+	}
+}
 
 function expireLiveness(): void {
 	livenessTimer = null;
-	if (snapshot.status !== "live") return;
+	if (!livenessActive || snapshot.status !== "live") return;
 	const remaining = PREVIEW_LIVENESS_MS - (Date.now() - snapshot.lastFrameAt);
 	if (remaining > 0) {
 		livenessTimer = setTimeout(expireLiveness, remaining);
@@ -133,7 +148,9 @@ export function noteFramePresented(compositionFrameIndex: number | null = null):
 		lastCompositionFrameIndex: compositionFrameIndex ?? snapshot.lastCompositionFrameIndex,
 	};
 	if (becameLive) emit();
-	livenessTimer ??= setTimeout(expireLiveness, PREVIEW_LIVENESS_MS);
+	if (livenessActive) {
+		livenessTimer ??= setTimeout(expireLiveness, PREVIEW_LIVENESS_MS);
+	}
 }
 
 /** Phase 5: a matching replacement was accepted but the requested source

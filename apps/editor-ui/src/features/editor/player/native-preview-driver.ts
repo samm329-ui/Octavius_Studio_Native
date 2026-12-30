@@ -43,6 +43,8 @@ import {
 
 /** Mirror of the shell's `PreviewConfig` (serialized with no rename attribute). */
 export interface NativePreviewConfig {
+	/** Present only in an explicitly enabled native diagnostic session. */
+	production_diagnostics?: boolean;
 	/** Whether the native render loop streams while the transport plays. */
 	enabled: boolean;
 	/** Streamed frame width in pixels, after canvas-derivation and clamping. */
@@ -53,8 +55,11 @@ export interface NativePreviewConfig {
 	rendering_profile: RenderingProfile;
 }
 
+let nativeProductionDiagnostics = false;
+
 /** Mirror of the shell's `RenderedFrameView` — the scrub/seek payload. */
 export interface NativeRenderedFrame {
+	native_presented?: boolean;
 	width: number;
 	height: number;
 	/** PNG bytes, standard base64, with NO data-url prefix. */
@@ -169,7 +174,10 @@ export function createNativePreviewRouter(
 					// Tauri renames Rust's `rendering_profile` to camelCase.
 					renderingProfile: profile,
 				}),
-			);
+			).then((config) => {
+				nativeProductionDiagnostics = config?.production_diagnostics === true;
+				return config;
+			});
 		},
 
 		// `time_ms` on the Rust side; Tauri expects camelCase from JS.
@@ -181,6 +189,8 @@ export function createNativePreviewRouter(
 			height = 0,
 			opts?: { reqId?: number; reason?: string; stillQuality?: string },
 		) => {
+			const diagnosticRequestMs = nativeProductionDiagnostics
+				? performance.timeOrigin + performance.now() : null;
 			const args: Record<string, unknown> = { timeMs, width, height };
 			if (opts?.reqId !== undefined) args.reqId = opts.reqId;
 			if (opts?.reason !== undefined) args.reason = opts.reason;
@@ -194,6 +204,12 @@ export function createNativePreviewRouter(
 						(opts?.reqId !== undefined ? ` req=${opts.reqId}` : "") +
 						(opts?.reason !== undefined ? ` reason=${opts.reason}` : ""),
 				);
+			}
+			if (diagnosticRequestMs !== null) {
+				args.frontendTiming = {
+					requestEpochMs: diagnosticRequestMs,
+					ipcEpochMs: performance.timeOrigin + performance.now(),
+				};
 			}
 			return settle(
 				invoke<NativeRenderedFrame>("octavius_render_frame", args),

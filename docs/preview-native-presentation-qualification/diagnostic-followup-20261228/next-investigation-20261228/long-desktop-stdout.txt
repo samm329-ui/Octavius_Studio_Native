@@ -1,0 +1,23 @@
+2026-12-28T19:15:12.730070Z  WARN wgpu_hal::vulkan::instance: InstanceFlags::VALIDATION requested, but unable to find layer: VK_LAYER_KHRONOS_validation
+2026-12-28T19:15:13.068210Z  WARN wgpu_hal::dx12::instance: Unable to enable D3D12 debug interface: 0x887A002D
+2026-12-28T19:15:13.069864Z  WARN wgpu_hal::auxil::dxgi::factory: Unable to enable DXGI debug interface: 0x887A002D
+2026-12-28T19:15:13.138401Z  WARN wgpu_hal::vulkan::adapter: Disabling robustBufferAccess2 and robustImageAccess2: IntegratedGpu Intel Driver is outdated. Found with version 0x19264D, less than the known good version 0x194843 (31.0.101.2115)
+2026-12-28T19:15:19.349470Z  WARN wgpu_hal::vulkan::conv: Unrecognized present mode 1000361000
+2026-12-28T19:15:19.364623Z  WARN wgpu_hal::vulkan::conv: Unrecognized present mode 1000361000
+2026-12-28T19:15:19.397336Z  WARN wgpu_hal::vulkan::conv: Unrecognized present mode 1000361000
+2026-12-28T19:15:20.199755Z  WARN symphonia_format_isomp4::atoms::stbl: ignoring stss atom.
+2026-12-28T19:15:20.201165Z  WARN symphonia_format_isomp4::atoms::stbl: ignoring ctts atom.
+2026-12-28T19:15:20.364430Z  WARN ner_audio: AudioSession: failed to decode C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-bc0d93eff0534d288e327\assets\9d945c90a43b65c5.mp4: Failed to decode audio range C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-bc0d93eff0534d288e327\assets\9d945c90a43b65c5.mp4 (in-process decoder: No audio tracks found): C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-bc0d93eff0534d288e327\assets\9d945c90a43b65c5.mp4 has no audio stream
+2026-12-28T19:15:20.372684Z  WARN symphonia_format_isomp4::atoms::stbl: ignoring stss atom.
+2026-12-28T19:15:20.373318Z  WARN symphonia_format_isomp4::atoms::stbl: ignoring ctts atom.
+2026-12-28T19:15:20.595507Z  WARN ner_audio: AudioSession: failed to decode C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-bc0d93eff0534d288e327\assets\45ba239b137bfba5.mp4: Failed to decode audio range C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-bc0d93eff0534d288e327\assets\45ba239b137bfba5.mp4 (in-process decoder: No audio tracks found): C:\Users\jishu\AppData\Roaming\studio.octavius.editor\projects\project-bc0d93eff0534d288e327\assets\45ba239b137bfba5.mp4 has no audio stream
+2026-12-28T19:15:21.375457Z  WARN native_preview: [GPU] slow media fetch (PAUSED still (a blocking decode is expected here)) live_tick=0 node="__node_1" src="http://asset.localhost/C%3A%5CUsers%5Cjishu%5CAppData%5CRoaming%5Cstudio.octavius.editor%5Cprojects%5Cproject-bc0d93eff0534d288e327%5Cassets%5C45ba239b137bfba5.mp4" provider_key="http://asset.localhost/C%3A%5CUsers%5Cjishu%5CAppData%5CRoaming%5Cstudio.octavius.editor%5Cprojects%5Cproject-bc0d93eff0534d288e327%5Cassets%5C45ba239b137bfba5.mp4\u{1}82d172e1277d42c79a1c9" local_ms=0.0 frame=0 transport_frame=0 fetch_us=491697 live_mode=false path="PAUSED still (a blocking decode is expected here)"
+2026-12-28T19:15:51.560317Z  WARN symphonia_format_isomp4::atoms::stbl: ignoring stss atom.
+2026-12-28T19:15:51.985110Z  WARN symphonia_format_isomp4::atoms::stbl: ignoring stss atom.
+2026-12-28T19:15:52.007350Z  WARN symphonia_format_isomp4::atoms::stbl: ignoring stss atom.
+2026-12-28T19:15:52.306055Z  WARN native_preview: [GPU] slow media fetch (PAUSED still (a blocking decode is expected here)) live_tick=0 node="__node_1" src="http://asset.localhost/C%3A%5CUsers%5Cjishu%5CAppData%5CLocal%5CTemp%5Coct-preview-120s-av-qualification.mp4" provider_key="http://asset.localhost/C%3A%5CUsers%5Cjishu%5CAppData%5CLocal%5CTemp%5Coct-preview-120s-av-qualification.mp4\u{1}b398b5744b3e47ae830e5" local_ms=0.0 frame=0 transport_frame=0 fetch_us=82291 live_mode=false path="PAUSED still (a blocking decode is expected here)"
+2026-12-28T19:16:13.612708Z  WARN symphonia_format_isomp4::atoms::stbl: ignoring stss atom.
+2026-12-28T19:16:18.610289Z  WARN symphonia_format_isomp4::atoms::stbl: ignoring stss atom.
+2026-12-28T19:16:23.610105Z  WARN symphonia_format_isomp4::atoms::stbl: ignoring stss atom.
+2026-12-28T19:16:28.626412Z  WARN symphonia_format_isomp4::atoms::stbl: ignoring stss atom.
+2026-12-28T19:16:33.647978Z  WARN symphonia_format_isomp4::atoms::stbl: ignoring stss atom.

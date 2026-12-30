@@ -1,0 +1,14 @@
+{"event":"visibility_request","fields":{"attached":true,"visible":true},"timestamp_ms":1798454368484}
+{"event":"visibility_request","fields":{"attached":true,"visible":true},"timestamp_ms":1798454369603}
+{"event":"present_outcome","fields":{"device_generation":1,"error":null,"frame_index":0,"height":492,"outcome":"presented","width":277},"timestamp_ms":1798454370335}
+{"event":"visibility_transition","fields":{"desired":true},"timestamp_ms":1798454370338}
+{"event":"win32_visibility","fields":{"actual":true,"requested":true},"timestamp_ms":1798454370478}
+{"event":"visibility_request","fields":{"attached":true,"visible":false},"timestamp_ms":1798454410341}
+{"event":"visibility_transition","fields":{"desired":false},"timestamp_ms":1798454410341}
+{"event":"win32_visibility","fields":{"actual":false,"requested":false},"timestamp_ms":1798454410341}
+{"event":"visibility_request","fields":{"attached":true,"visible":true},"timestamp_ms":1798454456839}
+{"event":"visibility_transition","fields":{"desired":true},"timestamp_ms":1798454456917}
+{"event":"win32_visibility","fields":{"actual":true,"requested":true},"timestamp_ms":1798454456923}
+{"event":"visibility_request","fields":{"attached":true,"visible":false},"timestamp_ms":1798454513483}
+{"event":"visibility_transition","fields":{"desired":false},"timestamp_ms":1798454513483}
+{"event":"win32_visibility","fields":{"actual":false,"requested":false},"timestamp_ms":1798454513484}

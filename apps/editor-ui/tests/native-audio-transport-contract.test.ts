@@ -95,10 +95,10 @@ test("session lifecycle issues its literals with camelCase args", async () => {
 	await client.sessionPlay();
 	await client.sessionPause();
 	await client.sessionSeek(1500);
-	await client.sessionSetEffectParam("c1", "ef1", "gainDb", 3);
-	await client.sessionSetClipVolume("c2", 75);
+	await client.sessionSetEffectParam("c1", "ef1", "gainDb", 3, "test-session");
+	await client.sessionSetClipVolume("c2", 75, "test-session");
 	await client.sessionSetVolume(0.5);
-	await client.sessionSetClipKeyframes("c3", { a: 1 });
+	await client.sessionSetClipKeyframes("c3", { a: 1 }, "test-session");
 	await client.sessionDispose();
 
 	assert.deepEqual(calls, [
@@ -114,11 +114,11 @@ test("session lifecycle issues its literals with camelCase args", async () => {
 		{ command: "octavius_audio_session_seek", args: { timeMs: 1500 } },
 		{
 			command: "octavius_audio_session_set_effect_param",
-			args: { clipId: "c1", effectId: "ef1", param: "gainDb", value: 3 },
+			args: { sessionToken: "test-session", clipId: "c1", effectId: "ef1", param: "gainDb", value: 3 },
 		},
 		{
 			command: "octavius_audio_session_set_clip_volume",
-			args: { clipId: "c2", volumePct: 75 },
+			args: { sessionToken: "test-session", clipId: "c2", volumePct: 75 },
 		},
 		{
 			command: "octavius_audio_session_set_volume",
@@ -126,7 +126,7 @@ test("session lifecycle issues its literals with camelCase args", async () => {
 		},
 		{
 			command: "octavius_audio_session_set_clip_keyframes",
-			args: { clipId: "c3", tracks: { a: 1 } },
+			args: { sessionToken: "test-session", clipId: "c3", tracks: { a: 1 } },
 		},
 		{ command: "octavius_audio_session_dispose", args: undefined },
 	]);
@@ -173,25 +173,25 @@ test("session keyframe update issues its literal with camelCase args", async () 
 		},
 	};
 
-	await client.sessionSetClipKeyframes("c1", tracks);
+	await client.sessionSetClipKeyframes("c1", tracks, "test-session");
 
 	assert.deepEqual(calls, [
 		{
 			command: "octavius_audio_session_set_clip_keyframes",
-			args: { clipId: "c1", tracks },
+			args: { sessionToken: "test-session", clipId: "c1", tracks },
 		},
 	]);
 });
 
 test("off-shell session keyframe update resolves null", async () => {
 	const client = createNativeAudioTransport(recordingInvoke([], null));
-	assert.equal(await client.sessionSetClipKeyframes("c1", {}), null);
+	assert.equal(await client.sessionSetClipKeyframes("c1", {}, "test-session"), null);
 });
 
 test("off-shell session effect param resolves null", async () => {
 	const client = createNativeAudioTransport(recordingInvoke([], null));
 	assert.equal(
-		await client.sessionSetEffectParam("c1", "ef1", "gainDb", 3),
+		await client.sessionSetEffectParam("c1", "ef1", "gainDb", 3, "test-session"),
 		null,
 	);
 });
@@ -200,12 +200,12 @@ test("session clip pan issues its literal with camelCase args", async () => {
 	const calls: Call[] = [];
 	const client = createNativeAudioTransport(recordingInvoke(calls));
 
-	await client.sessionSetClipPan("c-pan", -0.4);
+	await client.sessionSetClipPan("c-pan", -0.4, "test-session");
 
 	assert.deepEqual(calls, [
 		{
 			command: "octavius_audio_session_set_clip_pan",
-			args: { clipId: "c-pan", pan: -0.4 },
+			args: { sessionToken: "test-session", clipId: "c-pan", pan: -0.4 },
 		},
 	]);
 });
@@ -214,12 +214,12 @@ test("session track effect param issues its literal with camelCase args", async 
 	const calls: Call[] = [];
 	const client = createNativeAudioTransport(recordingInvoke(calls));
 
-	await client.sessionSetTrackEffectParam("t-1", "ef-2", "cutoffHz", 880);
+	await client.sessionSetTrackEffectParam("t-1", "ef-2", "cutoffHz", 880, "test-session");
 
 	assert.deepEqual(calls, [
 		{
 			command: "octavius_audio_session_set_track_effect_param",
-			args: {
+			args: { sessionToken: "test-session",
 				trackId: "t-1",
 				effectId: "ef-2",
 				param: "cutoffHz",
@@ -243,12 +243,12 @@ test("session clip range effects issues its literal with camelCase args", async 
 			enabled: true,
 		},
 	];
-	await client.sessionSetClipRangeEffects("c-range", rangeEffects);
+	await client.sessionSetClipRangeEffects("c-range", rangeEffects, "test-session");
 
 	assert.deepEqual(calls, [
 		{
 			command: "octavius_audio_session_set_clip_range_effects",
-			args: { clipId: "c-range", rangeEffects },
+			args: { sessionToken: "test-session", clipId: "c-range", rangeEffects },
 		},
 	]);
 });
@@ -472,10 +472,10 @@ test("off-shell all session legs resolve null when no session exists", async () 
 	assert.equal(await client.sessionPlayhead(), null);
 	assert.equal(await client.sessionIsActive(), null);
 	assert.equal(await client.sessionIsPlaying(), null);
-	assert.equal(await client.sessionSetEffectParam("c1", "ef1", "gainDb", 3), null);
-	assert.equal(await client.sessionSetClipVolume("c2", 75), null);
+	assert.equal(await client.sessionSetEffectParam("c1", "ef1", "gainDb", 3, "test-session"), null);
+	assert.equal(await client.sessionSetClipVolume("c2", 75, "test-session"), null);
 	assert.equal(await client.sessionSetVolume(0.5), null);
-	assert.equal(await client.sessionSetClipKeyframes("c3", {}), null);
+	assert.equal(await client.sessionSetClipKeyframes("c3", {}, "test-session"), null);
 	assert.equal(await client.sessionDispose(), null);
 });
 

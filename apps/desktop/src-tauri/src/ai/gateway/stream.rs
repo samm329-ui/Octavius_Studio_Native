@@ -27,22 +27,32 @@ pub async fn octavius_ai_stream(
     let cancel = Arc::new(AtomicBool::new(false));
     // Consume a parked pre-registration cancel: a Stop that arrived while the
     // invoke was still queued must take effect instead of being lost.
-    if gateway.pending_cancels.lock().remove(&stream_id).is_some() {
-        cancel.store(true, Ordering::Relaxed);
+    {
+        let mut streams = gateway.streams.lock();
+        if streams.contains_key(&stream_id) {
+            return Err("AI_STREAM_ALREADY_RUNNING".into());
+        }
+        if gateway.pending_cancels.lock().remove(&stream_id).is_some() {
+            cancel.store(true, Ordering::Relaxed);
+        }
+        streams.insert(stream_id.clone(), cancel.clone());
     }
-    gateway
-        .streams
-        .lock()
-        .insert(stream_id.clone(), cancel.clone());
 
+    let mut receiver_lost = false;
     let mut send = |event: GatewayEvent| {
-        let _ = on_event.send(event);
+        if !receiver_lost && on_event.send(event).is_err() {
+            receiver_lost = true;
+            cancel.store(true, Ordering::Relaxed);
+        }
     };
     // `send` is a closure over `on_event`; keep the borrow usable below.
     let send = &mut send;
 
     let outcome = stream_into_sink(&request, &endpoint, &secret, &cancel, &stream_id, send).await;
     gateway.streams.lock().remove(&stream_id);
+    if receiver_lost {
+        return Err("AI_STREAM_TRANSPORT_DISCONNECTED".to_string());
+    }
     outcome?;
     Ok(stream_id)
 }

@@ -396,7 +396,11 @@ pub(crate) fn snapshot_rebuilder_main(
         // wait would otherwise be lost (the check saw the old revision, the
         // wait would only ever see the new generation).
         let generation = state.preview_waker.generation();
-        if state.preview_snapshot.rebuild_due() {
+        let foreign_snapshot = {
+            let store = state.store.lock();
+            state.preview_snapshot.current().is_none_or(|s| s.project_epoch != store.epoch())
+        };
+        if foreign_snapshot || state.preview_snapshot.rebuild_due() {
             std::thread::sleep(SETTLE);
             if stop.is_cancelled() {
                 break;
@@ -434,6 +438,11 @@ pub(crate) fn ensure_snapshot(state: &AppState) -> Option<Arc<preview_pipeline::
     ensure_snapshot_with_budget(state, preview_pipeline::SNAPSHOT_BUDGET)
 }
 
+fn publish_snapshot_for_project(state: &AppState, snapshot: preview_pipeline::RenderSnapshot) -> bool {
+    let store = state.store.lock();
+    snapshot.project_epoch == store.epoch() && state.preview_snapshot.publish_monotonic(snapshot)
+}
+
 /// Budget-scoped form (WP4.2): the caller is a still render with an absolute
 /// deadline; the rebuild must fit inside the remaining slice instead of
 /// spending a fresh full snapshot budget on top of decode waits.
@@ -441,11 +450,18 @@ pub(crate) fn ensure_snapshot_with_budget(
     state: &AppState,
     budget: std::time::Duration,
 ) -> Option<Arc<preview_pipeline::RenderSnapshot>> {
+    // The Store epoch changes on every replacement, including reopening the
+    // same persisted project. Keep the epoch check and cache read atomic with
+    // respect to replacement.
+    let current_for_project = || {
+        let store = state.store.lock();
+        state.preview_snapshot.current().filter(|s| s.project_epoch == store.epoch())
+    };
     let expected_revision = state.preview_snapshot.revision();
     let edit_generation = state
         .preview_generation
         .load(std::sync::atomic::Ordering::Acquire);
-    if let Some(current) = state.preview_snapshot.current() {
+    if let Some(current) = current_for_project() {
         if current.revision == expected_revision && current.complete {
             trace_counter(state, "render.snapshot.hit");
             return Some(current);
@@ -466,8 +482,13 @@ pub(crate) fn ensure_snapshot_with_budget(
     // stale-while-revalidate contract) and the winner publishes once.
     if !state.preview_snapshot.try_begin_build() {
         trace_counter(state, "render.snapshot.build-in-progress");
-        if let Some(current) = state.preview_snapshot.current() {
+        if let Some(current) = current_for_project() {
             return Some(current);
+        }
+        if state.preview_snapshot.current().is_some() {
+            // An outgoing project is cached. The builder will reject its
+            // result on completion and the rebuilder will retry this lifetime.
+            return None;
         }
         // Nothing has ever been published yet (coldest start): briefly join
         // the in-flight build rather than failing the first render. Bounded
@@ -476,7 +497,7 @@ pub(crate) fn ensure_snapshot_with_budget(
         const JOIN_BUDGET: std::time::Duration = std::time::Duration::from_secs(3);
         let joined_t0 = std::time::Instant::now();
         loop {
-            if let Some(current) = state.preview_snapshot.current() {
+            if let Some(current) = current_for_project() {
                 return Some(current);
             }
             if joined_t0.elapsed() >= JOIN_BUDGET {
@@ -501,10 +522,12 @@ pub(crate) fn ensure_snapshot_with_budget(
     // publishable via publish_monotonic even if edits land during the build,
     // instead of being discarded wholesale (publication starvation under
     // continuous editing).
-    let clone_revision = state.preview_snapshot.revision();
-    let project_arc = {
+    let (project_arc, project_epoch, clone_revision) = {
+        // Replacement also updates asset roots and invalidates the revision
+        // while holding this lifecycle gate.
+        let _lifecycle = state.project_lifecycle.lock();
         let s = state.store.lock();
-        Arc::new(s.project.clone())
+        (Arc::new(s.project.clone()), s.epoch(), state.preview_snapshot.revision())
     };
     // Diagnostic only: the clone is the one part of a snapshot build that
     // holds the store lock, so it is the phase that can stall the UI thread.
@@ -513,7 +536,7 @@ pub(crate) fn ensure_snapshot_with_budget(
     trace_perf(state, "render-loop.project-clone", _clone_t0);
     // The last valid snapshot stays servable while the rebuild runs, and its
     // font store lets the rebuild skip network work it cannot afford.
-    let fallback = state.preview_snapshot.current();
+    let fallback = current_for_project();
     let fallback_fonts = fallback.as_ref().map(|snap| Arc::clone(&snap.font_store));
     let t0 = std::time::Instant::now();
     // Stage B: rebuild edge of the same edit chain (expected revision is the
@@ -536,7 +559,10 @@ pub(crate) fn ensure_snapshot_with_budget(
         Ok(mut snap) => {
             trace_perf(state, "render.snapshot.build", t0);
             snap.revision = clone_revision;
-            let published = state.preview_snapshot.publish_monotonic(snap);
+            snap.project_epoch = project_epoch;
+            // A delayed build may finish after a replacement. Publishing while
+            // holding the store lock fences that replacement at this boundary.
+            let published = publish_snapshot_for_project(state, snap);
             if published {
                 trace_counter(state, "render.snapshot.published");
             } else {
@@ -550,7 +576,7 @@ pub(crate) fn ensure_snapshot_with_budget(
                 t0.elapsed().as_micros() as u64,
                 published,
             );
-            state.preview_snapshot.current()
+            current_for_project()
         }
         Err(e) => {
             // Logged once with its typed chain; the dedicated counter keeps
@@ -571,7 +597,7 @@ pub(crate) fn ensure_snapshot_with_budget(
             );
             // Never publish a failure: keep serving the previous snapshot
             // (stale), or `None` when no build has ever succeeded.
-            fallback
+            current_for_project()
         }
     }
 }
@@ -580,6 +606,74 @@ pub(crate) fn ensure_snapshot_with_budget(
 mod tests {
     use super::*;
     use ner_protocol::resource_pressure::ResourcePressureTier;
+
+    fn owned_test_snapshot(state: &AppState) -> preview_pipeline::RenderSnapshot {
+        let store = state.store.lock();
+        let project = Arc::new(store.project.clone());
+        preview_pipeline::RenderSnapshot {
+            project_epoch: store.epoch(),
+            revision: state.preview_snapshot.revision(),
+            complete: true,
+            state: Arc::new(octavius_playback::scene::project_to_state(&project)),
+            project,
+            required_sources: vec![],
+            providers: Arc::new(Default::default()),
+            font_store: Arc::new(ner_renderer::FontStore::new()),
+            font_key: vec![],
+        }
+    }
+
+    fn reopen_same_project(state: &AppState) {
+        {
+            let mut store = state.store.lock();
+            let project = store.project.clone();
+            store.replace_project(project);
+        }
+        state.preview_snapshot.invalidate();
+    }
+
+    #[test]
+    fn replacement_rejects_cached_and_delayed_snapshot_even_for_same_file() {
+        let state = AppState::new();
+        let old = owned_test_snapshot(&state);
+        let delayed = owned_test_snapshot(&state);
+        assert!(publish_snapshot_for_project(&state, old));
+        reopen_same_project(&state);
+        assert!(state.preview_snapshot.try_begin_build());
+        assert!(ensure_snapshot_with_budget(&state, std::time::Duration::ZERO).is_none());
+        assert!(!publish_snapshot_for_project(&state, delayed));
+        state.preview_snapshot.end_build();
+        let fresh = owned_test_snapshot(&state);
+        let epoch = fresh.project_epoch;
+        assert!(publish_snapshot_for_project(&state, fresh));
+        assert_eq!(ensure_snapshot_with_budget(&state, std::time::Duration::ZERO)
+            .unwrap().project_epoch, epoch);
+    }
+
+    #[test]
+    fn overlapping_build_cannot_publish_after_repeated_replacements() {
+        let state = AppState::new();
+        let first = owned_test_snapshot(&state);
+        reopen_same_project(&state);
+        let second = owned_test_snapshot(&state);
+        reopen_same_project(&state);
+        assert!(publish_snapshot_for_project(&state, owned_test_snapshot(&state)));
+        assert!(!publish_snapshot_for_project(&state, first));
+        assert!(!publish_snapshot_for_project(&state, second));
+        assert_eq!(state.preview_snapshot.current().unwrap().project_epoch, state.store.lock().epoch());
+    }
+
+    #[test]
+    fn same_lifetime_edits_keep_stale_snapshot_while_building() {
+        let state = AppState::new();
+        assert!(publish_snapshot_for_project(&state, owned_test_snapshot(&state)));
+        state.preview_snapshot.invalidate();
+        assert!(state.preview_snapshot.try_begin_build());
+        let stale = ensure_snapshot_with_budget(&state, std::time::Duration::ZERO).unwrap();
+        assert_eq!(stale.project_epoch, state.store.lock().epoch());
+        assert!(stale.revision < state.preview_snapshot.revision());
+        state.preview_snapshot.end_build();
+    }
 
     #[test]
     fn only_optional_render_ahead_uses_background_reservations() {

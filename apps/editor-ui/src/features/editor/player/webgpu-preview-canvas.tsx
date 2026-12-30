@@ -150,6 +150,30 @@ interface PendingFrame {
 	sample: PresentationSample | null;
 }
 
+/** Retry the same idempotent frame receipt if an IPC response is lost. */
+async function acknowledgeFrame<T = unknown>(
+	bridge: { invoke<R>(command: string, payload?: unknown): Promise<R> },
+	command: string,
+	identity: { contextId: number; sequence: number },
+): Promise<T> {
+	for (let attempt = 0; ; attempt++) {
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		try {
+			return await Promise.race([
+				bridge.invoke<T>(command, identity),
+				new Promise<never>((_, reject) => {
+					timer = setTimeout(() => reject(new Error("Frame acknowledgement timed out")), 2000);
+				}),
+			]);
+		} catch (error) {
+			if (attempt >= 2) throw error;
+			await new Promise((resolve) => setTimeout(resolve, 100 * (attempt + 1)));
+		} finally {
+			if (timer !== undefined) clearTimeout(timer);
+		}
+	}
+}
+
 /** Parse and validate a frame, or return null — never throws. */
 function parseFrame(message: unknown): ParsedFrame | null {
 	try {
@@ -395,14 +419,15 @@ const WebGPUPreviewCanvas: React.FC<WebGPUPreviewCanvasProps> = ({
 							// Track B diagnostics: time the existing invoke (no new
 							// call) into the trace sample when sampling.
 							if (bindingKey === "source") {
-								void internals.invoke("octavius_source_ack", {
+							void acknowledgeFrame(internals, "octavius_source_ack", {
 									contextId: frame.identity.context_id,
 									sequence: frame.identity.sequence,
-								});
+							}).catch((error) => {
+								if (!cancelled) noteMonitorFailed(`source upload acknowledgement: ${String(error)}`);
+							});
 							} else {
 							const ackT0 = sample ? performance.now() : 0;
-							void internals
-								.invoke<{
+							void acknowledgeFrame<{
 									outcome?: string;
 									valid_for_current_asset: boolean;
 									valid_for_current_request: boolean;
@@ -412,7 +437,7 @@ const WebGPUPreviewCanvas: React.FC<WebGPUPreviewCanvasProps> = ({
 										| "displaying"
 										| "obsolete"
 										| "failed";
-								}>("octavius_preview_ack", {
+								}>(internals, "octavius_preview_ack", {
 									contextId: frame.identity.context_id,
 									sequence: frame.identity.sequence,
 								})
@@ -443,8 +468,9 @@ const WebGPUPreviewCanvas: React.FC<WebGPUPreviewCanvasProps> = ({
 									if (verdict.outcome === "duplicate") return;
 									if (isProgramStream) applyNativePresentationVerdict(verdict);
 								})
-								.catch(() => {
+								.catch((error) => {
 									if (sample) sample.ack_rtt_us = (performance.now() - ackT0) * 1000;
+									if (!cancelled) noteMonitorFailed(`upload acknowledgement: ${String(error)}`);
 								});
 							}
 							// Later rAF observation: a proxy, NOT proof of physical display.
@@ -480,19 +506,21 @@ const WebGPUPreviewCanvas: React.FC<WebGPUPreviewCanvasProps> = ({
 					// admission below rejects it. The upload ack after a
 					// successful present stays the presentation verdict.
 					if (bindingKey === "source") {
-						void internals
-							.invoke("octavius_source_fetched", {
+						void acknowledgeFrame(internals, "octavius_source_fetched", {
 								contextId: frame.identity.context_id,
 								sequence: frame.identity.sequence,
 							})
-							.catch(() => {});
+							.catch((error) => {
+								if (!cancelled) noteMonitorFailed(`source fetch acknowledgement: ${String(error)}`);
+							});
 					} else {
-						void internals
-							.invoke("octavius_preview_fetched", {
+						void acknowledgeFrame(internals, "octavius_preview_fetched", {
 								contextId: frame.identity.context_id,
 								sequence: frame.identity.sequence,
 							})
-							.catch(() => {});
+							.catch((error) => {
+								if (!cancelled) noteMonitorFailed(`fetch acknowledgement: ${String(error)}`);
+							});
 					}
 					if (!evaluateFrame(frame.identity, bindingKey)) {
 						noteFrameRejectedStale();
@@ -616,10 +644,13 @@ const WebGPUPreviewCanvas: React.FC<WebGPUPreviewCanvasProps> = ({
 	}, []);
 
 	// Repaint when the display mode changes (letterbox without a new frame).
+	// Zoom is a CSS transform on the monitor, so the transformed box — and the
+	// backing store — changes without a ResizeObserver content-box event.
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		const r = rendererRef.current;
 		if (!canvas || !r) return;
+		r.resize();
 		r.redraw(computeBlitUniforms(canvas, refs.current));
 	}, [displayMode, customScale, sequenceWidth, sequenceHeight, pixelAspectNum, pixelAspectDen]);
 

@@ -114,6 +114,9 @@ impl StartupProbe {
             self.inner.finished.store(true, Ordering::SeqCst);
         }
         let elapsed_ms = self.inner.start.elapsed().as_millis();
+        crate::preview_production_diag::event("startup", || serde_json::json!({
+            "stage":stage.name(),"elapsed_ms":elapsed_ms
+        }));
         self.inner.records.lock().push(Record { stage, elapsed_ms });
         self.write_line(&format!("stage={} t_ms={}", stage.name(), elapsed_ms));
     }

@@ -270,8 +270,8 @@ pub fn linear_to_srgb(v: f32) -> f32 {
 pub fn to_linear(v: f32, t: Transfer) -> f32 {
     match t {
         Transfer::Srgb => srgb_to_linear(v),
-        // Premiere treats Rec.709 as display gamma 2.4 in its colour-managed pipeline.
-        Transfer::Bt709 => srgb_to_linear(v),
+        // Display-referred Rec.709 uses the ideal-black BT.1886 gamma 2.4 EOTF.
+        Transfer::Bt709 => v.max(0.0).powf(2.4),
         Transfer::Linear => v,
         Transfer::Pq => pq_eotf(v) * 100.0,
         Transfer::Hlg => hlg_inverse_oetf(v),
@@ -280,7 +280,8 @@ pub fn to_linear(v: f32, t: Transfer) -> f32 {
 
 pub fn from_linear(v: f32, t: Transfer) -> f32 {
     match t {
-        Transfer::Srgb | Transfer::Bt709 => linear_to_srgb(v),
+        Transfer::Srgb => linear_to_srgb(v),
+        Transfer::Bt709 => v.max(0.0).powf(1.0 / 2.4),
         Transfer::Linear => v,
         Transfer::Pq => pq_inverse_eotf(v / 100.0),
         Transfer::Hlg => hlg_oetf(v),
@@ -396,6 +397,13 @@ pub fn to_hex(c: [f32; 4]) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn rec709_display_transfer_is_distinct_from_srgb() {
+        let linear = super::to_linear(0.5, super::Transfer::Bt709);
+        assert!((linear - 0.189_464_57).abs() < 0.000_001);
+        assert!((super::from_linear(linear, super::Transfer::Bt709) - 0.5).abs() < 0.000_001);
+        assert!((linear - super::to_linear(0.5, super::Transfer::Srgb)).abs() > 0.02);
+    }
     use super::*;
 
     #[test]

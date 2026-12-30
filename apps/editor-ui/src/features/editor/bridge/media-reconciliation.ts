@@ -23,11 +23,9 @@
  * ------------
  * For every upload row whose file lives OUTSIDE the project's assets dir:
  *
- * 1. Adopt it — `octavius_import_media` copies it into project storage
- *    (content-addressed, so identical bytes are NOT copied twice) and
- *    registers a `MediaAsset`.
- * 2. Rewrite the row to name the stored copy.
- * 3. Re-point the clips that referenced it to the stored copy.
+ * 1. Prepare a replacement in project storage without registering it.
+ * 2. Submit the row, asset and matching clip references in one fenced batch.
+ * 3. Reconcile the native result before adopting the next row.
  *
  * NOTHING IS DELETED. A row that cannot be adopted keeps its reference and is
  * reported as a skip, so the boot log attributes a black clip instead of
@@ -46,14 +44,19 @@
  * ------------------------------------------
  * The clip `src` rewrite is the load-bearing write: it is what tells the
  * renderer the clip's media is a project-owned path instead of an
- * out-of-project one. It MUST reach the Rust store, so every write goes
- * through `dispatchEditorCommand` — the one dispatch boundary — and the
- * native outcome is awaited.
+ * out-of-project one. The fenced dispatch facade submits the related
+ * commands together and awaits the native outcome.
  */
 
 import { addMediaAsset, updateDetails, updateUpload } from "../engine/commands";
-import { engineStore } from "../engine/engine-core";
-import { dispatchEditorCommand } from "./dispatch-facade";
+import { engineStore, type EditorCommand, type Project } from "../engine/engine-core";
+import {
+  captureOwnedEditSnapshot, isOwnedEditCurrent, reconcileOwnedEdit, stableEditJson,
+  submitOwnedNativeBatch,
+} from "./dispatch-facade";
+import { isNativeShell } from "./native-event-bridge";
+import { nativeProjectionTransactions } from "./native-projection-transactions";
+import { getProjectSwitchGeneration, isProjectSwitchInProgress } from "./project-switch";
 import { nativeFileUrl } from "./native-asset-url";
 import {
 	type NativeMediaClient,
@@ -257,6 +260,7 @@ export function rowSourcePath(row: {
 export async function reconcileProjectMedia(
 	assetsDir: string,
 	client: NativeMediaClient = nativeMediaClient,
+  relink: typeof relinkUploadMedia = relinkUploadMedia,
 ): Promise<MediaReconciliationOutcome> {
 	const outcome: MediaReconciliationOutcome = {
 		adoptedUploads: 0,
@@ -283,7 +287,6 @@ export async function reconcileProjectMedia(
 		>;
 	};
 	const uploads = state.uploads ?? [];
-	const clips = state.clips ?? {};
 
 	// What the project ALREADY holds, indexed both ways the decision needs:
 	// by logical id (the row's identity) and by stored path (to refuse a
@@ -292,157 +295,38 @@ export async function reconcileProjectMedia(
 		state.mediaAssets ?? [],
 	);
 
-	// The old reference → the project's stored copy. Keyed by BOTH the row's
-	// old `objectUrl` and its old path, because a clip may carry either.
-	const relink = new Map<string, { src: string; nativePath: string }>();
-
-	for (const upload of uploads) {
-		const sourcePath = rowSourcePath(upload);
-		if (!sourcePath) continue;
-		// Already project-owned: nothing to do.
-		if (isInsideProjectAssets(assetsDir, sourcePath)) continue;
-
-		// Already registered for THIS logical asset: the steady state of a
-		// linked row. Importing again is what minted one orphan per boot.
-		const decision = decideAdoption({
-			rowId: upload.id,
-			sourcePath,
-			registeredById,
-			registeredByPath,
-		});
-		if (decision.action === "skip") {
-			if (decision.reason) {
-				outcome.skipped.push({ id: upload.id, reason: decision.reason });
-			}
-			continue;
-		}
-
-		let imported: Awaited<ReturnType<NativeMediaClient["importMedia"]>>;
-		try {
-			imported = await client.importMedia(sourcePath);
-		} catch (error) {
-			outcome.skipped.push({
-				id: upload.id,
-				reason: `adopt-error:${
-					error instanceof Error ? error.message : String(error)
-				}`,
-			});
-			continue;
-		}
-		if (!imported || !imported.path) {
-			outcome.skipped.push({ id: upload.id, reason: "adopt-no-path" });
-			continue;
-		}
-
-		const storedPath = imported.path;
-		const storedUrl = nativeFileUrl(storedPath);
-		const committed = await dispatchEditorCommand(
-			updateUpload(upload.id, {
-				nativePath: storedPath,
-				objectUrl: storedUrl,
-				fileSize: imported.size_bytes ?? undefined,
-				persistStatus: "persisted",
-			}),
-		);
-		if (committed === false) {
-			outcome.skipped.push({
-				id: upload.id,
-				reason: "native-dispatch-rejected",
-			});
-			continue;
-		}
-
-		// The project's own record for the stored copy.
-		//
-		// THE ID IS THE ROW'S ID, NOT THE IMPORT'S. A clip names its media by
-		// `assetId`, and `addFileToTimeline` sets that to the UPLOAD ROW's id.
-		// Registering the adopted copy under the import's fresh uuid would
-		// leave every clip pointing at an id the project does not have, and
-		// the renderer would fall back to the repair path — correct pixels,
-		// but one WARN per clip per render request, forever.
-		//
-		// Registering under the ROW's id keeps the identity the clips already
-		// carry, so the clip resolves through the normal registered path.
-		await dispatchEditorCommand(
-			addMediaAsset({
-				id: upload.id,
-				name:
-					imported.source_name || imported.name || upload.fileName || "Media",
-				kind:
-					imported.kind === "image" || imported.kind === "audio"
-						? imported.kind
-						: "video",
-				duration:
-					typeof imported.duration_ms === "number"
-						? imported.duration_ms / 1000
-						: undefined,
-				width: imported.width ?? undefined,
-				height: imported.height ?? undefined,
-				fps: imported.fps ?? undefined,
-				nativePath: storedPath,
-				// F3 step 2: persist the storage identity the shell decided at
-				// import. Only well-known values are written from this build's
-				// import results; unknown/absent stays absent (legacy path).
-				...(imported.storage_mode === "linked"
-					? { storageMode: "linked" as const }
-					: imported.storage_mode === "managed"
-						? { storageMode: "managed" as const }
-						: {}),
-				...(imported.content_hash
-					? { contentHash: imported.content_hash }
-					: {}),
-				...(typeof imported.size_bytes === "number"
-					? { sizeBytes: imported.size_bytes }
-					: {}),
-			}),
-		);
-
-		// Keep this pass's indexes honest: a second row naming the same bytes
-		// must see them as registered, not adopt them again.
-		registeredById.set(upload.id, storedPath);
-		const storedKey = normalizeForCompare(storedPath);
-		const storedIds = registeredByPath.get(storedKey);
-		if (storedIds) storedIds.push(upload.id);
-		else registeredByPath.set(storedKey, [upload.id]);
-
-		if (upload.objectUrl) {
-			relink.set(upload.objectUrl.trim(), {
-				src: storedUrl,
-				nativePath: storedPath,
-			});
-		}
-		relink.set(sourcePath, { src: storedUrl, nativePath: storedPath });
-		outcome.adoptedUploads += 1;
-	}
-
-	// Re-point the clips that referenced an adopted row. The clip's `src` and
-	// `nativePath` are what the renderer reads; both must name the stored copy.
-	for (const clip of Object.values(clips)) {
-		const src =
-			typeof clip.details?.src === "string" ? clip.details.src.trim() : "";
-		const clipPath =
-			typeof clip.details?.nativePath === "string"
-				? clip.details.nativePath.trim()
-				: "";
-		const target =
-			(src ? relink.get(src) : undefined) ??
-			(clipPath ? relink.get(clipPath) : undefined);
-		if (!target) continue;
-		const committed = await dispatchEditorCommand(
-			updateDetails(clip.id, {
-				src: target.src,
-				nativePath: target.nativePath,
-			}),
-		);
-		if (committed === false) {
-			outcome.skipped.push({
-				id: clip.id,
-				reason: "native-dispatch-rejected",
-			});
-			continue;
-		}
-		outcome.relinkedClips += 1;
-	}
+  const generation = getProjectSwitchGeneration();
+  for (const upload of uploads) {
+    if (isProjectSwitchInProgress() || generation !== getProjectSwitchGeneration()) {
+      outcome.skipped.push({ id: upload.id, reason: "project-changed" });
+      break;
+    }
+    const sourcePath = rowSourcePath(upload);
+    if (!sourcePath || isInsideProjectAssets(assetsDir, sourcePath)) continue;
+    const decision = decideAdoption({
+      rowId: upload.id, sourcePath, registeredById, registeredByPath,
+    });
+    if (decision.action === "skip") {
+      if (decision.reason) outcome.skipped.push({ id: upload.id, reason: decision.reason });
+      continue;
+    }
+    const result = await relink(upload.id, sourcePath, { client, skipProbe: true });
+    if (!result.ok) {
+      outcome.skipped.push({ id: upload.id, reason: "adopt-error:" + (result.reason ?? "unknown") });
+      continue;
+    }
+    const current = engineStore.getState().uploads.find(u => u.id === upload.id);
+    const storedPath = current ? rowSourcePath(current) : null;
+    if (storedPath) {
+      registeredById.set(upload.id, storedPath);
+      const key = normalizeForCompare(storedPath);
+      const ids = registeredByPath.get(key);
+      if (ids) ids.push(upload.id);
+      else registeredByPath.set(key, [upload.id]);
+    }
+    outcome.adoptedUploads++;
+    outcome.relinkedClips += result.relinkedClips;
+  }
 
 	return outcome;
 }
@@ -469,14 +353,14 @@ export interface MediaRelinkOutcome {
 }
 
 export interface MediaRelinkDeps {
-	client: NativeMediaClient;
-	dispatch: typeof dispatchEditorCommand;
+  client: NativeMediaClient;
+  capture?: typeof captureOwnedEditSnapshot;
+  submit?: typeof submitOwnedNativeBatch;
+  /** Preparation itself probes; boot adoption can avoid a duplicate probe. */
+  skipProbe?: boolean;
 }
 
-const defaultRelinkDeps = (): MediaRelinkDeps => ({
-	client: nativeMediaClient,
-	dispatch: dispatchEditorCommand,
-});
+const defaultRelinkDeps = (): MediaRelinkDeps => ({ client: nativeMediaClient });
 
 /**
  * Upload ids whose stored source path no longer resolves (probe error).
@@ -511,138 +395,94 @@ export async function findMissingUploads(
  * matching is deliberately NOT done here: no filename-similarity guessing,
  * no silent substitution — the user picks each replacement explicitly.
  */
+/** Plan by asset identity. Legacy path-only clips are eligible only when
+ * the old reference identifies exactly one logical asset.
+ */
+export function planRelinkMedia(
+  state: Project, uploadId: string, imported: import("./native-media-client").NativeImportResult & { probe?: unknown },
+): { commands: EditorCommand[]; count: number } | null {
+  const upload = state.uploads.find(u => u.id === uploadId);
+  if (!upload || !imported.path) return null;
+  const oldPath = rowSourcePath(upload);
+  const oldUrl = upload.objectUrl?.trim() ?? "";
+  const storedPath = imported.path;
+  const storedUrl = nativeFileUrl(storedPath);
+  const samePath = (path: string) => (!!oldPath && path === oldPath) || (!!oldUrl && path === oldUrl);
+  const ambiguous = state.uploads.some(u => u.id !== uploadId && samePath(rowSourcePath(u) ?? "")) ||
+    (state.mediaAssets ?? []).some(a => a.id !== uploadId && samePath(a.nativePath?.trim() ?? ""));
+  const commands: EditorCommand[] = [];
+  const patch = {
+    nativePath: storedPath, filePath: storedPath, objectUrl: storedUrl,
+    ...(imported.probe ? { probe: imported.probe as Project["uploads"][number]["probe"] } : {}),
+    duration: typeof imported.duration_ms === "number" ? imported.duration_ms / 1000 : undefined,
+    width: imported.width ?? undefined, height: imported.height ?? undefined, fps: imported.fps ?? undefined,
+    fileName: imported.source_name || imported.name || upload.fileName,
+    fileSize: imported.size_bytes ?? undefined, persistStatus: "persisted" as const,
+  };
+  if (Object.entries(patch).some(([key, value]) => value !== undefined &&
+      stableEditJson((upload as unknown as Record<string, unknown>)[key]) !== stableEditJson(value))) {
+    commands.push(updateUpload(uploadId, patch));
+  }
+  commands.push(addMediaAsset({
+    id: uploadId, name: imported.source_name || imported.name || upload.fileName || "Media",
+    kind: imported.kind === "image" || imported.kind === "audio" ? imported.kind : "video",
+    duration: typeof imported.duration_ms === "number" ? imported.duration_ms / 1000 : undefined,
+    width: imported.width ?? undefined, height: imported.height ?? undefined, fps: imported.fps ?? undefined,
+    nativePath: storedPath,
+    ...(imported.probe ? { probe: imported.probe as NonNullable<Project["mediaAssets"]>[number]["probe"] } : {}),
+    ...(imported.storage_mode === "linked" || imported.storage_mode === "managed"
+      ? { storageMode: imported.storage_mode } : {}),
+    ...(imported.content_hash ? { contentHash: imported.content_hash } : {}),
+    ...(typeof imported.size_bytes === "number" ? { sizeBytes: imported.size_bytes } : {}),
+  }));
+  let count = 0;
+  for (const clip of Object.values(state.clips)) {
+    const src = typeof clip.details?.src === "string" ? clip.details.src.trim() : "";
+    const path = typeof clip.details?.nativePath === "string" ? clip.details.nativePath.trim() : "";
+    const pathMatch = samePath(src) || samePath(path);
+    if (clip.assetId ? clip.assetId !== uploadId : !pathMatch) continue;
+    if (!clip.assetId && ambiguous) return null;
+    if (src === storedUrl && path === storedPath) continue;
+    commands.push(updateDetails(clip.id, { src: storedUrl, nativePath: storedPath }));
+    count++;
+  }
+  return { commands, count };
+}
+
+/** Prepare without mutating the Store, then publish one fenced transaction. */
 export async function relinkUploadMedia(
-	uploadId: string,
-	replacementPath: string,
-	deps: MediaRelinkDeps = defaultRelinkDeps(),
+  uploadId: string, replacementPath: string, deps: MediaRelinkDeps = defaultRelinkDeps(),
 ): Promise<MediaRelinkOutcome> {
-	const fail = (reason: string): MediaRelinkOutcome => ({
-		ok: false,
-		reason,
-		relinkedClips: 0,
-		skipped: [],
-	});
-
-	const state = engineStore.getState() as unknown as {
-		uploads?: Array<{
-			id: string;
-			fileName?: string;
-			objectUrl?: string | null;
-			nativePath?: string | null;
-		}>;
-	};
-	const upload = (state.uploads ?? []).find((u) => u.id === uploadId);
-	if (!upload) return fail("upload-not-found");
-
-	const replacement = replacementPath?.trim();
-	if (!replacement) return fail("empty-replacement-path");
-
-	// Old reference keys, captured BEFORE any dispatch mutates the row.
-	const oldPath = rowSourcePath(upload);
-	const oldUrl = upload.objectUrl?.trim() ?? "";
-
-	// Gate 1 (no state change yet): the replacement must probe cleanly.
-	let probe: Awaited<ReturnType<NativeMediaClient["probeMedia"]>>;
-	try {
-		probe = await deps.client.probeMedia(replacement);
-	} catch (error) {
-		return fail(`probe-error:${error instanceof Error ? error.message : String(error)}`);
-	}
-	if (!probe) return fail("native-unavailable");
-	if (probe.error) return fail(`probe-error:${probe.error}`);
-
-	// Gate 2 (still no project-state dispatch): import into project storage,
-	// exactly as adoption does. Failure here leaves the project untouched.
-	let imported: Awaited<ReturnType<NativeMediaClient["importMedia"]>>;
-	try {
-		imported = await deps.client.importMedia(replacement);
-	} catch (error) {
-		return fail(`import-error:${error instanceof Error ? error.message : String(error)}`);
-	}
-	if (!imported || !imported.path) return fail("import-no-path");
-
-	const storedPath = imported.path;
-	const storedUrl = nativeFileUrl(storedPath);
-	const outcome: MediaRelinkOutcome = { ok: true, relinkedClips: 0, skipped: [] };
-
-	// Row first (checked): naming the stored copy is the user-visible fix.
-	const rowCommitted = await deps.dispatch(
-		updateUpload(upload.id, {
-			nativePath: storedPath,
-			objectUrl: storedUrl,
-			fileName: imported.source_name || imported.name || upload.fileName,
-			fileSize: imported.size_bytes ?? undefined,
-			persistStatus: "persisted",
-		}),
-	);
-	if (rowCommitted !== true) {
-		return { ...fail("native-dispatch-rejected"), skipped: outcome.skipped };
-	}
-
-	// Registry record under the ROW's id (replace-in-place by id natively),
-	// carrying the replacement's freshly probed metadata.
-	const assetCommitted = await deps.dispatch(
-		addMediaAsset({
-			id: upload.id,
-			name: imported.source_name || imported.name || upload.fileName || "Media",
-			kind:
-				imported.kind === "image" || imported.kind === "audio"
-					? imported.kind
-					: "video",
-			duration:
-				typeof imported.duration_ms === "number"
-					? imported.duration_ms / 1000
-					: undefined,
-			width: imported.width ?? undefined,
-			height: imported.height ?? undefined,
-			fps: imported.fps ?? undefined,
-			nativePath: storedPath,
-			...(imported.storage_mode === "linked"
-				? { storageMode: "linked" as const }
-				: imported.storage_mode === "managed"
-					? { storageMode: "managed" as const }
-					: {}),
-			...(imported.content_hash ? { contentHash: imported.content_hash } : {}),
-			...(typeof imported.size_bytes === "number"
-				? { sizeBytes: imported.size_bytes }
-				: {}),
-		}),
-	);
-	if (assetCommitted !== true) {
-		// Row names the new copy but the registry record did not land; clips
-		// are NOT re-pointed on a half-applied relink. Retrying the same
-		// replacement is safe (content-addressed import).
-		return { ...fail("native-dispatch-rejected"), skipped: outcome.skipped };
-	}
-
-	// Re-point clips that referenced the old path/url. Fresh state read: the
-	// dispatches above already landed in both stores.
-	const clips = (engineStore.getState() as unknown as {
-		clips?: Record<
-			string,
-			{ id: string; details?: { src?: unknown; nativePath?: unknown } }
-		>;
-	}).clips ?? {};
-	for (const clip of Object.values(clips)) {
-		const src = typeof clip.details?.src === "string" ? clip.details.src.trim() : "";
-		const clipPath =
-			typeof clip.details?.nativePath === "string" ? clip.details.nativePath.trim() : "";
-		const matchesOld =
-			(oldUrl !== "" && src === oldUrl) ||
-			(oldPath !== null && clipPath === oldPath);
-		if (!matchesOld) continue;
-		const committed = await deps.dispatch(
-			updateDetails(clip.id, { src: storedUrl, nativePath: storedPath }),
-		);
-		if (committed !== true) {
-			outcome.skipped.push({ id: clip.id, reason: "native-dispatch-rejected" });
-			continue;
-		}
-		outcome.relinkedClips += 1;
-	}
-	if (outcome.skipped.length > 0) {
-		outcome.ok = false;
-		outcome.reason = "clip-repoint-failed";
-	}
-	return outcome;
+  const fail = (reason: string): MediaRelinkOutcome => ({
+    ok: false, reason, relinkedClips: 0, skipped: [],
+  });
+  const replacement = replacementPath?.trim();
+  if (!replacement) return fail("empty-replacement-path");
+  const owner = await (deps.capture ?? captureOwnedEditSnapshot)();
+  if (!owner?.fence || !isOwnedEditCurrent(owner)) return fail("project-changed");
+  if (!owner.project.uploads.some(u => u.id === uploadId)) return fail("upload-not-found");
+  if (!deps.client.prepareRelinkMedia) return fail("native-unavailable");
+  try {
+    if (!deps.skipProbe) {
+      const probe = await deps.client.probeMedia(replacement);
+      if (!probe) return fail("native-unavailable");
+      if (probe.error) return fail(`probe-error:${probe.error}`);
+    }
+    if (!isOwnedEditCurrent(owner)) return fail("project-changed");
+    const imported = await deps.client.prepareRelinkMedia(replacement, owner.fence.epoch);
+    if (!imported?.path) return fail("import-no-path");
+    if (!isOwnedEditCurrent(owner)) return fail("project-changed");
+    const plan = planRelinkMedia(owner.project, uploadId, imported);
+    if (!plan) return fail("ambiguous-asset-reference");
+    const result = await (deps.submit ?? submitOwnedNativeBatch)(plan.commands, owner.fence);
+    if (isNativeShell()) {
+      if (result.status === "committed") await reconcileOwnedEdit(owner);
+      nativeProjectionTransactions.request(owner.generation);
+    }
+    if (result.status !== "committed") return fail(result.status === "unknown"
+      ? `outcome-unknown:${result.transactionId}` : "native-dispatch-rejected");
+    return { ok: true, relinkedClips: plan.count, skipped: [] };
+  } catch (error) {
+    return fail(`relink-error:${error instanceof Error ? error.message : String(error)}`);
+  }
 }

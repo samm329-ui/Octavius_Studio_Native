@@ -1,5 +1,7 @@
 # Octavius Studio — Independent Master System Reconstruction: Audit Closure Report
 
+> **Update 2026-12-26:** This is the original 2026-12-24 audit record and is preserved unchanged for history. For the current system state see `10_UPDATE_2026-12-26.md` in this folder (diagram, registers and data files there carry `update2026-12-26` blocks).
+
 **Date:** 2026-12-24
 **Repository:** `D:\Octavius_Studio_Native`
 **Branch:** `production-readiness`

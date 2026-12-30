@@ -1,0 +1,4 @@
+[Parsed_ashowinfo_0 @ 00000219b1df4fc0] n:0 pts:0 pts_time:0 fmt:fltp channels:2 chlayout:stereo rate:44100 nb_samples:1024 checksum:00000000 plane_checksums: [ 00000000 00000000 ]
+[Parsed_ashowinfo_0 @ 00000219b1df4fc0] n:1 pts:2788 pts_time:0.06322 fmt:fltp channels:2 chlayout:stereo rate:44100 nb_samples:1024 checksum:B7C72FD5 plane_checksums: [ 7CAB97E3 7CAB97E3 ]
+[Parsed_ashowinfo_0 @ 00000219b1df4fc0] n:2 pts:3812 pts_time:0.0864399 fmt:fltp channels:2 chlayout:stereo rate:44100 nb_samples:1024 checksum:77956BA5 plane_checksums: [ 0E91B5CB 0E91B5CB ]
+[Parsed_ashowinfo_0 @ 00000219b1df4fc0] n:3 pts:4836 pts_time:0.10966 fmt:fltp channels:2 chlayout:stereo rate:44100 nb_samples:1024 checksum:4F2CA23F plane_checksums: [ 058FD118 058FD118 ]

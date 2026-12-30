@@ -97,8 +97,10 @@ export async function captureFrameForScopes(): Promise<ScopesCapture> {
 			};
 		}
 	} catch {
-		// Native readback unavailable — fall through to the DOM surface.
+		// Native readback unavailable.
 	}
+	const { isNativeShell } = await import("../../bridge/native-event-bridge");
+	if (isNativeShell()) return { image: null, sequence: null };
 	const dom = captureFromDomPreview();
 	return dom ?? { image: null, sequence: null };
 }
@@ -119,7 +121,7 @@ export async function captureFrameForScopes(): Promise<ScopesCapture> {
 function captureFromDomPreview(): ScopesCapture | null {
 	if (typeof document === "undefined") return null;
 	const surfaces: HTMLVideoElement[] = [
-		...Array.from(document.querySelectorAll<HTMLVideoElement>("video")),
+		...Array.from(document.querySelectorAll<HTMLVideoElement>(".player-container video")),
 	];
 	const source = surfaces.find(isDrawableSurface);
 	if (!source) return null;

@@ -99,6 +99,71 @@ test("cancelTauriExport resolves false outside the shell", async () => {
 	assert.equal(await cancelTauriExport("job-missing"), false);
 });
 
+test("export recovers a completion emitted before the start response", async () => {
+	const globals = globalThis as unknown as { window?: unknown };
+	const previous = globals.window;
+	const callbacks = new Map<number, (event: unknown) => void>();
+	const listeners = new Map<string, number>();
+	let next = 0;
+	let started = false;
+	try {
+		globals.window = { __TAURI_INTERNALS__: {
+			transformCallback: (callback: (event: unknown) => void) => {
+				const id = ++next; callbacks.set(id, callback); return id;
+			},
+			unregisterCallback: (id: number) => callbacks.delete(id),
+			invoke: async (command: string, args?: Record<string, unknown>) => {
+				if (command === "plugin:event|listen") {
+					listeners.set(String(args?.event), Number(args?.handler)); return next;
+				}
+				if (command === "plugin:event|unlisten") return null;
+				if (command === "octavius_export_start") {
+					assert.equal(listeners.size, 2);
+					started = true;
+					callbacks.get(listeners.get("octavius://export-done")!)?.({
+						payload: { job_id: "fast", ok: true, output: "C:/out.mp4" },
+					});
+					return "fast";
+				}
+				if (command === "octavius_export_status") {
+					return [{ id: "fast", status: "Done", output: "C:/out.mp4" }];
+				}
+				throw new Error(command);
+			},
+		} };
+		const result = await tryTauriExport({
+			fps: 30, width: 640, height: 360, startFrame: 0, endFrame: 1,
+		} as never);
+		assert.equal(started, true);
+		assert.equal(result?.jobId, "fast");
+	} finally {
+		globals.window = previous;
+	}
+});
+
+test("export does not start when native listener registration fails", async () => {
+	const globals = globalThis as unknown as { window?: unknown };
+	const previous = globals.window;
+	let started = false;
+	try {
+		globals.window = { __TAURI_INTERNALS__: {
+			transformCallback: () => 1,
+			unregisterCallback: () => {},
+			invoke: async (command: string) => {
+				if (command === "plugin:event|listen") throw new Error("listen failed");
+				if (command === "octavius_export_start") started = true;
+				return null;
+			},
+		} };
+		await assert.rejects(tryTauriExport({
+			fps: 30, width: 640, height: 360, startFrame: 0, endFrame: 1,
+		} as never), /listen failed/);
+		assert.equal(started, false);
+	} finally {
+		globals.window = previous;
+	}
+});
+
 // ---------------------------------------------------------------------------
 // wire contract: command + argument names (Tauri camelCase trap)
 // ---------------------------------------------------------------------------

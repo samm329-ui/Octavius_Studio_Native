@@ -215,6 +215,7 @@ export function createNativePreviewScrubber(
 	/** The target waiting behind the in-flight request. `null` = nothing queued. */
 	let queued: { ms: number; reason: PreviewRequestReason } | null = null;
 	let inFlight = false;
+	let activeTimeMs: number | null = null;
 	let requestEpoch = 0;
 	let lastStreamRetrySequence: number | null = null;
 	/**
@@ -260,6 +261,7 @@ export function createNativePreviewScrubber(
 		let pendingRequestId: number | null = firstRequestId;
 		try {
 			while (target !== null) {
+				activeTimeMs = target.ms;
 				const startedEpoch = requestEpoch;
 				const requestId = pendingRequestId ?? nextPreviewRequestId();
 				pendingRequestId = null;
@@ -341,7 +343,7 @@ export function createNativePreviewScrubber(
 						(image && (deps.isPlaying?.() ?? false) ? " (playing took over)" : ""),
 				);
 			}
-				if (publishable) deps.publish(image as NativePreviewImage);
+				if (publishable && !(image as NativePreviewImage).native_presented) deps.publish(image as NativePreviewImage);
 				target = queued;
 				queued = null;
 			}
@@ -349,6 +351,7 @@ export function createNativePreviewScrubber(
 			// Clear the queue even on the error path: a target captured before a
 			// failure must not be resurrected by the next call.
 			queued = null;
+			activeTimeMs = null;
 			inFlight = false;
 		}
 	}
@@ -363,9 +366,9 @@ export function createNativePreviewScrubber(
 	 * Seeks (new timeline position) keep `hardCancel: true`: the in-flight
 	 * frame is for the wrong time, so supersede it. Content revisions at the
 	 * SAME time pass `hardCancel: false`: the in-flight render finishes
-	 * against its immutable snapshot, its stale result is discarded at
-	 * publish time via the epoch check, and the queued latest target renders
-	 * next — continuous slider edits no longer starve the renderer.
+	 * against its immutable snapshot. Same-position drag/revision requests
+	 * can present that intermediate frame and then render the latest value.
+	 * Seeks and transport changes still invalidate the earlier epoch.
 	 */
 	function refreshAt(timeMs: number, opts?: PreviewRefreshOpts): boolean {
 		const reason: PreviewRequestReason = opts?.reason ?? "seek";
@@ -428,6 +431,21 @@ export function createNativePreviewScrubber(
 			// consume their dedup watermark.
 			return true;
 		}
+		// Same-position content edits can arrive faster than a raster
+		// completes. Present the in-flight frame, then render the newest
+		// queued value so a continuous drag can show intermediate results.
+		if (
+			inFlight &&
+			opts?.hardCancel === false &&
+			(reason === "drag" || reason === "revision") &&
+			activeTimeMs === timeMs &&
+			(queued === null || queued.ms === timeMs)
+		) {
+			lastRequested = rev > 0 ? { ms: timeMs, rev, w, h, interactive } : null;
+			queued = { ms: timeMs, reason };
+			return true;
+		}
+
 		// Every accepted target is its own epoch. A later Play, scrub, refresh,
 		// or disable invalidates earlier responses before they can publish.
 		invalidateRequests();
@@ -556,10 +574,20 @@ export const nativePreviewScrubber: NativePreviewScrubber =
 		onError: (err) => {
 			const msg = err instanceof Error ? err.message : String(err);
 			const now = performance.now();
+			const frameUnavailable = msg.includes("NATIVE_PREVIEW_NOT_PRESENTED") || msg.includes("DecodeError");
+			// Scrubbing changes timestamps on each request. Rate-limit these
+			// expected failures even when the message changes on every frame.
+			if (frameUnavailable && now - lastErrorLoggedAt < 1000) return;
 			if (now - lastErrorLoggedAt >= 1000 || msg !== lastErrorMessage) {
 				lastErrorLoggedAt = now;
 				lastErrorMessage = msg;
-				console.error("[octavius] native preview scrub failed; the monitor keeps its last frame", err);
+				if (frameUnavailable) {
+					// A missing frame must not open the development error overlay
+					// over the native monitor during a scrub.
+					console.warn("[octavius] native preview frame was unavailable", err);
+				} else {
+					console.error("[octavius] native preview scrub failed", err);
+				}
 			}
 		},
 		cancelInFlight: cancelInFlightNativePreviewRender,

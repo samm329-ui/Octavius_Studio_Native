@@ -48,30 +48,22 @@ function source(path: string): string {
 
 test("a transition resize is one batch, not one history entry per mousemove", () => {
 	const code = source("timeline/timeline.tsx");
-	// The resize handles open a batch on pointer-down and close it on
-	// pointer-up, on BOTH stacks.
-	const resizeBlock = code.slice(
-		code.indexOf("cursor-ew-resize"),
-		code.indexOf("cursor-ew-resize") + 4000,
-	);
-	assert.match(resizeBlock, /engineStore\.beginBatch\(\)/, "the resize opens a local batch");
-	assert.match(resizeBlock, /nativeContentRouter\.batchBegin\(\)/, "the resize opens a native batch");
-	assert.match(resizeBlock, /engineStore\.endBatch\("Resize transition"\)/, "the resize closes the local batch once");
-	assert.match(resizeBlock, /nativeContentRouter\.batchEnd\(\)/, "the resize closes the native batch");
+	const resize = source("timeline/use-transition-resize.ts");
+	assert.match(code, /resizeTransition\(e\.clientX, t\.id, t\.durationMs, 1,/);
+	assert.match(code, /resizeTransition\(e\.clientX, t\.id, t\.durationMs, -1,/);
+	assert.match(resize, /skipHistory: true/, "pointer moves are local drafts");
+	assert.match(resize, /commitProjectionBatch\(tx, \[command\(last\)\]\)/, "release submits one owned command");
+	assert.match(resize, /event\.key === "Escape"/, "Escape cancels the draft");
+	assert.doesNotMatch(resize, /batchBegin|batchEnd|beginBatch/);
 });
 
-test("the add-tracks modal is one atomic history entry", () => {
-	const code = source("timeline/track-headers.tsx");
-	assert.match(code, /engineStore\.beginBatch\(\)/, "adding tracks opens a local batch");
-	assert.match(code, /engineStore\.endBatch\("Add tracks"\)/, "adding tracks closes it once");
-	assert.match(code, /nativeContentRouter\.batchBegin\(\)/, "adding tracks opens a native batch");
-	assert.match(code, /nativeContentRouter\.batchEnd\(\)/, "adding tracks closes the native batch");
-});
-
-test("the delete-tracks modal is one atomic history entry", () => {
-	const code = source("timeline/track-headers.tsx");
-	assert.match(code, /engineStore\.endBatch\("Delete tracks"\)/, "deleting tracks closes the local batch once");
-	assert.match(code, /nativeContentRouter\.batchBegin\(\)/, "deleting tracks opens a native batch");
+test("track gestures submit one owned batch without opening a native global batch", () => {
+  const code = source("timeline/track-headers.tsx");
+  assert.match(code, /commitTrackCommands\(commands, allTracks, "Add tracks"\)/);
+  assert.match(code, /commitTrackCommands\(commands, allTracks, "Delete tracks"\)/);
+  assert.match(code, /commitTrackCommands\(commands, allTracks, "Toggle all output"\)/);
+  assert.match(code, /submitOwnedNativeBatch\(commands, owner\.fence\)/);
+  assert.doesNotMatch(code, /nativeContentRouter\.batch(Begin|End|Cancel)/);
 });
 
 // ─── 2. render-affecting timeline edits reach Rust ────────────────────────────
@@ -84,7 +76,8 @@ test("Auto Cut Silence reaches the native store as one ordered batch", () => {
 		/engineStore\.dispatch\(/,
 		"the cut must not bypass Rust — the native monitor would keep the uncut timeline",
 	);
-	assert.match(code, /dispatchEditorCommands\(/, "the cut is one ordered native batch");
+	assert.match(code, /submitOwnedNativeBatch\(/, "the cut uses an owned native batch");
+	assert.match(code, /rippleDelete\(/, "the cut uses the canonical ripple planner");
 	assert.match(code, /planAutoCutSilence/, "the cut is planned as an ordered command list");
 });
 

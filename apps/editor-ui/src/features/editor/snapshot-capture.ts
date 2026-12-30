@@ -99,11 +99,13 @@ export async function capturePreviewFrameFile(): Promise<File | null> {
 			return canvasToPngFile(canvas);
 		}
 	} catch {
-		// Native readback unavailable — fall through to the DOM surface.
+		// Native readback unavailable.
 	}
+	const { isNativeShell } = await import("./bridge/native-event-bridge");
+	if (isNativeShell()) return null;
 	if (typeof document === "undefined") return null;
 	const source = Array.from(
-		document.querySelectorAll<HTMLVideoElement>("video"),
+		document.querySelectorAll<HTMLVideoElement>(".player-container video"),
 	).find((el) => {
 		const rect = el.getBoundingClientRect();
 		return rect.width >= 2 && rect.height >= 2 && el.readyState >= 2 && el.videoWidth > 0;

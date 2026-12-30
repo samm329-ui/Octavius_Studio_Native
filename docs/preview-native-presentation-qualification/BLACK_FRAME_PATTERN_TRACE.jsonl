@@ -1,0 +1,7 @@
+{"event":"visibility_request","fields":{"attached":true,"visible":true},"timestamp_ms":1798471040229}
+{"event":"native_test_pattern","fields":{"format":"Rgba8UnormSrgb","height":400,"identity":"eight_vertical_bars_v1","outcome":"Ok(Presented)","width":711},"timestamp_ms":1798471040632}
+{"event":"visibility_transition","fields":{"desired":true},"timestamp_ms":1798471040634}
+{"event":"win32_visibility","fields":{"actual":true,"requested":true},"timestamp_ms":1798471040635}
+{"event":"visibility_request","fields":{"attached":true,"visible":true},"timestamp_ms":1798471040637}
+{"event":"native_test_pattern","fields":{"format":"Rgba8UnormSrgb","height":400,"identity":"eight_vertical_bars_v1","outcome":"Ok(Presented)","width":711},"timestamp_ms":1798471040644}
+{"event":"native_test_pattern","fields":{"format":"Rgba8UnormSrgb","height":400,"identity":"eight_vertical_bars_v1","outcome":"Ok(Presented)","width":711},"timestamp_ms":1798471040747}

@@ -83,6 +83,7 @@ fn test_ten_step_editor_workflow_acceptance() {
     let engine = NativePromptSegmentationEngine::try_load_sam2(&bundle, true)
         .expect("Load live neural engine");
     assert!(engine.has_live_neural_engine());
+    engine.set_tracking_frame_count(3).expect("configure tracking length");
 
     let seg_req = SegmentationRequest {
         image_rgba: &frame0_rgba,
@@ -162,6 +163,22 @@ fn test_ten_step_editor_workflow_acceptance() {
         .expect("propagate track to frame 2");
     println!("Frame 2 Track State: {:?}, Confidence = {:.3}",
              track2_rep.state, track2_rep.confidence);
+    for (matte, center_x) in [(&track1_matte, 210.0f32), (&track2_matte, 220.0f32)] {
+        let (mut intersection, mut union) = (0usize, 0usize);
+        for y in 0..h {
+            for x in 0..w {
+                let expected = (x as f32 - center_x).powi(2) + (y as f32 - 180.0).powi(2) <= 2500.0;
+                let actual = matte.data[(y * w + x) as usize] > 127;
+                intersection += usize::from(expected && actual);
+                union += usize::from(expected || actual);
+            }
+        }
+        let iou = intersection as f32 / union as f32;
+        println!("Tracked circle at {center_x}: measured mask IoU = {iou:.4}");
+        assert!(iou >= 0.70, "Tracked mask IoU {iou:.4} is below 0.70");
+    }
+    assert!(engine.propagate_track(&refined_matte, &frame2_rgba, w, h, t2).is_err(),
+        "A stale previous frame must not mutate tracking memory");
     stager.append(t2.micros(), &track2_matte.data).expect("stage frame 2");
     stager.finish(asset_dir.path()).expect("finish staging");
 

@@ -1,0 +1,18 @@
+
+Name                      : Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz
+NumberOfCores             : 4
+NumberOfLogicalProcessors : 8
+
+
+Name                        : NVIDIA GeForce GTX 1650
+DriverVersion               : 32.0.16.1091
+CurrentHorizontalResolution : 
+CurrentVerticalResolution   : 
+CurrentRefreshRate          : 
+
+Name                        : Intel(R) UHD Graphics
+DriverVersion               : 30.0.100.9805
+CurrentHorizontalResolution : 1920
+CurrentVerticalResolution   : 1080
+CurrentRefreshRate          : 144
+

@@ -123,11 +123,20 @@ impl GpuDevice {
         let device_lost = Arc::new(AtomicBool::new(false));
         let expected_drop = Arc::new(AtomicBool::new(false));
 
+        // Hardware timestamps are opt-in for qualification. Request only a
+        // feature the selected adapter actually supports.
+        let timestamp_requested = std::env::var_os("OCTAVIUS_PREVIEW_GPU_TIMESTAMPS").as_deref()
+            == Some(std::ffi::OsStr::new("1"));
+        let required_features = if timestamp_requested && adapter.features().contains(wgpu::Features::TIMESTAMP_QUERY) {
+            wgpu::Features::TIMESTAMP_QUERY
+        } else {
+            wgpu::Features::empty()
+        };
         let (device, queue) = adapter
             .request_device(
                 &wgpu::DeviceDescriptor {
                     label: Some("Native Export GPU Renderer"),
-                    required_features: wgpu::Features::empty(),
+                    required_features,
                     required_limits: wgpu::Limits::default(),
                 },
                 None,

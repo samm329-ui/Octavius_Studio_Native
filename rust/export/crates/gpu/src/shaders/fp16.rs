@@ -282,7 +282,10 @@ fn srgb_to_lin3(v: vec3<f32>) -> vec3<f32> {
 fn fs_fp16_dissolve(input: VertexOutput) -> @location(0) vec4<f32> {
     let a = textureSample(texture_a, input_sampler, input.uv);
     let b = textureSample(texture_b, input_sampler, input.uv);
-    return mix(a, b, params.progress);
+    let alpha = mix(a.a, b.a, params.progress);
+    let rgb = mix(a.rgb * a.a, b.rgb * b.a, params.progress);
+    if (alpha <= 0.0) { return vec4<f32>(0.0); }
+    return vec4<f32>(rgb / alpha, alpha);
 }
 
 @fragment

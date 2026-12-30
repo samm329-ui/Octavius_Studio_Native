@@ -1,0 +1,29 @@
+{
+  "command": [
+    "cargo",
+    "test",
+    "--locked",
+    "--offline",
+    "-p",
+    "octavius-playback",
+    "--lib",
+    "audio_session::audio_session_probe::",
+    "--",
+    "--ignored",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "cwd": "D:\\Octavius_Studio_Native\\rust\\engine",
+  "source": "C:\\Users\\jishu\\Downloads\\Exposing India's Mandir Masjid Politics - Sarthak Documentaries (1080p, h264).mp4",
+  "start": 1798255640.987104,
+  "environment": {
+    "CARGO_TARGET_DIR": "D:\\octavius-v21-mission-target-9d826cb1",
+    "CARGO_BUILD_JOBS": "2",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "CARGO_INCREMENTAL": "0"
+  },
+  "pid": 10068,
+  "guard": "memory, time or disk",
+  "exit_code": 1,
+  "elapsed_seconds": 431.9543583393097
+}

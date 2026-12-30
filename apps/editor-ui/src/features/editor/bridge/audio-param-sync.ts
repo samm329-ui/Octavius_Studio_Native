@@ -1,3 +1,5 @@
+import { getAudioSessionToken } from "./audio-session-owner";
+import { getProjectSwitchGeneration, isProjectSwitchInProgress } from "./project-switch";
 /**
  * bridge/audio-param-sync.ts
  * ─────────────────────────────────────────────────────────────────────────────
@@ -22,7 +24,8 @@
 import { nativeAudioTransport, type NativeAudioTransport } from "./native-audio-transport";
 import { isNativeShell } from "./native-event-bridge";
 import { pvLog } from "./preview-diag";
-import { markNativeAudioSessionCurrent } from "../player/native-audio-driver";
+import { markNativeAudioSessionCurrent, markNativeAudioStale } from "../player/native-audio-driver";
+import { toast } from "sonner";
 
 export interface AudioParamUpdate {
   type: "effect-param";
@@ -75,6 +78,8 @@ export type AudioSyncUpdate =
 interface PendingEntry {
   seq: number;
   update: AudioSyncUpdate;
+  sessionToken: string | null;
+  projectGeneration: number;
 }
 
 interface InFlightEntry {
@@ -87,6 +92,7 @@ export interface AudioParamSyncOptions {
   scheduleFrame?: (cb: () => void) => number;
   cancelFrame?: (id: number) => void;
   onSessionCurrent?: () => void;
+  onFailure?: (error: unknown, key: string) => void;
 }
 
 import { defaultUnifiedParamScheduler } from "./command-mailbox";
@@ -104,6 +110,7 @@ export class AudioParamSyncController {
   private schedule: (cb: () => void) => number;
   private cancel: (id: number) => void;
   private onSessionCurrent: () => void;
+  private onFailure: (error: unknown, key: string) => void;
 
   private seqCounter = 0;
   private contextEpoch = 0;
@@ -121,6 +128,14 @@ export class AudioParamSyncController {
     this.schedule = options.scheduleFrame ?? defaultSchedule;
     this.cancel = options.cancelFrame ?? defaultCancel;
     this.onSessionCurrent = options.onSessionCurrent ?? markNativeAudioSessionCurrent;
+    this.onFailure = options.onFailure ?? ((error, key) => {
+      if (!isNativeShell() || String(error).includes("no-session")) return;
+      markNativeAudioStale();
+      toast.error("Audio update failed. Rebuilding the playback session.", {
+        id: "native-audio-param-failure",
+        description: `${key}: ${String(error)}`,
+      });
+    });
   }
 
   private getKey(update: AudioSyncUpdate): string {
@@ -158,7 +173,9 @@ export class AudioParamSyncController {
         this.evictedPending += 1;
       }
     }
-    this.pending.set(key, { seq, update });
+    this.pending.set(key, {
+      seq, update, sessionToken: getAudioSessionToken(), projectGeneration: getProjectSwitchGeneration(),
+    });
     this.scheduleDispatch();
   }
 
@@ -187,26 +204,30 @@ export class AudioParamSyncController {
       this.pending.delete(key);
       const seq = entry.seq;
       const epoch = this.contextEpoch;
+      const current = () => epoch === this.contextEpoch && this.latestSeqByKey.get(key) === seq &&
+        entry.projectGeneration === getProjectSwitchGeneration() && !isProjectSwitchInProgress() &&
+        entry.sessionToken === getAudioSessionToken();
 
-      const promise = this.executeUpdate(entry.update)
+      const promise = this.executeUpdate(entry.update, entry.sessionToken)
         .then(() => {
-          if (epoch !== this.contextEpoch || this.latestSeqByKey.get(key) !== seq) {
+          if (!current()) {
             this.staleResponsesRejected += 1;
             return;
           }
           this.onSessionCurrent();
         })
         .catch((err) => {
-          if (epoch !== this.contextEpoch) {
+          if (!current()) {
             this.staleResponsesRejected += 1;
             return;
           }
           if (isNativeShell()) {
             pvLog(`audio-param-sync failed for ${key}: ${String(err)}`);
+            this.onFailure(err, key);
           }
         })
         .finally(() => {
-          this.inFlight.delete(key);
+          if (this.inFlight.get(key)?.seq === seq) this.inFlight.delete(key);
           // If a newer update was queued while this one was in-flight, schedule another dispatch
           if (epoch === this.contextEpoch && (this.pending.has(key) || this.pending.size > 0)) {
             this.scheduleDispatch();
@@ -217,7 +238,8 @@ export class AudioParamSyncController {
     }
   }
 
-  private async executeUpdate(update: AudioSyncUpdate): Promise<unknown> {
+  private async executeUpdate(update: AudioSyncUpdate, sessionToken: string | null): Promise<unknown> {
+    if (!sessionToken) throw new Error("AUDIO_SESSION_STALE_OR_UNAVAILABLE");
     switch (update.type) {
       case "effect-param":
         return this.transport.sessionSetEffectParam(
@@ -225,26 +247,31 @@ export class AudioParamSyncController {
           update.effectId,
           update.param,
           update.value,
+          sessionToken,
         );
       case "clip-volume":
         return this.transport.sessionSetClipVolume(
           update.clipId,
           update.volumePct,
+          sessionToken,
         );
       case "clip-pan":
         return this.transport.sessionSetClipPan(
           update.clipId,
           update.pan,
+          sessionToken,
         );
       case "clip-keyframes":
         return this.transport.sessionSetClipKeyframes(
           update.clipId,
           update.tracks,
+          sessionToken,
         );
       case "clip-range-effects":
         return this.transport.sessionSetClipRangeEffects(
           update.clipId,
           update.rangeEffects,
+          sessionToken,
         );
       case "track-effect-param":
         return this.transport.sessionSetTrackEffectParam(
@@ -252,6 +279,7 @@ export class AudioParamSyncController {
           update.effectId,
           update.param,
           update.value,
+          sessionToken,
         );
     }
   }

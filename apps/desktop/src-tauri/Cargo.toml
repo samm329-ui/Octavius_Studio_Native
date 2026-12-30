@@ -20,6 +20,7 @@ path = "src/lib.rs"
 tauri-build = { version = "2", features = [] }
 sha2 = "0.11"
 hex = "0.4"
+serde_json = "1"
 
 [dependencies]
 # `protocol-asset` is REQUIRED and is validated by tauri-build against
@@ -39,6 +40,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 parking_lot = "0.12"
 rfd = "0.14"
+tempfile = "3"
 bytemuck = { version = "1.14", features = ["derive"] }
 
 # AI Gateway (Phase 1): authenticated provider transport + secret memory.
@@ -179,6 +181,9 @@ cpal = { path = "../../../rust/vendor/cpal" }
 # Keep `octavius-tauri-shell` itself unoptimized for fast incremental rebuilds,
 # while optimizing real-time audio DSP, GPU executor, decoder, and playback crates
 # so `tauri dev` does not run media hot paths at `opt-level = 0`.
+[profile.dev.package.rubato]
+opt-level = 3
+
 [profile.dev.package.ner-audio]
 opt-level = 3
 
@@ -187,6 +192,11 @@ opt-level = 3
 
 [profile.dev.package.ner-gpu]
 opt-level = 2
+
+# Canonical frame conversion runs on the render path for every media frame.
+# Keep its color math optimized in desktop dev builds as well.
+[profile.dev.package.ner-color]
+opt-level = 3
 
 [profile.dev.package.ner-renderer]
 opt-level = 2

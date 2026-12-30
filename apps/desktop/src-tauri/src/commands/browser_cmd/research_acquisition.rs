@@ -789,6 +789,22 @@ pub(crate) fn commit_staged_import(
     })
 }
 
+/// Cancel only the synchronous checkpoints owned by this import while the
+/// caller holds the Store lock. Never reconstruct history from a snapshot.
+fn rollback_browser_import(store: &mut Store, checkpoint: &octavius_core::model::Project) -> Result<(), String> {
+    while store.in_batch() {
+        let depth = store.batch_depth();
+        store.cancel_batch(true);
+        if store.batch_depth() >= depth {
+            return Err("IMPORT_ROLLBACK_FAILED".into());
+        }
+    }
+    if &store.project != checkpoint {
+        return Err("IMPORT_ROLLBACK_FAILED".into());
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub(crate) async fn octavius_browser_add_to_timeline(
     app: tauri::AppHandle,
@@ -812,56 +828,67 @@ pub(crate) async fn octavius_browser_add_to_timeline(
             filename,
         )
     };
-    let (outcome, before, after, changed, audio_revision) = {
+    // Capture before hashing. The final check is under the commit lock.
+    let origin = { state.store.lock().fence() };
+    let hash = octavius_media::media_hash::sha256_of_file(&path)
+        .map_err(|error| format!("{error:#}"))?;
+    let provenance = browser_asset_provenance(source_url, page_url, session_id, filename, hash);
+    let (outcome, before, after, changed, audio_revision, invalidate, project) = {
         let mut store = state.store.lock();
-        if let Some(expected) = expected_revision {
-            if store.revision() != expected {
-                return Err("PROJECT_REVISION_STALE".into());
-            }
+        if store.fence() != origin || expected_revision.is_some_and(|r| store.revision() != r) {
+            return Err("PROJECT_REVISION_STALE".into());
+        }
+        if store.in_batch() {
+            return Err("legacy edit batch in progress".into());
         }
         let before = store.revision();
+        let checkpoint = store.snapshot();
         store.begin_batch();
-        let hash = octavius_media::media_hash::sha256_of_file(&path)
-            .map_err(|error| format!("{error:#}"))?;
-        let provenance = browser_asset_provenance(source_url, page_url, session_id, filename, hash);
-        let imported = match import_media_file_with_provenance(&mut store, &path, Some(provenance))
-        {
-            Ok(value) => value,
-            Err(error) => {
-                store.end_batch();
-                return Err(format!("{error:#}"));
+        let mut outcome = (|| -> Result<_, String> {
+            let imported = import_media_file_with_provenance(&mut store, &path, Some(provenance))
+                .map_err(|error| format!("{error:#}"))?;
+            let intent = DropIntent {
+                asset_id: imported.id, name: imported.name, file_type: imported.kind,
+                src: imported.path, duration_ms: imported.duration_ms.unwrap_or(0.0),
+                source_in_ms: None, source_out_ms: None,
+                width: imported.width.unwrap_or_default() as f64,
+                height: imported.height.unwrap_or_default() as f64,
+                fps: 0.0, drop_time_ms, target_track_id, color: None,
+            };
+            Ok(octavius_app::timeline_ops::commit_external_drop(&mut store, &intent))
+        })();
+        let mut invalidate = false;
+        if store.batch_depth() != 1 {
+            // Only this synchronous owner can be present under the lock.
+            // Unwind any leaked nested checkpoints before the outer one.
+            outcome = Err("IMPORT_BATCH_INVARIANT".into());
+        }
+        if matches!(&outcome, Ok(drop) if drop.success) {
+            store.end_batch();
+            let valid = matches!(&outcome, Ok(drop) if drop.clip_id.as_ref()
+                .is_some_and(|id| store.project.clips.contains_key(id)));
+            if store.in_batch() || !valid {
+                outcome = Err("IMPORT_COMMIT_INVARIANT".into());
+                invalidate = true;
+            } else {
+                invalidate = true;
             }
-        };
-        let intent = DropIntent {
-            asset_id: imported.id,
-            name: imported.name,
-            file_type: imported.kind,
-            src: imported.path,
-            duration_ms: imported.duration_ms.unwrap_or(0.0),
-            source_in_ms: None,
-            source_out_ms: None,
-            width: imported.width.unwrap_or_default() as f64,
-            height: imported.height.unwrap_or_default() as f64,
-            fps: 0.0,
-            drop_time_ms,
-            target_track_id,
-            color: None,
-        };
-        let outcome = octavius_app::timeline_ops::commit_external_drop(&mut store, &intent);
-        store.end_batch();
+        } else {
+            invalidate = true;
+            if let Err(error) = rollback_browser_import(&mut store, &checkpoint) {
+                outcome = Err(error);
+            }
+        }
         let (after, changed, audio_revision) = revision_and_changed(&store);
-        (outcome, before, after, changed, audio_revision)
+        let project = store.project.clone();
+        (outcome, before, after, changed, audio_revision, invalidate, project)
     };
-    if outcome.success {
-        state.invalidate_render_caches();
-    }
+    if invalidate { state.invalidate_render_caches(); }
     if after != before {
         emit_project_changed(&app, after, changed, audio_revision);
     }
-    let project = {
-        let store = state.store.lock();
-        serde_json::to_value(&store.project).map_err(|error| error.to_string())?
-    };
+    let outcome = outcome?;
+    let project = serde_json::to_value(project).map_err(|error| error.to_string())?;
     Ok(DropMediaResult {
         success: outcome.success,
         error: outcome.error,
@@ -898,3 +925,28 @@ pub(crate) async fn octavius_research_extract(
     .await
 }
 
+
+
+#[cfg(test)]
+mod import_rollback_tests {
+    use super::*;
+
+    #[test]
+    fn nested_import_failure_restores_outer_checkpoint_without_history() {
+        let mut store = Store::new("original");
+        let checkpoint = store.snapshot();
+        let revision = store.revision();
+        let audio_revision = store.audio_revision();
+        store.begin_batch();
+        assert!(store.dispatch(octavius_core::commands::set_project_name("imported")));
+        store.begin_batch();
+        assert!(store.dispatch(octavius_core::commands::set_project_name("partial drop")));
+        assert_eq!(store.batch_depth(), 2);
+        rollback_browser_import(&mut store, &checkpoint).unwrap();
+        assert_eq!(store.project, checkpoint);
+        assert_eq!(store.batch_depth(), 0);
+        assert!(!store.can_undo());
+        assert!(store.revision() > revision);
+        assert!(store.audio_revision() > audio_revision);
+    }
+}

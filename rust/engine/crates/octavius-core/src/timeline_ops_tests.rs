@@ -413,7 +413,10 @@ fn remediation_a01_resolve_overwrite_head_and_tail_trims_partition_bags() {
     head.clips.insert(cutter.id.clone(), cutter);
     resolve_overwrite_clips(&mut head, &["cutter-1".to_string()]).unwrap();
     assert_eq!(head.clips["base-1"].display.from, 2500.0);
-    assert_eq!(key_id_times(head.keyframes_by_clip.get("base-1")), vec![
+    let head_keys = key_id_times(head.keyframes_by_clip.get("base-1"));
+    assert!(head_keys[0].0.starts_with("split-"));
+    assert_eq!(head_keys[0].1, 0.0);
+    assert_eq!(&head_keys[1..], &[
         ("k3".to_string(), 500.0),
         ("k4".to_string(), 1000.0),
         ("k5".to_string(), 2000.0)
@@ -425,10 +428,13 @@ fn remediation_a01_resolve_overwrite_head_and_tail_trims_partition_bags() {
     tail.clips.insert(cutter.id.clone(), cutter);
     resolve_overwrite_clips(&mut tail, &["cutter-1".to_string()]).unwrap();
     assert_eq!(tail.clips["base-1"].display.to, 2500.0);
-    assert_eq!(key_id_times(tail.keyframes_by_clip.get("base-1")), vec![
+    let tail_keys = key_id_times(tail.keyframes_by_clip.get("base-1"));
+    assert_eq!(&tail_keys[..2], &[
         ("k1".to_string(), 500.0),
         ("k2".to_string(), 1000.0)
     ]);
+    assert!(tail_keys[2].0.starts_with("split-"));
+    assert_eq!(tail_keys[2].1, 1500.0);
 }
 
 #[test]
@@ -510,7 +516,9 @@ fn remediation_a12_exact_boundary_key_is_left_biased_and_subframe_exact() {
         .filter_map(|bag| {
             let keys = key_id_times(Some(bag));
             (!keys.is_empty()).then_some(keys)
-        }).flatten().collect();
+        }).flatten()
+        .filter(|(id, _)| id == "after" || id == "exact")
+        .collect();
     all.sort_by(|a, b| a.0.cmp(&b.0));
     assert_eq!(all[0], ("after".to_string(), 0.0002500000000509317)); // rebased, exact f64
     assert_eq!(all[1], ("exact".to_string(), 2_000.5)); // boundary stays on the head
@@ -627,6 +635,8 @@ fn d001_split_offsets_only_the_tail_with_subframe_precision() {
             (!keys.is_empty()).then_some(keys)
         })
         .flatten()
+        // The split adds two boundary keys; authored keys retain their IDs.
+        .filter(|(id, _)| id.starts_with("sub-"))
         .collect();
     all.sort_by(|a, b| a.0.cmp(&b.0));
     let ids: Vec<&str> = all.iter().map(|(id, _)| id.as_str()).collect();
@@ -670,4 +680,116 @@ fn d001_speed_reverse_and_freeze_preserve_keyframe_time() {
     assert_eq!(times, vec![1_500.0, 2_000.50025, 3_333.333333]);
     // "hold" (freeze) interpolation is a sampling rule, not a time rewrite.
     assert_eq!(emitted["opacity"].keyframes[2].interpolation, "hold");
+}
+
+#[test]
+fn overwrite_preserves_linear_samples_and_outer_fades() {
+    use crate::keyframes::{sample_number, KeyframeTrack};
+    let mut p = project_with_overwrite_target();
+    p.clips.get_mut("base-1").unwrap().details =
+        serde_json::json!({"fadeInMs": 100.0, "fadeOutMs": 120.0});
+    let original = KeyframeTrack::from_json("opacity", &p.keyframes_by_clip["base-1"]["opacity"]).unwrap();
+    let cutter = make_clip("cutter-1", "track-1", 2250.0, 3250.0);
+    p.clips.insert(cutter.id.clone(), cutter);
+    resolve_overwrite_clips(&mut p, &["cutter-1".into()]).unwrap();
+    let tail = p.clips.keys().find(|id| id.as_str() != "base-1" && id.as_str() != "cutter-1").unwrap();
+    assert_eq!(p.clips["base-1"].details, serde_json::json!({"fadeInMs": 100.0, "fadeOutMs": 0}));
+    assert_eq!(p.clips[tail].details, serde_json::json!({"fadeInMs": 0, "fadeOutMs": 120.0}));
+    let head_track = KeyframeTrack::from_json("opacity", &p.keyframes_by_clip["base-1"]["opacity"]).unwrap();
+    let tail_track = KeyframeTrack::from_json("opacity", &p.keyframes_by_clip[tail]["opacity"]).unwrap();
+    for t in [0.0, 500.0, 1000.0, 1200.0, 1250.0] {
+        assert!((sample_number(&original, t) - sample_number(&head_track, t)).abs() < 1e-9);
+    }
+    for t in [2250.0, 2300.0, 2500.0, 3000.0, 3500.0, 5000.0] {
+        assert!((sample_number(&original, t) - sample_number(&tail_track, t - 2250.0)).abs() < 1e-9);
+    }
+}
+
+#[test]
+fn overwrite_inside_fade_rejects_without_mutation() {
+    let mut p = project_with_overwrite_target();
+    p.clips.get_mut("base-1").unwrap().details = serde_json::json!({"fadeInMs": 500.0});
+    let cutter = make_clip("cutter-1", "track-1", 1200.0, 3000.0);
+    p.clips.insert(cutter.id.clone(), cutter);
+    let before = serde_json::to_value(&p).unwrap();
+    assert!(resolve_overwrite_clips(&mut p, &["cutter-1".into()]).is_err());
+    assert_eq!(serde_json::to_value(&p).unwrap(), before);
+}
+
+#[test]
+fn resolve_overwrite_rejects_locked_link_without_mutation() {
+    for offset in [0.0, 0.1, 100.0] {
+        let mut p = test_project();
+        let mut locked = p.tracks["track-1"].clone();
+        locked.id = "locked".into();
+        locked.locked = true;
+        locked.clip_ids = vec!["companion".into()];
+        p.tracks.insert(locked.id.clone(), locked);
+        let mut base = make_clip("base", "track-1", 0.0, 4000.0);
+        base.link_group_id = Some("linked".into());
+        let mut companion = make_clip("companion", "locked", offset, 4000.0 + offset);
+        companion.link_group_id = Some("linked".into());
+        let mover = make_clip("mover", "track-1", 1000.0, 2000.0);
+        for clip in [base, companion, mover] {
+            p.clips.insert(clip.id.clone(), clip);
+        }
+        p.tracks.get_mut("track-1").unwrap().clip_ids = vec!["base".into(), "mover".into()];
+        let before = serde_json::to_value(&p).unwrap();
+        assert!(resolve_overwrite_clips(&mut p, &["mover".into()]).is_err());
+        assert_eq!(serde_json::to_value(&p).unwrap(), before);
+    }
+}
+
+#[test]
+fn resolve_overwrite_matches_linked_boundary_epsilon() {
+    for (offset, expected_end) in [(0.1, 1000.0), (0.5, 4000.5)] {
+        let mut p = test_project();
+        let mut other = p.tracks["track-1"].clone();
+        other.id = "other".into();
+        other.clip_ids = vec!["companion".into()];
+        p.tracks.insert(other.id.clone(), other);
+        let mut base = make_clip("base", "track-1", 0.0, 4000.0);
+        base.link_group_id = Some("linked".into());
+        let mut companion = make_clip("companion", "other", offset, 4000.0 + offset);
+        companion.link_group_id = Some("linked".into());
+        let mover = make_clip("mover", "track-1", 1000.0, 2000.0);
+        for clip in [base, companion, mover] {
+            p.clips.insert(clip.id.clone(), clip);
+        }
+        p.tracks.get_mut("track-1").unwrap().clip_ids = vec!["base".into(), "mover".into()];
+        resolve_overwrite_clips(&mut p, &["mover".into()]).unwrap();
+        assert_eq!(p.clips["companion"].display.to, expected_end);
+    }
+}
+
+#[test]
+fn resolve_overwrite_uses_shared_linked_boundary_fixtures() {
+    let fixtures: serde_json::Value = serde_json::from_str(include_str!(
+        "../tests/fixtures/timeline-linked-boundaries.json"
+    )).unwrap();
+    for fixture in fixtures.as_array().unwrap() {
+        let mut p = test_project();
+        let mut other = p.tracks["track-1"].clone();
+        other.id = "other".into();
+        other.clip_ids = vec!["companion".into()];
+        p.tracks.insert(other.id.clone(), other);
+        let start = fixture["startOffset"].as_f64().unwrap();
+        let end = 4000.0 + fixture["endOffset"].as_f64().unwrap();
+        let mut base = make_clip("base", "track-1", 0.0, 4000.0);
+        base.link_group_id = Some("linked".into());
+        let mut companion = make_clip("companion", "other", start, end);
+        companion.link_group_id = Some(if fixture["sameGroup"].as_bool().unwrap() {
+            "linked".into()
+        } else {
+            "unrelated".into()
+        });
+        let mover = make_clip("mover", "track-1", 1000.0, 2000.0);
+        for clip in [base, companion, mover] {
+            p.clips.insert(clip.id.clone(), clip);
+        }
+        p.tracks.get_mut("track-1").unwrap().clip_ids = vec!["base".into(), "mover".into()];
+        resolve_overwrite_clips(&mut p, &["mover".into()]).unwrap();
+        let expected = if fixture["matches"].as_bool().unwrap() { 1000.0 } else { end };
+        assert_eq!(p.clips["companion"].display.to, expected, "{}", fixture["name"]);
+    }
 }

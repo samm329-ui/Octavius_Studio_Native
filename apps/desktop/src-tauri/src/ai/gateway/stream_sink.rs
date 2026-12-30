@@ -182,7 +182,7 @@ pub(crate) async fn stream_into_sink(
         // the loop went straight back to `stream.next().await` and could block
         // on a socket the provider never closed.
         let mut terminal_sent = false;
-        loop {
+        'stream: loop {
             if cancel.load(Ordering::Relaxed) {
                 send(crate::ai::streaming::error_event(
                     "AI_CANCELLED",
@@ -311,6 +311,9 @@ pub(crate) async fn stream_into_sink(
                                 GatewayEvent::Done { .. } => "done",
                             };
                             send(event);
+                            if cancel.load(Ordering::Relaxed) {
+                                break 'stream;
+                            }
                             if terminal {
                                 terminal_sent = true;
                                 ai_trace(

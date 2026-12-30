@@ -49,6 +49,7 @@ pub struct StillAcquiringProvider {
     generation: u64,
     revision: u64,
     request_id: u64,
+    parent_render_request_id: Option<u64>,
     quality: StillQuality,
     cancel: Arc<AtomicBool>,
     /// Still-scoped decode geometry (WP2.2), forwarded only to the shared
@@ -89,12 +90,18 @@ impl StillAcquiringProvider {
             generation,
             revision,
             request_id,
+            parent_render_request_id: None,
             quality,
             cancel,
             still_config,
             render_deadline,
             job_cancel,
         }
+    }
+
+    pub fn with_parent_render_request_id(mut self, id: Option<u64>) -> Self {
+        self.parent_render_request_id = id;
+        self
     }
 
     /// Effective ticket deadline: the render's absolute budget clamped by
@@ -117,8 +124,10 @@ impl StillAcquiringProvider {
         Instant::now() + STILL_RENDER_BUDGET
     }
 
-    fn build_request(&self, time_ms: f64, canonical: bool) -> StillRequest {
+    fn build_request(&self, time_ms: f64, canonical: bool, diagnostic_id: u64) -> StillRequest {
         StillRequest {
+            diagnostic_id,
+            parent_render_request_id: self.parent_render_request_id,
             request_id: self.request_id,
             generation: self.generation,
             revision: self.revision,
@@ -193,18 +202,44 @@ impl FrameProvider for StillAcquiringProvider {
         consumer: &str,
         time_ms: f64,
     ) -> Result<ner_decoder::CanonicalFetch> {
-        self.shared.try_get_canonical_frame_for(consumer, time_ms)
+        let result = self.shared.try_get_canonical_frame_for(consumer, time_ms);
+        let (status, bytes, dimensions) = match &result {
+            Ok(ner_decoder::CanonicalFetch::Frame(frame)) => ("frame", Some(frame.data.as_slice()),
+                Some((frame.descriptor.width, frame.descriptor.height))),
+            Ok(ner_decoder::CanonicalFetch::NotReady) => ("not_ready", None, None),
+            Ok(ner_decoder::CanonicalFetch::UnsupportedPrecision) => ("unsupported_precision", None, None),
+            Err(_) => ("error", None, None),
+        };
+        crate::preview_surface::trace_decode(&self.provider_key, self.generation, self.revision,
+            self.request_id, time_ms, "canonical_peek", status, bytes, dimensions, None, None);
+        result
     }
 
     /// The ONLY blocking RGBA8 path: shared peek first, private executor on miss.
     fn get_frame(&self, time_ms: f64) -> Result<VideoFrame> {
+        let diagnostic_id = crate::preview_production_diag::next_acquisition();
+        let req = self.build_request(time_ms, false, diagnostic_id);
+        req.diagnostic("peek_begin", || serde_json::Value::Null);
         if let Some(frame) = self.shared.try_get_frame_for(&self.provider_key, time_ms) {
+            req.diagnostic("peek_hit", || serde_json::json!({"pts_ms":frame.pts_ms,"synthetic":frame.synthetic}));
+            crate::preview_surface::trace_decode(&self.provider_key, self.generation, self.revision,
+                self.request_id, time_ms, "rgba_peek", "frame", Some(&frame.data),
+                Some((frame.width, frame.height)), Some(frame.pts_ms), Some(frame.synthetic));
             return Ok(frame);
         }
-        let req = self.build_request(time_ms, false);
+        req.diagnostic("peek_miss", || serde_json::Value::Null);
+        let diagnostic_req = crate::preview_production_diag::enabled().then(|| req.clone());
         let ticket = self.executor.submit(req);
         let deadline = self.ticket_deadline();
-        match ticket.wait_detailed(&self.executor, deadline, self.job_cancel.clone()) {
+        let outcome = ticket.wait_detailed(&self.executor, deadline, self.job_cancel.clone());
+        if let Some(req) = diagnostic_req {
+            req.diagnostic("still_wait_complete", || serde_json::json!({
+                "disposition":match &outcome { (Ok(_), _) => "accepted".to_string(), (Err(e), _) => format!("{e:?}") },
+                "original_error":outcome.1,
+                "job_cancelled":self.job_cancel.as_ref().is_some_and(|c| c.load(std::sync::atomic::Ordering::Acquire))
+            }));
+        }
+        match outcome {
             (Ok(frame), _) => Ok(frame),
             (Err(e), cause) => Err(anyhow!("still acquisition rejected: {e:?}: {}", cause.unwrap_or_default())),
         }
@@ -219,6 +254,9 @@ impl FrameProvider for StillAcquiringProvider {
         &self,
         time_ms: f64,
     ) -> Result<ner_decoder::CanonicalFrame> {
+        let diagnostic_id = crate::preview_production_diag::next_acquisition();
+        let req = self.build_request(time_ms, true, diagnostic_id);
+        req.diagnostic("canonical_acquisition_begin", || serde_json::Value::Null);
         let declared = self.shared.canonical_source_bits();
         let Some(bits) = declared else {
             anyhow::bail!(
@@ -228,6 +266,7 @@ impl FrameProvider for StillAcquiringProvider {
         };
         if bits <= 8 {
             if let Some(frame) = self.shared.try_get_frame_for(&self.provider_key, time_ms) {
+                req.diagnostic("canonical_peek_hit", || serde_json::json!({"pts_ms":frame.pts_ms,"synthetic":frame.synthetic}));
                 if frame.synthetic {
                     anyhow::bail!("synthetic decoder frame cannot enter precision-aware renderer");
                 }
@@ -241,10 +280,18 @@ impl FrameProvider for StillAcquiringProvider {
                 return Ok(canonical);
             }
         }
-        let req = self.build_request(time_ms, true);
+        let diagnostic_req = crate::preview_production_diag::enabled().then(|| req.clone());
         let ticket = self.executor.submit(req);
         let deadline = self.ticket_deadline();
-        match ticket.wait_canonical_detailed(&self.executor, deadline, self.job_cancel.clone()) {
+        let outcome = ticket.wait_canonical_detailed(&self.executor, deadline, self.job_cancel.clone());
+        if let Some(req) = diagnostic_req {
+            req.diagnostic("still_wait_complete", || serde_json::json!({
+                "disposition":match &outcome { (Ok(_), _) => "accepted".to_string(), (Err(e), _) => format!("{e:?}") },
+                "original_error":outcome.1,
+                "job_cancelled":self.job_cancel.as_ref().is_some_and(|c| c.load(std::sync::atomic::Ordering::Acquire))
+            }));
+        }
+        match outcome {
             (Ok(frame), carrier) => {
                 let _ = carrier;
                 validate_canonical_precision(&frame, declared).map_err(|e| {
@@ -271,7 +318,13 @@ impl FrameProvider for StillAcquiringProvider {
         timeline: Arc<DecodeTimeline>,
         timeout: Duration,
     ) -> Result<VideoFrame> {
-        self.shared.decode_still_for(consumer, source_ms, cancel, timeline, timeout)
+        let result = self.shared.decode_still_for(consumer, source_ms, cancel, timeline, timeout);
+        let frame = result.as_ref().ok();
+        crate::preview_surface::trace_decode(&self.provider_key, self.generation, self.revision,
+            self.request_id, source_ms, "private_decode", if frame.is_some() { "frame" } else { "error" },
+            frame.map(|f| f.data.as_slice()), frame.map(|f| (f.width, f.height)),
+            frame.map(|f| f.pts_ms), frame.map(|f| f.synthetic));
+        result
     }
 
     fn prime_for(&self, time_ms: f64) { self.shared.prime_for(time_ms); }

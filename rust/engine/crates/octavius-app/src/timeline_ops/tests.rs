@@ -281,6 +281,21 @@ fn resolve_overwrite_head_overlap_trims_neighbor_tail() {
 }
 
 #[test]
+fn resolve_overwrite_preserves_ordered_reverse_source_windows() {
+    let mut s = Store::new_without_default_lanes("t");
+    s.dispatch(add_track(mk_track("v1", 0)));
+    let mut neighbor = mk_clip("n", "v1", 0.0, 1000.0);
+    neighbor.trim = TimeRange { from: 100.0, to: 2100.0 };
+    neighbor.details = serde_json::json!({"reverse": true, "timeRemap": 200, "playbackRate": 1});
+    s.dispatch(add_clip(neighbor, Some("v1".into())));
+    s.dispatch(add_clip(mk_clip("m", "v1", 200.0, 400.0), Some("v1".into())));
+    octavius_core::timeline_ops::resolve_overwrite_clips(&mut s.project, &["m".into()]).unwrap();
+    assert_eq!(s.project.clips["n"].trim, TimeRange { from: 1700.0, to: 2100.0 });
+    let tail = s.project.clips.values().find(|c| c.id != "m" && c.display.from == 400.0).unwrap();
+    assert_eq!(tail.trim, TimeRange { from: 100.0, to: 1300.0 });
+}
+
+#[test]
 fn resolve_overwrite_inside_split_carves_linked_pair_tails_sharing_group() {
     let mut s = Store::new_without_default_lanes("t");
     s.dispatch(add_track(mk_track("v1", 0)));

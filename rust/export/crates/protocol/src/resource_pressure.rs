@@ -382,6 +382,17 @@ pub fn system_pressure_tier() -> ResourcePressureTier {
 static DECODER_MEMO_BYTES: AtomicU64 = AtomicU64::new(0);
 static GPU_POOL_BYTES: AtomicU64 = AtomicU64::new(0);
 static GPU_HELD_BYTES: AtomicU64 = AtomicU64::new(0);
+
+/// GPU-owned bytes that are already resident and must be included in the
+/// shared VRAM admission base. Keep this to resources that are (a) on the GPU
+/// and (b) accounted exactly by their owners; transient frame work is leased
+/// separately in [`crate::vram`] and must not be counted here.
+pub fn gpu_accounted_bytes() -> u64 {
+    GPU_POOL_BYTES
+        .load(Ordering::Acquire)
+        .saturating_add(GPU_HELD_BYTES.load(Ordering::Acquire))
+        .saturating_add(READBACK_RING_BYTES.load(Ordering::Acquire))
+}
 static FRAME_CACHE_BYTES: AtomicU64 = AtomicU64::new(0);
 static AUDIO_SESSION_BYTES: AtomicU64 = AtomicU64::new(0);
 static READBACK_RING_BYTES: AtomicU64 = AtomicU64::new(0);
@@ -906,12 +917,7 @@ pub fn try_reserve_background(bytes: u64) -> Option<BackgroundReservation> {
         (private > 0 && physical > 0).then(|| (private, process_tree_budget(physical))),
         system_pressure_tier(),
     )?;
-    reservation._overall = Some(reserve_work_with(
-        &ALL_WORK_RESERVATIONS, bytes, aggregate_memory_snapshot().total_bytes,
-        HARD_CEILING_BYTES.load(Ordering::Relaxed),
-        (private > 0 && physical > 0).then(|| (private, process_tree_budget(physical))),
-        system_pressure_tier(),
-    )?);
+    reservation._overall = Some(reserve_current_work(bytes)?);
     Some(reservation)
 }
 
@@ -921,14 +927,31 @@ pub fn try_reserve_background(bytes: u64) -> Option<BackgroundReservation> {
 pub struct ForegroundReservation { _counter: ReservationCounter }
 
 pub fn try_reserve_foreground(bytes: u64) -> Option<ForegroundReservation> {
+    reserve_current_work(bytes).map(|counter| ForegroundReservation { _counter: counter })
+}
+
+// Claim before the final snapshot. Owners publish retained-byte accounting
+// before dropping their permit, so a concurrent handoff cannot hide growth.
+fn reserve_current_work(bytes: u64) -> Option<ReservationCounter> {
     let physical = SYS_TOTAL_PHYS.load(Ordering::Relaxed);
     let private = PROCESS_TREE_PRIVATE_BYTES.load(Ordering::Acquire);
-    reserve_work_with(
+    let permit = reserve_work_with(
         &ALL_WORK_RESERVATIONS, bytes, aggregate_memory_snapshot().total_bytes,
         HARD_CEILING_BYTES.load(Ordering::Relaxed),
         (private > 0 && physical > 0).then(|| (private, process_tree_budget(physical))),
         system_pressure_tier(),
-    ).map(|counter| ForegroundReservation { _counter: counter })
+    )?;
+    let reserved = ALL_WORK_RESERVATIONS.load(Ordering::Acquire);
+    let total = aggregate_memory_snapshot().total_bytes;
+    let private = PROCESS_TREE_PRIVATE_BYTES.load(Ordering::Acquire);
+    if total.saturating_add(reserved) > HARD_CEILING_BYTES.load(Ordering::Relaxed)
+        || (private > 0 && physical > 0
+            && private.saturating_add(reserved) > process_tree_budget(physical))
+        || system_pressure_tier() == ResourcePressureTier::Critical
+    {
+        return None;
+    }
+    Some(permit)
 }
 
 fn reserve_work_with(
@@ -1199,6 +1222,33 @@ mod tests {
         assert_eq!(RESERVED.load(Ordering::Acquire), 0);
         let _next = reserve(128 * MIB, 0, ResourcePressureTier::Normal).unwrap();
         assert!(reserve(1, 0, ResourcePressureTier::Normal).is_none());
+    }
+
+    #[test]
+    fn overlapping_reservations_cannot_both_claim_the_same_headroom() {
+        use std::sync::{Arc, Barrier};
+        static RESERVED: AtomicU64 = AtomicU64::new(0);
+        const MIB: u64 = 1024 * 1024;
+        let barrier = Arc::new(Barrier::new(3));
+        let workers: Vec<_> = (0..2).map(|_| {
+            let barrier = barrier.clone();
+            std::thread::spawn(move || {
+                barrier.wait();
+                let permit = reserve_work_with(
+                    &RESERVED, 60 * MIB, 700 * MIB, 768 * MIB,
+                    None, ResourcePressureTier::Normal,
+                );
+                let admitted = permit.is_some();
+                barrier.wait();
+                drop(permit);
+                admitted
+            })
+        }).collect();
+        barrier.wait();
+        barrier.wait();
+        let admitted = workers.into_iter().map(|worker| worker.join().unwrap() as usize).sum::<usize>();
+        assert_eq!(admitted, 1);
+        assert_eq!(RESERVED.load(Ordering::Acquire), 0);
     }
 
     #[test]

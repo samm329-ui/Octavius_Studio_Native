@@ -108,6 +108,15 @@ pub enum StoreError {
     IdReused,
 }
 
+fn batch_payload_digest(commands: &[EditorCommand]) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    commands.len().hash(&mut hasher);
+    for command in commands {
+        canonical_payload_digest(command).hash(&mut hasher);
+    }
+    hasher.finish()
+}
+
 fn canonical_payload_digest(cmd: &EditorCommand) -> u64 {
     let value = serde_json::to_value(cmd).unwrap_or(serde_json::Value::Null);
     let mut hasher = DefaultHasher::new();
@@ -161,12 +170,7 @@ impl Store {
         expected: RevisionFence,
         commands: Vec<EditorCommand>,
     ) -> Result<TransactionReceipt, StoreError> {
-        let mut hasher = DefaultHasher::new();
-        commands.len().hash(&mut hasher);
-        for command in &commands {
-            canonical_payload_digest(command).hash(&mut hasher);
-        }
-        let digest = hasher.finish();
+        let digest = batch_payload_digest(&commands);
         const TAG: &str = "EDIT_GESTURE_BATCH";
         if let Some(receipt) = self.receipts.iter().find(|r| r.transaction == tx_id) {
             return if receipt.command_tag == TAG && receipt.payload_digest == digest && receipt.base == expected {
@@ -251,6 +255,20 @@ impl Store {
         if self.batch_depth > 0 {
             self.batch_poisoned = true;
         }
+    }
+
+    /// Resolve only the receipt for this exact batch request.
+    pub fn batch_transaction_status(
+        &self, tx_id: Uuid, base: RevisionFence, commands: &[EditorCommand],
+    ) -> Result<ReceiptLookup, StoreError> {
+        let Some(receipt) = self.receipts.iter().find(|r| r.transaction == tx_id) else {
+            return Ok(ReceiptLookup::Unknown);
+        };
+        if receipt.command_tag != "EDIT_GESTURE_BATCH" ||
+            receipt.base != base || receipt.payload_digest != batch_payload_digest(commands) {
+            return Err(StoreError::IdReused);
+        }
+        Ok(ReceiptLookup::Found(receipt.clone()))
     }
 
     pub fn transaction_status(&self, tx_id: Uuid) -> ReceiptLookup {
@@ -558,6 +576,23 @@ mod tests {
     }
 
     #[test]
+    fn batch_status_is_bound_to_original_payload_and_fence() {
+        use octavius_core::commands::set_project_name;
+        let mut store = Store::new("original");
+        let base = store.fence();
+        let tx = Uuid::new_v4();
+        let commands = vec![set_project_name("new")];
+        assert_eq!(store.batch_transaction_status(tx, base, &commands), Ok(ReceiptLookup::Unknown));
+        let receipt = store.dispatch_batch_fenced(tx, base, commands.clone()).unwrap();
+        let after = store.fence();
+        assert_eq!(store.batch_transaction_status(tx, base, &commands), Ok(ReceiptLookup::Found(receipt)));
+        assert_eq!(store.batch_transaction_status(tx, after, &commands), Err(StoreError::IdReused));
+        assert_eq!(store.batch_transaction_status(tx, base, &[set_project_name("other")]), Err(StoreError::IdReused));
+        assert_eq!(store.fence(), after);
+        assert_eq!(store.project.name, "new");
+    }
+
+    #[test]
     fn fenced_gesture_is_atomic_idempotent_and_undoable() {
         use octavius_core::commands::set_project_name;
         let mut store = Store::new("original");
@@ -579,6 +614,131 @@ mod tests {
         assert_eq!(store.project.name, "original");
         store.redo_fenced(undone).unwrap();
         assert_eq!(store.project.name, "two");
+    }
+
+    #[test]
+    fn locked_linked_overwrite_rolls_back_the_preceding_move() {
+        use octavius_core::commands::{add_clip, add_track};
+        use octavius_core::model::{Clip, Track};
+        use serde_json::json;
+
+        let mut store = Store::new("locked overwrite");
+        for (id, kind) in [("v1", "video"), ("a1", "audio")] {
+            let track: Track = serde_json::from_value(json!({
+                "id":id, "type":kind, "group":kind, "name":id, "order":0
+            })).unwrap();
+            assert!(store.dispatch(add_track(track)));
+        }
+        for (id, track, kind, start, end, group) in [
+            ("base", "v1", "video", 0, 3000, Some("linked")),
+            ("companion", "a1", "audio", 0, 3000, Some("linked")),
+            ("mover", "v1", "video", 5000, 6000, None),
+        ] {
+            let clip: Clip = serde_json::from_value(json!({
+                "id":id, "trackId":track, "type":kind, "name":id,
+                "display":{"from":start,"to":end}, "trim":{"from":0,"to":end-start},
+                "linkGroupId":group
+            })).unwrap();
+            assert!(store.dispatch(add_clip(clip, Some(track.into()))));
+        }
+        store.project.tracks.get_mut("a1").unwrap().locked = true;
+        let before = serde_json::to_value(&store.project).unwrap();
+        let fence = store.fence();
+        let commands = vec![
+            EditorCommand::MoveClip { clipId: "mover".into(), newStart: 1000.0, newTrackId: None },
+            EditorCommand::ResolveOverwrite { clipIds: vec!["mover".into()] },
+        ];
+        let mut probe = store.project.clone();
+        assert!(octavius_core::reduce(&mut probe, commands[0].clone()));
+        assert_eq!(probe.clips["mover"].display.from, 1000.0);
+        assert!(!octavius_core::reduce(&mut probe, commands[1].clone()));
+        let receipt = store.dispatch_batch_fenced(Uuid::new_v4(), fence, commands).unwrap();
+        assert_eq!(receipt.outcome, ReceiptOutcome::NoOp);
+        assert_eq!(store.fence(), fence);
+        assert_eq!(serde_json::to_value(&store.project).unwrap(), before);
+    }
+
+    #[test]
+    fn relink_row_asset_and_clip_share_one_undo_boundary() {
+        use octavius_core::commands::{add_clip, add_track};
+        use octavius_core::model::{Clip, Track, UploadedFile};
+        use serde_json::json;
+        let mut store = Store::new("relink");
+        let upload: UploadedFile = serde_json::from_value(json!({
+            "id":"row", "fileName":"old.mp4", "filePath":"old.mp4", "fileSize":1,
+            "contentType":"video/mp4", "type":"video", "objectUrl":"old.mp4",
+            "nativePath":"old.mp4", "status":"completed", "createdAt":0
+        })).unwrap();
+        store.project.uploads.push(upload);
+        let track: Track = serde_json::from_value(json!({
+            "id":"v1", "type":"video", "group":"video", "name":"V1", "order":0
+        })).unwrap();
+        let clip: Clip = serde_json::from_value(json!({
+            "id":"clip", "trackId":"v1", "type":"video", "name":"Clip", "assetId":"row",
+            "display":{"from":0,"to":1000}, "trim":{"from":0,"to":1000},
+            "details":{"nativePath":"old.mp4","src":"old.mp4"}
+        })).unwrap();
+        store.dispatch(add_track(track));
+        store.dispatch(add_clip(clip, Some("v1".into())));
+        let commands: Vec<EditorCommand> = serde_json::from_value(json!([
+            {"type":"UPDATE_UPLOAD","payload":{"id":"row","patch":{"nativePath":"new.mp4","filePath":"new.mp4","objectUrl":"new.mp4"}}},
+            {"type":"ADD_MEDIA_ASSET","payload":{"asset":{"id":"row","name":"new.mp4","kind":"video","nativePath":"new.mp4","storageMode":"managed","contentHash":"abc"}}},
+            {"type":"UPDATE_CLIP","payload":{"clipId":"clip","details":{"nativePath":"new.mp4","src":"new.mp4"}}}
+        ])).unwrap();
+        let base = store.fence();
+        let receipt = store.dispatch_batch_fenced(Uuid::new_v4(), base, commands).unwrap();
+        assert_eq!(receipt.outcome, ReceiptOutcome::Committed);
+        assert_eq!(store.project.uploads[0].native_path.as_deref(), Some("new.mp4"));
+        assert_eq!(store.project.clips["clip"].details["nativePath"], "new.mp4");
+        assert!(store.project.media_assets.iter().any(|a| a.id == "row"));
+        let undone = store.undo_fenced(receipt.result.unwrap()).unwrap();
+        assert_eq!(store.project.uploads[0].native_path.as_deref(), Some("old.mp4"));
+        assert_eq!(store.project.clips["clip"].details["nativePath"], "old.mp4");
+        assert!(!store.project.media_assets.iter().any(|a| a.id == "row"));
+        store.redo_fenced(undone).unwrap();
+        assert_eq!(store.project.clips["clip"].details["nativePath"], "new.mp4");
+    }
+
+    #[test]
+    fn audio_lab_asset_and_repoint_share_one_undo_boundary() {
+        use octavius_core::commands::{add_clip, add_track};
+        use octavius_core::model::{Clip, Track};
+        let mut store = Store::new("lab");
+        let track: Track = serde_json::from_value(serde_json::json!({
+            "id": "a1", "type": "audio", "group": "audio", "name": "A1", "order": 0
+        })).unwrap();
+        let clip: Clip = serde_json::from_value(serde_json::json!({
+            "id": "voice", "trackId": "a1", "type": "audio", "name": "Voice",
+            "assetId": "original", "display": {"from": 5000, "to": 7000},
+            "trim": {"from": 1000, "to": 3000},
+            "details": {"nativePath": "original.wav"}
+        })).unwrap();
+        store.dispatch(add_track(track));
+        store.dispatch(add_clip(clip, Some("a1".into())));
+        let commands: Vec<EditorCommand> = serde_json::from_value(serde_json::json!([
+            {"type": "ADD_MEDIA_ASSET", "payload": {"asset": {
+                "id": "baked", "name": "Cleaned.wav", "kind": "audio",
+                "nativePath": "cleaned.wav", "storageMode": "managed",
+                "contentHash": "abc", "duration": 2.0
+            }}},
+            {"type": "UPDATE_CLIP", "payload": {
+                "clipId": "voice", "assetId": "baked", "trim": {"from": 0, "to": 2000},
+                "details": {"nativePath": "cleaned.wav"}
+            }}
+        ])).unwrap();
+        let base = store.fence();
+        let receipt = store.dispatch_batch_fenced(Uuid::new_v4(), base, commands).unwrap();
+        assert_eq!(receipt.outcome, ReceiptOutcome::Committed);
+        assert_eq!(store.project.clips["voice"].asset_id.as_deref(), Some("baked"));
+        assert_eq!(store.project.clips["voice"].trim.from, 0.0);
+        assert_eq!(store.project.clips["voice"].display.from, 5000.0);
+        assert!(store.project.media_assets.iter().any(|a| a.id == "baked"));
+        let undone = store.undo_fenced(receipt.result.unwrap()).unwrap();
+        assert_eq!(store.project.clips["voice"].asset_id.as_deref(), Some("original"));
+        assert_eq!(store.project.clips["voice"].trim.from, 1000.0);
+        assert!(!store.project.media_assets.iter().any(|a| a.id == "baked"));
+        store.redo_fenced(undone).unwrap();
+        assert_eq!(store.project.clips["voice"].asset_id.as_deref(), Some("baked"));
     }
 
     #[test]

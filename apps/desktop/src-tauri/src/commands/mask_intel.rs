@@ -13,6 +13,24 @@ use ner_mask_intel::{
 use crate::mask_tracking::find_mask;
 use crate::AppState;
 
+fn load_mask_engine<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Result<NativePromptSegmentationEngine, String> {
+    const BUNDLE: &str = "sam2.1-tiny-video-onnx";
+    let mut candidates = Vec::new();
+    if let Ok(root) = app.path().app_data_dir() {
+        candidates.push(root.join("models").join("masks").join(BUNDLE));
+    }
+    if let Ok(root) = app.path().resource_dir() {
+        candidates.push(root.join("models").join("masks").join(BUNDLE));
+    }
+    for path in candidates {
+        if path.join("vision_encoder.onnx").exists() {
+            return NativePromptSegmentationEngine::try_load_sam2(&path, true)
+                .map_err(|e| format!("Invalid mask model at {}: {e}", path.display()));
+        }
+    }
+    Ok(NativePromptSegmentationEngine::default())
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PromptInput {
@@ -32,11 +50,40 @@ pub struct SegmentFrameResponse {
     pub clip_id: Option<String>,
     pub matte_r8: Option<Vec<u8>>,
     pub contour_points: Option<Vec<[f32; 2]>>,
+    pub source_path: String,
+    pub source_ms: f64,
+    pub decoded_pts_ms: f64,
+    pub backend_id: String,
+    pub project_epoch: String,
+    pub revision: u64,
 }
 
-/// Prompt segmentation command using native offline neural inference on actual source frame.
+/// Resolve clip-local mask times through the same source mapping as scene evaluation.
+pub(crate) fn resolve_mask_source_times(
+    project: &octavius_core::model::Project, clip_id: &str, local_times: &[f64],
+) -> Result<Vec<f64>, String> {
+    let clip = project.clips.get(clip_id).ok_or("Selection clip no longer exists")?;
+    let duration = clip.display.to - clip.display.from;
+    if local_times.iter().any(|t| !t.is_finite() || *t < 0.0 || *t >= duration) {
+        return Err("Mask time is outside the clip".into());
+    }
+    let scene = octavius_playback::scene::project_to_state(project);
+    let evaluated = scene.clips.iter().find(|c| c.id == clip_id)
+        .ok_or("Selection clip cannot be evaluated")?;
+    local_times.iter().map(|t| {
+        let source = ner_evaluation::clip_eval::source_time::resolve_source_time(
+            evaluated, scene.keyframe_tracks.get(clip_id), evaluated.display.from + t,
+            false, evaluated.display.from, evaluated.trim.from,
+        ).local_ms;
+        if source.is_finite() && source >= 0.0 { Ok(source) }
+        else { Err("Selection source time is invalid".into()) }
+    }).collect()
+}
+
+/// Prompt segmentation command using the native segmentation backend on a source frame.
 #[tauri::command]
-pub(crate) async fn octavius_mask_segment_frame(
+pub(crate) async fn octavius_mask_segment_frame<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     state: State<'_, AppState>,
     clip_id: Option<String>,
     mask_id: Option<String>,
@@ -51,7 +98,7 @@ pub(crate) async fn octavius_mask_segment_frame(
         None,
     )
     .map(|s| s.with_ids(clip_id.clone().unwrap_or_default(), mask_id.clone().unwrap_or_default()));
-    let engine = NativePromptSegmentationEngine::default();
+    let engine = load_mask_engine(&app)?;
     let mut native_prompts = Vec::new();
 
     for p in &prompts {
@@ -62,34 +109,29 @@ pub(crate) async fn octavius_mask_segment_frame(
         native_prompts.push(SelectionPrompt::Point { position: [0.5, 0.5], polarity: PromptPolarity::Positive });
     }
 
-    let mut w = 128u32;
-    let mut h = 128u32;
-    let mut rgba_bytes = vec![128u8; 128 * 128 * 4];
-
-    if let Some(ref cid) = clip_id {
-        let (project, providers) = {
-            let store = state.store.lock();
-            (store.project.clone(), state.media.snapshot(&store.project))
-        };
-        if let Some(clip) = project.clips.get(cid) {
-            if let Some(src) = clip.details.get("src").and_then(|v| v.as_str()) {
-                if let Some(provider) = providers.get(src) {
-                    let (pw, ph) = provider.dimensions();
-                    let t = time_ms.unwrap_or(clip.trim.from);
-                    if let Ok(vf) = provider.get_frame(t) {
-                        w = vf.width;
-                        h = vf.height;
-                        rgba_bytes = vf.data;
-                    } else if pw > 0 && ph > 0 {
-                        w = pw;
-                        h = ph;
-                    }
-                }
-            }
-        }
+    // time_ms is a timeline coordinate. Use the same mapping as the scene,
+    // including trim, reverse and keyframed speed, before asking the decoder.
+    let cid = clip_id.as_deref().ok_or("A clip is required for segmentation")?;
+    let (project, providers, epoch, revision) = {
+        let store = state.store.lock();
+        (store.project.clone(), state.media.snapshot(&store.project), store.epoch(), store.revision())
+    };
+    let clip = project.clips.get(cid).ok_or("Selection clip no longer exists")?;
+    let timeline_ms = time_ms.unwrap_or(clip.display.from);
+    if !timeline_ms.is_finite() || timeline_ms < clip.display.from || timeline_ms >= clip.display.to {
+        return Err("Selection time is outside the clip".into());
     }
-
-    let pts_us = (time_ms.unwrap_or(0.0) * 1000.0).round() as i64;
+    let source_ms = resolve_mask_source_times(&project, cid, &[timeline_ms - clip.display.from])?[0];
+    let source_path = clip.details.get("src").and_then(|v| v.as_str())
+        .ok_or("Selection clip has no source")?.to_string();
+    let provider = providers.get(&source_path).ok_or("Selection source is unavailable")?;
+    let frame = provider.get_frame(source_ms).map_err(|e| format!("Selection frame decode failed: {e}"))?;
+    if frame.synthetic || !ner_decoder::is_valid_frame(&frame) || !frame.pts_ms.is_finite() {
+        return Err("Selection decoder returned an invalid or synthetic frame".into());
+    }
+    let (w, h, decoded_pts_ms) = (frame.width, frame.height, frame.pts_ms);
+    let rgba_bytes = frame.data;
+    let pts_us = (decoded_pts_ms * 1000.0).round() as i64;
     let req = SegmentationRequest {
         image_rgba: &rgba_bytes,
         width: w,
@@ -137,7 +179,20 @@ pub(crate) async fn octavius_mask_segment_frame(
         .finish_ok();
     }
 
+    // A result from a replaced project or changed clip must never be published.
+    {
+        let store = state.store.lock();
+        if store.epoch() != epoch || store.revision() != revision {
+            return Err("Selection superseded by a project change".into());
+        }
+    }
     Ok(SegmentFrameResponse {
+        source_path,
+        source_ms,
+        decoded_pts_ms,
+        backend_id: engine.backend_id().to_string(),
+        project_epoch: epoch.to_string(),
+        revision,
         confidence: res.confidence,
         bounds_norm: res.bounds_norm,
         width: res.matte.width,
@@ -286,7 +341,7 @@ pub(crate) async fn octavius_mask_track_sequence(
     state: State<'_, AppState>,
     input: TrackSequenceInput,
 ) -> Result<TrackSequenceResponse, String> {
-    let (project_id, project_name, providers, base, trim_from, src, seed_prompts) = {
+    let (project_id, project_name, providers, base, src, seed_prompts, epoch, revision, project) = {
         let store = state.store.lock();
         let project = store.project.clone();
         let clip = project
@@ -315,25 +370,34 @@ pub(crate) async fn octavius_mask_track_sequence(
             project.name.clone(),
             state.media.snapshot(&project),
             state.assets_base.lock().clone(),
-            clip.trim.from,
             src,
             raw_prompts,
+            store.epoch(),
+            store.revision(),
+            project,
         )
     };
 
     let clip_id = input.clip_id.clone();
     let mask_id = input.mask_id.clone();
+    if input.direction.as_deref() == Some("both") {
+        return Err("Bidirectional neural tracking is not supported".into());
+    }
     let times_ms = input.times_ms;
     if times_ms.is_empty() {
         return Err("No frame times specified for sequence tracking".into());
     }
 
+    if times_ms.len() > 100_000 {
+        return Err("Too many mask frames requested".into());
+    }
+    // Legacy scalar source hints cannot represent reverse or animated speed.
+    // The captured project is authoritative for every requested source frame.
+    let source_times = resolve_mask_source_times(&project, &clip_id, &times_ms)?;
+
     let cancel_flag = Arc::new(AtomicBool::new(false));
     let req_id = input.request_id.clone().unwrap_or_else(|| format!("vos-{}", input.mask_id));
     register_mask_track_cancel(&state.mask_track_cancels, &req_id, &cancel_flag);
-
-    let source_start = input.source_start_ms.unwrap_or(trim_from);
-    let rate = input.source_rate.unwrap_or(1.0).max(0.0625);
 
     // Move all blocking ONNX engine construction, decode, segmentation and
     // recurrent propagation off the async command executor onto a blocking
@@ -368,7 +432,9 @@ pub(crate) async fn octavius_mask_track_sequence(
                 .map_or(false, |cur| !Arc::ptr_eq(cur, &cancel_flag))
         };
 
-        let matte_set_id = format!("matte-{}", mask_id);
+        // Published matte sets are immutable. Each run owns a fresh set so
+        // retracking cannot silently reuse pixels from a previous run.
+        let matte_set_id = format!("matte-{}", uuid::Uuid::new_v4());
         let matte_version = 1u32;
 
         if cancel_flag.load(Ordering::Relaxed) || is_superseded() {
@@ -407,7 +473,11 @@ pub(crate) async fn octavius_mask_track_sequence(
         // Per-call engine construction only: ort 2.0.0-rc.2 Send+Sync and
         // DirectML single-threaded dispatch concurrency are unverified, so
         // NO global engine/session cache is introduced here.
-        let engine = NativePromptSegmentationEngine::default();
+        let engine = load_mask_engine(&app)?;
+        if times_ms.len() > 1 && !engine.has_live_neural_engine() {
+            return Err("Temporal tracking requires a loaded neural backend".into());
+        }
+        engine.set_tracking_frame_count(times_ms.len()).map_err(|e| e.to_string())?;
         if cancel_flag.load(Ordering::Relaxed) || is_superseded() {
             return Ok(cancelled_track_sequence_response(matte_set_id, matte_version));
         }
@@ -415,8 +485,11 @@ pub(crate) async fn octavius_mask_track_sequence(
         // Step 1: Decode seed frame and initialize recurrent memory
         let seed_t = times_ms[0];
         let seed_frame = provider
-            .get_frame((source_start + seed_t * rate).max(0.0))
+            .get_frame(source_times[0])
             .map_err(|e| format!("decode seed frame: {e}"))?;
+        if seed_frame.synthetic || !ner_decoder::is_valid_frame(&seed_frame) {
+            return Err("decode seed frame returned invalid or synthetic pixels".into());
+        }
         let (sw, sh) = (seed_frame.width, seed_frame.height);
 
         let seed_pts_us = (seed_t * 1000.0).round() as i64;
@@ -434,9 +507,7 @@ pub(crate) async fn octavius_mask_track_sequence(
 
         // Step 2: Initialize MatteSetStager (unique per-run staging directory
         // so an older superseded run never writes into its successor's folder).
-        static NEXT_STAGE_NONCE: std::sync::atomic::AtomicU64 =
-            std::sync::atomic::AtomicU64::new(1);
-        let staging_nonce = NEXT_STAGE_NONCE.fetch_add(1, Ordering::Relaxed);
+        let staging_nonce = uuid::Uuid::new_v4();
         let expected_pts_us: Vec<i64> =
             times_ms.iter().map(|&t| (t * 1000.0).round() as i64).collect();
         let spec = MatteSetSpec {
@@ -452,7 +523,7 @@ pub(crate) async fn octavius_mask_track_sequence(
         let staging_temp = std::env::temp_dir().join("octavius-matte-staging");
         let mut stager = MatteSetStager::begin(
             &staging_temp,
-            &format!("stage-{}-{staging_nonce}", mask_id),
+            &format!("stage-{staging_nonce}"),
             spec,
         )
         .map_err(|e| e.to_string())?;
@@ -482,7 +553,7 @@ pub(crate) async fn octavius_mask_track_sequence(
                 break;
             }
 
-            let media_time = (source_start + t * rate).max(0.0);
+            let media_time = source_times[i];
             let frame = match provider.get_frame(media_time) {
                 Ok(f) => f,
                 Err(e) => {
@@ -491,6 +562,13 @@ pub(crate) async fn octavius_mask_track_sequence(
                     break;
                 }
             };
+            if frame.synthetic || !ner_decoder::is_valid_frame(&frame)
+                || frame.width != sw || frame.height != sh
+            {
+                lost_reason = Some(format!("invalid or changed frame at index {i}"));
+                final_state = TrackingState::Failed;
+                break;
+            }
             if cancel_flag.load(Ordering::Relaxed) || is_superseded() {
                 cancelled = true;
                 break;
@@ -557,8 +635,11 @@ pub(crate) async fn octavius_mask_track_sequence(
         // not superseded. Cancelled or superseded runs abort their temp dir so
         // partial frames never overwrite a prior valid set or race a newer run.
         let superseded = is_superseded() || cancel_flag.load(Ordering::Relaxed);
-        if cancelled || superseded {
+        if cancelled || superseded || final_state == TrackingState::Failed {
             stager.abort();
+            if final_state == TrackingState::Failed {
+                return Err(lost_reason.unwrap_or_else(|| "Mask tracking failed".into()));
+            }
         } else {
             let assets_root = match crate::commands::mattes::matte_asset_root(
                 &base,
@@ -571,15 +652,24 @@ pub(crate) async fn octavius_mask_track_sequence(
                     return Err(e);
                 }
             };
-            if stager.finish(&assets_root).is_ok() {
-                app_state
-                    .matte_cache
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .invalidate_mask(&matte_set_id);
-                // Step 5: Refresh native preview matte provider.
-                let _ = crate::commands::mattes::sync_preview_matte(app_state, true);
+            // Publication belongs to the exact project snapshot used for inference.
+            // Keep replacement and content edits outside this final ownership check.
+            let store = app_state.store.lock();
+            if store.epoch() != epoch || store.revision() != revision
+                || cancel_flag.load(Ordering::Relaxed) || is_superseded()
+            {
+                stager.abort();
+                return Ok(cancelled_track_sequence_response(matte_set_id, matte_version));
             }
+            stager.finish(&assets_root).map_err(|e| format!("Publish matte set: {e}"))?;
+            drop(store);
+            app_state
+                .matte_cache
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .invalidate_mask(&matte_set_id);
+            // Step 5: Refresh native preview matte provider.
+            let _ = crate::commands::mattes::sync_preview_matte(app_state, true);
         }
 
         if let Some(span) = mds_span {

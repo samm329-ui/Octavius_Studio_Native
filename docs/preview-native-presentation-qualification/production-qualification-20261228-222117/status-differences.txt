@@ -1,0 +1,11 @@
+
+InputObject                                                                                   SideIndicator
+-----------                                                                                   -------------
+? docs/octavius-connection-map-2026-12-28/animation-panels-qualification/README.md            =>
+? docs/octavius-connection-map-2026-12-28/animation-panels-qualification/architecture.md      =>
+? docs/octavius-connection-map-2026-12-28/animation-panels-qualification/connection-matrix.md =>
+? docs/octavius-connection-map-2026-12-28/animation-panels-qualification/panel-inventory.md   =>
+? docs/octavius-connection-map-2026-12-28/animation-panels-qualification/qualification.md     =>
+? docs/animation-panels-qualification/README.md                                               <=
+? docs/animation-panels-qualification/architecture.md                                         <=
+

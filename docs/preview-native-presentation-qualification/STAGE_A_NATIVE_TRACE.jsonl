@@ -1,0 +1,5 @@
+{"event":"visibility_request","fields":{"attached":true,"visible":true},"timestamp_ms":1798469822276}
+{"event":"visibility_request","fields":{"attached":true,"visible":true},"timestamp_ms":1798469822774}
+{"event":"present_outcome","fields":{"device_generation":1,"error":null,"frame_index":0,"height":360,"outcome":"presented","width":640},"timestamp_ms":1798469823494}
+{"event":"visibility_transition","fields":{"desired":true},"timestamp_ms":1798469823495}
+{"event":"win32_visibility","fields":{"actual":true,"requested":true},"timestamp_ms":1798469823496}

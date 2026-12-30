@@ -1,25 +1,16 @@
+import { setAudioSessionToken } from "../bridge/audio-session-owner";
 /**
  * player/native-audio-driver.ts
  * ─────────────────────────────────────────────────────────────────────────────
  * Phase 9 wiring — drives the native audio SESSION alongside the video
  * transport so sound follows playhead, seek, pause and stop natively.
  *
- * DOUBLE-AUDIO INVARIANT (why no mute arbitration): each clip is playable
- * by at most one engine, and both engines fail closed on the other's
- * addressing. Blob/OPFS rows carry `blob:`/`asset://` sources the native
- * mixer cannot resolve against the filesystem (per-clip skip); native rows
- * carry filesystem paths the web fetch/OPFS path cannot play (silent).
- * So driving both transports plays each clip at most once. If a row ever
- * carries BOTH a live web source and a native path, that is a migration
- * bug: it is reported loudly here, never silently doubled.
+ * The native session owns desktop playback. Web URLs may still be present
+ * for source preview and other UI features. Native playback resolves the
+ * native path without starting a Web Audio playback graph.
  *
- * VOLUME/FADE OWNERSHIP: per-clip `details.volume` percent and
- * `fadeInMs`/`fadeOutMs` are baked into the mixed buffer at `load()` time
- * (see `audio_export.rs` snapshot semantics — the same source the export
- * path reads). This driver therefore never maps the slider onto the sink
- * master gain (that would double-apply). The `setVolume`/`setFade` legs
- * stay API-complete for explicit master control; no per-tick producer is
- * invented for them.
+ * Per-clip volume and fades belong to the native mixer. Master gain is
+ * separate so clip gain is not applied twice.
  *
  * FRESHNESS: the buffer is re-rendered lazily on play when the Lock 3
  * revision observed since the last load has advanced — content edits bump
@@ -75,11 +66,9 @@ function isAssetProtocolAlias(src: unknown): boolean {
 	);
 }
 
-/** Loud double-coverage check: a clip carrying both a genuinely web-playable
- * source and a native path would play through both engines. Reports (Lock 7)
- * and returns true so the caller can stand the web engine down for that
- * gesture instead of doubling.
- */
+/** Diagnostic for clips with both a native path and independent web metadata.
+ * Desktop playback has one native audio authority. This is not a reason to
+ * disable the session for every clip. */
 export function hasDoubleCoveredClips(): boolean {
 	const state = engineStore.getState();
 	const clips = Object.values(state.clips ?? {});
@@ -87,7 +76,8 @@ export function hasDoubleCoveredClips(): boolean {
 		const details = (clip as { details?: Record<string, unknown> }).details ?? {};
 		const webSrc =
 			["objectUrl", "previewUrl"].some(
-				(key) => typeof details[key] === "string" && (details[key] as string).length > 0,
+				(key) => typeof details[key] === "string" && (details[key] as string).length > 0 &&
+					!isAssetProtocolAlias(details[key]),
 			) ||
 			(typeof details["src"] === "string" &&
 				(details["src"] as string).length > 0 &&
@@ -102,57 +92,73 @@ export function hasDoubleCoveredClips(): boolean {
 /** Re-render the sink buffer when project truth has moved since the load. */
 let pendingAudioLoad: Promise<boolean> | null = null;
 let audioLoadCooldownUntilMs = 0;
+// Hydration can supersede a create even when the observed revision has not
+// changed. Fence both the revision and the project lifetime.
+let audioPlanEpoch = 0;
+let pendingAudioLoadEpoch = -1;
+let pendingAudioLoadRevision = -1;
 
 async function ensureFreshBuffer(followTransport: boolean): Promise<boolean> {
-	const currentRevision = audioRevisionWatermark();
-	if (
-		loadedRevision === currentRevision &&
-		loadedRevision !== -1
-	) {
-		return true;
-	}
-	if (pendingAudioLoad) {
-		// The in-flight load may be for a structural revision that is now
-		// superseded. Let it settle, but never report it fresh for the newer
-		// revision; the caller's next play (or the structural retry below)
-		// will create the replacement.
-		const result = await pendingAudioLoad;
-		return result && loadedRevision === currentRevision;
-	}
-	if (Date.now() < audioLoadCooldownUntilMs) {
-		return Promise.resolve(false);
-	}
-	pendingAudioLoad = (async () => {
-		try {
-			// Empty string is the documented contract: the session create
-			// resolves "" to the active project's assets dir.
-			await nativeAudioTransport.sessionCreate("", followTransport);
-			if (audioRevisionWatermark() !== currentRevision) {
-				// A structural edit landed while `create` was resolving. The
-				// shell's own revision gate rejects the stale install; even if
-				// an older shell installed it, never bless it as current.
-				loadedRevision = -1;
-				return false;
-			}
-			loadedRevision = currentRevision;
-			audioLoadCooldownUntilMs = 0;
-			return true;
-		} catch (error: unknown) {
-			if (audioRevisionWatermark() !== currentRevision) {
-				// The shell correctly rejected a session for a plan that a
-				// newer edit already superseded. That is not a device/load
-				// failure: the coalesced rebuild must retry immediately.
-				loadedRevision = -1;
-				return false;
-			}
-			reportAudioError(error);
-			audioLoadCooldownUntilMs = Date.now() + 2000;
-			return false;
-		}
-	})().finally(() => {
-		pendingAudioLoad = null;
-	});
-	return pendingAudioLoad;
+  for (;;) {
+    if (!installed) return false;
+    const currentRevision = audioRevisionWatermark();
+    const epoch = audioPlanEpoch;
+    if (loadedRevision === currentRevision && loadedRevision !== -1) return true;
+
+    if (pendingAudioLoad) {
+      const samePlan = pendingAudioLoadEpoch === epoch &&
+        pendingAudioLoadRevision === currentRevision;
+      const result = await pendingAudioLoad;
+      if (epoch !== audioPlanEpoch || currentRevision !== audioRevisionWatermark() || !samePlan) {
+        continue;
+      }
+      return result && loadedRevision === currentRevision;
+    }
+    if (Date.now() < audioLoadCooldownUntilMs) return false;
+
+    pendingAudioLoadEpoch = epoch;
+    pendingAudioLoadRevision = currentRevision;
+    pendingAudioLoad = (async () => {
+      try {
+        const session = await nativeAudioTransport.sessionCreate("", followTransport);
+        if (!session) throw new Error("Native audio session is unavailable");
+        if (epoch !== audioPlanEpoch || audioRevisionWatermark() !== currentRevision) {
+          loadedRevision = -1;
+          return false;
+        }
+        setAudioSessionToken(session.sessionToken ?? null);
+        loadedRevision = currentRevision;
+        audioLoadCooldownUntilMs = 0;
+        return true;
+      } catch (error: unknown) {
+        if (epoch !== audioPlanEpoch || audioRevisionWatermark() !== currentRevision) {
+          loadedRevision = -1;
+          return false;
+        }
+        reportAudioError(error);
+        audioLoadCooldownUntilMs = Date.now() + 2000;
+        return false;
+      }
+    })().finally(() => {
+      pendingAudioLoad = null;
+    });
+    const result = await pendingAudioLoad;
+    if (epoch !== audioPlanEpoch || currentRevision !== audioRevisionWatermark()) continue;
+    return result;
+  }
+}
+
+// A Play can arrive during a superseded create or a transient failure.
+// Preserve the latest intent through bounded retries.
+async function prepareAudioForPlay(followTransport: boolean, request: number): Promise<boolean> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (request !== audioIntent) return false;
+    if (await ensureFreshBuffer(followTransport)) return request === audioIntent;
+    if (request !== audioIntent || !installed || attempt === 2) return false;
+    const delay = Math.max(120, audioLoadCooldownUntilMs - Date.now());
+    await new Promise<void>((resolve) => setTimeout(resolve, delay));
+  }
+  return false;
 }
 
 /**
@@ -189,7 +195,10 @@ function scheduleStructureRebuild(delayMs = 120): void {
 export function notifyNativeAudioStructure(audioRevision: number): void {
 	if (!Number.isFinite(audioRevision) || audioRevision <= knownAudioRevision) return;
 	knownAudioRevision = audioRevision;
+	setAudioSessionToken(null);
 	loadedRevision = -1;
+	audioPlanEpoch += 1;
+	audioLoadCooldownUntilMs = 0;
 	if (structureRebuildTimer !== null) {
 		clearTimeout(structureRebuildTimer);
 		structureRebuildTimer = null;
@@ -225,8 +234,11 @@ export function driveNativeAudio(intent: NativeAudioIntent): Promise<boolean> {
 		return Promise.resolve(false);
 	}
 	recordExecution("timeline.audio", "native", `intent:${intent.type}`);
-	const request = ++audioIntent;
 	const followTransport = isNativeTransportDriving();
+	// The native transport retargets an in-flight create to the live playhead.
+	// A seek must not cancel the Play that is waiting for that create.
+	if (intent.type === "seek" && followTransport) return Promise.resolve(true);
+	const request = ++audioIntent;
 
 	// The verdict is REVISED rather than re-recorded: one gesture is one
 	// invocation, and re-recording would double-count it.
@@ -248,14 +260,9 @@ export function driveNativeAudio(intent: NativeAudioIntent): Promise<boolean> {
 	switch (intent.type) {
 		case "play": {
 			const playIssuedAt = Date.now();
-			if (hasDoubleCoveredClips()) {
-				console.error(
-					"[octavius] native audio: a clip carries both a web source and a native path; standing down the native sink for this gesture to avoid double audio.",
-				);
-				reviseExecution("timeline.audio", "degraded", "double-covered-clip");
-				return Promise.resolve(false);
-			}
-			return ensureFreshBuffer(followTransport).then((fresh) => {
+			// Native playback resolves nativePath first. Web URLs retained for
+			// source preview do not start a second audio engine.
+			return prepareAudioForPlay(followTransport, request).then((fresh) => {
 				if (!fresh) return standDown("native-buffer-unavailable");
 				if (request !== audioIntent) {
 					if (isNativeShell()) {
@@ -271,7 +278,21 @@ export function driveNativeAudio(intent: NativeAudioIntent): Promise<boolean> {
 					pvLog(`audio play issued ${Date.now() - playIssuedAt}ms after intent (buffer load)`);
 				}
 				// Use the native session play — no Web Audio graph.
-				return dispatch(nativeAudioTransport.sessionPlay(followTransport));
+				return nativeAudioTransport.sessionPlay(followTransport).then(
+					(status) => {
+						if (!status) return standDown("native-audio-session-unavailable");
+						if (status === "buffering") {
+							reviseExecution("timeline.audio", "degraded", "native-audio-buffering");
+						}
+						// This confirms the native request was accepted. Device
+						// playback is observed through session diagnostics.
+						return true;
+					},
+					(error: unknown) => {
+						reportAudioError(error);
+						return standDown("native-audio-dispatch-failed");
+					},
+				);
 			});
 		}
 		case "pause": {
@@ -335,7 +356,10 @@ export function installNativeAudioDriver(): () => void {
 export function uninstallNativeAudioDriver(): void {
 	if (!installed) return;
 	installed = false;
+	setAudioSessionToken(null);
 	loadedRevision = -1;
+	audioPlanEpoch += 1;
+	audioLoadCooldownUntilMs = 0;
 	if (structureRebuildTimer !== null) {
 		clearTimeout(structureRebuildTimer);
 		structureRebuildTimer = null;
@@ -360,10 +384,17 @@ export function isNativeAudioDriving(): boolean {
  * re-render even if no `project-changed` event has landed yet.
  */
 export function markNativeAudioStale(): void {
+	setAudioSessionToken(null);
 	loadedRevision = -1;
+	audioPlanEpoch += 1;
+	audioLoadCooldownUntilMs = 0;
 	if (structureRebuildTimer !== null) {
 		clearTimeout(structureRebuildTimer);
 		structureRebuildTimer = null;
+	}
+	if (installed) {
+		void nativeAudioTransport.sessionPause().catch(reportAudioError);
+		scheduleStructureRebuild();
 	}
 }
 
@@ -388,8 +419,11 @@ export function getNativeAudioLoadedRevision(): number {
 
 /** Test-only reset of module watermarks and any coalesced structural rebuild. */
 export function __resetNativeAudioDriverForTests(): void {
+  setAudioSessionToken(null);
 	loadedRevision = -1;
 	knownAudioRevision = 0;
+	audioPlanEpoch += 1;
+	audioLoadCooldownUntilMs = 0;
 	if (structureRebuildTimer !== null) {
 		clearTimeout(structureRebuildTimer);
 		structureRebuildTimer = null;

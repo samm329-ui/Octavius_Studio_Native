@@ -1,0 +1,20 @@
+   --> src\commands\media.rs:362:4
+    |
+362 | fn project_ingest_source_with_cancel(
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `contained_existing_dir` is never used
+  --> src\commands\path_guard.rs:40:15
+   |
+40 | pub(crate) fn contained_existing_dir(root: &Path, dir: &Path) -> Result<PathBuf, String> {
+   |               ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `octavius-qualification-20f1486a4cba` (lib) generated 21 warnings (run `cargo fix --lib -p octavius-qualification-20f1486a4cba` to apply 2 suggestions)
+    Finished `dev` profile [unoptimized] target(s) in 2m 48s
+       Built application at: D:\octavius-tauri-target\debug\octavius-qualification-20f1486a4cba.exe
+        Info Patching D:\octavius-tauri-target\debug\octavius-qualification-20f1486a4cba.exe with bundle type information: nsis
+        Info Target: x64
+     Running makensis to produce D:\octavius-tauri-target\debug\bundle\nsis\Octavius Qualification 20f1486a4cba_0.1.0_x64-setup.exe
+    Finished 1 bundle at:
+        D:\octavius-tauri-target\debug\bundle\nsis\Octavius Qualification 20f1486a4cba_0.1.0_x64-setup.exe
+

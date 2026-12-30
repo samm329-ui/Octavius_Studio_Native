@@ -34,6 +34,9 @@ import {
 	type KeyframeTrack,
 	type Project,
 } from "../engine/engine-core";
+import { clipIsReversed, clipSourceRate } from "../engine/trim-logic";
+import { splitKeyframeTracks } from "../engine/engine-core/split-keyframes";
+import { sourceTimeForDisplay } from "../engine/keyframe-engine/source-time";
 import {
 	addClip,
 	clearKeyframesForClip,
@@ -55,37 +58,22 @@ type KeyframeBag = Record<string, KeyframeTrack>;
  * Malformed authored data rejects the gesture instead of silently discarding it.
  */
 function partitionKeyframeBag(
-	bag: KeyframeBag | undefined,
-	headEnd: number,
-	tailStart: number,
+  bag: KeyframeBag | undefined, headEnd: number, tailStart: number,
 ): { head: KeyframeBag; tail: KeyframeBag } {
-	const head: KeyframeBag = {};
-	const tail: KeyframeBag = {};
-	if (!bag) return { head, tail };
-	for (const [property, track] of Object.entries(bag)) {
-		const keys = (track as { keyframes?: unknown })?.keyframes;
-		if (!Array.isArray(keys)) {
-			throw new Error(`Malformed keyframe track '${property}': keyframes is not an array; edit rejected`);
-		}
-		const left: KeyframeTrack["keyframes"] = [];
-		const right: KeyframeTrack["keyframes"] = [];
-		for (const key of keys as KeyframeTrack["keyframes"]) {
-			if (typeof key?.time !== "number" || !Number.isFinite(key.time)) {
-				throw new Error(`Malformed keyframe in track '${property}': time is not finite; edit rejected`);
-			}
-			if (key.time <= headEnd) left.push(key);
-			else if (key.time >= tailStart) right.push({ ...key, time: key.time - tailStart });
-		}
-		if (left.length === 0 && right.length === 0) {
-			// Preserve track metadata on both possible survivors.
-			head[property] = track;
-			tail[property] = track;
-			continue;
-		}
-		if (left.length) head[property] = { ...track, keyframes: left };
-		if (right.length) tail[property] = { ...track, keyframes: right };
-	}
-	return { head, tail };
+  if (!bag) return { head: {}, tail: {} };
+  if (bag.timeRemap?.keyframes?.length) throw new Error("Partial overwrite of animated speed requires a rebased curve");
+  const split = (time: number) => {
+    const plan = splitKeyframeTracks(bag, time, 0);
+    if (!plan) throw new Error("Unsupported or malformed animated curve; overwrite rejected");
+    return plan;
+  };
+  const head = Number.isFinite(headEnd) ? split(headEnd).left : {};
+  const tail = Number.isFinite(tailStart) ? split(tailStart).right : {};
+  for (const [property, track] of Object.entries(tail)) {
+    const authored = bag[property]?.keyframes.find(key => key.time === tailStart);
+    if (authored && track.keyframes.length) track.keyframes[0] = { ...track.keyframes[0], id: authored.id };
+  }
+  return { head, tail };
 }
 
 /** Legacy keyframeIds projection must name only the keys this piece owns. */
@@ -110,41 +98,85 @@ function trimOf(clip: Clip): TrimRange {
 	return clip.trim ?? { from: 0, to: clip.display.to - clip.display.from };
 }
 
-/** Source offset of display time `t` for a clip (D-07: honors speed & reverse). */
-function sourceAt(clip: Clip, t: number): number {
+/** Source interval for a surviving display window, in ascending order. */
+function sourceWindow(clip: Clip, display: TrimRange): TrimRange {
 	const trim = trimOf(clip);
-	const speed = Math.abs(Number((clip.details as Record<string, unknown> | undefined)?.speed ?? 1));
-	const reverse = (clip.details as Record<string, unknown> | undefined)?.reverse === true;
-	const rel = Math.max(0, t - clip.display.from) * (Number.isFinite(speed) ? speed : 1);
-	return reverse ? trim.to - rel : trim.from + rel;
+	const reverse = clipIsReversed(clip);
+	const speed = clipSourceRate(clip);
+	if (![trim.from, trim.to, speed].every(Number.isFinite) || trim.to <= trim.from) {
+		throw new Error(`Invalid source window for clip '${clip.id}'`);
+	}
+	const boundary = (time: number): number => {
+		if (time <= clip.display.from) return reverse ? trim.to : trim.from;
+		if (time >= clip.display.to) return reverse ? trim.from : trim.to;
+		const value = sourceTimeForDisplay({
+			displayMs: time, clipStartMs: clip.display.from,
+			trimFrom: trim.from, trimTo: trim.to, speed, reverse,
+		});
+		return Math.min(trim.to, Math.max(trim.from, value));
+	};
+	const first = boundary(display.from);
+	const last = boundary(display.to);
+	if (!Number.isFinite(first) || !Number.isFinite(last) || first === last) {
+		throw new Error(`Cannot map overwrite source window for clip '${clip.id}'`);
+	}
+	return { from: Math.min(first, last), to: Math.max(first, last) };
 }
 
-/** Linked clips covering exactly the same display range (audio companions). */
+/** Linked companions within the native overwrite boundary epsilon.
+ * The link-group ID is required, so nearby unrelated clips are never included.
+ */
 function linkedPeers(state: Project, clip: Clip): Clip[] {
 	if (!clip.linkGroupId) return [];
 	return (Object.values(state.clips) as Clip[]).filter(
 		(peer) =>
 			peer.id !== clip.id &&
 			peer.linkGroupId === clip.linkGroupId &&
-			peer.display.from === clip.display.from &&
-			peer.display.to === clip.display.to,
+			Math.abs(peer.display.from - clip.display.from) < EPSILON_MS &&
+			Math.abs(peer.display.to - clip.display.to) < EPSILON_MS,
 	);
+}
+
+/** Keep only the fades attached to the original outer edges. */
+function pieceDetails(clip: Clip, display: TrimRange): Clip["details"] {
+    const duration = clip.display.to - clip.display.from;
+    const fade = (camel: string, snake: string): number => {
+        const value = clip.details?.[camel] ?? clip.details?.[snake];
+        return typeof value === "number" ? Math.max(0, value) : 0;
+    };
+    const fadeIn = fade("fadeInMs", "fade_in_ms");
+    const fadeOut = fade("fadeOutMs", "fade_out_ms");
+    for (const cut of [display.from - clip.display.from, display.to - clip.display.from]) {
+        if (cut > 0 && cut < duration && (cut < fadeIn || cut > duration - fadeOut)) {
+            throw new Error(`Overwrite cuts inside a fade for clip '${clip.id}'`);
+        }
+    }
+    const details = { ...clip.details };
+    if (display.from > clip.display.from) {
+        for (const key of ["fadeInMs", "fade_in_ms"]) if (key in details) details[key] = 0;
+    }
+    if (display.to < clip.display.to) {
+        for (const key of ["fadeOutMs", "fade_out_ms"]) if (key in details) details[key] = 0;
+    }
+    return details;
 }
 
 function trimCommand(clip: Clip, display: { from: number; to: number }): EditorCommand {
 	return updateClipProperties(clip.id, {
 		display,
-		trim: { from: sourceAt(clip, display.from), to: sourceAt(clip, display.to) },
+		trim: sourceWindow(clip, display),
+		details: pieceDetails(clip, display),
 	});
 }
 
 function tailPiece(clip: Clip, from: number, linkGroupId: string | undefined): Clip {
-	const trim = trimOf(clip);
+	const display = { from, to: clip.display.to };
 	return {
 		...clip,
 		id: nanoid(),
-		display: { from, to: clip.display.to },
-		trim: { from: sourceAt(clip, from), to: trim.to },
+		display,
+		trim: sourceWindow(clip, display),
+		details: pieceDetails(clip, display),
 		linkGroupId,
 	};
 }
@@ -182,9 +214,15 @@ export function planOverwriteCommands(
 			if (overlapEnd - overlapStart <= EPSILON_MS) continue;
 
 			const group = [neighbor, ...linkedPeers(state, neighbor)];
-			// A link group is rewritten as a unit; never partially rewrite one
-			// because a companion sits on a locked track.
-			if (group.some((member) => state.tracks[member.trackId]?.locked === true)) continue;
+			// Content commands can expand a link group even when its members have
+			// different display bounds. Reject the whole plan if any such member
+			// is locked; skipping it would leave the moved clip overlapping it.
+			const linkedMembers = neighbor.linkGroupId
+				? Object.values(state.clips).filter((member) => member.linkGroupId === neighbor.linkGroupId)
+				: [neighbor];
+			if (linkedMembers.some((member) => state.tracks[member.trackId]?.locked === true)) {
+				throw new Error("Overwrite requires editing a linked clip on a locked track");
+			}
 			for (const member of group) handled.add(member.id);
 
 			const coversWhole =
@@ -196,6 +234,11 @@ export function planOverwriteCommands(
 				continue;
 			}
 
+			for (const member of group) {
+				if ((state.keyframesByClip?.[member.id]?.timeRemap?.keyframes?.length ?? 0) > 1) {
+					throw new Error(`Partial overwrite of animated speed requires a rebased curve for clip '${member.id}'`);
+				}
+			}
 			const coversHead = neighbor.display.from < laneStart;
 			const coversTail = neighbor.display.to > laneEnd;
 

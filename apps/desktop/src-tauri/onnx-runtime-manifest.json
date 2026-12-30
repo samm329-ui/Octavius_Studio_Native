@@ -1,0 +1,26 @@
+{
+  "architecture": "win-x64",
+  "archives": [
+    {
+      "name": "ort.nupkg",
+      "url": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime.directml/1.17.3/microsoft.ml.onnxruntime.directml.1.17.3.nupkg",
+      "sha256": "e9fe071c1e80b8da7a911f205774fcc8cf3495bfed86c24d88c21fea766cf047",
+      "files": [
+        {"source": "runtimes/win-x64/native/onnxruntime.dll", "target": "onnxruntime.dll", "sha256": "e268219a33cf3898c16ae364efc79a4a656c87d2ee67fd872b079aca769fd97e"},
+        {"source": "LICENSE", "target": "licenses/onnxruntime-LICENSE.txt", "sha256": "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674"},
+        {"source": "ThirdPartyNotices.txt", "target": "licenses/onnxruntime-ThirdPartyNotices.txt", "sha256": "986101973ef6af459c36845f626791da4c9ae52bdad4a980989af2c6a5cb5a61"}
+      ]
+    },
+    {
+      "name": "directml.nupkg",
+      "url": "https://api.nuget.org/v3-flatcontainer/microsoft.ai.directml/1.13.1/microsoft.ai.directml.1.13.1.nupkg",
+      "sha256": "a38cef0d59f314fbcc0cd6551c5a762db7cfdaf8a977f85df32a0b1e279d3ba7",
+      "files": [
+        {"source": "bin/x64-win/DirectML.dll", "target": "DirectML.dll", "sha256": "5ab77cc5db8e1544d386fd28586598317da8dcbef098fb86d8d8a60e739e0e5d"},
+        {"source": "LICENSE.txt", "target": "licenses/DirectML-LICENSE.txt", "sha256": "a05138e3a085ff60a44881eedfa58dccb03ecc1d7b1f6ae888418e8c2fec4b8d"},
+        {"source": "LICENSE-CODE.txt", "target": "licenses/DirectML-LICENSE-CODE.txt", "sha256": "903df5512f7d02609fed0c780a9b704f5a3eeb6e4d84ebe42a29845c81899a3c"},
+        {"source": "ThirdPartyNotices.txt", "target": "licenses/DirectML-ThirdPartyNotices.txt", "sha256": "2c95795c13ff48a58b6ed916f37901c23d964b5d9d601af422f17ad2172e7950"}
+      ]
+    }
+  ]
+}

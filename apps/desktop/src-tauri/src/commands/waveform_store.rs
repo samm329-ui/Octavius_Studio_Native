@@ -9,7 +9,7 @@ use std::{
     time::SystemTime,
 };
 
-const VERSION: u32 = 1;
+const VERSION: u32 = 3;
 const MAX_CHUNK: u64 = 32 * 1024 * 1024;
 const DISK_BUDGET: u64 = 512 * 1024 * 1024;
 static STORE_LOCK: LazyLock<parking_lot::Mutex<()>> = LazyLock::new(Default::default);
@@ -75,6 +75,54 @@ fn source_hash(
     Ok(hash)
 }
 
+fn fast_large_file_fingerprint(
+    path: &Path,
+    id: &(PathBuf, u64, SystemTime),
+    cancel: &dyn Fn() -> bool,
+) -> Result<String, String> {
+    if let Some(hash) = HASHES.lock().get(id).cloned() {
+        return Ok(hash);
+    }
+    use std::io::{Read, Seek, SeekFrom};
+    const EDGE: u64 = 1024 * 1024;
+    let mut file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut digest = Sha256::new();
+    digest.update(b"fast-v1:");
+    digest.update(id.1.to_le_bytes());
+    let mtime_ns = id
+        .2
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    digest.update(mtime_ns.to_le_bytes());
+    let mut buf = vec![0_u8; EDGE as usize];
+    if cancel() {
+        return Err("waveform analysis cancelled".into());
+    }
+    let head = file.read(&mut buf).map_err(|e| e.to_string())?;
+    digest.update(&buf[..head]);
+    if id.1 > EDGE {
+        if cancel() {
+            return Err("waveform analysis cancelled".into());
+        }
+        let tail_start = id.1.saturating_sub(EDGE);
+        file.seek(SeekFrom::Start(tail_start))
+            .map_err(|e| e.to_string())?;
+        let tail = file.read(&mut buf).map_err(|e| e.to_string())?;
+        digest.update(&buf[..tail]);
+    }
+    let hash = hex::encode(digest.finalize());
+    if identity(path)? != *id {
+        return Err("waveform source changed during hashing".into());
+    }
+    let mut hashes = HASHES.lock();
+    if hashes.len() >= 128 {
+        hashes.clear();
+    }
+    hashes.insert(id.clone(), hash.clone());
+    Ok(hash)
+}
+
 fn valid(level: &ChannelWaveformLevel) -> bool {
     level.sample_rate > 0
         && level.frames_per_bucket > 0
@@ -100,25 +148,22 @@ pub fn load_or_analyze(
     start: f64,
     end: f64,
     buckets: usize,
-    visible: bool,
+    audio_stream: Option<usize>,
+    _visible: bool,
     cancel: &dyn Fn() -> bool,
 ) -> Result<ChannelWaveformLevel, String> {
     let id = identity(path)?;
-    // A first viewport must not wait for a full-file fingerprint on large
-    // media. Background analysis can populate the persistent cache later.
-    if visible && id.1 > 32 * 1024 * 1024 && !HASHES.lock().contains_key(&id) {
-        let level = ner_audio::analysis::channel_waveform::decode_range_to_channel_waveform(
-            path, start, end, buckets, cancel,
-        ).map_err(|e| format!("waveform decode failed: {e:#}"))?;
-        if cancel() || identity(path)? != id {
-            return Err("waveform source changed or cancelled".into());
-        }
-        return Ok(level);
-    }
-    let hash = source_hash(path, &id, cancel)?;
+    let hash = if id.1 > 32 * 1024 * 1024 {
+        // Fast bounded fingerprint for large media (size + mtime + first/last 1 MiB)
+        // so large files still hit the persistent disk cache on first visible paint
+        // instead of re-decoding on every viewport open or restart.
+        fast_large_file_fingerprint(path, &id, cancel)?
+    } else {
+        source_hash(path, &id, cancel)?
+    };
     let key = hex::encode(Sha256::digest(
         format!(
-            "v{VERSION}|{hash}|auto-audio-stream|{}|{}|{buckets}|f32-per-channel",
+            "v{VERSION}|{hash}|audio-stream:{audio_stream:?}|ch:native|{}|{}|{buckets}|f32-per-channel",
             start.to_bits(), end.to_bits()
         )
         .as_bytes(),
@@ -137,8 +182,8 @@ pub fn load_or_analyze(
             }
         }
     }
-    let level = ner_audio::analysis::channel_waveform::decode_range_to_channel_waveform(
-        path, start, end, buckets, cancel,
+    let level = ner_audio::analysis::channel_waveform::decode_range_to_channel_waveform_on_stream(
+        path, start, end, buckets, audio_stream, cancel,
     )
     .map_err(|e| format!("waveform decode failed: {e:#}"))?;
     if cancel() || identity(path)? != id {

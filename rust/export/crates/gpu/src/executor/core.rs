@@ -90,6 +90,7 @@ impl RenderGraphExecutor {
             pipeline_builds: std::cell::Cell::new(0),
             upload_scratch: std::cell::RefCell::new(Vec::new()),
             texture_pool: std::cell::RefCell::new(HashMap::new()),
+            pool_fence: std::cell::RefCell::new(Some(Arc::new(std::sync::atomic::AtomicBool::new(true)))),
             batch: Arc::new(std::sync::Mutex::new(SubmissionBatchState::default())),
             uniform_ring: std::cell::RefCell::new(None),
             node_timings: GpuNodeTimings::default(),
@@ -199,16 +200,110 @@ impl RenderGraphExecutor {
         self.node_timings
     }
 
-    /// Execute the render graph completely on the GPU and return the final composited texture.
-    ///
-    /// This bypasses CPU readback entirely, enabling zero-copy GPU presentation.
+    /// How long one frame may wait for another executor to release VRAM.
+    /// Bounded so a busy preview can never turn an export into an unbounded
+    /// stall, and a starved preview can still fall back to the CPU path.
+    const VRAM_ADMISSION_WAIT: std::time::Duration = std::time::Duration::from_millis(200);
+
+    /// Execute the render graph completely on the GPU and return the final
+    /// composited texture. This variant has no readback buffer to include in
+    /// the reservation; callers that read back use the leased path below.
     pub fn execute_to_textures(
         &mut self,
         graph: &RenderGraph,
         frame_providers: &HashMap<String, Arc<dyn FrameProvider>>,
         frame_idx: u64,
-        _exec_idx: usize,
+        exec_idx: usize,
     ) -> Result<(Arc<wgpu::Texture>, Option<Arc<wgpu::Texture>>)> {
+        self.execute_to_textures_with_lease(
+            graph,
+            frame_providers,
+            frame_idx,
+            exec_idx,
+            false,
+        )
+        .map(|(output, before, _lease)| (output, before))
+    }
+
+    /// Estimate the peak incremental VRAM needed by one graph execution.
+    ///
+    /// The executor keeps every node output alive until the graph finishes, so
+    /// the live set is proportional to node count rather than graph depth. The
+    /// extra three surfaces cover the composite accumulator, the output, and
+    /// one pass scratch target. Held media, the texture pool, and the readback
+    /// ring are already in the shared accounting base and are NOT charged here.
+    fn estimated_frame_vram_bytes(&self, graph: &RenderGraph, include_readback: bool) -> u64 {
+        let bytes_per_pixel: u64 = match graph.working_format {
+            WorkingFormat::Rgba16FloatLinear => 8,
+            WorkingFormat::Rgba8Srgb => 4,
+        };
+        let pixels = u64::from(graph.frame_width).saturating_mul(u64::from(graph.frame_height));
+        let surfaces = (graph.nodes.len() as u64).saturating_add(3);
+        let working = pixels.saturating_mul(bytes_per_pixel).saturating_mul(surfaces);
+        let readback = if include_readback {
+            pixels.saturating_mul(bytes_per_pixel)
+        } else {
+            0
+        };
+        working.saturating_add(readback)
+    }
+
+    /// Admit one frame against the process-wide VRAM budget.
+    ///
+    /// On denial, drop only reclaimable caches owned by this executor, then
+    /// retry once with the bounded wait. The second failure is final: callers
+    /// must not keep allocating, and the renderer's CPU fallback / export error
+    /// path is the defined behaviour.
+    fn admit_frame_vram(
+        &mut self,
+        graph: &RenderGraph,
+        include_readback: bool,
+    ) -> Result<ner_protocol::vram::VramReservation> {
+        let bytes = self.estimated_frame_vram_bytes(graph, include_readback);
+        if let Ok(lease) = ner_protocol::vram::try_reserve(bytes) {
+            return Ok(lease);
+        }
+
+        // Reclaim this executor's caches before asking another consumer to
+        // release. Clearing drops only cached Arc owners; live graph textures
+        // keep their own references and remain valid.
+        self.texture_pool.borrow_mut().clear();
+        self.pool_accounting.set(0);
+        self.last_good_media.clear();
+        self.last_good_media_order.clear();
+        self.last_good_media_bytes = 0;
+        self.held_media_accounting.set(0);
+
+        match ner_protocol::vram::reserve(bytes, Self::VRAM_ADMISSION_WAIT) {
+            Ok(lease) => Ok(lease),
+            Err(denied) => {
+                tracing::warn!(
+                    requested_bytes = bytes,
+                    app_budget_bytes = denied.app_budget_bytes,
+                    sampled_used_bytes = denied.used_bytes,
+                    gpu_accounted_bytes = denied.accounted_bytes,
+                    reserved_bytes = denied.reserved_bytes,
+                    "VRAM admission denied after cache reclamation"
+                );
+                anyhow::bail!("GPU VRAM admission denied for this frame: {denied}")
+            }
+        }
+    }
+
+    fn execute_to_textures_with_lease(
+        &mut self,
+        graph: &RenderGraph,
+        frame_providers: &HashMap<String, Arc<dyn FrameProvider>>,
+        frame_idx: u64,
+        _exec_idx: usize,
+        include_readback: bool,
+    ) -> Result<(
+        Arc<wgpu::Texture>,
+        Option<Arc<wgpu::Texture>>,
+        ner_protocol::vram::VramReservation,
+    )> {
+        let lease = self.admit_frame_vram(graph, include_readback)?;
+
         // SUBSYSTEM PROBE: GPU ENTER (opt-in diagnostic only)
         let stage_readback_enabled = std::env::var("OCTAVIUS_STAGE_READBACK").is_ok();
         if frame_idx == 0 && stage_readback_enabled {
@@ -228,7 +323,9 @@ impl RenderGraphExecutor {
 
         validate::validate(graph)?;
         if graph.working_format == WorkingFormat::Rgba16FloatLinear {
-            return self.execute_fp16_to_textures(graph, frame_providers, frame_idx);
+            let (output, before) =
+                self.execute_fp16_to_textures(graph, frame_providers, frame_idx)?;
+            return Ok((output, before, lease));
         }
         {
             let kinds: Vec<&str> = graph
@@ -391,7 +488,30 @@ impl RenderGraphExecutor {
             self.pool_accounting.set(pool_bytes as u64);
         }
 
-        Ok((output_texture, before_texture))
+        self.seal_pool_fence();
+        Ok((output_texture, before_texture, lease))
+    }
+
+    /// Gate reuse until all work submitted before the pool was sealed completes.
+    /// This polls without waiting. A failed batch leaves the pool sealed shut
+    /// until a later successful submission establishes a new fence.
+    pub(crate) fn pool_reuse_ready(&self) -> bool {
+        use std::sync::atomic::Ordering;
+        let fence = self.pool_fence.borrow().clone();
+        let Some(fence) = fence else { return false; };
+        if !fence.load(Ordering::Acquire) && !self.device.is_lost() {
+            self.device.device.poll(wgpu::Maintain::Poll);
+        }
+        fence.load(Ordering::Acquire) && !self.device.is_lost()
+    }
+
+    pub(crate) fn seal_pool_fence(&self) {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        if self.pool_fence.borrow().is_some() { return; }
+        let ready = Arc::new(AtomicBool::new(false));
+        let signal = ready.clone();
+        self.device.queue.on_submitted_work_done(move || signal.store(true, Ordering::Release));
+        *self.pool_fence.borrow_mut() = Some(ready);
     }
 
     /// This executor's pool byte budget for a tier (Phase 7): integrated
@@ -444,6 +564,7 @@ impl RenderGraphExecutor {
             return false;
         }
         bucket.push(texture);
+        *self.pool_fence.borrow_mut() = None;
         *total += 1;
         *pool_bytes += tex_bytes;
         true
@@ -485,6 +606,9 @@ impl RenderGraphExecutor {
             texture,
         ) {
             self.pool_accounting.set(pool_bytes as u64);
+            if lock_batch(&self.batch).depth == 0 {
+                self.seal_pool_fence();
+            }
         }
     }
 
@@ -704,8 +828,16 @@ impl RenderGraphExecutor {
         exec_idx: usize,
         readback: bool,
     ) -> Result<(Option<Vec<u8>>, Arc<wgpu::Texture>, Option<Arc<wgpu::Texture>>)> {
-        let (output_texture, before_texture) =
-            self.execute_to_textures(graph, frame_providers, frame_idx, exec_idx)?;
+        // Keep the frame lease alive through the readback: that staging buffer
+        // is incremental GPU memory too, and the estimate includes it.
+        let (output_texture, before_texture, _lease) = self
+            .execute_to_textures_with_lease(
+                graph,
+                frame_providers,
+                frame_idx,
+                exec_idx,
+                readback,
+            )?;
 
         let rgba = if readback {
             let t_readback = std::time::Instant::now();
@@ -725,7 +857,13 @@ impl RenderGraphExecutor {
         frame_idx: u64,
         exec_idx: usize,
     ) -> Result<Vec<u8>> {
-        let output_texture = self.execute_to_texture(graph, frame_providers, frame_idx, exec_idx)?;
+        let (output_texture, _before, _lease) = self.execute_to_textures_with_lease(
+            graph,
+            frame_providers,
+            frame_idx,
+            exec_idx,
+            true,
+        )?;
 
         // Presentation span: GPU→CPU readback of the composited frame. Timed
         // explicitly because it is the one cost every GPU frame pays that no

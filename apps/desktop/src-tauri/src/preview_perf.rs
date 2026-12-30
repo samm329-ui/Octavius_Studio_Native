@@ -77,8 +77,13 @@ pub struct GpuUsage {
     pub shared_gpu_memory_bytes: u64,
     /// VRAM currently in use, bytes.
     pub used_vram_bytes: u64,
-    /// The VRAM budget (dedicated + shared), bytes.
+    /// The adapter's nominal VRAM (dedicated + shared), bytes.
     pub vram_budget_bytes: u64,
+    /// The current per-process VRAM budget reported by DXGI, bytes. This is
+    /// the enforcement input for VRAM admission; zero means the driver did
+    /// not report a budget.
+    #[serde(default)]
+    pub process_vram_budget_bytes: u64,
     /// VRAM utilisation, in PER MILLE (0..=1000). This is MEMORY utilisation,
     /// not GPU busy time — a busy GPU with free VRAM is a different problem.
     pub vram_used_permille: u32,
@@ -316,6 +321,49 @@ fn sanitise_file_name(raw: &str) -> String {
 ///
 /// On a non-Windows host the sections come back zeroed rather than pretending
 /// to have measured something.
+/// Cadence for publishing the per-process VRAM budget used by renderer
+/// admission. This is intentionally independent of the opt-in telemetry
+/// sampler: admission must work in every normal desktop session.
+#[cfg(windows)]
+const VRAM_MONITOR_INTERVAL: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// Publish one GPU sample to the shared VRAM coordinator. A zero budget is
+/// ignored because it means the driver exposes no process budget, not that no
+/// VRAM exists.
+fn publish_vram_sample(gpu: &GpuUsage) {
+    if gpu.available && gpu.process_vram_budget_bytes > 0 {
+        ner_protocol::vram::publish_device_usage(
+            gpu.process_vram_budget_bytes,
+            gpu.used_vram_bytes,
+        );
+    }
+}
+
+/// Start the always-on VRAM budget monitor. Idempotent.
+pub fn start_vram_monitor() {
+    static STARTED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+    if STARTED.set(()).is_err() {
+        return;
+    }
+    #[cfg(windows)]
+    {
+        let spawned = std::thread::Builder::new()
+            .name("octavius-vram-monitor".to_string())
+            .spawn(|| loop {
+                let gpu = gpu_usage();
+                publish_vram_sample(&gpu);
+                std::thread::sleep(VRAM_MONITOR_INTERVAL);
+            });
+        if let Err(error) = spawned {
+            tracing::warn!(
+                target: "octavius_shell",
+                %error,
+                "VRAM budget monitor could not start; admission stays advisory"
+            );
+        }
+    }
+}
+
 pub fn capture_system_telemetry() -> SystemTelemetry {
     let mut telemetry = SystemTelemetry {
         captured_at_ms: ner_protocol::perf::now_ms(),
@@ -325,6 +373,7 @@ pub fn capture_system_telemetry() -> SystemTelemetry {
     {
         telemetry.system = win_sys::system_memory();
         telemetry.gpu = win_sys::gpu_usage();
+        publish_vram_sample(&telemetry.gpu);
         telemetry.self_process = win_sys::self_usage();
         telemetry.processes = win_sys::heaviest_processes(12);
     }
@@ -480,6 +529,7 @@ mod win_sys {
             };
             if queried.is_ok() {
                 usage.used_vram_bytes = info.CurrentUsage as u64;
+                usage.process_vram_budget_bytes = info.Budget as u64;
                 if usage.vram_budget_bytes == 0 {
                     usage.vram_budget_bytes = info.Budget as u64;
                 }

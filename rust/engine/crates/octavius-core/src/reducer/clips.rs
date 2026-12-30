@@ -389,6 +389,29 @@ pub(crate) fn clone_clip(project: &mut Project, clip_id: &str) -> bool {
     clone_clip_into_lane(project, clip_id, "below")
 }
 
+fn split_fade_supported(clip: &Clip, split_time_ms: f64) -> bool {
+    let duration = clip.display.to - clip.display.from;
+    let local = split_time_ms - clip.display.from;
+    let fade = |camel: &str, snake: &str| {
+        clip.details.get(camel).or_else(|| clip.details.get(snake))
+            .and_then(Value::as_f64).unwrap_or(0.0).max(0.0)
+    };
+    // A cut inside a fade needs the original envelope coordinates. Until that
+    // representation exists, refuse the whole linked split before mutation.
+    local >= fade("fadeInMs", "fade_in_ms")
+        && local <= duration - fade("fadeOutMs", "fade_out_ms")
+}
+
+fn clear_split_fade(clip: &mut Clip, names: [&str; 2]) {
+    if let Some(details) = clip.details.as_object_mut() {
+        for name in names {
+            if let Some(value) = details.get_mut(name) {
+                *value = Value::from(0);
+            }
+        }
+    }
+}
+
 pub(crate) fn split_clip(project: &mut Project, clip_id: &str, split_time_ms: f64) -> bool {
     split_clip_with_temp_ids(project, clip_id, split_time_ms, None)
 }
@@ -425,8 +448,25 @@ pub(crate) fn split_clip_with_temp_ids(
             }
         }
     }
-    if group_clips.is_empty() {
+    if group_clips.is_empty() || group_clips.iter().any(|c| !split_fade_supported(c, split_time_ms)) {
         return false;
+    }
+    // Plan every animated track before touching any linked clip.
+    let mut split_tracks = std::collections::HashMap::new();
+    let mut source_deltas = std::collections::HashMap::new();
+    for c in &group_clips {
+        let local = split_time_ms - c.display.from;
+        if let Some(source) = project.keyframes_by_clip.get(&c.id) {
+            if let Some(speed) = source.get("timeRemap").filter(|v|
+                v.get("keyframes").and_then(Value::as_array).is_some_and(|k| !k.is_empty())) {
+                let Some(delta) = split_speed_source_delta(speed, local) else { return false; };
+                source_deltas.insert(c.id.clone(), delta);
+            }
+            let Some(parts) = partition_keyframe_value(source, local, c.display.to - c.display.from) else {
+                return false;
+            };
+            split_tracks.insert(c.id.clone(), parts);
+        }
     }
     let is_multi = group_clips.len() > 1;
     let left_group = is_multi.then(|| uuid::Uuid::new_v4().to_string());
@@ -461,7 +501,9 @@ pub(crate) fn split_clip_with_temp_ids(
         // through the clip's rate, mirrored inside the trim window when
         // reversed — the inverse of resolve_source_time (source_time.rs).
         // Keyframe partitioning below stays in display-local time (delta).
-        let src_delta = delta * clip_source_rate(&original);
+        let src_delta = source_deltas.remove(&c.id)
+            .unwrap_or_else(|| delta * clip_source_rate(&original))
+            .clamp(0.0, (original.trim.to - original.trim.from).max(0.0));
         let (first_trim, second_trim) = if clip_is_reversed(&original) {
             let boundary = original.trim.to - src_delta;
             (
@@ -487,7 +529,7 @@ pub(crate) fn split_clip_with_temp_ids(
                 },
             )
         };
-        let first = Clip {
+        let mut first = Clip {
             id: first_id.clone(),
             display: TimeRange {
                 from: original.display.from,
@@ -498,7 +540,7 @@ pub(crate) fn split_clip_with_temp_ids(
             link_group_id: left_group.clone().or(original.link_group_id.clone()),
             ..original.clone()
         };
-        let second = Clip {
+        let mut second = Clip {
             id: second_id.clone(),
             display: TimeRange {
                 from: split_time_ms,
@@ -509,18 +551,17 @@ pub(crate) fn split_clip_with_temp_ids(
             link_group_id: right_group.clone().or(original.link_group_id),
             ..original
         };
+        clear_split_fade(&mut first, ["fadeOutMs", "fade_out_ms"]);
+        clear_split_fade(&mut second, ["fadeInMs", "fade_in_ms"]);
+        project.keyframes_by_clip.remove(&c.id);
+        if let Some((left, right)) = split_tracks.remove(&c.id) {
+            first.keyframe_ids = split_bag_key_ids(&left);
+            second.keyframe_ids = split_bag_key_ids(&right);
+            project.keyframes_by_clip.insert(first_id.clone(), left);
+            project.keyframes_by_clip.insert(second_id.clone(), right);
+        }
         project.clips.insert(first_id.clone(), first);
         project.clips.insert(second_id.clone(), second);
-        let source_keyframes = project.keyframes_by_clip.remove(&c.id);
-        if let Some(source) = source_keyframes {
-            let (left, right) = partition_keyframe_value(&source, delta);
-            if let Some(v) = left {
-                project.keyframes_by_clip.insert(first_id.clone(), v);
-            }
-            if let Some(v) = right {
-                project.keyframes_by_clip.insert(second_id.clone(), v);
-            }
-        }
         if let Some(track) = project.tracks.get_mut(&c.track_id) {
             track.clip_ids.retain(|id| id != &c.id);
             track.clip_ids.push(first_id.clone());

@@ -23,6 +23,7 @@ pub mod settings;
 pub mod timing;
 pub mod scheduler;
 pub mod ring;
+pub(crate) mod gpu_flight;
 pub mod tap;
 pub mod waker;
 pub mod snapshot;
@@ -38,3 +39,27 @@ pub use tap::*;
 pub use waker::*;
 pub use snapshot::*;
 pub use render::*;
+
+/// Materialize a GPU output on demand using its originating shared device.
+pub(crate) fn read_gpu_preview_rgba(
+    device: &ner_gpu::GpuDevice,
+    texture: &wgpu::Texture,
+    generation: Option<u64>,
+    width: u32,
+    height: u32,
+) -> Result<Vec<u8>, String> {
+    if device.is_lost() || generation != Some(device.generation())
+        || texture.width() != width || texture.height() != height
+    {
+        return Err("Preview GPU frame device or dimensions changed.".into());
+    }
+    let pixels = ner_gpu::readback_canonical(device, texture)
+        .and_then(|frame| Ok(frame.to_rgba8_srgb_straight()?.data))
+        .map_err(|error| error.to_string())?;
+    if (width as usize).checked_mul(height as usize).and_then(|n| n.checked_mul(4))
+        != Some(pixels.len())
+    {
+        return Err("Incomplete GPU preview readback.".into());
+    }
+    Ok(pixels)
+}

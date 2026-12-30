@@ -1,0 +1,78 @@
+{
+  "note": "Lexical call-site inventory, including inline test modules and possible comments. Excludes tests directories. Does not establish reachability, thread count or execution.",
+  "counts": {
+    "thread": 91,
+    "async_task": 15,
+    "blocking_worker": 28,
+    "supervised_thread": 10,
+    "process_constructor": 94
+  },
+  "owners": {
+    "desktop-shell": {
+      "thread": 41,
+      "async_task": 4,
+      "blocking_worker": 24,
+      "supervised_thread": 10,
+      "process_constructor": 14
+    },
+    "rust/engine/crates/craft-media": {
+      "process_constructor": 3
+    },
+    "rust/engine/crates/octavius-app": {
+      "process_constructor": 2
+    },
+    "rust/engine/crates/octavius-clipping": {
+      "process_constructor": 2,
+      "thread": 2
+    },
+    "rust/engine/crates/octavius-media": {
+      "process_constructor": 2,
+      "thread": 3
+    },
+    "rust/engine/crates/octavius-playback": {
+      "thread": 13,
+      "process_constructor": 1
+    },
+    "rust/engine/crates/octavius-preview-cache": {
+      "process_constructor": 5,
+      "thread": 2
+    },
+    "rust/export/crates/audio": {
+      "process_constructor": 6,
+      "thread": 2
+    },
+    "rust/export/crates/bootstrap": {
+      "process_constructor": 4
+    },
+    "rust/export/crates/decoder": {
+      "thread": 12,
+      "blocking_worker": 1,
+      "process_constructor": 25
+    },
+    "rust/export/crates/evaluation": {
+      "thread": 1
+    },
+    "rust/export/crates/mask-intel": {
+      "thread": 1
+    },
+    "rust/export/crates/mds": {
+      "thread": 1
+    },
+    "rust/export/crates/muxer": {
+      "process_constructor": 13,
+      "thread": 8
+    },
+    "rust/export/crates/protocol": {
+      "thread": 2
+    },
+    "rust/export/crates/renderer": {
+      "thread": 2
+    },
+    "rust/export/crates/runtime": {
+      "process_constructor": 17,
+      "thread": 1,
+      "blocking_worker": 3,
+      "async_task": 11
+    }
+  }
+}

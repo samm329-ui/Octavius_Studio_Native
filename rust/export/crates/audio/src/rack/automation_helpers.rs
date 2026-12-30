@@ -197,17 +197,12 @@ pub fn apply_volume(
 }
 
 /// Apply a static stereo balance in `[-1, 1]` (0 = center, negative = left,
-/// positive = right) with the constant-power pan law
-/// `L = cos((pan + 1) * pi/4)`, `R = sin((pan + 1) * pi/4)`. Stereo power is
-/// preserved across the knob (center: both at 0.707). No-op at exact center.
+/// positive = right) using linear stereo balance. The nearer channel stays
+/// at unity and the opposite channel is attenuated continuously from center.
 pub fn apply_pan(l: &mut [f32], r: &mut [f32], pan: f64) {
-    if pan.abs() < 1e-6 {
-        return;
-    }
     let p = pan.clamp(-1.0, 1.0);
-    let angle = (p + 1.0) * std::f64::consts::FRAC_PI_4;
-    let lg = angle.cos() as f32;
-    let rg = angle.sin() as f32;
+    let lg = (1.0 - p.max(0.0)) as f32;
+    let rg = (1.0 + p.min(0.0)) as f32;
     for v in l.iter_mut() {
         *v *= lg;
     }
@@ -474,6 +469,16 @@ pub fn apply_fades(l: &mut [f32], r: &mut [f32], fade_in_ms: f64, fade_out_ms: f
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stereo_balance_is_continuous_at_center() {
+        for pan in [-1.0, -0.001, 0.0, 0.001, 1.0] {
+            let (mut left, mut right) = ([1.0], [1.0]);
+            apply_pan(&mut left, &mut right, pan);
+            assert!((left[0] as f64 - (1.0 - pan.max(0.0))).abs() < 1e-6);
+            assert!((right[0] as f64 - (1.0 + pan.min(0.0))).abs() < 1e-6);
+        }
+    }
     use ner_protocol::snapshot::{ExportKeyframeTrack, Keyframe};
 
     #[test]

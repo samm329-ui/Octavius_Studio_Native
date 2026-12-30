@@ -34,6 +34,7 @@ import { driveNativeAudio } from "../player/native-audio-driver";
 import { driveNativeTransport } from "../player/native-transport-driver";
 
 const POLL_MS = 750;
+const TRANSIENT_DWELL_MS = 600;
 
 export const SessionHealthNotice: React.FC = () => {
 	const [reason, setReason] = React.useState<
@@ -42,6 +43,7 @@ export const SessionHealthNotice: React.FC = () => {
 	const [deviceMessage, setDeviceMessage] = React.useState<string | null>(null);
 	const [underruns, setUnderruns] = React.useState(0);
 	const [resuming, setResuming] = React.useState(false);
+	const transientSinceRef = React.useRef<{ kind: "rerender" | "buffering"; at: number } | null>(null);
 	// Stage 0: this poll already exists for the health HUD. Reuse it to
 	// record preparation/readiness transitions in MDS instead of adding a
 	// second audio polling loop. Only changed snapshots become events.
@@ -146,6 +148,7 @@ export const SessionHealthNotice: React.FC = () => {
 					lastStats.current = stats;
 				}
 				if (stats.deviceStatus === 2 || stats.deviceStatus === 3) {
+					transientSinceRef.current = null;
 					// A dead device makes silence indistinguishable from a quiet
 					// mix — surface it, never render it as healthy.
 					setReason("device");
@@ -155,13 +158,21 @@ export const SessionHealthNotice: React.FC = () => {
 							: "The audio output device reported a stream error (disconnected or unplugged). Restart the session after reconnecting.",
 					);
 				} else if (stats.underrunAutopaused) {
+					transientSinceRef.current = null;
 					setReason("starved");
 					setUnderruns(stats.underruns ?? 0);
-				} else if ((stats.rerendersInFlight ?? 0) > 0) {
-					setReason("rerender");
-				} else if (stats.buffering) {
-					setReason("buffering");
+				} else if ((stats.rerendersInFlight ?? 0) > 0 || stats.buffering) {
+					const kind: "rerender" | "buffering" =
+						(stats.rerendersInFlight ?? 0) > 0 ? "rerender" : "buffering";
+					const now = Date.now();
+					if (!transientSinceRef.current || transientSinceRef.current.kind !== kind) {
+						transientSinceRef.current = { kind, at: now };
+					}
+					if (now - transientSinceRef.current.at >= TRANSIENT_DWELL_MS) {
+						setReason(kind);
+					}
 				} else {
+					transientSinceRef.current = null;
 					setReason(null);
 					setDeviceMessage(null);
 				}

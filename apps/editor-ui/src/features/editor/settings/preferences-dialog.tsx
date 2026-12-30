@@ -41,6 +41,11 @@ import {
   subscribePreviewQuality,
 } from "../player/preview-quality";
 import { setNativePreviewRenderingProfile } from "../player/native-preview-driver";
+import {
+  listAudioOutputDevices,
+  selectAudioOutputDevice,
+  type AudioOutputDeviceView,
+} from "../bridge/native-audio-output";
 import { perfModeEnabled, setPerfMode } from "../utils/perf-mode";
 import {
   getAppPreferences,
@@ -80,7 +85,6 @@ type Category = (typeof CATEGORIES)[number]["id"];
 const CATEGORY_IDS: Category[] = CATEGORIES.map((c) => c.id);
 
 const UNAVAILABLE: Partial<Record<Category, string>> = {
-  Audio: "Audio device selection is not implemented in this build.",
   Media: "Import behaviour is not configurable in this build.",
   Memory: "Memory limits are managed by the native preview budget, not a user preference.",
   Graphics: "GPU selection is not implemented in this build.",
@@ -148,6 +152,9 @@ export function PreferencesDialog({ open, onOpenChange, onOpenShortcuts, initial
     () => typeof localStorage === "undefined" || localStorage.getItem("octavius.autoKeyframe") !== "0",
   );
   const [perfMode, setPerfModeState] = useState(() => perfModeEnabled());
+  const [audioDevices, setAudioDevices] = useState<AudioOutputDeviceView[]>([]);
+  const [audioLoading, setAudioLoading] = useState(false);
+  const [audioError, setAudioError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -157,6 +164,23 @@ export function PreferencesDialog({ open, onOpenChange, onOpenShortcuts, initial
     setAutoKeyframe(typeof localStorage === "undefined" || localStorage.getItem("octavius.autoKeyframe") !== "0");
     setPerfModeState(perfModeEnabled());
   }, [open, initialCategory]);
+
+  useEffect(() => {
+    if (!open || category !== "Audio") return;
+    let cancelled = false;
+    setAudioLoading(true);
+    setAudioError(null);
+    void listAudioOutputDevices()
+      .then((devices) => {
+        if (!cancelled) setAudioDevices(devices);
+      })
+      .finally(() => {
+        if (!cancelled) setAudioLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, category]);
   const { theme, setTheme } = useTheme();
   const prefs = useSyncExternalStore(subscribeAppPreferences, getAppPreferences, getAppPreferences);
   const qualitySnapshot = useSyncExternalStore(
@@ -341,6 +365,49 @@ export function PreferencesDialog({ open, onOpenChange, onOpenShortcuts, initial
                   FP16 quality selects linear-light RGBA16F working pixels. Unsupported operations fail
                   explicitly; it does not recover precision from 8-bit sources.
                 </SectionNote>
+              </>
+            )}
+
+            {category === "Audio" && (
+              <>
+                <div className={rowCls}>
+                  <Volume2 className={rowIconCls} />
+                  <span className={rowLabelCls}>Monitor output device</span>
+                  <Select
+                    value={audioDevices.find((device) => device.selected)?.name ?? "__default__"}
+                    disabled={audioLoading}
+                    onValueChange={(value) => {
+                      setAudioLoading(true);
+                      setAudioError(null);
+                      void selectAudioOutputDevice(value === "__default__" ? null : value)
+                        .then((devices) => setAudioDevices(devices))
+                        .catch((error: unknown) => {
+                          setAudioError(error instanceof Error ? error.message : String(error));
+                        })
+                        .finally(() => setAudioLoading(false));
+                    }}
+                  >
+                    <SelectTrigger className="w-64 rounded-[5px] border-[#272B31] bg-[#202329] px-2.5 text-[12px] text-[#E6E8ED] shadow-[inset_0_1px_3px_rgba(0,0,0,0.45)] focus-visible:border-[#7771A8] focus-visible:ring-[#7771A8]/35 data-[size=default]:h-[28px] dark:bg-[#202329] dark:hover:bg-[#252930]">
+                      <SelectValue placeholder={audioLoading ? "Enumerating…" : "Choose a device"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__default__">System default</SelectItem>
+                      {audioDevices.map((device) => (
+                        <SelectItem key={device.name} value={device.name}>
+                          {device.name}
+                          {device.isDefault ? " (system default)" : ""}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <SectionNote>
+                  Changes switch the live transport immediately. If a device is unplugged, the session
+                  falls back to the system default on its next open.
+                </SectionNote>
+                {audioError && (
+                  <p role="alert" className="text-sm text-[#E88B8B]">{audioError}</p>
+                )}
               </>
             )}
 

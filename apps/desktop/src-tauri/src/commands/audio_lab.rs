@@ -263,9 +263,18 @@ pub(crate) async fn octavius_audio_lab_process(
     .map_err(|e| format!("audio-lab worker failed: {e}"))?
 }
 
-/// Bake the cleanup chain into a NEW registered audio asset (original file
-/// untouched) and return its `ImportResult`. The caller repoints the clip;
-/// this command itself never mutates the project beyond asset registration.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct PreparedAudioLabResult {
+    #[serde(flatten)]
+    result: ImportResult,
+    /// Absent for an existing deduplicated asset. New assets are registered
+    /// with the clip update in the caller's fenced transaction.
+    asset: Option<octavius_core::model::MediaAsset>,
+}
+
+/// Bake into project-owned storage without changing the project. The caller
+/// registers the asset and repoints the clip in one fenced transaction.
 #[tauri::command]
 pub(crate) async fn octavius_audio_lab_apply(
     app: tauri::AppHandle,
@@ -274,15 +283,20 @@ pub(crate) async fn octavius_audio_lab_apply(
     out_ms: Option<f64>,
     fx_state: serde_json::Value,
     display_name: Option<String>,
-) -> Result<ImportResult, String> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<ImportResult, String> {
+    expected_epoch: Option<String>,
+) -> Result<PreparedAudioLabResult, String> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<PreparedAudioLabResult, String> {
         let state = app.state::<AppState>();
         let shell_state: &AppState = &state;
         let _slot = lock_audio_lane(shell_state, LAB_SLOT_WAIT)?;
         let assets_base = shell_state.assets_base.lock().clone();
-        let (project_id, project_name) = {
+        let (project_id, project_name, project_epoch) = {
             let store = shell_state.store.lock();
-            (store.project.id.clone(), store.project.name.clone())
+            let epoch = store.epoch();
+            if expected_epoch.as_ref().is_some_and(|e| e != &epoch.to_string()) {
+                return Err("The project changed before Audio Lab started".into());
+            }
+            (store.project.id.clone(), store.project.name.clone(), epoch)
         };
         let (_dir, resolved) = resolve_lab_source(shell_state, &native_path)?;
         let (source_size, mtime_ns, canonical_source) = source_fingerprint(&resolved)?;
@@ -297,6 +311,9 @@ pub(crate) async fn octavius_audio_lab_apply(
         // Dedupe: same source fingerprint + range + settings already baked.
         {
             let store = shell_state.store.lock();
+            if store.epoch() != project_epoch {
+                return Err("The project changed during Audio Lab".into());
+            }
             if let Some(existing) = store.project.media_assets.iter().find(|a| {
                 if a.kind != "audio" {
                     return false;
@@ -327,7 +344,7 @@ pub(crate) async fn octavius_audio_lab_apply(
             }) {
                 let path_str = existing.native_path.clone().unwrap_or_default();
                 let size_bytes = std::fs::metadata(&path_str).map(|m| m.len()).unwrap_or(0);
-                return Ok(ImportResult {
+                return Ok(PreparedAudioLabResult { result: ImportResult {
                     id: existing.id.clone(),
                     name: existing.name.clone(),
                     source_name: existing.name.clone(),
@@ -347,7 +364,7 @@ pub(crate) async fn octavius_audio_lab_apply(
                         .map(|m| m.as_str().to_string())
                         .unwrap_or_else(|| "managed".to_string()),
                     content_hash: existing.content_hash.clone(),
-                });
+                }, asset: None });
             }
         }
 
@@ -382,44 +399,41 @@ pub(crate) async fn octavius_audio_lab_apply(
             error.to_string()
         })?;
 
-        let result = import_stored_media_as_with_cancel(
-            shell_state,
-            &stored,
-            Some(&display_name),
-            &never_cancel,
-        )?;
-
-        // Tag provenance for dedupe (merge into the probed record, never
-        // overwrite fields the probe recorded).
-        {
-            let mut store = shell_state.store.lock();
-            if let Some(asset) = store
-                .project
-                .media_assets
-                .iter_mut()
-                .find(|a| a.id == result.id)
-            {
-                let mut probe = asset.probe.clone().unwrap_or_else(|| serde_json::json!({}));
-                if let Some(obj) = probe.as_object_mut() {
-                    obj.insert(
-                        "audio_lab".to_string(),
-                        serde_json::json!({
-                            "source_path": canonical_source,
-                            "source_size": source_size,
-                            "source_mtime_ns": mtime_ns,
-                            "in_ms": in_ms,
-                            "out_ms": out_ms,
-                            "settings_hash": settings,
-                            "format": "wav-float32",
-                            "sample_rate": out.sample_rate,
-                            "channels": out.channels,
-                        }),
-                    );
-                }
-                asset.probe = Some(probe);
-            }
+        let prepared = octavius_app::media_ops::prepare_import_with_provenance(
+            &stored.path, None, Some(stored.hash.clone()), None,
+        ).map_err(|e| format!("{e:#}"))?;
+        let mut probe = prepared.probe.map(serde_json::to_value).transpose()
+            .map_err(|e| e.to_string())?.unwrap_or_else(|| serde_json::json!({}));
+        probe.as_object_mut().ok_or("invalid audio probe")?.insert(
+            "audio_lab".into(), serde_json::json!({
+                "source_path": canonical_source, "source_size": source_size,
+                "source_mtime_ns": mtime_ns, "in_ms": in_ms, "out_ms": out_ms,
+                "settings_hash": settings, "format": "wav-float32",
+                "sample_rate": out.sample_rate, "channels": out.channels,
+            }),
+        );
+        if shell_state.store.lock().epoch() != project_epoch {
+            return Err("The project changed during Audio Lab".into());
         }
-        Ok(result)
+        let path = stored.path.to_string_lossy().into_owned();
+        let asset = octavius_core::model::MediaAsset {
+            id: prepared.id.clone(), name: display_name.clone(), kind: "audio".into(),
+            duration: prepared.duration_ms.map(|ms| ms / 1000.0),
+            width: prepared.width, height: prepared.height, fps: prepared.fps,
+            probe: Some(probe), persist_status: None, asset_ref: Some(prepared.id.clone()),
+            decode_strategy: None, native_path: Some(path.clone()), source_url: None,
+            provenance: None, storage_mode: Some(prepared.storage_mode),
+            content_hash: Some(stored.hash.clone()), size_bytes: Some(stored.size_bytes),
+            source_review: None, proxy: None,
+        };
+        let result = ImportResult {
+            id: prepared.id, name: display_name.clone(), source_name: display_name,
+            kind: "audio".into(), duration_ms: prepared.duration_ms,
+            width: None, height: None, fps: prepared.fps, rotation_deg: prepared.rotation_deg,
+            vfr: prepared.vfr, path, size_bytes: stored.size_bytes, mime: "audio/wav".into(),
+            storage_mode: "managed".into(), content_hash: Some(stored.hash),
+        };
+        Ok(PreparedAudioLabResult { result, asset: Some(asset) })
     })
     .await
     .map_err(|e| format!("audio-lab worker failed: {e}"))?

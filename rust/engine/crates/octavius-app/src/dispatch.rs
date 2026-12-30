@@ -213,7 +213,8 @@ impl Store {
             return true;
         }
         let slices = changed_slices(&cmd);
-        let audio_structural = audio_plan_changed(&cmd);
+        let audio_structural = audio_plan_changed(&cmd)
+            || volume_eligibility_changed(&self.project, &cmd);
         if self.batch_depth > 0 && audio_structural {
             self.batch_audio_structural = true;
         }
@@ -659,6 +660,11 @@ impl Store {
         self.project.clone()
     }
 
+    /// Synchronous helper invariant checks while the caller holds the Store lock.
+    pub fn batch_depth(&self) -> usize {
+        self.batch_depth
+    }
+
     pub fn in_batch(&self) -> bool {
         self.batch_depth > 0
     }
@@ -753,6 +759,30 @@ impl Store {
             self.audio_revision += 1;
         }
     }
+}
+
+/// True when an `UpdateClip` moves a clip's static volume across zero (or
+/// changes keyframe presence on `volume`), so a previously excluded silent
+/// voice is immediately re-included in the native audio session (and vice
+/// versa). Continuous >0 volume drags remain non-structural.
+fn volume_eligibility_changed(project: &Project, cmd: &EditorCommand) -> bool {
+    let EditorCommand::UpdateClip { clipId, details, .. } = cmd else {
+        return false;
+    };
+    let Some(new_vol) = details
+        .as_ref()
+        .and_then(|d| d.get("volume"))
+        .and_then(|v| v.as_f64())
+    else {
+        return false;
+    };
+    let old_vol = project
+        .clips
+        .get(clipId)
+        .and_then(|c| c.details.get("volume"))
+        .and_then(|v| v.as_f64())
+        .unwrap_or(100.0);
+    (old_vol <= 0.0) != (new_vol <= 0.0)
 }
 
 /// Collapse a gesture's per-command bounded edits into one reversible entry.

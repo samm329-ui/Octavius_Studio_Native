@@ -117,7 +117,7 @@ pub(crate) fn octavius_clipping_start(
     let ffmpeg = PathBuf::from(
         ner_decoder::find_ffmpeg().map_err(|e| format!("ffmpeg unavailable: {e:#}"))?,
     );
-    let (source, source_name, mapping) = {
+    let (source, source_name, mapping, project_epoch) = {
         let store = state.store.lock();
         let clip = store
             .project
@@ -146,22 +146,19 @@ pub(crate) fn octavius_clipping_start(
             .ok_or_else(|| "source media duration is unavailable".to_string())?;
         let mapping = SourceMapping::new(media_duration_ms, clip.display, clip.trim)
             .map_err(|e| error_text(&e))?;
-        (PathBuf::from(src), clip.name.clone(), mapping)
+        (PathBuf::from(src), clip.name.clone(), mapping, store.epoch())
     };
 
+    let job_id = format!("clipping-{}", uuid::Uuid::new_v4());
+    let cancel = Arc::new(AtomicBool::new(false));
     {
-        let queue = state.clipping.lock();
+        let mut queue = state.clipping.lock();
         if queue.jobs.values().any(|job| {
             job.clip_id == clip_id
                 && matches!(job.status, ClippingStatus::Queued | ClippingStatus::Running)
         }) {
             return Err("CLIPPING_ALREADY_RUNNING".to_string());
         }
-    }
-    let job_id = format!("clipping-{}", uuid::Uuid::new_v4());
-    let cancel = Arc::new(AtomicBool::new(false));
-    {
-        let mut queue = state.clipping.lock();
         queue.jobs.insert(job_id.clone(), JobState::new(clip_id.clone()));
         queue.cancels.insert(job_id.clone(), Arc::clone(&cancel));
     }
@@ -170,11 +167,14 @@ pub(crate) fn octavius_clipping_start(
     let worker_state_clip = clip_id.clone();
     let worker_job = job_id.clone();
     let worker_app_data = model_data_dir(&app_data_dir(&app));
-    std::thread::Builder::new()
+    let launch = std::thread::Builder::new()
         .name("octavius-clipping".to_string())
         .spawn(move || {
             let state = worker_app.state::<AppState>();
-            let result = super::clipping_worker::run(
+            if let Some(job) = state.clipping.lock().jobs.get_mut(&worker_job) {
+                job.status = ClippingStatus::Running;
+            }
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| super::clipping_worker::run(
                 &worker_app,
                 &state,
                 &worker_job,
@@ -185,8 +185,9 @@ pub(crate) fn octavius_clipping_start(
                 &ffmpeg,
                 &worker_app_data,
                 language.as_deref().unwrap_or("en"),
+                project_epoch,
                 &cancel,
-            );
+            ))).unwrap_or_else(|_| Err(ClippingError::MediaIo("clipping worker panicked".to_string())));
             let mut queue = state.clipping.lock();
             match result {
                 Ok(count) => {
@@ -230,8 +231,13 @@ pub(crate) fn octavius_clipping_start(
                     queue.jobs.remove(&id);
                 }
             }
-        })
-        .map_err(|e| format!("failed to spawn clipping worker: {e}"))?;
+        });
+    if let Err(error) = launch {
+        let mut queue = state.clipping.lock();
+        queue.jobs.remove(&job_id);
+        queue.cancels.remove(&job_id);
+        return Err(format!("failed to spawn clipping worker: {error}"));
+    }
 
     Ok(ClippingStartResult {
         job_id,
@@ -243,6 +249,9 @@ pub(crate) fn octavius_clipping_start(
 #[tauri::command]
 pub(crate) fn octavius_clipping_cancel(state: State<'_, AppState>, job_id: String) -> Result<(), String> {
     let queue = state.clipping.lock();
+    if queue.jobs.get(&job_id).is_some_and(|job| !matches!(job.status, ClippingStatus::Queued | ClippingStatus::Running)) {
+        return Err("CLIPPING_JOB_ALREADY_FINISHED".into());
+    }
     let cancel = queue.cancels.get(&job_id).ok_or_else(|| format!("unknown clipping job: {job_id}"))?;
     cancel.store(true, Ordering::SeqCst);
     Ok(())

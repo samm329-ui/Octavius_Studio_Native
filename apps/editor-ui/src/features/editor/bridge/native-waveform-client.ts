@@ -95,6 +95,7 @@ export interface NativeWaveformClient {
 		durationSec: number;
 		buckets: number;
 		assetId?: string;
+		audioStream?: number;
 	}): Promise<NativeWaveformPeaks | null>;
 	/**
 	 * Ask the native side to build one whole-asset fine envelope in the
@@ -105,6 +106,7 @@ export interface NativeWaveformClient {
 		nativePath: string;
 		durationSec: number;
 		assetId?: string;
+		audioStream?: number;
 	}): Promise<unknown | null>;
 }
 
@@ -138,6 +140,7 @@ export function createNativeWaveformClient(
 					durationSec: request.durationSec,
 					buckets: request.buckets,
 					assetId: request.assetId ?? null,
+					audioStream: request.audioStream ?? null,
 				}),
 			),
 		prepareWaveform: (request) =>
@@ -146,6 +149,7 @@ export function createNativeWaveformClient(
 					nativePath: request.nativePath,
 					durationSec: request.durationSec,
 					assetId: request.assetId ?? null,
+					audioStream: request.audioStream ?? null,
 				}),
 			),
 	};

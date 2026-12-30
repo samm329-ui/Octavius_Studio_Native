@@ -1,9 +1,10 @@
 {
  "meta": {
   "title": "Octavius Studio - Master System Diagram",
-  "generatedAt": "2026-12-24",
-  "head": "580b2983ce29e351c98b5b8d2c14832e40af645a",
-  "branch": "production-readiness"
+  "generatedAt": "2026-12-26",
+  "head": "a6db34f0fbff74739cf98d7d9320f0baf9b4978e",
+  "branch": "production-readiness",
+  "snapshot": "working-tree-2026-12-26"
  },
  "regions": [
   {
@@ -313,6 +314,13 @@
    "layer": 11,
    "color": "#c9d1d9",
    "description": "Premiere/Resolve XML packages"
+  },
+  {
+   "id": "diag-mds",
+   "label": "Master diagnostic session (MDS): typed events, collector, visual evidence, analysis",
+   "layer": 11,
+   "color": "#f778ba",
+   "description": "Unified diagnostic session system (event/trace model, activity states, crash-safe artifacts, Perfetto/OpsHarness export) added Dec 2026"
   }
  ],
  "nodes": [
@@ -738,7 +746,7 @@
    "evidence": [
     "rust/export/crates/evaluation/src/interval_index.rs"
    ],
-   "detail": "sorted spans + max-end segment tree, superset query, debug-only signature"
+   "detail": "sorted spans plus max-end segment tree, superset query; structural reuse with invalidation on track and same-revision structural changes (indexed-vs-reference scaling example: evaluation/examples/timeline_scaling.rs); release path still trusts revision more than the debug structural signature (P14 risk remains)"
   },
   {
    "id": "ev-effect",
@@ -758,10 +766,10 @@
    "kind": "text",
    "status": "confirmed",
    "evidence": [
-    "rust/export/crates/evaluation/src/text_renderer/",
+    "rust/export/crates/evaluation/src/text_renderer/pipeline.rs",
     "rust/export/crates/evaluation/src/text_render_ir/"
    ],
-   "detail": "canonical text contract, rustybuzz shaping, Skia or ab_glyph raster"
+   "detail": "Canonical text contract and shaping; production Skia is feature-gated and routes unsupported frames to the legacy painter."
   },
   {
    "id": "ev-typography",
@@ -1132,8 +1140,8 @@
    "kind": "hook",
    "status": "confirmed",
    "evidence": [
-    "apps/editor-ui/src/hooks/use-shortcuts.ts",
-    "apps/editor-ui/src/hooks/shortcut-bindings.ts"
+    "apps/editor-ui/src/features/editor/hooks/use-shortcuts.ts",
+    "apps/editor-ui/src/features/editor/hooks/shortcut-bindings.ts"
    ],
    "detail": "central keydown registry, overrides in octavius.shortcuts.v1; most real shortcuts are raw listeners"
   },
@@ -1308,9 +1316,10 @@
    "kind": "control",
    "status": "confirmed",
    "evidence": [
-    "apps/editor-ui/src/features/editor/panels/caption-preview.tsx"
+    "apps/editor-ui/src/features/editor/panels/caption-preview.tsx",
+    "apps/editor-ui/src/features/editor/utils/fonts.ts"
    ],
-   "detail": "per-word style maps, row breaking by canvas measurement"
+   "detail": "Per-word style maps and canvas row breaking; requests concrete catalog faces for CSS preview."
   },
   {
    "id": "pan-text-properties",
@@ -1319,9 +1328,12 @@
    "kind": "panel",
    "status": "confirmed",
    "evidence": [
-    "apps/editor-ui/src/features/editor/panels/text-properties-panel.tsx"
+    "apps/editor-ui/src/features/editor/panels/text-properties-panel.tsx",
+    "apps/editor-ui/src/features/editor/panels/utils/text-composition.ts",
+    "apps/editor-ui/src/features/editor/panels/text-effect-capabilities.ts",
+    "apps/editor-ui/src/features/editor/control-item/floating-controls/text-preset-picker.tsx"
    ],
-   "detail": "text, transform, colors, effects, format, background, animations, presets"
+   "detail": "Text controls and composition helpers; buildPresetDetails clears per-word box and effect overrides when applying a preset."
   },
   {
    "id": "pan-effects-tab",
@@ -1740,7 +1752,7 @@
    "kind": "control",
    "status": "confirmed",
    "evidence": [
-    "apps/editor-ui/src/features/editor/player/native-preview-surface-host.tsx"
+    "apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts"
    ],
    "detail": "opt-in via OCTAVIUS_NATIVE_PREVIEW_SURFACE; status event + attach/bounds/visible/detach"
   },
@@ -1959,7 +1971,8 @@
    "status": "confirmed",
    "evidence": [
     "apps/editor-ui/src/features/editor/timeline/audio-range-gesture.ts",
-    "apps/editor-ui/src/features/editor/timeline/items/clip-spectrogram.tsx"
+    "apps/editor-ui/src/features/editor/timeline/items/clip-spectrogram.tsx",
+    "apps/editor-ui/src/features/editor/timeline/items/waveform-envelope.ts"
    ],
    "detail": "range selection, spectral selection"
   },
@@ -2027,11 +2040,11 @@
    "label": "EngineStore (Project mirror)",
    "region": "fe-state",
    "kind": "store",
-   "status": "confirmed",
+   "status": "partial",
    "evidence": [
     "apps/editor-ui/src/features/editor/engine/engine-core/store.ts"
    ],
-   "detail": "immutable Project + listeners + batch state; optimistic mirror under native authority"
+   "detail": "immutable Project + listeners + batch state; optimistic mirror under native authority; nested batch checkpoints retained (2026-12-26); independent overlapping legacy batches still share batch bookkeeping (P0 blocker)"
   },
   {
    "id": "fe-reducer",
@@ -2110,7 +2123,7 @@
    "evidence": [
     "apps/editor-ui/src/features/editor/bridge/dispatch-facade.ts"
    ],
-   "detail": "preview/switch guards, clone, local leg first, fenced native leg, decline reconciliation"
+   "detail": "preview/switch guards, clone, local leg first, fenced native leg, decline reconciliation; timeline paste submits a single fenced native batch; fenced batches reject an open legacy batch and roll back rejections without advancing the fence"
   },
   {
    "id": "fe-native-content-driver",
@@ -2333,9 +2346,10 @@
    "kind": "client",
    "status": "confirmed",
    "evidence": [
-    "apps/editor-ui/src/features/editor/bridge/native-waveform-client.ts"
+    "apps/editor-ui/src/features/editor/bridge/native-waveform-client.ts",
+    "apps/editor-ui/src/features/editor/timeline/items/audio-waveform.tsx"
    ],
-   "detail": "waveform bytes/peaks"
+   "detail": "Native waveform IPC with in-flight coalescing; completed envelopes belong to the native store."
   },
   {
    "id": "fe-client-captions",
@@ -2691,7 +2705,7 @@
   },
   {
    "id": "ipc-grp-dispatch",
-   "label": "IPC domain: dispatch/history/clipboard (20)",
+   "label": "IPC domain: dispatch/history/clipboard (21)",
    "region": "ipc",
    "kind": "command-group",
    "status": "confirmed",
@@ -2751,7 +2765,7 @@
   },
   {
    "id": "ipc-grp-audio",
-   "label": "IPC domain: audio (36)",
+   "label": "IPC domain: audio (37)",
    "region": "ipc",
    "kind": "command-group",
    "status": "confirmed",
@@ -3346,7 +3360,7 @@
     "apps/desktop/src-tauri/src/resource_telemetry.rs",
     "apps/desktop/src-tauri/src/resource_telemetry_pdh.rs"
    ],
-   "detail": "opt-in 500 ms RAM/CPU/GPU/VRAM/ffmpeg/commit; 2048-sample ring; stop flag never read by loop"
+   "detail": "opt-in 500 ms RAM/CPU/GPU/VRAM/ffmpeg/commit; 2048-sample ring; worker loop reads the running flag; stop clears it, unparks and joins the worker with timeout guard; restarts are generation-isolated; regression test sampler_repeated_start_stop_is_idempotent_and_leaves_no_worker (RISK-001/RISK-071/VF-28 fixed)"
   },
   {
    "id": "sh-process-lifecycle",
@@ -3875,11 +3889,11 @@
    "label": "Store implementation",
    "region": "eng-app",
    "kind": "state",
-   "status": "confirmed",
+   "status": "partial",
    "evidence": [
     "rust/engine/crates/octavius-app/src/dispatch.rs"
    ],
-   "detail": "project + history + clipboards + batch + revision/epoch/lineage/receipts/approvals"
+   "detail": "project + history + clipboards + batch + revision/epoch/lineage/receipts/approvals; batching: nested checkpoints retained in Rust and TS and fenced rejection receipts recorded (2026-12-26), but INDEPENDENT overlapping legacy batches still share one project snapshot (P0 blocker, docs/implementation/architecture-v2.1-execution/BLOCKERS.md)"
   },
   {
    "id": "ea-dispatch",
@@ -3933,7 +3947,7 @@
    "status": "confirmed",
    "evidence": [
     "rust/engine/crates/octavius-app/src/asset_store.rs",
-    "rust/engine/crates/octavius-app/src/staging.rs"
+    "rust/engine/crates/octavius-app/src/asset_store/staging.rs"
    ],
    "detail": "project-N/assets/hash16.ext, staging, sweep"
   },
@@ -4445,7 +4459,7 @@
     "rust/export/crates/audio/src/lib.rs",
     "rust/engine/crates/octavius-playback/src/audio_session.rs"
    ],
-   "detail": "two independent implementations"
+   "detail": "rubato plus session sinc plus bounded device-rate DeviceResampler (polyphase, callback-owned state discarded on plan generation change) - three independent implementations"
   },
   {
    "id": "pb-audio-sink",
@@ -4530,11 +4544,12 @@
    "label": "Audio Lab core",
    "region": "pb-audio",
    "kind": "pipeline",
-   "status": "confirmed",
+   "status": "partial",
    "evidence": [
-    "rust/engine/crates/octavius-audio-lab-core/src/process.rs"
+    "rust/engine/crates/octavius-audio-lab-core/src/process.rs",
+    "rust/engine/crates/octavius-audio-lab-core/src/work_budget.rs"
    ],
-   "detail": "declick, hum, NR, gate, voice chain, loudness; whole buffer <= 30 min"
+   "detail": "declick, hum, NR, gate, voice chain, loudness; whole buffer <= 30 min; shared work-budget admission uses a planning estimate, not allocator telemetry; whole-buffer DSP remains non-interruptible throughout (BLOCKERS.md)"
   },
   {
    "id": "cap-pipeline",
@@ -4621,7 +4636,7 @@
    "status": "confirmed",
    "evidence": [
     "rust/engine/crates/octavius-captions/src/alignment/",
-    "src/word.rs"
+    "rust/engine/crates/octavius-captions/src/word.rs"
    ],
    "detail": "BPE evidence reconstruction, Interpolated fallback (score 1.0, timing_confidence None), drift clamp; validate_alignment is warning-only (pipeline.rs:224)"
   },
@@ -4689,7 +4704,7 @@
    "status": "partial",
    "evidence": [
     "rust/engine/crates/octavius-captions/src/llm/",
-    "src/inference/mod.rs:106-159"
+    "rust/engine/crates/octavius-captions/src/inference/mod.rs:106-159"
    ],
    "detail": "offline/with_transcripts/installed all set IdentityRefiner; no real LLM backend wired"
   },
@@ -4903,7 +4918,7 @@
     "rust/export/crates/mask-intel/src/cache.rs",
     "apps/desktop/src-tauri/src/state/core.rs:521-535"
    ],
-   "detail": "64 MiB default, tier 1/2 and 1/4, unique-allocation accounting, deterministic LRU, selective invalidation; put() calls request_memory_admission while caller holds the shared Mutex (DirectoryMatteProvider::read_frame) whose reclaimer re-locks it"
+   "detail": "64 MiB default, tier 1/2 and 1/4, unique-allocation accounting, deterministic LRU, selective invalidation; admission is lock-free via MatteCache::put_shared outside the shared mutex (VF-01/RISK-065 fixed; regression test apps/desktop/src-tauri/src/tests/matte_cache_deadlock_tests.rs)"
   },
   {
    "id": "mask-store",
@@ -5130,9 +5145,11 @@
    "kind": "cache",
    "status": "confirmed",
    "evidence": [
-    "apps/desktop/src-tauri/src/commands/audio.rs"
+    "apps/desktop/src-tauri/src/commands/audio.rs",
+    "apps/desktop/src-tauri/src/commands/waveform_store.rs",
+    "rust/export/crates/audio/src/analysis/channel_waveform.rs"
    ],
-   "detail": "windowed decode, byte budget by RAM, per-window generation"
+   "detail": "Owner-local per-channel chunks keyed by source hash and range, 512 MiB disk budget; version 2 invalidates old results. Large visible requests can bypass hashing and persistence for first paint."
   },
   {
    "id": "me-audio-extract",
@@ -5326,7 +5343,7 @@
   },
   {
    "id": "ex-bootstrap",
-   "label": "Bootstrap installer/launcher (broken start args)",
+   "label": "Bootstrap installer/launcher",
    "region": "ex-runtime",
    "kind": "process",
    "status": "partial",
@@ -5334,7 +5351,7 @@
     "rust/export/crates/bootstrap/src/launcher.rs:34-36",
     "rust/export/crates/runtime/src/main.rs:31-51"
    ],
-   "detail": "launcher passes --token; the runtime Cli defines only daemon/port/idle_timeout/stop/diag, so clap rejects the start invocation"
+   "detail": "start args fixed 2026-12-26: launcher no longer passes --token, which the runtime CLI rejects (regression tests on both sides: launcher.rs and runtime Cli --token rejection test); end-to-end launch and packaging remain unqualified (NSIS failures, unsigned MSI, diagnostic probe in MSI per V21 verdict)"
   },
   {
    "id": "ex-sdk-client",
@@ -5389,9 +5406,10 @@
    "kind": "analysis",
    "status": "confirmed",
    "evidence": [
-    "rust/export/crates/audio/src/analysis/waveform.rs"
+    "rust/export/crates/audio/src/analysis/waveform.rs",
+    "rust/export/crates/audio/src/analysis/channel_waveform.rs"
    ],
-   "detail": "min/max/peak/rms buckets, energy-weighted merge, pair-merge coarsen"
+   "detail": "min/max/peak/rms buckets, energy-weighted merge, pair-merge coarsen; per-channel levels (ChannelWaveformLevel) persisted by the shell waveform store"
   },
   {
    "id": "au-spectrum",
@@ -5435,7 +5453,7 @@
    "evidence": [
     "rust/export/crates/audio/src/analysis/mod.rs"
    ],
-   "detail": "planar PCM, opt-in sections, bounded window helpers, ANALYSIS_VERSION 1"
+   "detail": "planar PCM, opt-in sections, bounded window helpers, ANALYSIS_VERSION 2"
   },
   {
    "id": "au-decoded-cache",
@@ -5455,9 +5473,10 @@
    "kind": "decoder",
    "status": "confirmed",
    "evidence": [
-    "rust/export/crates/audio/src/lib.rs"
+    "rust/export/crates/audio/src/lib.rs",
+    "rust/export/crates/decoder/src/audio_provider.rs"
    ],
-   "detail": "symphonia probe/select/decode, ffmpeg pipe fallback, f32 normalization"
+   "detail": "Symphonia and FFmpeg decode paths; packet timestamp reconciliation preserves gaps and trims overlaps, with quantization tolerance and a 60-second gap bound."
   },
   {
    "id": "au-rate-stage",
@@ -5523,7 +5542,7 @@
    "evidence": [
     "rust/export/crates/muxer/src/lib.rs"
    ],
-   "detail": "ffmpeg rawvideo stdin -> file; stderr drain thread; StreamHandle::finish (line 927) and SequenceStreamHandle::finish (line 1170) call child.wait() with no timeout; only legacy run_streaming_stdin_mux has the 300 s bound; Drop kills"
+   "detail": "ffmpeg rawvideo stdin -> file; stderr drain thread; finish_with_timeout bounds mux finish (300 s stream timeout) and kills/reaps a wedged ffmpeg on timeout or cancel (VF-22/RISK-068 fixed; regression test streaming_stdin_mux_kills_and_reports_timeout) with no timeout; only legacy run_streaming_stdin_mux has the 300 s bound; Drop kills"
   },
   {
    "id": "mux-profiles",
@@ -5546,7 +5565,7 @@
    "evidence": [
     "rust/export/crates/muxer/src/lib.rs"
    ],
-   "detail": "image2 muxer, start_number 0, exact frame length"
+   "detail": "image2 muxer, start_number 0, exact frame length; bounded finish_with_timeout (300 s) with kill and reap on timeout/cancel"
   },
   {
    "id": "mux-legacy",
@@ -5623,9 +5642,11 @@
    "kind": "diagnostics",
    "status": "confirmed",
    "evidence": [
-    "rust/export/crates/preflight/src/capability/manifest.rs"
+    "rust/export/crates/preflight/src/capability/mod.rs",
+    "rust/export/crates/preflight/src/capability/generated.rs",
+    "rust/export/crates/preflight/src/capability/profiles_current.rs"
    ],
-   "detail": "browser feature inventory vs native parse coverage, known losses"
+   "detail": "browser feature inventory vs native parse coverage, known losses; former manifest.rs removed, coverage data now lives in generated/profiles modules (2026-12-26 update)"
   },
   {
    "id": "fx-forensic",
@@ -5707,7 +5728,7 @@
     "rust/export/crates/gpu/src/readback_ring.rs:198",
     "apps/desktop/src-tauri/src/preview_pipeline/ring.rs:298"
    ],
-   "detail": "RECLAIMER_POLICY has 10 entries (4 Registered, 6 Exempt) but production registers 5 tags: audio_clip_reuse_cache, decoded_audio_cache, readback_ring, preview_ring, matte_cache (shell) - the table's MatteCache Exempt entry is stale"
+   "detail": "RECLAIMER_POLICY documents the 5 production-registered tags (audio_clip_reuse_cache, decoded_audio_cache, readback_ring, preview_ring, matte_cache); MatteCache is byte-accounted but exempt from central reclamation by design (instance-owned behind Mutex; lock-free admission in MatteCache::put_shared; resource_pressure.rs:119-121)"
   },
   {
    "id": "oamr-admission",
@@ -6252,7 +6273,7 @@
    "kind": "storage",
    "status": "confirmed",
    "evidence": [
-    "rust/engine/crates/octavius-app/src/staging.rs",
+    "rust/engine/crates/octavius-app/src/asset_store/staging.rs",
     "apps/desktop/src-tauri/src/process_lifecycle.rs"
    ],
    "detail": ".ingest-* files, pid-liveness sweep at boot"
@@ -6772,7 +6793,7 @@
    "evidence": [
     "graft/.graph/wiring.json"
    ],
-   "detail": "41,912 nodes / 69,720 edges across c/js/python/rust/tsx/ts used for coverage cross-check"
+   "detail": "42,566 nodes / 70,949 edges (regenerated index, 2026-12-26) across c/js/python/rust/tsx/ts used for coverage cross-check"
   },
   {
    "id": "build-specs",
@@ -7003,6 +7024,258 @@
     "apps/desktop/src-tauri/src/preview_render/reader.rs:60,444-478"
    ],
    "detail": "local queue_bytes cap only; no SubsystemAccounting, no admission, no reclaimer; ~5 RGBA frames at 4K"
+  },
+  {
+   "id": "ipc-grp-mds",
+   "label": "IPC domain: MDS diagnostics (20)",
+   "region": "ipc",
+   "kind": "command-group",
+   "status": "confirmed",
+   "evidence": [
+    "apps/desktop/src-tauri/src/commands/mds.rs"
+   ],
+   "detail": "start/stop/pause/resume/flush/mark/annotate/snapshot/request_deep/status/alloc_ids/alloc_span/clock_sync/record_events/record_interaction/note_runtime_activity/record_visual_state/analyze/registry/self_check (extract-ipc-surface files these under its system-other catch-all)"
+  },
+  {
+   "id": "fe-projection-transactions",
+   "label": "Native projection transactions",
+   "region": "fe-bridge",
+   "kind": "transaction",
+   "status": "confirmed",
+   "evidence": [
+    "apps/editor-ui/src/features/editor/bridge/native-projection-transactions.ts",
+    "apps/editor-ui/src/features/editor/bridge/native-projection-commit.ts"
+   ],
+   "detail": "optimistic draft/commit lifecycle (draft/committing/accepted/declined/cancelled/superseded); native receipts authoritative and never supply a project directly; project-switch generation fencing"
+  },
+  {
+   "id": "pb-device-clock",
+   "label": "DeviceClock submission history",
+   "region": "pb-audio",
+   "kind": "clock",
+   "status": "confirmed",
+   "evidence": [
+    "rust/engine/crates/octavius-playback/src/device_clock.rs"
+   ],
+   "detail": "bounded 128-entry device submission history (source range, frames, callback time, delay); writers hold consumer claim plus clock sequence, readers retry on sequence change; offline tests pass, physical loopback timing unqualified"
+  },
+  {
+   "id": "pb-device-resampler",
+   "label": "DeviceResampler (device-rate conversion)",
+   "region": "pb-audio",
+   "kind": "dsp",
+   "status": "confirmed",
+   "evidence": [
+    "rust/engine/crates/octavius-playback/src/device_resampler.rs"
+   ],
+   "detail": "bounded polyphase (256 phases) device-rate conversion for devices that cannot open at session rate; state owned by one callback, discarded on plan generation change; allocation-free callback path"
+  },
+  {
+   "id": "ev-clip-cache",
+   "label": "Bounded evaluated-clip cache",
+   "region": "ev-core",
+   "kind": "cache",
+   "status": "partial",
+   "evidence": [
+    "rust/export/crates/evaluation/src/clip_cache.rs"
+   ],
+   "detail": "reuse of evaluated media clips across revisions (128 entries, 8 MiB estimated cap); transitions, merged clips and text use the reference path; conservative signature comparisons (BLOCKERS: full dependency propagation not established)"
+  },
+  {
+   "id": "ev-dependency-view",
+   "label": "Evaluation dependency view",
+   "region": "ev-core",
+   "kind": "index",
+   "status": "partial",
+   "evidence": [
+    "rust/export/crates/evaluation/src/dependency_view.rs"
+   ],
+   "detail": "immutable clip/track/transition lookup tables for the timeline revision used by indexed evaluation; project remains authoritative; store-originated dependency propagation for all routing/adjustment/topology cases still incomplete (BLOCKERS.md)"
+  },
+  {
+   "id": "mds-core",
+   "label": "octavius-mds crate",
+   "region": "diag-mds",
+   "kind": "crate",
+   "status": "confirmed",
+   "evidence": [
+    "rust/export/crates/mds/src/lib.rs",
+    "rust/export/crates/mds/Cargo.toml"
+   ],
+   "detail": "typed event/trace model, schema versions; no Tauri or media crate dependencies so it unit-tests standalone"
+  },
+  {
+   "id": "mds-session",
+   "label": "MDS session recorder, queue, activity, clock",
+   "region": "diag-mds",
+   "kind": "subsystem",
+   "status": "confirmed",
+   "evidence": [
+    "rust/export/crates/mds/src/session.rs",
+    "rust/export/crates/mds/src/buffer.rs",
+    "rust/export/crates/mds/src/activity.rs",
+    "rust/export/crates/mds/src/clock.rs",
+    "rust/export/crates/mds/src/schema.rs"
+   ],
+   "detail": "bounded non-blocking EventQueue; background collector with adaptive sampling; crash-safe session artifacts; idle-interaction vs idle-runtime activity states with work leases"
+  },
+  {
+   "id": "mds-analysis",
+   "label": "MDS post-session analysis and registries",
+   "region": "diag-mds",
+   "kind": "analysis",
+   "status": "partial",
+   "evidence": [
+    "rust/export/crates/mds/src/analysis.rs",
+    "rust/export/crates/mds/src/registry.rs"
+   ],
+   "detail": "analyze_session_dir produces classified findings; subsystem/media capability registries; analysis accuracy qualification still pending (see docs/mds qualification reports)"
+  },
+  {
+   "id": "mds-integrations",
+   "label": "MDS integrations: OpsHarness, Perfetto, SHA-256",
+   "region": "diag-mds",
+   "kind": "integration",
+   "status": "confirmed",
+   "evidence": [
+    "rust/export/crates/mds/src/integrations.rs",
+    "rust/export/crates/mds/src/integrations/common.rs",
+    "rust/export/crates/mds/src/integrations/opsharness.rs",
+    "rust/export/crates/mds/src/integrations/perfetto.rs",
+    "rust/export/crates/mds/src/integrations/sha256.rs"
+   ],
+   "detail": "exports session evidence to Perfetto and OpsHarness formats; SHA-256 artifact/content hashing"
+  },
+  {
+   "id": "mds-visual",
+   "label": "MDS visual-state evidence",
+   "region": "diag-mds",
+   "kind": "diagnostics",
+   "status": "confirmed",
+   "evidence": [
+    "rust/export/crates/mds/src/visual.rs"
+   ],
+   "detail": "expected-vs-actual visual records, region and text-layout comparison, background-mismatch detection (FramePixelEvidence, VisualStateRecord)"
+  },
+  {
+   "id": "mds-shell",
+   "label": "MDS shell integration and resource probe",
+   "region": "diag-mds",
+   "kind": "integration",
+   "status": "confirmed",
+   "evidence": [
+    "apps/desktop/src-tauri/src/mds.rs",
+    "apps/desktop/src-tauri/src/commands/mds.rs",
+    "rust/engine/crates/octavius-app/src/resource_probe.rs"
+   ],
+   "detail": "shell hosts SessionRecorder lifecycle and octavius_mds_* handlers; ResourceProbe reuses resource_telemetry, ner_protocol::resource_pressure and preview_perf instead of duplicating telemetry"
+  },
+  {
+   "id": "mds-ts-client",
+   "label": "MDS TypeScript clients",
+   "region": "diag-mds",
+   "kind": "client",
+   "status": "partial",
+   "evidence": [
+    "apps/editor-ui/src/features/editor/bridge/mds-client.ts",
+    "apps/editor-ui/src/features/editor/bridge/mds-visual.ts"
+   ],
+   "detail": "frontend MDS client plus visual-state helpers; 20 octavius_mds_* commands registered, but the literal-mention usage audit undercounts dynamic call sites (see data/ipc-usage-audit.json)"
+  },
+  {
+   "id": "au-timestamp-packets",
+   "label": "Timestamp-aware audio packets",
+   "region": "ex-audio",
+   "kind": "decoder",
+   "status": "confirmed",
+   "evidence": [
+    "rust/export/crates/decoder/src/audio_provider.rs",
+    "rust/export/crates/audio/src/lib.rs"
+   ],
+   "detail": "append_timed_audio_packet reconciles packet timestamps against source frames; gaps are zero-filled, overlaps trimmed, and large gaps rejected."
+  },
+  {
+   "id": "au-ffmpeg-timestamps",
+   "label": "FFmpeg timestamp filter",
+   "region": "ex-audio",
+   "kind": "decoder",
+   "status": "confirmed",
+   "evidence": [
+    "rust/export/crates/decoder/src/audio_provider.rs",
+    "apps/desktop/src-tauri/src/commands/media.rs"
+   ],
+   "detail": "AUDIO_TIMESTAMP_FILTER is shared by FFmpeg decode and desktop extraction; range decode adds sample trimming."
+  },
+  {
+   "id": "au-waveform-aac",
+   "label": "AAC waveform decoder policy",
+   "region": "ex-audio",
+   "kind": "decoder",
+   "status": "partial",
+   "evidence": [
+    "rust/export/crates/audio/src/analysis/channel_waveform.rs"
+   ],
+   "detail": "AAC analysis prefers FFmpeg for seek consistency; failure falls back to in-process decoding with a warning and potentially different seek peaks."
+  },
+  {
+   "id": "pb-prep-priority",
+   "label": "Held destination preparation",
+   "region": "pb-audio",
+   "kind": "control",
+   "status": "confirmed",
+   "evidence": [
+    "apps/desktop/src-tauri/src/state/transport.rs",
+    "rust/engine/crates/octavius-playback/src/audio_session.rs"
+   ],
+   "detail": "The transport gate retargets worker preparation while buffering without rebuilding the render plan; physical device timing remains unqualified."
+  },
+  {
+   "id": "ui-waveform-envelope",
+   "label": "Signed waveform presentation",
+   "region": "ui-timeline",
+   "kind": "control",
+   "status": "confirmed",
+   "evidence": [
+    "apps/editor-ui/src/features/editor/timeline/items/waveform-envelope.ts",
+    "apps/editor-ui/src/features/editor/timeline/items/audio-waveform.tsx"
+   ],
+   "detail": "Fixed source-time tiles are aggregated by overlap into signed min/max and RMS columns; missing tiles remain empty and stereo lanes are shown when space permits."
+  },
+  {
+   "id": "fe-font-faces",
+   "label": "Concrete font face resolution",
+   "region": "fe-state",
+   "kind": "resolver",
+   "status": "confirmed",
+   "evidence": [
+    "apps/editor-ui/src/features/editor/utils/font-faces.ts",
+    "apps/editor-ui/src/features/editor/utils/fonts.ts"
+   ],
+   "detail": "Catalog family, weight and italic resolve to real face files. Browser FontFace loads are deduplicated; missing exact faces return false."
+  },
+  {
+   "id": "fe-font-snapshot",
+   "label": "Export font face expansion",
+   "region": "fe-bridge",
+   "kind": "resolver",
+   "status": "confirmed",
+   "evidence": [
+    "apps/editor-ui/src/features/editor/render/export/snapshot.ts",
+    "rust/export/crates/renderer/src/fonts.rs"
+   ],
+   "detail": "Snapshot collects base and per-word faces, prefers catalog assets and can derive fallback URLs; native FontStore resolves weight and style from names."
+  },
+  {
+   "id": "ev-text-backend-gate",
+   "label": "Text painter capability gate",
+   "region": "ev-core",
+   "kind": "control",
+   "status": "confirmed",
+   "evidence": [
+    "rust/export/crates/evaluation/src/text_renderer/pipeline.rs",
+    "rust/export/crates/evaluation/src/text_renderer/skia_paint.rs"
+   ],
+   "detail": "Feature-enabled production defaults to Skia for supported frames; requires_legacy_painter routes animation, decoration and unsupported effects to the existing legacy painter."
   }
  ],
  "edges": [
@@ -7192,7 +7465,7 @@
    "type": "gpu",
    "status": "inferred",
    "evidence": [
-    "shared temporal_neighbour helper (renderer/src/timeline/effects.rs)"
+    "shared temporal_neighbour helper (rust/export/crates/renderer/src/timeline/effects.rs)"
    ],
    "label": ""
   },
@@ -7492,7 +7765,7 @@
    "type": "ui",
    "status": "confirmed",
    "evidence": [
-    "layout/editor-areas.tsx"
+    "apps/editor-ui/src/features/editor/layout/editor-areas.tsx"
    ],
    "label": ""
   },
@@ -7642,7 +7915,7 @@
    "type": "ui",
    "status": "confirmed",
    "evidence": [
-    "ai/ui/ai-panel.tsx"
+    "apps/editor-ui/src/features/editor/ai/ui/ai-panel.tsx"
    ],
    "label": ""
   },
@@ -10172,7 +10445,7 @@
    "type": "control",
    "status": "confirmed",
    "evidence": [
-    "commands/media.rs calls media_ops"
+    "apps/desktop/src-tauri/src/commands/media.rs calls media_ops"
    ],
    "label": ""
   },
@@ -10208,13 +10481,14 @@
   },
   {
    "from": "me-waveform",
-   "to": "pb-audio",
+   "to": "au-waveform",
    "type": "data",
    "status": "confirmed",
    "evidence": [
-    "ner_audio decode"
+    "apps/desktop/src-tauri/src/commands/audio.rs",
+    "apps/desktop/src-tauri/src/commands/waveform_store.rs"
    ],
-   "label": ""
+   "label": "Source analysis produces per-channel buckets independently of the playback session."
   },
   {
    "from": "me-audio-extract",
@@ -10400,11 +10674,12 @@
    "from": "pb-audio",
    "to": "pb-audio-sink",
    "type": "audio",
-   "status": "confirmed",
+   "status": "fallback",
    "evidence": [
-    "device output (legacy sink separate)"
+    "rust/engine/crates/octavius-playback/src/audio_sink.rs",
+    "apps/desktop/src-tauri/src/state/transport.rs"
    ],
-   "label": ""
+   "label": "Legacy sink is a fallback when the session path is unavailable; its device feature is separate."
   },
   {
    "from": "pb-audio",
@@ -10832,7 +11107,7 @@
    "type": "control",
    "status": "confirmed",
    "evidence": [
-    "commands/clipping.rs"
+    "apps/desktop/src-tauri/src/commands/clipping.rs"
    ],
    "label": ""
   },
@@ -12752,7 +13027,7 @@
    "type": "lock",
    "status": "confirmed",
    "evidence": [
-    "promote_playback_preroll under transport_gate (state/core.rs:890)"
+    "promote_playback_preroll under transport_gate (apps/desktop/src-tauri/src/state/core.rs:890)"
    ],
    "label": ""
   },
@@ -12762,7 +13037,7 @@
    "type": "lock",
    "status": "confirmed",
    "evidence": [
-    "begin_still_request under transport_gate (state/core.rs:1085)"
+    "begin_still_request under transport_gate (apps/desktop/src-tauri/src/state/core.rs:1085)"
    ],
    "label": ""
   },
@@ -12772,7 +13047,8 @@
    "type": "control",
    "status": "confirmed",
    "evidence": [
-    "octavius_render_frame -> render_scheduler.submit (commands/preview.rs:573)"
+    "octavius_render_frame -> render_scheduler.submit (apps/desktop/src-tauri/src/commands/preview.rs:573)",
+    "apps/desktop/src-tauri/src/preview_pipeline/scheduler.rs"
    ],
    "label": ""
   },
@@ -12792,7 +13068,7 @@
    "type": "resource",
    "status": "confirmed",
    "evidence": [
-    "get_or_compile (executor/pipelines/effects.rs:59 etc.)"
+    "get_or_compile (rust/export/crates/gpu/src/executor/pipelines/effects.rs:59 etc.)"
    ],
    "label": ""
   },
@@ -12802,7 +13078,7 @@
    "type": "resource",
    "status": "confirmed",
    "evidence": [
-    "executor.types.rs shaders field"
+    "rust/export/crates/gpu/src/executor/types.rs shaders field"
    ],
    "label": ""
   },
@@ -12832,7 +13108,8 @@
    "type": "resource",
    "status": "confirmed",
    "evidence": [
-    "shell registers matte_cache reclaimer locking the same Mutex (state/core.rs:523-534)"
+    "shell registers matte_cache reclaimer",
+    "admission now lock-free via put_shared (VF-01 fixed 2026-12-26)"
    ],
    "label": ""
   },
@@ -13132,7 +13409,7 @@
    "type": "ui",
    "status": "confirmed",
    "evidence": [
-    "layout/editor-areas.tsx MainWorkspace bottom row"
+    "apps/editor-ui/src/features/editor/layout/editor-areas.tsx MainWorkspace bottom row"
    ],
    "label": ""
   },
@@ -13142,7 +13419,7 @@
    "type": "ui",
    "status": "confirmed",
    "evidence": [
-    "layout/editor-areas.tsx MainWorkspace bottom row"
+    "apps/editor-ui/src/features/editor/layout/editor-areas.tsx MainWorkspace bottom row"
    ],
    "label": ""
   },
@@ -13152,7 +13429,7 @@
    "type": "ui",
    "status": "confirmed",
    "evidence": [
-    "layout/editor-areas.tsx MainWorkspace top row"
+    "apps/editor-ui/src/features/editor/layout/editor-areas.tsx MainWorkspace top row"
    ],
    "label": ""
   },
@@ -13222,7 +13499,7 @@
    "type": "control",
    "status": "confirmed",
    "evidence": [
-    "export-workspace/export-client.ts"
+    "apps/editor-ui/src/features/editor/export-workspace/export-client.ts"
    ],
    "label": ""
   },
@@ -13405,6 +13682,301 @@
     "GStreamer runtime loaded by the shell provider opener"
    ],
    "label": ""
+  },
+  {
+   "from": "fe-dispatch-facade",
+   "to": "fe-projection-transactions",
+   "type": "control",
+   "status": "confirmed",
+   "evidence": [
+    "draft/commit arbitration against native receipts"
+   ],
+   "label": ""
+  },
+  {
+   "from": "fe-projection-transactions",
+   "to": "fe-project-switch",
+   "type": "control",
+   "status": "confirmed",
+   "evidence": [
+    "project-generation fencing via getProjectSwitchGeneration (stale drafts can never replace newer work)"
+   ],
+   "label": ""
+  },
+  {
+   "from": "fe-projection-transactions",
+   "to": "fe-revision-mirror",
+   "type": "state",
+   "status": "confirmed",
+   "evidence": [
+    "reconciliation waits for optimistic work to settle before applying native state"
+   ],
+   "label": ""
+  },
+  {
+   "from": "pb-audio",
+   "to": "pb-device-clock",
+   "type": "audio",
+   "status": "confirmed",
+   "evidence": [
+    "device submission timing history mapped from callback consumption"
+   ],
+   "label": ""
+  },
+  {
+   "from": "pb-audio",
+   "to": "pb-device-resampler",
+   "type": "audio",
+   "status": "confirmed",
+   "evidence": [
+    "device-rate conversion when the device cannot open at the session rate"
+   ],
+   "label": ""
+  },
+  {
+   "from": "pb-device-resampler",
+   "to": "pb-pcm-ring",
+   "type": "audio",
+   "status": "confirmed",
+   "evidence": [
+    "consumes PcmRing input (device_resampler.rs uses crate::pcm_ring::PcmRing)"
+   ],
+   "label": ""
+  },
+  {
+   "from": "ev-interval",
+   "to": "ev-clip-cache",
+   "type": "data",
+   "status": "confirmed",
+   "evidence": [
+    "bounded evaluated-clip reuse across revisions with structural invalidation"
+   ],
+   "label": ""
+  },
+  {
+   "from": "ev-timeline",
+   "to": "ev-dependency-view",
+   "type": "data",
+   "status": "confirmed",
+   "evidence": [
+    "immutable lookup tables resolve vector positions for indexed evaluation"
+   ],
+   "label": ""
+  },
+  {
+   "from": "mds-ts-client",
+   "to": "mds-shell",
+   "type": "ipc",
+   "status": "confirmed",
+   "evidence": [
+    "20 registered octavius_mds_* commands"
+   ],
+   "label": ""
+  },
+  {
+   "from": "mds-shell",
+   "to": "mds-session",
+   "type": "control",
+   "status": "confirmed",
+   "evidence": [
+    "shell owns session recorder lifecycle (start/stop/pause/resume)"
+   ],
+   "label": ""
+  },
+  {
+   "from": "mds-shell",
+   "to": "mds-core",
+   "type": "data",
+   "status": "confirmed",
+   "evidence": [
+    "crate schema/types/analysis used by shell handlers"
+   ],
+   "label": ""
+  },
+  {
+   "from": "mds-session",
+   "to": "mds-integrations",
+   "type": "data",
+   "status": "confirmed",
+   "evidence": [
+    "session artifacts exported to Perfetto/OpsHarness with SHA-256 hashing"
+   ],
+   "label": ""
+  },
+  {
+   "from": "mds-shell",
+   "to": "oamr-snapshot",
+   "type": "resource",
+   "status": "confirmed",
+   "evidence": [
+    "ResourceProbe samples ner_protocol::resource_pressure (global resource snapshot)"
+   ],
+   "label": ""
+  },
+  {
+   "from": "mds-shell",
+   "to": "sh-resource-telemetry",
+   "type": "resource",
+   "status": "confirmed",
+   "evidence": [
+    "ResourceProbe reuses the existing telemetry sampler",
+    "no duplicate telemetry system"
+   ],
+   "label": ""
+  },
+  {
+   "from": "ipc-grp-mds",
+   "to": "mds-shell",
+   "type": "ipc",
+   "status": "confirmed",
+   "evidence": [
+    "octavius_mds_* handler registration in apps/desktop/src-tauri/src/commands/mds.rs"
+   ],
+   "label": ""
+  },
+  {
+   "from": "tl-audio-gestures",
+   "to": "me-waveform",
+   "type": "data",
+   "status": "confirmed",
+   "evidence": [
+    "scale-invariant waveform envelope over persistent per-channel chunks"
+   ],
+   "label": ""
+  },
+  {
+   "from": "pb-prep-priority",
+   "to": "pb-audio",
+   "type": "control",
+   "status": "confirmed",
+   "evidence": [
+    "apps/desktop/src-tauri/src/state/transport.rs",
+    "rust/engine/crates/octavius-playback/src/audio_session.rs"
+   ],
+   "label": "readiness gate requests preparation at the live video destination"
+  },
+  {
+   "from": "au-source-reader",
+   "to": "au-timestamp-packets",
+   "type": "data",
+   "status": "confirmed",
+   "evidence": [
+    "rust/export/crates/audio/src/lib.rs",
+    "rust/export/crates/decoder/src/audio_provider.rs"
+   ],
+   "label": "sequential and range in-process decode"
+  },
+  {
+   "from": "au-source-reader",
+   "to": "au-ffmpeg-timestamps",
+   "type": "data",
+   "status": "confirmed",
+   "evidence": [
+    "rust/export/crates/decoder/src/audio_provider.rs"
+   ],
+   "label": "FFmpeg decode filter"
+  },
+  {
+   "from": "au-waveform",
+   "to": "au-waveform-aac",
+   "type": "data",
+   "status": "partial",
+   "evidence": [
+    "rust/export/crates/audio/src/analysis/channel_waveform.rs"
+   ],
+   "label": "per-channel range analysis selects AAC policy"
+  },
+  {
+   "from": "au-waveform-aac",
+   "to": "au-source-reader",
+   "type": "data",
+   "status": "partial",
+   "evidence": [
+    "rust/export/crates/audio/src/analysis/channel_waveform.rs"
+   ],
+   "label": "FFmpeg preferred for AAC with in-process fallback"
+  },
+  {
+   "from": "ui-waveform-envelope",
+   "to": "fe-client-waveform",
+   "type": "data",
+   "status": "confirmed",
+   "evidence": [
+    "apps/editor-ui/src/features/editor/timeline/items/audio-waveform.tsx"
+   ],
+   "label": "progressive native tiles and PCM fallback"
+  },
+  {
+   "from": "fe-client-waveform",
+   "to": "me-waveform",
+   "type": "ipc",
+   "status": "confirmed",
+   "evidence": [
+    "apps/desktop/src-tauri/src/commands/audio.rs"
+   ],
+   "label": "waveform commands delegate to owner-local store"
+  },
+  {
+   "from": "pan-caption-preview",
+   "to": "fe-font-faces",
+   "type": "data",
+   "status": "confirmed",
+   "evidence": [
+    "apps/editor-ui/src/features/editor/panels/caption-preview.tsx"
+   ],
+   "label": "load requested browser faces"
+  },
+  {
+   "from": "pan-text-properties",
+   "to": "fe-font-faces",
+   "type": "data",
+   "status": "confirmed",
+   "evidence": [
+    "apps/editor-ui/src/features/editor/panels/text-properties-panel.tsx",
+    "apps/editor-ui/src/features/editor/panels/components/text-section.tsx"
+   ],
+   "label": "selection and style changes request concrete faces"
+  },
+  {
+   "from": "fe-font-snapshot",
+   "to": "fe-font-faces",
+   "type": "data",
+   "status": "confirmed",
+   "evidence": [
+    "apps/editor-ui/src/features/editor/render/export/snapshot.ts"
+   ],
+   "label": "shared catalog face lookup"
+  },
+  {
+   "from": "fe-font-snapshot",
+   "to": "rd-fonts",
+   "type": "data",
+   "status": "confirmed",
+   "evidence": [
+    "rust/export/crates/renderer/src/fonts.rs",
+    "apps/editor-ui/src/features/editor/render/export/snapshot.ts"
+   ],
+   "label": "snapshot font assets feed native font store"
+  },
+  {
+   "from": "ev-text",
+   "to": "ev-text-backend-gate",
+   "type": "control",
+   "status": "confirmed",
+   "evidence": [
+    "rust/export/crates/evaluation/src/text_renderer/pipeline.rs"
+   ],
+   "label": "select painter per evaluated frame"
+  },
+  {
+   "from": "ev-text-backend-gate",
+   "to": "tech-skia",
+   "type": "resource",
+   "status": "gated",
+   "evidence": [
+    "rust/export/crates/evaluation/src/text_renderer/skia_paint.rs"
+   ],
+   "label": "supported frames use feature-enabled Skia"
   }
  ]
 }

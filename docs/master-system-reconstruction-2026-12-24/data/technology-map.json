@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-24",
+ "generatedAt": "2026-12-26",
  "technologies": [
   {
    "id": "tech-ffmpeg",
@@ -59,6 +59,7 @@
    ],
    "detail": "feature skia-paint; NER_TEXT_BACKEND",
    "usedBy": [
+    "ev-text-backend-gate",
     "ev-text"
    ]
   },

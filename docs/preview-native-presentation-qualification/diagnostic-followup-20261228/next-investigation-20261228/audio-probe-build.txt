@@ -1,0 +1,2 @@
+   Compiling oct-preview-audio-clock v0.1.0 (C:\Users\jishu\AppData\Local\Temp\oct-preview-clock-5038db690cf547f99ed2d27a1ede5b09)
+    Finished `dev` profile [unoptimized] target(s) in 3.37s

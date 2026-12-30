@@ -377,50 +377,18 @@ impl TimelineRenderer {
                 transitions_active += 1;
             }
 
-            // â”€â”€ Non-dissolve transition handling â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-            // If this clip has a transition_kind set (push, slide, wipe, etc.),
-            // render both the outgoing and incoming clips into temp buffers,
-            // apply the transition effect, and composite the result as a
-            // single layer. This mirrors the render-graph builder's Transition
-            // node pairing.
-            //
-            // Edge placements (IN/OUT) stamp transition_kind for ALL kinds —
-            // including dissolves — because the second side is opaque black
-            // (never the project background), so they must go through the
-            // node path here too. BETWEEN dissolves are never stamped.
-            if let Some(ref trans_kind) = clip.transition_kind {
-                let is_edge = clip.transition_pair_clip_id.is_none();
-                let is_dissolve = matches!(
-                    trans_kind.as_str(),
-                    "cross-dissolve" | "additive-dissolve" | "fade"
-                );
-                // Boundary-INCLUSIVE, matching the evaluator.
-                //
-                // `transition_eval.rs` stamps `transition_kind` for the whole
-                // presentation window on purpose (its `in_window` check is
-                // `t + 0.5 >= pw.start && t - 0.5 <= pw.end`, deliberately not
-                // `0 < p < 1`) so that the exact start/end frames still produce
-                // a single A/B Transition output. `compute_transition_progress`
-                // clamps to [0,1], so p is exactly 0.0 or 1.0 on those frames.
-                //
-                // The previous strict `> 0.0 && < 1.0` therefore dropped
-                // exactly the frames the evaluator exists to include: both
-                // clips fell through to normal per-clip rendering, producing
-                // TWO separate composite layers where the contract requires one
-                // (the visual at p=0/1 is A/B alone, but the pipeline must stay
-                // A/B → single output). Inclusive bounds keep the interior
-                // branch byte-identical and only restore the boundary frames.
-                // No float `==`: p is already clamped, so `>= 0.0` / `<= 1.0`
-                // is the whole condition.
-                if (is_edge || !is_dissolve)
-                    && clip.transition_progress >= 0.0
+            // Stamped transitions, including cross-dissolves, render one paired
+            // output throughout the inclusive presentation window.
+            if clip.transition_kind.is_some() {
+                if clip.transition_progress >= 0.0
                     && clip.transition_progress <= 1.0
                 {
                     // Find the paired incoming clip
-                    let paired = clip
-                        .transition_pair_clip_id
-                        .as_ref()
-                        .and_then(|id| evaluated.clips.iter().find(|c| c.clip_id == *id));
+                    let paired = match clip.transition_pair_clip_id.as_ref() {
+                        Some(id) => Some(evaluated.clips.iter().find(|c| c.clip_id == *id)
+                            .ok_or_else(|| anyhow::anyhow!("transition {} missing paired clip {}", clip.clip_id, id))?),
+                        None => None,
+                    };
 
                     if let Some(paired) = paired {
                         consumed_by_transition.insert(paired.clip_id.as_str());

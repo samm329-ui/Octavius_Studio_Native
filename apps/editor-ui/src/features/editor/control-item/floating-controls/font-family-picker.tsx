@@ -6,7 +6,7 @@ import Draggable from "react-draggable";
 import useLayoutStore from "../../store/use-layout-store";
 import useClickOutside from "../../hooks/useClickOutside";
 import { ICompactFont } from "../../interfaces/editor";
-import { loadFonts } from "../../utils/fonts";
+import { ensureCatalogFace, loadFonts } from "../../utils/fonts";
 import { dispatch } from "../../utils/events";
 import { useEngineDispatch } from "../../engine/engine-provider";
 import { updateDetails, updateTransform } from "../../engine/commands";
@@ -28,6 +28,14 @@ export const onChangeFontFamily = async (
       }
     ]);
   }
+  // Family selection must not silently replace a requested bold/italic face
+  // with the base file. Register the concrete face for the clip's current
+  // weight/style when the catalog has one.
+  await ensureCatalogFace(
+    fontName,
+    trackItem?.details?.fontWeight ?? "400",
+    trackItem?.details?.fontStyle ?? "normal"
+  );
 
   if (!trackItem?.id) return;
   void dispatchEditorCommand(updateDetails(trackItem.id, {

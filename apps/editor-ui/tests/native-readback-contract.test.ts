@@ -23,11 +23,13 @@ import type { NativeInvoke } from "../src/features/editor/bridge/native-media-cl
 import { createNativeReadbackClient } from "../src/features/editor/bridge/native-readback-client";
 import type { PreviewDiagSnapshot } from "../src/features/editor/bridge/native-readback-client";
 import type { NativePreviewReadback } from "../src/features/editor/bridge/native-readback-client";
+import { clearPreviewAuthority, setActiveBinding } from "../src/features/editor/player/preview-context";
 import {
 	__resetReadbackMemoForTests,
 	decodeReadbackFrame,
 	frameToImageData,
 	readLatestNativeFrame,
+	readExactNativeFrame,
 	sampleNativePixel,
 } from "../src/features/editor/preview-readback/preview-readback";
 
@@ -73,6 +75,7 @@ function tightView(
 	height = 1,
 ): NativePreviewReadback {
 	return {
+		frame_index: sequence,
 		sequence,
 		timestamp_us: 1_000_000,
 		generation: 4,
@@ -226,6 +229,7 @@ test("decode carries delivery identity through to the consumer", () => {
 
 test("decode compacts padded rows instead of assuming tight stride", () => {
 	const decoded = decodeReadbackFrame({
+		frame_index: 3,
 		sequence: 3,
 		timestamp_us: 0,
 		generation: 0,
@@ -278,6 +282,8 @@ test("frames memoise by sequence: no re-transfer while the monitor holds", async
 	};
 	try {
 		__resetReadbackMemoForTests();
+		setActiveBinding({ version: 2, context_kind: 1, context_id: 1, generation: 4,
+			revision: 9, timebase_num: 30, timebase_den: 1 });
 		const calls: Call[] = [];
 		const view = tightView(21, new Uint8Array([7, 7, 7, 255, 7, 7, 7, 255]));
 		const client = createNativeReadbackClient(recordingInvoke(calls, view));
@@ -292,7 +298,29 @@ test("frames memoise by sequence: no re-transfer while the monitor holds", async
 			"the command still issues per call; the decode is what memoises",
 		);
 		__resetReadbackMemoForTests();
+		clearPreviewAuthority();
 	} finally {
 		g.window = savedWindow;
 	}
+});
+
+test("readback rejects truncated pixels and retired bindings", async () => {
+	assert.throws(() => decodeReadbackFrame(tightView(1, new Uint8Array(7))), /Incomplete/);
+	setActiveBinding({ version: 2, context_kind: 1, context_id: 2, generation: 4,
+		revision: 9, timebase_num: 30, timebase_den: 1 });
+	try {
+		const client = createNativeReadbackClient(recordingInvoke([], tightView(1, new Uint8Array(8))));
+		const g = globalThis as unknown as { window?: unknown };
+		const saved = g.window;
+		g.window = { __TAURI_INTERNALS__: { invoke: async () => null } };
+		try { assert.equal(await readLatestNativeFrame(client), null); }
+		finally { g.window = saved; }
+	} finally { clearPreviewAuthority(); __resetReadbackMemoForTests(); }
+});
+
+test("exact readback rejects a different sequence and forwards the requested identity", async () => {
+  const calls: Call[] = [];
+  const client = createNativeReadbackClient(recordingInvoke(calls, tightView(22, new Uint8Array(8))));
+  await assert.rejects(readExactNativeFrame(21, client), /STALE_PREVIEW_FRAME/);
+  assert.deepEqual(calls[0].args, { expectedSequence: 21 });
 });

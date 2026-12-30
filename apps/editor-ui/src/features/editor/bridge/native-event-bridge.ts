@@ -140,6 +140,28 @@ export interface NativeEventSubscription {
 	onError?: (error: unknown) => void;
 }
 
+/** A subscription whose readiness reflects the native listen acknowledgement. */
+export function subscribeNativeEvent<T>(
+	event: string,
+	handler: (payload: T, envelope: NativeEventEnvelope<T>) => void,
+): { ready: Promise<void>; dispose: UnlistenFn } {
+	let rejectReady: (error: unknown) => void = () => {};
+	let dispose: UnlistenFn | null = null;
+	const ready = new Promise<void>((resolve, reject) => {
+		rejectReady = reject;
+		dispose = listenNativeEvent(event, handler, {
+			onReady: () => resolve(),
+			onError: reject,
+		});
+		if (!dispose) reject(new Error("Native event bridge unavailable"));
+	});
+	function disposeSubscription() {
+		dispose?.();
+		rejectReady(new Error("Native event subscription disposed"));
+	}
+	return { ready, dispose: disposeSubscription };
+}
+
 /**
  * Subscribe to a native event emitted by the Rust shell.
  *

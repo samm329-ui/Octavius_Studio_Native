@@ -1,0 +1,38 @@
+# Release qualification status
+
+The implementation has advanced across all seven phases. The release gate remains **open**. The evidence below supersedes earlier statements that VFR, nonlinear subdivision, the pinned browser or a loaded neural model had never been tested. The remaining limits are listed explicitly.
+
+## Evidence by qualification area
+
+| Area | Verified boundaries | Remaining release evidence |
+| --- | --- | --- |
+| Timeline and source timing | VFR PTS selection, nonzero source starts, cubic subdivision and integration, split and retime evaluation. Independent VFR export comparison matched 50/50 frames in each profile. | Broad real-world VFR and nonlinear project save/reopen identity, including long mixed-rate sequences. |
+| Footage and codecs | RGB8/16, float stills, YCbCr 8/10/12/16, tagged BT.709/PQ/HLG, alpha fixtures and proxy paths have targeted evidence. Conversion is checked at matched geometry and colour space. | Exhaustive codec/container/decoder combinations, camera originals, HDR display and all proxy/relink permutations. |
+| Rendering | CPU/GPU dissolve and alpha fixtures plus a 150-frame multilayer GPU export in both profiles. Independently decoded outputs contain 150 distinct frames with expected PTS and five seconds of audio. | Full-length pixel-reference comparison for complex transitions and translucent layers, and actual monitor presentation. The 150-frame fixture is a five-second synthetic timeline. |
+| Audio | Matched decoded PCM, fades, pan, track controls, automation and AAC seek fixtures. Real default WASAPI output callbacks and device clock were exercised. A generated signal captured at the Realtek WASAPI loopback correlated 0.9733 with its reference. A 590-second seek in a ten-minute AAC fixture took 368 ms and matched the independent decode with zero RMSE. | Physical speaker latency and acoustic fidelity, synchronized monitor capture, and long-source seek latency under sustained load. |
+| Export | Sequence output stages in a sibling directory and atomically publishes a new directory on supported platforms. Desktop artifact identity uses the validated container. Focused publication and cleanup tests pass. | Crash recovery of abandoned staging directories, all supported encoders and filesystem types. The legacy direct per-file publication helper remains for compatibility. |
+| Performance | Resource admission and overlapping playback, GPU export and waveform workloads have measured evidence. GPU frame counts and decoded export hashes were checked. A simulated device loss retired the device and a replacement rendered matching pixels. | A sustained run combining actual desktop presentation, export and loaded mask inference, physical GPU loss and recovery, and agreed release memory budgets. |
+| Masks | Loaded SAM 2.1 Tiny on DirectML/ONNX, strict moving-circle mask IoU 0.9817 and 0.9828, unprompted occlusion and re-entry, and stage ownership cleanup. Native Tauri IPC test harnesses produced two source-time-matched rectangular masks at IoU 1.0000. The installed app loaded the packaged model and both packaged inference DLLs through real WebView IPC. Preview/export provider bytes and mounted overlay have targeted tests. | Real footage quality, mounted native neural result through final presentation, cancellation at every publication boundary and bidirectional tracking. Bidirectional tracking is explicitly unsupported. |
+| Desktop release | Pinned Chromium executable hash and required files verified, standalone headless CDP launch succeeded, desktop library check passed without the browser bypass. An unsigned debug NSIS installer with the current frontend and verified model installed, launched, completed real WebView IPC, loaded the packaged inference DLLs and uninstalled on this host. | Signed release build, clean-machine verification and physical display presentation. The installed smoke test used the host's existing WebView2 runtime. |
+
+## Stage-by-stage verification
+
+For each defect, record the input identity and requested time, producer output, transported representation, consumer output, composition and final result. Compare the same source position, dimensions, pixel or sample format, colour space and transformations. Record backend, copies, readbacks, errors and timing. The first incorrect boundary determines the correction. A passing downstream parity check alone does not establish producer quality.
+
+The loaded-model investigation found an incorrect second transpose of the attention graph's already channel-first output. The tracking memory now retains the conditioning frame, recent spatial memories and object pointers with the pinned temporal encodings. The strict synthetic IoU test verifies actual mask pixels. The occlusion test now propagates through re-entry without a new prompt.
+
+The [pinned model](https://huggingface.co/square-zero-labs/sam2.1-tiny-video-onnx) was tested at revision `3b2984dd865f6e9d2cc6aed0be6a5a5c2eb352ce`. All six artifacts are checked against the existing size and SHA-256 manifest before loading. The downloaded weights remain in the ignored local checkpoints directory. Packaged deployments can resolve a verified bundle under the application data or resource `models/masks/sam2.1-tiny-video-onnx` directory.
+
+## Reproducing the Windows package checks
+
+Run `python packaging/scripts/prepare-onnx-runtime.py` to provision the pinned x64 ONNX Runtime 1.17.3 and DirectML 1.13.1 redistributables. The manifest pins both NuGet archives and every extracted file, including license notices. Offline provisioning accepts `--archives` with `ort.nupkg` and `directml.nupkg`. The desktop build verifies the files before bundling. The [ONNX Runtime package](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime.DirectML/1.17.3) declares the matching DirectML dependency.
+
+Use `build-qualified-frontend.py NEW_DIRECTORY --webpack` to build a disposable copy of the current frontend. The webpack option avoids Turbopack rejecting the dependency junction in the isolated copy. Then run `run-package-qualification.py NEW_DIRECTORY --frontend FRONTEND_DIRECTORY --build-cache CACHE_DIRECTORY --mask-bundle CHECKPOINT_DIRECTORY`. The script builds an unsigned debug NSIS installer with a unique application identity. `verify-installed-desktop.py INSTALLER NEW_REPORT --require-mask` installs only that qualification build, checks its bundled runtimes and model, invokes the native commands through the live WebView, then uninstalls it. This does not replace a signed release or a clean-machine test.
+
+The separate portable ZIP and MSI build script stages the pinned inference runtime and accepts `-MaskBundle CHECKPOINT_DIRECTORY` to include verified neural weights. Its MSI and signed release outputs were not qualified in this run. The NSIS smoke test verifies model loading through IPC, and the mask output checks cited above used the native test harness.
+
+## Evidence and limits
+
+See `TEST_EVIDENCE.md`, `STAGE_VERIFICATION.md` and [qualification evidence](qualification-evidence/). The focused tests use generated fixtures and cannot certify every supported real-world format. The 150-frame export used 320×180 at 30 fps and produced no audio warnings. A standalone browser launch does not qualify the packaged desktop. WASAPI loopback established the endpoint signal, while physical speaker and monitor timing require independent capture.
+
+The earlier full desktop test build exhausted host memory. The desktop library check and isolated low-memory IPC harness are separate evidence. No existing project or user profile was used as a destructive test target. The original working tree and baseline backup remain intact.

@@ -1,4 +1,7 @@
-import test from "node:test";
+import test, { beforeEach, afterEach } from "node:test";
+import { setAudioSessionToken } from "../src/features/editor/bridge/audio-session-owner";
+beforeEach(() => setAudioSessionToken("test-session"));
+afterEach(() => setAudioSessionToken(null));
 import assert from "node:assert/strict";
 import {
   AudioParamSyncController,
@@ -146,4 +149,21 @@ test("AudioParamSyncController handles transport rejections gracefully without t
     await controller.flush();
   });
   assert.equal(markCurrentCalled, false, "Did not mark current when transport rejected");
+});
+
+test("queued audio updates retain their original session token", async () => {
+  const tokens: string[] = [];
+  const transport = {
+    sessionSetClipVolume: async (_id: string, _volume: number, token: string) => {
+      tokens.push(token);
+      return null;
+    },
+  } as unknown as NativeAudioTransport;
+  const controller = new AudioParamSyncController({
+    transport, scheduleFrame: () => 1, cancelFrame: () => {}, onSessionCurrent: () => {},
+  });
+  controller.queue({ type: "clip-volume", clipId: "c", volumePct: 50 });
+  setAudioSessionToken("replacement-session");
+  await controller.flush();
+  assert.deepEqual(tokens, ["test-session"]);
 });

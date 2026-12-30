@@ -1,22 +1,7 @@
-/**
- * timeline/items/audio-waveform.tsx
- *
- * Renders a smooth sine wave from audio amplitude data.
- * Each sample is drawn as a sine wave cycle whose amplitude scales with
- * the audio volume at that point — the classic audio waveform look.
- *
- * Sample density: 2 samples per pixel.
- * Rendering: single smooth path through sine wave peaks, stroke-only.
- */
-
 "use client";
 
 import { useState, useEffect, useMemo, memo, useRef } from "react";
-import {
-  getAudioData,
-  getWaveformPortion,
-  AudioData,
-} from "@remotion/media-utils";
+import { getAudioData, type AudioData } from "@remotion/media-utils";
 import { useEngineSelector } from "../../engine/engine-provider";
 import { isNativeShell } from "../../bridge/native-event-bridge";
 import {
@@ -24,18 +9,19 @@ import {
   NativeWaveformPeaks,
 } from "../../bridge/native-waveform-client";
 import {
-  MAX_SOURCE_TILES,
   WAVEFORM_TILE_SEC,
-  sampleWaveformTiles,
+  sampleWaveformEnvelopes,
+  pcmWaveformTileAsync,
   type WaveformBucket,
   type WaveformTile,
 } from "./waveform-envelope";
 import { mdsRecordPoint } from "../../bridge/mds-client";
 import { clipIsReversed } from "../../engine/trim-logic";
+import { getNativeTransport } from "../../player/native-transport";
 
-const MIN_SAMPLES = 32;
-const MAX_SAMPLES = 800;
-const POINTS_PER_CYCLE = 4;
+const MIN_SAMPLES = 1;
+// One column per visible pixel, with a bound for very wide displays.
+const MAX_SAMPLES = 8192;
 
 class WaveformLruCache {
   private readonly maxEntries = 256;
@@ -62,6 +48,7 @@ class WaveformLruCache {
         if (ch?.byteLength) bytes += ch.byteLength;
       }
     }
+    if (bytes > this.maxBytes) return;
     while (
       (this.map.size >= this.maxEntries || this.currentBytes + bytes > this.maxBytes) &&
       this.map.size > 0
@@ -104,29 +91,36 @@ function loadAudioData(src: string): Promise<AudioData | null> {
   return p;
 }
 
-/** Bounded cache of native envelopes, keyed by asset + window + resolution.
- * Generated asynchronously in Rust; a zoom/scroll window is a few KiB. */
-const nativePeaksCache = new Map<string, NativeWaveformPeaks>();
-const NATIVE_PEAKS_CACHE_MAX = 384;
+/** Coalesce in-flight requests. Completed envelopes belong to the native
+ * cache, which validates source size and modification time on each request.
+ * A bounded module-level LRU tile cache shares source-time tiles across
+ * split clip instances so cutting a clip never blanks or refetches its wave. */
 const nativePeaksLoading = new Map<string, Promise<NativeWaveformPeaks | null>>();
+const MAX_SHARED_WAVEFORM_TILES = 512;
+const sharedTileCache = new Map<string, WaveformTile>();
 
-/** Wait for a genuine idle slice, with a bounded fallback for webviews that
- * do not expose requestIdleCallback. Long audio work happens in Rust, so this
- * only governs when the small IPC request is issued. */
-function whenIdle(): Promise<void> {
-  return new Promise((resolve) => {
-    const host = window as unknown as {
-      requestIdleCallback?: (
-        callback: () => void,
-        options?: { timeout: number },
-      ) => number;
-    };
-    if (typeof host.requestIdleCallback === "function") {
-      host.requestIdleCallback(() => resolve(), { timeout: 4_000 });
-      return;
-    }
-    window.setTimeout(resolve, 250);
-  });
+function sharedTileKey(assetScopeKey: string, startSec: number): string {
+  return `${assetScopeKey}|${startSec.toFixed(3)}`;
+}
+
+function getSharedTile(assetScopeKey: string, startSec: number): WaveformTile | undefined {
+  const key = sharedTileKey(assetScopeKey, startSec);
+  const hit = sharedTileCache.get(key);
+  if (!hit) return undefined;
+  sharedTileCache.delete(key);
+  sharedTileCache.set(key, hit);
+  return hit;
+}
+
+function setSharedTile(assetScopeKey: string, startSec: number, tile: WaveformTile): void {
+  const key = sharedTileKey(assetScopeKey, startSec);
+  if (sharedTileCache.has(key)) sharedTileCache.delete(key);
+  while (sharedTileCache.size >= MAX_SHARED_WAVEFORM_TILES) {
+    const oldest = sharedTileCache.keys().next().value;
+    if (oldest === undefined) break;
+    sharedTileCache.delete(oldest);
+  }
+  sharedTileCache.set(key, tile);
 }
 
 function loadNativeWaveformPeaks(
@@ -135,11 +129,9 @@ function loadNativeWaveformPeaks(
   durationSec: number,
   buckets: number,
   assetId: string | undefined,
+  audioStream: number | undefined,
 ): Promise<NativeWaveformPeaks | null> {
-  const key = `${nativePath}|${startSec.toFixed(3)}|${durationSec.toFixed(3)}|${buckets}`;
-  const cached = nativePeaksCache.get(key);
-  if (cached) return Promise.resolve(cached);
-
+  const key = JSON.stringify([nativePath, assetId ?? null, audioStream ?? null, startSec.toFixed(3), durationSec.toFixed(3), buckets]);
   const existing = nativePeaksLoading.get(key);
   if (existing) return existing;
 
@@ -150,16 +142,7 @@ function loadNativeWaveformPeaks(
       durationSec,
       buckets,
       ...(assetId ? { assetId } : {}),
-    })
-    .then((view) => {
-      if (view) {
-        if (nativePeaksCache.size >= NATIVE_PEAKS_CACHE_MAX) {
-          const oldest = nativePeaksCache.keys().next().value;
-          if (oldest !== undefined) nativePeaksCache.delete(oldest);
-        }
-        nativePeaksCache.set(key, view);
-      }
-      return view;
+      ...(audioStream !== undefined ? { audioStream } : {}),
     })
     .catch((err) => {
       console.warn(
@@ -177,42 +160,20 @@ function loadNativeWaveformPeaks(
   return p;
 }
 
-/** Web fallback: Remotion yields mean |amplitude| per block, not min/max. */
-function webEnvelope(
-  data: AudioData | null,
-  startSec: number,
-  durationSec: number,
-  buckets: number,
-): WaveformBucket[] {
-  if (!data?.channelWaveforms?.[0] || durationSec <= 0 || buckets <= 0) return [];
-  try {
-    const rawSamples = getWaveformPortion({
-      audioData: data,
-      startTimeInSeconds: startSec,
-      durationInSeconds: durationSec,
-      numberOfSamples: buckets,
-      normalize: false,
-    });
-    return rawSamples.map((s) => {
-      const a = Math.min(1, Math.abs(s.amplitude || 0));
-      return { min: -a, max: a, peak: a, rms: a };
-    });
-  } catch (err) {
-    console.warn("[AudioWaveform] waveform portion calculation failed:", err);
-    return [];
-  }
-}
-
 interface AudioWaveformProps {
   clipId: string;
   width: number;
   height: number;
+  viewStart: number;
+  viewEnd: number;
 }
 
 const AudioWaveform = memo(function AudioWaveform({
   clipId,
-  width,
+  width: clipWidth,
   height,
+  viewStart,
+  viewEnd,
 }: AudioWaveformProps) {
   const clip = useEngineSelector((s) => s.clips[clipId]);
   const [tiles, setTiles] = useState<WaveformTile[]>([]);
@@ -221,150 +182,142 @@ const AudioWaveform = memo(function AudioWaveform({
   const src = (clip?.details?.src as string) || "";
   const nativePath = (clip?.details?.nativePath as string) || "";
   const assetId = (clip?.assetId as string) || undefined;
-  const trimStartSec = (clip?.trim.from ?? 0) / 1000;
-  const trimEndSec = (clip?.trim.to ?? 0) / 1000;
-  // The waveform is indexed in MEDIA time. Display length differs from this
-  // span whenever playback rate/timeRemap is not 1x, so it must not be used to
-  // select source tiles.
-  const sourceDurationSec = Math.max(0, trimEndSec - trimStartSec);
-  const displayDurationSec =
-    ((clip?.display.to ?? 0) - (clip?.display.from ?? 0)) / 1000;
+  const streamValue = clip?.details?.audioStreamOrdinal;
+  const audioStream = typeof streamValue === "number" && Number.isSafeInteger(streamValue) && streamValue >= 0
+    ? streamValue : undefined;
+  const clipStartSec = (clip?.trim.from ?? 0) / 1000;
+  const clipEndSec = (clip?.trim.to ?? 0) / 1000;
+  const clipSourceDuration = Math.max(0, clipEndSec - clipStartSec);
   const reversed = clip ? clipIsReversed(clip) : false;
-  // Full source length, not just the current trim: after the visible tiles
-  // are painted, the rest can be prepared at idle so later reveals are hits.
-  const assetDurationSec = Math.max(
-    clip?.sourceDuration ?? 0,
-    (clip?.trim.to ?? 0) / 1000,
-  );
-  const bucketCount = Math.min(
-    MAX_SAMPLES,
-    Math.max(MIN_SAMPLES, Math.floor(width || 0)),
-  );
+  const width = Math.max(0, viewEnd - viewStart);
+  const fromFraction = clipWidth > 0 ? Math.max(0, Math.min(1, viewStart / clipWidth)) : 0;
+  const toFraction = clipWidth > 0 ? Math.max(fromFraction, Math.min(1, viewEnd / clipWidth)) : 0;
+  const trimStartSec = reversed
+    ? clipEndSec - toFraction * clipSourceDuration
+    : clipStartSec + fromFraction * clipSourceDuration;
+  const trimEndSec = reversed
+    ? clipEndSec - fromFraction * clipSourceDuration
+    : clipStartSec + toFraction * clipSourceDuration;
+  const sourceDurationSec = Math.max(0, trimEndSec - trimStartSec);
+  const displayDurationSec = Math.max(0, (clip?.display.to ?? 0) - (clip?.display.from ?? 0))
+    / 1000 * (toFraction - fromFraction);
+  const bucketCount = Math.min(MAX_SAMPLES, Math.max(MIN_SAMPLES, Math.floor(width || 0)));
+
+  // Tile geometry is anchored to source time and quantized by zoom, so a
+  // split at the same zoom requests the same measurements.
+  const pixelsPerSecond = clipSourceDuration > 0 ? clipWidth / clipSourceDuration : 1;
+  const bucketRate = Math.min(256, Math.max(1, 2 ** Math.ceil(Math.log2(Math.max(1, pixelsPerSecond)) - 1e-7)));
+  const tileSec = Math.min(30, Math.max(WAVEFORM_TILE_SEC, Math.floor(128 / bucketRate)));
+  const tileBuckets = Math.max(1, Math.ceil(tileSec * bucketRate));
+  const firstTile = Math.floor(trimStartSec / tileSec) * tileSec;
+  const tileCount = width > 0 && sourceDurationSec > 0 && displayDurationSec > 0
+    ? Math.max(0, Math.ceil((trimEndSec - firstTile) / tileSec)) : 0;
+  const native = !!nativePath && isNativeShell();
+  // Keep only the tiles belonging to this viewport. Native owns the cache.
+  const activeTiles = useRef<{ key: string; tiles: Map<number, WaveformTile> }>({
+    key: "", tiles: new Map(),
+  });
 
   useEffect(() => {
+    if (!native) return;
+    let cancelled = false;
+    const key = JSON.stringify([nativePath, assetId, audioStream, tileSec, tileBuckets]);
+    if (activeTiles.current.key !== key) {
+      activeTiles.current = { key, tiles: new Map() };
+    }
+    const retained = activeTiles.current.tiles;
+    const needed = new Set(Array.from({ length: tileCount }, (_, i) => firstTile + i * tileSec));
+    for (const start of retained.keys()) {
+      if (!needed.has(start)) retained.delete(start);
+    }
+    // Seed immediately from the shared source-time tile cache so splitting a
+    // clip mounts both halves with measured waveforms and zero blank flash.
+    for (const startSec of needed) {
+      if (!retained.has(startSec)) {
+        const cached = getSharedTile(key, startSec);
+        if (cached) retained.set(startSec, cached);
+      }
+    }
+    setTiles(Array.from(retained.values()));
+
+    const pump = async () => {
+      for (const startSec of needed) {
+        if (cancelled) return;
+        if (retained.has(startSec)) continue;
+        const view = await loadNativeWaveformPeaks(
+          nativePath, startSec, tileSec, tileBuckets, assetId, audioStream,
+        );
+        if (cancelled || !view?.level?.buckets?.length) continue;
+        const channelLevel = view.channelLevel;
+        let tile: WaveformTile = {
+          startSec: view.startSec, endSec: view.endSec, buckets: view.level.buckets,
+        };
+        if (channelLevel?.buckets.length && channelLevel.sampleRate > 0) {
+          const channelBuckets = Array.from({ length: channelLevel.channels }, () => [] as WaveformBucket[]);
+          const combined: WaveformBucket[] = [];
+          let frames = 0;
+          for (const channels of channelLevel.buckets) {
+            let min = Infinity, max = -Infinity, energy = 0, count = 0;
+            for (let ch = 0; ch < channels.length; ch++) {
+              const c = channels[ch];
+              channelBuckets[ch].push({ min: c.min, max: c.max,
+                peak: Math.max(Math.abs(c.min), Math.abs(c.max)),
+                rms: c.sampleFrames ? Math.sqrt(c.sumSquares / c.sampleFrames) : 0 });
+              min = Math.min(min, c.min); max = Math.max(max, c.max);
+              energy += c.sumSquares; count += c.sampleFrames;
+            }
+            frames += channels[0]?.sampleFrames ?? 0;
+            combined.push({ min, max, peak: Math.max(Math.abs(min), Math.abs(max)),
+              rms: count ? Math.sqrt(energy / count) : 0 });
+          }
+          const start = channelLevel.sourceStartFrame / channelLevel.sampleRate;
+          tile = { startSec: start, endSec: start + frames / channelLevel.sampleRate,
+            secondsPerBucket: channelLevel.framesPerBucket / channelLevel.sampleRate,
+            buckets: combined, channelBuckets };
+        }
+        setSharedTile(key, startSec, tile);
+        retained.set(startSec, tile);
+        setTiles(Array.from(retained.values()));
+        // Leave room for playback and input between background tile requests.
+        await new Promise<void>((resolve) => setTimeout(resolve, getNativeTransport()?.playing ? 50 : 0));
+      }
+    };
+    void pump();
+    return () => { cancelled = true; };
+  }, [native, nativePath, assetId, audioStream, firstTile, tileCount, tileSec, tileBuckets]);
+
+  useEffect(() => {
+    if (native) return;
     let cancelled = false;
     setTiles([]);
-    if (!clipId || sourceDurationSec <= 0 || displayDurationSec <= 0) return;
-
-    // Native progressive path: request fixed source tiles one after another.
-    // Each tile paints immediately, and every tile is an independent cache
-    // entry keyed on the asset rather than the clip's current trim split.
-    if (nativePath && isNativeShell()) {
-      const tileSec = Math.max(
-        WAVEFORM_TILE_SEC,
-        sourceDurationSec / MAX_SOURCE_TILES,
-      );
-      const firstTile = Math.floor(trimStartSec / tileSec) * tileSec;
-      const tileCount = Math.max(
-        1,
-        Math.ceil((trimEndSec - firstTile) / tileSec),
-      );
-      const tilesPerSecond = bucketCount / sourceDurationSec;
-      const tileBuckets = Math.max(1, Math.ceil(tileSec * tilesPerSecond));
-      let next = 0;
-      const pump = async () => {
-        while (!cancelled && next < tileCount) {
-          const startSec = firstTile + next * tileSec;
-          next += 1;
-          const view = await loadNativeWaveformPeaks(
-            nativePath,
-            startSec,
-            tileSec,
-            tileBuckets,
-            assetId,
-          );
-          if (cancelled || !view?.level?.buckets?.length) continue;
-          const tile: WaveformTile = {
-            startSec: view.startSec,
-            endSec: view.endSec,
-            buckets: view.level.buckets,
-          };
-          setTiles((previous) => {
-            if (previous.some((entry) => Math.abs(entry.startSec - tile.startSec) < 1e-6)) {
-              return previous;
-            }
-            return [...previous, tile];
-          });
-        }
-      };
-      if (assetDurationSec > displayDurationSec + 1) {
-        // Priority: visible tiles above always issue first. Only after they
-        // settle does the whole source get prepared, and only while this
-        // component is still mounted on the same clip.
-        void pump()
-          .then(async () => {
-            if (cancelled) return;
-            await whenIdle();
-            if (cancelled) return;
-            await nativeWaveformClient.prepareWaveform({
-              nativePath,
-              durationSec: assetDurationSec,
-              ...(assetId ? { assetId } : {}),
-            });
-          })
-          .catch((err) => {
-            console.warn(
-              "[AudioWaveform] native waveform precompute failed:",
-              nativePath,
-              err,
-            );
-          });
-      } else {
-        void pump();
-      }
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    if (!src) return;
-    loadAudioData(src).then((data) => {
+    if (!src || sourceDurationSec <= 0 || displayDurationSec <= 0) return;
+    void loadAudioData(src).then(async (data) => {
       if (cancelled || !data) return;
-      const envelope = webEnvelope(data, trimStartSec, sourceDurationSec, bucketCount);
-      if (envelope.length > 0) {
-        setTiles([
-          {
-            startSec: trimStartSec,
-            endSec: trimEndSec,
-            buckets: envelope,
-          },
-        ]);
-      }
+      const tile = await pcmWaveformTileAsync(data.channelWaveforms, data.sampleRate,
+        trimStartSec, sourceDurationSec, bucketCount, () => cancelled);
+      if (!cancelled && tile) setTiles([tile]);
+    }).catch((error: unknown) => {
+      if (!cancelled) console.warn("[AudioWaveform] waveform analysis failed", error);
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    clipId,
-    nativePath,
-    src,
-    assetId,
-    trimStartSec,
-    trimEndSec,
-    sourceDurationSec,
-    displayDurationSec,
-    reversed,
-    assetDurationSec,
-    bucketCount,
-  ]);
+    return () => { cancelled = true; };
+  }, [native, src, trimStartSec, sourceDurationSec, displayDurationSec, bucketCount]);
 
-  const samples = useMemo(() => {
+  const lanes = useMemo(() => {
     if (width <= 0 || tiles.length === 0) return [];
-    return sampleWaveformTiles(
-      tiles,
-      trimStartSec,
-      sourceDurationSec,
-      bucketCount,
-      reversed,
-    ).map((amplitude, index) => ({ index, amplitude }));
-  }, [tiles, width, bucketCount, trimStartSec, sourceDurationSec, reversed]);
+    const channelCount = tiles.find((tile) => tile.channelBuckets?.length)?.channelBuckets?.length ?? 0;
+    const separate = channelCount === 2 && height >= 40;
+    return Array.from({ length: separate ? 2 : 1 }, (_, channel) =>
+      sampleWaveformEnvelopes(tiles, trimStartSec, sourceDurationSec,
+        bucketCount, reversed, separate ? channel : undefined));
+  }, [tiles, width, height, bucketCount, trimStartSec, sourceDurationSec, reversed]);
+  const visibleColumns = lanes[0]?.filter((sample) => sample !== null).length ?? 0;
 
   // One point per clip, after the browser has had a frame to paint the first
   // visible samples. This reuses the existing MDS timeline path and gives the
   // runtime gate an insertion-to-first-pixel timestamp without adding another
   // diagnostics channel. The effect only observes rendering; it never gates it.
   useEffect(() => {
-    if (samples.length === 0 || firstPaintRecorded.current === clipId) return;
+    if (visibleColumns === 0 || firstPaintRecorded.current === clipId) return;
     let secondFrame = 0;
     const firstFrame = window.requestAnimationFrame(() => {
       secondFrame = window.requestAnimationFrame(() => {
@@ -375,7 +328,7 @@ const AudioWaveform = memo(function AudioWaveform({
             `clip=${clipId}`,
             `asset=${assetId ?? "none"}`,
             `native=${nativePath ? 1 : 0}`,
-            `visible_buckets=${samples.length}`,
+            `visible_buckets=${visibleColumns}`,
             `tiles=${tiles.length}`,
             `trim_start_ms=${(trimStartSec * 1_000).toFixed(1)}`,
             `display_ms=${(displayDurationSec * 1_000).toFixed(1)}`,
@@ -387,62 +340,53 @@ const AudioWaveform = memo(function AudioWaveform({
       window.cancelAnimationFrame(firstFrame);
       if (secondFrame) window.cancelAnimationFrame(secondFrame);
     };
-  }, [assetId, clipId, displayDurationSec, nativePath, samples.length, tiles.length, trimStartSec]);
+  }, [assetId, clipId, displayDurationSec, nativePath, visibleColumns, tiles.length, trimStartSec]);
 
-  const maxH = height * 0.42;
-  const cy = height / 2;
-
-  // Build a single smooth path: each sample becomes a sine wave cycle.
-  // Memoized — the O(samples×POINTS_PER_CYCLE×4) bezier build must not
-  // rerun on every parent render.
-  const d = useMemo(() => {
-    if (samples.length === 0) return "";
-    const sampleWidth = width / samples.length;
-    const pts: [number, number][] = [];
-    for (let i = 0; i < samples.length; i++) {
-      const amp = Math.max(0.5, (samples[i].amplitude || 0) * maxH);
-      const x0 = i * sampleWidth;
-      for (let j = 0; j < POINTS_PER_CYCLE; j++) {
-        const t = j / POINTS_PER_CYCLE;
-        const x = x0 + t * sampleWidth;
-        const y = cy + Math.sin(t * Math.PI * 2) * amp;
-        pts.push([x, y]);
+  // Draw measured signed extrema as a filled envelope. A gap in the
+  // source data starts a new path, so pending tiles never become fake audio.
+  const paths = useMemo(() => {
+    if (!lanes.length) return [];
+    const laneHeight = height / lanes.length;
+    return lanes.map((samples, lane) => {
+      const center = (lane + 0.5) * laneHeight;
+      const scale = laneHeight * 0.42;
+      const columnWidth = width / samples.length;
+      const paths: string[] = [];
+      let i = 0;
+      while (i < samples.length) {
+        if (!samples[i]) { i++; continue; }
+        const first = i;
+        while (i < samples.length && samples[i]) i++;
+        const end = i;
+        const y = (value: number) => center - Math.max(-1, Math.min(1, value)) * scale;
+        let path = `M${first * columnWidth},${y(samples[first]!.max)}`;
+        for (let j = first; j < end; j++) {
+          path += ` L${(j + 1) * columnWidth},${y(samples[j]!.max)}`;
+        }
+        for (let j = end - 1; j >= first; j--) {
+          path += ` L${(j + 1) * columnWidth},${y(samples[j]!.min)} L${j * columnWidth},${y(samples[j]!.min)}`;
+        }
+        paths.push(path + " Z");
       }
-    }
-    // Catmull-Rom to cubic bezier for smooth curves between sine peaks
-    let path = `M${pts[0][0]},${pts[0][1]}`;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const p0 = pts[Math.max(0, i - 1)];
-      const p1 = pts[i];
-      const p2 = pts[i + 1];
-      const p3 = pts[Math.min(pts.length - 1, i + 2)];
-      const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
-      const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
-      const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
-      const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
-      path += ` C${cp1x},${cp1y} ${cp2x},${cp2y} ${p2[0]},${p2[1]}`;
-    }
-    return path;
-  }, [samples, width, maxH, cy]);
+      return paths.join(" ");
+    });
+  }, [lanes, width, height]);
 
-  if (samples.length === 0) return null;
+  if (!visibleColumns) return null;
 
   return (
     <svg
       width={width}
       height={height}
       viewBox={`0 0 ${width} ${height}`}
-      className="absolute inset-0 pointer-events-none"
+      className="absolute top-0 pointer-events-none"
+      style={{ left: viewStart }}
       preserveAspectRatio="none"
     >
-      <path
-        d={d}
-        fill="none"
-        stroke="rgba(169, 188, 207, 0.8)"
-        strokeWidth="1"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      {paths.map((path, index) => (
+        <path key={index} d={path} fill="rgba(169, 188, 207, 0.8)"
+          stroke="rgba(169, 188, 207, 0.8)" strokeWidth="0.5" />
+      ))}
     </svg>
   );
 });

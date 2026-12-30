@@ -32,6 +32,7 @@
  * the project per tick (I.2), and this module never asks it to.
  */
 
+import { setPreviewLivenessActive } from "./webgpu-preview-state";
 import {
 	isNativeShell,
 	listenNativeEvent,
@@ -187,6 +188,7 @@ export function getNativeTransport(): NativePlaybackTransport | null {
  */
 export function noteAppliedNativeTransport(transport: NativePlaybackTransport): void {
 	latest = transport;
+	setPreviewLivenessActive(transport.playing === true);
 }
 
 /**
@@ -222,6 +224,7 @@ export function installNativeTransport(): UnlistenFn {
 			// stale callback still registered after a re-install.
 			if (generation !== myGeneration) return;
 			latest = transport;
+			setPreviewLivenessActive(transport.playing === true);
 			// Copy before iterating: a listener may unsubscribe itself.
 			for (const listener of [...listeners]) listener(transport);
 		},

@@ -1133,6 +1133,17 @@ fn unready_window_parks_audio_and_the_readiness_gate_only_resumes_its_own_hold()
     assert!(session.is_buffering());
     assert!(!session.is_playing());
 
+    let held_epoch = session.clock_observation().expect("stable held clock").epoch;
+    // A duplicate arm request must not publish another positioned plan.
+    // The worker may have completed the window in the meantime, in which
+    // case arming at the same cursor must also preserve the epoch.
+    crate::state::transport::arm_audio_session_if_ready(&mut session, 55_000.0);
+    assert_eq!(
+        session.clock_observation().expect("stable held clock").epoch,
+        held_epoch,
+        "re-arming the same destination must not seek again"
+    );
+
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
     loop {
         if session.audio_ready_at_ms(55_000.0) {
@@ -1157,6 +1168,11 @@ fn unready_window_parks_audio_and_the_readiness_gate_only_resumes_its_own_hold()
     assert!(
         !crate::state::transport::follow_audio_session_readiness(&mut session, 55_000.0),
         "the readiness gate must not override a pause it did not create"
+    );
+    crate::state::transport::arm_audio_session_if_ready(&mut session, 45_000.0);
+    assert!(
+        session.clock_observation().expect("stable new clock").epoch > held_epoch,
+        "a genuinely new destination must still reposition the session"
     );
 }
 

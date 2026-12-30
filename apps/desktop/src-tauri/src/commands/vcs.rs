@@ -51,36 +51,70 @@ pub enum CombineResponse {
     },
 }
 
+// Check and write while holding the same Store lock used by content edits.
+fn replace_if_current(
+    store: &mut Store,
+    expected: octavius_app::dispatch_fenced::RevisionFence,
+    project: octavius_core::model::Project,
+    persist: impl FnOnce(&octavius_core::model::Project) -> Result<(), String>,
+) -> Result<(), String> {
+    if store.fence() != expected {
+        return Err("Project changed while preparing the replacement. Live edits were preserved; history may already have advanced. Reopen or retry after reviewing history.".into());
+    }
+    persist(&project)?;
+    store.replace_project(project);
+    Ok(())
+}
+
 /// Helper to execute the full native hydration pathway on project replacement.
 fn hydrate_and_broadcast(
     app: &tauri::AppHandle,
     state: &AppState,
     project: octavius_core::model::Project,
+    expected: octavius_app::dispatch_fenced::RevisionFence,
+    mark_saved: bool,
 ) -> Result<serde_json::Value, String> {
+    let json = serde_json::to_value(&project).map_err(|e| format!("{e:#}"))?;
     let (revision, changed, audio_revision) = {
         let mut store = state.store.lock();
-        store.replace_project(project);
+        // Ordinary edits do not acquire the lifecycle gate.
+        replace_if_current(&mut store, expected, project, |project| {
+            if mark_saved {
+                persist_project_file(state, project)?;
+            }
+            Ok(())
+        })?;
+        if mark_saved {
+            state.saved_revision.store(store.revision(), Ordering::SeqCst);
+        } else {
+            // Recovery is an unsaved project. Never overwrite the active
+            // project's file or discard the only recovered copy.
+            *state.current_project_path.lock() = None;
+            *state.vcs_engine.lock() = None;
+            state.saved_revision.store(u64::MAX, Ordering::SeqCst);
+        }
+        state.project_io_caps.lock().invalidate_all();
         crate::commands::project::log_project_asset_drift(&store.project);
         revision_and_changed(&store)
     };
+    crate::commands::audio::invalidate_program_audio(state);
+    crate::commands::source_audio::invalidate_source_monitor(state);
+    // A replacement must not write recovery data into the previous epoch.
+    // Keep its files available for recovery.
+    drop(state.recovery_session.lock().take());
+    *state.recovery_first_dirty.lock() = None;
     state.invalidate_render_caches();
     state.sync_project_assets()?;
     crate::commands::mattes::sync_preview_matte(state, true)?;
     emit_project_changed(app, revision, changed, audio_revision);
     state.kick_gpu_warm();
 
-    let store = state.store.lock();
-    serde_json::to_value(&store.project).map_err(|e| format!("{e:#}"))
+    Ok(json)
 }
 
-/// Durable write of the authoritative project file.
-///
-/// This is the choke point for the VCS publication paths that persist the
-/// user file (save-version, restore, combine, rollback, recover, delta
-/// revert/cherry-pick, switch, resolve/abandon conflict). It returns `Err`
-/// BEFORE the caller hydrates the store, advances `saved_revision` or
-/// emits a success event, so a failed write can never be reported as a
-/// successful restore/merge/revert/switch.
+/// Write the authoritative project file when a current path exists.
+/// Replacement callers hold the lifecycle gate and check the Store fence
+/// before calling this function.
 pub(crate) fn persist_project_file(
     state: &AppState,
     project: &octavius_core::model::Project,
@@ -139,6 +173,7 @@ pub(crate) fn octavius_vcs_save_version(
     description: Option<String>,
     thumbnail_base64: Option<String>,
 ) -> Result<SaveVersionResponse, String> {
+    let _lifecycle = state.project_lifecycle.lock();
     let engine = state.ensure_vcs_engine()?;
     let (project, revision) = {
         let store = state.store.lock();
@@ -252,6 +287,8 @@ pub(crate) fn octavius_vcs_switch_branch(
     state: State<'_, AppState>,
     target_branch_id: String,
 ) -> Result<Option<serde_json::Value>, String> {
+    let _lifecycle = state.project_lifecycle.lock();
+    let replacement_fence = state.store.lock().fence();
     // Fail closed on a dirty working tree: switching replaces the live
     // project, so edits that exist only in the store / plain-saved file
     // would be lost without a trace. The user must save a version (or
@@ -280,17 +317,7 @@ pub(crate) fn octavius_vcs_switch_branch(
             // later save could commit it onto the new HEAD. The engine
             // has already moved HEAD — if this write fails, report that
             // partial state explicitly and leave the live store untouched.
-            if let Err(e) = persist_project_file(&state, &project) {
-                return Err(format!(
-                    "Switched branch in history, but writing your project file failed: {e}. \
-                     Your project file still contains the previous branch's state; \
-                     reopen the switched version to recover, or switch again after \
-                     fixing the file problem."
-                ));
-            }
-            let json = hydrate_and_broadcast(&app, &state, project)?;
-            let rev = state.store.lock().revision();
-            state.saved_revision.store(rev, Ordering::SeqCst);
+            let json = hydrate_and_broadcast(&app, &state, project, replacement_fence, true)?;
             let _ = app.emit("octavius://vcs-changed", ());
             Ok(Some(json))
         }
@@ -326,18 +353,15 @@ pub(crate) fn octavius_vcs_restore_version(
     commit_id: String,
     create_new_version: bool,
 ) -> Result<serde_json::Value, String> {
+    let _lifecycle = state.project_lifecycle.lock();
+    let replacement_fence = state.store.lock().fence();
     let engine = state.ensure_vcs_engine()?;
     let restored = engine
         .restore_version(&commit_id, create_new_version)
         .map_err(|e| format!("{e:#}"))?;
 
-    // Synchronize the authoritative file BEFORE mutating live state.
-    persist_project_file(&state, &restored)?;
+    let json = hydrate_and_broadcast(&app, &state, restored, replacement_fence, true)?;
 
-    let json = hydrate_and_broadcast(&app, &state, restored)?;
-
-    let rev = state.store.lock().revision();
-    state.saved_revision.store(rev, Ordering::SeqCst);
     let _ = app.emit("octavius://vcs-changed", ());
 
     Ok(json)
@@ -431,6 +455,8 @@ pub(crate) fn octavius_vcs_combine_branches(
     resolutions: Option<ConflictResolutionMap>,
     expected_head_commit_id: String,
 ) -> Result<CombineResponse, VcsCommandError> {
+    let _lifecycle = state.project_lifecycle.lock();
+    let replacement_fence = state.store.lock().fence();
     let engine = state.ensure_vcs_engine().map_err(map_vcs_err_string)?;
     let outcome = engine
         .combine_branches(
@@ -445,19 +471,12 @@ pub(crate) fn octavius_vcs_combine_branches(
             commit_id,
             merged_project,
         } => {
-            persist_project_file(&state, &merged_project).map_err(|m| VcsCommandError {
-                category: "internal".into(),
-                message: m,
-            })?;
-
             let json =
-                hydrate_and_broadcast(&app, &state, merged_project).map_err(|m| VcsCommandError {
+                hydrate_and_broadcast(&app, &state, merged_project, replacement_fence, true).map_err(|m| VcsCommandError {
                     category: "internal".into(),
                     message: m,
                 })?;
 
-            let rev = state.store.lock().revision();
-            state.saved_revision.store(rev, Ordering::SeqCst);
             let _ = app.emit("octavius://vcs-changed", ());
 
             Ok(CombineResponse::Success {
@@ -517,17 +536,15 @@ pub(crate) fn octavius_vcs_rollback_branch(
     branch_id: String,
     target_commit_id: String,
 ) -> Result<serde_json::Value, String> {
+    let _lifecycle = state.project_lifecycle.lock();
+    let replacement_fence = state.store.lock().fence();
     let engine = state.ensure_vcs_engine()?;
     let rolled = engine
         .rollback_branch(&branch_id, &target_commit_id)
         .map_err(|e| format!("{e:#}"))?;
 
-    persist_project_file(&state, &rolled)?;
+    let json = hydrate_and_broadcast(&app, &state, rolled, replacement_fence, true)?;
 
-    let json = hydrate_and_broadcast(&app, &state, rolled)?;
-
-    let rev = state.store.lock().revision();
-    state.saved_revision.store(rev, Ordering::SeqCst);
     let _ = app.emit("octavius://vcs-changed", ());
 
     Ok(json)
@@ -552,6 +569,8 @@ pub(crate) fn octavius_vcs_recover_candidate(
     state: State<'_, AppState>,
     candidate_path: String,
 ) -> Result<serde_json::Value, String> {
+    let _lifecycle = state.project_lifecycle.lock();
+    let replacement_fence = state.store.lock().fence();
     // The caller-supplied path is untrusted: derive the only legal root from
     // server state and delete ONLY the validated session directory.
     let base_dir = state.assets_base.lock().clone();
@@ -568,21 +587,15 @@ pub(crate) fn octavius_vcs_recover_candidate(
     octavius_vcs::VcsOperations::validate_publication_gate(&project)
         .map_err(|e| format!("{e:#}"))?;
 
-    // Persist before mutating live state: never report success on a failed write.
-    persist_project_file(&state, &project)?;
-
-    let json = hydrate_and_broadcast(&app, &state, project)?;
+    let json = hydrate_and_broadcast(&app, &state, project, replacement_fence, false)?;
 
     // Deliberately do NOT advance `saved_revision`: recovery restores
     // uncommitted work. Claiming it versioned-clean here would let a
     // branch switch discard the recovered project silently. The user
     // saves a version to commit the recovered state.
 
-    std::fs::remove_dir_all(&session_dir).map_err(|e| {
-        format!("Failed to clean recovered session directory {}: {e:#}", session_dir.display())
-    })?;
-
-    tracing::info!(target: "octavius_vcs", "[RECOVERY] Candidate successfully recovered and directory cleaned up");
+    // Keep the candidate until the recovered project is explicitly saved.
+    tracing::info!(target: "octavius_vcs", "[RECOVERY] Candidate recovered; retained at {}", session_dir.display());
     let _ = app.emit("octavius://vcs-changed", ());
 
     Ok(json)
@@ -609,6 +622,7 @@ pub(crate) fn octavius_vcs_discard_recovery_candidate(
 pub(crate) fn octavius_vcs_trigger_recovery_snapshot(
     state: State<'_, AppState>,
 ) -> Result<bool, String> {
+    let _lifecycle = state.project_lifecycle.lock();
     let current_rev = state.store.lock().revision();
     let saved_rev = state.saved_revision.load(Ordering::SeqCst);
     if current_rev == saved_rev {
@@ -758,17 +772,11 @@ fn apply_delta_response(
     app: &tauri::AppHandle,
     state: &AppState,
     outcome: octavius_vcs::DeltaResult,
+    replacement_fence: octavius_app::dispatch_fenced::RevisionFence,
 ) -> Result<VcsDeltaResponse, VcsCommandError> {
     match outcome {
         DeltaResult::Reverted { commit_id, revert_of, project } => {
-            // Synchronize the authoritative project file BEFORE mutating live state.
-            persist_project_file(state, &project).map_err(|m| VcsCommandError {
-                category: "internal".into(),
-                message: m,
-            })?;
-            let json = hydrate_and_broadcast(app, state, project).map_err(|m| VcsCommandError { category: "internal".into(), message: m })?;
-            let rev = state.store.lock().revision();
-            state.saved_revision.store(rev, Ordering::SeqCst);
+            let json = hydrate_and_broadcast(app, state, project, replacement_fence, true).map_err(|m| VcsCommandError { category: "internal".into(), message: m })?;
             let _ = app.emit("octavius://vcs-changed", ());
             Ok(VcsDeltaResponse::Published {
                 commit_id,
@@ -777,13 +785,7 @@ fn apply_delta_response(
             })
         }
         DeltaResult::CherryPicked { commit_id, source_commit_id, project } => {
-            persist_project_file(state, &project).map_err(|m| VcsCommandError {
-                category: "internal".into(),
-                message: m,
-            })?;
-            let json = hydrate_and_broadcast(app, state, project).map_err(|m| VcsCommandError { category: "internal".into(), message: m })?;
-            let rev = state.store.lock().revision();
-            state.saved_revision.store(rev, Ordering::SeqCst);
+            let json = hydrate_and_broadcast(app, state, project, replacement_fence, true).map_err(|m| VcsCommandError { category: "internal".into(), message: m })?;
             let _ = app.emit("octavius://vcs-changed", ());
             Ok(VcsDeltaResponse::Published {
                 commit_id,
@@ -809,11 +811,13 @@ pub(crate) async fn octavius_vcs_revert_commit(
     resolutions: Option<ConflictResolutionMap>,
     expected_head_commit_id: Option<String>,
 ) -> Result<VcsDeltaResponse, VcsCommandError> {
+    let _lifecycle = state.project_lifecycle.lock();
+    let replacement_fence = state.store.lock().fence();
     let engine = state.ensure_vcs_engine().map_err(map_vcs_err_string)?;
     let outcome = engine
         .revert_commit(&commit_id, resolutions.as_ref(), expected_head_commit_id.as_deref())
         .map_err(map_vcs_err)?;
-    apply_delta_response(&app, &state, outcome)
+    apply_delta_response(&app, &state, outcome, replacement_fence)
 }
 
 /// Cherry-picks commit `commit_id` onto the active branch (append-only).
@@ -825,11 +829,13 @@ pub(crate) async fn octavius_vcs_cherry_pick(
     resolutions: Option<ConflictResolutionMap>,
     expected_head_commit_id: Option<String>,
 ) -> Result<VcsDeltaResponse, VcsCommandError> {
+    let _lifecycle = state.project_lifecycle.lock();
+    let replacement_fence = state.store.lock().fence();
     let engine = state.ensure_vcs_engine().map_err(map_vcs_err_string)?;
     let outcome = engine
         .cherry_pick(&source_commit_id, resolutions.as_ref(), expected_head_commit_id.as_deref())
         .map_err(map_vcs_err)?;
-    apply_delta_response(&app, &state, outcome)
+    apply_delta_response(&app, &state, outcome, replacement_fence)
 }
 
 /// Lists all milestones on the repository (ordered by creation time).
@@ -978,24 +984,15 @@ pub(crate) async fn octavius_vcs_abandon_conflict(
     state: State<'_, AppState>,
     txn_id: String,
 ) -> Result<bool, VcsCommandError> {
+    let _lifecycle = state.project_lifecycle.lock();
+    let replacement_fence = state.store.lock().fence();
     let engine = state.ensure_vcs_engine().map_err(map_vcs_err_string)?;
     engine.abandon_conflict(&txn_id).map_err(map_vcs_err)?;
     if let Ok(project) = engine.load_active_project() {
-        // RS-3: persist before hydrating (same partial-failure contract
-        // as RS-4 — the abandon already happened in history).
-        persist_project_file(&state, &project).map_err(|e| VcsCommandError {
-            category: "internal".into(),
-            message: format!(
-                "Conflict transaction was abandoned in history, but writing your project file failed: {e}. \
-                 Your project file still contains the previous state; reopen the active version to recover."
-            ),
-        })?;
-        let _json = hydrate_and_broadcast(&app, &state, project).map_err(|m| VcsCommandError {
+        let _json = hydrate_and_broadcast(&app, &state, project, replacement_fence, true).map_err(|m| VcsCommandError {
             category: "internal".into(),
             message: m,
         })?;
-        let rev = state.store.lock().revision();
-        state.saved_revision.store(rev, Ordering::SeqCst);
     }
     let _ = app.emit("octavius://vcs-changed", ());
     Ok(true)
@@ -1010,6 +1007,8 @@ pub(crate) async fn octavius_vcs_resolve_conflict(
     txn_id: String,
     resolved_project: serde_json::Value,
 ) -> Result<serde_json::Value, VcsCommandError> {
+    let _lifecycle = state.project_lifecycle.lock();
+    let replacement_fence = state.store.lock().fence();
     let project: octavius_core::model::Project = serde_json::from_value(resolved_project)
         .map_err(|e| VcsCommandError {
             category: "invalid_operation".to_string(),
@@ -1017,22 +1016,10 @@ pub(crate) async fn octavius_vcs_resolve_conflict(
         })?;
     let engine = state.ensure_vcs_engine().map_err(map_vcs_err_string)?;
     engine.resolve_conflict(&txn_id, &project).map_err(map_vcs_err)?;
-    // RS-3: persist before hydrating, so the user file matches the
-    // resolved state being broadcast. On failure the resolution already
-    // exists in history — report that explicitly and do not hydrate.
-    persist_project_file(&state, &project).map_err(|e| VcsCommandError {
-        category: "internal".into(),
-        message: format!(
-            "Conflict transaction was resolved in history, but writing your project file failed: {e}. \
-             The resolved state exists in history; your project file still contains the previous state."
-        ),
-    })?;
-    let json = hydrate_and_broadcast(&app, &state, project).map_err(|m| VcsCommandError {
+    let json = hydrate_and_broadcast(&app, &state, project, replacement_fence, true).map_err(|m| VcsCommandError {
         category: "internal".into(),
         message: m,
     })?;
-    let rev = state.store.lock().revision();
-    state.saved_revision.store(rev, Ordering::SeqCst);
     let _ = app.emit("octavius://vcs-changed", ());
     Ok(json)
 }
@@ -1040,6 +1027,25 @@ pub(crate) async fn octavius_vcs_resolve_conflict(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn replacement_rejects_stale_edits_and_failed_writes() {
+        let mut store = Store::new("original");
+        let fence = store.fence();
+        let replacement = Store::new("replacement").project;
+        assert!(store.dispatch(EditorCommand::SetProjectName { name: "edited".into() }));
+        let edited = store.fence();
+        assert!(replace_if_current(&mut store, fence, replacement.clone(), |_| {
+            panic!("stale replacement must not write")
+        }).is_err());
+        assert_eq!(store.fence(), edited);
+        assert!(replace_if_current(&mut store, edited, replacement.clone(), |_| {
+            Err("simulated write failure".into())
+        }).is_err());
+        assert_eq!(store.fence(), edited);
+        replace_if_current(&mut store, edited, replacement, |_| Ok(())).unwrap();
+        assert_ne!(store.epoch(), edited.epoch);
+    }
 
     #[test]
     fn map_vcs_err_classifies_expected_kinds() {

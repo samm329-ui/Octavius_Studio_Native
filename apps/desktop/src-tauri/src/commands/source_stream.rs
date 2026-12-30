@@ -45,7 +45,7 @@ pub fn octavius_source_status(
                     session_id: id,
                     position_ms: crate::commands::source_audio::source_audio_playhead(&state)
                         .unwrap_or(0.0),
-                    rate: 1.0,
+                    rate: crate::commands::source_audio::source_audio_rate(&state),
                     playing: crate::commands::source_audio::source_audio_is_playing(&state),
                     duration_ms: guard.audio_duration_ms,
                 });

@@ -5,6 +5,69 @@ use crate::*;
 #[path = "waveform_store.rs"]
 mod waveform_store;
 
+// Open only the installed program session's device, after retiring the old
+// session. Opening happens on the audio owner thread and never waits here.
+fn prepare_current_audio_output(state: &AppState) {
+    if let Some(session) = state.audio_session.lock().as_mut() {
+        if let Err(error) = session.prepare_output() {
+            tracing::warn!(target: "native_preview", %error, "audio output pre-open failed");
+        }
+    }
+}
+
+/// Invalidate installed and preparing program sessions after a project switch.
+pub(crate) fn invalidate_program_audio(state: &AppState) {
+    let previous = {
+        let _transition = state.transport_gate.lock();
+        state.audio_session_epoch.fetch_add(1, Ordering::AcqRel);
+        *state.audio_session_owner.lock() = None;
+        let mut slot = state.audio_session.lock();
+        if let Some(session) = slot.as_mut() { session.pause(); }
+        slot.take()
+    };
+    drop(previous);
+}
+
+fn validate_audio_owner(state: &AppState) -> Result<(), String> {
+    let store = state.store.lock();
+    let owner = state.audio_session_owner.lock();
+    match owner.as_ref() {
+        Some((id, epoch, revision, _)) if *id == store.project.id
+            && *epoch == store.epoch() && *revision == store.audio_revision() => Ok(()),
+        _ => Err("AUDIO_SESSION_STALE_OR_UNAVAILABLE".into()),
+    }
+}
+
+// Called while holding transport_gate, which also guards installation and retirement.
+fn validate_audio_parameter_owner(state: &AppState, token: &str) -> Result<(), String> {
+    validate_audio_owner(state)?;
+    let owner = state.audio_session_owner.lock();
+    match owner.as_ref() {
+        Some((_, _, _, installed)) if installed.to_string() == token => Ok(()),
+        _ => Err("AUDIO_SESSION_STALE_OR_UNAVAILABLE".into()),
+    }
+}
+
+#[cfg(test)]
+mod parameter_owner_tests {
+    use super::*;
+
+    #[test]
+    fn parameter_updates_reject_retired_sessions_and_replaced_projects() {
+        let state = AppState::new();
+        let token = uuid::Uuid::new_v4();
+        let (id, epoch, revision, project) = {
+            let store = state.store.lock();
+            (store.project.id.clone(), store.epoch(), store.audio_revision(), store.project.clone())
+        };
+        *state.audio_session_owner.lock() = Some((id, epoch, revision, token));
+        assert!(validate_audio_parameter_owner(&state, &token.to_string()).is_ok());
+        assert!(validate_audio_parameter_owner(&state, &uuid::Uuid::new_v4().to_string()).is_err());
+        state.store.lock().replace_project(project);
+        assert!(validate_audio_parameter_owner(&state, &token.to_string()).is_err());
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Native audio sink ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Phase 10.
 //
@@ -57,6 +120,11 @@ mod waveform_store;
 // the bridge-wiring gate are unaffected.
 #[tauri::command]
 pub(crate) async fn octavius_audio_load(state: State<'_, AppState>, assets_dir: String) -> Result<(), String> {
+    let generation = state.audio_session_epoch.fetch_add(1, Ordering::AcqRel).wrapping_add(1);
+    let (project_epoch, audio_revision) = {
+        let store = state.store.lock();
+        (store.epoch(), store.audio_revision())
+    };
     let mds_span = crate::mds::begin_span(
         octavius_mds::schema::EventKind::Command,
         octavius_mds::schema::Subsystem::PbAudio,
@@ -68,7 +136,7 @@ pub(crate) async fn octavius_audio_load(state: State<'_, AppState>, assets_dir: 
     let (project, dir, report) = resolve_project_media(&state, &assets_dir)?;
     // Publish the report BEFORE loading, so a mixer failure and a resolution
     // failure are distinguishable from one another at the call site.
-    *state.audio_sources.lock() = report;
+    let project_id = project.id.clone();
     crate::resource_telemetry::log_memory_boundary("audio_session_create:before");
     // PRA-08-FU1 Phase A: priority preparation around the parked playhead;
     // remaining clips prepare in the background (see AudioSession::create_at).
@@ -91,7 +159,20 @@ pub(crate) async fn octavius_audio_load(state: State<'_, AppState>, assets_dir: 
     .await
     .map_err(|e| format!("audio session create task failed: {e}"))?
     .map_err(|e| format!("audio session create failed: {e:#}"))?;
-    *state.audio_session.lock() = Some(session);
+    let previous = {
+        let _transition = state.transport_gate.lock();
+        let store = state.store.lock();
+        if state.audio_session_epoch.load(Ordering::Acquire) != generation
+            || store.epoch() != project_epoch || store.project.id != project_id
+            || store.audio_revision() != audio_revision {
+            return Err("audio session creation superseded".into());
+        }
+        *state.audio_session_owner.lock() = Some((project_id, project_epoch, audio_revision, uuid::Uuid::new_v4()));
+        *state.audio_sources.lock() = report;
+        state.audio_session.lock().replace(session)
+    };
+    drop(previous);
+    prepare_current_audio_output(&state);
     crate::resource_telemetry::log_memory_boundary("audio_session_create:after");
     if let Some(s) = mds_span {
         s.with_detail(format!("clips={clip_count}")).finish_ok();
@@ -197,6 +278,7 @@ pub(crate) fn resolve_project_media(
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AudioSessionInfo {
+    pub session_token: String,
     /// Audible clip slots registered (muted / unresolvable-at-create clips
     /// are skipped). PRA-08-FU1 Phase A: includes pending/failed slots.
     pub clip_count: usize,
@@ -283,7 +365,10 @@ pub(crate) async fn octavius_audio_session_create(
     // Audio-plan structure watermark at the start of preparation. A
     // structural edit while the session decodes must not install the now
     // stale mix; continuous parameter edits intentionally do not move this.
-    let audio_revision = state.store.lock().audio_revision();
+    let (audio_revision, project_epoch) = {
+        let store = state.store.lock();
+        (store.audio_revision(), store.epoch())
+    };
     let (project, dir, report) = resolve_project_media(&state, &assets_dir)?;
     let diag_resolve = diag_t0.elapsed();
     let project_id = project.id.clone();
@@ -314,7 +399,9 @@ pub(crate) async fn octavius_audio_session_create(
     }
     let diag_rate = diag_t0.elapsed();
     let prep_at_install = session.prep_readiness();
+    let session_token = uuid::Uuid::new_v4();
     let info = AudioSessionInfo {
+        session_token: session_token.to_string(),
         clip_count: session.clip_count(),
         duration_ms: session.duration_ms(),
         ready_clips: prep_at_install.ready_clips,
@@ -328,7 +415,7 @@ pub(crate) async fn octavius_audio_session_create(
         }
         let (upper, parked_ms) = {
             let store = state.store.lock();
-            if store.project.id != project_id {
+            if store.project.id != project_id || store.epoch() != project_epoch {
                 return Err("audio session superseded by a project change".into());
             }
             if store.audio_revision() != audio_revision {
@@ -347,21 +434,29 @@ pub(crate) async fn octavius_audio_session_create(
         // stale in that case; re-derive the cursor from live transport truth.
         let transitioned_during_create =
             state.audio_transition_seq.load(Ordering::Acquire) != audio_seq;
-        if follow_transport.unwrap_or(false) || transitioned_during_create {
-            let playback = state.playback.lock();
-            let time_ms = playback.current_playhead_ms(upper);
-            if playback.transport.playing && time_ms < upper {
-                crate::state::transport::arm_audio_session_if_ready(&mut session, time_ms);
-            } else {
-                session.seek_ms(time_ms);
-            }
+        // A prewarm may start after Play was issued (including during preroll,
+        // before `transport.playing` flips true) and before a session existed.
+        // Adopt either a playing transport or an armed preroll at installation,
+        // or the clock can see a parked, non-buffering session and miss audio.
+        let preroll_start_ms = state.playback_preroll.lock().as_ref().map(|p| p.time_ms);
+        let playback = state.playback.lock();
+        let time_ms = playback.current_playhead_ms(upper);
+        if playback.transport.playing && time_ms < upper {
+            crate::state::transport::arm_audio_session_if_ready(&mut session, time_ms);
+        } else if let Some(start_ms) = preroll_start_ms.filter(|&ms| ms < upper) {
+            crate::state::transport::arm_audio_session_if_ready(&mut session, start_ms);
+        } else if follow_transport.unwrap_or(false) || transitioned_during_create {
+            session.seek_ms(time_ms);
         } else {
             session.seek_ms(parked_ms);
         }
+        drop(playback);
         *state.audio_sources.lock() = report;
+        *state.audio_session_owner.lock() = Some((project_id, project_epoch, audio_revision, session_token));
         slot.replace(session)
     };
     drop(previous);
+    prepare_current_audio_output(&state);
     let diag_install = diag_t0.elapsed();
     tracing::info!(
         target: "native_preview",
@@ -415,24 +510,27 @@ pub(crate) async fn octavius_audio_session_create(
 pub(crate) async fn octavius_audio_session_play(
     state: State<'_, AppState>,
     follow_transport: Option<bool>,
-) -> Result<(), String> {
+) -> Result<String, String> {
     let _transition = state.transport_gate.lock();
+    validate_audio_owner(&state)?;
     let target = if follow_transport.unwrap_or(false) {
         let upper = crate::content_upper_ms(&state);
         let playback = state.playback.lock();
         if !playback.transport.playing {
-            return Ok(());
+            return Err("AUDIO_PLAY_SUPERSEDED".to_string());
         }
         Some(playback.current_playhead_ms(upper))
     } else {
         None
     };
-    if let Some(session) = state.audio_session.lock().as_mut() {
+    let mut slot = state.audio_session.lock();
+    let session = slot.as_mut().ok_or_else(|| "AUDIO_SESSION_UNAVAILABLE".to_string())?;
+    {
         // PRA-08-FU1 Phase B: never play at a stale conversion rate.
         let rate_now = state.playback.lock().transport.playback_rate;
         session.set_playback_rate(rate_now);
         let at_ms = target.unwrap_or_else(|| session.playhead_ms());
-        crate::state::transport::arm_audio_session_if_ready(session, at_ms);
+        let armed = crate::state::transport::arm_audio_session_if_ready(session, at_ms);
         record_audio_session_point(
             "audio.session.play",
             session,
@@ -442,20 +540,21 @@ pub(crate) async fn octavius_audio_session_play(
                 follow_transport.unwrap_or(false),
             ),
         );
+        return Ok(if armed { "armed" } else { "buffering" }.into());
     }
-    Ok(())
 }
 
 /// Park the native audio session (device keeps running, emits silence).
 #[tauri::command]
-pub(crate) async fn octavius_audio_session_pause(state: State<'_, AppState>) -> Result<(), String> {
+pub(crate) async fn octavius_audio_session_pause(state: State<'_, AppState>) -> Result<String, String> {
     // Serialize with transport transitions. A bare session pause could park a
     // session that a concurrent seek/play had just armed.
     let _transition = state.transport_gate.lock();
-    if let Some(session) = state.audio_session.lock().as_mut() {
-        session.pause();
-    }
-    Ok(())
+    let mut slot = state.audio_session.lock();
+    let Some(session) = slot.as_mut() else { return Ok("no-session".into()); };
+    let was_playing = session.is_playing();
+    session.pause();
+    Ok(if was_playing { "paused" } else { "already-paused" }.into())
 }
 
 /// Seek the session to an absolute playhead (ms). Repositions the cursor only.
@@ -464,10 +563,16 @@ pub(crate) async fn octavius_audio_session_seek(
     state: State<'_, AppState>,
     time_ms: f64,
 ) -> Result<(), String> {
+    if !time_ms.is_finite() || time_ms < 0.0 {
+        return Err("INVALID_AUDIO_SEEK".to_string());
+    }
     // Same transport fence as pause/play; an out-of-order seek must not move
     // the cursor of a session that a newer transition already re-armed.
     let _transition = state.transport_gate.lock();
-    if let Some(session) = state.audio_session.lock().as_mut() {
+    validate_audio_owner(&state)?;
+    let mut slot = state.audio_session.lock();
+    let session = slot.as_mut().ok_or_else(|| "AUDIO_SESSION_UNAVAILABLE".to_string())?;
+    {
         session.seek_ms(time_ms);
         record_audio_session_point(
             "audio.session.seek",
@@ -563,6 +668,7 @@ pub(crate) async fn octavius_audio_session_is_rerendering(
 #[tauri::command]
 pub(crate) async fn octavius_audio_session_set_effect_param(
     state: State<'_, AppState>,
+    session_token: String,
     clip_id: String,
     effect_id: String,
     param: String,
@@ -579,6 +685,8 @@ pub(crate) async fn octavius_audio_session_set_effect_param(
             ))
         }
     };
+    let _transition = state.transport_gate.lock();
+    validate_audio_parameter_owner(&state, &session_token)?;
     let mut guard = state.audio_session.lock();
     let Some(session) = guard.as_mut() else {
         return Err("unsupported:no-session: no native audio session is active".to_string());
@@ -592,9 +700,12 @@ pub(crate) async fn octavius_audio_session_set_effect_param(
 #[tauri::command]
 pub(crate) async fn octavius_audio_session_set_clip_volume(
     state: State<'_, AppState>,
+    session_token: String,
     clip_id: String,
     volume_pct: f64,
 ) -> Result<(), String> {
+    let _transition = state.transport_gate.lock();
+    validate_audio_parameter_owner(&state, &session_token)?;
     let mut guard = state.audio_session.lock();
     let Some(session) = guard.as_mut() else {
         return Err("unsupported:no-session: no native audio session is active".to_string());
@@ -627,9 +738,12 @@ pub(crate) async fn octavius_audio_session_set_volume(
 #[tauri::command]
 pub(crate) async fn octavius_audio_session_set_clip_keyframes(
     state: State<'_, AppState>,
+    session_token: String,
     clip_id: String,
     tracks: std::collections::HashMap<String, serde_json::Value>,
 ) -> Result<(), String> {
+    let _transition = state.transport_gate.lock();
+    validate_audio_parameter_owner(&state, &session_token)?;
     let mut guard = state.audio_session.lock();
     let Some(session) = guard.as_mut() else {
         return Err("no native audio session is active".to_string());
@@ -643,9 +757,12 @@ pub(crate) async fn octavius_audio_session_set_clip_keyframes(
 #[tauri::command]
 pub(crate) async fn octavius_audio_session_set_clip_pan(
     state: State<'_, AppState>,
+    session_token: String,
     clip_id: String,
     pan: f64,
 ) -> Result<(), String> {
+    let _transition = state.transport_gate.lock();
+    validate_audio_parameter_owner(&state, &session_token)?;
     let mut guard = state.audio_session.lock();
     let Some(session) = guard.as_mut() else {
         return Err("unsupported:no-session: no native audio session is active".to_string());
@@ -661,11 +778,14 @@ pub(crate) async fn octavius_audio_session_set_clip_pan(
 #[tauri::command]
 pub(crate) async fn octavius_audio_session_set_track_effect_param(
     state: State<'_, AppState>,
+    session_token: String,
     track_id: String,
     effect_id: String,
     param: String,
     value: f64,
 ) -> Result<(), String> {
+    let _transition = state.transport_gate.lock();
+    validate_audio_parameter_owner(&state, &session_token)?;
     let mut guard = state.audio_session.lock();
     let Some(session) = guard.as_mut() else {
         return Err("unsupported:no-session: no native audio session is active".to_string());
@@ -684,9 +804,12 @@ pub(crate) async fn octavius_audio_session_set_track_effect_param(
 #[tauri::command]
 pub(crate) async fn octavius_audio_session_set_clip_range_effects(
     state: State<'_, AppState>,
+    session_token: String,
     clip_id: String,
     range_effects: serde_json::Value,
 ) -> Result<(), String> {
+    let _transition = state.transport_gate.lock();
+    validate_audio_parameter_owner(&state, &session_token)?;
     let mut guard = state.audio_session.lock();
     let Some(session) = guard.as_mut() else {
         return Err("no native audio session is active".to_string());
@@ -781,6 +904,7 @@ pub(crate) async fn octavius_audio_session_dispose(
     let previous = {
         let _transition = state.transport_gate.lock();
         state.audio_session_epoch.fetch_add(1, Ordering::AcqRel);
+        *state.audio_session_owner.lock() = None;
         state.audio_session.lock().take()
     };
     if let Some(session) = previous {
@@ -1378,6 +1502,7 @@ pub(crate) async fn octavius_audio_waveform_peaks(
     duration_sec: f64,
     buckets: usize,
     asset_id: Option<String>,
+    audio_stream: Option<usize>,
 ) -> Result<WaveformPeaksView, String> {
     // TEMP DIAGNOSTIC: total time for one waveform window request (cache hit
     // or decode+envelope), so the waveform workstream gets real numbers.
@@ -1412,7 +1537,7 @@ pub(crate) async fn octavius_audio_waveform_peaks(
     let canonical = std::fs::canonicalize(&path)
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_else(|_| path.to_string_lossy().into_owned());
-    let asset_key = waveform_cache_key(&canonical, metadata.len(), mtime_ns);
+    let asset_key = format!("{}|stream:{audio_stream:?}", waveform_cache_key(&canonical, metadata.len(), mtime_ns));
     // Canonicalise the requested window to whole milliseconds so a repeated
     // render asks for the exact same key: stable results and cache hits.
     let window_start_ms = (start_sec.max(0.0) * 1000.0).round() as i64;
@@ -1495,7 +1620,7 @@ pub(crate) async fn octavius_audio_waveform_peaks(
             let generated = visible_waveform_job(key.clone(), move |cancel| {
                 let channel_level = waveform_store::load_or_analyze(
                     &decode_path, window_start_sec, window_end_sec,
-                    WAVEFORM_FINE_BUCKETS_PER_SEC, true, &|| cancel.is_cancelled(),
+                    WAVEFORM_FINE_BUCKETS_PER_SEC, audio_stream, true, &|| cancel.is_cancelled(),
                 )?;
                 let sample_rate = channel_level.sample_rate;
                 let actual_start = channel_level.source_start_frame as f64 / f64::from(sample_rate);
@@ -1581,6 +1706,7 @@ pub(crate) async fn octavius_audio_waveform_prepare(
     native_path: String,
     duration_secs: f64,
     asset_id: Option<String>,
+    audio_stream: Option<usize>,
 ) -> Result<WaveformPrepareView, String> {
     let dir = state.sync_project_assets()?;
     let project = {
@@ -1605,7 +1731,7 @@ pub(crate) async fn octavius_audio_waveform_prepare(
     let canonical = std::fs::canonicalize(&path)
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_else(|_| path.to_string_lossy().into_owned());
-    let asset_key = waveform_cache_key(&canonical, metadata.len(), mtime_ns);
+    let asset_key = format!("{}|stream:{audio_stream:?}", waveform_cache_key(&canonical, metadata.len(), mtime_ns));
     let full_key = waveform_full_cache_key(&asset_key);
 
     if !duration_secs.is_finite() || duration_secs <= 0.0 {
@@ -1693,6 +1819,7 @@ pub(crate) async fn octavius_audio_waveform_prepare(
                 0.0,
                 decode_duration,
                 WAVEFORM_FINE_BUCKETS_PER_SEC,
+                audio_stream,
                 false,
                 &|| cancel.is_cancelled(),
             )
@@ -1779,7 +1906,13 @@ pub(crate) async fn octavius_audio_analyze(
     let path = media_providers::resolve_waveform_asset_path(&project, &native_path, &dir)
         .map_err(|error| error.to_string())?;
     let opts = options.unwrap_or_else(ner_audio::analysis::AnalysisOptions::full);
-    ner_audio::analysis::analyze_file(&path, &opts).map_err(|error| format!("{error:#}"))
+    // Decoding and measurement are CPU-bound. Keep them off the async IPC
+    // executor so analysis cannot block transport and audio-session commands.
+    tauri::async_runtime::spawn_blocking(move || {
+        ner_audio::analysis::analyze_file(&path, &opts).map_err(|error| format!("{error:#}"))
+    })
+    .await
+    .map_err(|error| format!("audio analysis worker failed: {error}"))?
 }
 
 /// Start (or resume) native audio from the sink's current read position.
@@ -1795,12 +1928,14 @@ pub(crate) async fn octavius_audio_analyze(
 // the window in which the presentation path must not be starved.
 #[tauri::command]
 pub(crate) async fn octavius_audio_play(state: State<'_, AppState>) -> Result<(), String> {
+    let _transition = state.transport_gate.lock();
+    validate_audio_owner(&state)?;
     let transport_playing = state.playback.lock().transport.playing;
-    let mut audio_playing = false;
-    if let Some(session) = state.audio_session.lock().as_mut() {
-        session.play();
-        audio_playing = session.is_playing();
-    }
+    let mut slot = state.audio_session.lock();
+    let session = slot.as_mut().ok_or_else(|| "AUDIO_SESSION_UNAVAILABLE".to_string())?;
+    session.play();
+    let audio_playing = session.is_playing();
+    if !audio_playing { return Err("AUDIO_SESSION_NOT_PLAYING".to_string()); }
     tracing::info!(
         target: "native_preview",
         transport_playing = transport_playing,
@@ -1812,26 +1947,32 @@ pub(crate) async fn octavius_audio_play(state: State<'_, AppState>) -> Result<()
 
 /// Pause native audio (the device keeps running and emits silence).
 #[tauri::command]
-pub(crate) async fn octavius_audio_pause(state: State<'_, AppState>) -> Result<(), String> {
-    let mut audio_parked = true;
-    if let Some(session) = state.audio_session.lock().as_mut() {
-        session.pause();
-        audio_parked = !session.is_playing();
-    }
+pub(crate) async fn octavius_audio_pause(state: State<'_, AppState>) -> Result<String, String> {
+    let _transition = state.transport_gate.lock();
+    let mut slot = state.audio_session.lock();
+    let Some(session) = slot.as_mut() else { return Ok("no-session".into()); };
+    let was_playing = session.is_playing();
+    session.pause();
+    let audio_parked = !session.is_playing();
     tracing::info!(
         target: "native_preview",
         audio_parked = audio_parked,
         "[NATIVE-PREVIEW][AUDIO] pause received",
     );
-    Ok(())
+    Ok(if was_playing { "paused" } else { "already-paused" }.into())
 }
 
 /// Seek the native audio sink to an absolute playhead (ms).
 #[tauri::command]
 pub(crate) async fn octavius_audio_seek(state: State<'_, AppState>, time_ms: f64) -> Result<(), String> {
-    if let Some(session) = state.audio_session.lock().as_mut() {
-        session.seek_ms(time_ms);
+    if !time_ms.is_finite() || time_ms < 0.0 {
+        return Err("INVALID_AUDIO_SEEK".to_string());
     }
+    let _transition = state.transport_gate.lock();
+    validate_audio_owner(&state)?;
+    let mut slot = state.audio_session.lock();
+    let session = slot.as_mut().ok_or_else(|| "AUDIO_SESSION_UNAVAILABLE".to_string())?;
+    session.seek_ms(time_ms);
     Ok(())
 }
 
@@ -1856,7 +1997,7 @@ pub(crate) async fn octavius_audio_set_fade(
     _fade_in_ms: f64,
     _fade_out_ms: f64,
 ) -> Result<(), String> {
-    Ok(())
+    Err("AUDIO_FADE_UNSUPPORTED".into())
 }
 
 /// Current audio playhead in ms (the sink's device-derived clock).

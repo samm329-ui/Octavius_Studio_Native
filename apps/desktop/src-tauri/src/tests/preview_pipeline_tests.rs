@@ -867,6 +867,7 @@ fn render_frame_view_payload_matches_the_ui_contract() {
     // argument as `PreviewFrame`: it is a cross-boundary contract (the UI
     // paints `data:image/png;base64,${png_base64}`) that nothing pinned.
     let view = RenderedFrameView {
+        native_presented: false,
         width: 64,
         height: 48,
         png_base64: "iVBORw0KGgo=".to_string(),

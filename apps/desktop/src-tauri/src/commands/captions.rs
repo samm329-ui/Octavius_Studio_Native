@@ -358,6 +358,7 @@ pub(crate) async fn octavius_captions_generate(
         let result = run_pipeline(&wav, &options, &engines, &cfg,
             |ev| {
                 let _ = a.emit(PROGRESS_EVENT, GenerateProgress {
+                    job_id: job_id.clone(),
                     stage: ev.stage, percent: ev.percent, phase: ev.phase.as_str().to_string(),
                 });
             },
@@ -366,6 +367,7 @@ pub(crate) async fn octavius_captions_generate(
         let layers = segments_to_caption_layers(&result);
         validate_layers_with_duration(&layers, result.audio_duration_s).map_err(err)?;
         Ok(GenerateResult {
+            job_id: job_id.clone(),
             layers: layers.into_iter().map(|l| CaptionLayerDto {
                 text: l.text, start_ms: (l.start * 1000.0) as i64,
                 end_ms: (l.end * 1000.0) as i64, speaker: l.speaker,

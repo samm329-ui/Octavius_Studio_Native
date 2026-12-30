@@ -1,0 +1,647 @@
+warning: function `parse_cpu_model_linux` is never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\protocol\src\resource_pressure.rs:640:4
+    |
+640 | fn parse_cpu_model_linux(cpuinfo: &str) -> Option<String> {
+    |    ^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ner-protocol` (lib) generated 1 warning
+warning: unused import: `crate::is_tail_zone`
+ --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\tail.rs:6:5
+  |
+6 | use crate::is_tail_zone;
+  |     ^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `MAX_WINDOWS` is never used
+  --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\gstreamer_provider.rs:64:7
+   |
+64 | const MAX_WINDOWS: usize = 4;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `last_pts_ms` is never read
+    --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\gstreamer_provider.rs:1685:5
+     |
+1675 | pub struct GStreamerVideoProvider {
+     |            ---------------------- field in this struct
+...
+1685 |     last_pts_ms: f64,
+     |     ^^^^^^^^^^^
+
+warning: method `still_memo_retained_bytes` is never used
+    --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\gstreamer_provider.rs:1872:8
+     |
+1757 | impl GStreamerVideoProvider {
+     | --------------------------- method in this implementation
+...
+1872 |     fn still_memo_retained_bytes(&self) -> usize {
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `REANCHOR_LAG_FRAMES` is never used
+  --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\lag.rs:17:18
+   |
+17 | pub(crate) const REANCHOR_LAG_FRAMES: f64 = 4.0;
+   |                  ^^^^^^^^^^^^^^^^^^^
+
+warning: method `note_lag` is never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\lag.rs:100:19
+    |
+ 96 | impl Shared {
+    | ----------- method in this implementation
+...
+100 |     pub(crate) fn note_lag(&self, target_ms: f64, frame_duration_ms: f64) {
+    |                   ^^^^^^^^
+
+warning: associated functions `await_canonical_frame` and `take_canonical_frame` are never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\canonical.rs:164:19
+    |
+ 21 | impl StreamingVideoProvider {
+    | --------------------------- associated functions in this implementation
+...
+164 |     pub(crate) fn await_canonical_frame(
+    |                   ^^^^^^^^^^^^^^^^^^^^^
+...
+205 |     fn take_canonical_frame(
+    |        ^^^^^^^^^^^^^^^^^^^^
+
+warning: methods `spawn_canonical_stream` and `single_frame_fallback` are never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\process.rs:159:19
+    |
+ 85 | impl StreamingVideoProvider {
+    | --------------------------- methods in this implementation
+...
+159 |     pub(crate) fn spawn_canonical_stream(&self, seek_ms: f64) -> Result<Stream> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^
+...
+479 |     pub(crate) fn single_frame_fallback(&self, target_ms: f64) -> Result<VideoFrame> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^
+
+warning: methods `note_fallback_eos`, `resolve_tail_frame`, `prime_tail_frame`, and `dead_tail_step_back` are never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\tail.rs:167:19
+    |
+ 10 | impl StreamingVideoProvider {
+    | --------------------------- methods in this implementation
+...
+167 |     pub(crate) fn note_fallback_eos(&self, rescued_pts_ms: f64) {
+    |                   ^^^^^^^^^^^^^^^^^
+...
+183 |     pub(crate) fn resolve_tail_frame(
+    |                   ^^^^^^^^^^^^^^^^^^
+...
+248 |     pub(crate) fn prime_tail_frame(
+    |                   ^^^^^^^^^^^^^^^^
+...
+321 |     pub(crate) fn dead_tail_step_back(&self, target_ms: f64) -> f64 {
+    |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: method `live` is never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\types.rs:603:19
+    |
+596 | impl WindowLimiter {
+    | ------------------ method in this implementation
+...
+603 |     pub(crate) fn live(&self) -> usize {
+    |                   ^^^^
+
+warning: function `discard_is_lag` is never used
+  --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\windows.rs:15:15
+   |
+15 | pub(crate) fn discard_is_lag(
+   |               ^^^^^^^^^^^^^^
+
+warning: method `frame_index` is never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\streaming\windows.rs:701:19
+    |
+ 85 | impl StreamingVideoProvider {
+    | --------------------------- method in this implementation
+...
+701 |     pub(crate) fn frame_index(&self, time_ms: f64) -> i64 {
+    |                   ^^^^^^^^^^^
+
+warning: methods `with_color` and `memo_retained_bytes` are never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\decoder\src\video_provider.rs:487:19
+    |
+384 | impl VideoProvider {
+    | ------------------ methods in this implementation
+...
+487 |     pub(crate) fn with_color(mut self, color: DecodedColorMetadata) -> Self {
+    |                   ^^^^^^^^^^
+...
+564 |     pub(crate) fn memo_retained_bytes(&self) -> usize {
+    |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: `ner-decoder` (lib) generated 13 warnings (run `cargo fix --lib -p ner-decoder` to apply 1 suggestion)
+warning: unused import: `Clip`
+  --> D:\Octavius_Studio_Native\rust\export\crates\evaluation\src\interval_index.rs:25:20
+   |
+25 | use ner_snapshot::{Clip, ClipType, ProjectState, TransitionPlacement};
+   |                    ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `PxScale`
+ --> D:\Octavius_Studio_Native\rust\export\crates\evaluation\src\text_renderer\word_run.rs:1:31
+  |
+1 | use ab_glyph::{Font, FontRef, PxScale, ScaleFont};
+  |                               ^^^^^^^
+
+warning: use of deprecated associated function `skia_safe::surface::<impl skia_safe::RCHandle<skia_bindings::SkSurface>>::new_raster_n32_premul`: use surfaces::raster_n32_premul()
+   --> D:\Octavius_Studio_Native\rust\export\crates\evaluation\src\text_renderer\skia_paint.rs:266:35
+    |
+266 |     let Some(mut surf) = Surface::new_raster_n32_premul((w, h)) else { return };
+    |                                   ^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: use of deprecated associated function `skia_safe::gradient_shader::<impl skia_safe::RCHandle<skia_bindings::SkShader>>::radial_gradient`: Use gradient::shaders::radial_gradient() instead
+   --> D:\Octavius_Studio_Native\rust\export\crates\evaluation\src\text_renderer\skia_paint.rs:320:17
+    |
+320 |         Shader::radial_gradient(Point::new(cx, cy), r, colors.as_slice(), Some(&positions[..]), TileMode::Clamp, None, None)
+    |                 ^^^^^^^^^^^^^^^
+
+warning: use of deprecated associated function `skia_safe::gradient_shader::<impl skia_safe::RCHandle<skia_bindings::SkShader>>::linear_gradient`: Use gradient::shaders::linear_gradient() instead
+   --> D:\Octavius_Studio_Native\rust\export\crates\evaluation\src\text_renderer\skia_paint.rs:326:17
+    |
+326 |         Shader::linear_gradient(
+    |                 ^^^^^^^^^^^^^^^
+
+warning: use of deprecated associated function `skia_safe::surface::<impl skia_safe::RCHandle<skia_bindings::SkSurface>>::new_raster_n32_premul`: use surfaces::raster_n32_premul()
+   --> D:\Octavius_Studio_Native\rust\export\crates\evaluation\src\text_renderer\skia_paint.rs:446:36
+    |
+446 |             let surface = Surface::new_raster_n32_premul((canvas_w as i32, canvas_h as i32))
+    |                                    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: `ner-evaluation` (lib) generated 6 warnings (run `cargo fix --lib -p ner-evaluation` to apply 2 suggestions)
+warning: function `clamp_trim_value` is never used
+   --> D:\Octavius_Studio_Native\rust\engine\crates\octavius-core\src\reducer\clips.rs:137:15
+    |
+137 | pub(crate) fn clamp_trim_value(trim: TimeRange, lo: f64, hi: f64) -> TimeRange {
+    |               ^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `split_clip` is never used
+   --> D:\Octavius_Studio_Native\rust\engine\crates\octavius-core\src\reducer\clips.rs:415:15
+    |
+415 | pub(crate) fn split_clip(project: &mut Project, clip_id: &str, split_time_ms: f64) -> bool {
+    |               ^^^^^^^^^^
+
+warning: `octavius-core` (lib) generated 2 warnings
+warning: unused import: `wgpu::util::DeviceExt`
+ --> D:\Octavius_Studio_Native\rust\export\crates\gpu\src\executor\fp16.rs:9:5
+  |
+9 | use wgpu::util::DeviceExt;
+  |     ^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ner-gpu` (lib) generated 1 warning (run `cargo fix --lib -p ner-gpu` to apply 1 suggestion)
+warning: function `composite_block_transform` is never used
+  --> D:\Octavius_Studio_Native\rust\export\crates\renderer\src\transform.rs:19:15
+   |
+19 | pub(crate) fn composite_block_transform(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `try_zeroed_f64` is never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\renderer\src\types.rs:146:15
+    |
+146 | pub(crate) fn try_zeroed_f64(tag: &'static str, len: usize) -> anyhow::Result<Vec<f64>> {
+    |               ^^^^^^^^^^^^^^
+
+warning: methods `resident_bytes` and `clear` are never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\renderer\src\types.rs:466:19
+    |
+452 | impl TemporalFrameCache {
+    | ----------------------- methods in this implementation
+...
+466 |     pub(crate) fn resident_bytes(&self) -> usize {
+    |                   ^^^^^^^^^^^^^^
+...
+514 |     pub(crate) fn clear(&mut self) {
+    |                   ^^^^^
+
+warning: `ner-renderer` (lib) generated 3 warnings
+warning: unused import: `Resampler`
+   --> D:\Octavius_Studio_Native\rust\export\crates\audio\src\lib.rs:836:17
+    |
+836 |                 Resampler, SincFixedIn, SincInterpolationParameters, SincInterpolationType,
+    |                 ^^^^^^^^^
+    |
+    = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> D:\Octavius_Studio_Native\rust\export\crates\audio\src\lib.rs:687:13
+    |
+687 |         let mut format_reader = probed.format;
+    |             ----^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> D:\Octavius_Studio_Native\rust\export\crates\audio\src\lib.rs:1522:14
+     |
+1522 |         let (mut rack, tail_seconds) = if owned.is_empty() {
+     |              ----^^^^
+     |              |
+     |              help: remove this `mut`
+
+warning: method `insert_decoded` is never used
+  --> D:\Octavius_Studio_Native\rust\export\crates\audio\src\lib.rs:99:8
+   |
+65 | impl DecodedAudioCache {
+   | ---------------------- method in this implementation
+...
+99 |     fn insert_decoded(
+   |        ^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated functions `open` and `open_ffmpeg_pipe` are never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\audio\src\lib.rs:439:8
+    |
+438 | impl SourceReader {
+    | ----------------- associated functions in this implementation
+439 |     fn open(_mixer: &AudioMixer, path: &Path) -> Result<Self> {
+    |        ^^^^
+...
+468 |     fn open_ffmpeg_pipe(path: &Path) -> Result<Self> {
+    |        ^^^^^^^^^^^^^^^^
+
+warning: associated function `decode_audio_range_ffmpeg` is never used
+    --> D:\Octavius_Studio_Native\rust\export\crates\audio\src\lib.rs:2934:8
+     |
+1814 | impl AudioMixer {
+     | --------------- associated function in this implementation
+...
+2934 |     fn decode_audio_range_ffmpeg(
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `ner-audio` (lib) generated 6 warnings (run `cargo fix --lib -p ner-audio` to apply 3 suggestions)
+   Compiling ner-runtime v0.1.0 (D:\Octavius_Studio_Native\rust\export\crates\runtime)
+warning: unexpected `cfg` condition value: `ui`
+   --> D:\Octavius_Studio_Native\rust\engine\crates\craft-audio\src\lib.rs:112:7
+    |
+112 | #[cfg(feature = "ui")]
+    |       ^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `aac-decode`, `aac-encode`, `ac3-decode`, `ac3-encode`, `adpcm`, `alac-decode`, `alac-encode`, `decode`, `decode-native`, `dsd`, `eac3-encode`, `encode`, `flac-decode`, `flac-encode`, `g722`, `g726`, `gsm`, `gsm-decode`, `gsm-encode`, `lossless-encode`, `mp3-decode`, `mp3-encode`, `mpa-decode`, `mpa-encode`, `opus-decode`, `opus-encode`, `pcm-encode`, `peaks`, `qoa`, `qoa-decode`, `qoa-encode`, `rayon`, `s302m`, `sbc`, and `serde` and 4 more
+    = help: consider adding `ui` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: unexpected `cfg` condition value: `screen-testing`
+   --> D:\Octavius_Studio_Native\rust\engine\crates\craft-audio\src\lib.rs:885:7
+    |
+885 | #[cfg(feature = "screen-testing")]
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `aac-decode`, `aac-encode`, `ac3-decode`, `ac3-encode`, `adpcm`, `alac-decode`, `alac-encode`, `decode`, `decode-native`, `dsd`, `eac3-encode`, `encode`, `flac-decode`, `flac-encode`, `g722`, `g726`, `gsm`, `gsm-decode`, `gsm-encode`, `lossless-encode`, `mp3-decode`, `mp3-encode`, `mpa-decode`, `mpa-encode`, `opus-decode`, `opus-encode`, `pcm-encode`, `peaks`, `qoa`, `qoa-decode`, `qoa-encode`, `rayon`, `s302m`, `sbc`, and `serde` and 4 more
+    = help: consider adding `screen-testing` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: `craft-audio` (lib) generated 2 warnings
+warning: unused variable: `metrics_path`
+   --> D:\Octavius_Studio_Native\rust\export\crates\mds\src\integrations\opsharness.rs:191:9
+    |
+191 |     let metrics_path = write_metrics(&root, &samples)?;
+    |         ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_metrics_path`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `logs_path`
+   --> D:\Octavius_Studio_Native\rust\export\crates\mds\src\integrations\opsharness.rs:192:9
+    |
+192 |     let logs_path = write_logs(&root, &events)?;
+    |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_logs_path`
+
+warning: unused variable: `traces_path`
+   --> D:\Octavius_Studio_Native\rust\export\crates\mds\src\integrations\opsharness.rs:193:9
+    |
+193 |     let traces_path = write_traces(&root, &events)?;
+    |         ^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_traces_path`
+
+warning: function `write_manifest` is never used
+   --> D:\Octavius_Studio_Native\rust\export\crates\mds\src\integrations\opsharness.rs:153:4
+    |
+153 | fn write_manifest(dir: &Path, files: &[String]) -> Result<String, String> {
+    |    ^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `octavius-mds` (lib) generated 4 warnings (run `cargo fix --lib -p octavius-mds` to apply 3 suggestions)
+warning: field `filename` is never read
+  --> D:\Octavius_Studio_Native\rust\engine\crates\octavius-captions\src\observability.rs:22:5
+   |
+21 | pub struct PipelineLogger {
+   |            -------------- field in this struct
+22 |     filename: String,
+   |     ^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `octavius-captions` (lib) generated 1 warning
+warning: function `temp_output_path` is never used
+  --> D:\Octavius_Studio_Native\rust\export\crates\runtime\src\validate.rs:49:15
+   |
+49 | pub(crate) fn temp_output_path(final_path: &Path, job_id: &str) -> PathBuf {
+   |               ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ner-runtime` (lib) generated 1 warning
+warning: octavius-tauri-shell@0.1.0: Pinned ONNX Runtime and DirectML verified
+warning: octavius-tauri-shell@0.1.0: browser runtime pinned: 10 files verified
+warning: octavius-tauri-shell@0.1.0: FFmpeg 9.0.2 pinned: ffmpeg=3256173f3f8bffd7 ffprobe=f0d36ecbbdd3bcfa
+warning: octavius-tauri-shell@0.1.0: GStreamer SDK present at C:\Users\jishu\AppData\Local\Programs\gstreamer\1.0\msvc_x86_64 (core + preview plugins verified)
+warning: unused import: `ViolationSeverity`
+  --> D:\Octavius_Studio_Native\rust\engine\crates\octavius-vcs\src\adapter\sequence.rs:12:32
+   |
+12 |     SubsystemState, Violation, ViolationSeverity,
+   |                                ^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `Track`
+ --> D:\Octavius_Studio_Native\rust\engine\crates\octavius-vcs\src\merge\entity.rs:3:45
+  |
+3 | use octavius_core::model::{Clip, TimeRange, Track};
+  |                                             ^^^^^
+
+warning: `octavius-vcs` (lib) generated 2 warnings (run `cargo fix --lib -p octavius-vcs` to apply 2 suggestions)
+   Compiling octavius-tauri-shell v0.1.0 (D:\Octavius_Studio_Native\apps\desktop\src-tauri)
+warning: unused variable: `t`
+   --> src\preview_render\service.rs:257:13
+    |
+257 |         let t = std::time::Instant::now();
+    |             ^ help: if this is intentional, prefix it with an underscore: `_t`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `cache_ready_at`
+   --> src\state\render.rs:455:17
+    |
+455 |             let cache_ready_at = std::time::Instant::now();
+    |                 ^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_cache_ready_at`
+
+warning: variable does not need to be mutable
+   --> src\preview_loop\delivery.rs:177:19
+    |
+177 |         let Some((mut frame, descriptor, coalesced)) =
+    |                   ----^^^^^
+    |                   |
+    |                   help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `hold_streak` is never read
+   --> src\preview_loop\render.rs:164:32
+    |
+164 |     let mut hold_streak: u64 = 0;
+    |                                ^ this value is reassigned later and never used
+...
+827 |         hold_streak = 0;
+    |         --------------- `hold_streak` is overwritten here before the previous value is read
+    |
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `invalidate` is never read
+   --> src\commands\browser_cmd\research_acquisition.rs:860:30
+    |
+860 |         let mut invalidate = false;
+    |                              ^^^^^ this value is reassigned later and never used
+...
+877 |             invalidate = true;
+    |             ----------------- `invalidate` is overwritten here before the previous value is read
+
+warning: variable does not need to be mutable
+   --> src\app.rs:832:45
+    |
+832 | ...                   if let Some(mut rec) = state.recovery_session.lock().take() {
+    |                                   ----^^^
+    |                                   |
+    |                                   help: remove this `mut`
+
+warning: type `media_providers::resolution::SourceSelection` is more private than the item `media_providers::cache::MediaProviderCache::snapshot_with_selection`
+   --> src\media_providers\cache.rs:201:5
+    |
+201 | /     pub fn snapshot_with_selection(
+202 | |         &self,
+203 | |         project: &Project,
+204 | |         deadline: Instant,
+205 | |         selection: SourceSelection,
+206 | |         registry: Option<&octavius_media::AssetRegistry>,
+207 | |     ) -> MediaSnapshot {
+    | |______________________^ method `media_providers::cache::MediaProviderCache::snapshot_with_selection` is reachable at visibility `pub`
+    |
+note: but type `media_providers::resolution::SourceSelection` is only usable at visibility `pub(crate)`
+   --> src\media_providers\resolution.rs:427:1
+    |
+427 | pub(crate) enum SourceSelection {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: `#[warn(private_interfaces)]` on by default
+
+warning: type `preview_loop::types::StillQuality` is more private than the item `still_acquisition_provider::StillAcquiringProvider::new`
+  --> src\state\still_acquisition_provider.rs:68:5
+   |
+68 | /     pub fn new(
+69 | |         shared: Arc<dyn FrameProvider>,
+70 | |         executor: Arc<StillExecutor>,
+71 | |         provider_key: String,
+...  |
+79 | |         job_cancel: Option<Arc<AtomicBool>>,
+80 | |     ) -> Self {
+   | |_____________^ associated function `still_acquisition_provider::StillAcquiringProvider::new` is reachable at visibility `pub`
+   |
+note: but type `preview_loop::types::StillQuality` is only usable at visibility `pub(crate)`
+  --> src\preview_loop\types.rs:79:1
+   |
+79 | pub(crate) enum StillQuality {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `preview_loop::types::StillQuality` is more private than the item `still_acquisition_types::StillRequest::quality`
+   --> src\state\still_acquisition_types.rs:136:5
+    |
+136 |     pub quality: StillQuality,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^ field `still_acquisition_types::StillRequest::quality` is reachable at visibility `pub`
+    |
+note: but type `preview_loop::types::StillQuality` is only usable at visibility `pub(crate)`
+   --> src\preview_loop\types.rs:79:1
+    |
+ 79 | pub(crate) enum StillQuality {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: method `request_id` is never used
+   --> src\media_slot_metrics.rs:170:12
+    |
+140 | impl SlotTimer {
+    | -------------- method in this implementation
+...
+170 |     pub fn request_id(&self) -> u64 {
+    |            ^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `active_workers` is never read
+   --> src\process_lifecycle.rs:235:5
+    |
+233 | pub struct ShutdownCoordinator {
+    |            ------------------- field in this struct
+234 |     shutting_down: std::sync::atomic::AtomicBool,
+235 |     active_workers: std::sync::atomic::AtomicUsize,
+    |     ^^^^^^^^^^^^^^
+    |
+    = note: `ShutdownCoordinator` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: methods `is_shutting_down`, `active_workers`, and `run_supervised` are never used
+   --> src\process_lifecycle.rs:248:12
+    |
+238 | impl ShutdownCoordinator {
+    | ------------------------ methods in this implementation
+...
+248 |     pub fn is_shutting_down(&self) -> bool {
+    |            ^^^^^^^^^^^^^^^^
+...
+253 |     pub fn active_workers(&self) -> usize {
+    |            ^^^^^^^^^^^^^^
+...
+260 |     pub fn run_supervised<F, T>(&self, label: &'static str, work: F) -> Result<T, String>
+    |            ^^^^^^^^^^^^^^
+
+warning: variant `Task` is never constructed
+   --> src\process_lifecycle.rs:433:5
+    |
+431 | pub enum WorkerHandle {
+    |          ------------ variant in this enum
+432 |     Thread(std::thread::JoinHandle<()>),
+433 |     Task(tokio::task::JoinHandle<()>),
+    |     ^^^^
+
+warning: variant `WouldBlockRuntime` is never constructed
+   --> src\process_lifecycle.rs:449:5
+    |
+443 | pub enum ShutdownTimeout {
+    |          --------------- variant in this enum
+...
+449 |     WouldBlockRuntime,
+    |     ^^^^^^^^^^^^^^^^^
+    |
+    = note: `ShutdownTimeout` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: methods `stop_token`, `state`, `spawn_task`, `spawn_child`, `abandon`, and `shutdown_blocking` are never used
+   --> src\process_lifecycle.rs:508:12
+    |
+476 | impl WorkerSupervisor {
+    | --------------------- methods in this implementation
+...
+508 |     pub fn stop_token(&self) -> tokio_util::sync::CancellationToken {
+    |            ^^^^^^^^^^
+...
+512 |     pub fn state(&self) -> SupervisorState {
+    |            ^^^^^
+...
+534 |     pub fn spawn_task<F>(&self, label: &'static str, fut: F) -> Result<WorkerId, SupervisorError>
+    |            ^^^^^^^^^^
+...
+550 |     pub fn spawn_child<F>(&self, fut: F) -> Result<WorkerId, SupervisorError>
+    |            ^^^^^^^^^^^
+...
+564 |     pub fn abandon(&self, worker_id: WorkerId) -> bool {
+    |            ^^^^^^^
+...
+659 |     pub fn shutdown_blocking(&self, timeout: std::time::Duration) -> Result<(), ShutdownTimeout> {
+    |            ^^^^^^^^^^^^^^^^^
+
+warning: function `queue_fast_path_warm_requests` is never used
+   --> src\preview_pipeline\render.rs:276:15
+    |
+276 | pub(crate) fn queue_fast_path_warm_requests(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `lease` is never read
+  --> src\preview_render\reader.rs:77:5
+   |
+69 | struct SegmentSlot {
+   |        ----------- field in this struct
+...
+77 |     lease: ReaderLease,
+   |     ^^^^^
+
+warning: static `FIRST_FRAME_REV` is never used
+  --> src\preview_edit_trace.rs:26:8
+   |
+26 | static FIRST_FRAME_REV: AtomicU64 = AtomicU64::new(u64::MAX);
+   |        ^^^^^^^^^^^^^^^
+
+warning: function `trace_first_frame_sent` is never used
+   --> src\preview_edit_trace.rs:143:8
+    |
+143 | pub fn trace_first_frame_sent(
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: method `preview_configure` is never used
+   --> src\state\transport.rs:844:19
+    |
+110 | impl AppState {
+    | ------------- method in this implementation
+...
+844 |     pub(crate) fn preview_configure(&self, enabled: bool, width: u32, height: u32) -> PreviewConfig {
+    |                   ^^^^^^^^^^^^^^^^^
+
+warning: methods `is_empty` and `remove_asset` are never used
+    --> src\commands\audio.rs:1217:19
+     |
+1195 | impl WaveformCache {
+     | ------------------ methods in this implementation
+...
+1217 |     pub(crate) fn is_empty(&self) -> bool {
+     |                   ^^^^^^^^
+...
+1283 |     pub(crate) fn remove_asset(&mut self, canonical: &str) -> usize {
+     |                   ^^^^^^^^^^^^
+
+warning: function `export_work_output` is never used
+  --> src\commands\export.rs:11:15
+   |
+11 | pub(crate) fn export_work_output(caller_output_path: &str, job_id: &str) -> std::path::PathBuf {
+   |               ^^^^^^^^^^^^^^^^^^
+
+warning: function `project_ingest_source` is never used
+   --> src\commands\media.rs:338:15
+    |
+338 | pub(crate) fn project_ingest_source(
+    |               ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `project_ingest_source_timed` is never used
+   --> src\commands\media.rs:348:15
+    |
+348 | pub(crate) fn project_ingest_source_timed(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `project_ingest_source_with_cancel` is never used
+   --> src\commands\media.rs:362:4
+    |
+362 | fn project_ingest_source_with_cancel(
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `contained_existing_dir` is never used
+  --> src\commands\path_guard.rs:40:15
+   |
+40 | pub(crate) fn contained_existing_dir(root: &Path, dir: &Path) -> Result<PathBuf, String> {
+   |               ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `cached_frame_rgba` is never used
+   --> src\commands\preview.rs:887:15
+    |
+887 | pub(crate) fn cached_frame_rgba(cache: &parking_lot::Mutex<FrameCache>, key: FrameKey) -> Option<RgbaFrame> {
+    |               ^^^^^^^^^^^^^^^^^
+
+warning: `octavius-tauri-shell` (lib) generated 27 warnings (run `cargo fix --lib -p octavius-tauri-shell` to apply 4 suggestions)
+    Finished `dev` profile [unoptimized] target(s) in 1m 54s

@@ -21,6 +21,7 @@ import {
 	Underline,
 } from "lucide-react";
 import React from "react";
+import { ensureCatalogFace } from "../../utils/fonts";
 
 interface FormatSectionProps {
 	details: Record<string, any>;
@@ -92,6 +93,11 @@ export const FormatSection: React.FC<FormatSectionProps> = ({
 									for (const [property, value] of Object.entries(writes)) {
 										onPropertyChange(property, value);
 									}
+									void ensureCatalogFace(
+										String(details.fontFamily ?? ""),
+										writes.fontWeight ?? fontWeight,
+										writes.fontStyle ?? fontStyle,
+									);
 								}}
 								className="grid grid-cols-2 gap-1"
 							>

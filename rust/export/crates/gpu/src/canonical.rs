@@ -356,9 +356,9 @@ fn align_up(value: u32, align: u32) -> u32 {
     ((value + align - 1) / align) * align
 }
 
-/// Upload tightly packed rows into a texture, padding each row to the WebGPU
-/// 256-byte copy alignment (`queue.write_texture` writes bytes raw).
-fn write_aligned_rows(
+/// Upload tightly packed rows. Queue::write_texture performs its own staging;
+/// the 256-byte buffer-copy row alignment does not apply to queue writes.
+fn write_texture_rows(
     device: &GpuDevice,
     texture: &wgpu::Texture,
     data: &[u8],
@@ -379,41 +379,11 @@ fn write_aligned_rows(
             data.len()
         );
     }
-    let padded_row_bytes = align_up(row_bytes, GPU_COPY_ROW_ALIGNMENT);
     let extent = wgpu::Extent3d {
         width,
         height,
         depth_or_array_layers: 1,
     };
-    if padded_row_bytes == row_bytes {
-        device.queue.write_texture(
-            wgpu::ImageCopyTexture {
-                texture,
-                mip_level: 0,
-                origin: wgpu::Origin3d::ZERO,
-                aspect: wgpu::TextureAspect::All,
-            },
-            &data[..expected],
-            wgpu::ImageDataLayout {
-                offset: 0,
-                bytes_per_row: Some(row_bytes),
-                rows_per_image: Some(height),
-            },
-            extent,
-        );
-        return Ok(());
-    }
-
-    let padded_len = (padded_row_bytes as usize)
-        .checked_mul(height as usize)
-        .context("padded upload buffer size overflow")?;
-    let mut padded = vec![0u8; padded_len];
-    let src_row = row_bytes as usize;
-    let dst_row = padded_row_bytes as usize;
-    for row in 0..height as usize {
-        padded[row * dst_row..row * dst_row + src_row]
-            .copy_from_slice(&data[row * src_row..row * src_row + src_row]);
-    }
     device.queue.write_texture(
         wgpu::ImageCopyTexture {
             texture,
@@ -421,10 +391,10 @@ fn write_aligned_rows(
             origin: wgpu::Origin3d::ZERO,
             aspect: wgpu::TextureAspect::All,
         },
-        &padded,
+        &data[..expected],
         wgpu::ImageDataLayout {
             offset: 0,
-            bytes_per_row: Some(padded_row_bytes),
+            bytes_per_row: Some(row_bytes),
             rows_per_image: Some(height),
         },
         extent,
@@ -447,7 +417,7 @@ pub fn upload_canonical_texture(
     let width = frame.width();
     let height = frame.height();
     let texture = create_texture(device, width, height, GPU_WORKING_FORMAT, label);
-    write_aligned_rows(
+    write_texture_rows(
         device,
         &texture,
         &bytes,
@@ -468,11 +438,34 @@ pub fn upload_canonical_working_texture(
     frame: &CanonicalFrame,
     label: &str,
 ) -> Result<wgpu::Texture> {
+    upload_canonical_working_texture_timed(device, frame, label).map(|(texture, _)| texture)
+}
+
+/// CPU-observed spans. Upload measures queue writes, not GPU completion.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct CanonicalUploadTimings {
+    pub convert_us: u64,
+    pub alloc_us: u64,
+    pub upload_us: u64,
+}
+
+pub(crate) fn upload_canonical_working_texture_timed(
+    device: &GpuDevice,
+    frame: &CanonicalFrame,
+    label: &str,
+) -> Result<(wgpu::Texture, CanonicalUploadTimings)> {
+    // Sample only when explicitly enabled for render-path attribution.
+    static UPLOAD_SAMPLES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let sampled = tracing::enabled!(target: "octavius_render_perf", tracing::Level::INFO)
+        && UPLOAD_SAMPLES.fetch_add(1, std::sync::atomic::Ordering::Relaxed) % 15 == 0;
+    let started = std::time::Instant::now();
     let bytes = canonical_working_f16_bytes(frame)?;
+    let converted = std::time::Instant::now();
     let width = frame.width();
     let height = frame.height();
     let texture = create_texture(device, width, height, GPU_F16_FORMAT, label);
-    write_aligned_rows(
+    let allocated = std::time::Instant::now();
+    write_texture_rows(
         device,
         &texture,
         &bytes,
@@ -481,7 +474,29 @@ pub fn upload_canonical_working_texture(
         GPU_F16_BYTES_PER_PIXEL,
         label,
     )?;
-    Ok(texture)
+    let timings = CanonicalUploadTimings {
+        convert_us: converted.duration_since(started).as_micros() as u64,
+        alloc_us: allocated.duration_since(converted).as_micros() as u64,
+        upload_us: allocated.elapsed().as_micros() as u64,
+    };
+    if sampled {
+        tracing::info!(
+            target: "octavius_render_perf",
+            width,
+            height,
+            input_format = ?frame.descriptor.format,
+            input_alpha = ?frame.descriptor.alpha,
+            input_transfer = ?frame.descriptor.color.transfer,
+            input_range = ?frame.descriptor.color.range,
+            input_primaries = ?frame.descriptor.color.primaries,
+            input_stride = frame.descriptor.stride,
+            convert_us = timings.convert_us,
+            allocate_us = timings.alloc_us,
+            upload_us = timings.upload_us,
+            "canonical-working-upload"
+        );
+    }
+    Ok((texture, timings))
 }
 
 /// Read back a GPU texture into a canonical frame.

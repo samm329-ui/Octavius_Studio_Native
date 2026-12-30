@@ -113,11 +113,6 @@ pub(crate) enum DriftAction {
 pub(crate) const DRIFT_TRIM_WINDOW_MS: f64 = 250.0;
 pub(crate) const DRIFT_RESEEK_WINDOW_MS: f64 = 1000.0;
 
-/// A missing/decode-failed audio window must not freeze the editor forever.
-/// Hold video at the audio position for this long, then degrade to silent
-/// video and let the ordinary recovery path keep retrying in the background.
-const AUDIO_READY_HOLD_TIMEOUT_MS: u64 = 3000;
-
 /// Map one raw drift sample to the published observation: the measured
 /// value in microseconds plus its validity flag. An absent sample stays
 /// invalid instead of masquerading as a measured zero.
@@ -395,18 +390,43 @@ fn playback_clock_main(app: tauri::AppHandle, stop: tokio_util::sync::Cancellati
     let mut last_audio_recovery = std::time::Instant::now()
         .checked_sub(std::time::Duration::from_millis(250))
         .unwrap_or_else(std::time::Instant::now);
+    // Rate-limit active drift reseeks (max 2/s) so transient jitter never
+    // thrashes the decoder or introduces repeated seek seams.
+    let mut last_audio_reseek = std::time::Instant::now()
+        .checked_sub(std::time::Duration::from_millis(500))
+        .unwrap_or_else(std::time::Instant::now);
     // TEMP DIAGNOSTIC: last observed clock sample, so the first valid
     // sample after a gap is logged once as a timeline edge.
     let mut diag_last_sample: Option<f64> = None;
-    // When the audio target first became unavailable. Cleared once PCM is
-    // ready or the position no longer expects audio.
-    let mut audio_hold_since: Option<std::time::Instant> = None;
+    let mut last_audio_diagnostic = std::time::Instant::now();
 
     loop {
         if stop.is_cancelled() {
             break;
         }
         let state = app.state::<AppState>();
+
+        if crate::preview_production_diag::enabled()
+            && last_audio_diagnostic.elapsed() >= std::time::Duration::from_secs(1)
+        {
+            last_audio_diagnostic = std::time::Instant::now();
+            if let Some(session) = state.audio_session.lock().as_ref() {
+                let stats = session.stream_stats();
+                crate::preview_production_diag::event("audio_session_sample", || serde_json::json!({
+                    "playing": session.is_playing(), "clock": stats.clock,
+                    "generation": stats.plan_generation, "occupancy": stats.occupancy_frames,
+                    "capacity": stats.capacity_frames, "generated": stats.generated_frames,
+                    "consumed": stats.consumed_source_frames, "underrun_frames": stats.underruns,
+                    "last_underrun": stats.last_underrun, "device_status": stats.device_status,
+                    "callback_count": stats.callback_count, "callback_mean_ns": stats.callback_mean_ns,
+                    "callback_max_ns": stats.callback_max_ns, "worker_p99_ns": stats.worker_block_p99_ns,
+                    "device_callback_count": stats.device_callback_count,
+                    "device_callback_over_budget": stats.device_callback_over_budget,
+                    "device_callback_max_ns": stats.device_callback_max_ns,
+                    "first_nonzero_latency_ns": stats.first_nonzero_latency_ns
+                }));
+            }
+        }
 
         // A historical VCS preview owns transport. Freeze the live clock
         // entirely: no advance, no store mirror, no tick events. The next
@@ -468,28 +488,11 @@ fn playback_clock_main(app: tauri::AppHandle, stop: tokio_util::sync::Cancellati
                 let mut playback = state.playback.lock();
                 let video_ms = playback.current_playhead_ms(upper);
                 if playback.transport.playing && video_ms < upper {
-                    // Buffer gate: a target window that is still missing
-                    // parks the session. Once it lands, re-arm at the live
-                    // transport position. Never let the cursor advance
-                    // through a silent, unprepared window.
+                    // Keep the running video clock continuous while audio is
+                    // preparing. The readiness gate parks audio and re-arms it
+                    // at the live position once the destination is ready.
                     let expecting_audio = session.is_active() && video_ms < session.duration_ms();
-                    let audio_ready = session.audio_ready_at_ms(video_ms);
-                    let audio_held = if expecting_audio && !audio_ready {
-                        let since = *audio_hold_since.get_or_insert_with(std::time::Instant::now);
-                        let held = since.elapsed()
-                            < std::time::Duration::from_millis(AUDIO_READY_HOLD_TIMEOUT_MS);
-                        if held {
-                            // Do not let video run ahead and then "correct"
-                            // it seconds later. Hold the transport at the
-                            // position the session is buffering at; play
-                            // resumes here once PCM is ready.
-                            playback.hold_playhead_at(video_ms);
-                        }
-                        held
-                    } else {
-                        audio_hold_since = None;
-                        false
-                    };
+                    let audio_held = expecting_audio && !session.audio_ready_at_ms(video_ms);
                     crate::state::transport::follow_audio_session_readiness(session, video_ms);
                     let rate = playback.transport.playback_rate;
                     let looping = playback.is_looping_within(upper);
@@ -550,19 +553,24 @@ fn playback_clock_main(app: tauri::AppHandle, stop: tokio_util::sync::Cancellati
                                 playback.trim_audio_drift(drift_ms);
                             }
                             DriftAction::Reseek => {
-                                tracing::debug!(
-                                    target: "native_preview", video_ms, clock_drift_ms, rate, looping,
-                                    audio_ms = video_ms + clock_drift_ms.unwrap_or(0.0),
-                                    t_us = diag_t_us(),
-                                    "audio.clock-realign",
-                                );
-                                trace_counter(state.inner(), "clock.audio-reseek");
-                                // Audio was just re-seeked to video; the
-                                // pre-seek drift is transient and must not
-                                // be advertised as master evidence.
-                                crate::state::transport::follow_audio_session_readiness(
-                                    session, video_ms,
-                                );
+                                if last_audio_reseek.elapsed()
+                                    >= std::time::Duration::from_millis(500)
+                                {
+                                    last_audio_reseek = std::time::Instant::now();
+                                    tracing::debug!(
+                                        target: "native_preview", video_ms, clock_drift_ms, rate, looping,
+                                        audio_ms = video_ms + clock_drift_ms.unwrap_or(0.0),
+                                        t_us = diag_t_us(),
+                                        "audio.clock-realign",
+                                    );
+                                    trace_counter(state.inner(), "clock.audio-reseek");
+                                    // Actually reseek even when the session is already
+                                    // playing and ready; pre-seek drift is transient and
+                                    // must not be advertised as master evidence.
+                                    crate::state::transport::reseek_audio_session_to(
+                                        session, video_ms,
+                                    );
+                                }
                             }
                             DriftAction::Recover => {
                                 if last_audio_recovery.elapsed()

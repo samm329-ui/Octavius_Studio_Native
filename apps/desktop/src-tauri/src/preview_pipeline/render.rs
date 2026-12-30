@@ -1,4 +1,4 @@
-﻿use super::*;
+use super::*;
 use octavius_core::time::FrameRate;
 
 // ---------------------------------------------------------------------------
@@ -99,9 +99,8 @@ pub fn render_frame(
 ///
 /// `raster_scale` selects the INTERNAL raster resolution (the transport
 /// output size `width`/`height` is unchanged): `1.0` rasterizes at full
-/// canvas resolution, `0.5` at half. The worker derives it from the NLE
-/// quality policy (`PreviewQuality::for_transport`) plus display need and
-/// the frame-rate governor, so callers pass a plain scale rather than a
+/// canvas resolution, `0.5` at half. The worker derives it from display need
+/// and the frame-rate governor, so callers pass a plain scale rather than a
 /// quality enum — export never reaches this function.
 //
 // Eight explicit params, unchanged in spirit: the worker-owned render context

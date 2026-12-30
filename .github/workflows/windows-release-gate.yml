@@ -25,6 +25,7 @@ jobs:
         with:
           node-version: '22'
           cache: pnpm
+          cache-dependency-path: apps/editor-ui/pnpm-lock.yaml
 
       - name: Install editor-ui dependencies
         working-directory: apps/editor-ui

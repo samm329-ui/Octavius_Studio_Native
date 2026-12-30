@@ -280,6 +280,8 @@ pub const RENDER_SUPERSEDED_MESSAGE: &str = "preview render superseded by newer 
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RenderedFrameView {
+    #[serde(default)]
+    pub native_presented: bool,
     pub width: u32,
     pub height: u32,
     pub png_base64: String,
@@ -308,6 +310,7 @@ pub struct RenderedFrameView {
 /// (`stride == width * 4`); the tap compacts padded rows at copy time.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PreviewReadbackView {
+    pub frame_index: u64,
     pub sequence: u64,
     pub timestamp_us: i64,
     pub generation: u64,
@@ -541,6 +544,18 @@ pub(crate) fn encode_rgba_to_png_with_options(
 /// `octavius_preview_config` deliberately stays synchronous: it only writes
 /// `PreviewConfig` + notifies the waker (no I/O), so wrapping it would add
 /// scheduling latency for no reason.
+/// Cancel only the matching private export inspection request.
+#[tauri::command]
+pub(crate) fn octavius_cancel_export_preview(state: State<'_, AppState>, req_id: u64) {
+    let mut request = state.export_preview_request.lock();
+    if req_id >= request.0 {
+        if let Some(cancel) = request.1.take() {
+            cancel.store(true, std::sync::atomic::Ordering::Release);
+        }
+        *request = (req_id, None);
+    }
+}
+
 #[tauri::command]
 pub(crate) async fn octavius_render_frame(
     app: tauri::AppHandle,
@@ -553,16 +568,65 @@ pub(crate) async fn octavius_render_frame(
     // InspectRaster policy; absent/any other value keeps Delivered. This is
     // deliberately NOT overloaded onto `reason` (drag/seek/manual, etc.).
     still_quality: Option<String>,
+    frontend_timing: Option<crate::preview_production_diag::FrontendTiming>,
 ) -> Result<RenderedFrameView, String> {
     use crate::state::render_scheduler::{RenderPriority, RenderTargetKey};
 
+    let diagnostic_started = crate::preview_production_diag::now_us();
+    crate::preview_production_diag::event("ipc_enter", || serde_json::json!({
+        "request_id":req_id, "timeline_ms":time_ms, "reason":reason,
+        "frontend_request_epoch_ms":frontend_timing.as_ref().map(|t| t.request_epoch_ms),
+        "frontend_ipc_epoch_ms":frontend_timing.as_ref().map(|t| t.ipc_epoch_ms),
+        "native_wall_ms":std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis()
+    }));
     let state = app.state::<AppState>();
+    if reason.as_deref() == Some("export-workspace-preview") {
+        // Export inspection owns a private still. It must not advance the
+        // program generation, cancel a program seek or publish to its stream.
+        let req_id = req_id.ok_or_else(|| "Export preview requires a request id.".to_string())?;
+        let cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        {
+            let mut request = state.export_preview_request.lock();
+            if req_id <= request.0 {
+                return Err(RENDER_SUPERSEDED_MESSAGE.to_string());
+            }
+            if let Some(previous) = request.1.take() {
+                previous.store(true, std::sync::atomic::Ordering::Release);
+            }
+            *request = (req_id, Some(cancel.clone()));
+        }
+        let project_epoch = state.store.lock().epoch();
+        let epoch = crate::state::StillEpoch {
+            private_project_epoch: Some(project_epoch),
+            generation: state.preview_generation.load(std::sync::atomic::Ordering::Acquire),
+            revision: state.preview_snapshot.revision(),
+            cancel,
+        };
+        let app_for_still = app.clone();
+        return tauri::async_runtime::spawn_blocking(move || {
+            let state = app_for_still.state::<AppState>();
+            let result = if let Some(_work) = state.export_preview_work_gate.try_lock() {
+                state.render_frame_with_cancel(
+                Some(&app_for_still), time_ms, width, height, Some(req_id),
+                reason.as_deref(), still_quality.as_deref(), None, Some(epoch),
+                )
+            } else {
+                Err(RENDER_SUPERSEDED_MESSAGE.to_string())
+            };
+            let mut request = state.export_preview_request.lock();
+            if request.0 == req_id { request.1 = None; }
+            result
+        }).await.map_err(|error| error.to_string())?;
+    }
     let priority = RenderPriority::from_reason(reason.as_deref());
     // T1: allocate the generation BEFORE submitting. The worker consumes this
     // epoch and never bumps the generation, so the job cannot cancel itself.
     let epoch = state.begin_still_request(time_ms, reason.as_deref() == Some("transport"))?;
     let generation = epoch.generation;
     let revision = epoch.revision;
+    crate::preview_production_diag::event("request_admitted", || serde_json::json!({
+        "request_id":req_id,"generation":generation,"revision":revision,"timeline_ms":time_ms
+    }));
     let target = RenderTargetKey {
         priority,
         width,
@@ -614,6 +678,11 @@ pub(crate) async fn octavius_render_frame(
     if outcome.is_ok() {
         state.render_scheduler.record_frame_publish();
     }
+    crate::preview_production_diag::event("ipc_complete", || serde_json::json!({
+        "request_id":req_id,"generation":generation,"revision":revision,
+        "elapsed_us":crate::preview_production_diag::now_us().saturating_sub(diagnostic_started),
+        "outcome":outcome.as_ref().err().map(String::as_str).unwrap_or("accepted")
+    }));
     outcome
 }
 
@@ -630,11 +699,26 @@ pub(crate) async fn octavius_render_frame(
 /// `octavius_preview_readback` ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§10.1: Tauri `State` is untestable, so the
 /// command is a one-line delegate).
 pub(crate) fn preview_readback_view(state: &AppState) -> Result<PreviewReadbackView, String> {
-    let tapped = state
-        .preview_tap
-        .snapshot()
-        .ok_or_else(|| "NO_DELIVERED_FRAME: preview has not delivered a frame yet".to_string())?;
+    let tapped = {
+        let _presentation = state.native_presentation_gate.lock();
+        state.preview_tap.snapshot()
+    }.ok_or_else(|| "NO_DELIVERED_FRAME: preview has not delivered a frame yet".to_string())?;
+    if tapped.context_id != state.native_program_context_id
+        || !matches!(crate::preview_identity::PreviewContextKind::from_u32(tapped.context_kind),
+            Some(crate::preview_identity::PreviewContextKind::Live | crate::preview_identity::PreviewContextKind::PausedStill))
+        || !state.render_output_is_current(tapped.generation, tapped.revision)
+    {
+        return Err("STALE_PREVIEW_FRAME: no current program frame.".into());
+    }
+    let pixels = tapped.pixels(state.shared_gpu_device.get())?;
+    state.preview_tap.sync_accounting();
+    if !state.render_output_is_current(tapped.generation, tapped.revision)
+        || tapped.context_id != state.native_program_context_id
+    {
+        return Err("STALE_PREVIEW_FRAME: program changed during readback.".into());
+    }
     Ok(PreviewReadbackView {
+        frame_index: tapped.frame_index,
         sequence: tapped.sequence,
         timestamp_us: tapped.timestamp_us,
         generation: tapped.generation,
@@ -645,13 +729,24 @@ pub(crate) fn preview_readback_view(state: &AppState) -> Result<PreviewReadbackV
         height: tapped.height,
         stride: tapped.stride,
         pixel_format: "rgba8".to_string(),
-        rgba_base64: base64::engine::general_purpose::STANDARD.encode(&tapped.rgba),
+        rgba_base64: base64::engine::general_purpose::STANDARD.encode(pixels),
     })
 }
 
 #[tauri::command]
-pub(crate) fn octavius_preview_readback(state: State<'_, AppState>) -> Result<PreviewReadbackView, String> {
-    preview_readback_view(&state)
+pub(crate) async fn octavius_preview_readback<R: tauri::Runtime>(app: tauri::AppHandle<R>, expected_sequence: Option<u64>) -> Result<PreviewReadbackView, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let _analysis = state.preview_analysis_gate.try_lock()
+            .ok_or_else(|| "PREVIEW_ANALYSIS_BUSY".to_string())?;
+        let view = preview_readback_view(&state)?;
+        if let Some(expected) = expected_sequence {
+            if view.sequence != expected || !state.preview_tap.snapshot().is_some_and(|f| f.sequence == expected) {
+                return Err("STALE_PREVIEW_FRAME: requested sequence is no longer current.".into());
+            }
+        }
+        Ok(view)
+    }).await.map_err(|error| error.to_string())?
 }
 
 /// Configure the native render-preview loop (Phase 9). When `enabled`, the
@@ -666,6 +761,14 @@ pub(crate) fn octavius_preview_readback(state: State<'_, AppState>) -> Result<Pr
 ///
 /// This is the *only* way `enabled` becomes true: the toggle is a real user
 /// action, never a compiled-in default.
+#[derive(serde::Serialize)]
+pub(crate) struct PreviewConfigResponse {
+    #[serde(flatten)]
+    config: PreviewConfig,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    production_diagnostics: Option<bool>,
+}
+
 #[tauri::command]
 pub(crate) fn octavius_preview_config(
     state: State<'_, AppState>,
@@ -673,7 +776,7 @@ pub(crate) fn octavius_preview_config(
     width: u32,
     height: u32,
     rendering_profile: Option<String>,
-) -> Result<PreviewConfig, String> {
+) -> Result<PreviewConfigResponse, String> {
     // Tauri sends command arguments in camelCase, but the wire value is the
     // canonical snake_case profile spelling. An unknown spelling is rejected:
     // guessing RGBA8 here would silently ignore the application's quality
@@ -684,7 +787,10 @@ pub(crate) fn octavius_preview_config(
             .ok_or_else(|| format!("unknown rendering profile '{raw}'"))?,
         None => ner_protocol::rendering_profile::RenderingProfile::Rgba8Fast,
     };
-    Ok(state.preview_configure_with_profile(enabled, width, height, profile))
+    Ok(PreviewConfigResponse {
+        config: state.preview_configure_with_profile(enabled, width, height, profile),
+        production_diagnostics: crate::preview_production_diag::enabled().then_some(true),
+    })
 }
 
 /// Read the current preview configuration.
@@ -945,10 +1051,9 @@ pub(crate) fn current_preview_key(state: &AppState, cfg: PreviewConfig) -> Frame
         )
     };
     // Same derivation as the render worker's insert key: the atomic carries
-    // the scale the worker is actually rasterizing at (quality + display
-    // need + governor), which the PNG fallback sink reads too ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â three
-    // readers, one value, so they can never disagree the way a
-    // `for_transport` re-derivation would once the governor moves.
+    // the scale the worker is actually rasterizing at (display need plus
+    // governor), which the PNG fallback sink reads too - three readers, one
+    // value, so they can never disagree once the governor moves.
     let scale_milli = state.preview_raster_scale_milli.load(Ordering::Relaxed);
     let (raster_w, raster_h) =
         octavius_playback::scene::raster_size(canvas.0, canvas.1, f64::from(scale_milli) / 1000.0);

@@ -180,7 +180,7 @@ export function gatewayStream(
 			settle();
 			void transport
 				.invoke<boolean>("octavius_ai_cancel", { streamId })
-				?.catch(() => undefined);
+				?.catch(() => console.warn("[ai] Native stream cancellation could not be confirmed"));
 		},
 	};
 }

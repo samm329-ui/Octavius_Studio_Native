@@ -1,4 +1,4 @@
-﻿use crate::*;
+use crate::*;
 use std::sync::atomic::Ordering;
 use super::types::*;
 use super::governor::*;
@@ -91,6 +91,10 @@ fn wait_for_preview_change_or_stop(
 }
 
 pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::CancellationToken) {
+    // Qualification can force the complete sequence raster and bypass the
+    // adaptive scale. Normal playback retains its existing policy.
+    let full_raster_qualification =
+        std::env::var_os("OCTAVIUS_PREVIEW_FULL_RASTER").as_deref() == Some(std::ffi::OsStr::new("1"));
     let mut next_tick = std::time::Instant::now();
     // Frame-rate governor: a raster-scale multiplier stepped down after
     // sustained over-budget render iterations and back up after sustained
@@ -135,12 +139,12 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
     // Native presentation skips the GPU→CPU readback entirely. Re-evaluated
     // every tick so a late attach or a fail-closed detach takes effect without
     // restarting this worker; flag off keeps the byte-for-byte ORPV path.
-    render_ctx.set_readback_enabled(!crate::preview_surface::active_for(app.state::<AppState>().inner()));
+    render_ctx.set_readback_enabled(false);
     // Native playback fast path (Fix 1): one compiled plan per (snapshot
     // revision, raster size) for simple single-video scenes. Anything the
     // plan refuses falls through to the generic path below with zero
     // behavior change.
-    let mut fast_cache = preview_pipeline::FastPathCache::new();
+
     // Snapshot reuse slot: the worker reads the snapshot several times per
     // iteration (geometry, skip list, serve). Keyed by (generation, revision)
     // so a seek/transport move or a content edit is always a miss, and a hit
@@ -224,7 +228,12 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
             break;
         }
         let state = app.state::<AppState>();
-        let want_readback = !crate::preview_surface::active_for(&*state);
+        // If the native presenter lost its device, retry at the recovery
+        // deadline. Success flips presentation back to the direct path so the
+        // next GPU frame disables readback again; failure keeps the WebView
+        // path live.
+        crate::preview_surface::recover_if_due(&state);
+        let want_readback = false;
         if render_ctx.is_readback_enabled() != want_readback {
             render_ctx.set_readback_enabled(want_readback);
         }
@@ -388,7 +397,7 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
                 }
                 current
             }
-        };
+        }.filter(|s| s.project_epoch == state.store.lock().epoch());
 
         // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ 1. Resolve the desired frame key (cheap, atomic) ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
         let desired = match state.preview_scheduler.desired_index() {
@@ -436,25 +445,6 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
         // ring publish (see `reader.rs`), so the skip can never blank the
         // monitor: no marker → live renders, exactly as before. Disabling
         // the pipeline clears the marker immediately.
-        if state.preview_render.cached_frame_published(desired.frame_index) {
-            tracing::debug!(
-                target: "native_preview",
-                frame = desired.frame_index,
-                "render-loop: channel-A cache-skip fired (reader frame reused)",
-            );
-            report_tick_line(
-                &mut tick_line_state,
-                transport.sequence,
-                0,
-                transport.playhead_ms,
-                transport.playing,
-                loop_t0,
-                0,
-                "cache-hit",
-            );
-            next_tick = loop_t0 + std::time::Duration::from_millis(33);
-            continue;
-        }
         // Diagnostic (channel-A trace): the reader published SOME frame but
         // not the desired one — the skip can never fire while the marker
         // lags the playhead. Logged only when a marker exists.
@@ -504,18 +494,14 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
         // Canvas geometry + timeline duration in ONE store hold (fps above is
         // a second hold ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â keep it to these two statements).
 
-        // Quality policy (motion ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ Half, stills ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ Full) lives in exactly one
-        // place: `PreviewQuality::for_transport`. This branch only runs while
-        // the transport is Playing (park gate above), so it is Half by
-        // construction, but it is still derived rather than hardcoded.
-        let quality = PreviewQuality::for_transport(transport.playing);
-        // Internal raster scale for THIS iteration. Two inputs on top of the
-        // quality policy:
-        //   - display need: when the monitor is larger than the canvas
-        //     (zoomed-in display), rasterize at least up to the delivered
-        //     size ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â capped at the canvas, because pixels beyond it are
-        //     upscale anyway. This is what makes a displayed 1920-wide frame
-        //     from a 1920 canvas sharp instead of a 640ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢1920 upscale;
+        // The preview is rasterized for the monitor it is actually painted on.
+        // Display need is the delivered frame the monitor asked for, capped at
+        // the sequence canvas. (A previous fixed `Half` raster while playing
+        // silently discarded pixels whenever the monitor was larger than half
+        // the sequence, e.g. a zoomed 1920-wide Program Monitor.)
+        // Internal raster scale for THIS iteration:
+        //   - display need: the delivered frame the monitor asked for, capped
+        //     at the canvas, because pixels beyond it are upscale anyway;
         //   - the governor: multiplies the whole base so under load the
         //     preview trades sharpness for rate rather than dropping frames
         //     (a floor keeps it legible). Raster dims and the cache key come
@@ -524,16 +510,12 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
         let need = (f64::from(cfg.width.max(1)) / f64::from(canvas_w.max(1)))
             .max(f64::from(cfg.height.max(1)) / f64::from(canvas_h.max(1)))
             .min(1.0);
-        // Display-driven floor like the still path: a small monitor must not
-        // force ~360×640 of raster work (`Half` = 0.5 × need=0.31 ⇒ 0.5
-        // always wins today). Below Half scale, use `need` clamped to the drag
-        // minimum so the preview stays legible but no larger than the canvas.
-        let base_live_scale = if need < PreviewQuality::Half.scale() {
-            need.clamp(DRAG_MIN_RASTER_SCALE, PreviewQuality::Half.scale())
+        let base_live_scale = need.clamp(DRAG_MIN_RASTER_SCALE, 1.0);
+        let raster_scale = if full_raster_qualification {
+            1.0
         } else {
-            quality.scale().max(need)
+            (base_live_scale * governor_m).clamp(DRAG_MIN_RASTER_SCALE, 1.0)
         };
-        let raster_scale = (base_live_scale * governor_m).clamp(DRAG_MIN_RASTER_SCALE, 1.0);
         let (raster_w, raster_h) =
             octavius_playback::scene::raster_size(canvas_w, canvas_h, raster_scale);
         // Publish the scale actually used: the PNG fallback sink derives its
@@ -544,7 +526,12 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
             .store((raster_scale * 1000.0).round() as u32, Ordering::Release);
         // Use the same cap for generic rendering and the simple-video path.
         const LIVE_MAX_DECODE_EDGE: u32 = 1920;
-        let decode_edge = raster_w.max(raster_h).clamp(16, LIVE_MAX_DECODE_EDGE);
+        let decode_limit = if full_raster_qualification {
+            canvas_w.max(canvas_h).max(16)
+        } else {
+            LIVE_MAX_DECODE_EDGE
+        };
+        let decode_edge = raster_w.max(raster_h).clamp(16, decode_limit);
         // SIZE TRACE — one line per distinct geometry, never per frame.
         //
         // Four numbers have been conflated in every report of this defect:
@@ -583,7 +570,7 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
         let decode_config = ner_decoder::PreviewDecodeConfig::with_output_box_limited(
             raster_w,
             raster_h,
-            LIVE_MAX_DECODE_EDGE,
+            decode_limit,
         );
         state.media.set_decode_config(decode_config);
         let budget = preview_pipeline::frame_deadline_rate(rate);
@@ -669,217 +656,6 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
         );
 
         // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ 2. Cache hit fast path ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
-        // Pull the rasterized frame from the legacy cache. We keep this
-        // cache because scrub/loop replay otherwise re-renders every frame;
-        // the new snapshot is the immutable renderer input, but the raster
-        // cache is a separate concern (pixels per FrameKey). The key carries
-        // the raster size: a Half live frame and a Full still at the same
-        // output size are different pixels and must never collide. It is
-        // derived from the LEADED target so a hit serves exactly the pixels
-        // the lead path would have rendered.
-        // Wave 2C-2: the cache key carries the authoritative rendering
-        // profile. A quality-profile lookup asks for FP16 working data; an
-        // RGBA8 boundary artifact cannot satisfy it. Selecting the profile
-        // here also clears the cache once when the profile actually changes.
-        let rendering_profile = render_ctx.rendering_profile();
-        let cache_key =
-            target.to_cache_key_for_profile(fps, raster_w, raster_h, rendering_profile);
-        // Single `contains` probe whose result is reused below (diagnostic
-        // trace only ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â the lookup itself is unchanged).
-        let cache_hit = {
-            let mut cache = state.frame_cache.lock();
-            cache.set_profile(rendering_profile);
-            cache.contains(cache_key)
-        };
-        tracing::debug!(
-            target: "native_preview",
-            desired_frame = desired.frame_index,
-            cache_hit = cache_hit,
-            "render.cache.probe",
-        );
-        trace_counter(
-            state.inner(),
-            if cache_hit {
-                "render-loop.cache-hit"
-            } else {
-                "render-loop.cache-miss"
-            },
-        );
-        if cache_hit {
-            if !state.preview_scheduler.is_current(desired) {
-                trace_counter(state.inner(), "render-loop.dropped-stale");
-                state.render_scheduler.record_obsolete_discard();
-                report_tick_line(
-                    &mut tick_line_state,
-                    transport.sequence,
-                    desired.frame_index,
-                    time_ms,
-                    transport.playing,
-                    loop_t0,
-                    0,
-                    "dropped-stale",
-                );
-                tracing::debug!(
-                    target: "native_preview",
-                    desired_frame = desired.frame_index,
-                    stage = "cache-hit",
-                    "render.dropped-stale",
-                );
-                continue;
-            }
-            // PRA-09 Gate 1: tag cache-served frames at their source.
-            // No decode stamp is fabricated for cache hits.
-            ner_protocol::perf::note_frame_source(
-                target.frame_index,
-                tick_generation,
-                ner_protocol::perf::FrameSource::CacheHit,
-            );
-            let _serve_t0 = std::time::Instant::now();
-            if let Some(cached) = cached_frame_rgba(&state.frame_cache, cache_key) {
-                // `time_ms` is the outer LEADED target time: a hit publishes
-                // the same identity the render path would have produced.
-                let rendered = preview_pipeline::RenderedFrame {
-                    key: target,
-                    time_ms,
-                    width: cached.width,
-                    height: cached.height,
-                    // Cache hits serve RGBA so the live sink never needs a
-                    // PNG. The PNG fallback encodes (once per key) downstream.
-                    rgba: cached.rgba,
-                    texture: None,
-                    before_texture: None,
-                    device_generation: None,
-                    encoded_png: None,
-                    // Same shared computation as every other delivery path.
-                    // A lock-free read of the current snapshot only — never a
-                    // rebuild on this hot path; without one, the failure map.
-                    skipped_sources: snapshot_view
-                        .as_ref()
-                        .map(|s| preview_pipeline::collect_skipped(s, time_ms))
-                        .unwrap_or_else(|| state.media.unresolved_sources()),
-                };
-                let control = FrameControl::new(
-                    transport.sequence,
-                    (time_ms.max(0.0) * 1000.0).round() as i64,
-                    tick_generation,
-                    tick_revision,
-                );
-                match state
-                    .preview_delivery
-                    .publish_with_desired(rendered, control, desired.frame_index) {
-                    Ok(descriptor) => {
-                        trace_counter(state.inner(), "render-loop.published");
-                        preview_diag::diag().render_outcome("cache-hit", 0, diag_corr);
-                        note_wrap_to_first_frame(
-                            &mut wrap_started,
-                            time_ms,
-                            descriptor.frame_index(),
-                        );
-                        report_tick_line(
-                            &mut tick_line_state,
-                            transport.sequence,
-                            descriptor.frame_index(),
-                            time_ms,
-                            transport.playing,
-                            loop_t0,
-                            0,
-                            "published-cache",
-                        );
-                        preview_diag::diag().ring_outcome(
-                            "published",
-                            preview_diag::Correlation::new(
-                                descriptor.frame_index(),
-                                transport.sequence,
-                                tick_generation,
-                                tick_revision,
-                                time_ms,
-                            ),
-                            state.preview_delivery.ready_len() as u64,
-                        );
-                        consecutive_issues = 0;
-                        hold_streak = 0;
-                        // A cache hit serves the exact target that was asked
-                        // for, so it is evidence the decoder is keeping up and
-                        // the latency lead can re-arm.
-                        if lead_collapsed {
-                            lead_collapsed = false;
-                            trace_counter(state.inner(), "render-loop.lead-rearmed");
-                        }
-                        state.perf.note_publish();
-                        tracing::debug!(
-                            target: "native_preview",
-                            frame = descriptor.frame_index(),
-                            timestamp_us = descriptor.timestamp_us(),
-                            slot = descriptor.slot(),
-                            sequence = descriptor.sequence(),
-                            ring_sequence = descriptor.ring_sequence(),
-                            generation = descriptor.generation(),
-                            revision = descriptor.revision(),
-                            "[NATIVE-PREVIEW][PRODUCER] cache-hit published",
-                        );
-                    }
-                    Err(preview_pipeline::PreviewRingError::StaleGeneration {
-                        generation,
-                        current,
-                    }) => {
-                        // Superseded between the currency check and publish
-                        // (a seek landed mid-render): the ring dropped it so
-                        // it cannot overwrite the newer frame. Expected during
-                        // seeks — its own counter, never the render-error one.
-                        trace_counter(state.inner(), "render-loop.stale-published-dropped");
-                        report_tick_line(
-                            &mut tick_line_state,
-                            transport.sequence,
-                            desired.frame_index,
-                            time_ms,
-                            transport.playing,
-                            loop_t0,
-                            0,
-                            "stale-publish-dropped",
-                        );
-                        tracing::debug!(
-                            target: "native_preview",
-                            generation = generation,
-                            current = current,
-                            "[NATIVE-PREVIEW][PRODUCER] cache-hit dropped (stale generation)",
-                        );
-                    }
-                    Err(_) => {
-                        trace_counter(state.inner(), "render-loop.render-error");
-                        report_tick_line(
-                            &mut tick_line_state,
-                            transport.sequence,
-                            desired.frame_index,
-                            time_ms,
-                            transport.playing,
-                            loop_t0,
-                            0,
-                            "render-error",
-                        );
-                    }
-                }
-            } else {
-                // The key vanished between the `contains` probe and the lookup
-                // (a concurrent eviction/supersede). It is not a miss that the
-                // generic path will immediately retry, so say so instead of
-                // ending the tick silently.
-                trace_counter(state.inner(), "render-loop.cache-vanished");
-                report_tick_line(
-                    &mut tick_line_state,
-                    transport.sequence,
-                    desired.frame_index,
-                    time_ms,
-                    transport.playing,
-                    loop_t0,
-                    0,
-                    "cache-vanished",
-                );
-            }
-            trace_perf(state.inner(), "render-loop.cache-serve", _serve_t0);
-            continue;
-        }
-
-        // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ 3. Serve the snapshot (stale-while-revalidate) ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
         // The rebuild itself runs on the snapshot-rebuilder thread: serving
         // the last good snapshot here keeps the render loop responsive
         // through an edit (an inline rebuild could block for
@@ -946,6 +722,10 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
         // stale-while-revalidate served this snapshot; caching or labelling
         // these pixels under that newer revision would make pre-edit pixels
         // look current.
+        if snapshot_arc.project_epoch != state.store.lock().epoch() {
+            // A replacement raced snapshot selection. Retry on the next tick.
+            continue;
+        }
         let snapshot_revision = snapshot_arc.revision;
         // Warming identity for THIS iteration: the playback/seek generation and
         // the revision of the snapshot actually being served (which may be a
@@ -1035,87 +815,21 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
             last_supply_at = std::time::Instant::now();
         }
         preview_diag::diag().set_gstreamer_stream(ner_decoder::gstreamer_last_diagnostics());
+        let Some(preview_permit) = state.preview_gpu_budget.lock().try_acquire(&state.shared_gpu_device) else {
+            // Re-sample the latest transport target on the next tick.
+            continue;
+        };
         AppState::apply_decode_config(&snapshot_arc.providers, decode_config);
-        // Fast path first: simple single-video scenes skip evaluation +
-        // compositing AND never block on decode (peek-or-hold). A hold
-        // publishes nothing ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â the monitor keeps its last texture, which is
-        // the hold-last-frame rule, not a miss. Anything else falls through
-        // to the generic render with pixels identical to before.
-        let _fast_t0 = std::time::Instant::now();
-        let mut from_fast_path = false;
-        // The transport's loop range, in TIMELINE ms. The fast render maps it
-        // to the clip's source timebase before telling the provider what to
-        // retain. `loop_out_ms` is clamped to the content end exactly like the
-        // engine's effective out, so a configured out-point beyond the content
-        // cannot ask retention for frames that never play.
+        // Program presentation requires a GPU output. The CPU-only fast
+        // compositor cannot supply a native swapchain texture.
+        let fast_presented = None;
         let loop_out = transport.loop_out_ms.min(duration_ms.max(0.0));
         let loop_range = if transport.loop_enabled && loop_out > transport.loop_in_ms {
             Some((transport.loop_in_ms.max(0.0), loop_out))
         } else {
             None
         };
-        // MEASUREMENT ONLY: join decode/eval/readback stamps by frame index.
         ner_protocol::perf::note_frame_eval_start(target.frame_index, tick_generation);
-        let fast_outcome = preview_pipeline::render_frame_fast(
-            &mut fast_cache,
-            &snapshot_arc,
-            time_ms,
-            desired.width,
-            desired.height,
-            fps,
-            raster_w,
-            raster_h,
-            &cancel,
-            snapshot_us,
-            Some(&state.warm_requests),
-            warm_runtime,
-            loop_range,
-        );
-        let fast_presented = match fast_outcome {
-            preview_pipeline::FastTickOutcome::Presented(presented) => {
-                trace_perf(state.inner(), "render-loop.render", _fast_t0);
-                ner_protocol::perf::note_frame_readback_complete(target.frame_index, tick_generation);
-                state.still_executor.set_live_underrun(false);
-                from_fast_path = true;
-                Some((presented.frame, presented.timing))
-            }
-            preview_pipeline::FastTickOutcome::HoldLast => {
-                trace_counter(state.inner(), "render-loop.fast-hold");
-                preview_diag::diag().render_outcome(
-                    "fast-hold",
-                    0,
-                    preview_diag::Correlation::new(
-                        desired.frame_index,
-                        transport.sequence,
-                        tick_generation,
-                        tick_revision,
-                        time_ms,
-                    ),
-                );
-                hold_streak += 1;
-                report_tick_line(
-                    &mut tick_line_state,
-                    transport.sequence,
-                    desired.frame_index,
-                    time_ms,
-                    transport.playing,
-                    loop_t0,
-                    0,
-                    "held-fast",
-                );
-                if info_on_hold_streak(hold_streak) {
-                    tracing::info!(
-                        target: "native_preview",
-                        hold_iters = hold_streak,
-                        time_ms = time_ms,
-                        frame = desired.frame_index,
-                        "[NATIVE-PREVIEW][RENDER] live decode holding (monitor keeps last frame)",
-                    );
-                }
-                continue;
-            }
-            preview_pipeline::FastTickOutcome::Fallback => None,
-        };
         // The generic renderer is about to run: the fast plan either refused
         // this scene (it cannot composite) or this frame needs the evaluator.
         // Its live fetch peeks each provider with the clip's SOURCE time, so
@@ -1430,6 +1144,13 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
         // Seed on the first sample so an EMA of 0 never masquerades as
         // "instant".
         let frame_total_us = timing.frame_total_us();
+        crate::preview_production_diag::event("live_render", || serde_json::json!({
+            "frame_index": timing.frame_index(), "generation": tick_generation,
+            "revision": snapshot_revision, "timeline_ms": time_ms,
+            "full_raster_qualification": full_raster_qualification,
+            "raster_scale": raster_scale,
+            "scene_timing": crate::preview_production_diag::scene_timing(&timing)
+        }));
         render_ema_us = if render_ema_us == 0.0 {
             frame_total_us as f64
         } else {
@@ -1488,96 +1209,7 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
         // lookup is sub-millisecond, so the guard cannot starve delivery.
 
         // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ 6. Insert rasterized frame into the legacy cache ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
-        // Fast frames skip the insert: a peeked PTS is tolerance-matched, so
-        // serving it later under an exact frame key would poison scrub/loop
-        // replay with an approximate frame. The ring (newest-wins live
-        // delivery) is the only place fast pixels land.
-        let _insert_t0 = std::time::Instant::now();
-        // A zero-readback GPU frame carries pixels only in its texture; its
-        // `rgba` is empty by contract. Inserting that into the RGBA cache would
-        // make later cache hits fail the ring's pixel-stride contract.
-        if !from_fast_path && !rendered.rgba.is_empty() {
-            // ONE hold covers the era check and the insert; see
-            // `AppState::live_cache_insert`. It must not be re-entered with
-            // `AppState::cache_insert_is_current`, which acquires the same
-            // non-reentrant mutex and parks the render worker forever.
-            // Allocation failure must SKIP the cache insert, never abort
-            // the process (same defect class as the tap copy: a panicking
-            // clone here killed playback under memory exhaustion). The
-            // insert is an optimization; the publish below still runs.
-            let mut rgba_copy = Vec::new();
-            match rgba_copy.try_reserve_exact(rendered.rgba.len()) {
-                Ok(()) => {
-                    rgba_copy.extend_from_slice(&rendered.rgba);
-                    match state.live_cache_insert(
-                        cache_key,
-                        RgbaFrame::new(rendered.width, rendered.height, rgba_copy),
-                        fps,
-                        tick_generation,
-                        snapshot_revision,
-                    ) {
-                        LiveCacheInsert::Inserted => {}
-                        LiveCacheInsert::Incompatible {
-                            expected_profile,
-                            expected_format,
-                            actual_profile,
-                            actual_format,
-                        } => {
-                            // The shell's CPU payload is an RGBA8 boundary
-                            // artifact. It is never stored under an FP16 key;
-                            // the quality path keeps its texture and re-renders
-                            // rather than serving a promoted cache hit.
-                            trace_counter(state.inner(), "render-loop.cache-insert-incompatible");
-                            tracing::debug!(
-                                target: "native_preview",
-                                frame_index = cache_key.frame_index,
-                                expected_profile = expected_profile.as_str(),
-                                expected_format = expected_format.as_str(),
-                                actual_profile = actual_profile.as_str(),
-                                actual_format = actual_format.as_str(),
-                                "render.cache-insert-incompatible",
-                            );
-                        }
-                        LiveCacheInsert::Superseded { cache_revision } => {
-                            // A content edit (or an explicit transition) committed
-                            // between the supersede check above and this insert.
-                            // `note_preview_content_edit` moves the cache revision under
-                            // this same mutex and clears the era; inserting this
-                            // pre-edit frame now would serve stale pixels after the
-                            // edit ("my effect change did not show up" signature). Drop
-                            // the INSERT only — the publish below is already gated by
-                            // the ring's stale-generation check.
-                            trace_counter(state.inner(), "render-loop.cache-insert-superseded");
-                            tracing::debug!(
-                                target: "native_preview",
-                                frame_index = cache_key.frame_index,
-                                tick_revision,
-                                cache_revision = cache_revision,
-                                "render.cache-insert-superseded",
-                            );
-                        }
-                    }
-                }
-                Err(err) => {
-                    ner_protocol::resource_pressure::record_allocation_pressure(
-                        ner_protocol::resource_pressure::AllocationPressure {
-                            tag: "preview_cache_insert",
-                            requested_bytes: rendered.rgba.len(),
-                        },
-                    );
-                    tracing::error!(
-                        target: "native_preview",
-                        subsystem = "preview_cache_insert",
-                        requested_bytes = rendered.rgba.len(),
-                        width = rendered.width,
-                        height = rendered.height,
-                        error = %err,
-                        "memory allocation failed; dropping cache insert"
-                    );
-                }
-            }
-        }
-        trace_perf(state.inner(), "render-loop.cache-insert", _insert_t0);
+
 
         // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ 7. Publish to the preview ring ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
         // Publishing completes in O(1); the delivery worker runs on its own
@@ -1594,7 +1226,7 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
             // from. Delivery drops a stale-revision frame instead of showing
             // pre-edit pixels as current.
             snapshot_revision,
-        );
+        ).with_project_epoch(snapshot_arc.project_epoch);
         // Delivered dims for the overrun line below (`rendered` moves into
         // the ring publish). The still path reports raster vs delivered for
         // the same reason: a small monitor can hide a canvas-sized raster.
@@ -1603,7 +1235,7 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
         preview_diag::diag().render_outcome("completed", frame_total_us, diag_corr);
         match state
                     .preview_delivery
-                    .publish_with_desired(rendered, control, desired.frame_index) {
+                    .publish_with_permit(rendered, control, desired.frame_index, Some(preview_permit)) {
             Ok(descriptor) => {
                 // Frames are flowing again: release the still-acquisition
                 // priority gate so paused/gesture stills can proceed.
@@ -1875,6 +1507,7 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
         // only when a later iteration legitimately requests that exact frame.
         // ------------------------------------------------------------------
         if SPECULATIVE_PRIME_ENABLED && !lead_collapsed {
+            let rendering_profile = cfg.rendering_profile;
             let budget_us = budget.as_micros() as u64;
             let elapsed_us = loop_t0.elapsed().as_micros() as u64;
             let ahead_index = target.frame_index.saturating_add(1);

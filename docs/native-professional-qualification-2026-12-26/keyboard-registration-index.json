@@ -1,0 +1,331 @@
+{
+  "note": "Literal registration syntax only; dynamic event names, component keyboard props, and actual mounting and focus behavior require separate verification.",
+  "count": 32,
+  "entries": [
+    {
+      "file": "apps/editor-ui/src/features/editor/ai/ui/ai-input.tsx",
+      "line": 331,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "onKey",
+        "true"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/ai/ui/ai-input.tsx",
+      "line": 367,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "onKey",
+        "true"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/drag/pointer-media-drag-layer.tsx",
+      "line": 51,
+      "callee": "document.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "onKey"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/editing-toolbar.tsx",
+      "line": 371,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "handleKeyDown"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/history/combine-dialog.tsx",
+      "line": 61,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "onKey"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/history/create-branch-dialog.tsx",
+      "line": 56,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "onKey"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/history/history-workspace-modal.tsx",
+      "line": 159,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "handleKeyDown"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/history/recovery-dialog.tsx",
+      "line": 78,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "onKey",
+        "{ capture: true }"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/history/save-version-dialog.tsx",
+      "line": 51,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "onKey"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/hooks/use-effect-clipboard.ts",
+      "line": 174,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "handleKeyDown"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/hooks/use-shortcuts.ts",
+      "line": 166,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "(e) => {\n\t\t\tif (suspended) return;\n\t\t\tconst combo = comboFromKeyEvent(e);\n\t\t\tconst def = registry.get(comboIndex.get(combo) ?? \"\");\n\t\t\tif (!def) return;\n\t\t\t// Text-field guard: combos WITH a modifier keep working in inputs\n\t\t\t// (e.g. Ctrl+Z in an input is the browser's undo — we still want the\n\t\t\t/",
+        "{ capture: true }"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/hooks/use-shortcuts.ts",
+      "line": 214,
+      "callee": "registerShortcut",
+      "event": "",
+      "arguments": [
+        "{\n\t\t\tid,\n\t\t\tkeys,\n\t\t\tdescription: options.description,\n\t\t\tbindable: options.bindable,\n\t\t\thandler: (e) => {\n\t\t\t\tif (isTextTarget(e)) return;\n\t\t\t\t// Modifier combos (and Space) are editor-level commands — stop the\n\t\t\t\t// browser's own handling. Bare letter keys pass through untouched.\n\t\t\t\tconst effect"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/navbar.tsx",
+      "line": 116,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "onKeyDown"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/panels/audio-graph-panel.tsx",
+      "line": 80,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "onKey"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/panels/components/effect-context-menu.tsx",
+      "line": 58,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "onKey"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/panels/effect-controls/sections/applied-effects-section.tsx",
+      "line": 159,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "handleKeyDown"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/panels/project-panel.tsx",
+      "line": 117,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "onKey"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/panels/ripple-delete-preview-panel.tsx",
+      "line": 227,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "onKey"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/panels/timeline-markers.tsx",
+      "line": 449,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "handler"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/panels/timeline-markers.tsx",
+      "line": 539,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "handler"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/player/components/hsl-eyedropper-overlay.tsx",
+      "line": 42,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "onKey"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/player/object-selection-overlay.tsx",
+      "line": 247,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "onKey"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/scene/interactions.tsx",
+      "line": 71,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "onKey"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/scene/interactions.tsx",
+      "line": 72,
+      "callee": "window.addEventListener",
+      "event": "keyup",
+      "arguments": [
+        "\"keyup\"",
+        "onKey"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/scene/scale-control.tsx",
+      "line": 62,
+      "callee": "document.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "onKey"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/timeline/clip-context-menu.tsx",
+      "line": 162,
+      "callee": "document.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "handleKeyDown"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/timeline/context-menu.tsx",
+      "line": 43,
+      "callee": "document.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "handleKeyDown"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/timeline/header.tsx",
+      "line": 583,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "handleKeyDown"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/timeline/timeline-drag-session.ts",
+      "line": 557,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "onKeyDown",
+        "true"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/timeline/timeline-ripple-actions.ts",
+      "line": 99,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "onKeyDown"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/timeline/timeline-trim-handler.ts",
+      "line": 147,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "onKeyDown",
+        "true"
+      ]
+    },
+    {
+      "file": "apps/editor-ui/src/features/editor/timeline/timeline.tsx",
+      "line": 198,
+      "callee": "window.addEventListener",
+      "event": "keydown",
+      "arguments": [
+        "\"keydown\"",
+        "onKeyDown"
+      ]
+    }
+  ]
+}

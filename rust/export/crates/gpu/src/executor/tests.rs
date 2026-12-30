@@ -1049,3 +1049,49 @@ async fn pool_repeated_recycle_stays_bounded() {
         "pool admits at most MAX_POOL_PER_SIZE per identity under repeated recycle"
     );
 }
+
+#[tokio::test]
+async fn pooled_texture_waits_for_gpu_completion_before_reuse() {
+    let Some(device) = GpuDevice::new().await.unwrap() else {
+        eprintln!("No GPU adapter available; completion-gate test not exercised");
+        return;
+    };
+    let executor = RenderGraphExecutor::new(device);
+    let (texture, _) = executor.create_render_target(8, 8, "fence_probe");
+    executor.recycle_texture_if_unused(Arc::new(texture));
+    // Hold the fence closed to verify the pool cannot hand out the texture.
+    let gate = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    *executor.pool_fence.borrow_mut() = Some(gate);
+    let key = TexturePoolKey {
+        width: 8, height: 8, format: TextureFormat::Rgba8UnormSrgb,
+        usage: RENDER_TARGET_USAGE,
+    };
+    let _ = executor.create_render_target(8, 8, "while_in_flight");
+    assert_eq!(executor.texture_pool.borrow().get(&key).map(Vec::len), Some(1));
+    // Test-only wait. Production polling is nonblocking.
+    *executor.pool_fence.borrow_mut() = None;
+    executor.seal_pool_fence();
+    executor.device.device.poll(wgpu::Maintain::Wait);
+    assert!(executor.pool_reuse_ready());
+    let _ = executor.create_render_target(8, 8, "after_completion");
+    assert_eq!(executor.texture_pool.borrow().get(&key).map(Vec::len), Some(0));
+}
+
+#[tokio::test]
+async fn oversized_upload_does_not_retain_scratch() {
+    let Some(device) = GpuDevice::new().await.unwrap() else {
+        eprintln!("SKIP oversized upload: no GPU adapter");
+        return;
+    };
+    if device.limits.max_texture_dimension_2d < 4095 {
+        eprintln!("SKIP oversized upload: insufficient texture dimension");
+        return;
+    }
+    let executor = RenderGraphExecutor::new(device);
+    let (texture, _) = executor.create_render_target(4095, 2049, "scratch_limit_probe");
+    let pixels = vec![0x7f; 4095 * 2049 * 4];
+    executor.write_texture_aligned(&texture, &pixels, 4095, 2049, "scratch_limit_probe");
+    executor.device.queue.submit(std::iter::empty());
+    executor.device.device.poll(wgpu::Maintain::Wait);
+    assert!(executor.upload_scratch.borrow().capacity() <= 32 * 1024 * 1024);
+}

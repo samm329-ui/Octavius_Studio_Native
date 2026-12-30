@@ -102,16 +102,9 @@ impl RenderGraphBuilder {
             }
 
             // ── Transition handling ───────────────────────────────────────
-            // Every transition goes through a Transition node. For BETWEEN the
-            // builder MUST wire two REAL clip chains (A=outgoing, B=incoming)
-            // and produce exactly one output → Composite (cross-dissolve and
-            // additive-dissolve are handled on the separate dissolve/opacity
-            // path and intentionally never set transition_kind, so they never
-            // reach this branch). The edge placements IN/OUT intentionally use
-            // OPAQUE BLACK as the second side (never transparent). BETWEEN must
-            // NEVER substitute a SolidColor placeholder — a missing pair clip
-            // means the evaluator failed to emit one side and the job must fail
-            // loudly instead of degrading to a black hole.
+            // Paired transitions, including cross-dissolves, produce one
+            // Transition output. Additive dissolve retains its separate
+            // additive-layer route. Edge placements use opaque black.
             //
             // Invariant: BETWEEN → exactly one Transition node with two
             // non-SolidColor inputs. IN/OUT → exactly one Transition node with

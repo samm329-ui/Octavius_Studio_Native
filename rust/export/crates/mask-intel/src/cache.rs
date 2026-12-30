@@ -2,8 +2,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use ner_protocol::resource_pressure::{
-    current_pressure_tier, request_memory_admission, AdmissionOutcome, AdmissionPriority,
-    ResourcePressureTier,
+    current_pressure_tier, try_reserve_foreground, ResourcePressureTier,
 };
 use sha2::{Digest, Sha256};
 
@@ -180,7 +179,7 @@ impl MatteCache {
     }
 
     /// Pure pre-insert accounting snapshot. Safe to compute under the cache
-    /// lock because it never calls `request_memory_admission`.
+    /// lock because it never calls `try_reserve_foreground`.
     fn plan_insert(&self, mask_id: &str, frame: &Arc<MatteFrame>) -> InsertPlan {
         let tier = current_pressure_tier();
         let effective_budget = self.effective_budget_for_tier(tier);
@@ -257,37 +256,23 @@ impl MatteCache {
         if !plan.budget_ok {
             return false;
         }
-        if plan.growth_delta > 0
-            && matches!(
-                request_memory_admission(
-                    "matte_cache_insert",
-                    plan.growth_delta as u64,
-                    AdmissionPriority::NonEssential,
-                ),
-                AdmissionOutcome::RejectedHardCeiling { .. }
-            )
-        {
-            return false;
-        }
+        let _permit = if plan.growth_delta > 0 {
+            let Some(permit) = try_reserve_foreground(plan.growth_delta as u64) else {
+                return false;
+            };
+            Some(permit)
+        } else {
+            None
+        };
         self.insert_inner(mask_id, key, frame, plan.effective_budget)
     }
 
     /// Insert into a shared, reclaimer-observed cache without ever holding its
-    /// mutex across `request_memory_admission`.
+    /// mutex across `try_reserve_foreground`.
     ///
-    /// Under hard-ceiling pressure, admission invokes every registered reclaimer
-    /// inline — including the `"matte_cache"` reclaimer that locks this exact
-    /// mutex. Holding the cache lock during `put` therefore self-deadlocks the
-    /// thread on a non-reentrant `std::sync::Mutex`.
-    ///
-    /// Loop invariant: on each iteration we compute `(growth_delta, budget)` under
-    /// the lock, release the lock to run admission for `growth_delta`, then
-    /// reacquire and recompute under the lock before inserting. We commit only if
-    /// the recomputed `growth_delta` is covered by what we have already admitted
-    /// (`<= admitted_growth`); otherwise we drop the lock and admit the larger
-    /// delta first. Unique-`Arc` zero-growth (`growth_delta == 0`) and replacement
-    /// deductions are recomputed under the commit lock, so another producer
-    /// racing between admission and insert is never trusted blindly.
+    /// Reserve outside the cache lock and recheck growth before insertion.
+    /// A competing insertion that increases the required reservation causes
+    /// rejection rather than an unreserved commit.
     pub fn put_shared(
         cache: &std::sync::Mutex<Self>,
         mask_id: &str,
@@ -295,42 +280,27 @@ impl MatteCache {
         frame: Arc<MatteFrame>,
     ) -> bool {
         let key = key.into();
-        let mut admitted_growth: u64 = 0;
-        loop {
-            let (budget_ok, growth_delta) = {
-                let guard = cache.lock().unwrap_or_else(|e| e.into_inner());
-                let plan = guard.plan_insert(mask_id, &frame);
-                (plan.budget_ok, plan.growth_delta as u64)
-            };
-            if !budget_ok {
-                return false;
-            }
-            if growth_delta > admitted_growth {
-                let outcome = request_memory_admission(
-                    "matte_cache_insert",
-                    growth_delta,
-                    AdmissionPriority::NonEssential,
-                );
-                if matches!(outcome, AdmissionOutcome::RejectedHardCeiling { .. }) {
-                    return false;
-                }
-                admitted_growth = admitted_growth.max(growth_delta);
-                // Another producer may have changed `masks` or `shared_refs`
-                // during admission; always recheck before committing.
-                continue;
-            }
-            let mut guard = cache.lock().unwrap_or_else(|e| e.into_inner());
-            let recheck = guard.plan_insert(mask_id, &frame);
-            if !recheck.budget_ok {
-                return false;
-            }
-            if (recheck.growth_delta as u64) <= admitted_growth {
-                return guard.insert_inner(mask_id, key, frame, recheck.effective_budget);
-            }
-            drop(guard);
-            // Recheck found larger growth than admitted: next loop iteration
-            // admits `recheck.growth_delta` outside the lock before retrying.
+        let plan = {
+            let guard = cache.lock().unwrap_or_else(|e| e.into_inner());
+            guard.plan_insert(mask_id, &frame)
+        };
+        if !plan.budget_ok {
+            return false;
         }
+        let _permit = if plan.growth_delta > 0 {
+            let Some(permit) = try_reserve_foreground(plan.growth_delta as u64) else {
+                return false;
+            };
+            Some(permit)
+        } else {
+            None
+        };
+        let mut guard = cache.lock().unwrap_or_else(|e| e.into_inner());
+        let recheck = guard.plan_insert(mask_id, &frame);
+        if !recheck.budget_ok || recheck.growth_delta > plan.growth_delta {
+            return false;
+        }
+        guard.insert_inner(mask_id, key, frame, recheck.effective_budget)
     }
 
     /// Fetch only when the entry's revision key matches the requested one.

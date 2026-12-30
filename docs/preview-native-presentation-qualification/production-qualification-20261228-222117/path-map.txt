@@ -1,0 +1,374 @@
+Relevant source ownership and call sites
+apps/editor-ui/src/features/editor/player/native-preview-driver.ts:77:	 * Project snapshot revision the shell rendered from (`RenderedFrameView.revision`).
+apps/editor-ui/src/features/editor/player/native-preview-driver.ts:82:	revision?: number;
+apps/editor-ui/src/features/editor/player/native-preview-driver.ts:99:	"revision",
+apps/editor-ui/src/features/editor/player/native-preview-driver.ts:229: * generation. Those calls were replaying `previewEnabled` — the last CONFIRMED
+apps/editor-ui/src/features/editor/player/native-preview-driver.ts:404:export function requestNativeFrame(
+apps/editor-ui/src/features/editor/player/native-preview-driver.ts:508: * preview generation moves, so a queued newer target would otherwise wait for
+apps/editor-ui/src/features/editor/player/native-preview-driver.ts:510: * Re-sending the current config is an idempotent generation bump — the shell's
+apps/editor-ui/src/features/editor/player/native-preview-driver.ts:532:			/* best-effort: the newer request still wins the generation race */
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:2: * player/native-preview-revision.ts
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:6: * leave the previous revision's pixels on screen (e.g. removing clip A and
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:9: * This module subscribes to native `project-changed` revisions and schedules
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:21:	refreshNativePreviewNow,
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:27:import { getLastSeenNativeRevision } from "../bridge/native-revision-mirror";
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:34:/** Active-burst throttle: while revisions stream in, request an interactive
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:48:let revisionRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:57:/** Native revision of the last refresh issued (`-1` = none yet). */
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:68: * The newest native revision observed, or `0` when unknown (off-shell,
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:69: * tests, or no event seen yet). Dedup only applies to known revisions —
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:70: * an unknown revision must never suppress a refresh.
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:84:		pvLog(`revision-throttle skipped ${dragSkipped} intermediate/duplicate revision(s) in the last second (${detail})`);
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:94:	refreshNativePreviewNow(opts);
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:98: * React to a native `project-changed` revision while paused. Safe to call
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:99: * for every revision — irrelevant ones return before touching timers.
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:104: *   cancelled by a content revision — its stale result is discarded at
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:107: *   `DRAG_PREVIEW_THROTTLE_MS`, and only when the revision actually
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:108: *   advanced (same-revision repeats render identical pixels).
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:110: *   full-quality refresh — unless the newest revision was already
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:111: *   rendered, in which case it is skipped by revision, not by time.
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:121:		if (isNativeShell()) pvLog(`revision [${changed.join(",")}] ignored (playing; stream self-heals)`);
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:126:	const reset = revisionRefreshTimer !== null;
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:127:	if (reset && revisionRefreshTimer !== null) clearTimeout(revisionRefreshTimer);
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:134:			pvLog(`revision [${changed.join(",")}] rev=${rev} → interactive refresh${reset ? " (burst)" : " (leading edge)"}`);
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:136:		// Content revision at the same playhead: queue without cancelling the
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:145:		pvLog(`revision [${changed.join(",")}] ${reset ? "reset" : "scheduled"} final refresh in ${REVISION_REFRESH_DEBOUNCE_MS}ms`);
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:157:	// is OWED at full quality (the leading drag rendered the same revision
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:162:	revisionRefreshTimer = setTimeout(() => {
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:163:		revisionRefreshTimer = null;
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:170:			if (isNativeShell()) pvLog(`revision debounce deferred (gesture active; owed at release)`);
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:175:			if (isNativeShell()) pvLog(`revision debounce skipped (rev=${finalRev} already rendered)`);
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:180:		if (isNativeShell()) pvLog(`revision debounce fired → final full-quality refresh (rev=${finalRev})`);
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:181:		issue({ hardCancel: false, reason: "revision", rev: finalRev > 0 ? finalRev : undefined });
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:231: * Independent of native revision advancement by construction: a batched
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:232: * gesture holds the native revision flat (one revision per drag), so ticks
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:251:	if (revisionRefreshTimer !== null) {
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:252:		clearTimeout(revisionRefreshTimer);
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:253:		revisionRefreshTimer = null;
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:292: * scrubber's `onRequestFailed`, which owns no timers by architecture).
+apps/editor-ui/src/features/editor/player/native-preview-revision.ts:294: * Same-playhead failures (revision / drag / manual) retry at the current
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:66:	requestNativeFrame,
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:82:export type PreviewRequestReason = "transport" | "seek" | "revision" | "drag" | "manual";
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:128:	 * False while a matte revision the project references is still being
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:144:	 * so bounded failure recovery lives in the revision module, which owns
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:148:	onRequestFailed?: (failed: { reason: PreviewRequestReason; ms: number }) => void;
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:153:	 * pixels for identical (playhead, revision), so it must break dedup.
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:159:	 * in-flight render only when the preview generation moves; without this a
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:178:	 * Native project revision this request renders. Known only on the
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:179:	 * revision path (the revision module attaches it); seeks/transports
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:181:	 * identical request — same playhead, same revision, same quality — while
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:212:export function createNativePreviewScrubber(
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:234:	 * Latest-value dedup: the (playhead, revision, output size) of the last
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:237:	 * revision is known (rev > 0). Cleared on every invalidation
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:315:				deps.onRequestFailed?.({ reason, ms: targetMs });
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:334:				const projRev = image && typeof (image as { revision?: unknown }).revision === "number"
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:335:					? ` projrev=${(image as { revision?: number }).revision}`
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:367:	 * frame is for the wrong time, so supersede it. Content revisions at the
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:369:	 * against its immutable snapshot. Same-position drag/revision requests
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:393:		// A matte revision must exist on disk before a render resolves it. While
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:403:		// an identical (playhead, revision, output size, quality) request
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:409:		// refresh (reason "revision") renders full quality: skipping the
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:410:		// sharper frame for having the same revision would leave the released
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:440:			(reason === "drag" || reason === "revision") &&
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:565:	createNativePreviewScrubber({
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:566:		requestFrame: (timeMs, meta) => requestNativeFrame(timeMs, 0, 0, meta),
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:595:		// Bounded recovery lives in the revision module (the timer owner).
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:596:		// Dynamic import: the static edge stays revision → scrub (this
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:597:		// module never statically imports the revision module), and the
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:599:		onRequestFailed: (failed) => {
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:601:			void import("./native-preview-revision").then(
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:602:				(revision) => revision.noteNativePreviewRequestFailed(failed.reason, failed.ms),
+apps/editor-ui/src/features/editor/player/native-preview-scrub.ts:609:export function refreshNativePreviewNow(opts?: PreviewRefreshOpts): void {
+apps/desktop/src-tauri/src/state/still_acquisition_types.rs:116:/// fields: a newer revision or a different media asset can never be matched by
+apps/desktop/src-tauri/src/state/still_acquisition_types.rs:121:    pub generation: u64,
+apps/desktop/src-tauri/src/state/still_acquisition_types.rs:122:    pub revision: u64,
+apps/desktop/src-tauri/src/state/still_acquisition_types.rs:130:    pub generation: u64,
+apps/desktop/src-tauri/src/state/still_acquisition_types.rs:131:    pub revision: u64,
+apps/desktop/src-tauri/src/state/still_acquisition_types.rs:152:            generation: self.generation,
+apps/desktop/src-tauri/src/state/still_acquisition_types.rs:153:            revision: self.revision,
+apps/desktop/src-tauri/src/state/still_acquisition_types.rs:246:        let result = req.provider.decode_still_for(
+apps/desktop/src-tauri/src/state/still_acquisition_types.rs:254:        // wrapper's decode_still_for trace. Record the actual returned PTS
+apps/desktop/src-tauri/src/state/still_acquisition_types.rs:257:        crate::preview_surface::trace_decode(
+apps/desktop/src-tauri/src/state/still_acquisition_types.rs:258:            &req.provider_key, req.generation, req.revision, req.request_id,
+apps/desktop/src-tauri/src/state/still_acquisition_types.rs:328:    (a.generation, a.revision, a.request_id) < (b.generation, b.revision, b.request_id)
+apps/desktop/src-tauri/src/state/still_acquisition_types.rs:331:    (a.generation, a.revision, a.request_id) > (b.generation, b.revision, b.request_id)
+apps/desktop/src-tauri/src/preview_surface\qualification.rs:26:pub(crate) fn trace_decode(
+apps/desktop/src-tauri/src/preview_surface\qualification.rs:28:    generation: u64,
+apps/desktop/src-tauri/src/preview_surface\qualification.rs:29:    revision: u64,
+apps/desktop/src-tauri/src/preview_surface\qualification.rs:46:        generation,
+apps/desktop/src-tauri/src/preview_surface\qualification.rs:47:        revision,
+apps/desktop/src-tauri/src/preview_surface\qualification.rs:60:            "generation": generation, "revision": revision, "request": request,
+apps/desktop/src-tauri/src/preview_surface\qualification.rs:96:            identity.generation,
+apps/desktop/src-tauri/src/preview_surface\qualification.rs:97:            identity.revision,
+apps/desktop/src-tauri/src/preview_surface\qualification.rs:118:            "generation": identity.generation, "revision": identity.revision,
+apps/desktop/src-tauri/src/preview_surface\qualification.rs:123:            "device_generation": frame.device_generation,
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:23:/// The snapshot half is the revision of the snapshot actually in hand, never
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:24:/// `PreviewWaker.generation` and never a hardcoded value. A provider key that
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:26:/// older one: the revision is checked first and independently.
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:29:    playback_generation: u64,
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:30:    snapshot_revision: Option<u64>,
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:32:    if request.identity.playback_generation != playback_generation {
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:35:    match snapshot_revision {
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:36:        Some(revision) if request.identity.snapshot_revision == revision => {
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:57:    playback_generation: u64,
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:58:    snapshot_revision: Option<u64>,
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:62:    match warm_identity_status(request, playback_generation, snapshot_revision) {
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:110:                // moves. The snapshot half is the revision actually published
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:112:                // playback half is the transport/seek generation, never the
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:114:                let playback_generation =
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:115:                    state.preview_generation.load(Ordering::Acquire);
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:116:                let snapshot_revision = state
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:119:                    .map(|snapshot| snapshot.revision);
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:121:                    playback_generation,
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:122:                    snapshot_revision.unwrap_or(0),
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:132:                        state.preview_generation.load(Ordering::Acquire);
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:134:                    let current_revision = current_snapshot
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:136:                        .map(|snapshot| snapshot.revision);
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:138:                    match warm_identity_status(request, current_playback, current_revision) {
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:156:                    // older request: the revision gate above already refused it.
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:163:                        Some(snapshot.revision),
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:193:                        state.preview_generation.load(Ordering::Acquire);
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:194:                    let revision_before = state
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:197:                        .map(|snapshot| snapshot.revision);
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:203:                        revision_before,
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:255:                        state.preview_generation.load(Ordering::Acquire);
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:256:                    let revision_after = state
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:259:                        .map(|snapshot| snapshot.revision);
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:261:                        warm_identity_status(request, playback_after, revision_after),
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:273:                            snapshot_before = ?revision_before,
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:274:                            snapshot_after = ?revision_after,
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:316:                // `preview_generation` (a different counter) made the wait
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:320:                    state.preview_waker.generation(),
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:345:/// The render worker used to rebuild inline whenever the project revision
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:380:    // Coalesce edit bursts: a drag bumps the revision on every step, and one
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:383:    // loop pass (its notify already moved the generation).
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:396:        // wait would otherwise be lost (the check saw the old revision, the
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:397:        // wait would only ever see the new generation).
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:398:        let generation = state.preview_waker.generation();
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:412:            .wait_for_change_timeout(generation, retry_wait);
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:444:    let expected_revision = state.preview_snapshot.revision();
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:445:    let edit_generation = state
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:446:        .preview_generation
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:449:        if current.revision == expected_revision && current.complete {
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:453:        if current.revision == expected_revision
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:462:    // rebuilder thread and a render request (attach / revision / scrub) can
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:463:    // observe the same stale revision at startup; the 2026-11-17 capture has
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:498:    // F-03: stamp from the revision read immediately BEFORE the clone. The
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:500:    // edit that revision accounts for — stamp ≤ content — so the result is
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:504:    let clone_revision = state.preview_snapshot.revision();
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:519:    // Stage B: rebuild edge of the same edit chain (expected revision is the
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:523:        expected_revision,
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:524:        edit_generation,
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:538:            snap.revision = clone_revision;
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:548:                expected_revision,
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:549:                edit_generation,
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:567:                expected_revision,
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:568:                edit_generation,
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:599:    fn seek_generation_rejects_old_request_even_when_provider_key_exists() {
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:608:    fn snapshot_revision_rejects_old_request_even_with_same_provider_key() {
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:618:    fn rapid_seeks_never_validate_an_intermediate_generation() {
+apps/desktop/src-tauri/src/preview_loop\warmer_and_rebuilder.rs:635:    fn generation_change_during_preparation_is_detected_after() {
+apps/desktop/src-tauri/src/preview_loop\types.rs:103:/// downscales away on every slider tick. The trailing revision refresh
+apps/desktop/src-tauri/src/preview_surface\mod.rs:22:pub(crate) use qualification::{source_fingerprint, trace_decode, trace_frame};
+apps/desktop/src-tauri/src/preview_surface\mod.rs:598:pub(crate) fn present(
+apps/desktop/src-tauri/src/preview_surface\mod.rs:637:                            frame.device_generation,
+apps/desktop/src-tauri/src/preview_surface\mod.rs:644:                            frame.device_generation,
+apps/desktop/src-tauri/src/preview_surface\mod.rs:657:                        presenter.present_canonical(&canonical)
+apps/desktop/src-tauri/src/preview_surface\mod.rs:676:            "frame_index": frame.key.frame_index, "device_generation": frame.device_generation,
+apps/desktop/src-tauri/src/preview_surface\mod.rs:826:        let result = present(&state, &textureless_frame());
+apps/desktop/src-tauri/src/preview_surface\mod.rs:846:                present(&state, &textureless_frame()).unwrap(),
+apps/desktop/src-tauri/src/preview_surface\mod.rs:987:            device_generation: Some(device.generation()),
+apps/desktop/src-tauri/src/preview_surface\mod.rs:990:        let result = present(&state, &frame);
+apps/desktop/src-tauri/src/preview_render\worker.rs:320:            let provenance = SegmentProvenance::from_manifest(&existing, chunk.snapshot_revision);
+apps/desktop/src-tauri/src/preview_render\worker.rs:528:    let _provenance = SegmentProvenance::from_manifest(&published, chunk.snapshot_revision);
+apps/desktop/src-tauri/src/preview_render\worker.rs:609:            .render_preview_cancellable_with_state_and_revision(
+apps/desktop/src-tauri/src/preview_render\worker.rs:611:                isolated.revision,
+apps/desktop/src-tauri/src/preview_loop\render.rs:24:///   4. Cache-miss path renders with the current generationÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢s cancellation
+apps/desktop/src-tauri/src/preview_loop\render.rs:77:/// The generation is snapshotted by the caller BEFORE it checks its run
+apps/desktop/src-tauri/src/preview_loop\render.rs:84:    last_generation: u64,
+apps/desktop/src-tauri/src/preview_loop\render.rs:89:    waker.wait_for_change(last_generation);
+apps/desktop/src-tauri/src/preview_loop\render.rs:140:    // revision, raster size) for simple single-video scenes. Anything the
+apps/desktop/src-tauri/src/preview_loop\render.rs:145:    // iteration (geometry, skip list, serve). Keyed by (generation, revision)
+apps/desktop/src-tauri/src/preview_loop\render.rs:150:    // Last warming identity (playback generation + served snapshot revision)
+apps/desktop/src-tauri/src/preview_loop\render.rs:176:    // PRA-09 Gate 1: generation-confined decode stamps are invalidated
+apps/desktop/src-tauri/src/preview_loop\render.rs:177:    // whenever the tick generation changes (seek/edit supersession), so
+apps/desktop/src-tauri/src/preview_loop\render.rs:178:    // a stamp produced under an earlier generation can never be consumed
+apps/desktop/src-tauri/src/preview_loop\render.rs:179:    // by a later generation's eval.
+apps/desktop/src-tauri/src/preview_loop\render.rs:180:    let mut last_decode_stamp_generation: u64 = u64::MAX;
+apps/desktop/src-tauri/src/preview_loop\render.rs:206:    // Snapshot revision already variant-warmed (Task 3): `u64::MAX` forces
+apps/desktop/src-tauri/src/preview_loop\render.rs:207:    // the first park to warm even when the opening revision is 0.
+apps/desktop/src-tauri/src/preview_loop\render.rs:208:    let mut last_warmed_revision: u64 = u64::MAX;
+apps/desktop/src-tauri/src/preview_loop\render.rs:244:        // re-check the same condition — the generation snapshot guards
+apps/desktop/src-tauri/src/preview_loop\render.rs:251:        let generation = state.preview_waker.generation();
+apps/desktop/src-tauri/src/preview_loop\render.rs:285:                let revision = state.preview_snapshot.revision();
+apps/desktop/src-tauri/src/preview_loop\render.rs:286:                if revision != last_warmed_revision {
+apps/desktop/src-tauri/src/preview_loop\render.rs:291:                    last_warmed_revision = revision;
+apps/desktop/src-tauri/src/preview_loop\render.rs:324:            preview_diag::diag().worker_wait_enter(generation);
+apps/desktop/src-tauri/src/preview_loop\render.rs:327:            let woke = wait_for_preview_change_or_stop(&state.preview_waker, &stop, generation);
+apps/desktop/src-tauri/src/preview_loop\render.rs:361:        // The render generation + snapshot revision this iteration belongs
+apps/desktop/src-tauri/src/preview_loop\render.rs:364:        let tick_generation = state.preview_generation.load(Ordering::Acquire);
+apps/desktop/src-tauri/src/preview_loop\render.rs:365:        if last_decode_stamp_generation != u64::MAX
+apps/desktop/src-tauri/src/preview_loop\render.rs:366:            && last_decode_stamp_generation != tick_generation
+apps/desktop/src-tauri/src/preview_loop\render.rs:370:        last_decode_stamp_generation = tick_generation;
+apps/desktop/src-tauri/src/preview_loop\render.rs:371:        let tick_revision = state.preview_snapshot.revision();
+apps/desktop/src-tauri/src/preview_loop\render.rs:375:        // as before; a generation or revision move is ALWAYS a miss, so a
+apps/desktop/src-tauri/src/preview_loop\render.rs:380:            generation: tick_generation,
+apps/desktop/src-tauri/src/preview_loop\render.rs:381:            revision: tick_revision,
+apps/desktop/src-tauri/src/preview_loop\render.rs:623:        // (frame, sequence, generation, revision) quadruple.
+apps/desktop/src-tauri/src/preview_loop\render.rs:627:            tick_generation,
+apps/desktop/src-tauri/src/preview_loop\render.rs:628:            tick_revision,
+apps/desktop/src-tauri/src/preview_loop\render.rs:655:                let cache_revision = state.preview_snapshot.revision();
+apps/desktop/src-tauri/src/preview_loop\render.rs:656:                if preview_pipeline::snapshot_is_stale(&s, cache_revision) {
+apps/desktop/src-tauri/src/preview_loop\render.rs:663:                        Some(fresh) if !preview_pipeline::snapshot_is_stale(&fresh, cache_revision) => {
+apps/desktop/src-tauri/src/preview_loop\render.rs:707:        // R2: the revision that belongs to the snapshot we are about to render.
+apps/desktop/src-tauri/src/preview_loop\render.rs:708:        // The tick-start `tick_revision` may already be newer when
+apps/desktop/src-tauri/src/preview_loop\render.rs:710:        // these pixels under that newer revision would make pre-edit pixels
+apps/desktop/src-tauri/src/preview_loop\render.rs:712:        let snapshot_revision = snapshot_arc.revision;
+apps/desktop/src-tauri/src/preview_loop\render.rs:713:        // Warming identity for THIS iteration: the playback/seek generation and
+apps/desktop/src-tauri/src/preview_loop\render.rs:714:        // the revision of the snapshot actually being served (which may be a
+apps/desktop/src-tauri/src/preview_loop\render.rs:715:        // stale-while-revalidate snapshot, not the cache's newest revision).
+apps/desktop/src-tauri/src/preview_loop\render.rs:719:            octavius_playback::scene::WarmIdentity::new(tick_generation, snapshot_revision);
+apps/desktop/src-tauri/src/preview_loop\render.rs:811:        ner_protocol::perf::note_frame_eval_start(target.frame_index, tick_generation);
+apps/desktop/src-tauri/src/preview_loop\render.rs:840:            generation = tick_generation,
+apps/desktop/src-tauri/src/preview_loop\render.rs:841:            revision = tick_revision,
+apps/desktop/src-tauri/src/preview_loop\render.rs:860:                ner_protocol::perf::note_frame_eval_start(target.frame_index, tick_generation);
+apps/desktop/src-tauri/src/preview_loop\render.rs:874:                ner_protocol::perf::note_frame_readback_complete(target.frame_index, tick_generation);
+apps/desktop/src-tauri/src/preview_loop\render.rs:879:                        // return time; stamp keyed by (frame, generation).
+apps/desktop/src-tauri/src/preview_loop\render.rs:882:                            tick_generation,
+apps/desktop/src-tauri/src/preview_loop\render.rs:1141:        // on explicit generation/revision changes ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â never because the
+apps/desktop/src-tauri/src/preview_loop\render.rs:1144:        if !state.render_output_is_current(tick_generation, tick_revision) {
+apps/desktop/src-tauri/src/preview_loop\render.rs:1196:            tick_generation,
+apps/desktop/src-tauri/src/preview_loop\render.rs:1197:            // R2: label the frame with the revision it was actually rendered
+apps/desktop/src-tauri/src/preview_loop\render.rs:1198:            // from. Delivery drops a stale-revision frame instead of showing
+apps/desktop/src-tauri/src/preview_loop\render.rs:1200:            snapshot_revision,
+apps/desktop/src-tauri/src/preview_loop\render.rs:1220:                        tick_generation,
+apps/desktop/src-tauri/src/preview_loop\render.rs:1221:                        tick_revision,
+apps/desktop/src-tauri/src/preview_loop\render.rs:1231:                        tick_generation,
+apps/desktop/src-tauri/src/preview_loop\render.rs:1232:                        tick_revision,
+apps/desktop/src-tauri/src/preview_loop\render.rs:1292:                    generation = descriptor.generation(),
+apps/desktop/src-tauri/src/preview_loop\render.rs:1293:                    revision = descriptor.revision(),
+apps/desktop/src-tauri/src/preview_loop\render.rs:1298:                generation,
+apps/desktop/src-tauri/src/preview_loop\render.rs:1302:                // seek bumped the generation mid-render. Dropped by the ring,
+apps/desktop/src-tauri/src/preview_loop\render.rs:1316:                    "stale-generation",
+apps/desktop/src-tauri/src/preview_loop\render.rs:1322:                    "stale-generation-detail",
+apps/desktop/src-tauri/src/preview_loop\render.rs:1325:                    Some(format!("frame_gen={generation} ring_gen={current}")),
+apps/desktop/src-tauri/src/preview_loop\render.rs:1329:                    generation = generation,
+apps/desktop/src-tauri/src/preview_loop\render.rs:1331:                    "[NATIVE-PREVIEW][PRODUCER] render dropped (stale generation)",
+apps/desktop/src-tauri/src/preview_loop\render.rs:1572:                            tick_generation,
+apps/desktop/src-tauri/src/preview_loop\render.rs:1573:                            snapshot_revision,
+apps/desktop/src-tauri/src/preview_loop\render.rs:1657:        // no-lost-wakeup contract (generation first, then run condition).
+apps/desktop/src-tauri/src/preview_loop\render.rs:1658:        let generation = waker.generation();
+apps/desktop/src-tauri/src/preview_loop\render.rs:1663:            let woke = wait_for_preview_change_or_stop(&worker_waker, &worker_stop, generation);
+apps/desktop/src-tauri/src/preview_render\still.rs:25:/// * the table must be built from the CURRENT snapshot revision — a
+apps/desktop/src-tauri/src/preview_render\still.rs:38:    current_revision: u64,
+apps/desktop/src-tauri/src/preview_render\still.rs:44:    // STALENESS GATE: the table carries the snapshot revision it was built
+apps/desktop/src-tauri/src/preview_render\still.rs:48:    if table.snapshot_revision != current_revision {
+apps/desktop/src-tauri/src/preview_render\still.rs:52:            table_rev = table.snapshot_revision,
+apps/desktop/src-tauri/src/preview_render\still.rs:53:            current_rev = current_revision,
+apps/desktop/src-tauri/src/preview_render\still.rs:54:            "cached_still refused: stale table revision",
+apps/desktop/src-tauri/src/preview_render\still.rs:137:        app_state.preview_snapshot.revision(),
+apps/desktop/src-tauri/src/preview_render\reader.rs:20://! Every queued frame is stamped with the generation and snapshot revision
+apps/desktop/src-tauri/src/preview_render\reader.rs:24://! revision. (This narrows the earlier publish-time stamping rule: an undo
+apps/desktop/src-tauri/src/preview_render\reader.rs:25://! that restores identical pixels at a later revision now re-decodes
+apps/desktop/src-tauri/src/preview_render\reader.rs:89:    generation: u64,
+apps/desktop/src-tauri/src/preview_render\reader.rs:90:    revision: u64,
+apps/desktop/src-tauri/src/preview_render\reader.rs:175:            let live_rev = app_state.preview_snapshot.revision();
+apps/desktop/src-tauri/src/preview_render\reader.rs:180:                table_rev = table.snapshot_revision,
+apps/desktop/src-tauri/src/preview_render\reader.rs:186:            if table.snapshot_revision != live_rev {
+apps/desktop/src-tauri/src/preview_render\reader.rs:190:                        table_rev = table.snapshot_revision,
+apps/desktop/src-tauri/src/preview_render\reader.rs:259:                let rev_now = app_state.preview_snapshot.revision();
+apps/desktop/src-tauri/src/preview_render\reader.rs:260:                if table.snapshot_revision != rev_now {
+apps/desktop/src-tauri/src/preview_render\reader.rs:269:                // Re-read the request and generation immediately before
+apps/desktop/src-tauri/src/preview_render\reader.rs:274:                let gen_now = app_state.preview_generation.load(Ordering::Acquire);
+apps/desktop/src-tauri/src/preview_render\reader.rs:275:                let (generation, revision) = match decide_queue_admission(
+apps/desktop/src-tauri/src/preview_render\reader.rs:285:                    QueueAdmission::Publish { generation, revision } => (generation, revision),
+apps/desktop/src-tauri/src/preview_render\reader.rs:308:                item.generation = generation;
+apps/desktop/src-tauri/src/preview_render\reader.rs:309:                item.revision = revision;
+apps/desktop/src-tauri/src/preview_render\reader.rs:327:                    device_generation: None,
+apps/desktop/src-tauri/src/preview_render\reader.rs:334:                    item.generation,
+apps/desktop/src-tauri/src/preview_render\reader.rs:335:                    item.revision,
+apps/desktop/src-tauri/src/preview_render\reader.rs:343:                            item.generation,
+apps/desktop/src-tauri/src/preview_render\reader.rs:344:                            item.revision,
+apps/desktop/src-tauri/src/preview_render\reader.rs:358:                            rev = item.revision,
+apps/desktop/src-tauri/src/preview_render\reader.rs:359:                            gen = item.generation,
+apps/desktop/src-tauri/src/preview_render\reader.rs:406:                    let live_rev = app_state.preview_snapshot.revision();
+apps/desktop/src-tauri/src/preview_render\reader.rs:407:                    if table.snapshot_revision != live_rev {
+apps/desktop/src-tauri/src/preview_render\reader.rs:411:                            table_rev = table.snapshot_revision,
+apps/desktop/src-tauri/src/preview_render\reader.rs:413:                            "reader refused: stale table revision",
+apps/desktop/src-tauri/src/preview_render\reader.rs:497:                                    let generation = app_state
+apps/desktop/src-tauri/src/preview_render\reader.rs:498:                                        .preview_generation
+apps/desktop/src-tauri/src/preview_render\reader.rs:500:                                    let revision = app_state.preview_snapshot.revision();
+apps/desktop/src-tauri/src/preview_render\reader.rs:507:                                        generation,
+apps/desktop/src-tauri/src/preview_render\reader.rs:508:                                        revision,
+apps/desktop/src-tauri/src/preview_render\reader.rs:520:                                        generation,
+apps/desktop/src-tauri/src/preview_render\reader.rs:521:                                        revision,
+apps/desktop/src-tauri/src/preview_render\reader.rs:576:    Publish { generation: u64, revision: u64 },
+apps/desktop/src-tauri/src/preview_render\reader.rs:585:/// The decode-time `(generation, revision)` stamp is deliberately NOT an
+apps/desktop/src-tauri/src/preview_render\reader.rs:597:    current_generation: u64,
+apps/desktop/src-tauri/src/preview_render\reader.rs:598:    current_revision: u64,
+apps/desktop/src-tauri/src/preview_render\reader.rs:612:    QueueAdmission::Publish { generation: current_generation, revision: current_revision }
+apps/desktop/src-tauri/src/preview_render\reader.rs:631:    fn generation_change_alone_reuses_the_frame_with_current_identity() {
+apps/desktop/src-tauri/src/preview_render\reader.rs:632:        // Pause/resume moved the playback generation; the artifact is the same.
+apps/desktop/src-tauri/src/preview_render\reader.rs:636:            QueueAdmission::Publish { generation: 8, revision: 5 }
+apps/desktop/src-tauri/src/preview_render\status.rs:41:    /// The project snapshot revision the table was computed against. The UI
+apps/desktop/src-tauri/src/preview_render\status.rs:43:    pub snapshot_revision: u64,
+apps/desktop/src-tauri/src/preview_render\status.rs:63:    snapshot_revision: u64,
+apps/desktop/src-tauri/src/preview_render\status.rs:134:                            snapshot_revision: inner.snapshot_revision,
+apps/desktop/src-tauri/src/preview_render\status.rs:184:    /// Replace the geometry context (profile + revision).
+apps/desktop/src-tauri/src/preview_render\status.rs:187:        snapshot_revision: u64,
+apps/desktop/src-tauri/src/preview_render\status.rs:195:        inner.snapshot_revision = snapshot_revision;
+apps/desktop/src-tauri/src/preview_render\mod.rs:16://!   CURRENT generation/revision.
+apps/desktop/src-tauri/src/preview_render\isolate.rs:8://! preview raster governor and the preview generation counter stay
+apps/desktop/src-tauri/src/preview_render\isolate.rs:13://! * the cancel flag is the JOB's, not the preview generation's —
+apps/desktop/src-tauri/src/preview_render\isolate.rs:130:    /// (`RenderSnapshot::revision`) — the interval-index cache key.
+apps/desktop/src-tauri/src/preview_render\isolate.rs:131:    pub revision: u64,
+apps/desktop/src-tauri/src/preview_render\isolate.rs:134:    /// The clip's job-cancel flag. NOT the preview generation's flag:
+apps/desktop/src-tauri/src/preview_render\isolate.rs:159:        revision: snapshot.revision,
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:27:        generation: identity.generation, revision: identity.revision,
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:62:        generation: composition.generation, revision: composition.revision,
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:132:/// the generation AND content revision it was rendered from are still current.
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:134:    frame_generation: u64,
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:135:    frame_revision: u64,
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:136:    current_generation: u64,
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:137:    current_revision: u64,
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:139:    frame_generation == current_generation && frame_revision == current_revision
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:200:            generation: descriptor.generation(),
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:201:            revision: descriptor.revision(),
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:228:            descriptor_generation = descriptor.generation(),
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:229:            descriptor_revision = descriptor.revision(),
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:252:        let (current_generation, current_revision) = {
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:255:                state.preview_generation.load(std::sync::atomic::Ordering::Acquire),
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:256:                state.preview_snapshot.revision(),
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:260:            descriptor.generation(),
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:261:            descriptor.revision(),
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:262:            current_generation,
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:263:            current_revision,
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:270:                frame_generation = descriptor.generation(),
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:271:                current_generation,
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:272:                frame_revision = descriptor.revision(),
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:273:                current_revision,
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:281:            descriptor.generation(),
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:282:            descriptor.revision(),
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:283:            state.preview_generation.load(std::sync::atomic::Ordering::Acquire),
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:284:            state.preview_snapshot.revision(),
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:300:            generation: descriptor.generation(),
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:301:            revision: descriptor.revision(),
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:331:            // older frames and the generation/revision fences above already
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:356:            if !state.render_output_is_current(descriptor.generation(), descriptor.revision()) {
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:361:            let result = crate::preview_surface::present(&state, &frame);
+apps/desktop/src-tauri/src/preview_loop\delivery.rs:369:                .filter(|s| s.revision == descriptor.revision())
+apps/desktop/src-tauri/src/preview_render\commands.rs:119:        snapshot_revision: table.snapshot_revision,
+apps/desktop/src-tauri/src/preview_render\commands.rs:154:    pub snapshot_revision: u64,
+apps/desktop/src-tauri/src/preview_render\resolver.rs:38:    /// CURRENT generation/revision at publish time, never this.
+apps/desktop/src-tauri/src/preview_render\service.rs:10://!   worker publishes into, stamped with the CURRENT generation/revision
+apps/desktop/src-tauri/src/preview_render\service.rs:46:    pub revision: u64,
+apps/desktop/src-tauri/src/preview_render\service.rs:95:    /// worker when the snapshot revision or the profile changes.
+apps/desktop/src-tauri/src/preview_render\service.rs:102:    /// The (revision, profile_hash) the CURRENT table was built against.
+apps/desktop/src-tauri/src/preview_render\service.rs:427:                snapshot_revision: context.revision,
+apps/desktop/src-tauri/src/preview_render\service.rs:531:        // STALENESS GATE: the table carries the snapshot revision it was
+apps/desktop/src-tauri/src/preview_render\service.rs:535:        if table.snapshot_revision != state.preview_snapshot.revision() {
+apps/desktop/src-tauri/src/preview_render\service.rs:671:        revision: snapshot.revision,
+apps/desktop/src-tauri/src/preview_render\service.rs:682:        context.revision,
+apps/desktop/src-tauri/src/preview_render\service.rs:730:    let identity = (context.revision, context.profile.profile_hash());
+apps/desktop/src-tauri/src/preview_render\service.rs:741:        snapshot_revision: context.revision,
+apps/desktop/src-tauri/src/preview_render\service.rs:763:                let provenance = SegmentProvenance::from_manifest(&manifest, context.revision);

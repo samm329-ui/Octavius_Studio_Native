@@ -1,0 +1,9 @@
+audio_clock_master,audio_drift_us,audio_drift_valid,decision,elapsed_us,frame_index,generation,outcome,publication_age_us,revision,timeline_us,mono_us,index_delta,wall_delta_us,timeline_delta_us,missing_indices
+False,0,False,Present,1672,778,13,Ok(Presented),1501,3,25933333,164547595,2,22617,66666,1
+False,0,False,Present,1361,780,13,Ok(Presented),926,3,26000000,164575380,2,27785,66667,1
+True,-11339,True,Present,813,255,26,Ok(Presented),2827,3,8500000,170112837,2,32566,66667,1
+True,-11462,True,Present,936,258,26,Ok(Presented),885,3,8600000,170216053,2,32293,66667,1
+True,-20716,True,Present,901,708,39,Ok(Presented),1809,3,23600000,177984196,2,22684,66667,1
+True,-958,True,Present,3841,646,45,Ok(Presented),1407,3,21533333,179962237,5,273623,166666,4
+True,55,True,Present,4126,650,45,Ok(Presented),2583,3,21666667,180025689,4,63452,133334,3
+True,-550,True,Present,1225,652,45,Ok(Presented),4815,3,21733333,180038160,2,12471,66666,1
