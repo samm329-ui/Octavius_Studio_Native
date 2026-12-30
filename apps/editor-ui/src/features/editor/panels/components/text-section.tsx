@@ -100,11 +100,15 @@ export const TextSection: React.FC<TextSectionProps> = ({
 			display && Number.isFinite(display.from) && Number.isFinite(display.to)
 				? { from: display.from, to: display.to } : undefined,
 		);
-		if (onPropertyPatch) onPropertyPatch({ text: newText, words, lineBreaks });
+		// Preserve a durable dirty marker: caption regeneration must never
+		// overwrite text the user has edited, even if the word list happens
+		// to re-tokenize back to the same string.
+		if (onPropertyPatch) onPropertyPatch({ text: newText, words, lineBreaks, manuallyEdited: true });
 		else {
 			onPropertyChange("text", newText);
 			onPropertyChange("words", words);
 			onPropertyChange("lineBreaks", lineBreaks);
+			onPropertyChange("manuallyEdited", true);
 		}
 	};
 	const fontWeight = String(details.fontWeight || "400");
