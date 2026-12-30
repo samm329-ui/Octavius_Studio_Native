@@ -13,7 +13,6 @@ import { deleteClips, setZoom, setPlayhead, setPlaying as setEnginePlaying, setM
 import { engineStore } from "../engine/engine-core";
 import { driveNativeTransport, isNativeTransportDriving, isNativeTransportPlayPending, subscribeNativePlayPending } from "../player/native-transport-driver";
 import { driveNativeAudio } from "../player/native-audio-driver";
-import { loadFonts } from "../utils/fonts";
 import { createTrack, nanoid, type Clip, type EditorCommand } from "../engine/engine-core";
 import { addTrack, addClip, setSelection } from "../engine/commands";
 import { dispatchEditorCommands } from "../bridge/dispatch-facade";
@@ -23,9 +22,10 @@ import { createPortal } from "react-dom";
 import AutoCaptionModal from "./auto-caption-modal";
 import type { AutoCaptionConfig } from "./auto-caption-modal";
 import ModelSetupDialog from "../captions/model-setup-dialog";
-import { buildCaptionClips, captionPlacementFromClip } from "../captions/caption-timeline";
+import { buildCaptionClips, captionPlacementFromClip, type CaptionSourceMapping } from "../captions/caption-timeline";
+import { languageName } from "../captions/caption-languages";
 import { autoCaptionEffectsDetails, AUTO_CAPTION_HIGHLIGHT_COLOR } from "../captions/auto-caption-effects";
-import { CAPTION_COPY, friendlyCaptionError, friendlyCaptionStage } from "../captions/caption-copy";
+import { CAPTION_COPY, friendlyCaptionError, friendlyCaptionStage, friendlyCaptionWarning } from "../captions/caption-copy";
 import {
 	cancelCaptionGeneration,
 	generateCaptionsNative,
@@ -112,6 +112,37 @@ interface HeaderProps {
   onAddMarker?: () => void;
 }
 
+interface CaptionReviewItem {
+  text: string;
+  from: number;
+  to: number;
+}
+
+interface PendingCaptionApply {
+  commands: EditorCommand[];
+  clipIds: string[];
+  preview: CaptionReviewItem[];
+  sourceName: string;
+  requestedLanguage: string | null;
+  detectedLanguage: string | null;
+  detectedLanguages: string[];
+  mixedLanguage: boolean;
+  speakerCount: number | null;
+  warnings: string[];
+}
+
+interface CaptionGenerationTarget {
+  clip: any;
+  sourcePath: string;
+  sourceName: string;
+  assetId: string;
+  rangeStartS?: number;
+  rangeEndS?: number;
+  sourceOffsetMs: number;
+  timelineOffsetMs: number;
+  sourceMapping: CaptionSourceMapping;
+}
+
 const Header = ({ snapEnabled, onToggleSnap, onAddMarker }: HeaderProps = {}) => {
   const engineSelection = useEngineSelection();
   const { selectedPanel } = usePanelSelection();
@@ -126,7 +157,7 @@ const Header = ({ snapEnabled, onToggleSnap, onAddMarker }: HeaderProps = {}) =>
   const isLargeScreen = useIsLargeScreen();
 
   // Timecode + frame counter render as isolated leaves (LiveTimecode /
-  // LiveFrameCounter) — the Header root must NOT subscribe to the frame
+  // LiveFrameCounter) Ã¢â‚¬â€ the Header root must NOT subscribe to the frame
   // clock, or the entire toolbar re-renders 30-60x/sec during playback.
   const safeFps = fps || 30;
   const safeDuration = clipDuration;
@@ -144,8 +175,30 @@ const Header = ({ snapEnabled, onToggleSnap, onAddMarker }: HeaderProps = {}) =>
   const markOut = useEngineSelector((s) => s.ui?.markOut ?? null);
   const [showAutoCaption, setShowAutoCaption] = useState(false);
   const [showModelSetup, setShowModelSetup] = useState(false);
-  const [captionProfile, setCaptionProfile] = useState<CaptionProfileId | null>(null);
+  // F8: the chosen caption model profile is a durable user preference, not
+  // component state. It is restored across sessions and only ever honoured
+  // when that profile is still verified-installed (checked at generation).
+  const captionProfileStorageKey = "octavius.captionProfile";
+  const [captionProfile, setCaptionProfileState] = useState<CaptionProfileId | null>(() => {
+    try {
+      const stored = globalThis.localStorage?.getItem(captionProfileStorageKey);
+      return stored === "quality" || stored === "lite" ? stored : null;
+    } catch {
+      return null;
+    }
+  });
+  const setCaptionProfile = useCallback((profile: CaptionProfileId | null) => {
+    setCaptionProfileState(profile);
+    try {
+      if (profile) globalThis.localStorage?.setItem(captionProfileStorageKey, profile);
+      else globalThis.localStorage?.removeItem(captionProfileStorageKey);
+    } catch {
+      // Storage unavailable: the selection still applies for this session.
+    }
+  }, []);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isApplyingCaptions, setIsApplyingCaptions] = useState(false);
+  const [pendingCaptionApply, setPendingCaptionApply] = useState<PendingCaptionApply | null>(null);
   const [generationProgress, setGenerationProgress] = useState(0);
   const [generationStatus, setGenerationStatus] = useState("");
   const [selectedMediaName, setSelectedMediaName] = useState<string>("");
@@ -177,48 +230,143 @@ const Header = ({ snapEnabled, onToggleSnap, onAddMarker }: HeaderProps = {}) =>
     const state = engineStore.getState();
     const selection = state.ui?.selection || [];
     const clips = state.clips;
+    const uploads: any[] = state.uploads || [];
+    const markIn = state.ui?.markIn;
+    const markOut = state.ui?.markOut;
 
-    // Find the first selected media clip (video or audio)
-    let mediaClip: any = null;
-    for (const clipId of selection) {
-      const clip = clips[clipId];
-      if (clip && (clip.type === "video" || clip.type === "audio")) {
-        mediaClip = clip;
-        break;
+    const findUpload = (clip: any) => {
+      const src = clip.details?.src as string | undefined;
+      let upload = uploads.find((u: any) => u.id === clip.assetId);
+      if (!upload && src) upload = uploads.find((u: any) => u.objectUrl === src);
+      if (!upload && clip.name) upload = uploads.find((u: any) => u.fileName === clip.name);
+      return upload;
+    };
+
+    const selectedMedia = selection
+      .map((id: string) => clips[id])
+      .filter((clip: any) => clip && (clip.type === "video" || clip.type === "audio"));
+    const allMedia = Object.values(clips)
+      .filter((clip: any) => clip && (clip.type === "video" || clip.type === "audio"))
+      .sort((a: any, b: any) => (a.display?.from ?? 0) - (b.display?.from ?? 0));
+
+    const scope = config.scope ?? "selected";
+    let routedMedia = selectedMedia;
+    if (scope === "timeline") {
+      routedMedia = allMedia;
+    } else if (scope === "region") {
+      if (typeof markIn !== "number" || typeof markOut !== "number" || markOut <= markIn) {
+        showNotice("Set timeline mark in and mark out before generating a region.");
+        return;
       }
+      routedMedia = allMedia.filter((clip: any) =>
+        clip.display && clip.display.to > markIn && clip.display.from < markOut,
+      );
+    } else if (scope === "source") {
+      routedMedia = selectedMedia.length > 0 ? selectedMedia : allMedia.slice(0, 1);
+    } else if (scope === "custom") {
+      routedMedia = selectedMedia.slice(0, 1);
     }
 
-    // If no media clip selected, find first media clip on timeline
-    if (!mediaClip) {
-      for (const clip of Object.values(clips)) {
-        if (clip && (clip.type === "video" || clip.type === "audio")) {
-          mediaClip = clip;
-          break;
-        }
-      }
-    }
-
-    if (!mediaClip) {
+    if (routedMedia.length === 0) {
       showNotice(CAPTION_COPY.noMedia);
       return;
     }
 
-    // Resolve the media on disk. The native engine needs a real path; a blob
-    // URL cannot be transcribed offline. `nativePath` is written by the shell
-    // on import and is the single authoritative source.
-    const currentState = engineStore.getState();
-    const uploads = currentState.uploads || [];
-    const clipSrc = mediaClip.details?.src as string | undefined;
-    const clipName = mediaClip.name as string | undefined;
-    let upload = uploads.find((u: any) => u.id === mediaClip.assetId);
-    if (!upload && clipSrc) upload = uploads.find((u: any) => u.objectUrl === clipSrc);
-    if (!upload && clipName) upload = uploads.find((u: any) => u.fileName === clipName);
+    const sourceRangeAtTimeline = (
+      timelineMs: number,
+      placement: ReturnType<typeof captionPlacementFromClip>,
+    ) => {
+      const mapping = placement.sourceMapping;
+      const speed = mapping.speedFactor;
+      const trimmedEnd = mapping.trimToMs ?? Number.POSITIVE_INFINITY;
+      if (mapping.reverse && Number.isFinite(trimmedEnd)) {
+        return trimmedEnd - (timelineMs - placement.timelineOffsetMs) * speed;
+      }
+      return mapping.trimFromMs + (timelineMs - placement.timelineOffsetMs) * speed;
+    };
 
-    const sourcePath: string | undefined =
-      upload?.nativePath || mediaClip.details?.nativePath || (upload?.file as any)?.path;
-    const sourceName: string = upload?.fileName || clipName || "media";
-    if (!sourcePath) {
-      showNotice(CAPTION_COPY.noNativePath);
+    const targets: CaptionGenerationTarget[] = [];
+    const skippedSources: string[] = [];
+    for (const clip of routedMedia) {
+      const upload = findUpload(clip);
+      const sourcePath: string | undefined =
+        upload?.nativePath || clip.details?.nativePath || (upload?.file as any)?.path;
+      const sourceName: string = upload?.fileName || clip.name || "media";
+      if (!sourcePath) {
+        skippedSources.push(sourceName);
+        continue;
+      }
+      const assetId: string = String(upload?.id ?? clip.assetId ?? sourceName);
+      const trimFrom = Number.isFinite(clip.trim?.from) ? Number(clip.trim.from) : 0;
+      const trimTo = Number.isFinite(clip.trim?.to) && clip.trim.to > trimFrom
+        ? Number(clip.trim.to)
+        : undefined;
+      const placement = captionPlacementFromClip(clip);
+
+      if (scope === "source") {
+        targets.push({
+          clip,
+          sourcePath,
+          sourceName,
+          assetId,
+          sourceOffsetMs: 0,
+          timelineOffsetMs: placement.timelineOffsetMs,
+          sourceMapping: { trimFromMs: 0, speedFactor: 1, reverse: false },
+        });
+      } else if (scope === "custom") {
+        const startS = config.customStartS ?? 0;
+        const endS = config.customEndS;
+        targets.push({
+          clip,
+          sourcePath,
+          sourceName,
+          assetId,
+          rangeStartS: startS,
+          rangeEndS: endS,
+          sourceOffsetMs: startS * 1000,
+          timelineOffsetMs: placement.timelineOffsetMs,
+          sourceMapping: {
+            trimFromMs: startS * 1000,
+            ...(endS !== undefined ? { trimToMs: endS * 1000 } : {}),
+            speedFactor: 1,
+            reverse: false,
+          },
+        });
+      } else if (scope === "region") {
+        const regionStart = Math.max(markIn as number, clip.display.from);
+        const regionEnd = Math.min(markOut as number, clip.display.to);
+        if (regionEnd <= regionStart) continue;
+        const sourceStart = Math.max(trimFrom, sourceRangeAtTimeline(regionStart, placement));
+        const sourceEnd = Math.min(trimTo ?? Number.POSITIVE_INFINITY, sourceRangeAtTimeline(regionEnd, placement));
+        if (!(sourceEnd > sourceStart)) continue;
+        targets.push({
+          clip,
+          sourcePath,
+          sourceName,
+          assetId,
+          rangeStartS: sourceStart / 1000,
+          rangeEndS: Number.isFinite(sourceEnd) ? sourceEnd / 1000 : undefined,
+          sourceOffsetMs: sourceStart,
+          timelineOffsetMs: placement.timelineOffsetMs,
+          sourceMapping: placement.sourceMapping,
+        });
+      } else {
+        targets.push({
+          clip,
+          sourcePath,
+          sourceName,
+          assetId,
+          rangeStartS: trimFrom / 1000,
+          rangeEndS: trimTo !== undefined ? trimTo / 1000 : undefined,
+          sourceOffsetMs: trimFrom,
+          timelineOffsetMs: placement.timelineOffsetMs,
+          sourceMapping: placement.sourceMapping,
+        });
+      }
+    }
+
+    if (targets.length === 0) {
+      showNotice(skippedSources.length > 0 ? CAPTION_COPY.noNativePath : CAPTION_COPY.noMedia);
       return;
     }
 
@@ -237,13 +385,27 @@ const Header = ({ snapEnabled, onToggleSnap, onAddMarker }: HeaderProps = {}) =>
       showNotice(CAPTION_COPY.needModel);
       return;
     }
-    // An explicit profile from a just-completed setup wins over the stale
-    // component state captured by the in-flight dialog closure.
-    const profile: CaptionProfileId = profileOverride ?? captionProfile ?? readyProfile.id;
+    // Profile precedence (F8): an explicit setup choice wins; then the
+    // persisted preference, but only while it is still verified-installed;
+    // then the probe's device recommendation; then any installed profile.
+    const preferredProfile = captionProfile
+      && probe.profiles.some((p) => p.id === captionProfile && isProfileInstalled(p))
+      ? captionProfile
+      : null;
+    const recommendedInstalled = probe.profiles.find(
+      (p) => p.id === probe.capabilities.recommendedProfile && isProfileInstalled(p),
+    );
+    const profile: CaptionProfileId =
+      profileOverride ?? preferredProfile ?? recommendedInstalled?.id ?? readyProfile.id;
     setCaptionProfile(profile);
 
-    const intensityMap: Record<number, string> = { 1: "light", 2: "medium", 3: "aggressive" };
-    const intensity = intensityMap[config.powerLevel] || "medium";
+    const intensityMap: Record<number, string> = {
+      0: "none",
+      1: "light",
+      2: "medium",
+      3: "aggressive",
+    };
+    const intensity = intensityMap[config.powerLevel] ?? "medium";
 
     setIsGenerating(true);
     setGenerationProgress(0);
@@ -254,47 +416,35 @@ const Header = ({ snapEnabled, onToggleSnap, onAddMarker }: HeaderProps = {}) =>
     });
 
     try {
-      const result = await generateCaptionsNative({
-        sourcePath,
-        language: config.language,
-        intensity,
-        profile,
-        wordsPerLine: config.wordsPerSentence,
-      });
+      const generated: Array<{ target: CaptionGenerationTarget; result: NonNullable<Awaited<ReturnType<typeof generateCaptionsNative>>> }> = [];
+      for (const target of targets) {
+        setGenerationStatus(`Transcribing ${target.sourceName}Ã¢â‚¬Â¦`);
+        const result = await generateCaptionsNative({
+          sourcePath: target.sourcePath,
+          language: config.language,
+          intensity,
+          profile,
+          wordsPerLine: config.wordsPerSentence,
+          rangeStartS: target.rangeStartS,
+          rangeEndS: target.rangeEndS,
+          detectSpeakers: config.detectSpeakers ?? false,
+        });
+        if (!result) throw new Error(CAPTION_COPY.offline);
+        generated.push({ target, result });
+      }
       unlistenProgress?.();
-      if (!result) throw new Error(CAPTION_COPY.offline);
 
       setGenerationStatus(CAPTION_COPY.building);
 
       // Layer boundaries and pauses are preserved; every emitted caption and
       // word is clamped into a strictly increasing timeline range. CP-4:
       // word times are source-media times, placed through the media clip's
-      // own trim/speed mapping — not just its timeline position — so a
+      // own trim/speed mapping Ã¢â‚¬â€ not just its timeline position Ã¢â‚¬â€ so a
       // trimmed or sped-up clip's captions land where the speech plays.
-      // A non-finite persisted trim/display/speed throws and is reported
-      // below instead of producing misaligned captions.
-      const placement = captionPlacementFromClip(mediaClip);
-      const captions = buildCaptionClips({
-        layers: result.layers,
-        wordsPerLine: config.wordsPerSentence,
-        timelineOffsetMs: placement.timelineOffsetMs,
-        sourceMapping: placement.sourceMapping,
-        makeId: nanoid,
-      });
-      if (captions.length === 0) throw new Error(CAPTION_COPY.failure);
-
       const fontInfo = {
-        fontFamily: "Inter-Bold",
-        fontUrl: "https://fonts.gstatic.com/s/inter/v13/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuFuYAZ9hiA.woff2",
+        fontFamily: "Inter Variable",
         fontSize: 32,
       };
-
-      await loadFonts([{ family: fontInfo.fontFamily, url: fontInfo.fontUrl }]);
-
-      // Default power detection styling (matches power-word-detection template behavior).
-      // TXT-020 (N4): effects are written in canonical layered form via
-      // autoCaptionEffectsDetails() below — the previous shorthand
-      // ({radius}/{width}/{amount}) was invisible to every consumer.
       const defaultHighlightColor = AUTO_CAPTION_HIGHLIGHT_COLOR;
       const defaultWordBehavior = {
         mode: "currentWord" as const,
@@ -302,70 +452,102 @@ const Header = ({ snapEnabled, onToggleSnap, onAddMarker }: HeaderProps = {}) =>
         highlightBackground: defaultHighlightColor,
         inactiveWordOpacity: 0.4,
       };
+      const stateAtBuild = engineStore.getState();
+      const currentCaptions = Object.values(stateAtBuild.clips)
+        .filter((clip: any) => clip?.type === "caption");
+      const isManualCaption = (caption: any) => {
+        const generatedFor = caption.metadata?.generatedCaptionFor;
+        if (
+          !generatedFor
+          || caption.metadata?.manuallyEdited === true
+          || caption.details?.manuallyEdited === true
+          || generatedFor.manuallyEdited === true
+        ) return true;
+        const storedWords = Array.isArray(caption.details?.words)
+          ? caption.details.words.map((word: any) => word.word).join(" ").trim()
+          : "";
+        const storedText = typeof caption.details?.text === "string"
+          ? caption.details.text.trim()
+          : "";
+        return storedWords.length > 0 && storedText !== storedWords;
+      };
+      const manualRanges = currentCaptions
+        .filter(isManualCaption)
+        .map((caption: any) => ({ from: caption.display.from, to: caption.display.to }));
+      const generatedAt = Date.now();
+      const revision = nanoid();
+      const warnings = new Set<string>();
+      for (const skipped of skippedSources) {
+        warnings.add(`Skipped a clip without a local source path: ${skipped}`);
+      }
 
-      const captionItems = captions.map((cap) => {
-        // Word times are absolute timeline milliseconds, matching the
-        // renderer's expectations (the old path stored seconds by mistake).
-        const words = cap.words.map((w) => ({
-          word: w.word,
-          start: w.startMs,
-          end: w.endMs,
-          is_keyword: w.isKeyword ?? w.isPower,
-          is_power: w.isPower,
-          alignment: w.alignment,
-          timingConfidence: w.timingConfidence,
-        }));
-        return {
-          id: cap.id,
-          name: "Caption",
-          display: { from: cap.from, to: cap.to },
-          details: {
-            text: cap.text,
-            fontSize: fontInfo.fontSize,
-            fontFamily: fontInfo.fontFamily,
-            fontUrl: fontInfo.fontUrl,
-            textAlign: "center",
-            words,
-            color: "#FFFFFF",
-            wordBehavior: defaultWordBehavior,
-            // TXT-020 (N4): canonical effects fragment (fresh object per
-            // caption); carries blur scalar + legacy-stroke neutralisers.
-            ...autoCaptionEffectsDetails(),
-            colors: { highlight: defaultHighlightColor },
-          },
-          metadata: {
-            sourceUrl: sourceName,
-            words,
-            generatedCaptionFor: { sourceName },
-          },
+      const staged: Array<{ spec: any; metadata: Record<string, unknown> }> = [];
+      for (const { target, result } of generated) {
+        const placement = {
+          timelineOffsetMs: target.timelineOffsetMs,
+          sourceMapping: target.sourceMapping,
         };
-      });
+        const built = buildCaptionClips({
+          layers: result.layers,
+          wordsPerLine: config.wordsPerSentence,
+          timelineOffsetMs: placement.timelineOffsetMs,
+          sourceOffsetMs: target.sourceOffsetMs,
+          sourceMapping: placement.sourceMapping,
+          makeId: nanoid,
+        });
+        // Display copy only: raw native codes stay in clip metadata below.
+        for (const warning of result.warnings) warnings.add(friendlyCaptionWarning(warning));
+        if (result.mixedLanguage) warnings.add(`Mixed-language speech detected in ${target.sourceName}. Review caption spelling.`);
+        if (scope === "region") {
+          for (const cap of built) {
+            if (cap.from < (markOut as number) && cap.to > (markIn as number)) {
+              staged.push({ spec: cap, metadata: { target, result } });
+            }
+          }
+        } else {
+          for (const cap of built) staged.push({ spec: cap, metadata: { target, result } });
+        }
+      }
 
-      const currentState = engineStore.getState();
-      const subtitleTracks = selectTracksByGroup("subtitle")(currentState);
+      const filtered = staged.filter(({ spec }) =>
+        !manualRanges.some((range) => spec.from < range.to && spec.to > range.from),
+      );
+      if (filtered.length !== staged.length) {
+        warnings.add("Captions overlapping manually edited captions were not staged.");
+      }
+      if (filtered.length === 0) {
+        throw new Error(CAPTION_COPY.noSpeech);
+      }
 
+      const newFrom = Math.min(...filtered.map(({ spec }) => spec.from));
+      const newTo = Math.max(...filtered.map(({ spec }) => spec.to));
+      const assets = new Set(targets.map((target) => target.assetId));
+      const staleIds = currentCaptions
+        .filter((caption: any) => {
+          const generatedFor = caption.metadata?.generatedCaptionFor;
+          if (!generatedFor || isManualCaption(caption)) return false;
+          const oldAsset = generatedFor.sourceAssetId ?? generatedFor.sourceName;
+          const assetMatch = assets.has(String(oldAsset))
+            || targets.some((target) => target.sourceName === generatedFor.sourceName);
+          if (!assetMatch) return false;
+          if (!(caption.display?.to > newFrom && caption.display?.from < newTo)) return false;
+          if (generatedFor.rangeStartS === undefined && generatedFor.rangeEndS === undefined) return true;
+          const oldStart = generatedFor.rangeStartS ?? 0;
+          const oldEnd = generatedFor.rangeEndS ?? Number.POSITIVE_INFINITY;
+          return targets.some((target) => {
+            const newStart = target.rangeStartS ?? 0;
+            const newEnd = target.rangeEndS ?? Number.POSITIVE_INFINITY;
+            return oldStart < newEnd && oldEnd > newStart;
+          });
+        })
+        .map((caption: any) => caption.id as string);
+
+      const subtitleTracks = selectTracksByGroup("subtitle")(stateAtBuild);
       let track = subtitleTracks[0];
       const createCmds: EditorCommand[] = [];
-
-      // Replace previously generated captions for THIS source occupying the
-      // span we are about to fill. Matching on time alone deleted captions
-      // generated from a different clip that legitimately shared the range.
-      // Manual captions (no marker) are never touched.
-      const newFrom = Math.min(...captionItems.map((c) => c.display.from));
-      const newTo = Math.max(...captionItems.map((c) => c.display.to));
-      const staleIds = Object.values(currentState.clips)
-        .filter((c: any) => c?.type === "caption"
-          && c.metadata?.generatedCaptionFor?.sourceName === sourceName
-          && c.display?.to > newFrom
-          && c.display?.from < newTo)
-        .map((c: any) => c.id as string);
       if (staleIds.length > 0) createCmds.push(deleteClips(staleIds));
-
       if (track?.locked) {
-        showNotice(CAPTION_COPY.lockedTrack);
-        setIsGenerating(false);
-        setGenerationStatus("");
-        return;
+        throw new Error(CAPTION_COPY.lockedTrack);
       }
       if (!track) {
         track = createTrack("caption", { name: "S1", order: 0 });
@@ -373,73 +555,122 @@ const Header = ({ snapEnabled, onToggleSnap, onAddMarker }: HeaderProps = {}) =>
       }
 
       const clipIds: string[] = [];
-      for (const captionItem of captionItems) {
-        const id = captionItem.id || nanoid();
-        const displayStart = captionItem.display.from;
-        const displayEnd = captionItem.display.to;
-
-        const clip: Clip = {
+      const preview: CaptionReviewItem[] = [];
+      for (const { spec, metadata } of filtered) {
+        const { target, result } = metadata as {
+          target: CaptionGenerationTarget;
+          result: Awaited<ReturnType<typeof generateCaptionsNative>> & object;
+        };
+        const words = spec.words.map((word: any) => ({
+          word: word.word,
+          start: word.startMs,
+          end: word.endMs,
+          is_keyword: word.isKeyword ?? word.isPower,
+          is_power: word.isPower,
+          alignment: word.alignment,
+          timingConfidence: word.timingConfidence,
+          speaker: word.speaker ?? null,
+          speakerOverlap: word.speakerOverlap ?? false,
+        }));
+        const id = spec.id || nanoid();
+        const generatedFor = {
+          sourceName: target.sourceName,
+          sourceAssetId: target.assetId,
+          sourcePath: target.sourcePath,
+          jobId: result.jobId,
+          revision,
+          generatedAt,
+          scope,
+          requestedLanguage: result.requestedLanguage,
+          detectedLanguage: result.detectedLanguage,
+          rangeStartS: target.rangeStartS ?? 0,
+          rangeEndS: target.rangeEndS,
+        };
+        createCmds.push(addClip({
           id,
           type: "caption",
           trackId: track.id,
-          name: captionItem.name || "Caption",
-          display: { from: displayStart, to: displayEnd },
-          trim: { from: 0, to: displayEnd - displayStart },
+          name: "Caption",
+          display: { from: spec.from, to: spec.to },
+          trim: { from: 0, to: spec.to - spec.from },
           transform: {
             x: 0, y: 0, scaleX: 1, scaleY: 1, rotate: 0, opacity: 1,
             flipX: false, flipY: false, anchorX: 0.5, anchorY: 0.5,
           },
           details: {
-            ...captionItem.details,
+            text: spec.text,
+            fontSize: fontInfo.fontSize,
+            fontFamily: fontInfo.fontFamily,
+            textAlign: "center",
+            words,
+            color: "#FFFFFF",
+            wordBehavior: defaultWordBehavior,
+            ...autoCaptionEffectsDetails(),
+            colors: { highlight: defaultHighlightColor },
             appearedColor: "#FFFFFF",
             activeColor: "#A0D83E",
             activeFillColor: "transparent",
-            color: "#FFFFFF",
-            // TXT-020 (N4): borderWidth/borderColor overrides removed —
-            // autoCaptionEffectsDetails() in the spread above already
-            // carries the neutralisers (0 / "transparent").
           },
           appliedEffects: [],
           effectIds: [],
           keyframeIds: [],
           metadata: {
-            ...captionItem.metadata,
-            words: captionItem.details.words,
+            sourceUrl: target.sourceName,
+            words,
+            generatedCaptionFor: generatedFor,
+            requestedLanguage: result.requestedLanguage,
+            detectedLanguage: result.detectedLanguage,
+            warnings: result.warnings,
           },
-        };
-        createCmds.push(addClip(clip, track.id));
+        } as Clip, track.id));
         clipIds.push(id);
+        preview.push({ text: spec.text, from: spec.from, to: spec.to });
       }
 
       // One caption-generation gesture, one ordered native batch: the Rust
       // reducer declines an ADD_CLIP whose lane does not exist yet, and a
-      // direct engineStore write never reached Rust at all (native preview
-      // rendered no captions while the timeline showed them).
-      const applied = await dispatchEditorCommands(createCmds);
-      if (applied !== true && isNativeShell()) {
-        showNotice(CAPTION_COPY.failure);
-        setIsGenerating(false);
-        setGenerationStatus("");
-        return;
-      }
-      engineDispatch(setSelection(clipIds));
-      setGenerationStatus(CAPTION_COPY.success);
+      // direct engineStore write never reached Rust at all.
+      setPendingCaptionApply({
+        commands: createCmds,
+        clipIds,
+        preview,
+        sourceName: generated[0].target.sourceName,
+        requestedLanguage: generated[0].result.requestedLanguage,
+        detectedLanguage: generated[0].result.detectedLanguage,
+        detectedLanguages: Array.from(new Set(generated.flatMap(({ result }) => result.detectedLanguages))),
+        mixedLanguage: generated.some(({ result }) => result.mixedLanguage),
+        speakerCount: generated[0].result.speakerCount ?? null,
+        warnings: Array.from(warnings),
+      });
       setGenerationProgress(100);
-
-      setTimeout(() => {
-        setIsGenerating(false);
-        setGenerationStatus("");
-        setGenerationProgress(0);
-      }, 1500);
-
+      setIsGenerating(false);
     } catch (err: any) {
+      unlistenProgress?.();
       console.error("Caption generation failed:", err);
-      setGenerationStatus(friendlyCaptionError(err));
-      setTimeout(() => {
-        setIsGenerating(false);
-        setGenerationStatus("");
-        setGenerationProgress(0);
-      }, 3000);
+      setIsGenerating(false);
+      setGenerationProgress(0);
+      setGenerationStatus("");
+      showNotice(friendlyCaptionError(err));
+    }
+  };
+
+  const applyPendingCaptions = async () => {
+    if (!pendingCaptionApply || isApplyingCaptions) return;
+    setIsApplyingCaptions(true);
+    setGenerationStatus("Applying captionsÃ¢â‚¬Â¦");
+    try {
+      const applied = await dispatchEditorCommands(pendingCaptionApply.commands);
+      if (applied !== true && isNativeShell()) {
+        throw new Error(CAPTION_COPY.failure);
+      }
+      engineDispatch(setSelection(pendingCaptionApply.clipIds));
+      showNotice(CAPTION_COPY.success);
+      setPendingCaptionApply(null);
+    } catch (err) {
+      showNotice(friendlyCaptionError(err));
+    } finally {
+      setIsApplyingCaptions(false);
+      setGenerationStatus("");
     }
   };
 
@@ -468,12 +699,12 @@ const handlePlay = () => {
     if (!isNativeTransportDriving()) {
       engineDispatch(setEnginePlaying(true), { skipHistory: true });
     }
-    // W7.1 � make the Rust engine the transport authority when in the native
+    // W7.1 Ã¯Â¿Â½ make the Rust engine the transport authority when in the native
     // shell. Additive: the web play path above still drives the player element
     // for pixels; this additionally puts the native clock in charge so the
     // execution readout can prove `timeline.transport` is native.
     //
-    // Phase 9 � the native audio sink rides the SAME intent. Both legs are
+    // Phase 9 Ã¯Â¿Â½ the native audio sink rides the SAME intent. Both legs are
     // required: `installNativeAudioDriver` only arms the driver, and nothing
     // subscribes to the transport, so a Play that drives only the clock starts
     // the native video with NO native audio. Space (use-timeline-events) and the
@@ -502,7 +733,7 @@ const handleFrameBack = () => {
     engineDispatch(setPlayhead(newMs));
     // Symmetry with `handleFrameForward` below: a frame step moves the playhead,
     // so BOTH the native clock and the native sink must follow. Stepping back
-    // drove neither, so in the shell it moved only the web player � the native
+    // drove neither, so in the shell it moved only the web player Ã¯Â¿Â½ the native
     // transport and audio stayed where they were.
     driveNativeTransport({ type: "stepFrames", frames: -1 });
     driveNativeAudio({ type: "seek", timeMs: newMs });
@@ -561,7 +792,7 @@ const handleFrameBack = () => {
           break;
         case " ":
           e.preventDefault();
-          // PRA-06: same pending-aware toggle decision as the button —
+          // PRA-06: same pending-aware toggle decision as the button Ã¢â‚¬â€
           // Space during native preroll must pause, not re-issue Play.
           if (isPlaying || isNativeTransportPlayPending()) {
             handlePause();
@@ -588,7 +819,7 @@ const handleFrameBack = () => {
   // The cached <video> path handles this inside useCachedPlayheadAdvance.
   // This subscriber covers the live Remotion player: when playhead
   // reaches markOut, seek the Remotion player back to markIn and
-  // dispatch the playhead — keep playing (loop).
+  // dispatch the playhead Ã¢â‚¬â€ keep playing (loop).
   useEffect(() => {
     if (markOut == null) return;
     const unsub = engineStore.subscribe(() => {
@@ -626,7 +857,7 @@ return (
         {/* Three functional groups on a symmetric grid: actions hug the left,
             transport+timecode sit dead-center, zoom hugs the right. (The old
             flex-1 center only centered within the leftover space, so equal
-            side widths were required — they never are.) */}
+            side widths were required Ã¢â‚¬â€ they never are.) */}
         <div
           className="grid h-full w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-2"
         >
@@ -732,14 +963,14 @@ return (
                 // PRA-06: during native preroll the store still reads
                 // paused (promotion has not dispatched SetPlaying yet), so
                 // branching on `isPlaying` alone re-issued Play for a user
-                // pressing pause inside the preroll window — playback
+                // pressing pause inside the preroll window Ã¢â‚¬â€ playback
                 // started anyway. A pending native play counts as playing
                 // for the toggle decision (read live at click time).
                 onClick={() => (isPlaying || isNativeTransportPlayPending()) ? handlePause() : handlePlay()}
                 variant={"ghost"}
                 size={"icon"}
                 className="h-8 w-8 rounded-full bg-white/[0.08] text-white hover:bg-white/[0.14] hover:text-white"
-                title={playPending && !isPlaying ? "Buffering playback… press Space to cancel start" : isPlaying ? "Pause (Space)" : "Play (Space)"}
+                title={playPending && !isPlaying ? "Buffering playbackÃ¢â‚¬Â¦ press Space to cancel start" : isPlaying ? "Pause (Space)" : "Play (Space)"}
               >
                 {isPlaying ? (
                   <IconPlayerPauseFilled size={14} />
@@ -823,7 +1054,79 @@ return (
           onProceed={handleAutoCaption}
           mediaName={selectedMediaName}
           mediaType={selectedMediaType}
+          hasRegion={typeof markIn === "number" && typeof markOut === "number" && markOut > markIn}
         />
+      )}
+
+      {pendingCaptionApply && !isGenerating && createPortal(
+        <div
+          className="fixed inset-0 z-[10060] flex items-center justify-center bg-black/60"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Review generated captions"
+        >
+          <div className="flex max-h-[84vh] w-[680px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-xl border border-border bg-sidebar shadow-2xl">
+            <div className="shrink-0 border-b border-border px-5 py-4">
+              <div className="text-sm font-semibold text-foreground">Review captions before applying</div>
+              <div className="mt-1 text-[11px] text-muted-foreground">
+                {pendingCaptionApply.preview.length} caption{pendingCaptionApply.preview.length === 1 ? "" : "s"} from {pendingCaptionApply.sourceName}.
+                Nothing has changed on your timeline yet.
+              </div>
+            </div>
+            <div className="shrink-0 px-5 py-3 text-[11px] text-muted-foreground">
+              <div>Requested language: {pendingCaptionApply.requestedLanguage ? languageName(pendingCaptionApply.requestedLanguage) : "Auto-detect"}</div>
+              <div className="mt-1">Detected language: {pendingCaptionApply.detectedLanguage ? languageName(pendingCaptionApply.detectedLanguage) : "Unavailable"}</div>
+              {pendingCaptionApply.detectedLanguages.length > 1 && (
+                <div className="mt-1">Detected in audio: {pendingCaptionApply.detectedLanguages.map(languageName).join(", ")}</div>
+              )}
+              {pendingCaptionApply.mixedLanguage && (
+                <div className="mt-2 text-amber-300">Mixed-language or Hinglish speech detected. Review spelling before applying.</div>
+              )}
+              {pendingCaptionApply.speakerCount !== null && (
+                <div className="mt-1">Speakers detected: {pendingCaptionApply.speakerCount}</div>
+              )}
+              {pendingCaptionApply.warnings.length > 0 && (
+                <ul className="mt-2 max-h-20 list-disc overflow-y-auto pl-4 text-amber-300">
+                  {pendingCaptionApply.warnings.map((warning) => <li key={warning}>{warning}</li>)}
+                </ul>
+              )}
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto border-y border-border bg-black/10 px-5 py-3">
+              <div className="space-y-2">
+                {pendingCaptionApply.preview.slice(0, 40).map((item, index) => (
+                  <div key={`${item.from}-${index}`} className="flex gap-3 rounded-md border border-border/50 bg-black/20 px-3 py-2">
+                    <span className="w-24 shrink-0 font-mono text-[10px] text-muted-foreground">
+                      {formatTimecode(item.from, safeFps)} â€“ {formatTimecode(item.to, safeFps)}
+                    </span>
+                    <span className="text-xs text-foreground">{item.text}</span>
+                  </div>
+                ))}
+                {pendingCaptionApply.preview.length > 40 && (
+                  <div className="text-[11px] text-muted-foreground">
+                    Plus {pendingCaptionApply.preview.length - 40} more captions.
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center justify-end gap-2 px-5 py-3">
+              <button
+                disabled={isApplyingCaptions}
+                onClick={() => setPendingCaptionApply(null)}
+                className="h-9 rounded-md border border-border px-4 text-xs text-muted-foreground hover:bg-white/5 hover:text-foreground disabled:opacity-50"
+              >
+                Discard
+              </button>
+              <button
+                disabled={isApplyingCaptions}
+                onClick={() => void applyPendingCaptions()}
+                className="h-9 rounded-md bg-primary px-4 text-xs font-medium text-primary-foreground disabled:opacity-50"
+              >
+                {isApplyingCaptions ? "Applyingâ€¦" : "Apply captions"}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
       )}
 
       {showModelSetup && (
@@ -948,8 +1251,8 @@ const ZoomControl = ({
   const handleZoomFit = () => {
     // Fit to duration: the canonical math lives in engine/time-scale.ts so
     // the header, the AI tool and the tests all agree.
-    //   pixelsPerSecond = zoom � 100
-    //   zoom = targetWidthPx / (100 � durationSeconds)
+    //   pixelsPerSecond = zoom Ã¯Â¿Â½ 100
+    //   zoom = targetWidthPx / (100 Ã¯Â¿Â½ durationSeconds)
     onZoomChange(fitZoom(duration));
   };
 
