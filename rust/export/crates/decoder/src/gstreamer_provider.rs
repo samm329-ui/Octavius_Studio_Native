@@ -158,6 +158,86 @@ struct GstFrameEnvelope {
     source_ms: f64,
 }
 
+/// Opt-in diagnostics for copies of the held slot only. This excludes the
+/// appsink row copy and memo copies. The identity is local to this window;
+/// project generation is attached downstream by the shell.
+struct HeldCloneDiagnostics {
+    queue_id: u64,
+    stats: Mutex<HeldCloneStats>,
+}
+
+static NEXT_HELD_DIAG_QUEUE_ID: AtomicU64 = AtomicU64::new(1);
+
+#[derive(Default)]
+struct HeldCloneStats {
+    checks: u64,
+    accepted: u64,
+    rejected: u64,
+    selection_clones: u64,
+    reuse_clones: u64,
+    clone_bytes: u64,
+    rejected_clone_bytes: u64,
+    // Bucket i covers durations up to 2^i ns, with the last bucket
+    // also covering all larger durations.
+    duration_ns_buckets: [u64; 32],
+    last_identity: Option<(u64, u64, u64)>,
+    last_report_second: u64,
+}
+
+impl HeldCloneDiagnostics {
+    fn record_clone(&self, frame: &GstFrameEnvelope, selection: bool, elapsed: Duration) {
+        let mut stats = self.stats.lock().unwrap();
+        if selection {
+            stats.selection_clones += 1;
+        } else {
+            stats.reuse_clones += 1;
+        }
+        stats.clone_bytes += frame.frame.data.len() as u64;
+        let ns = elapsed.as_nanos().min(u64::MAX as u128) as u64;
+        let bucket = (u64::BITS - ns.saturating_sub(1).leading_zeros()).min(31) as usize;
+        stats.duration_ns_buckets[bucket] += 1;
+        stats.last_identity = Some((frame.window_epoch, frame.segment_epoch, frame.source_ms.to_bits()));
+    }
+
+    fn record_check(&self, accepted: bool, rejected_clone_bytes: usize) {
+        let mut stats = self.stats.lock().unwrap();
+        stats.checks += 1;
+        if accepted {
+            stats.accepted += 1;
+        } else {
+            stats.rejected += 1;
+            stats.rejected_clone_bytes += rejected_clone_bytes as u64;
+        }
+    }
+
+    fn report(&self, age: Duration) {
+        let second = age.as_secs();
+        let mut stats = self.stats.lock().unwrap();
+        if second < 5 || second < stats.last_report_second + 5 {
+            return;
+        }
+        stats.last_report_second = second;
+        let identity = stats.last_identity.map(|(window, segment, pts)| {
+            (window, segment, f64::from_bits(pts))
+        });
+        tracing::info!(
+            target: "held_frame_diag",
+            queue_id = self.queue_id,
+            checks = stats.checks,
+            accepted = stats.accepted,
+            rejected = stats.rejected,
+            selection_clones = stats.selection_clones,
+            reuse_clones = stats.reuse_clones,
+            rejected_reuse_clones = stats.reuse_clones.saturating_sub(stats.accepted),
+            clone_bytes = stats.clone_bytes,
+            rejected_clone_bytes = stats.rejected_clone_bytes,
+            duration_ns_buckets = ?stats.duration_ns_buckets,
+            last_window_segment_pts_ms = ?identity,
+            "held-frame clone diagnostics"
+        );
+    }
+}
+
 /// D1: the observed gap between two decoded frames, in **milliseconds**.
 ///
 /// Both inputs are already milliseconds. A non-positive delta (seek backwards)
@@ -385,6 +465,7 @@ struct WindowQueue {
     /// inside this frame's display interval gets it again ("show the current
     /// frame again") instead of a false underrun.
     held: Mutex<Option<GstFrameEnvelope>>,
+    held_clone_diag: Option<HeldCloneDiagnostics>,
     cvar: Condvar,
     shutdown: AtomicBool,
     frame_bytes: usize,
@@ -419,6 +500,22 @@ struct WindowQueue {
 }
 
 impl WindowQueue {
+    fn clone_held_frame(&self, frame: &GstFrameEnvelope, selection: bool) -> GstFrameEnvelope {
+        let Some(diag) = &self.held_clone_diag else {
+            return frame.clone();
+        };
+        let started = Instant::now();
+        let cloned = frame.clone();
+        diag.record_clone(frame, selection, started.elapsed());
+        cloned
+    }
+
+    fn record_held_check(&self, accepted: bool, rejected_clone_bytes: usize) {
+        if let Some(diag) = &self.held_clone_diag {
+            diag.record_check(accepted, rejected_clone_bytes);
+        }
+    }
+
     fn new(frame_bytes: usize, first_ms: f64, epoch: u64, pixel_format: StreamPixelFormat, capacity: usize) -> Self {
         Self {
             buf: Mutex::new(VecDeque::new()),
@@ -426,6 +523,12 @@ impl WindowQueue {
             pixel_format,
             capacity,
             held: Mutex::new(None),
+            held_clone_diag: std::env::var_os("OCTAVIUS_HELD_FRAME_DIAG")
+                .filter(|value| value == "1")
+                .map(|_| HeldCloneDiagnostics {
+                    queue_id: NEXT_HELD_DIAG_QUEUE_ID.fetch_add(1, Ordering::Relaxed),
+                    stats: Mutex::new(HeldCloneStats::default()),
+                }),
             cvar: Condvar::new(),
             shutdown: AtomicBool::new(false),
             frame_bytes,
@@ -685,17 +788,26 @@ impl WindowQueue {
             // D6: no newly-due frame. If the last frame we served still covers
             // this target (one display interval, including the 23.976-in-30
             // cadence case), repeating it is correct — not an underrun.
-            if let Some(held) = self.held.lock().unwrap().clone() {
-                let still_covers = allow_reuse
-                    && held.window_epoch == window_epoch
-                    && held.segment_epoch == current_segment
-                    && held.source_ms <= target_ms + 0.5
-                    && target_ms - held.source_ms <= frame_duration_ms * 1.5;
-                if still_covers {
-                    *self.last_served_at.lock().unwrap() = Some(Instant::now());
-                    return Some(held.frame);
-                }
+            // Check and clone the same held entry under its lock. A replacement
+            // or seek reset cannot swap the payload between those operations.
+            let held = {
+                let slot = self.held.lock().unwrap();
+                slot.as_ref()
+                    .filter(|held| {
+                        allow_reuse
+                            && held.window_epoch == window_epoch
+                            && held.segment_epoch == current_segment
+                            && held.source_ms <= target_ms + 0.5
+                            && target_ms - held.source_ms <= frame_duration_ms * 1.5
+                    })
+                    .map(|held| self.clone_held_frame(held, false))
+            };
+            if let Some(held) = held {
+                self.record_held_check(true, 0);
+                *self.last_served_at.lock().unwrap() = Some(Instant::now());
+                return Some(held.frame);
             }
+            self.record_held_check(false, 0);
             let newest = buf.back().map(|frame| frame.source_ms);
             let newest_epoch = buf.back().map(|frame| frame.window_epoch);
             // The owner tag now only explains WHAT produced the newest frame;
@@ -712,7 +824,7 @@ impl WindowQueue {
             envelope = Some(buf.pop_front().expect("front checked"));
         }
         if let Some(frame) = envelope.as_ref() {
-            *self.held.lock().unwrap() = Some(frame.clone());
+            *self.held.lock().unwrap() = Some(self.clone_held_frame(frame, true));
         }
         *self.last_served_ms.lock().unwrap() = served_ms;
         *self.last_served_at.lock().unwrap() = Some(Instant::now());
@@ -2809,6 +2921,9 @@ impl FrameProvider for GStreamerVideoProvider {
         let mut copy_us_total = 0u64;
         let mut timed_frames = 0u64;
         for window in windows.iter() {
+            if let Some(diag) = &window.queue.held_clone_diag {
+                diag.report(window.queue.created_at.elapsed());
+            }
             match ReaderState::load(&window.reader_state) {
                 ReaderState::Parked => parked_windows += 1,
                 ReaderState::Blocked => blocked_windows += 1,
@@ -3122,6 +3237,66 @@ mod tests {
             segment_epoch: segment,
             source_ms,
         }
+    }
+
+    #[test]
+    fn held_clone_diagnostics_skip_rejected_payloads() {
+        let mut queue = WindowQueue::new(4, 0.0, 1, StreamPixelFormat::Rgba8, QUEUE_CAPACITY);
+        queue.held_clone_diag = Some(HeldCloneDiagnostics {
+            queue_id: 0,
+            stats: Mutex::new(HeldCloneStats::default()),
+        });
+        assert!(queue.push(envelope("clip", 1, 1, 0.0)));
+        assert_eq!(queue.take_for("clip", 1, 0.0, 40.0, true).unwrap().data, vec![0; 4]);
+        assert!(queue.take_for("clip", 1, 10.0, 40.0, true).is_some());
+        assert!(queue.take_for("clip", 1, 100.0, 40.0, true).is_none());
+        queue.reset_for_seek(100.0, 2);
+        assert!(queue.take_for("clip", 1, 100.0, 40.0, true).is_none());
+        let stats = queue.held_clone_diag.as_ref().unwrap().stats.lock().unwrap();
+        assert_eq!((stats.checks, stats.accepted, stats.rejected), (3, 1, 2));
+        assert_eq!((stats.selection_clones, stats.reuse_clones, stats.clone_bytes), (1, 1, 8));
+        assert_eq!(stats.rejected_clone_bytes, 0);
+        assert_eq!(stats.duration_ns_buckets.iter().sum::<u64>(), 2);
+        assert_eq!(stats.last_identity, Some((1, 1, 0.0f64.to_bits())));
+    }
+
+    #[test]
+    fn held_reuse_preserves_owned_pixels_and_rejects_wrong_epochs() {
+        let queue = WindowQueue::new(4, 0.0, 1, StreamPixelFormat::Rgba8, QUEUE_CAPACITY);
+        let mut original = envelope("clip", 1, 1, 0.0);
+        original.frame.data = vec![1, 2, 3, 4];
+        assert!(queue.push(original));
+        let mut first = queue.take_for("clip", 1, 0.0, 40.0, true).unwrap();
+        first.data[0] = 99;
+        let repeated = queue.take_for("clip", 1, 10.0, 40.0, true).unwrap();
+        assert_eq!(repeated.data, vec![1, 2, 3, 4]);
+        assert_eq!(repeated.pts_ms, 0.0);
+        assert!(queue.take_for("clip", 2, 10.0, 40.0, true).is_none());
+        assert!(queue.take_for("clip", 1, 10.0, 40.0, false).is_none());
+        queue.reset_for_seek(10.0, 2);
+        assert!(queue.take_for("clip", 1, 10.0, 40.0, true).is_none());
+    }
+
+    #[test]
+    fn held_replacement_cannot_swap_payload_after_eligibility_check() {
+        let queue = Arc::new(WindowQueue::new(4, 0.0, 1, StreamPixelFormat::Rgba8, QUEUE_CAPACITY));
+        let mut valid = envelope("clip", 1, 1, 0.0);
+        valid.frame.data = vec![1; 4];
+        let mut invalid = envelope("clip", 1, 2, 0.0);
+        invalid.frame.data = vec![2; 4];
+        let writer = Arc::clone(&queue);
+        let thread = std::thread::spawn(move || {
+            for _ in 0..2000 {
+                *writer.held.lock().unwrap() = Some(invalid.clone());
+                *writer.held.lock().unwrap() = Some(valid.clone());
+            }
+        });
+        for _ in 0..2000 {
+            if let Some(frame) = queue.take_for("clip", 1, 10.0, 40.0, true) {
+                assert_eq!(frame.data, vec![1; 4]);
+            }
+        }
+        thread.join().unwrap();
     }
 
     // ── WP2.4: still poll decision — the F1 timestamp contract ────────────    #[test]
