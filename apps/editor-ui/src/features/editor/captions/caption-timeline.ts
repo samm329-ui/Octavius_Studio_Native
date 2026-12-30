@@ -19,6 +19,8 @@ export interface CaptionWordTiming {
 	isKeyword?: boolean;
 	alignment?: string;
 	timingConfidence?: number | null;
+	speaker?: number | null;
+	speakerOverlap?: boolean;
 }
 
 export interface CaptionLayerInput {
@@ -31,6 +33,8 @@ export interface CaptionLayerInput {
 		bold?: boolean;
 		alignment?: string;
 		timingConfidence?: number | null;
+		speaker?: number | null;
+		speakerOverlap?: boolean;
 	}>;
 }
 
@@ -242,6 +246,8 @@ function normalizeLayerWords(
 			isKeyword: !!w.bold,
 			alignment: w.alignment,
 			timingConfidence: w.timingConfidence,
+			speaker: w.speaker ?? null,
+			speakerOverlap: w.speakerOverlap ?? false,
 		}));
 	for (const w of clean) {
 		if (w.endMs < w.startMs) { const swap = w.startMs; w.startMs = w.endMs; w.endMs = swap; }
@@ -297,6 +303,8 @@ export interface BuildCaptionClipsArgs {
 	wordsPerLine: number;
 	/** Timeline position of the video/audio clip the words came from. */
 	timelineOffsetMs: number;
+	/** Source-media offset (ms) of an extraction that began at a source range. */
+	sourceOffsetMs?: number;
 	/**
 	 * Parent-clip trim/speed mapping (CP-4). When present, word times are
 	 * source-media times and are placed via the mapping; when absent, word
@@ -319,8 +327,20 @@ export function buildCaptionClips(args: BuildCaptionClipsArgs): CaptionClipSpec[
 		throw new TypeError(`Invalid caption timeline offset: ${String(args.timelineOffsetMs)}`);
 	}
 	const offset = args.timelineOffsetMs;
+	const sourceOffsetMs = args.sourceOffsetMs ?? 0;
+	if (!Number.isFinite(sourceOffsetMs)) {
+		throw new TypeError(`Invalid caption source offset: ${String(sourceOffsetMs)}`);
+	}
+	const shiftedLayers = args.layers.map((layer) => ({
+		...layer,
+		words: layer.words.map((word) => ({
+			...word,
+			startMs: word.startMs + sourceOffsetMs,
+			endMs: word.endMs + sourceOffsetMs,
+		})),
+	}));
 	const lines: CaptionWordTiming[][] = [];
-	for (const layer of args.layers) {
+	for (const layer of shiftedLayers) {
 		const words = normalizeLayerWords(layer.words, offset, args.sourceMapping);
 		if (words.length > 0) lines.push(...splitLayerIntoLines(words, args.wordsPerLine));
 	}
