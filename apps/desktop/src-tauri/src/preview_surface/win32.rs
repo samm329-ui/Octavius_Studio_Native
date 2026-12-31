@@ -51,7 +51,9 @@ unsafe extern "system" fn surface_window_proc(
     wparam: WPARAM,
     lparam: LPARAM,
 ) -> windows::Win32::Foundation::LRESULT {
-    // The child only hosts a swapchain; it has no behaviour of its own.
+    if super::interaction::handle(hwnd, message, wparam, lparam) {
+        return windows::Win32::Foundation::LRESULT(0);
+    }
     unsafe { DefWindowProcW(hwnd, message, wparam, lparam) }
 }
 
@@ -62,6 +64,7 @@ fn create_child(parent: isize) -> Result<isize, String> {
     // Registering the class twice in one process is expected and harmless.
     unsafe {
         RegisterClassW(&WNDCLASSW {
+            style: windows::Win32::UI::WindowsAndMessaging::CS_DBLCLKS,
             lpfnWndProc: Some(surface_window_proc),
             hInstance: HINSTANCE(instance.0),
             lpszClassName: windows::core::PCWSTR(class.as_ptr()),
