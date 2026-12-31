@@ -50,6 +50,30 @@ pub(crate) fn octavius_preview_surface_set_visible(
     set_visible(&app, &state, visible)
 }
 
+/// Enable pointer ownership for one editor session. The swapchain stays visible.
+#[tauri::command]
+pub(crate) fn octavius_preview_surface_mask_input(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    session: Option<String>,
+    cancel: Option<bool>,
+) -> Result<(), String> {
+    if session.as_ref().is_some_and(|id| id.len() > 128 || id.is_empty()) {
+        return Err("invalid mask input session".into());
+    }
+    let hwnd = state.preview_surface.lock().hwnd;
+    if cancel == Some(true) {
+        let id = session.ok_or("mask input cancellation requires a session")?;
+        if let Some(hwnd) = hwnd { interaction::cancel_capture(hwnd, app, id); }
+        return Ok(());
+    }
+    match hwnd {
+        Some(hwnd) => { interaction::configure(hwnd, app, session); Ok(()) }
+        None if session.is_none() => Ok(()),
+        None => Err("native preview surface is not attached".into()),
+    }
+}
+
 /// Set editor-only geometry for the native presentation pass.
 #[tauri::command]
 pub(crate) fn octavius_preview_surface_set_overlay(
@@ -57,7 +81,7 @@ pub(crate) fn octavius_preview_surface_set_overlay(
     overlay: Option<ner_gpu::surface::SurfaceOverlay>,
 ) -> Result<(), String> {
     if let Some(ref value) = overlay {
-        if value.shapes.len() > 256 || value.canvas.iter().any(|v| !v.is_finite() || *v <= 0.0) {
+        if value.shapes.len() > 2048 || value.canvas.iter().any(|v| !v.is_finite() || *v <= 0.0) {
             return Err("invalid preview overlay geometry".into());
         }
     }
