@@ -5,12 +5,13 @@ import type { CompositionSpace, PreviewGuideState } from "./types";
 import type { MonitorGridMode } from "../monitor-grid";
 
 type Color = [number, number, number, number];
-type Shape =
+export type NativeOverlayShape =
   | { kind: "line"; points: [number, number, number, number]; width: number; color: Color; dash?: [number, number] }
   | { kind: "rect"; rect: [number, number, number, number]; color: Color }
-  | { kind: "circle"; center: [number, number]; radius: number; color: Color };
+  | { kind: "circle"; center: [number, number]; radius: number; color: Color }
+  | { kind: "ring"; center: [number, number]; radius: number; width: number; color: Color };
 type Geometry = ReturnType<typeof useGuideGeometry>;
-export type NativeOverlay = { canvas: [number, number]; shapes: Shape[] };
+export type NativeOverlay = { canvas: [number, number]; shapes: NativeOverlayShape[] };
 
 function color(value: string, opacity = 1): Color {
   const hex = /^#([0-9a-f]{6}|[0-9a-f]{8})$/i.exec(value.trim());
@@ -29,7 +30,7 @@ export function buildNativeOverlay(canvas: CompositionSpace, grid: MonitorGridMo
   geometry: Geometry, zoom: number): NativeOverlay | null {
   if (canvas.width <= 0 || canvas.height <= 0 || !Number.isFinite(zoom) || zoom <= 0) return null;
   const { width: w, height: h } = canvas;
-  const shapes: Shape[] = [];
+  const shapes: NativeOverlayShape[] = [];
   const px = 1 / zoom;
   const line = (x1: number, y1: number, x2: number, y2: number, c: Color, width = px, dash?: [number, number]) =>
     shapes.push({ kind: "line", points: [x1, y1, x2, y2], width, color: c, ...(dash ? { dash } : {}) });
