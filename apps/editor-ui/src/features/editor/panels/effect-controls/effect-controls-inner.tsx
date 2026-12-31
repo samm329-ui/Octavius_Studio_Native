@@ -119,7 +119,7 @@ export const EffectControlsInner: React.FC = () => {
           <MotionSection activeClip={activeClip} clipId={clipId!} clipLocalTime={clipLocalTime} details={details} dispatchEditRaf={dispatchEditRaf} dispatchTransformRaf={dispatchTransformRaf} />
         )}
         {!isAudioClip && (
-          <OpacitySection activeClip={activeClip} clipId={clipId!} clipLocalTime={clipLocalTime} details={details} canvasSize={canvasSize} selectedClipIds={selectedClipIds} dispatchEdit={dispatchEdit} dispatchEditRaf={dispatchEditRaf} dispatchTransformRaf={dispatchTransformRaf} enterDrawingMode={enterDrawingMode} engineDispatch={engineDispatch} />
+		  <OpacitySection activeClip={activeClip} clipId={clipId!} clipLocalTime={clipLocalTime} details={details} canvasSize={canvasSize} selectedClipIds={selectedClipIds} dispatchEdit={dispatchEdit} dispatchEditRaf={dispatchEditRaf} dispatchTransformRaf={dispatchTransformRaf} enterDrawingMode={() => enterDrawingMode({ clipId: clipId! })} engineDispatch={engineDispatch} />
         )}
         {(activeClip.type === "video" || activeClip.type === "image" || activeClip.type === "adjustment" || activeClip.type === "colormatte") && (
           <AdjustmentsSection clipId={clipId!} clipLocalTime={clipLocalTime} details={details} handleAdjustment={handleAdjustment} />
