@@ -55,6 +55,8 @@ export interface Mask {
   matteSetId?: string;
   /** Matte set revision the mask was authored against. Absent = current set. */
   matteVersion?: number;
+  /** Native project asset storage already contains this immutable matte version. */
+  matteStorage?: "native";
   /** Logical mask-asset identity (diagnostics/registry); optional. */
   matteAssetId?: string;
   /** Reusable project mask asset reference ID for multi-effect sharing. */
