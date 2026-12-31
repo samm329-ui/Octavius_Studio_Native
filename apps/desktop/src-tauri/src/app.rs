@@ -306,6 +306,7 @@ macro_rules! octavius_registered_commands {
         octavius_matte_stage_abort,
         octavius_matte_preview_sync,
         octavius_mask_segment_frame,
+        octavius_mask_store_selection_matte,
         octavius_mask_refine_matte,
         #[cfg(not(test))]
         octavius_mask_track_sequence,
@@ -437,6 +438,7 @@ macro_rules! octavius_registered_commands {
         octavius_preview_surface_set_visible,
         #[cfg(not(test))]
         octavius_preview_surface_set_overlay,
+        octavius_preview_surface_mask_input,
         #[cfg(not(test))]
         octavius_preview_surface_detach,
         #[cfg(not(test))]
