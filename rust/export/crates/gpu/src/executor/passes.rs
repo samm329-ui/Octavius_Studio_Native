@@ -2,17 +2,6 @@
 
 use super::*;
 
-// Bound retained CPU row-padding storage. Oversize uploads still use their
-// full dimensions and precision through a temporary allocation.
-fn upload_scratch_limit() -> usize {
-    use ner_protocol::resource_pressure::{current_pressure_tier, ResourcePressureTier};
-    match current_pressure_tier() {
-        ResourcePressureTier::Normal => 32 * 1024 * 1024,
-        ResourcePressureTier::Elevated => 8 * 1024 * 1024,
-        ResourcePressureTier::Critical => 0,
-    }
-}
-
 impl RenderGraphExecutor {
     pub(crate) fn shader(&self, name: &str) -> Result<&wgpu::ShaderModule> {
         self.shaders.get(name).with_context(|| {
@@ -98,13 +87,8 @@ impl RenderGraphExecutor {
         (texture, view)
     }
 
-    /// Upload CPU RGBA data to a GPU texture, padding each row to the 256-byte
-    /// alignment required by WebGPU `write_texture` (the same padding used by
-    /// `readback_texture`). When the source row width is already aligned the
-    /// data is written tightly-packed with no copy; otherwise a padded CPU
-    /// copy is built so the declared `bytes_per_row` matches the buffer layout.
-    ///
-    /// `label` is used only for diagnostics; it never affects the upload.
+    /// Upload tightly packed RGBA8 pixels. Queue::write_texture accepts tight
+    /// rows; 256-byte alignment applies to buffer/texture copy commands.
     pub(crate) fn write_texture_aligned(
         &self,
         texture: &wgpu::Texture,
@@ -113,125 +97,10 @@ impl RenderGraphExecutor {
         height: u32,
         label: &str,
     ) {
-        let row_bytes = width * 4;
-        let align = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
-        let padded_row_bytes = ((row_bytes + align - 1) / align) * align;
-
-        if padded_row_bytes != row_bytes {
-            // The CPU buffer must be laid out with the same padding we declare,
-            // otherwise every row after the first would be read at a wrong offset.
-            let Some(needed) = (padded_row_bytes as usize).checked_mul(height as usize) else {
-                ner_protocol::resource_pressure::record_allocation_pressure(
-                    ner_protocol::resource_pressure::AllocationPressure {
-                        tag: "gpu_upload_scratch",
-                        requested_bytes: usize::MAX,
-                    },
-                );
-                tracing::error!(
-                    target: "native_preview",
-                    subsystem = "gpu_upload",
-                    label = label,
-                    width = width,
-                    height = height,
-                    "checked size overflow in write_texture_aligned; skipping upload"
-                );
-                return;
-            };
-            let mut scratch = self.upload_scratch.borrow_mut();
-            let limit = upload_scratch_limit();
-            if scratch.capacity() > limit { *scratch = Vec::new(); }
-            let mut temporary = Vec::new();
-            let padded = if needed > limit { &mut temporary } else { &mut *scratch };
-            if padded.len() < needed {
-                let extra = needed - padded.len();
-                if padded.try_reserve_exact(extra).is_err() {
-                    ner_protocol::resource_pressure::record_allocation_pressure(
-                        ner_protocol::resource_pressure::AllocationPressure {
-                            tag: "gpu_upload_scratch",
-                            requested_bytes: needed,
-                        },
-                    );
-                    tracing::error!(
-                        target: "native_preview",
-                        subsystem = "gpu_upload",
-                        label = label,
-                        requested_bytes = needed,
-                        width = width,
-                        height = height,
-                        "allocation pressure in write_texture_aligned; skipping upload"
-                    );
-                    return;
-                }
-                padded.resize(needed, 0);
-            }
-            for (row, dst) in padded[..needed].chunks_mut(padded_row_bytes as usize).enumerate() {
-                let src_off = row * row_bytes as usize;
-                let end = (src_off + row_bytes as usize).min(data.len());
-                if src_off < end {
-                    let copy_len = end - src_off;
-                    dst[..copy_len].copy_from_slice(&data[src_off..end]);
-                    if copy_len < dst.len() {
-                        dst[copy_len..].fill(0);
-                    }
-                } else {
-                    dst.fill(0);
-                }
-            }
-            if diag_enabled() {
-                tracing::info!(
-                    "[GPU] write_texture_aligned: {} {}x{} row_bytes={} padded_to={}",
-                    label,
-                    width,
-                    height,
-                    row_bytes,
-                    padded_row_bytes,
-                );
-            }
-            self.device.queue.write_texture(
-                wgpu::ImageCopyTexture {
-                    texture,
-                    mip_level: 0,
-                    origin: wgpu::Origin3d::ZERO,
-                    aspect: wgpu::TextureAspect::All,
-                },
-                &padded[..needed],
-                wgpu::ImageDataLayout {
-                    offset: 0,
-                    bytes_per_row: Some(padded_row_bytes),
-                    rows_per_image: Some(height),
-                },
-                wgpu::Extent3d {
-                    width,
-                    height,
-                    depth_or_array_layers: 1,
-                },
-            );
-            return;
-        }
-
-        self.device.queue.write_texture(
-            wgpu::ImageCopyTexture {
-                texture,
-                mip_level: 0,
-                origin: wgpu::Origin3d::ZERO,
-                aspect: wgpu::TextureAspect::All,
-            },
-            data,
-            wgpu::ImageDataLayout {
-                offset: 0,
-                bytes_per_row: Some(row_bytes),
-                rows_per_image: Some(height),
-            },
-            wgpu::Extent3d {
-                width,
-                height,
-                depth_or_array_layers: 1,
-            },
-        );
+        self.write_packed_texture(texture, data, width, height, 4, label);
     }
 
-    /// Upload CPU RGBA16F data (`width * height * 8` bytes, row-major) to an
-    /// `Rgba16Float` texture, padding rows to the 256-byte copy alignment.
+    /// Upload tightly packed RGBA16F pixels without a CPU padding pass.
     pub(crate) fn write_texture_fp16_aligned(
         &self,
         texture: &wgpu::Texture,
@@ -240,72 +109,31 @@ impl RenderGraphExecutor {
         height: u32,
         label: &str,
     ) {
-        let row_bytes = width * 8;
-        let align = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
-        let padded_row_bytes = ((row_bytes + align - 1) / align) * align;
-        if padded_row_bytes == row_bytes {
-            self.device.queue.write_texture(
-                wgpu::ImageCopyTexture {
-                    texture,
-                    mip_level: 0,
-                    origin: wgpu::Origin3d::ZERO,
-                    aspect: wgpu::TextureAspect::All,
-                },
-                data,
-                wgpu::ImageDataLayout {
-                    offset: 0,
-                    bytes_per_row: Some(row_bytes),
-                    rows_per_image: Some(height),
-                },
-                wgpu::Extent3d {
-                    width,
-                    height,
-                    depth_or_array_layers: 1,
-                },
-            );
-            return;
-        }
-        let Some(needed) = (padded_row_bytes as usize).checked_mul(height as usize) else {
-            tracing::error!(
-                target: "native_preview",
-                subsystem = "gpu_upload",
-                label = label,
-                "checked size overflow in write_texture_fp16_aligned; skipping upload"
-            );
+        self.write_packed_texture(texture, data, width, height, 8, label);
+    }
+
+    fn write_packed_texture(
+        &self,
+        texture: &wgpu::Texture,
+        data: &[u8],
+        width: u32,
+        height: u32,
+        bytes_per_pixel: u32,
+        label: &str,
+    ) {
+        let layout = width.checked_mul(bytes_per_pixel).and_then(|row_bytes| {
+            (row_bytes as usize).checked_mul(height as usize)
+                .map(|size| (row_bytes, size))
+        });
+        let Some((row_bytes, size)) = layout.filter(|_| width > 0 && height > 0) else {
+            tracing::error!(label, width, height, "invalid texture upload dimensions");
             return;
         };
-        let mut scratch = self.upload_scratch.borrow_mut();
-        let limit = upload_scratch_limit();
-        if scratch.capacity() > limit { *scratch = Vec::new(); }
-        let mut temporary = Vec::new();
-        let padded = if needed > limit { &mut temporary } else { &mut *scratch };
-        if padded.len() < needed {
-            let extra = needed - padded.len();
-            if padded.try_reserve_exact(extra).is_err() {
-                tracing::error!(
-                    target: "native_preview",
-                    subsystem = "gpu_upload",
-                    label = label,
-                    requested_bytes = needed,
-                    "allocation pressure in write_texture_fp16_aligned; skipping upload"
-                );
-                return;
-            }
-            padded.resize(needed, 0);
-        }
-        for (row, dst) in padded[..needed].chunks_mut(padded_row_bytes as usize).enumerate() {
-            let src_off = row * row_bytes as usize;
-            let end = (src_off + row_bytes as usize).min(data.len());
-            if src_off < end {
-                let copy_len = end - src_off;
-                dst[..copy_len].copy_from_slice(&data[src_off..end]);
-                if copy_len < dst.len() {
-                    dst[copy_len..].fill(0);
-                }
-            } else {
-                dst.fill(0);
-            }
-        }
+        let Some(pixels) = data.get(..size) else {
+            tracing::error!(label, width, height, expected = size, actual = data.len(),
+                "texture upload buffer is too short");
+            return;
+        };
         self.device.queue.write_texture(
             wgpu::ImageCopyTexture {
                 texture,
@@ -313,10 +141,10 @@ impl RenderGraphExecutor {
                 origin: wgpu::Origin3d::ZERO,
                 aspect: wgpu::TextureAspect::All,
             },
-            &padded[..needed],
+            pixels,
             wgpu::ImageDataLayout {
                 offset: 0,
-                bytes_per_row: Some(padded_row_bytes),
+                bytes_per_row: Some(row_bytes),
                 rows_per_image: Some(height),
             },
             wgpu::Extent3d {
