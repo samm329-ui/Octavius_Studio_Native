@@ -1,4 +1,6 @@
-import React, { createContext, useContext, useState, useCallback } from "react";
+import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
+import { useEngineDispatch, useEngineSelector } from "../engine/engine-provider";
+import { setTool } from "../engine/commands";
 
 export interface MaskDrawingTarget {
   clipId: string;
@@ -50,6 +52,8 @@ const MaskDrawingContext = createContext<MaskDrawingContextValue>({
 });
 
 export const MaskDrawingProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const dispatch = useEngineDispatch();
+  const activeTool = useEngineSelector((s) => s.ui?.activeTool ?? "select");
   const [isDrawingMode, setIsDrawingMode] = useState(false);
   const [drawingTarget, setDrawingTarget] = useState<MaskDrawingTarget | null>(null);
   const [activeMaskTarget, setActiveMaskTarget] = useState<MaskDrawingTarget | null>(null);
@@ -62,11 +66,20 @@ export const MaskDrawingProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const enterDrawingMode = useCallback((target?: MaskDrawingTarget) => {
     setDrawingTarget(target ?? null);
     setIsDrawingMode(true);
-  }, []);
+    dispatch(setTool("pen"));
+  }, [dispatch]);
   const exitDrawingMode = useCallback(() => {
     setIsDrawingMode(false);
     setDrawingTarget(null);
-  }, []);
+    if (activeTool === "pen") dispatch(setTool("select"));
+  }, [activeTool, dispatch]);
+
+  useEffect(() => {
+    if (isDrawingMode && activeTool !== "pen") {
+      setIsDrawingMode(false);
+      setDrawingTarget(null);
+    }
+  }, [activeTool, isDrawingMode]);
   const setActiveMaskTargetSafe = useCallback(
     (target: MaskDrawingTarget | null) => setActiveMaskTarget(target),
     []
