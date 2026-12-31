@@ -58,6 +58,92 @@ pub struct SegmentFrameResponse {
     pub revision: u64,
 }
 
+/// Persist the exact alpha returned by a selection, as an immutable seed matte.
+/// The caller attaches the returned reference through the normal project command.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoreSelectionMatteInput {
+    pub clip_id: String,
+    pub project_epoch: String,
+    pub revision: u64,
+    pub width: u32,
+    pub height: u32,
+    pub pts_us: i64,
+    pub data_base64: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoredSelectionMatte {
+    pub set_id: String,
+    pub version: u32,
+    pub width: u32,
+    pub height: u32,
+    pub pts_us: i64,
+}
+
+#[tauri::command]
+pub(crate) async fn octavius_mask_store_selection_matte(
+    app: tauri::AppHandle,
+    input: StoreSelectionMatteInput,
+) -> Result<StoredSelectionMatte, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        store_selection_matte(&state, input)
+    }).await.map_err(|e| format!("Selection matte worker failed: {e}"))?
+}
+
+fn store_selection_matte(
+    state: &AppState,
+    input: StoreSelectionMatteInput,
+) -> Result<StoredSelectionMatte, String> {
+    use base64::Engine as _;
+    let size = (input.width as usize).checked_mul(input.height as usize)
+        .filter(|&n| n > 0 && n <= 64 * 1024 * 1024)
+        .ok_or("Invalid selection matte dimensions")?;
+    if input.data_base64.len() > size.div_ceil(3) * 4 {
+        return Err("Selection matte exceeds its declared dimensions".into());
+    }
+    let alpha = base64::engine::general_purpose::STANDARD.decode(input.data_base64.as_bytes())
+        .map_err(|e| format!("Decode selection matte: {e}"))?;
+    if alpha.len() != size || input.pts_us < 0 {
+        return Err("Invalid selection matte data or timestamp".into());
+    }
+    let store = state.store.lock();
+    if store.epoch().to_string() != input.project_epoch || store.revision() != input.revision
+        || !store.project.clips.contains_key(&input.clip_id)
+    {
+        return Err("Selection superseded by a project change".into());
+    }
+    let base = state.assets_base.lock().clone();
+    let root = crate::commands::mattes::matte_asset_root(&base, &store.project.id, &store.project.name)?;
+    drop(store);
+    let set_id = format!("matte-{}", uuid::Uuid::new_v4());
+    let spec = MatteSetSpec {
+        set_id: set_id.clone(), version: 1, width: input.width, height: input.height,
+        format: MatteFormat::R8Unorm, fps: 1.0, total_frames: 1,
+        expected_pts_us: vec![input.pts_us],
+    };
+    let temp = std::env::temp_dir().join("octavius-matte-staging");
+    std::fs::create_dir_all(&temp).map_err(|e| e.to_string())?;
+    let mut stage = MatteSetStager::begin(&temp, &uuid::Uuid::new_v4().to_string(), spec)
+        .map_err(|e| e.to_string())?;
+    if let Err(e) = stage.append(input.pts_us, &alpha) {
+        stage.abort();
+        return Err(e.to_string());
+    }
+    let store = state.store.lock();
+    if store.epoch().to_string() != input.project_epoch || store.revision() != input.revision {
+        stage.abort();
+        return Err("Selection superseded by a project change".into());
+    }
+    stage.finish(&root).map_err(|e| e.to_string())?;
+    drop(store);
+    Ok(StoredSelectionMatte {
+        set_id, version: 1, width: input.width, height: input.height, pts_us: input.pts_us,
+    })
+}
+
 /// Resolve clip-local mask times through the same source mapping as scene evaluation.
 pub(crate) fn resolve_mask_source_times(
     project: &octavius_core::model::Project, clip_id: &str, local_times: &[f64],

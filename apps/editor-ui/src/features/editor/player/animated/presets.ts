@@ -1,4 +1,4 @@
-import { Easing } from "remotion";
+import { Easing } from "./easing";
 import { Animation } from "./types";
 
 // Define preset names

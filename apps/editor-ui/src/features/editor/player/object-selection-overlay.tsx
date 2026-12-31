@@ -13,8 +13,9 @@ import { useMaskDrawing } from "../panels/mask-drawing-context";
 import { useEngineSelector } from "../engine/engine-provider";
 import { selectCanvasSize, selectPlayheadTime } from "../engine/selectors";
 import { dispatchEditorCommand } from "../bridge/dispatch-facade";
-import { updateDetails } from "../engine/commands";
-import type { ClipMasks, Mask } from "../engine/engine-core";
+import { updateDetails, updateEffectParams } from "../engine/commands";
+import type { Clip, ClipMasks, Mask } from "../engine/engine-core";
+import { bytesToBase64 } from "../rotoscope/bridge/matte-plan";
 
 type PromptPolarity = "positive" | "negative";
 
@@ -32,10 +33,14 @@ interface SegmentResult {
   width?: number;
   height?: number;
   contourPoints?: [number, number][];
+  alpha: Uint8Array;
+  projectEpoch: string;
+  revision: number;
+  decodedPtsMs: number;
 }
 
 export const ObjectSelectionOverlay: React.FC = () => {
-  const { isObjectSelectionMode, objectSelectionClipId, exitObjectSelectionMode } = useMaskDrawing();
+  const { isObjectSelectionMode, objectSelectionClipId, objectSelectionEffectId, exitObjectSelectionMode } = useMaskDrawing();
   const canvas = useEngineSelector(selectCanvasSize);
   const playheadTime = useEngineSelector(selectPlayheadTime);
   const projectId = useEngineSelector((s) => s.id);
@@ -52,7 +57,7 @@ export const ObjectSelectionOverlay: React.FC = () => {
 
   const clip = useEngineSelector((s) => {
     const clips = (s as { clips?: Record<string, { details?: { masks?: ClipMasks } }> }).clips;
-    return objectSelectionClipId ? clips?.[objectSelectionClipId] ?? null : null;
+    return objectSelectionClipId ? (clips?.[objectSelectionClipId] as Clip | undefined) ?? null : null;
   });
 
   // Invalidate pending inference before a changed owner or frame can be used.
@@ -63,7 +68,7 @@ export const ObjectSelectionOverlay: React.FC = () => {
     setIsInferring(false);
     setStatusMsg("Click on subject to select it (+) or exclude (-)");
     return () => { ++segReqRef.current; };
-  }, [isObjectSelectionMode, objectSelectionClipId, projectId, playheadTime, clip]);
+  }, [isObjectSelectionMode, objectSelectionClipId, objectSelectionEffectId, projectId, playheadTime, clip]);
 
   const svgToNorm = useCallback((e: React.MouseEvent): { nx: number; ny: number } | null => {
     if (!svgRef.current) return null;
@@ -88,6 +93,9 @@ export const ObjectSelectionOverlay: React.FC = () => {
         height?: number;
         matteR8?: number[];
         contourPoints?: [number, number][];
+        projectEpoch: string;
+        revision: number;
+        decodedPtsMs: number;
       }>("octavius_mask_segment_frame", {
         clipId: objectSelectionClipId,
         maskId: null,
@@ -105,7 +113,8 @@ export const ObjectSelectionOverlay: React.FC = () => {
         return;
       }
 
-      if (res) {
+      if (res && res.matteR8 && res.width && res.height &&
+          res.matteR8.length === res.width * res.height && Number.isFinite(res.decodedPtsMs)) {
         let matteUrl: string | undefined;
         if (res.matteR8 && res.width && res.height && res.width > 0 && res.height > 0) {
           const cvs = document.createElement("canvas");
@@ -132,8 +141,14 @@ export const ObjectSelectionOverlay: React.FC = () => {
           width: res.width,
           height: res.height,
           contourPoints: res.contourPoints,
+          alpha: Uint8Array.from(res.matteR8),
+          projectEpoch: res.projectEpoch,
+          revision: res.revision,
+          decodedPtsMs: res.decodedPtsMs,
         });
         setStatusMsg(`Object segmented · confidence ${Math.round(res.confidence * 100)}% · Click Confirm or refine`);
+      } else {
+        setStatusMsg("Segmentation returned no valid matte");
       }
     } catch (err) {
       console.warn("Segmentation error:", err);
@@ -171,8 +186,23 @@ export const ObjectSelectionOverlay: React.FC = () => {
     }
   }, [prompts, runSegmentation]);
 
-  const handleConfirm = useCallback(() => {
+  const handleConfirm = useCallback(async () => {
     if (!objectSelectionClipId || !segResult || !prompts.some((p) => p.polarity === "positive")) return;
+    if (isInferring) return;
+    const request = ++segReqRef.current;
+    setIsInferring(true);
+    setStatusMsg("Saving selection matte…");
+    try {
+    const stored = await (invokeNative as <T>(cmd: string, args: Record<string, unknown>) => Promise<T> | null)<{
+      setId: string; version: number; width: number; height: number; ptsUs: number;
+    }>("octavius_mask_store_selection_matte", { input: {
+      clipId: objectSelectionClipId, projectEpoch: segResult.projectEpoch,
+      revision: segResult.revision, width: segResult.width, height: segResult.height,
+      ptsUs: Math.round(segResult.decodedPtsMs * 1000), dataBase64: bytesToBase64(segResult.alpha),
+    } });
+    if (request !== segReqRef.current) return;
+    if (!stored) throw new Error("Native matte storage is unavailable");
+    if (!clip) throw new Error("Selection clip no longer exists");
     const cw = canvas.width;
     const ch = canvas.height;
 
@@ -194,7 +224,6 @@ export const ObjectSelectionOverlay: React.FC = () => {
     }
 
     const maskId = nanoid();
-    const assetId = `asset-${maskId.slice(0, 8)}`;
     const newMask: Mask = {
       id: maskId,
       name: "Object Selection (AI)",
@@ -216,9 +245,16 @@ export const ObjectSelectionOverlay: React.FC = () => {
       opacity: 100,
       expansion: 0,
       inverted: false,
-      maskAssetId: assetId,
-      matteSetId: undefined,
-      matteTimeDomain: "clip",
+      matteSetId: stored.setId,
+      matteVersion: stored.version,
+      matteStorage: "native",
+      matteWidth: stored.width,
+      matteHeight: stored.height,
+      matteFormat: "r8",
+      matteAlpha: "coverage",
+      mattePtsUs: stored.ptsUs,
+      matteTimeDomain: "source",
+      missingMatte: "fail",
       promptPoints: prompts.map((p) => ({
         id: p.id,
         x: Math.round(p.nx * cw),
@@ -227,12 +263,34 @@ export const ObjectSelectionOverlay: React.FC = () => {
       })),
     };
 
-    const cur = clip?.details?.masks ?? { masks: [], activeMaskId: null };
-    void dispatchEditorCommand(updateDetails(objectSelectionClipId, {
-      masks: { masks: [...cur.masks, newMask], activeMaskId: maskId },
-    }));
+    let committed: boolean | null;
+    if (objectSelectionEffectId) {
+      const effect = clip.appliedEffects?.find((e) => e.id === objectSelectionEffectId);
+      if (!effect) throw new Error("Selection effect no longer exists");
+      const cur = effect.params?.effectMasks as ClipMasks | undefined;
+      committed = await dispatchEditorCommand(updateEffectParams(objectSelectionClipId, effect.id, {
+        ...effect.params, effectMasks: { masks: [...(cur?.masks ?? []), newMask], activeMaskId: maskId },
+      }));
+    } else {
+      const cur = (clip.details?.masks as ClipMasks | undefined) ?? { masks: [], activeMaskId: null };
+      committed = await dispatchEditorCommand(updateDetails(objectSelectionClipId, {
+        masks: { masks: [...cur.masks, newMask], activeMaskId: maskId },
+      }));
+    }
+    if (committed !== true) throw new Error("Selection mask was not committed to the project");
+    // Refresh the native provider after the project command installs the reference.
+    try {
+      await invokeNative<boolean>("octavius_matte_preview_sync", { force: true });
+    } catch (err) {
+      console.warn("Matte preview sync failed:", err);
+    }
     exitObjectSelectionMode();
-  }, [objectSelectionClipId, prompts, segResult, canvas.width, canvas.height, clip, exitObjectSelectionMode]);
+    } catch (err) {
+      if (request === segReqRef.current) setStatusMsg(`Saving matte failed: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      if (request === segReqRef.current) setIsInferring(false);
+    }
+  }, [objectSelectionClipId, objectSelectionEffectId, prompts, segResult, canvas.width, canvas.height, clip, isInferring, exitObjectSelectionMode]);
 
   useEffect(() => {
     if (!isObjectSelectionMode) return;

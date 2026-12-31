@@ -1,12 +1,7 @@
 import { Geist_Mono, Inter } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { baseUrl, createMetadata } from "@/utils/metadata";
-import {
-  StoreInitializer,
-  BackgroundUploadRunner,
-} from "@/components/store-initializer";
 import { QueryProvider } from "@/components/query-provider";
-import { Analytics } from "@vercel/analytics/react";
 
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -50,11 +45,8 @@ export default async function RootLayout({
         >
           <QueryProvider>
             {children}
-            <StoreInitializer />
-            <BackgroundUploadRunner />
             <Toaster />
           </QueryProvider>
-          <Analytics />
         </ThemeProvider>
       </body>
     </html>

@@ -24,10 +24,13 @@ export function sendOverlay(overlay: NativeOverlay | null): Promise<void> {
 }
 
 export function useNativePassiveOverlays(canvas: CompositionSpace, grid: MonitorGridMode,
-  guides: PreviewGuideState | null, enabled: boolean, playing: boolean, zoom: number) {
+  guides: PreviewGuideState | null, enabled: boolean, playing: boolean, zoom: number, maskOverlay: NativeOverlay | null = null) {
   const geometry = useGuideGeometry(canvas, guides);
-  const overlay = useMemo(() => buildNativeOverlay({ width: canvas.width, height: canvas.height }, grid, guides, geometry, zoom),
-    [canvas.width, canvas.height, grid, guides, geometry, zoom]);
+  const overlay = useMemo(() => {
+    const passive = buildNativeOverlay({ width: canvas.width, height: canvas.height }, grid, guides, geometry, zoom);
+    if (!maskOverlay) return passive;
+    return { canvas: maskOverlay.canvas, shapes: [...(passive?.shapes ?? []), ...maskOverlay.shapes].slice(0, 2048) };
+  }, [canvas.width, canvas.height, grid, guides, geometry, zoom, maskOverlay]);
   const playingRef = useRef(playing);
   playingRef.current = playing;
   useEffect(() => {

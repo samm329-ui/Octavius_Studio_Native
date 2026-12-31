@@ -88,7 +88,6 @@ impl RenderGraphExecutor {
             cold_warm_expired: HashSet::new(),
             live_tick: 0,
             pipeline_builds: std::cell::Cell::new(0),
-            upload_scratch: std::cell::RefCell::new(Vec::new()),
             texture_pool: std::cell::RefCell::new(HashMap::new()),
             pool_fence: std::cell::RefCell::new(Some(Arc::new(std::sync::atomic::AtomicBool::new(true)))),
             batch: Arc::new(std::sync::Mutex::new(SubmissionBatchState::default())),

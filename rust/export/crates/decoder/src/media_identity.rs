@@ -63,6 +63,20 @@ impl SourceIdentity {
         Self { id: content_id_for(path, stat), stat }
     }
 
+    /// Return an identity only when the cached result came from a stable
+    /// whole-file hash. As with refresh, cache freshness is based on stat.
+    pub fn open_verified(path: &Path) -> Option<Self> {
+        Self::open_verified_cancellable(path, &|| false)
+    }
+
+    /// Like open_verified, with cancellation checks between streaming reads.
+    pub fn open_verified_cancellable(path: &Path, cancel: &dyn Fn() -> bool) -> Option<Self> {
+        if cancel() { return None; }
+        let stat = file_stat(path);
+        let (id, verified) = content_id_with_verification(path, stat, cancel);
+        verified.then_some(Self { id, stat })
+    }
+
     /// Re-check the file. Returns true when it changed (the caller must drop
     /// every memoized frame); the identity is refreshed in that case.
     pub fn refresh(&mut self, path: &Path) -> bool {
@@ -95,6 +109,7 @@ pub fn file_stat(path: &Path) -> (u64, u64) {
 struct CachedIdentity {
     stat: (u64, u64),
     id: MediaContentId,
+    verified: bool,
 }
 
 fn identity_cache() -> &'static Mutex<HashMap<PathBuf, CachedIdentity>> {
@@ -104,33 +119,41 @@ fn identity_cache() -> &'static Mutex<HashMap<PathBuf, CachedIdentity>> {
 
 /// Content id for `path` at `stat`, from the process-wide cache or by hashing.
 fn content_id_for(path: &Path, stat: (u64, u64)) -> MediaContentId {
+    content_id_with_verification(path, stat, &|| false).0
+}
+
+fn content_id_with_verification(path: &Path, stat: (u64, u64), cancel: &dyn Fn() -> bool) -> (MediaContentId, bool) {
     let key = path.to_path_buf();
     {
         let cache = identity_cache().lock().unwrap_or_else(|p| p.into_inner());
         if let Some(entry) = cache.get(&key) {
             if entry.stat == stat {
-                return entry.id;
+                return (entry.id, entry.verified);
             }
         }
     }
-    let id = hash_file(path).unwrap_or_else(|| unverified_id(stat));
+    let hashed = hash_file(path, cancel);
+    if cancel() { return (unverified_id(stat), false); }
+    let verified = hashed.is_some() && file_stat(path) == stat;
+    let id = hashed.unwrap_or_else(|| unverified_id(stat));
     let mut cache = identity_cache().lock().unwrap_or_else(|p| p.into_inner());
     if cache.len() >= IDENTITY_CACHE_CAPACITY {
         cache.clear();
     }
-    cache.insert(key, CachedIdentity { stat, id });
-    id
+    cache.insert(key, CachedIdentity { stat, id, verified });
+    (id, verified)
 }
 
 /// SHA-256 of the whole file, race-checked against its own stat block.
 /// `None` when the file cannot be opened or kept changing while read.
-fn hash_file(path: &Path) -> Option<MediaContentId> {
+fn hash_file(path: &Path, cancel: &dyn Fn() -> bool) -> Option<MediaContentId> {
     for _ in 0..MAX_HASH_ATTEMPTS {
         let mut file = File::open(path).ok()?;
         let before = file.metadata().ok().map(|m| (m.len(), m.modified().ok()));
         let mut hasher = Sha256::new();
         let mut buf = vec![0u8; FINGERPRINT_READ_BYTES];
         loop {
+            if cancel() { return None; }
             let n = file.read(&mut buf).ok()?;
             if n == 0 {
                 break;
@@ -144,6 +167,20 @@ fn hash_file(path: &Path) -> Option<MediaContentId> {
         // The file moved under the reader: discard this hash and retry.
     }
     None
+}
+
+/// Hash the bytes of an already opened file. The caller owns the file
+/// lifetime and must validate its source-version stamp around this read.
+pub fn hash_open_file(file: &mut File, cancel: &dyn Fn() -> bool) -> Option<MediaContentId> {
+    let mut hasher = Sha256::new();
+    let mut buf = vec![0u8; FINGERPRINT_READ_BYTES];
+    loop {
+        if cancel() { return None; }
+        let n = file.read(&mut buf).ok()?;
+        if n == 0 { break; }
+        hasher.update(&buf[..n]);
+    }
+    Some(MediaContentId(hasher.finalize().into()))
 }
 
 /// Explicitly non-content identity for a file that could not be hashed
@@ -161,6 +198,17 @@ fn unverified_id(stat: (u64, u64)) -> MediaContentId {
 mod tests {
     use super::*;
     use std::io::Write;
+
+    #[test]
+    fn cancelled_verified_hash_does_not_poison_the_cache() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let path = temp_file("cancelled", &bytes(2_000_000, 7));
+        let calls = AtomicUsize::new(0);
+        let cancelled = || calls.fetch_add(1, Ordering::Relaxed) >= 1;
+        assert!(SourceIdentity::open_verified_cancellable(&path, &cancelled).is_none());
+        assert!(SourceIdentity::open_verified(&path).is_some());
+        let _ = std::fs::remove_file(path);
+    }
 
     fn temp_file(name: &str, bytes: &[u8]) -> PathBuf {
         let path = std::env::temp_dir().join(format!(

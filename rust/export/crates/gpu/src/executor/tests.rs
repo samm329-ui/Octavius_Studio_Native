@@ -1078,20 +1078,26 @@ async fn pooled_texture_waits_for_gpu_completion_before_reuse() {
 }
 
 #[tokio::test]
-async fn oversized_upload_does_not_retain_scratch() {
+async fn packed_upload_preserves_unaligned_rows() {
     let Some(device) = GpuDevice::new().await.unwrap() else {
-        eprintln!("SKIP oversized upload: no GPU adapter");
+        eprintln!("SKIP packed upload: no GPU adapter");
         return;
     };
-    if device.limits.max_texture_dimension_2d < 4095 {
-        eprintln!("SKIP oversized upload: insufficient texture dimension");
-        return;
-    }
     let executor = RenderGraphExecutor::new(device);
-    let (texture, _) = executor.create_render_target(4095, 2049, "scratch_limit_probe");
-    let pixels = vec![0x7f; 4095 * 2049 * 4];
-    executor.write_texture_aligned(&texture, &pixels, 4095, 2049, "scratch_limit_probe");
-    executor.device.queue.submit(std::iter::empty());
-    executor.device.device.poll(wgpu::Maintain::Wait);
-    assert!(executor.upload_scratch.borrow().capacity() <= 32 * 1024 * 1024);
+    let (width, height) = (65, 3);
+    let (texture, _) = executor.create_render_target(width, height, "packed_rgba8");
+    let pixels: Vec<u8> = (0..width * height * 4).map(|i| (i % 251) as u8).collect();
+    executor.write_texture_aligned(&texture, &pixels, width, height, "packed_rgba8");
+    assert_eq!(executor.readback_texture(&texture, width, height, 0).unwrap(), pixels);
+
+    let (texture, _) = executor.create_render_target_for_format(
+        width, height, "packed_fp16", TextureFormat::Rgba16Float,
+    );
+    // Finite half-float bit patterns, with a different value in each row.
+    let pixels: Vec<u8> = (0..width * height * 4)
+        .flat_map(|i| (0x3000u16 + (i % 1024) as u16).to_le_bytes())
+        .collect();
+    executor.write_texture_fp16_aligned(&texture, &pixels, width, height, "packed_fp16");
+    let readback = crate::canonical::readback_canonical(&executor.device, &texture).unwrap();
+    assert_eq!(readback.data, pixels);
 }

@@ -127,12 +127,6 @@ export interface DirectionRun {
 	error: string | null;
 }
 
-function meanInliers(keyframes: NativeMaskKeyframe[]): number | null {
-	if (keyframes.length === 0) return null;
-	const total = keyframes.reduce((sum, k) => sum + (Number(k.inliers) || 0), 0);
-	return total / keyframes.length;
-}
-
 export async function runDirection(
 	clipId: string,
 	maskId: string,
@@ -200,7 +194,10 @@ export async function runDirection(
 		startLocalMs,
 		keyframes: result.keyframes,
 		lostReason: result.lostReason,
-		confidence: meanInliers(result.keyframes),
+		confidence: typeof result.confidence === "number" &&
+			Number.isFinite(result.confidence) && result.confidence >= 0 && result.confidence <= 1
+			? result.confidence
+			: null,
 		unavailable: false,
 		error: null,
 	};

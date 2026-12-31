@@ -3,6 +3,7 @@
  */
 
 import { dispatchEditorCommand } from "../../bridge/dispatch-facade";
+import { mergeMaskTrackingKeys } from "./merge-mask-tracking-keys";
 import { setKeyframeTracks, removeKeyframeTracks } from "../../engine/commands";
 import { seekToTimeMs } from "../../player/native-seek";
 import { nanoid } from "../../engine/engine-core";
@@ -58,10 +59,7 @@ export function writeMaskAffineTracks(
 				});
 			}
 		}
-		const merged = [...kept, ...added].sort((a, b) => a.time - b.time);
-		const deduped = merged.filter(
-			(k, i) => i === 0 || Math.abs(k.time - merged[i - 1].time) > 1e-6,
-		);
+		const deduped = mergeMaskTrackingKeys([...kept, ...added]);
 		tracks[property] = {
 			property,
 			keyframes: deduped,

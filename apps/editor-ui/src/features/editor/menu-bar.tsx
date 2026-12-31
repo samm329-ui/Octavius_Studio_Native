@@ -704,9 +704,9 @@ export default function MenuBar({
     void driveNativeTransport({ type: "seek", timeMs: target.display.from });
     driveNativeAudio({ type: "seek", timeMs: target.display.from });
   }, [findIndex]);
-  // Subscribe directly to the engine store so the Clip menu re-renders the
-  // moment the user clicks a clip. This bypasses any stale-closure or
-  // shallowEqual quirks in useEngineSelector.
+  // Refresh menu gates on edits and selection changes. Playhead-only ticks
+  // do not change these gates; seek-sensitive actions read the store when
+  // invoked. Avoid rebuilding the entire menu for every playback tick.
   const [{ activeClipId, activeClip, selectedIds }, setSelectionState] = useState(() => {
     const s = engineStore.getState();
     const sel = s.ui?.selection ?? [];
@@ -731,7 +731,7 @@ export default function MenuBar({
         }
         return { activeClipId: firstId, activeClip: clip, selectedIds: sel };
       });
-    });
+    }, { skipPlayhead: true });
   }, []);
 
   // Ctrl+F opens Find — registered in the central shortcut registry.

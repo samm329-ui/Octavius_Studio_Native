@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   useEngineSelector,
   useEngineDispatch,
@@ -11,6 +11,7 @@ import { nanoid } from "../engine/engine-core";
 import type { Clip, Mask, ClipMasks, MaskPoint } from "../engine/engine-core";
 import { useMaskDrawing } from "../panels/mask-drawing-context";
 import { getToolCursor } from "../utils/cursors";
+import { maskDragRectangle } from "./mask-drag-geometry";
 
 interface DraftRect {
   x: number;
@@ -49,8 +50,26 @@ export const PreviewDrawingOverlay = ({
     : undefined;
 
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const gestureRef = useRef<{ pointerId: number; anchor: CanvasPoint } | null>(null);
   const [draftRect, setDraftRect] = useState<DraftRect | null>(null);
   const [draftPoints, setDraftPoints] = useState<CanvasPoint[] | null>(null);
+
+  // A gesture belongs to the tool and target that began it.
+  useEffect(() => {
+    gestureRef.current = null;
+    setDraftRect(null);
+    setDraftPoints(null);
+  }, [activeTool, targetClipId, targetEffectId]);
+
+  useEffect(() => {
+    const cancelOnBlur = () => {
+      gestureRef.current = null;
+      setDraftRect(null);
+      setDraftPoints(null);
+    };
+    window.addEventListener("blur", cancelOnBlur);
+    return () => window.removeEventListener("blur", cancelOnBlur);
+  }, []);
 
   const isPen = activeTool === "pen";
   const isRect = activeTool === "rectangle";
@@ -111,7 +130,11 @@ export const PreviewDrawingOverlay = ({
       e.stopPropagation();
       const p = eventToCanvas(e);
       if (!p) return;
-      if (svgRef.current) svgRef.current.setPointerCapture(e.pointerId);
+      if (gestureRef.current) return;
+      gestureRef.current = { pointerId: e.pointerId, anchor: p };
+      // Native preview input already owns OS capture. Synthetic bridge events
+      // cannot acquire a browser pointer capture.
+      if (e.nativeEvent.isTrusted && svgRef.current) svgRef.current.setPointerCapture(e.pointerId);
       if (isRect) {
         setDraftRect({ x: p.x, y: p.y, w: 0, h: 0 });
         setDraftPoints(null);
@@ -126,15 +149,12 @@ export const PreviewDrawingOverlay = ({
     (e: React.PointerEvent<SVGSVGElement>) => {
       if (!isActive) return;
       if (!canDraw) return;
+      const gesture = gestureRef.current;
+      if (!gesture || gesture.pointerId !== e.pointerId) return;
       const p = eventToCanvas(e);
       if (!p) return;
       if (isRect && draftRect) {
-        setDraftRect({
-          x: Math.min(draftRect.x, p.x),
-          y: Math.min(draftRect.y, p.y),
-          w: Math.abs(p.x - draftRect.x),
-          h: Math.abs(p.y - draftRect.y),
-        });
+        setDraftRect(maskDragRectangle(gesture.anchor, p));
       } else if (isPen && draftPoints) {
         setDraftPoints([...draftPoints, p]);
       }
@@ -223,7 +243,8 @@ export const PreviewDrawingOverlay = ({
 
   const handlePointerUp = useCallback(
     (e: React.PointerEvent<SVGSVGElement>) => {
-      if (!isActive) return;
+      if (!isActive || gestureRef.current?.pointerId !== e.pointerId) return;
+      gestureRef.current = null;
       try {
         if (svgRef.current) svgRef.current.releasePointerCapture(e.pointerId);
       } catch (_) {}
@@ -231,6 +252,18 @@ export const PreviewDrawingOverlay = ({
     },
     [isActive, commitShape]
   );
+
+  const cancelGesture = useCallback((e: React.PointerEvent<SVGSVGElement>) => {
+    if (gestureRef.current?.pointerId !== e.pointerId) return;
+    gestureRef.current = null;
+    setDraftRect(null);
+    setDraftPoints(null);
+    try {
+      if (svgRef.current?.hasPointerCapture(e.pointerId)) {
+        svgRef.current.releasePointerCapture(e.pointerId);
+      }
+    } catch (_) {}
+  }, []);
 
   if (!canvasSize) return null;
   const showOverlay = isActive;
@@ -253,7 +286,8 @@ export const PreviewDrawingOverlay = ({
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
+      onPointerCancel={cancelGesture}
+      onLostPointerCapture={cancelGesture}
       onClick={(e) => e.stopPropagation()}
     >
       {/* Existing masks are drawn (and edited) by MaskOverlayHost; this

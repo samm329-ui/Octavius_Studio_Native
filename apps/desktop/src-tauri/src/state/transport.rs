@@ -71,16 +71,25 @@ pub(crate) fn arm_audio_session_if_ready(
 pub(crate) fn reseek_audio_session_to(
     session: &mut octavius_playback::audio_session::AudioSession,
     time_ms: f64,
+    trace: Option<octavius_playback::audio_session::RealignmentTrace>,
+    preserve_clock_preparation: bool,
 ) -> bool {
+    let seek = |session: &mut octavius_playback::audio_session::AudioSession| {
+        if preserve_clock_preparation {
+            session.seek_ms_clock_realign(time_ms, trace);
+        } else {
+            session.seek_ms_with_realign_trace(time_ms, trace);
+        }
+    };
     if session.audio_ready_at_ms(time_ms) {
-        session.seek_ms(time_ms);
+        seek(session);
         session.play();
         session.is_playing()
     } else {
         if session.is_playing() {
             session.pause();
         }
-        session.seek_ms(time_ms);
+        seek(session);
         session.set_buffering(true);
         false
     }

@@ -16,6 +16,7 @@ use tauri::{Emitter, Manager};
 mod commands;
 mod ownership_trace;
 mod win32;
+mod interaction;
 mod qualification;
 
 pub(crate) use commands::*;
