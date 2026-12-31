@@ -75,10 +75,35 @@ use octavius_core::model::Project;
 
 use crate::audio_export::{project_to_audio_snapshot, AUDIO_TARGET_CHANNELS, AUDIO_TARGET_RATE};
 use crate::pcm_ring::PcmRing;
+use crate::preparation_identity::{PcmLayout, PreparationIdentity, PreparationTicket, RenderInputs, SourceVersion, WindowMapping};
+
+static NEXT_AUDIO_SESSION_ID: AtomicU64 = AtomicU64::new(1);
 
 /// Session sample rate. Identical to the export mixer's target so preview and
 /// export share one timeline domain.
 pub const SESSION_RATE: u32 = AUDIO_TARGET_RATE;
+
+/// Opt-in control-thread context for a playback-clock realignment.
+#[derive(Clone, Copy)]
+pub struct RealignmentTrace {
+    pub id: u64,
+    pub reason: &'static str,
+    pub video_ms: f64,
+    pub drift_ms: Option<f64>,
+    pub rate: f64,
+    pub rate_matched: bool,
+    pub looping: bool,
+}
+
+fn ownership_diagnostics_enabled() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var_os("OCTAVIUS_AUDIO_DIAGNOSTICS").is_some())
+}
+
+fn ownership_trace_ms() -> Option<f64> {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+        .ok().map(|d| d.as_secs_f64() * 1000.0)
+}
 /// Session channel count (stereo).
 pub const SESSION_CHANNELS: u16 = AUDIO_TARGET_CHANNELS;
 /// DSP quantum for block production. Matches `ner_audio::rack::BLOCK`.
@@ -193,6 +218,7 @@ struct ClipWindow {
     dry_l: Arc<Vec<f32>>,
     dry_r: Arc<Vec<f32>>,
     rendered: Arc<RenderedClip>,
+    source_proof: Option<crate::source_versions::SourceProof>,
     state: WindowState,
 }
 
@@ -206,8 +232,12 @@ impl ClipWindow {
                 l: Vec::new(),
                 r: Vec::new(),
             }),
+            source_proof: None,
             state: WindowState::Pending,
         }
+    }
+    fn discard(&mut self) {
+        *self = Self::pending(self.index);
     }
     fn retained_bytes(&self) -> u64 {
         if self.state != WindowState::Ready {
@@ -401,6 +431,12 @@ impl UnderrunDiagnostics {
 }
 
 struct SharedIo {
+    #[cfg(test)]
+    test_pause_window_preparation: AtomicBool,
+    #[cfg(test)]
+    test_plan_start_waiting: AtomicBool,
+    /// Distinguishes otherwise identical clips in different sessions.
+    preparation_session_id: u64,
     trace: Option<crate::audio_trace::AudioTrace>,
     underrun_diagnostics: UnderrunDiagnostics,
     ring: PcmRing,
@@ -628,6 +664,11 @@ impl SharedIo {
     fn new(ring_blocks: usize) -> Arc<Self> {
         let cap = ring_blocks.clamp(4, 64) * BLOCK_FRAMES;
         Arc::new(Self {
+            #[cfg(test)]
+            test_pause_window_preparation: AtomicBool::new(false),
+            #[cfg(test)]
+            test_plan_start_waiting: AtomicBool::new(false),
+            preparation_session_id: NEXT_AUDIO_SESSION_ID.fetch_add(1, Ordering::Relaxed),
             ring: PcmRing::new(cap),
             trace: crate::audio_trace::AudioTrace::from_env(),
             device_clock: crate::device_clock::DeviceClock::new(),
@@ -913,6 +954,7 @@ enum PrepJob {
 #[derive(Default)]
 struct SeekPreparation {
     serial: u64,
+    preparation_epoch: u64,
     anchor: Option<u64>,
     positioned: bool,
     live_handoff: Option<LiveHandoff>,
@@ -960,10 +1002,19 @@ fn record_prep_latency(shared: &SharedIo, elapsed: std::time::Duration) {
 
 impl SeekPreparation {
     fn accept(&mut self, frame: u64) -> bool {
+        self.accept_with_preparation(frame, false)
+    }
+
+    fn accept_clock_realign(&mut self, frame: u64) -> bool {
+        self.accept_with_preparation(frame, true)
+    }
+
+    fn accept_with_preparation(&mut self, frame: u64, preserve: bool) -> bool {
         if self.anchor == Some(frame) {
             return false;
         }
         self.serial = self.serial.wrapping_add(1);
+        if !preserve { self.preparation_epoch = self.preparation_epoch.wrapping_add(1); }
         self.anchor = Some(frame);
         self.positioned = false;
         self.live_handoff = None;
@@ -973,6 +1024,7 @@ impl SeekPreparation {
 
     fn invalidate(&mut self) {
         self.serial = self.serial.wrapping_add(1);
+        self.preparation_epoch = self.preparation_epoch.wrapping_add(1);
     }
 
     fn needs_positioned_handoff(&self, cursor: u64, live: u64) -> bool {
@@ -981,6 +1033,8 @@ impl SeekPreparation {
 }
 
 struct PreparedSegment {
+    identity: Option<PreparationTicket>,
+    source_proof: Option<crate::source_versions::SourceProof>,
     revision: u64,
     seek_serial: u64,
     pcm: Arc<RenderedClip>,
@@ -1001,9 +1055,82 @@ impl PendingFallback {
 
 impl PreparedSegment {
     fn is_current(&self, owner: &SeekPreparation, slot: &SessionClipPrep, window: usize) -> bool {
-        self.seek_serial == owner.serial
-            && self.revision == slot.revision
+        self.revision == slot.revision
             && slot.windows.get(window).is_some_and(|w| w.state == WindowState::Ready)
+            && self.identity.as_ref().map_or(self.seek_serial == owner.serial, |ticket| {
+                ticket.epoch == owner.preparation_epoch
+                    && ticket.identity == window_preparation_identity(ticket.identity.session_incarnation,
+                        slot, window, clip_start_frame(slot.clip.display.from), ticket.identity.source.clone())
+                    && self.pcm.l.len() as u64 == ticket.identity.pcm.expected_frames
+                    && self.pcm.r.len() as u64 == ticket.identity.pcm.expected_frames
+            })
+    }
+
+    /// Called while the owner, plan and slot locks are held at the worker
+    /// boundary. Retention alone never authorizes adoption into another plan.
+    fn is_adoptable(
+        &self, session: u64, local_generation: u64, current_generation: u64,
+        owner: &SeekPreparation, slot: &SessionClipPrep, window: usize,
+    ) -> bool {
+        local_generation == current_generation
+            && self.identity.as_ref().is_some_and(|ticket|
+                ticket.identity.session_incarnation == session
+                    && self.source_proof.as_ref().is_some_and(|proof|
+                        proof.digest == ticket.identity.source.content_digest && proof.try_hold().is_some()))
+            && self.is_current(owner, slot, window)
+    }
+}
+
+fn preparation_render_inputs(slot: &SessionClipPrep) -> RenderInputs {
+    // The snapshot is immutable within a session. Mutable clip/effect inputs
+    // are captured in full, including gain, fades and effect order/parameters.
+    RenderInputs::from_resolved(&serde_json::json!({
+        "clip": slot.clip, "effects": slot.effects, "render_contract": 1
+    }))
+}
+
+fn window_source_version(clip: &ExportClip, assets_dir: &Path) -> Option<(SourceVersion, crate::source_versions::SourceProof)> {
+    let src = clip.details.get("src")?.as_str()?;
+    let native = clip.details.get("nativePath").or_else(|| clip.details.get("native_path"))
+        .and_then(|value| value.as_str());
+    let path = ner_decoder::resolve_media_path(src, native, assets_dir)?;
+    let proof = crate::source_versions::verified_source(&path)?;
+    let stream = clip.details.get("audioStreamOrdinal").and_then(|v| v.as_u64())
+        .and_then(|v| u32::try_from(v).ok()).unwrap_or(u32::MAX);
+    Some((SourceVersion {
+        asset_id: path.to_string_lossy().into_owned(),
+        content_digest: proof.digest,
+        stream_index: stream,
+    }, proof))
+}
+
+fn window_preparation_identity(
+    session: u64, slot: &SessionClipPrep, window: usize, timeline_start: u64, source: SourceVersion,
+) -> PreparationIdentity {
+    let seg_start = window as f64 * WINDOW_MS;
+    let seg_end = (seg_start + WINDOW_MS).min((slot.clip.trim.to - slot.clip.trim.from).max(0.0));
+    let frames = |ms: f64| (ms.max(0.0) * SESSION_RATE as f64 / 1000.0).round() as u64;
+    let source_start = slot.clip.trim.from + seg_start;
+    let source_end = slot.clip.trim.from + seg_end;
+    let start = timeline_start.saturating_add((window as u64).saturating_mul(WINDOW_FRAMES));
+    PreparationIdentity {
+        session_incarnation: session,
+        clip_id: slot.clip_id.clone(),
+        source,
+        render_inputs: preparation_render_inputs(slot),
+        mapping: WindowMapping {
+            window_index: window, timeline_start: start,
+            timeline_end: start.saturating_add(frames(seg_end - seg_start)),
+            source_start: frames(source_start), source_end: frames(source_end),
+            decode_start: frames((source_start - WINDOW_PAD_MS).max(slot.clip.trim.from)),
+            decode_end: frames((source_end + WINDOW_PAD_MS).min(slot.clip.trim.to)),
+            mapping_version: 1,
+        },
+        pcm: PcmLayout {
+            sample_rate: SESSION_RATE, channel_layout: "stereo".into(),
+            representation: "f32-planar".into(), expected_frames: frames(seg_end - seg_start),
+            resampler: "session-mixer-v1".into(),
+        },
     }
 }
 
@@ -1376,6 +1503,7 @@ fn prep_worker_main(
     assets_dir: std::path::PathBuf,
 ) {
     let snapshot_end = snapshot_end_frame(&snapshot);
+    let mut deferred = HashMap::<PrepJob, std::time::Instant>::new();
     loop {
         if prep_shared.shutdown.load(Ordering::Relaxed) {
             return;
@@ -1405,7 +1533,15 @@ fn prep_worker_main(
             // a seek during preparation pulls its region to the front.
             let mut items: Vec<PrepJob> = q.drain(..).collect();
             items.sort_by_key(|&j| prep_job_rank(j, &prep_shared.start_frames, priority, anchor, handoff));
-            let first = items.remove(0);
+            let now = std::time::Instant::now();
+            deferred.retain(|_, until| *until > now);
+            let Some(index) = items.iter().position(|job| !deferred.contains_key(job)) else {
+                q.extend(items);
+                drop(q);
+                std::thread::sleep(std::time::Duration::from_millis(50));
+                continue;
+            };
+            let first = items.remove(index);
             q.extend(items);
             first
         };
@@ -1436,6 +1572,14 @@ fn prep_worker_main(
                     job, slot_idx, win_idx, revision, &prep_shared, &shared, &prep_store,
                     &snapshot, &assets_dir, priority,
                 );
+                let slots = prep_store.lock().unwrap_or_else(|p| p.into_inner());
+                if slots.get(slot_idx).is_some_and(|slot| slot.revision == revision
+                    && slot.windows.get(win_idx).is_some_and(|w| w.state == WindowState::Pending))
+                {
+                    // Verification can be pending or unavailable. Let other
+                    // windows run while this one waits for a new proof.
+                    deferred.insert(job, std::time::Instant::now() + std::time::Duration::from_millis(500));
+                }
             }
             PrepJob::Clip(idx) => {
                 prep_clip_job(
@@ -1444,6 +1588,22 @@ fn prep_worker_main(
             }
         }
     }
+}
+
+// Test-only hooks run on the preparation thread. No hook exists in production.
+#[cfg(test)]
+thread_local! {
+    static PREP_PUBLICATION_TEST_HOOK: std::cell::RefCell<Option<Box<dyn Fn(&str)>>> =
+        std::cell::RefCell::new(None);
+}
+
+#[cfg(test)]
+fn prep_publication_test_boundary(boundary: &str) {
+    PREP_PUBLICATION_TEST_HOOK.with(|hook| {
+        if let Some(callback) = hook.borrow().as_ref() {
+            callback(boundary);
+        }
+    });
 }
 
 /// Phase A2: claim, prepare, fence, and adopt one window.
@@ -1460,16 +1620,25 @@ fn prep_window_job(
     assets_dir: &Path,
     priority: u64,
 ) {
+    #[cfg(test)]
+    {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while shared.test_pause_window_preparation.load(Ordering::Acquire)
+            && !prep_shared.shutdown.load(Ordering::Acquire) && std::time::Instant::now() < deadline
+        {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    }
     let window_start = prep_shared.start_frames.get(slot_idx).copied().unwrap_or(0)
         .saturating_add((win_idx as u64).saturating_mul(WINDOW_FRAMES));
-    let job_serial = {
+    let (job_serial, job_epoch) = {
         let owner = shared.seek_preparation.lock().unwrap_or_else(|p| p.into_inner());
         let live = effective_priority_frame(shared);
         if !window_required_or_near(window_start, owner.anchor, live)
             && !window_needed_for_handoff(window_start, owner.planned_handoff, live) {
             return;
         }
-        owner.serial
+        (owner.serial, owner.preparation_epoch)
     };
     // A queued job can become irrelevant while another window is decoding.
     // Leave it pending so a later seek can request it again.
@@ -1493,6 +1662,31 @@ fn prep_window_job(
         }
         (slot.clip_id.clone(), slot.clip.clone(), slot.effects.clone(), slot.windows.len())
     };
+    // Resolve content identity on the preparation thread, outside the owner
+    // and slot locks. The current serial remains the cancellation fence.
+    let identity_cancelled = || {
+        prep_shared.shutdown.load(Ordering::Acquire)
+            || shared.seek_preparation.lock().unwrap_or_else(|p| p.into_inner()).preparation_epoch != job_epoch
+    };
+    let source_version = window_source_version(&clip_def, assets_dir);
+    if identity_cancelled() {
+        shared.prep_cancellations.fetch_add(1, Ordering::Relaxed);
+        return;
+    }
+    // Do not publish an unverified window. The scheduler retries pending
+    // windows without blocking other work while verification runs.
+    if source_version.is_none() { return; }
+    let source_proof = source_version.as_ref().map(|(_, proof)| proof.clone());
+    let ticket = source_version.and_then(|(source, _)| {
+        let slots = prep_store.lock().unwrap_or_else(|p| p.into_inner());
+        let slot = slots.get(slot_idx)?;
+        (slot.clip_id == clip_id && slot.revision == revision).then(|| PreparationTicket {
+            epoch: job_epoch,
+            identity: window_preparation_identity(shared.preparation_session_id, slot, win_idx,
+                prep_shared.start_frames.get(slot_idx).copied().unwrap_or(0), source),
+        })
+    });
+    if ticket.is_none() { return; }
     let _stage_context = ner_decoder::audio_stage_trace::begin(&clip_id, win_idx, revision, job_serial);
     {
         let mut g = prep_store.lock().unwrap_or_else(|p| p.into_inner());
@@ -1515,7 +1709,11 @@ fn prep_window_job(
     if diagnostics {
         eprintln!("{}", serde_json::json!({
             "audio_event": "window_prepare_start", "session": format!("{:p}", Arc::as_ptr(shared)),
-            "clip": clip_id, "window": win_idx, "revision": revision,
+            "clip": clip_id, "window": win_idx, "revision": revision, "seek_serial": job_serial,
+            "window_start_frame": window_start,
+            "window_end_frame": window_start.saturating_add(WINDOW_FRAMES),
+            "unix_ms": std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+                .ok().map(|d| d.as_secs_f64() * 1000.0),
             "generation": shared.generation.load(Ordering::Relaxed),
             "priority_frame": priority,
             "source_start_ms": (clip_def.trim.from + win_idx as f64 * WINDOW_MS - WINDOW_PAD_MS).max(clip_def.trim.from),
@@ -1536,12 +1734,68 @@ fn prep_window_job(
     }
     let t0 = std::time::Instant::now();
     let cancelled = std::cell::Cell::new(false);
+    // Opt-in worker diagnostics only. Keep the last eligible observation so a
+    // cancellation can be correlated with plan generation and handoff changes.
+    #[derive(Clone, Copy, serde::Serialize)]
+    struct CancelObservation {
+        elapsed_ms: f64,
+        generation: u64,
+        job_serial: u64,
+        owner_serial: u64,
+        shutdown: bool,
+        window_start: u64,
+        window_end: u64,
+        live_frame: u64,
+        priority_frame: u64,
+        anchor: Option<u64>,
+        planned_handoff: Option<u64>,
+        near_at_observed_priority: bool,
+        handoff_at_observed_priority: bool,
+        near_evaluated: Option<bool>,
+        handoff_evaluated: Option<bool>,
+    }
+    let last_eligible = std::cell::Cell::new(None::<CancelObservation>);
     let cancel = || {
         let owner = shared.seek_preparation.lock().unwrap_or_else(|p| p.into_inner());
-        let obsolete = prep_shared.shutdown.load(Ordering::Relaxed)
-            || owner.serial != job_serial
-            || !(window_required_or_near(window_start, owner.anchor, effective_priority_frame(shared))
-                || window_needed_for_handoff(window_start, owner.planned_handoff, effective_priority_frame(shared)));
+        let shutdown = prep_shared.shutdown.load(Ordering::Relaxed);
+        let serial_changed = owner.preparation_epoch != job_epoch;
+        let mut near_evaluated = None;
+        let mut handoff_evaluated = None;
+        let mut near_priority = None;
+        // Preserve the original short-circuit evaluation and separate priority reads.
+        let obsolete = shutdown || serial_changed || {
+            let priority = effective_priority_frame(shared);
+            near_priority = Some(priority);
+            let near = window_required_or_near(window_start, owner.anchor, priority);
+            near_evaluated = Some(near);
+            !near && {
+                let handoff = window_needed_for_handoff(
+                    window_start, owner.planned_handoff, effective_priority_frame(shared),
+                );
+                handoff_evaluated = Some(handoff);
+                !handoff
+            }
+        };
+        let observation = if diagnostics && !cancelled.get() {
+            let priority = near_priority.unwrap_or_else(|| effective_priority_frame(shared));
+            Some(CancelObservation {
+                elapsed_ms: t0.elapsed().as_secs_f64() * 1000.0,
+                generation: shared.generation.load(Ordering::Acquire),
+                job_serial,
+                owner_serial: owner.serial,
+                shutdown,
+                window_start,
+                window_end: window_start.saturating_add(WINDOW_FRAMES),
+                live_frame: shared.consumed_source_frames(),
+                priority_frame: priority,
+                anchor: owner.anchor,
+                planned_handoff: owner.planned_handoff,
+                near_at_observed_priority: window_required_or_near(window_start, owner.anchor, priority),
+                handoff_at_observed_priority: window_needed_for_handoff(window_start, owner.planned_handoff, priority),
+                near_evaluated,
+                handoff_evaluated,
+            })
+        } else { None };
         if obsolete && !cancelled.get() && shared.trace.is_some() {
             shared.trace_event(11, crate::audio_trace::Event {
                 generation: prep_generation, clip: crate::audio_trace::clip_key(&clip_id),
@@ -1552,9 +1806,17 @@ fn prep_window_job(
             eprintln!("{}", serde_json::json!({
                 "audio_event": "window_prepare_cancel", "clip": clip_id,
                 "window": win_idx, "revision": revision,
+                "seek_serial": job_serial,
+                "reason": if shutdown { "shutdown" } else if serial_changed { "seek_serial_changed" } else { "window_ineligible" },
+                "previous_eligible": last_eligible.get(), "current": observation,
+                "unix_ms": std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+                    .ok().map(|d| d.as_secs_f64() * 1000.0),
                 "elapsed_ms": t0.elapsed().as_secs_f64() * 1000.0,
                 "priority_frame": effective_priority_frame(shared)
             }));
+        }
+        if !obsolete {
+            if let Some(observation) = observation { last_eligible.set(Some(observation)); }
         }
         cancelled.set(cancelled.get() || obsolete);
         cancelled.get()
@@ -1565,6 +1827,8 @@ fn prep_window_job(
             snapshot, &clip_def, assets_dir, win_idx, total_windows, &overlay_effects, &cancel,
         )
     };
+    #[cfg(test)]
+    prep_publication_test_boundary("render_complete");
     let elapsed = t0.elapsed();
     let _publication_stage = ner_decoder::audio_stage_trace::stage("readiness_publication_and_retention");
     if diagnostics {
@@ -1577,10 +1841,19 @@ fn prep_window_job(
         }));
     }
     let was_cancelled = cancel();
+    // Recheck the source before entering the publication critical section.
+    // A missing identity retains the legacy serial-only path.
+    let current_source = ticket.as_ref().and_then(|_| window_source_version(&clip_def, assets_dir))
+        .map(|(source, _)| source);
     // Serialize the final ownership check, cache admission and pending
     // publication with seek changes and positioned-plan publication.
     let owner = shared.seek_preparation.lock().unwrap_or_else(|p| p.into_inner());
-    if was_cancelled || owner.serial != job_serial
+    let source_guard = source_proof.as_ref().and_then(|proof| proof.try_hold());
+    #[cfg(test)]
+    prep_publication_test_boundary("publication_owner_locked");
+    if was_cancelled || owner.preparation_epoch != job_epoch
+        || (ticket.is_some() && source_guard.is_none())
+        || ticket.as_ref().is_some_and(|t| current_source.as_ref() != Some(&t.identity.source))
         || prep_shared.shutdown.load(Ordering::Acquire)
         || !(window_required_or_near(window_start, owner.anchor, effective_priority_frame(shared))
             || window_needed_for_handoff(window_start, owner.planned_handoff, effective_priority_frame(shared)))
@@ -1607,7 +1880,11 @@ fn prep_window_job(
         return;
     }
     match outcome {
-        Ok(Some((dry_l, dry_r, rend_l, rend_r))) if !rend_l.is_empty() => {
+        Ok(Some((dry_l, dry_r, rend_l, rend_r))) if !rend_l.is_empty()
+            && ticket.as_ref().is_some_and(|t| {
+                let expected = t.identity.pcm.expected_frames as usize;
+                [dry_l.len(), dry_r.len(), rend_l.len(), rend_r.len()].iter().all(|&n| n == expected)
+            }) => {
             let rendered = Arc::new(RenderedClip { l: rend_l, r: rend_r });
             let dry_l = Arc::new(dry_l);
             let dry_r = Arc::new(dry_r);
@@ -1618,11 +1895,16 @@ fn prep_window_job(
             {
                 let mut g = prep_store.lock().unwrap_or_else(|p| p.into_inner());
                 match g.get_mut(slot_idx) {
-            Some(slot) if slot.clip_id == clip_id && slot.revision == revision => {
+            Some(slot) if slot.clip_id == clip_id && slot.revision == revision
+                && ticket.as_ref().is_none_or(|t| t.is_preparation_valid(owner.preparation_epoch,
+                    &window_preparation_identity(shared.preparation_session_id, slot, win_idx,
+                        prep_shared.start_frames.get(slot_idx).copied().unwrap_or(0),
+                        t.identity.source.clone()))) => {
                         if let Some(w) = slot.windows.get_mut(win_idx) {
                             w.dry_l = Arc::clone(&dry_l);
                             w.dry_r = Arc::clone(&dry_r);
                             w.rendered = Arc::clone(&rendered);
+                            w.source_proof = source_proof.clone();
                             w.state = WindowState::Ready;
                         }
                         if !slot.ready {
@@ -1647,6 +1929,18 @@ fn prep_window_job(
                 });
             }
             if fenced {
+                // A changed input without a matching revision must not leave
+                // the window permanently marked as preparing.
+                let mut slots = prep_store.lock().unwrap_or_else(|p| p.into_inner());
+                if let Some(slot) = slots.get_mut(slot_idx) {
+                    if slot.clip_id == clip_id && slot.revision == revision {
+                        if let Some(window) = slot.windows.get_mut(win_idx) {
+                            if window.state == WindowState::Preparing {
+                                window.state = WindowState::Pending;
+                            }
+                        }
+                    }
+                }
                 shared.prep_cancellations.fetch_add(1, Ordering::Relaxed);
             } else {
                 // Paused seeks and background lookahead can reuse a warm
@@ -1663,7 +1957,9 @@ fn prep_window_job(
                 }
                 if let Ok(mut m) = shared.pending_segments.lock() {
                     m.insert((clip_id.clone(), win_idx), PreparedSegment {
-                        revision, seek_serial: job_serial, pcm: Arc::clone(&rendered),
+                        identity: ticket,
+                        source_proof: source_proof.clone(),
+                        revision, seek_serial: owner.serial, pcm: Arc::clone(&rendered),
                     });
                 }
                 shared.window_prep_count.fetch_add(1, Ordering::Relaxed);
@@ -1698,6 +1994,8 @@ fn prep_window_job(
             }
         }
     }
+    // Release the lease claim before releasing the owner lock.
+    drop(source_guard);
     if let Ok(mut c) = shared.prep_current.lock() {
         if c.as_deref() == Some(clip_id.as_str()) {
             *c = None;
@@ -2054,6 +2352,7 @@ struct WorkerClipSpec {
     start_frame: u64,
     /// Session clip id (mailbox routing key).
     clip_id: String,
+    preparation_revision: u64,
     post: ClipPostPlan,
     /// Fresh rack for the live path; `None` Ã¢â€¡â€™ this clip plays fallback.
     live: Option<LiveClipSpec>,
@@ -2065,6 +2364,7 @@ struct WorkerClipSpec {
     /// segments instead of one whole-clip fallback. `segment_frames == 0`
     /// means whole-clip mode (`fallback` above is authoritative).
     segments: Vec<Arc<RenderedClip>>,
+    segment_proofs: Vec<Option<crate::source_versions::SourceProof>>,
     segment_frames: u64,
     /// Stage E: latency-compensation shift for THIS clip, in frames Ã¢â‚¬â€
     /// `max over all clips of effective latency Ã¢Ë†â€™ this clip's effective
@@ -2749,9 +3049,6 @@ impl AudioSession {
             rendered: Arc<RenderedClip>,
         }
         let mut prepared_by_sorted: HashMap<usize, SyncPrepared> = HashMap::new();
-        // PRA-08-FU1 Phase A2: synchronously prepared windows for windowed
-        // clips (sorted index -> (window index, ready window)).
-        let mut sync_windows: HashMap<usize, (usize, ClipWindow)> = HashMap::new();
         let mut pending_sorted: Vec<usize> = Vec::new();
         let mut session_pcm_bytes: usize = 0;
         let mut sync_spent: u64 = 0;
@@ -2807,49 +3104,10 @@ impl AudioSession {
                 continue;
             }
             if windowed {
-                // PRA-08-FU1 Phase A2: synchronously prepare only the
-                // window containing (or nearest to) the priority frame.
-                // All other windows prepare in the background under the
-                // retained-byte budget; no whole-clip PCM is retained.
-                let total_windows = window_count_for_clip(clip);
-                let start_frame = clip_start_frame(clip.display.from);
-                let prio_frame = clip_start_frame(priority_ms);
-                let win_idx = if prio_frame <= start_frame {
-                    0
-                } else {
-                    (((prio_frame - start_frame) / WINDOW_FRAMES) as usize)
-                        .min(total_windows.saturating_sub(1))
-                };
-                // Essential preparation is governed by the session window
-                // budget. Global reclamation must stay off this path.
-                let Some((dry_l, dry_r, rend_l, rend_r)) = prepare_audio_window(
-                    &snapshot,
-                    clip,
-                    assets_dir,
-                    win_idx,
-                    total_windows,
-                    &[],
-                )? else { continue };
-                if rend_l.is_empty() {
-                    pending_sorted.push(si);
-                    continue;
-                }
-                sync_windows.insert(
-                    si,
-                    (
-                        win_idx,
-                        ClipWindow {
-                            index: win_idx,
-                            dry_l: Arc::new(dry_l),
-                            dry_r: Arc::new(dry_r),
-                            rendered: Arc::new(RenderedClip { l: rend_l, r: rend_r }),
-                            state: WindowState::Ready,
-                        },
-                    ),
-                );
-                sync_spent = sync_spent
-                    .saturating_add(2 * WINDOW_FRAMES * SESSION_CHANNELS as u64 * 4);
-                synced_any = true;
+                // The preparation worker verifies the source before decoding
+                // even the first window. Session creation must not perform
+                // source verification I/O on the transport control path.
+                pending_sorted.push(si);
                 continue;
             }
             // Whole-clip fallback is essential for DSP that cannot be windowed.
@@ -2930,40 +3188,6 @@ impl AudioSession {
                     ),
                     windows: Vec::new(),
                     est_total_frames: 0,
-                    revision: 0,
-                });
-            } else if let Some((win_idx, ready_window)) = sync_windows.remove(&si) {
-                // PRA-08-FU1 Phase A2: windowed slot with its priority
-                // window synchronously ready; remaining windows pending.
-                start_frames.push(start_frame);
-                rt.push(SessionClipRt {
-                    clip_id: clip.id.clone(),
-                    start_frame,
-                    rendered: Arc::new(RenderedClip {
-                        l: Vec::new(),
-                        r: Vec::new(),
-                    }),
-                });
-                let total_windows = window_count_for_clip(clip);
-                let mut windows: Vec<ClipWindow> = (0..total_windows)
-                    .map(ClipWindow::pending)
-                    .collect();
-                windows[win_idx] = ready_window;
-                let est_total_frames =
-                    (((clip.trim.to - clip.trim.from).max(0.0) / 1000.0) * SESSION_RATE as f64)
-                        as u64;
-                prep_vec.push(SessionClipPrep {
-                    clip_id: clip.id.clone(),
-                    dry_l: Arc::new(Vec::new()),
-                    dry_r: Arc::new(Vec::new()),
-                    effects: clip.applied_effects.clone(),
-                    clip: clip.clone(),
-                    ready: true,
-                    failed: false,
-                    windowed: true,
-                    whole_clip_fallback: None,
-                    windows,
-                    est_total_frames,
                     revision: 0,
                 });
             } else if pending_set.contains(&si) {
@@ -3721,8 +3945,16 @@ impl AudioSession {
         let frame = (time_ms.max(0.0) * SESSION_RATE as f64 / 1000.0).round() as u64;
         {
             let mut owner = self.shared.seek_preparation.lock().unwrap_or_else(|p| p.into_inner());
+            let previous_serial = owner.serial;
             if owner.accept(frame.min(self.shared.total_frames.load(Ordering::Acquire))) {
                 self.shared.pending_segments.lock().unwrap_or_else(|p| p.into_inner()).clear();
+            }
+            if ownership_diagnostics_enabled() {
+                eprintln!("{}", serde_json::json!({
+                    "audio_event": "owner_transport_seek", "unix_ms": ownership_trace_ms(),
+                    "sequence": sequence, "target_frame": frame, "playing": playing,
+                    "previous_serial": previous_serial, "new_serial": owner.serial
+                }));
             }
             owner.live_handoff = playing.then(|| LiveHandoff {
                 frame,
@@ -3745,6 +3977,22 @@ impl AudioSession {
     /// preroll reconstruction (Stage E), so the first frame after the seek
     /// is consistent with continuous playback at the destination.
     pub fn seek_ms(&mut self, time_ms: f64) {
+        self.seek_ms_with_realign_trace(time_ms, None);
+    }
+
+    /// Capture only control-thread ownership transitions. The device callback
+    /// never enters this method. A missing context denotes an ordinary seek.
+    pub fn seek_ms_with_realign_trace(&mut self, time_ms: f64, trace: Option<RealignmentTrace>) {
+        self.seek_ms_internal(time_ms, trace, false);
+    }
+
+    /// Only the clock's non-looping, unit-rate drift correction may preserve
+    /// preparation. Ordinary transport seeks always use the invalidating path.
+    pub fn seek_ms_clock_realign(&mut self, time_ms: f64, trace: Option<RealignmentTrace>) {
+        self.seek_ms_internal(time_ms, trace, true);
+    }
+
+    fn seek_ms_internal(&mut self, time_ms: f64, trace: Option<RealignmentTrace>, preserve_preparation: bool) {
         let shared = Arc::clone(&self.shared);
         let mut owner = shared.seek_preparation.lock().unwrap_or_else(|p| p.into_inner());
         let total = self.shared.total_frames.load(Ordering::Relaxed);
@@ -3753,8 +4001,58 @@ impl AudioSession {
         // priority, so a seek into an unprepared region prepares that
         // region next instead of finishing the old queue order.
         let target = frame.min(total);
-        if owner.accept(target) {
+        let previous_serial = owner.serial;
+        let previous_anchor = owner.anchor;
+        let previous_cursor = shared.consumed_source_frames();
+        let changed = if preserve_preparation { owner.accept_clock_realign(target) } else { owner.accept(target) };
+        if changed && !preserve_preparation {
             self.shared.pending_segments.lock().unwrap_or_else(|p| p.into_inner()).clear();
+        }
+        if ownership_diagnostics_enabled() {
+            let slots = self.prep.lock().unwrap_or_else(|p| p.into_inner());
+            let windows: Vec<_> = slots.iter().enumerate().filter_map(|(i, slot)| {
+                let start = *self.prep_shared.start_frames.get(i)?;
+                let end = start.saturating_add(slot.est_total_frames);
+                let old = previous_anchor.unwrap_or(previous_cursor);
+                if !(start <= old && old < end || start <= target && target < end)
+                    && !slot.windows.iter().any(|w| w.state == WindowState::Preparing) {
+                    return None;
+                }
+                let source = slot.clip.details.get("nativePath")
+                    .or_else(|| slot.clip.details.get("native_path"))
+                    .or_else(|| slot.clip.details.get("src"))
+                    .and_then(|v| v.as_str()).map(crate::audio_trace::clip_key);
+                let selected: Vec<_> = slot.windows.iter().filter_map(|w| {
+                    let ws = start.saturating_add((w.index as u64).saturating_mul(WINDOW_FRAMES));
+                    let we = ws.saturating_add(WINDOW_FRAMES).min(end);
+                    if w.state != WindowState::Preparing && !(ws <= old && old < we)
+                        && !(ws <= target && target < we) { return None; }
+                    Some(serde_json::json!({
+                        "index": w.index, "start": ws, "end": we,
+                        "state": format!("{:?}", w.state),
+                        "rendered_frames": w.rendered.l.len(),
+                        "old_in_window": ws <= old && old < we,
+                        "new_in_window": ws <= target && target < we
+                    }))
+                }).collect();
+                Some(serde_json::json!({
+                    "clip": slot.clip_id, "source_key": source, "revision": slot.revision,
+                    "clip_start": start, "trim_from_ms": slot.clip.trim.from,
+                    "windowed": slot.windowed, "windows": selected
+                }))
+            }).collect();
+            eprintln!("{}", serde_json::json!({
+                "audio_event": "owner_seek_write", "unix_ms": ownership_trace_ms(),
+                "correlation_id": trace.map(|t| t.id),
+                "caller": if trace.is_some() { "drift_reseek" } else { "seek_ms" },
+                "reason": trace.map(|t| t.reason), "video_ms": trace.map(|t| t.video_ms),
+                "drift_ms": trace.and_then(|t| t.drift_ms), "rate": trace.map(|t| t.rate),
+                "rate_matched": trace.map(|t| t.rate_matched), "looping": trace.map(|t| t.looping),
+                "previous_serial": previous_serial, "new_serial": owner.serial,
+                "previous_anchor": previous_anchor, "previous_cursor": previous_cursor,
+                "target_frame": target, "generation": shared.generation.load(Ordering::Acquire),
+                "clips": windows
+            }));
         }
         if owner.positioned && owner.anchor == Some(target)
             && !self.is_playing() && shared.consumed_source_frames() == target
@@ -4633,13 +4931,29 @@ impl AudioSession {
             if let Some(slot) = g.get_mut(idx) {
                 if !slot.windowed {
                     if !slot.ready {
+                        let previous = owner.serial;
                         owner.invalidate();
+                        if ownership_diagnostics_enabled() {
+                            eprintln!("{}", serde_json::json!({
+                                "audio_event": "owner_audio_edit", "unix_ms": ownership_trace_ms(),
+                                "clip": slot.clip_id, "revision": slot.revision,
+                                "previous_serial": previous, "new_serial": owner.serial
+                            }));
+                        }
                         slot.failed = false;
                     }
                     slot.revision = slot.revision.wrapping_add(1);
                 }
                 if slot.windowed {
+                    let previous = owner.serial;
                     owner.invalidate();
+                    if ownership_diagnostics_enabled() {
+                        eprintln!("{}", serde_json::json!({
+                            "audio_event": "owner_audio_edit", "unix_ms": ownership_trace_ms(),
+                            "clip": slot.clip_id, "revision": slot.revision,
+                            "previous_serial": previous, "new_serial": owner.serial
+                        }));
+                    }
                     slot.revision = slot.revision.wrapping_add(1);
                     for w in slot.windows.iter_mut() {
                         if matches!(w.state, WindowState::Ready | WindowState::Preparing | WindowState::Failed) {
@@ -4876,10 +5190,17 @@ impl AudioSession {
                 fallback.frames() as u64
             };
             let segments: Vec<Arc<RenderedClip>> = if prep.windowed {
-                prep.windows.iter().map(|w| Arc::clone(&w.rendered)).collect()
+                prep.windows.iter().map(|w| if w.state == WindowState::Ready {
+                    Arc::clone(&w.rendered)
+                } else {
+                    Arc::new(RenderedClip { l: Vec::new(), r: Vec::new() })
+                }).collect()
             } else {
                 Vec::new()
             };
+            let segment_proofs = if prep.windowed {
+                prep.windows.iter().map(|w| w.source_proof.clone()).collect()
+            } else { Vec::new() };
             let segment_frames: u64 = if prep.windowed { WINDOW_FRAMES } else { 0 };
 
             let live = if prep.ready && !prep.windowed && !force_fallback && self.clip_live_eligible(prep) {
@@ -4959,6 +5280,7 @@ impl AudioSession {
             specs.push(WorkerClipSpec {
                 start_frame: entry.start_frame,
                 clip_id: prep.clip_id.clone(),
+                preparation_revision: prep.revision,
                 post: ClipPostPlan {
                     volume,
                     volume_auto,
@@ -4976,6 +5298,7 @@ impl AudioSession {
                 live,
                 fallback,
                 segments,
+                segment_proofs,
                 segment_frames,
                 alc_shift: 0,       // set below once every clip's latency is known
                 eff_latency,
@@ -5518,19 +5841,6 @@ fn window_count_for_clip(clip: &ExportClip) -> usize {
 /// is sliced off. Returns (dry_l, dry_r, rendered_l, rendered_r) slices
 /// for exactly this window's clip-local frame range. Parameter edits
 /// recorded in the slot (`overlay_effects`) are overlaid by effect id.
-fn prepare_audio_window(
-    snapshot: &ExportSnapshot,
-    clip: &ExportClip,
-    assets_dir: &Path,
-    window_index: usize,
-    total_windows: usize,
-    overlay_effects: &[Effect],
-) -> Result<Option<(Vec<f32>, Vec<f32>, Vec<f32>, Vec<f32>)>> {
-    prepare_audio_window_cancellable(
-        snapshot, clip, assets_dir, window_index, total_windows, overlay_effects, &|| false,
-    )
-}
-
 fn prepare_audio_window_cancellable(
     snapshot: &ExportSnapshot,
     clip: &ExportClip,
@@ -6426,6 +6736,72 @@ struct VolumeSlew {
     target: f64,
 }
 
+/// Validate cached windows in a plan seed while holding their leases through
+/// the caller's assignment. No filesystem calls occur on the render worker.
+fn hold_plan_window_sources<'a>(
+    proofs: &'a [Option<crate::source_versions::SourceProof>],
+    segments: &mut [Arc<RenderedClip>],
+    clip_id: &str,
+    revision: u64,
+    prep_store: &Mutex<Vec<SessionClipPrep>>,
+) -> Vec<std::sync::MutexGuard<'a, Option<std::fs::File>>> {
+    let mut leases = Vec::new();
+    let mut held: Vec<&crate::source_versions::SourceProof> = Vec::new();
+    let current = prep_store.lock().unwrap_or_else(|p| p.into_inner()).iter()
+        .any(|slot| slot.clip_id == clip_id && slot.revision == revision);
+    if !current {
+        for pcm in segments { *pcm = Arc::new(RenderedClip { l: Vec::new(), r: Vec::new() }); }
+        return leases;
+    }
+    for (wi, pcm) in segments.iter_mut().enumerate() {
+        let proof = proofs.get(wi).and_then(Option::as_ref);
+        if pcm.l.is_empty() { continue; }
+        if let Some(proof) = proof {
+            if held.iter().any(|other| proof.same_lease(other)) { continue; }
+            if let Some(lease) = proof.try_hold() {
+                leases.push(lease);
+                held.push(proof);
+                continue;
+            }
+        }
+        {
+            let mut slots = prep_store.lock().unwrap_or_else(|p| p.into_inner());
+            if let Some(slot) = slots.iter_mut().find(|s| s.clip_id == clip_id) {
+                if let Some(window) = slot.windows.get_mut(wi) {
+                    if Arc::ptr_eq(&window.rendered, pcm) { window.discard(); }
+                }
+            }
+            *pcm = Arc::new(RenderedClip { l: Vec::new(), r: Vec::new() });
+        }
+    }
+    leases
+}
+
+/// A newly positioned plan must not queue silence for an unprepared window.
+/// Check the complete first block, including clips that start inside it.
+fn plan_start_windows_ready(clips: &[LocalClip], cursor: u64, frames: usize) -> bool {
+    let end = cursor.saturating_add(frames as u64);
+    clips.iter().all(|clip| {
+        if clip.segment_frames == 0 { return true; }
+        let from = cursor.max(clip.start_frame);
+        let to = end.min(clip.start_frame.saturating_add(clip.len_frames));
+        if from >= to { return true; }
+        let mut local = from - clip.start_frame;
+        let local_end = to - clip.start_frame;
+        while local < local_end {
+            let index = (local / clip.segment_frames) as usize;
+            let within = local % clip.segment_frames;
+            let count = (local_end - local).min(clip.segment_frames - within);
+            let needed = (within + count) as usize;
+            if !clip.segments.get(index).is_some_and(|s| s.l.len() >= needed && s.r.len() >= needed) {
+                return false;
+            }
+            local += count;
+        }
+        true
+    })
+}
+
 /// Session-wide render worker: fills the ring a block at a time. Runs off the
 /// real-time path; may allocate, lock briefly, and sleep freely.
 fn render_worker_main(
@@ -6434,6 +6810,7 @@ fn render_worker_main(
     stop: Arc<AtomicBool>,
 ) {
     let mut local_gen: u64 = 0;
+    let mut awaiting_plan_start = false;
     let mut cursor: u64 = 0;
     let mut total_frames: u64 = 0;
     let mut clips: Vec<LocalClip> = Vec::new();
@@ -6496,13 +6873,22 @@ fn render_worker_main(
                     track_bufs = (0..tracks.len())
                         .map(|_| (vec![0.0f32; BLOCK_FRAMES], vec![0.0f32; BLOCK_FRAMES]))
                         .collect();
+                    // Serialize lease validation and assignment with window
+                    // publication and seek ownership changes.
+                    let seed_owner = shared.seek_preparation.lock().unwrap_or_else(|p| p.into_inner());
+                    if shared.generation.load(Ordering::Acquire) != gen { continue; }
                     clips = seed
                         .clips
                         .into_iter()
-                        .map(|spec| {
+                        .map(|mut spec| {
+                            // Plan seeds can contain cached windows as well as
+                            // pending swaps. Revalidate their leases at this
+                            // adoption boundary too, without filesystem I/O.
+                            let leases = hold_plan_window_sources(&spec.segment_proofs,
+                                &mut spec.segments, &spec.clip_id, spec.preparation_revision, &prep_store);
                             let pan_seed = spec.post.pan;
                             let track_slot = spec.track_slot;
-                            LocalClip {
+                            let clip = LocalClip {
                             start_frame: spec.start_frame,
                             len_frames: spec.post.len_frames,
                             clip_id: spec.clip_id.clone(),
@@ -6545,9 +6931,12 @@ fn render_worker_main(
                             volume_slew: None,
                             pan_current: pan_seed,
                             pan_slew: None,
-                            }
+                            };
+                            drop(leases);
+                            clip
                         })
                         .collect();
+                    drop(seed_owner);
 
                     // Ã¢â€â‚¬Ã¢â€â‚¬ Stage E: deterministic seek reconstruction Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
                     // Seeking (generation bump with pos > 0) hands the worker
@@ -6762,6 +7151,9 @@ fn render_worker_main(
                         }
                     }
                     cursor = pos;
+                    awaiting_plan_start = true;
+                    #[cfg(test)]
+                    shared.test_plan_start_waiting.store(false, Ordering::Release);
                     // Phase B: conversion state resets at every plan
                     // adoption (seek/play): fractional source position
                     // restarts exactly at the seek target, queue cleared.
@@ -6891,17 +7283,43 @@ fn render_worker_main(
             if shared.generation.load(Ordering::Acquire) != local_gen {
                 continue;
             }
-            let slots = prep_store.lock().unwrap_or_else(|p| p.into_inner());
+            let mut slots = prep_store.lock().unwrap_or_else(|p| p.into_inner());
             let segment_swaps = shared.pending_segments.lock()
                 .map(|mut m| std::mem::take(&mut *m)).unwrap_or_default();
+            // An expired proof cannot be adopted. Make that window
+            // retryable instead of leaving a Ready slot with no worker PCM.
+            for ((cid, wi), seg) in segment_swaps.iter() {
+                if seg.source_proof.as_ref().and_then(|proof| proof.try_hold()).is_none() {
+                    if let Some(slot) = slots.iter_mut().find(|slot|
+                        slot.clip_id == *cid && slot.revision == seg.revision)
+                    {
+                        if let Some(window) = slot.windows.get_mut(*wi) {
+                            if window.state == WindowState::Ready {
+                                window.state = WindowState::Pending;
+                            }
+                        }
+                    }
+                }
+            }
             for clip in clips.iter_mut() {
                 if clip.segment_frames == 0 {
                     continue;
                 }
                 for ((cid, wi), seg) in segment_swaps.iter() {
-                    let valid = slots.iter().any(|slot| slot.clip_id == *cid
-                        && seg.is_current(&owner, slot, *wi));
+                    let live = effective_priority_frame(&shared);
+                    let eligible = seg.identity.as_ref().is_some_and(|ticket| {
+                        let start = ticket.identity.mapping.timeline_start;
+                        window_required_or_near(start, owner.anchor, live)
+                            || window_needed_for_handoff(start, owner.planned_handoff, live)
+                    });
+                    let valid = eligible && slots.iter().any(|slot| slot.clip_id == *cid
+                        && seg.is_adoptable(shared.preparation_session_id, local_gen,
+                            shared.generation.load(Ordering::Acquire), &owner, slot, *wi));
                     if *cid == clip.clip_id && valid {
+                        // No filesystem work on this worker. Hold the live
+                        // lease through the actual segment assignment.
+                        let source_guard = seg.source_proof.as_ref().and_then(|proof| proof.try_hold());
+                        if source_guard.is_none() { continue; }
                         if shared.trace.is_some() {
                             shared.trace_event(6, crate::audio_trace::Event {
                                 generation: local_gen, clip: crate::audio_trace::clip_key(cid),
@@ -7097,6 +7515,16 @@ fn render_worker_main(
         if shared.generation.load(Ordering::Acquire) != local_gen {
             std::thread::sleep(std::time::Duration::from_millis(1));
             continue;
+        }
+
+        if awaiting_plan_start {
+            if !plan_start_windows_ready(&clips, cursor, n) {
+                #[cfg(test)]
+                shared.test_plan_start_waiting.store(true, Ordering::Release);
+                std::thread::sleep(std::time::Duration::from_millis(1));
+                continue;
+            }
+            awaiting_plan_start = false;
         }
 
         let t0 = std::time::Instant::now();
@@ -8081,7 +8509,7 @@ mod tests {
         owner.accept(10);
         let mut slot = seek_test_slot("a", 0.0);
         slot.windows[0].state = WindowState::Ready;
-        let seg = PreparedSegment {
+        let seg = PreparedSegment { identity: None, source_proof: None,
             revision: slot.revision, seek_serial: owner.serial,
             pcm: Arc::new(RenderedClip { l: vec![0.1], r: vec![0.1] }),
         };
@@ -8175,7 +8603,7 @@ mod tests {
         let mut guard = owner.lock().unwrap();
         guard.accept(10);
         slot.lock().unwrap().windows[0].state = WindowState::Ready;
-        let seg = PreparedSegment {
+        let seg = PreparedSegment { identity: None, source_proof: None,
             revision: 0, seek_serial: guard.serial,
             pcm: Arc::new(RenderedClip { l: vec![0.1], r: vec![0.1] }),
         };
@@ -8190,6 +8618,528 @@ mod tests {
         drop(guard);
         thread.join().unwrap();
         assert!(!seg.is_current(&owner.lock().unwrap(), &slot.lock().unwrap(), 0));
+    }
+
+    // Baseline contracts for the preparation-identity work. These exercise the
+    // current fences; they do not authorize rebinding a segment to a new seek.
+    fn wait_for_test_source_identity(path: &Path) {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
+        while crate::source_versions::verified_source(path).is_none() {
+            assert!(std::time::Instant::now() < deadline, "source verification timed out");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+    }
+    #[test]
+    fn preparation_publication_real_window_edit_orderings() {
+        use ner_protocol::resource_pressure::{SubsystemAccounting, SubsystemMemory};
+        use std::sync::mpsc;
+
+        let dir = temp_assets("real-publication-order");
+        write_wav(&dir.join("source.wav"),
+            &synthesize_sine(15_000.0, 48_000, 440.0, 660.0, 0.5), 48_000, 2).unwrap();
+        wait_for_test_source_identity(&dir.join("source.wav"));
+        let project = project_with_audio_clip(&dir, "source.wav", 15_000.0,
+            json!({"src": "source.wav", "volume": 100}));
+        let snapshot = crate::audio_export::project_to_audio_snapshot(&project);
+        for edit_first in [true, false] {
+            wait_for_test_source_identity(&dir.join("source.wav"));
+            let mut slot = seek_test_slot(&snapshot.clips[0].id, 0.0);
+            slot.clip = snapshot.clips[0].clone();
+            let slots = Arc::new(Mutex::new(vec![slot]));
+            let shared = SharedIo::new(4);
+            let prep = PrepShared {
+                queue: Mutex::new(Default::default()), start_frames: vec![0],
+                shutdown: AtomicBool::new(false), window_budget_bytes: DEFAULT_WINDOW_BUDGET_BYTES,
+                window_accounting: SubsystemAccounting::new(SubsystemMemory::AudioSession),
+                whole_accounting: SubsystemAccounting::new(SubsystemMemory::AudioSession),
+            };
+            let (at_tx, at_rx) = mpsc::channel();
+            let (resume_tx, resume_rx) = mpsc::channel();
+            let boundary = if edit_first { "render_complete" } else { "publication_owner_locked" };
+            let worker_shared = Arc::clone(&shared);
+            let worker_slots = Arc::clone(&slots);
+            let worker_snapshot = snapshot.clone();
+            let worker_dir = dir.clone();
+            let worker = std::thread::spawn(move || {
+                PREP_PUBLICATION_TEST_HOOK.with(|hook| {
+                    *hook.borrow_mut() = Some(Box::new(move |stage| {
+                        if stage == boundary {
+                            at_tx.send(()).unwrap();
+                            resume_rx.recv().unwrap();
+                        }
+                    }));
+                });
+                prep_window_job(PrepJob::Window { slot: 0, window: 0, revision: 0 },
+                    0, 0, 0, &prep, &worker_shared, &worker_slots, &worker_snapshot, &worker_dir, 0);
+            });
+            at_rx.recv_timeout(std::time::Duration::from_secs(30)).unwrap();
+            let edit_shared = Arc::clone(&shared);
+            let edit_slots = Arc::clone(&slots);
+            let (attempt_tx, attempt_rx) = mpsc::channel();
+            let edit = std::thread::spawn(move || {
+                attempt_tx.send(()).unwrap();
+                let mut owner = edit_shared.seek_preparation.lock().unwrap();
+                if !edit_first {
+                    let pending = edit_shared.pending_segments.lock().unwrap();
+                    let segment = pending.values().next().expect("real window published");
+                    let slots = edit_slots.lock().unwrap();
+                    let ticket = segment.identity.as_ref().expect("verified source ticket");
+                    assert_eq!(ticket.identity.session_incarnation, edit_shared.preparation_session_id);
+                    assert!(segment.is_current(&owner, &slots[0], 0));
+                    let generation = edit_shared.generation.load(Ordering::Acquire);
+                    assert!(segment.is_adoptable(edit_shared.preparation_session_id, generation,
+                        generation, &owner, &slots[0], 0));
+                    assert!(!segment.is_adoptable(edit_shared.preparation_session_id + 1, generation,
+                        generation, &owner, &slots[0], 0));
+                    assert!(!segment.is_adoptable(edit_shared.preparation_session_id, generation,
+                        generation + 1, &owner, &slots[0], 0));
+                    let mut realigned = SeekPreparation::default();
+                    realigned.accept(100);
+                    assert!(!segment.is_adoptable(edit_shared.preparation_session_id, generation,
+                        generation, &realigned, &slots[0], 0));
+                    let mut changed = slots[0].clone();
+                    changed.clip.details.insert("volume".into(), json!(25));
+                    assert!(!segment.is_current(&owner, &changed, 0));
+                }
+                owner.invalidate();
+                edit_slots.lock().unwrap()[0].revision += 1;
+            });
+            attempt_rx.recv().unwrap();
+            if edit_first {
+                edit.join().unwrap();
+                resume_tx.send(()).unwrap();
+                worker.join().unwrap();
+            } else {
+                resume_tx.send(()).unwrap();
+                worker.join().unwrap();
+                edit.join().unwrap();
+            }
+            let owner = shared.seek_preparation.lock().unwrap();
+            let slots = slots.lock().unwrap();
+            let pending = shared.pending_segments.lock().unwrap();
+            if edit_first {
+                assert!(pending.is_empty(), "edited work must not publish");
+            } else {
+                let segment = pending.values().next().expect("publication wins before edit");
+                assert!(!segment.is_current(&owner, &slots[0], 0), "later edit fences adoption");
+            }
+        }
+    }
+
+    #[test]
+    fn preparation_publication_rejects_replaced_source() {
+        use ner_protocol::resource_pressure::{SubsystemAccounting, SubsystemMemory};
+        let dir = temp_assets("real-publication-source");
+        let path = dir.join("source.wav");
+        write_wav(&path, &synthesize_sine(15_000.0, 48_000, 440.0, 660.0, 0.5), 48_000, 2).unwrap();
+        let original_modified = std::fs::metadata(&path).unwrap().modified().unwrap();
+        wait_for_test_source_identity(&path);
+        let project = project_with_audio_clip(&dir, "source.wav", 15_000.0,
+            json!({"src": "source.wav", "volume": 100}));
+        let snapshot = crate::audio_export::project_to_audio_snapshot(&project);
+        let mut slot = seek_test_slot(&snapshot.clips[0].id, 0.0);
+        slot.clip = snapshot.clips[0].clone();
+        let slots = Arc::new(Mutex::new(vec![slot]));
+        let shared = SharedIo::new(4);
+        let prep = PrepShared {
+            queue: Mutex::new(Default::default()), start_frames: vec![0],
+            shutdown: AtomicBool::new(false), window_budget_bytes: DEFAULT_WINDOW_BUDGET_BYTES,
+            window_accounting: SubsystemAccounting::new(SubsystemMemory::AudioSession),
+            whole_accounting: SubsystemAccounting::new(SubsystemMemory::AudioSession),
+        };
+        PREP_PUBLICATION_TEST_HOOK.with(|hook| {
+            *hook.borrow_mut() = Some(Box::new(move |stage| {
+                if stage == "render_complete" {
+                    crate::source_versions::verified_source(&path).unwrap().expire_for_test();
+                    write_wav(&path, &synthesize_sine(15_000.0, 48_000, 880.0, 990.0, 0.5), 48_000, 2).unwrap();
+                    std::fs::OpenOptions::new().write(true).open(&path).unwrap()
+                        .set_times(std::fs::FileTimes::new().set_modified(original_modified)).unwrap();
+                }
+            }));
+        });
+        prep_window_job(PrepJob::Window { slot: 0, window: 0, revision: 0 },
+            0, 0, 0, &prep, &shared, &slots, &snapshot, &dir, 0);
+        PREP_PUBLICATION_TEST_HOOK.with(|hook| *hook.borrow_mut() = None);
+        assert!(shared.pending_segments.lock().unwrap().is_empty());
+        assert_eq!(slots.lock().unwrap()[0].windows[0].state, WindowState::Pending);
+    }
+
+    #[test]
+    fn preparation_realignment_during_and_after_publication_keeps_serial_fence() {
+        use ner_protocol::resource_pressure::{SubsystemAccounting, SubsystemMemory};
+        let dir = temp_assets("real-publication-realignment");
+        write_wav(&dir.join("source.wav"), &synthesize_sine(15_000.0, 48_000, 440.0, 660.0, 0.5), 48_000, 2).unwrap();
+        wait_for_test_source_identity(&dir.join("source.wav"));
+        let project = project_with_audio_clip(&dir, "source.wav", 15_000.0,
+            json!({"src": "source.wav", "volume": 100}));
+        let snapshot = crate::audio_export::project_to_audio_snapshot(&project);
+        let mut slot = seek_test_slot(&snapshot.clips[0].id, 0.0);
+        slot.clip = snapshot.clips[0].clone();
+        let slots = Arc::new(Mutex::new(vec![slot]));
+        let shared = SharedIo::new(4);
+        shared.seek_preparation.lock().unwrap().accept(10);
+        let prep = PrepShared {
+            queue: Mutex::new(Default::default()), start_frames: vec![0],
+            shutdown: AtomicBool::new(false), window_budget_bytes: DEFAULT_WINDOW_BUDGET_BYTES,
+            window_accounting: SubsystemAccounting::new(SubsystemMemory::AudioSession),
+            whole_accounting: SubsystemAccounting::new(SubsystemMemory::AudioSession),
+        };
+        let realign = Arc::clone(&shared);
+        PREP_PUBLICATION_TEST_HOOK.with(|hook| {
+            *hook.borrow_mut() = Some(Box::new(move |stage| {
+                if stage == "render_complete" {
+                    assert!(realign.seek_preparation.lock().unwrap().accept(100));
+                }
+            }));
+        });
+        let job = PrepJob::Window { slot: 0, window: 0, revision: 0 };
+        prep_window_job(job, 0, 0, 0, &prep, &shared, &slots, &snapshot, &dir, 0);
+        PREP_PUBLICATION_TEST_HOOK.with(|hook| *hook.borrow_mut() = None);
+        assert!(shared.pending_segments.lock().unwrap().is_empty());
+        wait_for_test_source_identity(&dir.join("source.wav"));
+        prep_window_job(job, 0, 0, 0, &prep, &shared, &slots, &snapshot, &dir, 0);
+        let mut owner = shared.seek_preparation.lock().unwrap();
+        let slot_guard = slots.lock().unwrap();
+        let pending = shared.pending_segments.lock().unwrap();
+        let segment = pending.values().next().expect("second preparation published");
+        let generation = shared.generation.load(Ordering::Acquire);
+        assert!(segment.is_adoptable(shared.preparation_session_id, generation, generation, &owner, &slot_guard[0], 0));
+        // Model lease expiry followed by an external replacement between
+        // publication and adoption. No filesystem access occurs in the check.
+        segment.source_proof.as_ref().unwrap().expire_for_test();
+        write_wav(&dir.join("source.wav"), &synthesize_sine(15_000.0, 48_000, 880.0, 990.0, 0.5), 48_000, 2).unwrap();
+        assert!(!segment.is_adoptable(shared.preparation_session_id, generation, generation, &owner, &slot_guard[0], 0));
+        assert!(owner.accept(200));
+        assert!(!segment.is_adoptable(shared.preparation_session_id, generation, generation, &owner, &slot_guard[0], 0));
+        let mut seed_pcm = vec![Arc::clone(&segment.pcm)];
+        let proofs = vec![segment.source_proof.clone()];
+        drop(slot_guard);
+        let leases = hold_plan_window_sources(&proofs, &mut seed_pcm, &segment.identity.as_ref().unwrap().identity.clip_id, segment.revision, &slots);
+        assert!(leases.is_empty());
+        assert!(seed_pcm[0].l.is_empty());
+        assert_eq!(slots.lock().unwrap()[0].windows[0].state, WindowState::Pending);
+    }
+
+    #[test]
+    fn preparation_plan_seed_rejects_missing_source_proof() {
+        let mut slot = seek_test_slot("clip", 0.0);
+        slot.windows[0].state = WindowState::Ready;
+        let pcm = Arc::new(RenderedClip { l: vec![0.5], r: vec![0.5] });
+        slot.windows[0].rendered = Arc::clone(&pcm);
+        let slots = Mutex::new(vec![slot]);
+        let mut segments = vec![pcm];
+        assert!(hold_plan_window_sources(&[], &mut segments, "clip", 0, &slots).is_empty());
+        assert!(segments[0].l.is_empty());
+        assert_eq!(slots.lock().unwrap()[0].windows[0].state, WindowState::Pending);
+    }
+
+    #[test]
+    fn preparation_plan_seed_rejects_old_revision_without_discarding_new_slot() {
+        let mut slot = seek_test_slot("clip", 0.0);
+        slot.revision = 1;
+        slot.windows[0].state = WindowState::Ready;
+        let slots = Mutex::new(vec![slot]);
+        let mut segments = vec![Arc::new(RenderedClip { l: vec![0.5], r: vec![0.5] })];
+        assert!(hold_plan_window_sources(&[], &mut segments, "clip", 0, &slots).is_empty());
+        assert!(segments[0].l.is_empty());
+        assert_eq!(slots.lock().unwrap()[0].windows[0].state, WindowState::Ready);
+    }
+
+    #[test]
+    fn preparation_lifecycle_barrier_matrix() {
+        use ner_protocol::resource_pressure::{SubsystemAccounting, SubsystemMemory};
+        use std::sync::mpsc;
+        let dir = temp_assets("preparation-lifecycle-barriers");
+        let path = dir.join("source.wav");
+        write_wav(&path, &synthesize_sine(15_000.0, 48_000, 440.0, 660.0, 0.5), 48_000, 2).unwrap();
+        wait_for_test_source_identity(&path);
+        let project = project_with_audio_clip(&dir, "source.wav", 15_000.0,
+            json!({"src": "source.wav", "volume": 100}));
+        let snapshot = crate::audio_export::project_to_audio_snapshot(&project);
+        for operation in ["unchanged", "clock", "repeated_clock", "seek", "edit", "replacement"] {
+            wait_for_test_source_identity(&path);
+            let shared = SharedIo::new(4);
+            let mut slot = seek_test_slot(&snapshot.clips[0].id, 0.0);
+            slot.clip = snapshot.clips[0].clone();
+            let slots = Arc::new(Mutex::new(vec![slot]));
+            let prep = Arc::new(PrepShared {
+                queue: Mutex::new(Default::default()), start_frames: vec![0],
+                shutdown: AtomicBool::new(false), window_budget_bytes: DEFAULT_WINDOW_BUDGET_BYTES,
+                window_accounting: SubsystemAccounting::new(SubsystemMemory::AudioSession),
+                whole_accounting: SubsystemAccounting::new(SubsystemMemory::AudioSession),
+            });
+            let (at_tx, at_rx) = mpsc::channel();
+            let (resume_tx, resume_rx) = mpsc::channel();
+            let ws = Arc::clone(&shared);
+            let wp = Arc::clone(&prep);
+            let wslots = Arc::clone(&slots);
+            let snap = snapshot.clone();
+            let assets = dir.clone();
+            let worker = std::thread::spawn(move || {
+                PREP_PUBLICATION_TEST_HOOK.with(|hook| *hook.borrow_mut() = Some(Box::new(move |stage| {
+                    if stage == "render_complete" { at_tx.send(()).unwrap(); resume_rx.recv().unwrap(); }
+                })));
+                prep_window_job(PrepJob::Window { slot: 0, window: 0, revision: 0 },
+                    0, 0, 0, &wp, &ws, &wslots, &snap, &assets, 0);
+            });
+            at_rx.recv_timeout(std::time::Duration::from_secs(30)).unwrap();
+            match operation {
+                "clock" | "repeated_clock" => {
+                    let mut owner = shared.seek_preparation.lock().unwrap();
+                    owner.accept_clock_realign(100);
+                    if operation == "repeated_clock" { owner.accept_clock_realign(200); owner.accept_clock_realign(300); }
+                }
+                "seek" => { shared.seek_preparation.lock().unwrap().accept(5 * WINDOW_FRAMES); }
+                "edit" => {
+                    let mut owner = shared.seek_preparation.lock().unwrap();
+                    owner.invalidate();
+                    let mut slots = slots.lock().unwrap();
+                    slots[0].revision += 1;
+                    slots[0].clip.details.insert("volume".into(), json!(25));
+                }
+                "replacement" => {
+                    prep.shutdown.store(true, Ordering::Release);
+                    let replacement = SharedIo::new(4);
+                    assert_ne!(shared.preparation_session_id, replacement.preparation_session_id);
+                    assert!(replacement.pending_segments.lock().unwrap().is_empty());
+                }
+                _ => {}
+            }
+            resume_tx.send(()).unwrap();
+            worker.join().unwrap();
+            let pending = shared.pending_segments.lock().unwrap();
+            if matches!(operation, "unchanged" | "clock" | "repeated_clock") {
+                let seg = pending.values().next().expect("unchanged work publishes");
+                let mut owner = shared.seek_preparation.lock().unwrap();
+                let slots = slots.lock().unwrap();
+                let gen = shared.generation.load(Ordering::Acquire);
+                assert!(seg.is_adoptable(shared.preparation_session_id, gen, gen, &owner, &slots[0], 0));
+                if operation != "unchanged" {
+                    // A further realignment between publication and adoption
+                    // must still require the current plan generation.
+                    owner.accept_clock_realign(400);
+                    assert!(!seg.is_adoptable(shared.preparation_session_id, gen, gen + 1, &owner, &slots[0], 0));
+                    assert!(seg.is_adoptable(shared.preparation_session_id, gen + 1, gen + 1, &owner, &slots[0], 0));
+                    owner.accept(500);
+                    assert!(!seg.is_adoptable(shared.preparation_session_id, gen + 1, gen + 1, &owner, &slots[0], 0));
+                }
+            } else {
+                assert!(pending.is_empty(), "{operation} must fence old work under the current policy");
+            }
+        }
+    }
+
+    #[test]
+    fn preparation_lease_expiry_waits_for_adoption_guard() {
+        use std::sync::mpsc;
+        let dir = temp_assets("adoption-lease-barrier");
+        let path = dir.join("source.wav");
+        std::fs::write(&path, b"verified source").unwrap();
+        wait_for_test_source_identity(&path);
+        let proof = crate::source_versions::verified_source(&path).unwrap();
+        let expiring = proof.clone();
+        let guard = proof.try_hold().unwrap();
+        let (started_tx, started_rx) = mpsc::channel();
+        let (done_tx, done_rx) = mpsc::channel();
+        let worker = std::thread::spawn(move || {
+            started_tx.send(()).unwrap();
+            expiring.expire_for_test();
+            done_tx.send(()).unwrap();
+        });
+        started_rx.recv().unwrap();
+        assert!(done_rx.try_recv().is_err(), "lease cannot close during adoption");
+        assert!(std::fs::OpenOptions::new().write(true).open(&path).is_err());
+        drop(guard);
+        done_rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
+        worker.join().unwrap();
+        assert!(proof.try_hold().is_none());
+        assert!(std::fs::OpenOptions::new().write(true).open(&path).is_ok());
+    }
+
+    #[test]
+    fn preparation_source_replaced_between_publication_and_adoption_barrier() {
+        use ner_protocol::resource_pressure::{SubsystemAccounting, SubsystemMemory};
+        use std::sync::mpsc;
+        let dir = temp_assets("source-adoption-barrier");
+        let path = dir.join("source.wav");
+        write_wav(&path, &synthesize_sine(15_000.0, 48_000, 440.0, 660.0, 0.5), 48_000, 2).unwrap();
+        wait_for_test_source_identity(&path);
+        let project = project_with_audio_clip(&dir, "source.wav", 15_000.0,
+            json!({"src": "source.wav", "volume": 100}));
+        let snapshot = crate::audio_export::project_to_audio_snapshot(&project);
+        let mut slot = seek_test_slot(&snapshot.clips[0].id, 0.0);
+        slot.clip = snapshot.clips[0].clone();
+        let slots = Arc::new(Mutex::new(vec![slot]));
+        let shared = SharedIo::new(4);
+        let prep = PrepShared {
+            queue: Mutex::new(Default::default()), start_frames: vec![0],
+            shutdown: AtomicBool::new(false), window_budget_bytes: DEFAULT_WINDOW_BUDGET_BYTES,
+            window_accounting: SubsystemAccounting::new(SubsystemMemory::AudioSession),
+            whole_accounting: SubsystemAccounting::new(SubsystemMemory::AudioSession),
+        };
+        prep_window_job(PrepJob::Window { slot: 0, window: 0, revision: 0 },
+            0, 0, 0, &prep, &shared, &slots, &snapshot, &dir, 0);
+        let segment = shared.pending_segments.lock().unwrap().remove(&(snapshot.clips[0].id.clone(), 0)).unwrap();
+        let proof = segment.source_proof.as_ref().unwrap().clone();
+        let ws = Arc::clone(&shared);
+        let wslots = Arc::clone(&slots);
+        let (at_tx, at_rx) = mpsc::channel();
+        let (resume_tx, resume_rx) = mpsc::channel();
+        let adopter = std::thread::spawn(move || {
+            at_tx.send(()).unwrap();
+            resume_rx.recv().unwrap();
+            let owner = ws.seek_preparation.lock().unwrap();
+            let slots = wslots.lock().unwrap();
+            let gen = ws.generation.load(Ordering::Acquire);
+            segment.is_adoptable(ws.preparation_session_id, gen, gen, &owner, &slots[0], 0)
+        });
+        at_rx.recv().unwrap();
+        proof.expire_for_test();
+        write_wav(&path, &synthesize_sine(15_000.0, 48_000, 880.0, 990.0, 0.5), 48_000, 2).unwrap();
+        resume_tx.send(()).unwrap();
+        assert!(!adopter.join().unwrap(), "replaced source must not become playable");
+    }
+
+    #[test]
+    fn preparation_overlapping_windows_ready_independently_at_barrier() {
+        use std::sync::mpsc;
+        let mut a = seek_test_slot("a", 0.0);
+        let mut b = seek_test_slot("b", 0.0);
+        a.windows[1].state = WindowState::Ready;
+        b.windows[0].state = WindowState::Ready;
+        let slots = Arc::new(Mutex::new(vec![a, b]));
+        let ws = Arc::clone(&slots);
+        let (at_tx, at_rx) = mpsc::channel();
+        let (resume_tx, resume_rx) = mpsc::channel();
+        let worker = std::thread::spawn(move || {
+            at_tx.send(()).unwrap();
+            resume_rx.recv().unwrap();
+            ws.lock().unwrap()[1].windows[1].state = WindowState::Ready;
+        });
+        at_rx.recv().unwrap();
+        let frame = WINDOW_FRAMES + WINDOW_FRAMES / 2 + 1;
+        let starts = [0, WINDOW_FRAMES / 2];
+        assert_eq!(AudioSession::audio_slots_ready_at(&slots.lock().unwrap(), &starts, frame), (2, false));
+        resume_tx.send(()).unwrap();
+        worker.join().unwrap();
+        assert_eq!(AudioSession::audio_slots_ready_at(&slots.lock().unwrap(), &starts, frame), (2, true));
+    }
+
+    #[test]
+    fn preparation_contract_realignments_currently_reject_old_segments() {
+        let mut owner = SeekPreparation::default();
+        owner.accept(55 * SESSION_RATE as u64);
+        let mut slot = seek_test_slot("clip", 0.0);
+        slot.windows[2].state = WindowState::Ready;
+        let segment = PreparedSegment { identity: None, source_proof: None,
+            revision: slot.revision,
+            seek_serial: owner.serial,
+            pcm: Arc::new(RenderedClip { l: vec![0.1], r: vec![0.1] }),
+        };
+        assert!(segment.is_current(&owner, &slot, 2));
+        // A live handoff clears the pending anchor. Two subsequent cursor
+        // realignments advance the same serial used by the preparation fence.
+        owner.anchor = None;
+        assert!(owner.accept(55 * SESSION_RATE as u64 + 100));
+        assert!(!segment.is_current(&owner, &slot, 2));
+        owner.anchor = None;
+        assert!(owner.accept(55 * SESSION_RATE as u64 + 200));
+        assert!(!segment.is_current(&owner, &slot, 2));
+        assert_eq!(slot.revision, segment.revision);
+        assert_eq!(slot.windows[2].state, WindowState::Ready);
+    }
+
+    #[test]
+    fn preparation_contract_revision_and_window_state_fence_adoption() {
+        let mut owner = SeekPreparation::default();
+        owner.accept(10);
+        let mut slot = seek_test_slot("clip", 0.0);
+        slot.windows[1].state = WindowState::Ready;
+        let segment = PreparedSegment { identity: None, source_proof: None,
+            revision: slot.revision, seek_serial: owner.serial,
+            pcm: Arc::new(RenderedClip { l: vec![0.1], r: vec![0.1] }),
+        };
+        assert!(segment.is_current(&owner, &slot, 1));
+        assert!(!segment.is_current(&owner, &slot, 0));
+        slot.windows[1].state = WindowState::Evicted;
+        assert!(!segment.is_current(&owner, &slot, 1));
+        slot.windows[1].state = WindowState::Ready;
+        slot.clip.trim.from += 1000.0;
+        slot.revision += 1; // simulate the revision fence on an invalidating edit
+        assert!(!segment.is_current(&owner, &slot, 1));
+    }
+
+    #[test]
+    fn preparation_contract_publication_and_edit_both_lock_orderings() {
+        use std::sync::mpsc;
+        // Model the production owner -> slot critical section and exercise
+        // the real PreparedSegment predicate in both forced orderings.
+        for edit_first in [false, true] {
+            let mut initial_owner = SeekPreparation::default();
+            initial_owner.accept(10);
+            let mut initial_slot = seek_test_slot("clip", 0.0);
+            initial_slot.windows[0].state = WindowState::Ready;
+            let segment = PreparedSegment { identity: None, source_proof: None,
+                revision: initial_slot.revision, seek_serial: initial_owner.serial,
+                pcm: Arc::new(RenderedClip { l: vec![0.1], r: vec![0.1] }),
+            };
+            let owner = Arc::new(Mutex::new(initial_owner));
+            let slot = Arc::new(Mutex::new(initial_slot));
+            let registry = Arc::new(Mutex::new(None::<PreparedSegment>));
+            let (start_tx, start_rx) = mpsc::channel();
+            let (done_tx, done_rx) = mpsc::channel();
+            let edit_owner = Arc::clone(&owner);
+            let edit_slot = Arc::clone(&slot);
+            let edit_registry = Arc::clone(&registry);
+            let edit = std::thread::spawn(move || {
+                start_rx.recv().unwrap();
+                let mut owner = edit_owner.lock().unwrap();
+                let mut slot = edit_slot.lock().unwrap();
+                owner.invalidate();
+                slot.revision += 1;
+                *edit_registry.lock().unwrap() = None;
+                done_tx.send(()).unwrap();
+            });
+            let mut segment = Some(segment);
+            if edit_first {
+                start_tx.send(()).unwrap();
+                done_rx.recv().unwrap();
+            }
+            {
+                let owner = owner.lock().unwrap();
+                let slot = slot.lock().unwrap();
+                if segment.as_ref().unwrap().is_current(&owner, &slot, 0) {
+                    *registry.lock().unwrap() = segment.take();
+                }
+                if !edit_first {
+                    // The edit cannot acquire the owner lock until publication
+                    // has completed and this critical section is released.
+                    start_tx.send(()).unwrap();
+                    assert!(registry.lock().unwrap().is_some());
+                }
+            }
+            if !edit_first { done_rx.recv().unwrap(); }
+            edit.join().unwrap();
+            assert!(registry.lock().unwrap().is_none());
+            assert!(!segment.is_some_and(|s| s.is_current(
+                &owner.lock().unwrap(), &slot.lock().unwrap(), 0
+            )));
+        }
+    }
+
+    #[test]
+    fn preparation_contract_lookahead_does_not_imply_playback_ready() {
+        let mut a = seek_test_slot("a", 0.0);
+        let mut b = seek_test_slot("b", 2500.0);
+        a.windows[1].state = WindowState::Ready;
+        b.windows[1].state = WindowState::Ready;
+        let starts = [0, WINDOW_FRAMES / 2];
+        let target = WINDOW_FRAMES + WINDOW_FRAMES / 2 + 1;
+        assert!(window_near_priority(2 * WINDOW_FRAMES, target));
+        // A's window 1 covers the target, while B needs its window 1.
+        assert_eq!(AudioSession::audio_slots_ready_at(&[a.clone(), b.clone()], &starts, target), (2, true));
+        b.windows[1].state = WindowState::Preparing;
+        assert_eq!(AudioSession::audio_slots_ready_at(&[a, b], &starts, target), (2, false));
     }
 
     #[test]
@@ -8262,7 +9212,7 @@ mod tests {
         let serial = owner.serial;
         let mut slot = seek_test_slot("a", 0.0);
         slot.windows[0].state = WindowState::Ready;
-        let segment = PreparedSegment { revision: slot.revision, seek_serial: serial,
+        let segment = PreparedSegment { identity: None, source_proof: None, revision: slot.revision, seek_serial: serial,
             pcm: Arc::new(RenderedClip { l: vec![0.1], r: vec![0.1] }) };
         assert!(segment.is_current(&owner, &slot, 0));
         slot.revision += 1;
@@ -9454,6 +10404,72 @@ mod tests {
         }
     }
 
+    fn long_clip_pcm_stats(label: &str, actual: &[f32], expected: &[f32], start_frame: usize) {
+        let n = actual.len().min(expected.len()) / 2;
+        let mut channels = Vec::new();
+        for ch in 0..2 {
+            let mut first = None;
+            let mut max = 0.0f32;
+            let mut max_frame = 0;
+            let mut sum = 0.0f64;
+            let mut buckets = [0usize; 6];
+            let mut near_boundary = 0usize;
+            let mut elsewhere = 0usize;
+            for i in 0..n {
+                let err = (actual[2 * i + ch] - expected[2 * i + ch]).abs();
+                sum += (err as f64).powi(2);
+                if err > max { max = err; max_frame = i; }
+                if err >= 1e-3 && first.is_none() { first = Some(i); }
+                let bucket = [1e-6, 1e-4, 1e-3, 1e-2, 0.1].iter().position(|&t| err < t).unwrap_or(5);
+                buckets[bucket] += 1;
+                if err >= 1e-3 {
+                    let phase = (start_frame + i) % WINDOW_FRAMES as usize;
+                    if phase < 512 || WINDOW_FRAMES as usize - phase <= 512 { near_boundary += 1; }
+                    else { elsewhere += 1; }
+                }
+            }
+            channels.push(serde_json::json!({"channel": (["L", "R"][ch]), "first_mismatch_frame": first,
+                "max_error": max, "max_at_frame": start_frame + max_frame,
+                "max_at_seconds": (start_frame + max_frame) as f64 / SESSION_RATE as f64,
+                "rms_error": (sum / n.max(1) as f64).sqrt(), "error_buckets": buckets,
+                "mismatches_within_512_frames_of_boundary": near_boundary, "other_mismatches": elsewhere}));
+        }
+        eprintln!("LONG_CLIP_PCM {}", serde_json::json!({"stage": label, "sample_rate": SESSION_RATE,
+            "channels": 2, "start_frame": start_frame, "actual_frames": actual.len()/2,
+            "expected_frames": expected.len()/2, "channels_stats": channels}));
+    }
+
+    fn long_clip_interleave(l: &[f32], r: &[f32]) -> Vec<f32> {
+        l.iter().zip(r).flat_map(|(&l, &r)| [l, r]).collect()
+    }
+
+    #[test]
+    fn phase_a2_positioned_plan_never_queues_unprepared_start() {
+        let _cache_lock = decode_cache_test_lock();
+        let dir = temp_assets("positioned-plan-start");
+        let project = project_with_gain(&dir, "long.wav", 60_000.0, 0.0, 0.0, 100.0, 0.0, 0.0);
+        let mut session = AudioSession::create_with_window_budget(&project, &dir, 4, 0.0, 0, 8 * 1024 * 1024).unwrap();
+        session.shared.test_pause_window_preparation.store(true, Ordering::Release);
+        session.seek_ms(55_000.0);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while !session.shared.test_plan_start_waiting.load(Ordering::Acquire) && std::time::Instant::now() < deadline {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        let waited = session.shared.test_plan_start_waiting.load(Ordering::Acquire);
+        let queued = session.shared.ring.occupancy_frames();
+        session.shared.test_pause_window_preparation.store(false, Ordering::Release);
+        assert!(waited, "worker must wait for the positioned window");
+        assert_eq!(queued, 0, "unprepared source must not be published as silence");
+        assert!(poll_window_state(&session, "c1", 11, WindowState::Ready, 30));
+        session.arm_transport(true);
+        let out = session.render_into(2, 4800);
+        let snapshot = crate::audio_export::project_to_audio_snapshot(&project);
+        let mixed = ner_audio::AudioMixer::new(SESSION_RATE, SESSION_CHANNELS).render_audio(&snapshot, &dir).unwrap();
+        let base = 55 * SESSION_RATE as usize * 2;
+        let max = out.iter().zip(&mixed.samples[base..]).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
+        assert!(max < 1e-3, "positioned playback differs from reference: {max}");
+    }
+
     /// PRA-08-FU1 Phase A2: a long (60 s) clip prepares in bounded windows:
     /// only the priority window syncs, lookahead windows follow in the
     /// background, retention stays within budget + protected windows via
@@ -9468,11 +10484,8 @@ mod tests {
         let mut session =
             AudioSession::create_with_window_budget(&project, &dir, 4, 0.0, 0, 8 * 1024 * 1024)
                 .unwrap();
-        assert_eq!(
-            Some(ClipPrepState::Ready),
-            session.clip_readiness("c1"),
-            "priority window synchronously ready at install"
-        );
+        assert!(poll_window_state(&session, "c1", 0, WindowState::Ready, 30),
+            "priority window must become ready after source verification");
         let r0 = session.prep_readiness();
         assert_eq!(12, r0.window_total, "60 s / 5 s windows");
         assert!(r0.window_ready >= 1, "sync window ready at install");
@@ -9523,13 +10536,49 @@ mod tests {
             .render_audio(&snapshot, &dir)
             .unwrap();
         let base = (55_000.0 / 1000.0 * SESSION_RATE as f64) as usize * 2;
+        if let Some(evidence) = std::env::var_os("OCTAVIUS_LONG_CLIP_EVIDENCE") {
+            let evidence = std::path::PathBuf::from(evidence);
+            let mixer = ner_audio::AudioMixer::new(SESSION_RATE, SESSION_CHANNELS);
+            let clip = &snapshot.clips[0];
+            let dry = mixer.prepare_dry_clip(&snapshot, clip, &dir).unwrap().unwrap();
+            let (whole_l, whole_r) = render_clip(&dry.l, &dry.r, &dry.effects, &snapshot, clip).unwrap();
+            let wav = std::fs::read(dir.join("long.wav")).unwrap();
+            let raw: Vec<f32> = wav[44..].chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0).collect();
+            let dry_interleaved = long_clip_interleave(&dry.l, &dry.r);
+            long_clip_pcm_stats("decoder_and_resample_full_vs_wav", &dry_interleaved, &raw, 0);
+            for wi in [0usize, 1, 10, 11] {
+                let (dl, dr, rl, rr) = prepare_audio_window_cancellable(&snapshot, clip, &dir, wi, 12, &[], &|| false).unwrap().unwrap();
+                let start = wi * WINDOW_FRAMES as usize;
+                let end = (start + dl.len()).min(dry.l.len()).min(whole_l.len());
+                long_clip_pcm_stats(&format!("window_{wi}_dry_mapping_and_extraction"),
+                    &long_clip_interleave(&dl, &dr), &long_clip_interleave(&dry.l[start..end], &dry.r[start..end]), start);
+                long_clip_pcm_stats(&format!("window_{wi}_rendered_clip_mix"),
+                    &long_clip_interleave(&rl, &rr), &long_clip_interleave(&whole_l[start..end], &whole_r[start..end]), start);
+            }
+            let slots = session.prep.lock().unwrap();
+            let window = &slots[0].windows[11];
+            let start = 11 * WINDOW_FRAMES as usize;
+            let count = window.rendered.l.len().min(whole_l.len() - start);
+            long_clip_pcm_stats("published_window_vs_whole_clip_mix",
+                &long_clip_interleave(&window.rendered.l, &window.rendered.r),
+                &long_clip_interleave(&whole_l[start..start+count], &whole_r[start..start+count]), start);
+            drop(slots);
+            long_clip_pcm_stats("consumed_vs_offline_reference", &out, &mixed.samples[base..base+out.len()], base/2);
+            long_clip_pcm_stats("consumed_vs_pre_master_clip", &out,
+                &long_clip_interleave(&whole_l[base/2..base/2+out.len()/2], &whole_r[base/2..base/2+out.len()/2]), base/2);
+            for (name, samples) in [("reference.f32le", mixed.samples.as_slice()), ("consumed.f32le", out.as_slice())] {
+                let bytes: Vec<u8> = samples.iter().flat_map(|s| s.to_le_bytes()).collect();
+                std::fs::write(evidence.join(name), bytes).unwrap();
+            }
+        }
         let mut max_diff = 0.0f32;
         for i in 0..out.len().min(9600) {
             max_diff = max_diff.max((out[i] - mixed.samples[base + i]).abs());
         }
         assert!(
             max_diff < 1e-3,
-            "windowed segment diverged from whole-clip render (max diff {max_diff})"
+            "windowed segment diverged from whole-clip render (max diff {max_diff}, output peak {}, first output {:?}, expected {:?}, readiness {:?})",
+            peak(&out), &out[..out.len().min(8)], &mixed.samples[base..base + 8], session.prep_readiness()
         );
 
         // Seek back to the start: window 0 is usable (retained or rebuilt).
