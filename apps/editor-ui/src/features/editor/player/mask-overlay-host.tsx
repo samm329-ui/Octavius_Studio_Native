@@ -17,13 +17,14 @@
  *     clip transform via the shared mask-dragging flag.
  */
 
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback, useMemo, useRef } from "react";
 import { useEngineSelector } from "../engine/engine-provider";
 import { selectCanvasSize, selectPlayheadTime } from "../engine/selectors";
-import type { ClipMasks, Mask } from "../engine/engine-core";
-import { engineStore } from "../engine/engine-core";
-import { updateDetails } from "../engine/commands";
+import type { Clip, ClipMasks, Mask } from "../engine/engine-core";
+import { engineStore, nanoid } from "../engine/engine-core";
+import { updateDetails, updateEffectParams } from "../engine/commands";
 import { dispatchEditorCommand } from "../bridge/dispatch-facade";
+import { createGestureBatch } from "../bridge/native-gesture-batch";
 import { useKeyframeStore } from "../store/use-keyframe-store";
 import { useMaskDrawing } from "../panels/mask-drawing-context";
 import { MaskOverlay } from "./mask-overlay";
@@ -44,20 +45,25 @@ interface ClipLike {
 }
 
 export const MaskOverlayHost: React.FC = () => {
-	const { isDrawingMode, activeMaskTarget, setMaskDragging } = useMaskDrawing();
+	const { isDrawingMode, drawingTarget, activeMaskTarget, setMaskDragging, exitDrawingMode } = useMaskDrawing();
 
-	const selectedClipId = useEngineSelector((s) => s.ui?.selection?.[0] ?? null);
+	const selectionId = useEngineSelector((s) => s.ui?.selection?.[0] ?? null);
+	const target = isDrawingMode ? drawingTarget : activeMaskTarget;
+	const selectedClipId = target?.clipId ?? selectionId;
 	const activeTool = useEngineSelector((s) => s.ui?.activeTool ?? "select");
 	const canvas = useEngineSelector(selectCanvasSize);
 	const clip = useEngineSelector((s) =>
-		selectedClipId ? ((s.clips?.[selectedClipId] as ClipLike | undefined) ?? null) : null,
+		selectedClipId ? ((s.clips?.[selectedClipId] as Clip | undefined) ?? null) : null,
 	);
+	const effectId = target?.effectId;
+	const effect = effectId ? clip?.appliedEffects?.find((item) => item.id === effectId) : undefined;
 
 	// Keyframe mutations re-render the overlay (the tracked path is sampled
 	// imperatively, so the subscription is the only change signal).
 	const { keyframesByClip } = useKeyframeStore();
 
-	const hasPathAnim = (clip?.details?.masks?.masks ?? []).some(
+	const masks: ClipMasks | null = effectId ? ((effect?.params?.effectMasks as ClipMasks | undefined) ?? null) : ((clip?.details?.masks as ClipMasks | undefined) ?? null);
+	const hasPathAnim = (masks?.masks ?? []).some(
 		(m) => (m.pathKeyframes?.length ?? 0) > 0,
 	);
 	const trackable = !!selectedClipId && (hasAnyMaskTrack(selectedClipId) || hasPathAnim);
@@ -69,7 +75,6 @@ export const MaskOverlayHost: React.FC = () => {
 		{ skipPlayhead: false },
 	);
 
-	const masks = clip?.details?.masks ?? null;
 	const localMs = Math.max(0, playhead - (clip?.display?.from ?? 0));
 
 	const displayMasks = useMemo<ClipMasks | null>(() => {
@@ -101,10 +106,27 @@ export const MaskOverlayHost: React.FC = () => {
 	const commitMasks = useCallback(
 		(next: ClipMasks) => {
 			if (!selectedClipId) return;
-			void dispatchEditorCommand(updateDetails(selectedClipId, { masks: next }));
+			if (effectId) {
+				if (effect) void dispatchEditorCommand(updateEffectParams(selectedClipId, effectId, { ...effect.params, effectMasks: next }));
+			} else {
+				void dispatchEditorCommand(updateDetails(selectedClipId, { masks: next }));
+			}
 		},
-		[selectedClipId],
+		[selectedClipId, effectId, effect],
 	);
+
+	const handleMaskCreate = useCallback((draft: Partial<Mask>) => {
+		if (!selectedClipId || (effectId && !effect)) return;
+		const id = nanoid();
+		const mask: Mask = {
+			id, name: "Custom Mask", enabled: true, type: "custom", shape: "polygon",
+			centerX: 0, centerY: 0, radiusX: 0, radiusY: 0, x: 0, y: 0, width: 0, height: 0,
+			cornerRadius: 0, points: [], closed: true, feather: 0, opacity: 100, expansion: 0,
+			inverted: false, ...draft,
+		};
+		commitMasks({ masks: [...(masks?.masks ?? []), mask], activeMaskId: id });
+		exitDrawingMode();
+	}, [selectedClipId, effectId, effect, masks, commitMasks, exitDrawingMode]);
 
 	const handleMaskChange = useCallback(
 		(maskId: string, updates: Partial<Mask>) => {
@@ -159,21 +181,30 @@ export const MaskOverlayHost: React.FC = () => {
 		[selectedClipId, masks, commitMasks],
 	);
 
+	const gesture = useMemo(() => createGestureBatch(), []);
+	const beforeDrag = useRef<ReturnType<typeof engineStore.captureForBatch> | undefined>(undefined);
 	const handleDragStart = useCallback(() => {
-		engineStore.beginBatch();
+		beforeDrag.current = engineStore.captureForBatch();
+		gesture.begin();
 		setMaskDragging(true);
-	}, [setMaskDragging]);
+	}, [gesture, setMaskDragging]);
 
 	const handleDragEnd = useCallback(() => {
-		engineStore.endBatch("Edit mask");
+		gesture.end("Edit mask");
+		beforeDrag.current = undefined;
 		setMaskDragging(false);
-	}, [setMaskDragging]);
+	}, [gesture, setMaskDragging]);
+	const handleDragCancel = useCallback(() => {
+		gesture.cancel(beforeDrag.current);
+		beforeDrag.current = undefined;
+		setMaskDragging(false);
+	}, [gesture, setMaskDragging]);
 
 	// Drafting tools own the pointer while active; effect masks are edited by
 	// their own inspector target (this overlay is the clip-level surface).
-	const drafting = isDrawingMode || activeTool === "pen" || activeTool === "rectangle";
-	if (!selectedClipId || !displayMasks || displayMasks.masks.length === 0) return null;
-	if (drafting || activeMaskTarget?.effectId) return null;
+	const drafting = isDrawingMode || activeTool === "pen";
+	if (!selectedClipId || (effectId && !effect)) return null;
+	if (!drafting && (!displayMasks || displayMasks.masks.length === 0)) return null;
 
 	return (
 		<MaskOverlay
@@ -181,11 +212,15 @@ export const MaskOverlayHost: React.FC = () => {
 			canvasWidth={canvas.width}
 			canvasHeight={canvas.height}
 			selectedClipId={selectedClipId}
+			isDrawingMode={drafting}
+			onMaskCreate={handleMaskCreate}
+			onDrawingCancel={exitDrawingMode}
 			onMaskChange={handleMaskChange}
 			onMaskDelete={handleMaskDelete}
 			onMaskSelect={handleMaskSelect}
 			onMaskDragStart={handleDragStart}
 			onMaskDragEnd={handleDragEnd}
+			onMaskDragCancel={handleDragCancel}
 		/>
 	);
 };
