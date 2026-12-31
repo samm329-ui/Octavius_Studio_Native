@@ -106,7 +106,9 @@ export const MaskTrackControls: React.FC<MaskTrackControlsProps> = ({ clipId, ma
 								...mask,
 								matteSetId: outcome.matteSetId,
 								matteVersion: outcome.matteVersion,
+							matteStorage: "native",
 								matteTimeDomain: "clip",
+							mattePtsUs: undefined,
 							});
 						}
 						const confidence =
