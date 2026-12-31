@@ -12,6 +12,10 @@
 pub mod audio_chain;
 pub mod audio_export;
 pub mod audio_session;
+// Preparation identity is specified independently before runtime integration.
+#[allow(dead_code)]
+mod preparation_identity;
+mod source_versions;
 mod audio_trace;
 pub mod audio_sink;
 pub mod param_mailbox;
