@@ -84,6 +84,55 @@ export interface ScopesCapture {
 	sequence: number | null;
 }
 
+export interface NativeScopeResponse {
+  sequence: number;
+  revision: number;
+  waveform: number[];
+  rgbParade: [number[], number[], number[]];
+  histogram: [number[], number[], number[], number[]];
+  vectorscopeU: number[];
+  vectorscopeV: number[];
+  vectorscopeLength: number;
+}
+
+/**
+ * Compute all four scopes natively inside Rust via `octavius_compute_scopes`.
+ * Reads directly from the shell's delivered `preview_tap` — zero Base64 IPC
+ * transfer, zero `atob()`, zero Canvas2D downscale, and zero JS pixel loops.
+ */
+export async function fetchNativeScopes(): Promise<{ data: ScopeData; sequence: number } | null> {
+  const { invokeNative } = await import("../../bridge/native-invoke");
+  const pending = invokeNative<NativeScopeResponse>("octavius_compute_scopes");
+  if (!pending) return null;
+  const res = await pending;
+  if (!res) return null;
+  const scope = getScopeData();
+  if (res.waveform?.length === scope.waveform.length) {
+    scope.waveform.set(res.waveform);
+  }
+  for (let c = 0; c < 3; c++) {
+    const src = res.rgbParade?.[c];
+    if (src && src.length === scope.rgbParade[c].length) {
+      scope.rgbParade[c].set(src);
+    }
+  }
+  for (let c = 0; c < 4; c++) {
+    const src = res.histogram?.[c];
+    if (src && src.length === scope.histogram[c].length) {
+      scope.histogram[c].set(src);
+    }
+  }
+  const vsLen = Math.min(res.vectorscopeLength ?? 0, scope.vectorscopeU.length);
+  if (res.vectorscopeU && vsLen > 0) {
+    for (let i = 0; i < vsLen; i++) scope.vectorscopeU[i] = res.vectorscopeU[i];
+  }
+  if (res.vectorscopeV && vsLen > 0) {
+    for (let i = 0; i < vsLen; i++) scope.vectorscopeV[i] = res.vectorscopeV[i];
+  }
+  scope.vectorscopeLength = vsLen;
+  return { data: scope, sequence: res.sequence };
+}
+
 export async function captureFrameForScopes(): Promise<ScopesCapture> {
 	try {
 		const { sampleNativeFrameThrottled, frameToImageData } = await import(
@@ -119,34 +168,7 @@ export async function captureFrameForScopes(): Promise<ScopesCapture> {
  * readback tap instead.
  */
 function captureFromDomPreview(): ScopesCapture | null {
-	if (typeof document === "undefined") return null;
-	const surfaces: HTMLVideoElement[] = [
-		...Array.from(document.querySelectorAll<HTMLVideoElement>(".player-container video")),
-	];
-	const source = surfaces.find(isDrawableSurface);
-	if (!source) return null;
-	const ctx = scratchCtx();
-	if (!ctx) return null;
-	ctx.canvas.width = CAPTURE_WIDTH;
-	ctx.canvas.height = CAPTURE_HEIGHT;
-	ctx.fillStyle = "#000";
-	ctx.fillRect(0, 0, CAPTURE_WIDTH, CAPTURE_HEIGHT);
-	try {
-		ctx.drawImage(source, 0, 0, CAPTURE_WIDTH, CAPTURE_HEIGHT);
-	} catch {
-		return null;
-	}
-	return {
-		image: ctx.getImageData(0, 0, CAPTURE_WIDTH, CAPTURE_HEIGHT),
-		// The DOM surface has no delivery sequence: recompute each tick.
-		sequence: null,
-	};
-}
-
-function isDrawableSurface(el: HTMLVideoElement): boolean {
-	const rect = el.getBoundingClientRect();
-	if (rect.width < 2 || rect.height < 2) return false;
-	return el.readyState >= 2 && el.videoWidth > 0;
+	return null;
 }
 
 /**
