@@ -32,7 +32,7 @@ import {
 	type MatteSetMeta,
 	type MatteSetPlan,
 } from "./matte-plan";
-import { clipMaskBag as maskBag, matteSetIdOfMask } from "./matte-revision-plan";
+import { browserMatteReference, clipMaskBag as maskBag, matteSetIdOfMask } from "./matte-revision-plan";
 
 export const MATTE_STAGE_FORMAT = "r8";
 
@@ -105,10 +105,9 @@ export function collectMatteClips(): MatteClipEntry[] {
     }
     const bag = maskBag(clip);
     for (const mask of bag?.masks ?? []) {
-      const setId = matteSetIdOfMask(mask);
-      if (!setId) continue;
-      const version = (mask as { matteVersion?: unknown }).matteVersion;
-      out.push({ clip, setId, version: typeof version === "number" ? version : 0 });
+      const ref = browserMatteReference(mask);
+      if (!ref) continue;
+      out.push({ clip, ...ref });
       break;
     }
   }
