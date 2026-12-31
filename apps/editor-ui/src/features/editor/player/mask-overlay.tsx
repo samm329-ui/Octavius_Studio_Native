@@ -2,6 +2,8 @@
 
 import React, { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import type { Mask, ClipMasks } from "../engine/engine-core";
+import { insertMaskPoint } from "./mask-path-split";
+import { translateMaskPoints } from "./mask-drag-geometry";
 
 interface MaskOverlayProps {
   masks: ClipMasks | null;
@@ -15,6 +17,8 @@ interface MaskOverlayProps {
   isDrawingMode?: boolean;
   onMaskDragStart?: () => void;
   onMaskDragEnd?: () => void;
+  onMaskDragCancel?: () => void;
+  onDrawingCancel?: () => void;
 }
 
 interface Point {
@@ -41,6 +45,8 @@ export const MaskOverlay: React.FC<MaskOverlayProps> = ({
   isDrawingMode = false,
   onMaskDragStart,
   onMaskDragEnd,
+  onMaskDragCancel,
+  onDrawingCancel,
 }) => {
   // ALL hooks must be at the top level - never inside conditional returns
   const [dragState, setDragState] = useState<{
@@ -58,6 +64,18 @@ export const MaskOverlay: React.FC<MaskOverlayProps> = ({
   const [drawingDrag, setDrawingDrag] = useState<{ startPos: Point; currentPos: Point } | null>(null);
 
   const svgRef = useRef<SVGSVGElement>(null);
+  const draggingRef = useRef(false);
+  const dragEndRef = useRef(onMaskDragEnd);
+  dragEndRef.current = onMaskDragEnd;
+  const dragCancelRef = useRef(onMaskDragCancel);
+  dragCancelRef.current = onMaskDragCancel;
+  const finishDrag = useCallback((cancelled = false) => {
+    if (!draggingRef.current) return;
+    draggingRef.current = false;
+    if (cancelled) dragCancelRef.current?.();
+    else dragEndRef.current?.();
+  }, []);
+  useEffect(() => () => finishDrag(true), [finishDrag]);
 
   // Multi-mask: use activeMaskId to determine which mask is selected for editing
   const allMasks = masks?.masks ?? [];
@@ -72,9 +90,20 @@ export const MaskOverlay: React.FC<MaskOverlayProps> = ({
   // Clear drawn points - cancel drawing
   const handleClearPoints = useCallback(() => {
     setDrawnPoints([]);
+    setDrawnHandles([]);
     setIsDrawing(false);
     setMousePreviewPos(null);
   }, []);
+
+  useEffect(() => {
+    if (!showDrawingMode) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+      if (event.key === "Escape") { event.preventDefault(); handleClearPoints(); setDrawingDrag(null); onDrawingCancel?.(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showDrawingMode, handleClearPoints, onDrawingCancel]);
 
   // Handle mouse leave from drawing area - hide preview line only, don't cancel
   const handleMouseLeave = useCallback(() => {
@@ -244,14 +273,14 @@ export const MaskOverlay: React.FC<MaskOverlayProps> = ({
     }
     const isOval = mask.type === "oval";
     const isCustom = mask.type === "custom";
-    const cx = mask.centerX || canvasWidth / 2;
-    const cy = mask.centerY || canvasHeight / 2;
-    let rx = mask.radiusX || canvasWidth * 0.3;
-    let ry = mask.radiusY || canvasHeight * 0.3;
-    let rectX = mask.x || cx - rx;
-    let rectY = mask.y || cy - ry;
-    let rectW = mask.width || rx * 2;
-    let rectH = mask.height || ry * 2;
+    const cx = mask.centerX ?? canvasWidth / 2;
+    const cy = mask.centerY ?? canvasHeight / 2;
+    let rx = mask.radiusX ?? canvasWidth * 0.3;
+    let ry = mask.radiusY ?? canvasHeight * 0.3;
+    let rectX = mask.x ?? cx - rx;
+    let rectY = mask.y ?? cy - ry;
+    let rectW = mask.width ?? rx * 2;
+    let rectH = mask.height ?? ry * 2;
     const expansion = mask.expansion || 0;
     rx = Math.max(0, rx + expansion);
     ry = Math.max(0, ry + expansion);
@@ -276,6 +305,8 @@ export const MaskOverlay: React.FC<MaskOverlayProps> = ({
       if (targetMaskId && targetMaskId !== activeMaskId && onMaskSelect) {
         onMaskSelect(targetMaskId);
       }
+      if (draggingRef.current) return;
+      draggingRef.current = true;
       onMaskDragStart?.();
       setDragState({
         type,
@@ -306,6 +337,19 @@ export const MaskOverlay: React.FC<MaskOverlayProps> = ({
     onMaskDragEnd?.();
   }, [onMaskDragEnd]);
 
+  useEffect(() => {
+    const cancel = () => {
+      if (dragState) {
+        setDragState(null);
+        finishDrag(true);
+      }
+      setDrawingDrag(null);
+      setMousePreviewPos(null);
+    };
+    window.addEventListener("octavius-mask-input-cancel", cancel);
+    return () => window.removeEventListener("octavius-mask-input-cancel", cancel);
+  }, [dragState, finishDrag]);
+
   // Global mouse event handlers
   useEffect(() => {
     if (!dragState || !currentMask || !svgRef.current) return;
@@ -332,11 +376,7 @@ export const MaskOverlay: React.FC<MaskOverlayProps> = ({
       if (dragState.type === "center") {
         if (currentMask.type === "custom" && currentMask.points && currentMask.points.length > 0) {
           // Custom masks: translate all points
-          updates.points = dragState.startValues.polygonPoints.map(p => ({
-            ...p,
-            x: p.x + dx,
-            y: p.y + dy,
-          }));
+          updates.points = translateMaskPoints(dragState.startValues.polygonPoints, dx, dy);
         } else if (currentMask.type === "rectangle") {
           // Rectangle masks use x/y for position
           updates.x = dragState.startValues.rectX + dx;
@@ -351,10 +391,10 @@ export const MaskOverlay: React.FC<MaskOverlayProps> = ({
         const baseRy = dragState.startValues.radiusY;
         
         if (dragState.anchorIndex === 0) {
-          const newRy = Math.max(10, baseRy + dy);
+          const newRy = Math.max(10, baseRy - dy);
           updates.radiusY = newRy;
         } else if (dragState.anchorIndex === 1) {
-          const newRx = Math.max(10, baseRx + dx);
+          const newRx = Math.max(10, baseRx - dx);
           updates.radiusX = newRx;
         } else if (dragState.anchorIndex === 2) {
           const newRy = Math.max(10, baseRy + dy);
@@ -478,7 +518,7 @@ export const MaskOverlay: React.FC<MaskOverlayProps> = ({
     const handleGlobalMouseUp = (e: MouseEvent) => {
       e.preventDefault();
       setDragState(null);
-      onMaskDragEnd?.();
+      finishDrag();
     };
 
     window.addEventListener("mousemove", handleGlobalMouseMove);
@@ -487,7 +527,7 @@ export const MaskOverlay: React.FC<MaskOverlayProps> = ({
       window.removeEventListener("mousemove", handleGlobalMouseMove);
       window.removeEventListener("mouseup", handleGlobalMouseUp);
     };
-  }, [dragState, currentMask, canvasWidth, canvasHeight, maskGeometry, onMaskChange, onMaskDragEnd]);
+  }, [dragState, currentMask, canvasWidth, canvasHeight, maskGeometry, onMaskChange, finishDrag]);
 
   // Helper: build SVG path d from points with optional bezier handles
   const buildPathD = useCallback((pts: { x: number; y: number }[], handles?: { handleIn?: { x: number; y: number }; handleOut?: { x: number; y: number } }[], closed = false) => {
@@ -538,6 +578,7 @@ export const MaskOverlay: React.FC<MaskOverlayProps> = ({
       <svg
         ref={svgRef}
         data-mask-overlay="true"
+        data-mask-drawing="true"
         className="absolute inset-0 mask-overlay-svg"
         style={{
           width: "100%",
@@ -556,7 +597,7 @@ export const MaskOverlay: React.FC<MaskOverlayProps> = ({
         onDoubleClick={handleDoubleClick}
       >
         {/* Drawing mode status bar */}
-        <rect x="0" y="0" width={canvasWidth} height="28" fill="rgba(0,0,0,0.6)" />
+        <rect data-editor-chrome="true" x="0" y="0" width={canvasWidth} height="28" fill="rgba(0,0,0,0.6)" />
         <text x="8" y="19" fill="white" fontSize="12" fontFamily="system-ui">
           DRAWING MODE — Click to place points · Double-click to close · {drawnPoints.length} point{drawnPoints.length !== 1 ? 's' : ''}
         </text>
@@ -757,6 +798,7 @@ export const MaskOverlay: React.FC<MaskOverlayProps> = ({
         {/* Clear button */}
         {drawnPoints.length > 0 && (
           <g
+            data-editor-chrome="true"
             style={{ cursor: "pointer" }}
             onClick={(e) => {
               e.stopPropagation();
@@ -903,28 +945,11 @@ export const MaskOverlay: React.FC<MaskOverlayProps> = ({
           const handleOutlineClick = (e: React.MouseEvent) => {
             if (e.altKey) return;
             const mouse = getMousePos(e);
-            let bestIdx = -1;
-            let bestDist = Infinity;
-            for (let k = 0; k < pts.length; k++) {
-              const pA = pts[k];
-              const pB = pts[(k + 1) % pts.length];
-              const l2 = Math.hypot(pB.x - pA.x, pB.y - pA.y) ** 2;
-              let t = l2 > 0 ? ((mouse.x - pA.x) * (pB.x - pA.x) + (mouse.y - pA.y) * (pB.y - pA.y)) / l2 : 0;
-              t = Math.max(0, Math.min(1, t));
-              const projX = pA.x + t * (pB.x - pA.x);
-              const projY = pA.y + t * (pB.y - pA.y);
-              const d = Math.hypot(mouse.x - projX, mouse.y - projY);
-              if (d < bestDist) {
-                bestDist = d;
-                bestIdx = k;
-              }
-            }
-            if (bestIdx >= 0 && bestDist < 20) {
+            const screenWidth = svgRef.current?.getBoundingClientRect().width ?? canvasWidth;
+            const nextPts = insertMaskPoint(pts, mouse, `pt_${Date.now()}`, 8 * canvasWidth / Math.max(1, screenWidth));
+            if (nextPts) {
               e.stopPropagation();
               e.preventDefault();
-              const newPt = { id: `pt_${Date.now()}`, x: mouse.x, y: mouse.y };
-              const nextPts = [...pts];
-              nextPts.splice(bestIdx + 1, 0, newPt);
               onMaskChange?.(currentMask.id, { points: nextPts });
             }
           };
