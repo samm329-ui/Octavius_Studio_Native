@@ -283,6 +283,9 @@ export class EngineStore {
    */
   private listeners = new Map<StoreListener, ListenerEntry>();
   private playheadSkip = new Set<StoreListener>();
+  // The hot playhead path visits only subscribers that can observe it.
+  // Keep Map iteration semantics, including subscriptions changed by a listener.
+  private playheadListeners = new Map<StoreListener, ListenerEntry>();
   private batchDepth = 0;
   private batchBefore: Project | null = null;
   private batchCheckpoints: Project[] = [];
@@ -306,15 +309,23 @@ export class EngineStore {
       count: (existing?.count ?? 0) + 1,
     });
     if (opts?.skipPlayhead) this.playheadSkip.add(listener);
+    if (this.playheadSkip.has(listener)) {
+      this.playheadListeners.delete(listener);
+    } else {
+      this.playheadListeners.set(listener, this.listeners.get(listener)!);
+    }
     _storePerf.listeners = this.listeners.size;
     return () => {
       const entry = this.listeners.get(listener);
       if (entry && entry.count > 1) {
-        this.listeners.set(listener, { ...entry, count: entry.count - 1 });
+        const updated = { ...entry, count: entry.count - 1 };
+        this.listeners.set(listener, updated);
+        if (!this.playheadSkip.has(listener)) this.playheadListeners.set(listener, updated);
         return;
       }
       this.listeners.delete(listener);
       this.playheadSkip.delete(listener);
+      this.playheadListeners.delete(listener);
       _storePerf.listeners = this.listeners.size;
     };
   }
@@ -430,8 +441,7 @@ export class EngineStore {
     const playheadOnly = command?.type === "SET_PLAYHEAD";
     const attribute = perfProbeEnabled();
     let wake = 0;
-    for (const [l, entry] of this.listeners) {
-      if (playheadOnly && this.playheadSkip.has(l)) continue;
+    for (const [l, entry] of playheadOnly ? this.playheadListeners : this.listeners) {
       const l0 = attribute ? performance.now() : 0;
       try { l(this.state, command); } catch (e) { console.error("[EngineStore]", e); }
       if (attribute) _recordListenerCost(entry.name, performance.now() - l0);
