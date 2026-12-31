@@ -35,6 +35,16 @@ export function matteSetIdOfMask(mask: unknown): string | null {
 	return typeof id === "string" && id.length > 0 ? id : null;
 }
 
+/** Browser staging is unnecessary for assets published directly by Rust. */
+export function browserMatteReference(mask: unknown): { setId: string; version: number } | null {
+  if (!mask || typeof mask !== "object") return null;
+  const ref = mask as { matteStorage?: unknown; matteVersion?: unknown };
+  if (ref.matteStorage === "native") return null;
+  const setId = matteSetIdOfMask(mask);
+  if (!setId) return null;
+  return { setId, version: typeof ref.matteVersion === "number" ? ref.matteVersion : 0 };
+}
+
 /**
  * Commands that move one clip to `version` for `setId`.
  *
