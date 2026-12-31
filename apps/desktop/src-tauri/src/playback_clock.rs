@@ -2,6 +2,36 @@
 
 use crate::*;
 
+fn realignment_trace(
+    video_ms: f64, drift_ms: Option<f64>, rate: f64, rate_matched: bool,
+    looping: bool, loop_span_ms: f64,
+) -> Option<octavius_playback::audio_session::RealignmentTrace> {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    static NEXT_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    if !*ENABLED.get_or_init(|| std::env::var_os("OCTAVIUS_AUDIO_DIAGNOSTICS").is_some()) {
+        return None;
+    }
+    let id = NEXT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let reason = if looping && drift_ms.is_some_and(|d| d > loop_span_ms * 0.5) {
+        "loop_wrap"
+    } else if rate == 1.0 || rate_matched {
+        "outside_trim_window"
+    } else {
+        "outside_unmatched_rate_window"
+    };
+    eprintln!("{}", serde_json::json!({
+        "audio_event": "drift_reseek_decision", "correlation_id": id,
+        "unix_ms": std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+            .ok().map(|d| d.as_secs_f64() * 1000.0),
+        "action": "Reseek", "reason": reason, "video_ms": video_ms,
+        "destination_ms": video_ms, "drift_ms": drift_ms, "rate": rate,
+        "rate_matched": rate_matched, "looping": looping, "loop_span_ms": loop_span_ms
+    }));
+    Some(octavius_playback::audio_session::RealignmentTrace {
+        id, reason, video_ms, drift_ms, rate, rate_matched, looping,
+    })
+}
+
 /// Publish the frame the render worker should target next, and return the key.
 ///
 /// WHY THIS IS ITS OWN FUNCTION
@@ -569,6 +599,9 @@ fn playback_clock_main(app: tauri::AppHandle, stop: tokio_util::sync::Cancellati
                                     // must not be advertised as master evidence.
                                     crate::state::transport::reseek_audio_session_to(
                                         session, video_ms,
+                                        realignment_trace(video_ms, clock_drift_ms, rate,
+                                            rate_matched, looping, loop_span_ms),
+                                        !looping && (rate - 1.0).abs() < 1e-9,
                                     );
                                 }
                             }
