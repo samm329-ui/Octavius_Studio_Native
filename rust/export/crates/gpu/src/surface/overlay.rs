@@ -19,6 +19,12 @@ pub enum OverlayShape {
         radius: f32,
         color: [f32; 4],
     },
+    Ring {
+        center: [f32; 2],
+        radius: f32,
+        width: f32,
+        color: [f32; 4],
+    },
 }
 
 #[derive(Clone, Debug, serde::Deserialize)]
@@ -174,7 +180,7 @@ fn vertices(overlay: &SurfaceOverlay, size: (u32, u32), srgb: bool) -> Vec<Verte
         triangle([p[0], p[1], p[2]], c);
         triangle([p[0], p[2], p[3]], c);
     };
-    for shape in overlay.shapes.iter().take(256) {
+    for shape in overlay.shapes.iter().take(2048) {
         match *shape {
             OverlayShape::Rect {
                 rect: [x, y, w, h],
@@ -250,6 +256,19 @@ fn vertices(overlay: &SurfaceOverlay, size: (u32, u32), srgb: bool) -> Vec<Verte
                         ],
                         color,
                     );
+                }
+            }
+            OverlayShape::Ring { center: [x, y], radius, width, color } => {
+                if ![x, y, radius, width].iter().all(|v| v.is_finite()) || radius <= 0.0 || width <= 0.0 {
+                    continue;
+                }
+                let inner = (radius - width * 0.5).max(0.0);
+                let outer = radius + width * 0.5;
+                let p = |angle: f32, r: f32| [(x + angle.cos() * r) * sx, (y + angle.sin() * r) * sy];
+                for i in 0..32 {
+                    let a = i as f32 * std::f32::consts::TAU / 32.0;
+                    let b = (i + 1) as f32 * std::f32::consts::TAU / 32.0;
+                    quad([p(a, inner), p(a, outer), p(b, outer), p(b, inner)], color);
                 }
             }
         }
