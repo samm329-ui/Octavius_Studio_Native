@@ -27,6 +27,8 @@ import {
 import { HSLEyedropperOverlay } from "../player/components/hsl-eyedropper-overlay";
 import { PreviewDrawingOverlay } from "../player/preview-drawing-overlay";
 import { MaskOverlayHost } from "../player/mask-overlay-host";
+import { NativeMaskInteraction } from "../player/native-mask-interaction";
+import type { NativeOverlay } from "./guides/native-overlay-geometry";
 import { ObjectSelectionOverlay } from "../player/object-selection-overlay";
 import Board from "./board";
 import SceneEmpty from "./empty";
@@ -79,7 +81,13 @@ const Scene = forwardRef<SceneRef, SceneProps>((props, ref) => {
 	const activeTool = useEngineSelector((s) => s.ui?.activeTool ?? "select");
 	const guides = useEngineSelector((s) => (s.ui?.guides as PreviewGuideState | undefined) ?? null);
 	const isPlaying = useEngineSelector((s) => !!s.ui?.isPlaying);
-	const { isDrawingMode, isObjectSelectionMode } = useMaskDrawing();
+	const { isDrawingMode, isObjectSelectionMode, activeMaskTarget } = useMaskDrawing();
+	const hasSelectedMasks = useEngineSelector((s) => {
+		const id = s.ui?.selection?.[0];
+		const masks = id ? s.clips?.[id]?.details?.masks as { masks?: unknown[] } | undefined : undefined;
+		return !!masks?.masks?.length;
+	});
+	const [maskOverlay, setMaskOverlay] = useState<NativeOverlay | null>(null);
 	const eyedropper = useOptionalHSLEyedropper();
 
 	// Monitor-wide display mode — owned here, pushed to the native presenter
@@ -103,13 +111,16 @@ const Scene = forwardRef<SceneRef, SceneProps>((props, ref) => {
 	// Passive guides are drawn in the native presentation pass. Interactive
 	// tools retain their existing ownership until Stage B is qualified.
 	const customGuideVisible = !!(guides?.visible && guides.customOverlay.enabled);
+	const maskInteraction = showChrome && grade === "graded" && !isObjectSelectionMode && !(eyedropper?.active ?? false) &&
+		["select", "pen", "rectangle"].includes(activeTool) &&
+		(isDrawingMode || activeTool === "pen" || activeTool === "rectangle" || !!activeMaskTarget || hasSelectedMasks);
 	const editorOwnsMonitor =
 		customGuideVisible ||
-		activeTool !== "select" ||
-		isDrawingMode ||
+		(activeTool !== "select" && !maskInteraction) ||
+		(isDrawingMode && !maskInteraction) ||
 		isObjectSelectionMode ||
 		(eyedropper?.active ?? false);
-	useNativePassiveOverlays(canvasSize, showChrome ? gridMode : "none", guides, !editorOwnsMonitor, isPlaying, zoom);
+	useNativePassiveOverlays(canvasSize, showChrome ? gridMode : "none", guides, !editorOwnsMonitor, isPlaying, zoom, maskInteraction ? maskOverlay : null);
 	const nativeSurfaceActive = useNativeSurfaceActive();
 
 	return (
@@ -180,13 +191,18 @@ const Scene = forwardRef<SceneRef, SceneProps>((props, ref) => {
 							displayMode={displayMode}
 							presenting={!editorOwnsMonitor}
 						/>
+						{nativeSurfaceActive && maskInteraction && !editorOwnsMonitor && (
+							<NativeMaskInteraction width={canvasSize.width} height={canvasSize.height} onGeometry={setMaskOverlay}>
+								{activeTool === "rectangle" ? <PreviewDrawingOverlay /> : <MaskOverlayHost />}
+							</NativeMaskInteraction>
+						)}
 						{!nativeSurfaceActive && (
 							<>
-								<PreviewDrawingOverlay
+								{activeTool === "rectangle" && <PreviewDrawingOverlay
 									containerRef={
 										playerContainerRef as React.RefObject<HTMLDivElement>
 									}
-								/>
+								/>}
 								{/* Mask select / move / resize / bezier editing over the
 								    footage — the same overlay the mask inspector drives,
 								    tracking-aware at the current playhead. */}
