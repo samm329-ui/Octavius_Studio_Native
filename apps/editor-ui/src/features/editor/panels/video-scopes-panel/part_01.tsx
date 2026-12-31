@@ -7,7 +7,13 @@ import { useEngineSelector } from "../../engine/engine-provider";
 import { setShowVideoScopes } from "../../engine/commands";
 import { usePanelSelection } from "../../editor";
 import { usePanelVisibility } from "../../panel-visibility-context";
-import { captureFrameForScopes, computeScopes, getScopeData } from "../video-scopes/compute-scopes";
+import {
+  captureFrameForScopes,
+  computeScopes,
+  fetchNativeScopes,
+  getScopeData,
+} from "../video-scopes/compute-scopes";
+import { isNativeShell } from "../../bridge/native-event-bridge";
 import {
   drawWaveform,
   drawRGBParade,
@@ -205,8 +211,43 @@ function VisibleVideoScopesPanel({ state }: { state: ReturnType<typeof useVideoS
         return;
       }
       inflight = true;
-      void captureFrameForScopes().then(({ image, sequence }) => {
+      const done = () => {
         inflight = false;
+        if (pendingCapture && running) {
+          pendingCapture = false;
+          runCapture();
+        }
+      };
+
+      if (isNativeShell()) {
+        void fetchNativeScopes()
+          .then((native) => {
+            if (!running) return;
+            if (!native) {
+              if (!paintedEmpty) {
+                paintedEmpty = true;
+                paint(getScopeData());
+              }
+            } else {
+              paintedEmpty = false;
+              if (native.sequence !== lastSequence) {
+                lastSequence = native.sequence;
+                paint(native.data);
+              }
+            }
+          })
+          .catch(() => {
+            // Busy/stale/no-frame errors keep the last painted scope frame.
+            if (!paintedEmpty && lastSequence === null && running) {
+              paintedEmpty = true;
+              paint(getScopeData());
+            }
+          })
+          .finally(done);
+        return;
+      }
+
+      void captureFrameForScopes().then(({ image, sequence }) => {
         if (!running) return;
         if (!image) {
           if (!paintedEmpty) {
@@ -220,15 +261,9 @@ function VisibleVideoScopesPanel({ state }: { state: ReturnType<typeof useVideoS
             paint(computeScopes(image));
           }
         }
-        if (pendingCapture) {
-          pendingCapture = false;
-          runCapture();
-        }
       }).catch(() => {
         // A failed capture must not permanently suppress later frame updates.
-        inflight = false;
-        pendingCapture = false;
-      });
+      }).finally(done);
     };
 
     // Initial paint / capture on mount or toggle.
