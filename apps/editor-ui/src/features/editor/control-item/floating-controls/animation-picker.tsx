@@ -9,7 +9,7 @@ import { Animation, presets } from "../../player/animated";
 import React, { useRef } from "react";
 import useLayoutStore from "../../store/use-layout-store";
 import useClickOutside from "../../hooks/useClickOutside";
-import { Easing } from "remotion";
+import { Easing } from "../../player/animated/easing";
 import { PresetName } from "../../player/animated/presets";
 import { ensureKeyframesInjected } from "../../player/animated/css-keyframes";
 import { ScrollArea } from "@/components/ui/scroll-area";
