@@ -416,9 +416,6 @@ pub struct RenderGraphExecutor {
     /// builders take `&self` because a cached pipeline is shared, which is the
     /// whole point of caching them.
     pub(crate) pipeline_builds: std::cell::Cell<usize>,
-    /// Reusable CPU staging buffer for row-aligned `write_texture` uploads,
-    /// avoiding per-frame multi-MB heap allocations on unaligned widths.
-    pub(crate) upload_scratch: std::cell::RefCell<Vec<u8>>,
     /// Bounded transient texture pool keyed by `(width, height)`.
     /// Only textures with `Arc::strong_count == 1` (not retained by
     /// `last_good_media`, `output_texture`, or `before_texture`) are returned
