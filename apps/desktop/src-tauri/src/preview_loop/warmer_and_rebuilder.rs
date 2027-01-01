@@ -226,7 +226,7 @@ pub(crate) fn spawn_decode_warmer(app: tauri::AppHandle) {
                     // Keep this reservation on the warmer thread only. The
                     // live render path never waits for admission or reclamation.
                     let _reservation = match background_warm_estimate(request.priority) {
-                        Some(bytes) => match ner_protocol::resource_pressure::try_reserve_background(bytes) {
+                        Some(bytes) => match ner_protocol::resource_pressure::reserve_background_for(ner_protocol::resource_pressure::WorkKind::PreviewWarm, bytes) {
                             Some(reservation) => Some(reservation),
                             None => {
                                 state.warm_requests.note_pressure_suppressed();
@@ -440,7 +440,16 @@ pub(crate) fn ensure_snapshot(state: &AppState) -> Option<Arc<preview_pipeline::
 
 fn publish_snapshot_for_project(state: &AppState, snapshot: preview_pipeline::RenderSnapshot) -> bool {
     let store = state.store.lock();
-    snapshot.project_epoch == store.epoch() && state.preview_snapshot.publish_monotonic(snapshot)
+    if snapshot.project_epoch != store.epoch() {
+        drop(store);
+        return false;
+    }
+    let replacement = state.preview_snapshot.replace_monotonic(snapshot);
+    drop(store);
+    let published = replacement.is_ok();
+    // Release retired or rejected resources only after releasing the Store lock.
+    drop(replacement);
+    published
 }
 
 /// Budget-scoped form (WP4.2): the caller is a still render with an absolute
@@ -494,16 +503,19 @@ pub(crate) fn ensure_snapshot_with_budget(
         // the in-flight build rather than failing the first render. Bounded
         // and polled so a wedged builder can never hang this caller.
         const JOIN_SLICE: std::time::Duration = std::time::Duration::from_millis(10);
-        const JOIN_BUDGET: std::time::Duration = std::time::Duration::from_secs(3);
+        // A still render can have a much shorter deadline than the background
+        // builder. Never spend the fixed cold-start wait beyond its budget.
+        let join_budget = budget.min(std::time::Duration::from_secs(3));
         let joined_t0 = std::time::Instant::now();
         loop {
             if let Some(current) = current_for_project() {
                 return Some(current);
             }
-            if joined_t0.elapsed() >= JOIN_BUDGET {
+            let remaining = join_budget.saturating_sub(joined_t0.elapsed());
+            if remaining.is_zero() {
                 return None;
             }
-            std::thread::sleep(JOIN_SLICE);
+            std::thread::sleep(JOIN_SLICE.min(remaining));
         }
     }
     // Released on every exit path, including supersede and build error.
@@ -515,25 +527,34 @@ pub(crate) fn ensure_snapshot_with_budget(
     // clone the `Project` into the snapshot ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â the expensive part
     // (provider open, font download) happens on this thread WITHOUT the
     // store lock.
-    let _clone_t0 = std::time::Instant::now();
+    let lock_wait_start = std::time::Instant::now();
     // F-03: stamp from the revision read immediately BEFORE the clone. The
     // clone (under the store lock) therefore always contains at least every
     // edit that revision accounts for — stamp ≤ content — so the result is
     // publishable via publish_monotonic even if edits land during the build,
     // instead of being discarded wholesale (publication starvation under
     // continuous editing).
-    let (project_arc, project_epoch, clone_revision) = {
+    let (project_arc, project_epoch, clone_revision, lock_wait_us, clone_us, lock_hold_us) = {
         // Replacement also updates asset roots and invalidates the revision
         // while holding this lifecycle gate.
         let _lifecycle = state.project_lifecycle.lock();
         let s = state.store.lock();
-        (Arc::new(s.project.clone()), s.epoch(), state.preview_snapshot.revision())
+        let locked_at = std::time::Instant::now();
+        let lock_wait_us = locked_at.duration_since(lock_wait_start).as_micros() as u64;
+        let clone_start = std::time::Instant::now();
+        let project = Arc::new(s.project.clone());
+        let clone_us = clone_start.elapsed().as_micros() as u64;
+        let epoch = s.epoch();
+        let revision = state.preview_snapshot.revision();
+        let hold_us = locked_at.elapsed().as_micros() as u64;
+        (project, epoch, revision, lock_wait_us, clone_us, hold_us)
     };
-    // Diagnostic only: the clone is the one part of a snapshot build that
-    // holds the store lock, so it is the phase that can stall the UI thread.
-    // Measured after the clone it times, and before the lock is released for
-    // the rest of the build.
-    trace_perf(state, "render-loop.project-clone", _clone_t0);
+    // Record after releasing both locks so telemetry cannot extend the critical section.
+    state.perf.record("snapshot.lock-wait", lock_wait_us);
+    state.perf.record("render-loop.project-clone", clone_us);
+    state.perf.record("snapshot.lock-hold", lock_hold_us);
+    trace_counter(state, "snapshot.build-attempt");
+    let _project_memory = state.preview_snapshot.project_memory.track(&project_arc);
     // The last valid snapshot stays servable while the rebuild runs, and its
     // font store lets the rebuild skip network work it cannot afford.
     let fallback = current_for_project();
@@ -606,6 +627,16 @@ pub(crate) fn ensure_snapshot_with_budget(
 mod tests {
     use super::*;
     use ner_protocol::resource_pressure::ResourcePressureTier;
+
+    #[test]
+    fn cold_snapshot_join_respects_zero_budget() {
+        let state = AppState::new();
+        assert!(state.preview_snapshot.try_begin_build());
+        let started = std::time::Instant::now();
+        assert!(ensure_snapshot_with_budget(&state, std::time::Duration::ZERO).is_none());
+        assert!(started.elapsed() < std::time::Duration::from_secs(2));
+        state.preview_snapshot.end_build();
+    }
 
     fn owned_test_snapshot(state: &AppState) -> preview_pipeline::RenderSnapshot {
         let store = state.store.lock();
