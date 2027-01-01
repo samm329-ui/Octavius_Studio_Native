@@ -20,7 +20,7 @@ import {
   driveNativeTransport,
 } from "@/features/editor/player/native-transport-driver";
 import { driveNativeAudio } from "@/features/editor/player/native-audio-driver";
-import { dispatchEditorCommand } from "@/features/editor/bridge/dispatch-facade";
+import { dispatchEditorCommand } from "@/features/editor/ai/runtime/scoped-dispatch";
 import { performUndo, performRedo } from "@/features/editor/bridge/native-history-actions";
 
 /** Read the project fps so frame-stepping converts ms -> frame durations. */
@@ -240,7 +240,8 @@ export function buildControlTools() {
         if (locked !== undefined) patch.locked = locked;
         if (hidden !== undefined) patch.hidden = hidden;
         if (name !== undefined) patch.name = name;
-        void dispatchEditorCommand(updateTrack(r.match.id, patch));
+        if (await dispatchEditorCommand(updateTrack(r.match.id, patch)) !== true)
+          return { ok: false, error: "Native track update was not confirmed." };
         return { ok: true, verified: true, trackId: r.match.id, patch };
       },
     }),
@@ -254,7 +255,8 @@ export function buildControlTools() {
         const bad = resolved.find((r) => !r.match);
         if (bad) return { ok: false, error: "One of the clips was not found." };
         const ids = resolved.map((r) => r.match!.id);
-        void dispatchEditorCommand(linkClips(ids));
+        if (await dispatchEditorCommand(linkClips(ids)) !== true)
+          return { ok: false, error: "Native clip linking was not confirmed." };
         return { ok: true, verified: true, linked: ids };
       },
     }),
@@ -268,7 +270,8 @@ export function buildControlTools() {
         const bad = resolved.find((r) => !r.match);
         if (bad) return { ok: false, error: "One of the clips was not found." };
         const ids = resolved.map((r) => r.match!.id);
-        void dispatchEditorCommand(unlinkClips(ids));
+        if (await dispatchEditorCommand(unlinkClips(ids)) !== true)
+          return { ok: false, error: "Native clip unlinking was not confirmed." };
         return { ok: true, verified: true, unlinked: ids };
       },
     }),
