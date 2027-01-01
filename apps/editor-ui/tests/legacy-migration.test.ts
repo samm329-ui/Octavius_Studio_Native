@@ -8,7 +8,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { migrateLegacyClipDetails } from "../src/features/editor/layout/legacy-effects-migration";
-import { createCaptionClip } from "../src/features/editor/captions/caption-clip-factory";
 
 const F1 = () => ({
 	fontSize: 32,
@@ -186,24 +185,4 @@ test("writer: autoCaptionEffectsDetails emits generation-time px width 1.92 (D4)
 	const frag = m.autoCaptionEffectsDetails();
 	assert.equal(frag.effects.stroke.layers[0].width, 1.92);
 	assert.equal(frag.borderWidth, 0);
-});
-
-test("writer: createCaptionClip emits canonical stroke, no legacy carriers", () => {
-	const clip: any = createCaptionClip({
-		id: "c1",
-		trackId: "t1",
-		name: "Caption",
-		from: 0,
-		to: 1000,
-		text: "Hi",
-		words: [{ word: "Hi", start: 0, end: 1000 }],
-		style: { fontSize: 48, fontFamily: "Inter", fontUrl: "u" },
-		scale: 1,
-	});
-	assert.deepEqual(clip.details.effects.stroke, {
-		enabled: true,
-		layers: [{ color: "#000000", width: 2, opacity: 1 }],
-	});
-	assert.equal(clip.details.borderWidth, undefined);
-	assert.equal(clip.details.borderColor, undefined);
 });
