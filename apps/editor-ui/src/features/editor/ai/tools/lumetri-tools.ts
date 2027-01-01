@@ -18,13 +18,23 @@ import {
 } from "@/features/editor/engine";
 import { resolveClipStrict, resolutionError } from "./resolve";
 import { requiresApproval } from "./approval-policy";
-import { dispatchEditorCommand } from "@/features/editor/bridge/dispatch-facade";
+import { dispatchEditorCommand } from "@/features/editor/ai/runtime/scoped-dispatch";
 
 const LUMETRI_KIND = "ocx-color-grade";
 
 function findLumetriEffect(clipId: string) {
   const clip = engineStore.getState().clips[clipId];
   return clip?.appliedEffects.find((e) => e.kind === LUMETRI_KIND || e.kind === "cc-lumetri");
+}
+
+async function upsertLumetri(clipId: string, params: Record<string, unknown>) {
+  const existing = findLumetriEffect(clipId);
+  const command = existing
+    ? updateEffectParams(clipId, existing.id, params)
+    : applyEffect(clipId, LUMETRI_KIND, params);
+  const effectId = existing?.id ?? (command.type === "APPLY_EFFECT" ? command.payload.effect.id : undefined);
+  const applied = await dispatchEditorCommand(command);
+  return { applied: applied === true, effectId: applied === true ? effectId : undefined };
 }
 
 const CurvePoint = z.object({ x: z.number().min(0).max(255), y: z.number().min(0).max(255) });
@@ -55,14 +65,8 @@ export function buildLumetriTools() {
         const r = resolveClipStrict(clipId);
         if (r.status === "ambiguous") return resolutionError(r, "clips");
         if (!r.match) return { ok: false, error: "Clip not found." };
-        const existing = findLumetriEffect(r.match.id);
-        if (existing) {
-          void dispatchEditorCommand(updateEffectParams(r.match.id, existing.id, params ?? {}));
-        } else {
-          void dispatchEditorCommand(applyEffect(r.match.id, LUMETRI_KIND, params ?? {}));
-        }
-        const after = findLumetriEffect(r.match.id);
-        return { ok: true, verified: Boolean(after), clipId: r.match.id, effectId: after?.id };
+        const result = await upsertLumetri(r.match.id, params ?? {});
+        return { ok: result.applied, verified: result.applied, clipId: r.match.id, effectId: result.effectId };
       },
     }),
 
@@ -97,8 +101,8 @@ export function buildLumetriTools() {
           current = current[keys[i]] as Record<string, unknown>;
         }
         current[keys[keys.length - 1]] = value;
-        void dispatchEditorCommand(updateEffectParams(r.match.id, existing.id, nested));
-        return { ok: true, verified: true, clipId: r.match.id, effectId: existing.id, path };
+        const applied = await dispatchEditorCommand(updateEffectParams(r.match.id, existing.id, nested));
+        return { ok: applied === true, verified: applied === true, clipId: r.match.id, effectId: existing.id, path };
       },
     }),
 
@@ -118,19 +122,11 @@ export function buildLumetriTools() {
         const r = resolveClipStrict(clipId);
         if (r.status === "ambiguous") return resolutionError(r, "clips");
         if (!r.match) return { ok: false, error: "Clip not found." };
-        let existing = findLumetriEffect(r.match.id);
-        if (!existing) {
-          void dispatchEditorCommand(applyEffect(r.match.id, LUMETRI_KIND, {}));
-          existing = findLumetriEffect(r.match.id);
-          if (!existing) return { ok: false, error: "Failed to create grading effect." };
-        }
         const sorted = [...points].sort((a, b) => a.x - b.x);
-        void dispatchEditorCommand(
-          updateEffectParams(r.match.id, existing.id, {
+        const result = await upsertLumetri(r.match.id, {
             curves: { enabled, rgbCurves: { [channel]: { enabled: true, points: sorted } } },
-          }),
-        );
-        return { ok: true, verified: true, clipId: r.match.id, channel, points: sorted };
+          });
+        return { ok: result.applied, verified: result.applied, clipId: r.match.id, channel, points: sorted };
       },
     }),
 
@@ -150,19 +146,11 @@ export function buildLumetriTools() {
         const r = resolveClipStrict(clipId);
         if (r.status === "ambiguous") return resolutionError(r, "clips");
         if (!r.match) return { ok: false, error: "Clip not found." };
-        let existing = findLumetriEffect(r.match.id);
-        if (!existing) {
-          void dispatchEditorCommand(applyEffect(r.match.id, LUMETRI_KIND, {}));
-          existing = findLumetriEffect(r.match.id);
-          if (!existing) return { ok: false, error: "Failed to create grading effect." };
-        }
         const sorted = [...points].sort((a, b) => a.x - b.x);
-        void dispatchEditorCommand(
-          updateEffectParams(r.match.id, existing.id, {
+        const result = await upsertLumetri(r.match.id, {
             curves: { hueSatCurves: { [curve]: { enabled: true, points: sorted } } },
-          }),
-        );
-        return { ok: true, verified: true, clipId: r.match.id, curve, points: sorted };
+          });
+        return { ok: result.applied, verified: result.applied, clipId: r.match.id, curve, points: sorted };
       },
     }),
 
@@ -194,12 +182,6 @@ export function buildLumetriTools() {
         const r = resolveClipStrict(clipId);
         if (r.status === "ambiguous") return resolutionError(r, "clips");
         if (!r.match) return { ok: false, error: "Clip not found." };
-        let existing = findLumetriEffect(r.match.id);
-        if (!existing) {
-          void dispatchEditorCommand(applyEffect(r.match.id, LUMETRI_KIND, {}));
-          existing = findLumetriEffect(r.match.id);
-          if (!existing) return { ok: false, error: "Failed to create grading effect." };
-        }
         const patch: Record<string, unknown> = {
           hslSecondary: {
             enabled: true,
@@ -213,8 +195,8 @@ export function buildLumetriTools() {
             correction: { enabled: true, ...(correction ?? {}) },
           },
         };
-        void dispatchEditorCommand(updateEffectParams(r.match.id, existing.id, patch));
-        return { ok: true, verified: true, clipId: r.match.id, selector: { hueRange, saturationRange, lumaRange } };
+        const result = await upsertLumetri(r.match.id, patch);
+        return { ok: result.applied, verified: result.applied, clipId: r.match.id, selector: { hueRange, saturationRange, lumaRange } };
       },
     }),
 
@@ -236,18 +218,10 @@ export function buildLumetriTools() {
         const r = resolveClipStrict(clipId);
         if (r.status === "ambiguous") return resolutionError(r, "clips");
         if (!r.match) return { ok: false, error: "Clip not found." };
-        let existing = findLumetriEffect(r.match.id);
-        if (!existing) {
-          void dispatchEditorCommand(applyEffect(r.match.id, LUMETRI_KIND, {}));
-          existing = findLumetriEffect(r.match.id);
-          if (!existing) return { ok: false, error: "Failed to create grading effect." };
-        }
-        void dispatchEditorCommand(
-          updateEffectParams(r.match.id, existing.id, {
+        const result = await upsertLumetri(r.match.id, {
             vignette: { enabled: amount !== 0, amount, midpoint, roundness, feather, invert },
-          }),
-        );
-        return { ok: true, verified: true, clipId: r.match.id, vignette: { amount, midpoint, roundness, feather, invert } };
+          });
+        return { ok: result.applied, verified: result.applied, clipId: r.match.id, vignette: { amount, midpoint, roundness, feather, invert } };
       },
     }),
 
@@ -266,8 +240,8 @@ export function buildLumetriTools() {
         if (!r.match) return { ok: false, error: "Clip not found." };
         const existing = findLumetriEffect(r.match.id);
         if (!existing) return { ok: false, error: "No color grading on this clip." };
-        void dispatchEditorCommand(resetLumetriModuleCommand(r.match.id, existing.id, module as keyof LumetriColorParams));
-        return { ok: true, verified: true, clipId: r.match.id, module };
+        const applied = await dispatchEditorCommand(resetLumetriModuleCommand(r.match.id, existing.id, module as keyof LumetriColorParams));
+        return { ok: applied === true, verified: applied === true, clipId: r.match.id, module };
       },
     }),
 
@@ -281,8 +255,8 @@ export function buildLumetriTools() {
         if (!r.match) return { ok: false, error: "Clip not found." };
         const existing = findLumetriEffect(r.match.id);
         if (!existing) return { ok: false, error: "No color grading on this clip." };
-        void dispatchEditorCommand(resetLumetriEffect(r.match.id, existing.id));
-        return { ok: true, verified: true, clipId: r.match.id, effectId: existing.id };
+        const applied = await dispatchEditorCommand(resetLumetriEffect(r.match.id, existing.id));
+        return { ok: applied === true, verified: applied === true, clipId: r.match.id, effectId: existing.id };
       },
     }),
 
@@ -298,8 +272,8 @@ export function buildLumetriTools() {
         if (!r.match) return { ok: false, error: "Clip not found." };
         const existing = findLumetriEffect(r.match.id);
         if (!existing) return { ok: false, error: "No color grading on this clip." };
-        void dispatchEditorCommand(toggleEffect(r.match.id, existing.id, enabled));
-        return { ok: true, verified: true, clipId: r.match.id, effectId: existing.id, enabled };
+        const applied = await dispatchEditorCommand(toggleEffect(r.match.id, existing.id, enabled));
+        return { ok: applied === true, verified: applied === true, clipId: r.match.id, effectId: existing.id, enabled };
       },
     }),
 
@@ -313,8 +287,8 @@ export function buildLumetriTools() {
         if (!r.match) return { ok: false, error: "Clip not found." };
         const existing = findLumetriEffect(r.match.id);
         if (!existing) return { ok: false, error: "No color grading on this clip." };
-        void dispatchEditorCommand(removeEffect(r.match.id, existing.id));
-        return { ok: true, verified: !findLumetriEffect(r.match.id), clipId: r.match.id };
+        const applied = await dispatchEditorCommand(removeEffect(r.match.id, existing.id));
+        return { ok: applied === true, verified: applied === true, clipId: r.match.id };
       },
     }),
 
