@@ -107,6 +107,7 @@ macro_rules! octavius_registered_commands {
         octavius_dispatch_batch_fenced,
         #[cfg(not(test))]
         octavius_project_envelope,
+        octavius_ripple_preview,
         #[cfg(not(test))]
         octavius_transaction_status,
         #[cfg(not(test))]
@@ -115,6 +116,14 @@ macro_rules! octavius_registered_commands {
         octavius_undo,
         #[cfg(not(test))]
         octavius_redo,
+        #[cfg(not(test))]
+        octavius_history_fenced,
+        octavius_caption_plan,
+        octavius_caption_file_plan,
+        octavius_caption_measure_plan,
+        octavius_edit_scope_begin,
+        #[cfg(not(test))]
+        octavius_edit_scope_finish,
         octavius_batch_begin,
         #[cfg(not(test))]
         octavius_batch_end,
@@ -223,12 +232,13 @@ macro_rules! octavius_registered_commands {
         octavius_audio_diagnose,
         octavius_audio_output_devices,
         octavius_audio_output_set,
-        octavius_audio_waveform_bytes,
         octavius_audio_waveform_peaks,
         octavius_audio_waveform_prepare,
         octavius_audio_analyze,
         #[cfg(not(test))]
         octavius_audio_lab_process,
+        #[cfg(not(test))]
+        octavius_timeline_spectrogram,
         #[cfg(not(test))]
         octavius_audio_lab_apply,
         #[cfg(not(test))]
@@ -306,6 +316,7 @@ macro_rules! octavius_registered_commands {
         octavius_matte_stage_abort,
         octavius_matte_preview_sync,
         octavius_mask_segment_frame,
+        #[cfg(not(test))]
         octavius_mask_store_selection_matte,
         octavius_mask_refine_matte,
         #[cfg(not(test))]
@@ -438,6 +449,7 @@ macro_rules! octavius_registered_commands {
         octavius_preview_surface_set_visible,
         #[cfg(not(test))]
         octavius_preview_surface_set_overlay,
+        #[cfg(not(test))]
         octavius_preview_surface_mask_input,
         #[cfg(not(test))]
         octavius_preview_surface_detach,
@@ -805,12 +817,14 @@ let builder = builder.invoke_handler(crate::app::octavius_registered_commands!()
                                     true,
                                     std::sync::atomic::Ordering::Release,
                                 );
-                                {
-                                    let export_guard = state.export.lock();
+                                let queued_exports = {
+                                    let mut export_guard = state.export.lock();
                                     for token in export_guard.cancel_tokens.values() {
                                         token.cancel();
                                     }
-                                }
+                                    std::mem::take(&mut export_guard.requests)
+                                };
+                                drop(queued_exports);
                                 state.playback.lock().stop();
                                 // Owned pools: signal, wake, join. Any survivor
                                 // still holds preview/decoder/GPU state, so the
