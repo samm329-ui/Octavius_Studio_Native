@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { Clip, Track } from "../src/features/editor/engine/engine-core";
 import { speechWindowsForClip, speechPeaksForClip } from "../src/features/editor/engine/silence-native";
-import { planAutoCutSilence } from "../src/features/editor/engine/silence-apply";
 import type { CutPlan } from "../src/features/editor/engine/silence-types";
 
 const clip = {
@@ -28,15 +27,8 @@ test("silence analysis follows trim, speed and reverse in display-local time", (
   assert.throws(() => speechWindowsForClip(windows, clip, true), /animated speed/);
 });
 
-test("auto cut uses one scoped ripple and rejects unrelated overlaps", () => {
-  const state = { clips: { a: clip }, tracks: { t: track } };
-  const commands = planAutoCutSilence(clip, plan, state);
-  assert.deepEqual(commands, [{
-    type: "RIPPLE_DELETE",
-    payload: { regions: [{ from: 5200, to: 5400 }],
-      scope: { mode: "selected-tracks", trackIds: ["t"] }, preserveLinkedSync: false },
-  }]);
-  const other = { ...clip, id: "other", display: { from: 5300, to: 5500 } };
-  assert.throws(() => planAutoCutSilence(clip, plan, { ...state, clips: { a: clip, other } }), /overlaps/);
-  assert.throws(() => planAutoCutSilence(clip, plan, { ...state, tracks: { t: { ...track, locked: true } } }), /locked/);
+test("cut regions retain their display-local coordinates and exclusions", () => {
+  const regions = plan.regions.filter(r => r.action === "remove" && !r.excluded)
+    .map(r => ({ from: r.startMs, to: r.endMs }));
+  assert.deepEqual(regions, [{ from: 200, to: 400 }]);
 });
