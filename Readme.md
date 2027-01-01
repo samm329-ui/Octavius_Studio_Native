@@ -4,36 +4,32 @@ Octavius Studio is a desktop nonlinear editor with a React/Next.js interface, a 
 
 ## Studio gallery
 
-<p align="center">
-  <a href="docs/assets/readme/welcome.png"><img src="docs/assets/readme/welcome.png" alt="Welcome to Octavius Studio" width="300"></a>
-</p>
-
-### Features
+### Studio features
 
 <table>
   <tr>
-    <td align="center" width="50%">
-      <a href="docs/assets/readme/studio-overview.png"><img src="docs/assets/readme/studio-overview.png" alt="Octavius Studio feature overview" width="300"></a><br>
+    <td align="center" width="16%">
+      <a href="docs/assets/readme/welcome.png"><img src="docs/assets/readme/welcome.png" alt="Welcome to Octavius Studio" width="120"></a><br>
+      <strong>Welcome</strong>
+    </td>
+    <td align="center" width="16%">
+      <a href="docs/assets/readme/studio-overview.png"><img src="docs/assets/readme/studio-overview.png" alt="Octavius Studio feature overview" width="120"></a><br>
       <strong>Studio overview</strong>
     </td>
-    <td align="center" width="50%">
-      <a href="docs/assets/readme/professional-editor.png"><img src="docs/assets/readme/professional-editor.png" alt="Professional video editor" width="300"></a><br>
+    <td align="center" width="16%">
+      <a href="docs/assets/readme/professional-editor.png"><img src="docs/assets/readme/professional-editor.png" alt="Professional video editor" width="120"></a><br>
       <strong>Professional editor</strong>
     </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <a href="docs/assets/readme/version-controlled-timeline.png"><img src="docs/assets/readme/version-controlled-timeline.png" alt="Version-controlled timeline and rollback" width="300"></a><br>
+    <td align="center" width="16%">
+      <a href="docs/assets/readme/version-controlled-timeline.png"><img src="docs/assets/readme/version-controlled-timeline.png" alt="Version-controlled timeline and rollback" width="120"></a><br>
       <strong>Version-controlled timeline</strong>
     </td>
-    <td align="center" width="50%">
-      <a href="docs/assets/readme/intelligent-clipping.png"><img src="docs/assets/readme/intelligent-clipping.png" alt="Intelligent clipping workflow" width="300"></a><br>
+    <td align="center" width="16%">
+      <a href="docs/assets/readme/intelligent-clipping.png"><img src="docs/assets/readme/intelligent-clipping.png" alt="Intelligent clipping workflow" width="120"></a><br>
       <strong>Intelligent clipping</strong>
     </td>
-  </tr>
-  <tr>
-    <td align="center" colspan="2">
-      <a href="docs/assets/readme/intelligent-editing-tools.png"><img src="docs/assets/readme/intelligent-editing-tools.png" alt="Captions, speaker diarization, power-word detection and masking" width="300"></a><br>
+    <td align="center" width="16%">
+      <a href="docs/assets/readme/intelligent-editing-tools.png"><img src="docs/assets/readme/intelligent-editing-tools.png" alt="Captions, speaker diarization, power-word detection and masking" width="120"></a><br>
       <strong>Intelligent editing tools</strong>
     </td>
   </tr>
