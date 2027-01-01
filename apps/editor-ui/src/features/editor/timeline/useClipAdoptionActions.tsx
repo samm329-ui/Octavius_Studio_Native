@@ -8,7 +8,7 @@ import { updateDetails, updateTransform } from "../engine/commands";
 import { showEditorNotice } from "../editor-notice";
 import { getClipboard } from "./clip-clipboard";
 import { AttributesDialog } from "../menu-adoption/dialogs";
-import { attributeCommands, scalePatch, type AttributeFlags } from "../menu-adoption/actions";
+import { attributeCommands, scaleCommand, type AttributeFlags } from "../menu-adoption/actions";
 import type { AdoptionContext } from "../menu-adoption/plan";
 import { adoptedClipRows, type AdoptedClipActions, type AdoptedClipMenuItem } from "./clip-context-adoption";
 
@@ -57,8 +57,7 @@ export function useClipAdoptionActions(
     onFillFrame: () => {
       const clip = target ? ctx.clips[target.clipId] : null;
       if (!clip) return;
-      const patch = scalePatch(ctx, clip, "fill");
-      if (patch) dispatch(updateTransform(clip.id, patch));
+      dispatch(scaleCommand(ctx, clip, "fill"));
       close();
     },
     onTimeInterpolation: useCallback((value: "frameSampling" | "frameBlending" | "opticalFlow") => {
