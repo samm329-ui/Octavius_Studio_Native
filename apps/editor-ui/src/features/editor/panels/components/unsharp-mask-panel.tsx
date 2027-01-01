@@ -53,10 +53,7 @@ const UnsharpMaskPanel: React.FC<Props> = ({ effect, clipId, onRemove }) => {
   const kf = useEffectParamKeyframes(clipId, effect);
 
   const update = useCallback((k: string, v: any) => {
-    dispatch({ type: "UPDATE_EFFECT", payload: { clipId, effectId: effect.id, params: { ...effect.params, [k]: v } } });
-    // Auto-keyframe policy (spec Phase 25): when animation is enabled for a
-    // param, every value change writes/updates a keyframe at the playhead.
-    kf.autoKeyframeIfAnimated(k, v);
+    kf.updateEffectParam(k, v);
   }, [clipId, effect, dispatch, kf]);
 
   const resetAll = useCallback(() => {
