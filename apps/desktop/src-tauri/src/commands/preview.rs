@@ -824,6 +824,7 @@ pub(crate) fn perf_session_id() -> String {
 #[tauri::command]
 pub(crate) async fn octavius_preview_perf_snapshot(
     state: State<'_, AppState>,
+    include_project_memory: Option<bool>,
 ) -> Result<serde_json::Value, String> {
     let report = preview_perf::snapshot(&perf_session_id(), preview_perf::DEFAULT_BUDGET_US);
     let mut value = serde_json::to_value(report)
@@ -831,6 +832,23 @@ pub(crate) async fn octavius_preview_perf_snapshot(
     // Phase 0: expose the bounded frame-latency accumulator without changing
     // any existing field of the report.
     if let serde_json::Value::Object(ref mut fields) = value {
+        if include_project_memory == Some(true) {
+            let owners = state.preview_snapshot.project_owners();
+            let report = tauri::async_runtime::spawn_blocking(move || {
+                owners.into_iter().map(|(owner, project)| serde_json::json!({
+                    "owner": owner,
+                    "known_payload_bytes": crate::preview_pipeline::snapshot_memory::known_payload_bytes(&project),
+                })).collect::<Vec<_>>()
+            }).await.map_err(|error| error.to_string())?;
+            fields.insert("project_memory_estimates".to_string(), serde_json::json!(report));
+        }
+        fields.insert("snapshot_diagnostics".to_string(), serde_json::json!({
+            "live_published": state.preview_snapshot.live_published_count(),
+            "build_attempts": state.perf.counter("snapshot.build-attempt"),
+            "phase_us": state.perf.percentile_samples().into_iter()
+                .filter(|(key, _)| key.starts_with("snapshot.lock-") || key.starts_with("render-loop.project-clone.") || key.starts_with("edit.store-") || key.starts_with("edit.batch-store-"))
+                .collect::<std::collections::HashMap<_, _>>(),
+        }));
         fields.insert(
             "frame_latency_stats".to_string(),
             serde_json::to_value(state.perf.frame_latency.stats())
