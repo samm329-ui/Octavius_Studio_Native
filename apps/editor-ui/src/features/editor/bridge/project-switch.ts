@@ -34,6 +34,11 @@
 
 let switchDepth = 0;
 let switchGeneration = 0;
+const switchListeners = new Set<() => void>();
+export function subscribeProjectSwitch(listener: () => void) {
+	switchListeners.add(listener);
+	return () => { switchListeners.delete(listener); };
+}
 
 /** Distinguishes pending work created before and after a project replacement. */
 export function getProjectSwitchGeneration(): number {
@@ -52,6 +57,7 @@ export function isProjectSwitchInProgress(): boolean {
 export async function runProjectSwitch<T>(transition: () => Promise<T>): Promise<T> {
 	switchGeneration += 1;
 	switchDepth += 1;
+	for (const listener of switchListeners) listener();
 	try {
 		return await transition();
 	} finally {
