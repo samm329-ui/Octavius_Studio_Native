@@ -87,6 +87,19 @@ pub struct ResourceSample {
     pub gpu: GpuResource,
     pub memory: MemoryResource,
     pub children: Vec<ChildResource>,
+    /// Logical accounting and estimates are separate from OS private bytes.
+    #[serde(default)]
+    pub tracked_bytes: Option<u64>,
+    #[serde(default)]
+    pub subsystem_bytes: Option<ner_protocol::resource_pressure::AggregateMemorySnapshot>,
+    #[serde(default)]
+    pub work_reserved_bytes: Option<u64>,
+    #[serde(default)]
+    pub background_reserved_bytes: Option<u64>,
+    #[serde(default)]
+    pub workloads: Vec<ner_protocol::resource_pressure::WorkUsage>,
+    #[serde(default)]
+    pub export_payload: Option<crate::export_payload::ExportPayloadUsage>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -278,13 +291,17 @@ fn alloc_diag_enabled() -> bool {
 /// cannot lose the last good measurement to ring overwrite.
 pub fn capture_fresh() -> ResourceSample {
     #[cfg(windows)]
-    {
-        platform::capture()
-    }
+    let mut sample = platform::capture();
     #[cfg(not(windows))]
-    {
-        ResourceSample::default()
-    }
+    let mut sample = ResourceSample::default();
+    let tracked = ner_protocol::resource_pressure::aggregate_memory_snapshot();
+    sample.tracked_bytes = Some(tracked.total_bytes);
+    sample.subsystem_bytes = Some(tracked);
+    sample.work_reserved_bytes = Some(ner_protocol::resource_pressure::work_reserved_bytes());
+    sample.background_reserved_bytes = Some(ner_protocol::resource_pressure::background_reserved_bytes());
+    sample.workloads = ner_protocol::resource_pressure::workload_usage();
+    sample.export_payload = Some(crate::export_payload::usage());
+    sample
 }
 
 /// The process tree is sampled separately from GPU counters and frame telemetry.
