@@ -283,6 +283,7 @@ mod path_tests {
             audio_codec: AudioCodec::Aac,
             quality: Quality::High,
             rendering_profile: ner_protocol::rendering_profile::RenderingProfile::Rgba8Fast,
+            _payload: crate::export_payload::ExportPayloadLease::new(&submitted_project),
             submitted_project,
             config: None,
         }
@@ -314,10 +315,14 @@ mod path_tests {
             Some(5000.0),
             "sanity: the live edit really happened"
         );
-        let (job, _req, claimed) = {
+        let submitted_id_ptr = state.export.lock().requests[&job_id].submitted_project.id.as_ptr();
+        let (job, req) = {
             let mut q = state.export.lock();
             claim_next_export(&mut q).expect("queued job is claimed")
         };
+        let claimed = &req.submitted_project;
+        assert_eq!(claimed.id.as_ptr(), submitted_id_ptr, "claim moves the frozen project");
+        assert!(!state.export.lock().requests.contains_key(&job_id));
         assert_eq!(job.id, job_id);
         // Contents, marks and matte revision are the submitted revision.
         assert_eq!(claimed.ui.mark_in, Some(1000.0));
@@ -346,16 +351,58 @@ mod path_tests {
             q.requests
                 .insert(id.clone(), ea01_request(frozen, Some(0.0), Some(1000.0)));
         }
-        let (job, _req, claimed) = {
+        let (job, req) = {
             let mut q = state.export.lock();
             claim_next_export(&mut q).expect("queued job is claimed")
         };
+        let claimed = &req.submitted_project;
         assert_eq!(claimed.clips.get("clip-a").expect("clip").name, "submitted");
         assert_eq!(claimed.ui.mark_in, Some(1000.0));
         // Explicit submitted range wins over marks: 0–1000ms @30fps.
         let window =
             resolve_export_window(&claimed, job.range_in_ms, job.range_out_ms, 30, 1, 0.0);
         assert_eq!(window, (0, 30, 30));
+    }
+
+    #[test]
+    fn queued_export_keeps_its_project_after_switch() {
+        let state = AppState::new();
+        state.store.lock().project = ea01_project();
+        let frozen = freeze_submission_project(&state, None);
+        let submitted_id = frozen.id.clone();
+        {
+            let mut q = state.export.lock();
+            let id = q.manager.submit("switch.mp4");
+            q.requests.insert(id, ea01_request(frozen, None, None));
+        }
+        state.store.lock().project = octavius_core::model::create_empty_project("other");
+        let (_, req) = claim_next_export(&mut state.export.lock()).expect("queued job");
+        assert_eq!(req.submitted_project.id, submitted_id);
+        assert!(req.submitted_project.clips.contains_key("clip-a"));
+        assert!(!state.store.lock().project.clips.contains_key("clip-a"));
+    }
+
+    #[test]
+    fn cancelling_queued_and_running_exports_retires_the_right_owner() {
+        let mut queue = ExportQueue::default();
+        let queued = queue.manager.submit("queued");
+        queue.requests.insert(queued.clone(), ea01_request(ea01_project(), None, None));
+        let (accepted, token, retired) = retire_cancelled_export(&mut queue, &queued);
+        assert!(accepted && token.is_none() && retired.is_some());
+        assert!(!queue.requests.contains_key(&queued));
+        drop(retired);
+
+        let running = queue.manager.submit("running");
+        queue.requests.insert(running.clone(), ea01_request(ea01_project(), None, None));
+        let (_, worker_request) = claim_next_export(&mut queue).expect("running request");
+        let token = tokio_util::sync::CancellationToken::new();
+        queue.cancel_tokens.insert(running.clone(), token.clone());
+        let (accepted, signal, retired) = retire_cancelled_export(&mut queue, &running);
+        assert!(accepted && retired.is_none());
+        signal.expect("worker cancellation").cancel();
+        assert!(token.is_cancelled());
+        assert_eq!(worker_request.submitted_project.name, "ea01");
+        drop(worker_request);
     }
 
     #[test]
@@ -604,7 +651,7 @@ mod path_tests {
 /// Shell-side execution parameters for one queued job. `ExportJob` stays the
 /// UI's row shape (name/status/progress/range); how and where to render is not
 /// the panel's business, so it lives here, keyed by job id.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct ExportRequest {
     pub output_path: String,
     pub asset_dir: PathBuf,
@@ -631,6 +678,7 @@ pub struct ExportRequest {
     /// and matte references all derive from it — and must never substitute
     /// the live project when the queued job is claimed later.
     pub submitted_project: octavius_core::model::Project,
+    pub(crate) _payload: crate::export_payload::ExportPayloadLease,
     /// The canonical config from the export workspace. When present it is
     /// authoritative; the flat fields above remain for legacy callers.
     pub config: Option<ner_protocol::export_config::ExportConfiguration>,
@@ -733,13 +781,14 @@ pub(crate) fn claim_next_export(
 ) -> Option<(
     octavius_app::export_manager::ExportJob,
     ExportRequest,
-    octavius_core::model::Project,
 )> {
     let id = q.manager.start_next()?;
     let job = q.manager.get(&id).cloned()?;
-    let req = q.requests.get(&id).cloned()?;
-    let project = req.submitted_project.clone();
-    Some((job, req, project))
+    // Transfer the frozen project to the worker. Cloning the request and then
+    // the project retained three independent copies throughout execution.
+    let mut req = q.requests.remove(&id)?;
+    req._payload.claim();
+    Some((job, req))
 }
 
 /// Emitted on `octavius://export-progress` as frames are encoded.
@@ -898,6 +947,9 @@ pub(crate) fn octavius_export_start(
     mds_trace_id: Option<u64>,
     mds_parent_span_id: Option<u64>,
 ) -> Result<String, String> {
+    if state.shutdown_coordinator.is_shutting_down() {
+        return Err("Application is shutting down".into());
+    }
     let mut mds_span = crate::mds::begin_span(
         octavius_mds::schema::EventKind::Command,
         octavius_mds::schema::Subsystem::ExRuntime,
@@ -1177,6 +1229,7 @@ pub(crate) fn queue_native_export(
         audio_codec: chosen_audio,
         quality: chosen_quality,
         rendering_profile: chosen_rendering_profile,
+        _payload: crate::export_payload::ExportPayloadLease::new(&submitted_project),
         submitted_project,
         config,
     };
@@ -1184,6 +1237,9 @@ pub(crate) fn queue_native_export(
     // Submit under one lock, and learn whether a worker is already draining.
     let job_id = {
         let mut q = state.export.lock();
+        if state.shutdown_coordinator.is_shutting_down() {
+            return Err("Application is shutting down".into());
+        }
         let id = q.manager.submit_range(&name, range_in_ms, range_out_ms);
         q.manager.set_output(&id, &output_path);
         q.requests.insert(id.clone(), request);
@@ -1207,14 +1263,25 @@ fn spawn_export_worker(app: tauri::AppHandle) {
         // EA-01: the claimed project is the immutable submission snapshot;
         // the live store is never consulted here, so edits made while the
         // job waited cannot change what it renders.
+        let cancel = tokio_util::sync::CancellationToken::new();
         let next = {
             let st = app.state::<AppState>();
             let mut q = st.export.lock();
-            claim_next_export(&mut q)
+            let next = if st.shutdown_coordinator.is_shutting_down() {
+                None
+            } else {
+                claim_next_export(&mut q)
+            };
+            if let Some((job, _)) = &next {
+                if q.manager.is_cancel_requested(&job.id) { cancel.cancel(); }
+                q.cancel_tokens.insert(job.id.clone(), cancel.clone());
+            }
+            next
         };
-        let Some((job, req, project)) = next else {
+        let Some((job, req)) = next else {
             break;
         };
+        let project = &req.submitted_project;
 
         let job_id = job.id.clone();
         let job_name = job.name.clone();
@@ -1244,13 +1311,6 @@ fn spawn_export_worker(app: tauri::AppHandle) {
             .to_string_lossy()
             .into_owned();
 
-        // Register cancellation before waiting for noncritical preparation.
-        let cancel = tokio_util::sync::CancellationToken::new();
-        {
-            let st = app.state::<AppState>();
-            let mut q = st.export.lock();
-            q.cancel_tokens.insert(job_id.clone(), cancel.clone());
-        }
         let watchdog = super::export_watchdog::ExportWatchdog::new();
         let summary = (|| -> std::result::Result<_, ner_runtime::ExportError> {
             let estimate = (16_u64 * 1024 * 1024)
@@ -1263,7 +1323,7 @@ fn spawn_export_worker(app: tauri::AppHandle) {
                 if cancel.is_cancelled() {
                     return Err(ner_runtime::ExportError::Cancelled);
                 }
-                if let Some(reservation) = ner_protocol::resource_pressure::try_reserve_background(estimate) {
+                if let Some(reservation) = ner_protocol::resource_pressure::reserve_background_for(ner_protocol::resource_pressure::WorkKind::Export, estimate) {
                     break reservation;
                 }
                 if admission_start.elapsed() >= std::time::Duration::from_secs(30) {
@@ -1285,8 +1345,8 @@ fn spawn_export_worker(app: tauri::AppHandle) {
                 req.fps_den.max(1),
             );
             let fps_f64 = f64::from(fps_num) / f64::from(fps_den);
-            let mut state = octavius_playback::scene::project_to_state(&project);
-            let mut snapshot = octavius_playback::audio_export::project_to_audio_snapshot(&project);
+            let mut state = octavius_playback::scene::project_to_state(project);
+            let mut snapshot = octavius_playback::audio_export::project_to_audio_snapshot(project);
             let width = if req.width > 0 {
                 req.width
             } else {
@@ -1308,7 +1368,7 @@ fn spawn_export_worker(app: tauri::AppHandle) {
             // (explicit range, else that snapshot's marks, clamped to its
             // effective duration) — never from live project state.
             let (start_frame, end_frame, total) = resolve_export_window(
-                &project,
+                project,
                 job.range_in_ms,
                 job.range_out_ms,
                 fps_num,
@@ -1349,7 +1409,7 @@ fn spawn_export_worker(app: tauri::AppHandle) {
             let matte_provider = {
                 let st = app.state::<AppState>();
                 let base = st.assets_base.lock().clone();
-                crate::commands::mattes::provider_for_project(&base, &project)
+                crate::commands::mattes::provider_for_project(&base, project)
             };
             watchdog.spawn(
                 app.clone(),
@@ -1392,7 +1452,6 @@ fn spawn_export_worker(app: tauri::AppHandle) {
         let st = app.state::<AppState>();
         let mut q = st.export.lock();
         let cancelled = q.manager.is_cancel_requested(&job_id);
-        q.requests.remove(&job_id);
         q.cancel_tokens.remove(&job_id);
         // A watchdog may already have published a terminal failure. A late
         // worker must not register an artifact or rewrite that outcome.
@@ -1481,18 +1540,29 @@ pub(crate) fn octavius_export_capabilities(
     ner_muxer::capabilities::snapshot().map_err(|e| e.to_string())
 }
 
+/// Remove a cancelled queued request for destruction after releasing the
+/// queue lock, or return the running worker's cancellation token.
+fn retire_cancelled_export(
+    q: &mut ExportQueue,
+    job_id: &str,
+) -> (bool, Option<tokio_util::sync::CancellationToken>, Option<ExportRequest>) {
+    let accepted = q.manager.request_cancel(job_id);
+    let retired = if accepted && q.manager.get(job_id).is_some_and(|job| job.status.is_terminal()) {
+        q.requests.remove(job_id)
+    } else { None };
+    let token = if accepted { q.cancel_tokens.get(job_id).cloned() } else { None };
+    (accepted, token, retired)
+}
+
 /// Ask a queued or running export to stop. A queued job never starts; a running
 /// one stops at the next frame boundary.
 #[tauri::command]
 pub(crate) fn octavius_export_cancel(state: State<'_, AppState>, job_id: String) -> bool {
-    let (accepted, token) = {
+    let (accepted, token, retired) = {
         let mut q = state.export.lock();
-        let accepted = q.manager.request_cancel(&job_id);
-        if accepted && q.manager.get(&job_id).is_some_and(|job| job.status.is_terminal()) {
-            q.requests.remove(&job_id);
-        }
-        (accepted, q.cancel_tokens.get(&job_id).cloned())
+        retire_cancelled_export(&mut q, &job_id)
     };
+    drop(retired);
     // Cancel the pipeline directly: a job stuck in the audio mix or mux wait
     // produces no progress callback, so flag-only cancellation never reached it.
     if let Some(token) = token {
