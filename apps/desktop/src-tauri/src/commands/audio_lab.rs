@@ -83,6 +83,139 @@ fn resolve_lab_source(state: &AppState, native_path: &str) -> Result<(PathBuf, P
     Ok((dir, resolved))
 }
 
+/// Analyze only bounded source windows. The UI receives quantized display
+/// levels, never PCM or a full-file WAV.
+fn timeline_spectrogram(
+    path: &Path,
+    start_ms: f64,
+    end_ms: f64,
+    cols: usize,
+    rows: usize,
+    stream: Option<usize>,
+) -> Result<Vec<u8>, String> {
+    use ner_audio::{AudioDecoderPolicy, AudioMixer};
+    if !start_ms.is_finite() || !end_ms.is_finite() || start_ms < 0.0
+        || end_ms <= start_ms || end_ms - start_ms > 86_400_000.0
+        || !(1..=768).contains(&cols) || !(1..=256).contains(&rows)
+    {
+        return Err("invalid timeline spectrogram range or dimensions".into());
+    }
+    type CacheKey = (PathBuf, u64, u128, u64, u64, usize, usize, Option<usize>);
+    static CACHE: std::sync::OnceLock<parking_lot::Mutex<std::collections::VecDeque<(CacheKey, Vec<u8>)>>> =
+        std::sync::OnceLock::new();
+    let metadata = std::fs::metadata(path).map_err(|e| format!("cannot read spectrogram source: {e}"))?;
+    let modified = metadata.modified().ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_nanos());
+    let key = (path.to_path_buf(), metadata.len(), modified, start_ms.to_bits(),
+        end_ms.to_bits(), cols, rows, stream);
+    let cache = CACHE.get_or_init(Default::default);
+    {
+        let mut entries = cache.lock();
+        if let Some(index) = entries.iter().position(|(k, _)| *k == key) {
+            let entry = entries.remove(index).expect("located cache entry");
+            let result = entry.1.clone();
+            entries.push_back(entry);
+            return Ok(result);
+        }
+    }
+    let (probe_rate, probe_channels) = AudioMixer::probe_decode_geometry(path)
+        .map_err(|e| format!("cannot probe spectrogram source: {e:#}"))?;
+    let estimate = u64::from(probe_rate.max(48_000))
+        .saturating_mul(u64::from(probe_channels.max(2)))
+        .saturating_mul(17 * 4 * 3)
+        .saturating_add(8 * 1024 * 1024);
+    if estimate > 512 * 1024 * 1024 {
+        return Err("spectrogram decode exceeds the memory budget".into());
+    }
+    let _reservation = ner_protocol::resource_pressure::reserve_foreground_for(ner_protocol::resource_pressure::WorkKind::AudioAnalysis, estimate)
+        .ok_or_else(|| "spectrogram deferred under memory pressure".to_string())?;
+    let mixer = AudioMixer::new(48_000, 2);
+    let mut result = vec![0; cols * rows];
+    let mut col = 0;
+    let mut geometry: Option<(u32, usize, usize)> = None;
+    while col < cols {
+        let window_start = match geometry {
+            Some((rate, hop, _)) => start_ms + col as f64 * hop as f64 * 1000.0 / f64::from(rate),
+            None => start_ms,
+        };
+        if window_start >= end_ms { break; }
+        let needed_ms = geometry.map_or(16_000.0, |(rate, hop, fft)| {
+            let frames = (cols - 1 - col).saturating_mul(hop).saturating_add(fft);
+            (frames as f64 * 1000.0 / f64::from(rate)).min(16_000.0)
+        });
+        let window_end = (window_start + needed_ms).min(end_ms);
+        let (decoded, origin_ms, _) = mixer.decode_audio_range_selected(
+            path, window_start, Some(window_end), AudioDecoderPolicy::Auto, stream, &|| false,
+        ).map_err(|e| format!("spectrogram decode failed: {e:#}"))?;
+        let rate = decoded.sample_rate;
+        let channels = usize::from(decoded.channels);
+        if rate == 0 || channels == 0 || !origin_ms.is_finite() {
+            return Err("invalid spectrogram audio geometry".into());
+        }
+        let (hop, fft_size) = if let Some((r, hop, fft_size)) = geometry {
+            if r != rate { return Err("spectrogram sample rate changed".into()); }
+            (hop, fft_size)
+        } else {
+            let hop = (((end_ms - start_ms) * f64::from(rate) / 1000.0) as usize / cols).max(1);
+            let mut fft_size = 1024;
+            while fft_size < 8192 && fft_size < hop.saturating_mul(2) { fft_size *= 2; }
+            geometry = Some((rate, hop, fft_size));
+            (hop, fft_size)
+        };
+        let origin_frame = (origin_ms * f64::from(rate) / 1000.0).round() as i64;
+        let start_frame = (start_ms * f64::from(rate) / 1000.0).round() as i64;
+        let end_frame = (end_ms * f64::from(rate) / 1000.0).round() as i64;
+        let window_end_frame = (window_end * f64::from(rate) / 1000.0).round() as i64;
+        let mut starts = Vec::new();
+        while col + starts.len() < cols {
+            let frame = start_frame.saturating_add(((col + starts.len()) * hop) as i64);
+            if frame >= end_frame { break; }
+            if !starts.is_empty() && frame.saturating_add(fft_size as i64) > window_end_frame
+                && window_end < end_ms { break; }
+            if frame < origin_frame { return Err("decoder skipped spectrogram source frames".into()); }
+            starts.push((frame - origin_frame) as usize);
+        }
+        if starts.is_empty() { break; }
+        let valid_frames = (end_frame - origin_frame).max(0) as usize;
+        let valid_samples = valid_frames.saturating_mul(channels).min(decoded.samples.len());
+        let tile = octavius_audio_lab_core::timeline_spectrogram::columns(
+            &decoded.samples[..valid_samples], channels, rate, &starts, fft_size, rows,
+        );
+        if tile.len() != starts.len() * rows { return Err("invalid spectrogram tile".into()); }
+        result[col * rows..(col + starts.len()) * rows].copy_from_slice(&tile);
+        col += starts.len();
+    }
+    let mut entries = cache.lock();
+    if entries.len() >= 16 { entries.pop_front(); }
+    entries.push_back((key, result.clone()));
+    Ok(result)
+}
+
+#[tauri::command]
+pub(crate) async fn octavius_timeline_spectrogram(
+    app: tauri::AppHandle,
+    native_path: String,
+    start_ms: f64,
+    end_ms: f64,
+    cols: usize,
+    rows: usize,
+    audio_stream: Option<usize>,
+) -> Result<tauri::ipc::Response, String> {
+    static SLOT: std::sync::OnceLock<std::sync::Arc<tokio::sync::Semaphore>> = std::sync::OnceLock::new();
+    let slot = SLOT.get_or_init(|| std::sync::Arc::new(tokio::sync::Semaphore::new(1))).clone();
+    let permit = tokio::time::timeout(Duration::from_secs(3), slot.acquire_owned())
+        .await.map_err(|_| "spectrogram worker busy".to_string())?
+        .map_err(|_| "spectrogram worker stopped".to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _permit = permit;
+        let state = app.state::<AppState>();
+        let (_, path) = resolve_lab_source(&state, &native_path)?;
+        timeline_spectrogram(&path, start_ms, end_ms, cols, rows, audio_stream)
+            .map(tauri::ipc::Response::new)
+    }).await.map_err(|e| format!("spectrogram worker failed: {e}"))?
+}
+
 /// Decode the source and slice `[in_ms, out_ms)` (source ms, `None` = file
 /// bounds) into a planar buffer. Trimmed length is preserved exactly, so a
 /// baked file drops into the clip without moving the timeline.
@@ -140,7 +273,7 @@ fn encode_wav(buf: &AudioBuffer) -> Result<Vec<u8>, String> {
 }
 
 struct LabReservation {
-    _permit: ner_protocol::resource_pressure::ForegroundReservation,
+    _permit: ner_protocol::resource_pressure::AttributedWork<ner_protocol::resource_pressure::ForegroundReservation>,
     geometry: (u32, u16),
 }
 
@@ -155,7 +288,7 @@ fn reserve_lab_work(path: &Path, in_ms: Option<f64>, out_ms: Option<f64>)
     let estimate = octavius_audio_lab_core::work_budget::estimated_working_set(geometry.0, geometry.1, duration)?;
     // Audio Lab is a user-requested whole-buffer job. It shares the hard
     // ceiling with background reservations and remains single-flight.
-    let permit = ner_protocol::resource_pressure::try_reserve_foreground(estimate)
+    let permit = ner_protocol::resource_pressure::reserve_foreground_for(ner_protocol::resource_pressure::WorkKind::AudioLab, estimate)
         .ok_or_else(|| format!("Audio Lab needs an estimated {} MiB; select a shorter range or retry under lower memory pressure", estimate.div_ceil(1024 * 1024)))?;
     tracing::info!(estimated_bytes = estimate, rate = geometry.0, channels = geometry.1, "Audio Lab work admitted");
     Ok(LabReservation { _permit: permit, geometry })
