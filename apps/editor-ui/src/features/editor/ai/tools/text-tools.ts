@@ -12,7 +12,8 @@ import {
 } from "@/features/editor/engine";
 import { resolveClipStrict, resolutionError } from "./resolve";
 import { requiresApproval } from "./approval-policy";
-import { dispatchEditorCommand } from "@/features/editor/bridge/dispatch-facade";
+import { dispatchEditorCommand, dispatchEditorCommands } from "@/features/editor/ai/runtime/scoped-dispatch";
+import type { EditorCommand } from "@/features/editor/engine/engine-core";
 
 export function buildTextTools() {
   return {
@@ -34,10 +35,11 @@ export function buildTextTools() {
       needsApproval: requiresApproval("add_text"),
       execute: async ({ text, startMs, durationMs, fontSize, color, fontFamily, textAlign, trackId }) => {
         const state = engineStore.getState();
+        const commands: EditorCommand[] = [];
         let targetTrackId = trackId ?? Object.values(state.tracks).find((t) => t.type === "text" || t.group === "text")?.id;
         if (!targetTrackId) {
           const track = createTrack("text", { name: "T1", order: 0 });
-          void dispatchEditorCommand(addTrack(track));
+          commands.push(addTrack(track));
           targetTrackId = track.id;
         }
 
@@ -63,14 +65,15 @@ export function buildTextTools() {
           effectIds: [],
           keyframeIds: [],
         };
-        void dispatchEditorCommand(addClip(clip, trackId));
+        commands.push(addClip(clip, targetTrackId));
+        const applied = await dispatchEditorCommands(commands);
+        if (applied !== true) return { ok: false, error: "Native text creation could not be confirmed." };
         void dispatchEditorCommand(setSelection([clipId]));
-        const added = engineStore.getState().clips[clipId];
         return {
           ok: true,
-          verified: Boolean(added),
+          verified: true,
           clipId,
-          trackId,
+          trackId: targetTrackId,
           display: { from, to: from + dur },
         };
       },
@@ -118,7 +121,8 @@ export function buildTextTools() {
         if (details !== undefined) Object.assign(patch, details);
         // Merge with existing details so we don't clobber other text properties.
         const existing = (engineStore.getState().clips[r.match.id]?.details ?? {}) as Record<string, unknown>;
-        void dispatchEditorCommand(updateDetails(r.match.id, { ...existing, ...patch }));
+        const applied = await dispatchEditorCommand(updateDetails(r.match.id, { ...existing, ...patch }));
+        if (applied !== true) return { ok: false, error: "Native text update could not be confirmed." };
         return { ok: true, verified: true, clipId: r.match.id, updated: patch };
       },
     }),
