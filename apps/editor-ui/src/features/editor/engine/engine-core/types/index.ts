@@ -56,8 +56,6 @@ export type {
 export {
 	nanoid,
 	newEffectId,
-	MAX_HISTORY,
-	EDIT_MUTATION_COMMANDS,
 } from "./part_02";
 export type {
 	Mask,
