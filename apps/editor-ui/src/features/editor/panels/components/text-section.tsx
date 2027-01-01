@@ -20,14 +20,13 @@ import {
 	Star,
 	Check,
 } from "@/components/shared/premium-lucide";
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FONT_CATEGORIES, FONT_DEFINITIONS } from "../../data/font-definitions";
-import { retokenizeCaptionText } from "../utils/caption-text";
 import { TextCompositionSession } from "../utils/text-composition";
 import { useFontLibrary } from "../../store/use-font-library";
 import { ensureCatalogFace, loadFonts } from "../../utils/fonts";
 import { availableFacesForFamily } from "../../utils/font-faces";
-import { engineStore } from "../../engine/engine-core";
+import { dispatchEditorCommands } from "../../bridge/dispatch-facade";
 
 interface QuickStyle {
 	label: string;
@@ -58,6 +57,7 @@ const DECORATIVE_TREATMENTS: QuickStyle[] = [
 
 interface TextSectionProps {
 	clipId: string;
+	clipIds?: readonly string[];
 	details: Record<string, any>;
 	onPropertyChange: (property: string, value: any) => void;
 	onPropertyPatch?: (patch: Record<string, unknown>) => void;
@@ -67,9 +67,9 @@ interface TextSectionProps {
 
 export const TextSection: React.FC<TextSectionProps> = ({
 	clipId,
+	clipIds,
 	details,
 	onPropertyChange,
-	onPropertyPatch,
 	showQuickStyles = true,
 	beforeContent,
 }) => {
@@ -88,26 +88,53 @@ export const TextSection: React.FC<TextSectionProps> = ({
 	const [fontPickerOpen, setFontPickerOpen] = useState(false);
 	const [editorExpanded, setEditorExpanded] = useState(false);
 	const [compositionDraft, setCompositionDraft] = useState<string | null>(null);
+	const [textDraft, setTextDraft] = useState<string | null>(null);
+	const [textError, setTextError] = useState<string | null>(null);
+	const lastSubmitted = useRef<string | null>(null);
+	const targets = useRef<readonly string[]>([clipId]);
+	targets.current = clipIds?.length ? clipIds : [clipId];
+	const targetKey = JSON.stringify(targets.current);
+	const draftOwner = useRef(targetKey);
 	const composition = useRef(new TextCompositionSession());
 
 	const fontFamily = details.fontFamily || "Inter Variable";
 	const fontSize = details.fontSize || 120;
 	const text = details.text ?? "Heading and some body";
-	const commitText = (newText: string) => {
-		const prevWords = (details.words as { word: string; start: number; end: number }[] | undefined) ?? [];
-		const display = clipId ? engineStore.getState().clips[clipId]?.display : undefined;
-		const { words, lineBreaks } = retokenizeCaptionText(
-			newText, prevWords,
-			display && Number.isFinite(display.from) && Number.isFinite(display.to)
-				? { from: display.from, to: display.to } : undefined,
-		);
-		if (onPropertyPatch) onPropertyPatch({ text: newText, words, lineBreaks });
-		else {
-			onPropertyChange("text", newText);
-			onPropertyChange("words", words);
-			onPropertyChange("lineBreaks", lineBreaks);
-		}
+	const commitText = (value: string) => {
+		setTextError(null);
+		setTextDraft(value);
 	};
+	useEffect(() => {
+		if (draftOwner.current !== targetKey) {
+			draftOwner.current = targetKey;
+			lastSubmitted.current = null;
+			setTextDraft(null);
+			setCompositionDraft(null);
+			setTextError(null);
+			return;
+		}
+		if (textDraft === text) {
+			lastSubmitted.current = null;
+			setTextDraft(null);
+			return;
+		}
+		if (textDraft === null || compositionDraft !== null || lastSubmitted.current === textDraft) return;
+		const timer = window.setTimeout(() => {
+			const value = textDraft;
+			lastSubmitted.current = value;
+			void dispatchEditorCommands(targets.current.map((id) => ({
+				type: "SET_CLIP_TEXT" as const, payload: { clipId: id, text: value },
+			}))).then((applied) => {
+				if (draftOwner.current !== targetKey || lastSubmitted.current !== value) return;
+				if (applied === false || applied === null) {
+					setTextError("Text edit could not be applied safely. Check word formatting and try again.");
+				}
+			}).catch(() => {
+				if (draftOwner.current === targetKey && lastSubmitted.current === value) setTextError("Text edit could not be applied.");
+			});
+		}, 300);
+		return () => window.clearTimeout(timer);
+	}, [textDraft, compositionDraft, text, targetKey]);
 	const fontWeight = String(details.fontWeight || "400");
 	const fontStyle = details.fontStyle || "normal";
 
@@ -226,7 +253,7 @@ export const TextSection: React.FC<TextSectionProps> = ({
 							</div>
 						</div>
 						<Textarea
-							value={compositionDraft ?? text}
+							value={compositionDraft ?? textDraft ?? text}
 							onCompositionStart={(e) => {
 								composition.current.start();
 								setCompositionDraft(e.currentTarget.value);
@@ -237,7 +264,7 @@ export const TextSection: React.FC<TextSectionProps> = ({
 								if (value !== null) commitText(value);
 							}}
 							onChange={(e) => {
-								const result = composition.current.change(e.target.value, text);
+								const result = composition.current.change(e.target.value, textDraft ?? text);
 								if (result.draft !== undefined) setCompositionDraft(result.draft);
 								if (result.commit !== undefined) commitText(result.commit);
 							}}
@@ -247,6 +274,7 @@ export const TextSection: React.FC<TextSectionProps> = ({
 							)}
 							placeholder="Enter text"
 						/>
+						{textError && <div role="alert" className="text-xs text-amber-400">{textError}</div>}
 					</div>
 
 					{/* Font Family */}
