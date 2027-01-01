@@ -9,12 +9,10 @@ import React from "react";
 import {
   engineStore,
   getTrackGroup,
-  getLinkedClipIds,
-  createTrack,
   validateClipMoveToTrack,
   type Clip,
 } from "../engine/engine-core";
-import { moveClip, addTrack, updateTrack } from "../engine/commands";
+
 import { msToPx } from "../engine/time-scale";
 import {
   PREVIEW_TRACK_ID,
@@ -110,88 +108,6 @@ export function resolveDragTargetLane(
   }
 
   return { moveLane, isPreview: previewActiveNow, destination };
-}
-
-/**
- * Resolve (creating on demand) the lane paired with `targetLaneId` suitable
- * for a companion clip of `linkedGroup`. Pairing is symmetric — either side
- * may hold the pointer. When a lane has no companion (e.g. a video track
- * created without its audio lane), the companion is created on first need
- * and the two lanes point at each other, so Premiere-style linked AV slots
- * follow each other both up (split) and back (return) regardless of how the
- * lanes were born.
- */
-function resolveLinkedPairLane(
-  state: any,
-  targetLaneId: string,
-  linkedGroup: "video" | "audio",
-  dispatch: (cmd: any) => void,
-  record?: Array<import("../engine/engine-core").EditorCommand>,
-): string | undefined {
-  const target = state.tracks[targetLaneId];
-  if (!target) return undefined;
-  // 1. Direct pairing on the target.
-  const direct = target.pairedTrackId ? state.tracks[target.pairedTrackId] : null;
-  if (direct && getTrackGroup(direct) === linkedGroup) return direct.id;
-  // 2. Reverse pairing — any lane of the needed group pointing at targetLaneId.
-  for (const t of Object.values(state.tracks) as any[]) {
-    if (t && t.pairedTrackId === targetLaneId && getTrackGroup(t) === linkedGroup) {
-      return t.id;
-    }
-  }
-  // 3. No companion exists — create it, wire both lanes, apply locally AND
-  // record for the native mirror batch (engineStore.dispatch does not mirror).
-  const allTracks = Object.values(state.tracks) as any[];
-  const identity =
-    linkedGroup === "audio"
-      ? computeNewAudioTrackIdentity(allTracks)
-      : computeNewVideoTrackIdentity(allTracks);
-  const companion = createTrack(linkedGroup, { name: identity.name, order: identity.order });
-  const cmds: Array<import("../engine/engine-core").EditorCommand> = [
-    addTrack(companion),
-    updateTrack(targetLaneId, { pairedTrackId: companion.id }),
-    updateTrack(companion.id as string, { pairedTrackId: targetLaneId }),
-  ];
-  for (const cmd of cmds) {
-    dispatch(cmd);
-    record?.push(cmd);
-  }
-  return companion.id;
-}
-
-export function moveLinkedClips(
-  state: any,
-  clip: Clip,
-  dragClipId: string,
-  newStart: number,
-  dispatch: (cmd: any) => void,
-  newLane?: string,
-  record?: Array<import("../engine/engine-core").EditorCommand>,
-) {
-  if (clip.linkGroupId) {
-    const linkedIds = getLinkedClipIds(state, dragClipId);
-    const delta = newStart - clip.display.from;
-    const draggedGroup = deriveFileTypeGroup(clip.type);
-    const targetGroup = newLane && state.tracks[newLane] ? getTrackGroup(state.tracks[newLane]) : null;
-    for (const linkedId of linkedIds) {
-      if (linkedId === dragClipId) continue;
-      const linked = state.clips[linkedId];
-      if (!linked) continue;
-      let lane: string | undefined;
-      // Linked companions follow the dragged clip INTO the paired lane, but
-      // only when the gesture crosses groups (video↔audio) — text/title pairs
-      // and same-group companions stay on their own lanes (time delta only).
-      const linkedGroup = deriveFileTypeGroup(linked.type);
-      if (
-        newLane &&
-        ((draggedGroup === "video" && linkedGroup === "audio" && targetGroup === "video") ||
-          (draggedGroup === "audio" && linkedGroup === "video" && targetGroup === "audio"))
-      ) {
-        lane = resolveLinkedPairLane(state, newLane, linkedGroup as "video" | "audio", dispatch, record);
-      }
-      dispatch(moveClip(linkedId, Math.max(0, linked.display.from + delta), lane));
-    }
-  }
 }
 
 export function handleSpecialDrop(
