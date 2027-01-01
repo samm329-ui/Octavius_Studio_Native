@@ -1,26 +1,6 @@
-//! TL-D4 / B9: one central lock guard at the authoritative mutation boundary.
-//!
-//! A locked track is the editor's promise that its contents do not move. The
-//! TS reducer guards a subset of cases; before this module the Rust reducer
-//! guarded none (the only check lived in `timeline_ops::overwrite_clip`).
-//! Because the dispatch facade mirrors every routable command to Rust even
-//! when the TS leg declined, a lock honoured by only one side is not a lock:
-//! Rust would apply the edit and the next hydrate would resurrect it.
-//!
-//! `locked_content_target` resolves the tracks a command can mutate (clips,
-//! linked companions, transition endpoints, explicit track targets) so
-//! `reduce` can reject the WHOLE command before any mutation.
-//!
-//! Deliberately NOT guarded:
-//! - `UPDATE_TRACK`: the lock toggle itself (and mute/hidden/name/order) must
-//!   stay available, or a locked track could never be unlocked.
-//! - Selection, transport, view, marker, upload, folder and font commands:
-//!   they carry no track content.
-//! - `CLEAR_ALL`: an explicit whole-project reset that the TS side also does
-//!   not guard.
-//! - Segment-cache bookkeeping: renderer cache metadata, not user content.
-//! - `RIPPLE_DELETE`: it already honours locks through its explicit scope
-//!   (`ripple_delete::scope`), which can intentionally include locked tracks.
+//! Central lock guard for authoritative native editing commands.
+//! Resolve affected tracks before mutation, including linked clip companions.
+//! Track property changes remain available so a locked track can be unlocked.
 
 use crate::commands::EditorCommand;
 use crate::model::Project;
@@ -56,8 +36,19 @@ pub(crate) fn locked_content_target(project: &Project, cmd: &EditorCommand) -> O
         | EditorCommand::ApplyEffect { clipId, .. }
         | EditorCommand::RemoveEffect { clipId, .. }
         | EditorCommand::UpdateEffect { clipId, .. }
+        | EditorCommand::UpdateEffectAt { clipId, .. }
         | EditorCommand::ToggleEffect { clipId, .. }
+        | EditorCommand::MoveEffect { clipId, .. }
+        | EditorCommand::SetClipText { clipId, .. }
+        | EditorCommand::SetAdjustment { clipId, .. }
         | EditorCommand::SetClipLabel { clipId, .. }
+        | EditorCommand::SetSpeedRamp { clipId, .. }
+        | EditorCommand::EditKeyframe { clipId, .. }
+        | EditorCommand::PasteKeyframeTrack { clipId, .. }
+        | EditorCommand::FitClipToCanvas { clipId, .. }
+        | EditorCommand::AutoCutSilence { clipId, .. }
+        | EditorCommand::MakeSubclip { clipId, .. }
+        | EditorCommand::ExtractAudio { clipId }
         | EditorCommand::SetClipRotoscopeFlags { clipId, .. }
         | EditorCommand::SetKeyframeTrack { clipId, .. }
         | EditorCommand::RemoveKeyframeTrack { clipId, .. }
@@ -78,7 +69,8 @@ pub(crate) fn locked_content_target(project: &Project, cmd: &EditorCommand) -> O
         | EditorCommand::MaskAssetLink { clipId, .. }
         | EditorCommand::MaskAssetUnlink { clipId, .. }
         | EditorCommand::EffectPaste { clipId } => clip_ids.push(clipId.clone()),
-        EditorCommand::MoveClip {
+        EditorCommand::MoveLinkedClips { clipId, newTrackId, .. }
+        | EditorCommand::MoveClip {
             clipId,
             newTrackId,
             ..
@@ -109,8 +101,13 @@ pub(crate) fn locked_content_target(project: &Project, cmd: &EditorCommand) -> O
             }
         }
 
+        EditorCommand::DuckAudio { musicTrackId, .. } => track_ids.push(musicTrackId.clone()),
+
         // ── Multi-clip mutations ──────────────────────────────────────────
-        EditorCommand::ResolveOverwrite { clipIds }
+        EditorCommand::RegroupCaptions { clipIds, .. }
+        | EditorCommand::ApplyClipAttributes { clipIds, .. }
+        | EditorCommand::SetClipSpeed { clipIds, .. }
+        | EditorCommand::ResolveOverwrite { clipIds }
         | EditorCommand::DeleteClip { clipIds }
         | EditorCommand::LinkClips { clipIds }
         | EditorCommand::UnlinkClips { clipIds }
