@@ -46,6 +46,8 @@
  */
 
 import { invokeNative } from "./native-event-bridge";
+import { isProjectSessionReady } from "./project-session-safety";
+import { nativeProjectionTransactions } from "./native-projection-transactions";
 import { nativeContentRouter } from "./native-content-driver";
 import { defaultAudioParamSync } from "./audio-param-sync";
 
@@ -190,19 +192,21 @@ export function createNativePersistenceClient(
 ): NativePersistenceClient {
 	const settle = <T>(pending: Promise<T> | null): Promise<T | null> =>
 		pending ?? Promise.resolve(null);
+	const canSave = () => isProjectSessionReady() &&
+		!["pending", "failed"].includes(nativeProjectionTransactions.getStatus().status);
 
 	return {
 		beginProjectIo: (kind: ProjectPickerKind) =>
 			settle(invoke<ProjectIoBegin | null>("octavius_project_io_begin", { operation: kind })),
 
 		saveProject: (token: string) =>
-			ordering(() => invoke<NativeProjectIo>("octavius_project_save", { token })),
+			ordering(() => canSave() ? invoke<NativeProjectIo>("octavius_project_save", { token }) : Promise.resolve(null)),
 
 		saveCopyProject: (token: string) =>
-			ordering(() => invoke<NativeProjectIo>("octavius_project_save_copy", { token })),
+			ordering(() => canSave() ? invoke<NativeProjectIo>("octavius_project_save_copy", { token }) : Promise.resolve(null)),
 
 		saveCurrentProject: () =>
-			ordering(() => invoke<NativeProjectIo | null>("octavius_project_save_current")),
+			ordering(() => canSave() ? invoke<NativeProjectIo | null>("octavius_project_save_current") : Promise.resolve(null)),
 
 		loadProject: (token: string) => {
 			fenceProjectSwitch();
