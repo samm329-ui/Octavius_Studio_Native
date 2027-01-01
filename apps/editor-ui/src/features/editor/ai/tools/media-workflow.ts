@@ -8,6 +8,7 @@ import {
 	moveFileToFolder,
 } from "@/features/editor/engine/commands";
 import type {
+	EditorCommand,
 	MediaAsset,
 	UploadedFile,
 } from "@/features/editor/engine/engine-core";
@@ -16,7 +17,8 @@ import { z } from "zod";
 import { requiresApproval } from "./approval-policy";
 import { resolvePlacementInput } from "./placement";
 import { needsInputResult } from "./preconditions";
-import { dispatchEditorCommand } from "@/features/editor/bridge/dispatch-facade";
+import { dispatchEditorCommands } from "@/features/editor/ai/runtime/scoped-dispatch";
+import { nativeProjectionTransactions } from "@/features/editor/bridge/native-projection-transactions";
 
 /**
  * Octavius Media Workflow v1 — the user-visible layer over frozen
@@ -643,32 +645,6 @@ export const AGENT_BROWSER_FOLDER_ID = "agent-browser";
 export const AGENT_BROWSER_FOLDER_NAME = "Agent Browser";
 
 /**
- * Ensure the Agent Browser folder exists in the web store and return its id.
- *
- * Native provenance already distinguishes these bytes (hash + source URL);
- * the folder is only the existing media-store grouping the product promises,
- * not a second store. An existing folder with the same name is reused so a
- * second acquisition never creates a duplicate grouping.
- */
-export function ensureAgentBrowserFolder(): string {
-	const state = engineStore.getState();
-	const existing = (state.folders ?? []).find(
-		(folder) =>
-			folder.id === AGENT_BROWSER_FOLDER_ID ||
-			folder.name === AGENT_BROWSER_FOLDER_NAME,
-	);
-	if (existing) return existing.id;
-	void dispatchEditorCommand(
-		addFolder({
-			id: AGENT_BROWSER_FOLDER_ID,
-			name: AGENT_BROWSER_FOLDER_NAME,
-			createdAt: Date.now(),
-		}),
-	);
-	return AGENT_BROWSER_FOLDER_ID;
-}
-
-/**
  * Mirror one already-imported native row into the web store under the Agent
  * Browser folder. No bytes move, nothing is re-imported: the row carries the
  * native path the resolvers already prefer. Existing mirrors are only
@@ -680,31 +656,28 @@ export async function mirrorLibraryRowForAgentBrowser(
 ): Promise<boolean> {
 	const row = rows?.find((candidate) => candidate.id === assetId);
 	if (!row) return false;
-	const folderId = ensureAgentBrowserFolder();
 	const state = engineStore.getState();
+	const folder = (state.folders ?? []).find(f => f.id === AGENT_BROWSER_FOLDER_ID || f.name === AGENT_BROWSER_FOLDER_NAME);
+	const folderId = folder?.id ?? AGENT_BROWSER_FOLDER_ID;
+	const commands: EditorCommand[] = folder ? [] : [addFolder({
+		id: folderId, name: AGENT_BROWSER_FOLDER_NAME, createdAt: Date.now(),
+	})];
 	const hasAsset = state.mediaAssets?.some((asset) => asset.id === assetId);
 	const upload = state.uploads?.find((item) => item.id === assetId);
-	if (hasAsset && upload) {
-		if (upload.folderId !== folderId) {
-			void dispatchEditorCommand(moveFileToFolder(assetId, folderId));
-		}
-		return true;
+	if (!hasAsset || !upload) {
+		const probe = await nativeMediaClient.probeMedia(row.path) as NativeProbe | null;
+		if (!probe) return false;
+		const mirrored = mirrorNativeRow(row, probe);
+		if ("error" in mirrored) return false;
+		if (!hasAsset) commands.push(addMediaAsset(mirrored.asset));
+		if (!upload) commands.push(addUpload({ ...mirrored.upload, folderId }));
 	}
-	const probe = (await nativeMediaClient.probeMedia(
-		row.path,
-	)) as NativeProbe | null;
-	if (!probe) return false;
-	const mirrored = mirrorNativeRow(row, probe);
-	if ("error" in mirrored) return false;
-	if (!hasAsset) {
-		void dispatchEditorCommand(addMediaAsset(mirrored.asset));
-	}
-	if (!upload) {
-		void dispatchEditorCommand(addUpload({ ...mirrored.upload, folderId }));
-	} else if (upload.folderId !== folderId) {
-		void dispatchEditorCommand(moveFileToFolder(assetId, folderId));
-	}
-	return true;
+	if (upload && upload.folderId !== folderId) commands.push(moveFileToFolder(assetId, folderId));
+	if (commands.length && await dispatchEditorCommands(commands) !== true) return false;
+	// Placement resolves against the UI projection, which can lag the receipt.
+	return nativeProjectionTransactions.getStatus().status === "pending"
+		? nativeProjectionTransactions.waitForReconciled()
+		: !nativeProjectionTransactions.isEditingBlocked();
 }
 
 // ── Tools ────────────────────────────────────────────────────────
@@ -890,31 +863,8 @@ export function buildMediaWorkflowTools() {
 								error: `Media asset not found: ${assetRef} is in neither the project media nor the native library.`,
 							};
 						}
-						const probe = (await nativeMediaClient.probeMedia(
-							row.path,
-						)) as NativeProbe | null;
-						if (!probe) {
-							return {
-								ok: false,
-								error: `Media asset not readable: the library row ${assetRef} could not be probed.`,
-							};
-						}
-						const mirroredRows = mirrorNativeRow(row, probe);
-						if ("error" in mirroredRows) {
-							return { ok: false, error: mirroredRows.error };
-						}
-						const state = engineStore.getState();
-						const folderId = ensureAgentBrowserFolder();
-						if (!state.mediaAssets?.some((asset) => asset.id === row.id)) {
-							void dispatchEditorCommand(addMediaAsset(mirroredRows.asset));
-						}
-						const upload = state.uploads?.find((item) => item.id === row.id);
-						if (!upload) {
-							void dispatchEditorCommand(
-								addUpload({ ...mirroredRows.upload, folderId }),
-							);
-						} else if (upload.folderId !== folderId) {
-							void dispatchEditorCommand(moveFileToFolder(row.id, folderId));
+						if (!await mirrorLibraryRowForAgentBrowser(row.id, rows)) {
+							return { ok: false, error: "The library asset could not be confirmed in the project view. Refresh the project before placing it." };
 						}
 						mirrored = true;
 					}
