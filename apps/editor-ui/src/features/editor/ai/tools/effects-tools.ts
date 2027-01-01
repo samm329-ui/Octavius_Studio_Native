@@ -1,6 +1,6 @@
 import { tool, zodSchema } from "ai";
 import { z } from "zod";
-import { engineStore, applyEffect, removeEffect, updateEffectParams, nanoid } from "@/features/editor/engine";
+import { applyEffect, removeEffect, updateEffectParams, nanoid } from "@/features/editor/engine";
 import { resolveClipStrict, resolutionError } from "./resolve";
 import { requiresApproval } from "./approval-policy";
 import {
@@ -15,7 +15,7 @@ import {
   isAudioEffectChainable,
   defaultAudioParams,
 } from "@/features/editor/data/audio-effects";
-import { dispatchEditorCommand } from "@/features/editor/bridge/dispatch-facade";
+import { dispatchAndReadNativeProject, dispatchEditorCommand } from "@/features/editor/ai/runtime/scoped-dispatch";
 
 type AnyEffectDef = VideoEffectDef | NonNullable<ReturnType<typeof getAudioEffectDef>>;
 
@@ -138,9 +138,11 @@ export function buildEffectsTools() {
         if (!v.ok) return { ok: false, error: v.error };
 
         const effectId = nanoid();
-        void dispatchEditorCommand(applyEffect(r.match.id, kind, clean, effectId));
-        const clip = engineStore.getState().clips[r.match.id];
+        const project = await dispatchAndReadNativeProject(applyEffect(r.match.id, kind, clean, effectId));
+        if (!project) return { ok: false, error: "Native effect edit could not be confirmed." };
+        const clip = project.clips[r.match.id];
         const applied = clip?.appliedEffects?.some((e) => e.id === effectId);
+        if (!applied) return { ok: false, error: "The applied effect could not be verified." };
         return {
           ok: true,
           verified: Boolean(applied),
@@ -172,12 +174,14 @@ export function buildEffectsTools() {
           effectId ?? (kind ? r.match.appliedEffects.find((e) => e.kind === kind)?.id : r.match.appliedEffects[0]?.id);
         if (!targetId) return { ok: false, error: "No matching effect found." };
         const effect = r.match.appliedEffects.find((e) => e.id === targetId);
+        if (!effect) return { ok: false, error: "No matching effect found." };
         const { def } = effect ? resolveEffectDef(effect.kind) : { def: undefined };
         if (def) {
           const v = validateParams(def, params);
           if (!v.ok) return { ok: false, error: v.error };
         }
-        void dispatchEditorCommand(updateEffectParams(r.match.id, targetId, params));
+        const applied = await dispatchEditorCommand(updateEffectParams(r.match.id, targetId, params));
+        if (applied !== true) return { ok: false, error: "Native effect update could not be confirmed." };
         return { ok: true, verified: true, clipId: r.match.id, effectId: targetId, params };
       },
     }),
@@ -200,11 +204,13 @@ export function buildEffectsTools() {
           effectId ??
           (kind ? r.match.appliedEffects.find((e) => e.kind === kind)?.id : r.match.appliedEffects[0]?.id);
         if (!targetId) return { ok: false, error: "No matching effect found." };
-        void dispatchEditorCommand(removeEffect(r.match.id, targetId));
-        const clip = engineStore.getState().clips[r.match.id];
+        if (!r.match.appliedEffects.some((e) => e.id === targetId))
+          return { ok: false, error: "No matching effect found." };
+        const applied = await dispatchEditorCommand(removeEffect(r.match.id, targetId));
+        if (applied !== true) return { ok: false, error: "Native effect removal could not be confirmed." };
         return {
           ok: true,
-          verified: !(clip?.appliedEffects ?? []).some((e) => e.id === targetId),
+          verified: true,
           clipId: r.match.id,
           effectId: targetId,
         };
