@@ -22,7 +22,7 @@ import ClipContextMenu from "./clip-context-menu";
 import AutoCutSilencePanel from "./auto-cut-silence-panel";
 import ClipThisVideoPanel from "./clip-this-video-panel";
 import RippleDeletePreviewPanel from "../panels/ripple-delete-preview-panel";
-import type { RipplePlan } from "../engine/ripple-delete";
+import type { RipplePlan } from "./ripple-preview";
 import { RenameDialog, SpeedDialog } from "./timeline-dialogs";
 import { PREVIEW_RENDER_IN_TO_OUT_EVENT } from "../hooks/use-preview-render-status";
 import { usePanelVisibility } from "../panel-visibility-context";
