@@ -15,6 +15,8 @@ import React, { useEffect, useRef } from "react";
 import { useEngineSelector } from "../../engine/engine-provider";
 import { fftRadix2, hannWindow, magnitudeDb } from "../spectrogram-fft";
 import { loadClipAudioData } from "../audio-data-loader";
+import { isNativeShell } from "../../bridge/native-event-bridge";
+import { invokeNative } from "../../bridge/native-invoke";
 import { audioEditorStore } from "../../panels/audio-workspace/audio-editor-store";
 import { engineStore } from "../../engine/engine-core";
 import { setSelection } from "../../engine/commands";
@@ -50,6 +52,10 @@ function dbToColor(db: number): [number, number, number] {
   return STOPS[STOPS.length - 1][1];
 }
 
+const LEVEL_COLORS = Array.from({ length: 256 }, (_, level) =>
+  dbToColor(level * (95 / 255) - 95),
+);
+
 const freqAtY = (y: number, height: number): number => {
   const t = 1 - Math.max(0, Math.min(1, y / height));
   return FMIN * Math.pow(FMAX / FMIN, t);
@@ -76,7 +82,71 @@ export default function ClipSpectrogram({ clipId, width, height }: ClipSpectrogr
     const nativePath = String(clip.details?.nativePath ?? "");
     let cancelled = false;
 
-    loadClipAudioData(src, nativePath).then((data: any) => {
+    if (nativePath && isNativeShell()) {
+      const showUnavailable = () => {
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        ctx.fillStyle = "#08090C";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      };
+      showUnavailable();
+      // Resize gestures can fire rapidly. Analyze the latest dimensions once
+      // the gesture settles, and discard responses for obsolete ranges.
+      const timer = window.setTimeout(() => {
+        const cols = Math.max(1, Math.min(768, Math.floor(width)));
+        const rows = Math.max(1, Math.min(256, Math.floor(height)));
+        const stream = clip.details?.audioStreamOrdinal;
+        const pending = invokeNative<ArrayBuffer>("octavius_timeline_spectrogram", {
+          nativePath, startMs: clip.trim?.from ?? 0,
+          endMs: clip.trim?.to ?? Math.max(0, clip.display.to - clip.display.from), cols, rows,
+          audioStream: typeof stream === "number" && Number.isSafeInteger(stream) && stream >= 0 ? stream : null,
+        });
+        void pending?.then((buffer) => {
+          const levels = new Uint8Array(buffer);
+          if (cancelled || levels.length !== cols * rows) return;
+          const tile = document.createElement("canvas");
+          tile.width = cols;
+          tile.height = rows;
+          const tileCtx = tile.getContext("2d");
+          const ctx = canvas.getContext("2d");
+          if (!tileCtx || !ctx) return;
+          const image = tileCtx.createImageData(cols, rows);
+          for (let x = 0; x < cols; x++) {
+            for (let y = 0; y < rows; y++) {
+              const [r, g, b] = LEVEL_COLORS[levels[x * rows + y]];
+              const i = (y * cols + x) * 4;
+              image.data[i] = r;
+              image.data[i + 1] = g;
+              image.data[i + 2] = b;
+              image.data[i + 3] = 255;
+            }
+          }
+          tileCtx.putImageData(image, 0, 0);
+          const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+          canvas.width = Math.max(1, Math.floor(width * dpr));
+          canvas.height = Math.max(1, Math.floor(height * dpr));
+          ctx.drawImage(tile, 0, 0, canvas.width, canvas.height);
+        }).catch((error: unknown) => {
+          if (!cancelled) {
+            showUnavailable();
+            const ctx = canvas.getContext("2d");
+            if (ctx) {
+              ctx.fillStyle = "rgba(255,255,255,0.35)";
+              ctx.font = "10px ui-monospace, monospace";
+              ctx.textAlign = "center";
+              ctx.fillText("Spectrogram unavailable", canvas.width / 2, canvas.height / 2);
+            }
+            console.warn("Native timeline spectrogram unavailable", error);
+          }
+        });
+      }, 200);
+      return () => {
+        cancelled = true;
+        window.clearTimeout(timer);
+      };
+    }
+
+    loadClipAudioData(src).then((data: any) => {
       if (cancelled) return;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
@@ -147,7 +217,8 @@ export default function ClipSpectrogram({ clipId, width, height }: ClipSpectrogr
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clipId, clip?.trim?.from, clip?.trim?.to, clip?.display?.from, clip?.display?.to, width, height]);
+  }, [clipId, clip?.trim?.from, clip?.trim?.to, clip?.display?.from, clip?.display?.to,
+    clip?.details?.nativePath, clip?.details?.src, clip?.details?.audioStreamOrdinal, width, height]);
 
   const dragRef = useRef<{ x0: number; y0: number } | null>(null);
   const dragToSelection = (e: React.PointerEvent | React.MouseEvent) => {
