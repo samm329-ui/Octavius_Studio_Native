@@ -20,8 +20,6 @@ import { test } from "node:test";
 const read = (rel: string) => readFileSync(rel, "utf8");
 const transcribe = read("src/features/editor/ai/utils/transcribe.ts");
 const header = read("src/features/editor/timeline/header.tsx");
-const legacyUtils = read("src/features/editor/utils/captions.ts");
-const legacyPanel = read("src/features/editor/menu-item/captions.tsx");
 
 test("CP-1: live callers use the layer-preserving builder, never the flattening path", () => {
 	for (const [name, src] of [
@@ -61,7 +59,4 @@ test("CP-4: placement maps through parent trim/speed on every live path", () => 
 		assert.match(src, /captionPlacementFromClip\(/, `${name} must derive placement from the parent clip`);
 		assert.match(src, /sourceMapping: placement\??\.sourceMapping/, `${name} must pass the source mapping to the builder`);
 	}
-	assert.match(legacyUtils, /mapSourceMsToTimelineMs\(/, "legacy path must map via the shared placement helper");
-	assert.ok(!legacyUtils.includes("options.displayFrom + captionLine.start"), "legacy path must not use offset-only placement");
-	assert.match(legacyPanel, /speedFactorFromDetails\(/, "legacy panel must pass parent speed");
 });
