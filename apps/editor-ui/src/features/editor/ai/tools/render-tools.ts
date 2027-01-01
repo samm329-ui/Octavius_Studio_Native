@@ -3,7 +3,7 @@ import { z } from "zod";
 import { engineStore, applySegmentCache, invalidateSegmentCache, setSelection, type EditorCommand } from "@/features/editor/engine";
 import { resolveClipStrict, resolutionError } from "./resolve";
 import { requiresApproval } from "./approval-policy";
-import { dispatchEditorCommand, dispatchEditorCommands } from "@/features/editor/bridge/dispatch-facade";
+import { dispatchEditorCommand, dispatchEditorCommands } from "@/features/editor/ai/runtime/scoped-dispatch";
 
 // ── Effect clipboard (mirrors use-effect-clipboard.ts) ────────────────────────
 let attributesClipboard: { clipId: string; effects: any[] } | null = null;
@@ -64,8 +64,8 @@ export function buildRenderTools() {
         const target = r.match;
         const { applyEffect, updateTransform } = await import("@/features/editor/engine/commands");
         const applied: string[] = [];
-        engineStore.beginBatch();
-        try {
+        let confirmed: boolean | null = null;
+        {
           // ONE ordered native batch: the whole attribute paste crosses the
           // boundary together, so the native history gets one entry too.
           const pasteCmds: EditorCommand[] = [];
@@ -85,11 +85,9 @@ export function buildRenderTools() {
             const src = engineStore.getState().clips[attributesClipboard.clipId];
             if (src?.transform) pasteCmds.push(updateTransform(target.id, { ...src.transform }));
           }
-          void dispatchEditorCommands(pasteCmds);
-        } finally {
-          engineStore.endBatch("Paste attributes");
+          confirmed = await dispatchEditorCommands(pasteCmds);
         }
-        return { ok: true, verified: true, clipId: target.id, appliedEffects: applied, replaced: replace };
+        return { ok: confirmed === true, verified: confirmed === true, clipId: target.id, appliedEffects: confirmed ? applied : [], replaced: replace };
       },
     }),
 
@@ -107,10 +105,10 @@ export function buildRenderTools() {
         // host picks clips whose previewCacheId is set but hash is pending.
         const cacheId = `agent-seg-${r.match.id}-${Date.now()}`;
         const compositionHash = `agent-${cacheId}`;
-        void dispatchEditorCommand(applySegmentCache([r.match.id], cacheId, compositionHash));
+        const applied = await dispatchEditorCommand(applySegmentCache([r.match.id], cacheId, compositionHash));
         return {
-          ok: true,
-          verified: Boolean(engineStore.getState().clips[r.match.id]?.details?.previewCacheId),
+          ok: applied === true,
+          verified: applied === true,
           clipId: r.match.id,
           cacheId,
           note: "Cache wired; the preview pipeline will bake the segment on next playback pass.",
@@ -127,8 +125,8 @@ export function buildRenderTools() {
         const r = resolveClipStrict(clipId);
         if (r.status === "ambiguous") return resolutionError(r, "clips");
         if (!r.match) return { ok: false, error: "Clip not found." };
-        void dispatchEditorCommand(invalidateSegmentCache([r.match.id]));
-        return { ok: true, verified: true, clipId: r.match.id };
+        const applied = await dispatchEditorCommand(invalidateSegmentCache([r.match.id]));
+        return { ok: applied === true, verified: applied === true, clipId: r.match.id };
       },
     }),
   };
