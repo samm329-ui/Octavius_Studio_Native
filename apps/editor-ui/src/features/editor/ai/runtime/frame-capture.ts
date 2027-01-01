@@ -23,7 +23,7 @@ import {
 } from "@/features/editor/preview-readback/preview-readback";
 import { driveNativeTransport } from "@/features/editor/player/native-transport-driver";
 import { driveNativeAudio } from "@/features/editor/player/native-audio-driver";
-import { dispatchEditorCommand } from "@/features/editor/bridge/dispatch-facade";
+import { dispatchEditorCommand } from "@/features/editor/ai/runtime/scoped-dispatch";
 
 export interface QueuedVisionFrame {
 	id: string;
