@@ -1,51 +1,8 @@
 /**
- * bridge/native-content-driver.ts
- *
- * THE content-mutation surface (Fix 1 + Fix 4-D1, ledger §10.5 / I.1 / I.10.2).
- *
- * THE PROBLEM THIS SOLVES
- * -----------------------
- * `octavius_dispatch` (`apps/desktop/src-tauri/src/lib.rs`) has existed since
- * plan Step 4 and is documented as the desktop path's authoritative mutation
- * channel:
- *
- *   "React sends the SAME action objects it would dispatch to its own store;
- *    the native store is the authoritative editor state for the desktop path."
- *
- * The native reducer behind it is healthy — 97 `EditorCommand` variants
- * (`rust/engine/crates/octavius-core/src/commands.rs`). What was missing was the *caller*:
- * `verify/bridge-wiring-allowlist.json` listed ten read-only/transport
- * surfaces and no content-mutation entry, so every edit the user made reached
- * the TS store and stopped there. The native store then diverged, which is
- * exactly why a transition could be applied in the UI and never rendered by
- * the native pipeline, and why a media drop created TS tracks the native
- * timeline had never heard of.
- *
- * This module is that caller. It routes an already-built `EditorCommand` (the
- * exact object the TS reducer consumed) to the native store, and nothing else.
- *
- * WHAT IT DOES NOT DO
- * -------------------
- * It does NOT build commands, resolve payloads, or validate anything. The
- * command is built once, by `engine/commands.ts`, and the same frozen object
- * goes to both stores — so the two reducers cannot disagree about the request.
- * It also does NOT read state back: hydration is `octavius_get_project`'s job,
- * performed by the caller at a gesture boundary.
- *
- * ADDITIVE, NEVER REPLACING
- * -------------------------
- * Every call site keeps its existing `engineDispatch(...)`. The native call is
- * an additional write, so disabling the native shell (or the gate) leaves the
- * web editor exactly as it was — the same rule the transport driver follows.
- *
- * ARGUMENT NAMING
- * ---------------
- * Tauri 2 renames command arguments to **camelCase** by default, so the Rust
- * parameter `command: serde_json::Value` is sent as `{ command }`. The Rust
- * side deserializes it through `#[serde(rename = "…")]` on the command enum, so
- * the wire payload is the `{ type, payload }` object verbatim — no wrapper.
+ * Routes content commands to the native editor and reconciles native receipts.
+ * The UI applies presentation state locally. Content mutations require the native
+ * shell and are projected back from Rust after a successful transaction.
  */
-
 import { invokeNative } from "./native-event-bridge";
 import { currentMdsDispatchTrace } from "./mds-client";
 import { stage5Telemetry } from "./stage5-telemetry";
@@ -180,6 +137,31 @@ export type ReceiptLookup =
 	| "unknown"
 	| { idReused: { existingDigest: number } };
 
+/** A transport response is not proof of this command's outcome unless its
+ * receipt belongs to the exact request. Project lifecycle commands may
+ * legitimately produce a result in a new epoch.
+ */
+function matchesCommandReceipt(
+	receipt: TransactionReceipt | null | undefined,
+	transactionId: string,
+	base: RevisionFence,
+	commandTag: string,
+): receipt is TransactionReceipt {
+	return Boolean(
+		receipt &&
+		receipt.transaction === transactionId &&
+		receipt.commandTag === commandTag &&
+		receipt.base?.epoch === base.epoch &&
+		receipt.base?.revision === base.revision &&
+		receipt.result &&
+		typeof receipt.result.epoch === "string" &&
+		Number.isSafeInteger(receipt.result.revision) &&
+		(receipt.outcome === "committed" || receipt.outcome === "noOp" ||
+			(typeof receipt.outcome === "object" && receipt.outcome !== null &&
+				typeof receipt.outcome.rejected?.reason === "string"))
+	);
+}
+
 /** A structured native precondition rejection, before batch execution. */
 export class NativeBatchNotCommitted extends Error {}
 
@@ -232,15 +214,18 @@ export interface NativeContentRouter {
 	 */
 	batchCommands?(commands: readonly EditorCommand[], options?: {
 		transactionId: string;
+		scopeId?: string;
 		expectedFence?: RevisionFence;
 		onReceipt?: (receipt: TransactionReceipt) => void;
 	}): Promise<boolean | null>;
+	beginEditScope(): Promise<string | null>;
+	finishEditScope(scopeId: string, commit: boolean): Promise<RevisionFence | null>;
 	batchBegin(): Promise<null>;
 	/**
 	 * Close a native undo batch. Safe without a matching begin (the Rust side
 	 * guards depth 0). Resolves `null` off-shell.
 	 */
-	batchEnd(): Promise<null>;
+	batchEnd(): Promise<RevisionFence | null>;
 	/**
 	 * Abort a native undo batch. `restore=true` rolls the native project back
 	 * to the pre-batch snapshot. Resolves `null` off-shell.
@@ -535,9 +520,10 @@ export function createNativeContentRouter(invokeNative: NativeInvoke): NativeCon
 					if (!env) return { status: "offShell" };
 					confirmedFence = env.fence;
 				}
+				const base = confirmedFence;
 				const payload: Record<string, unknown> = {
 					transactionId,
-					expectedFence: confirmedFence as unknown as Record<string, unknown>,
+					expectedFence: base as unknown as Record<string, unknown>,
 					command: command as unknown as Record<string, unknown>,
 				};
 				if (mdsTrace) {
@@ -552,7 +538,18 @@ export function createNativeContentRouter(invokeNative: NativeInvoke): NativeCon
 					);
 					if (!pending) return { status: "offShell" };
 					const res = await pending;
+					if (!matchesCommandReceipt(res.receipt, transactionId, base, command.type) ||
+						res.applied !== (res.receipt.outcome === "committed") ||
+						res.receipt.result?.epoch !== res.fence?.epoch ||
+						res.receipt.result?.revision !== res.fence?.revision) {
+						// Resolve through the original transaction ID below. Never
+						// acknowledge a mismatched response or submit a new edit.
+						throw new Error("Unmatched native command receipt");
+					}
 					confirmedFence = res.fence;
+					if (typeof res.receipt.outcome === "object") {
+						return { status: "rejected", reason: res.receipt.outcome.rejected.reason, resynced: false };
+					}
 					return {
 						status: res.applied ? "applied" : "noop",
 						fence: res.fence,
@@ -588,12 +585,19 @@ export function createNativeContentRouter(invokeNative: NativeInvoke): NativeCon
 							const lookup = await statusPending;
 							if (typeof lookup === "object" && lookup !== null && "found" in lookup) {
 								const receipt = lookup.found;
+								if (!matchesCommandReceipt(receipt, transactionId, base, command.type)) {
+									await resyncEnvelope();
+									return { status: "unknown", resynced: true };
+								}
 								if (receipt.result) confirmedFence = receipt.result;
 								if (receipt.outcome === "committed") {
 									return { status: "applied", fence: confirmedFence, receipt };
 								}
 								if (receipt.outcome === "noOp") {
 									return { status: "noop", fence: confirmedFence, receipt };
+								}
+								if (typeof receipt.outcome === "object") {
+									return { status: "rejected", reason: receipt.outcome.rejected.reason, resynced: false };
 								}
 							}
 						}
@@ -635,7 +639,7 @@ export function createNativeContentRouter(invokeNative: NativeInvoke): NativeCon
 				let applied: boolean | null = null;
 				try {
 					const result = await invokeNative<FencedDispatchResponse>("octavius_dispatch_batch_fenced", {
-						transactionId, expectedFence: base, commands: routable,
+						transactionId, expectedFence: base, commands: routable, scopeId: options?.scopeId,
 					});
 					if (!result) return null;
 					confirmedFence = result.fence;
@@ -656,9 +660,8 @@ export function createNativeContentRouter(invokeNative: NativeInvoke): NativeCon
 					} catch { /* outcome remains unknown */ }
 					if (!receipt) throw error;
 				}
-				if (!receipt || receipt.transaction !== transactionId ||
-					receipt.base.epoch !== base.epoch || receipt.base.revision !== base.revision ||
-					receipt.commandTag !== "EDIT_GESTURE_BATCH") {
+				if (!matchesCommandReceipt(receipt, transactionId, base, "EDIT_GESTURE_BATCH") ||
+					applied !== (receipt.outcome === "committed")) {
 					confirmedFence = null;
 					throw new Error("Unmatched batch receipt");
 				}
@@ -668,6 +671,11 @@ export function createNativeContentRouter(invokeNative: NativeInvoke): NativeCon
 				return applied;
 			}, { priority: "critical" });
 		},
+		beginEditScope: () => invoke<string>("octavius_edit_scope_begin", undefined, { priority: "critical" }) ?? Promise.resolve(null),
+		finishEditScope: (scopeId, commit) => {
+			confirmedFence = null;
+			return invoke<RevisionFence>("octavius_edit_scope_finish", { scopeId, commit }, { priority: "critical", allowReservedCriticalSlot: true }) ?? Promise.resolve(null);
+		},
 		batchBegin: () => {
 			const pending = invoke<null>("octavius_batch_begin", undefined, {
 				priority: "critical",
@@ -676,7 +684,7 @@ export function createNativeContentRouter(invokeNative: NativeInvoke): NativeCon
 		},
 		batchEnd: () => {
 			confirmedFence = null;
-			const pending = invoke<null>("octavius_batch_end", undefined, {
+			const pending = invoke<RevisionFence>("octavius_batch_end", undefined, {
 				priority: "critical",
 				allowReservedCriticalSlot: true,
 			});
