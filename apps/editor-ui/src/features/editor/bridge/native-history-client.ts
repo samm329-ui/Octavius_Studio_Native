@@ -1,23 +1,7 @@
 /**
- * bridge/native-history-client.ts
- *
- * Native history-authority surface (plan V2 Phase 3 cutover: Rust owns
- * undo/redo; TS becomes view-only in the shell).
- *
- * WHAT THIS IS
- * ------------
- * Injectable client over the EXISTING history endpoints (`octavius_undo`,
- * `octavius_redo`, `octavius_undo_redo_state` in
- * apps/desktop/src-tauri/src/lib.rs) plus the Lock 3 revision probe
- * (`octavius_store_revision`). Undo in the shell is: `undo()` → non-null →
- * `getProject()` → TS-local `LOAD_PROJECT` with `skipHistory` (the Rust
- * reducer rejects LoadProject by design) → `resetHistory()` → keyframe
- * re-hydration → clock sync. That sequence lives with the callers (navbar);
- * this module only issues commands and returns wire results.
- *
- * CONVENTIONS: gate-visible literals, off-shell nulls, rejections propagate.
+ * Native undo/redo client. Callers refresh the UI projection after a
+ * successful history operation.
  */
-
 import { invokeNative } from "./native-event-bridge";
 
 /** The injectable IPC entry point, so the client is testable without Tauri. */
@@ -41,7 +25,7 @@ export interface HistoryAuthoritySnapshot {
 /**
  * Routes history intents to the native engine.
  *
- * Pure with respect to app state — hydration and UI feedback are the
+ * Pure with respect to app state â€” hydration and UI feedback are the
  * caller's job.
  */
 export interface NativeHistoryClient {
