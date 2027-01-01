@@ -484,6 +484,35 @@ pub(crate) fn octavius_redo(app: tauri::AppHandle, state: State<'_, AppState>) -
     ok
 }
 
+/// Restore history only if the caller still owns the current native revision.
+#[tauri::command]
+pub(crate) fn octavius_history_fenced(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    expected_fence: octavius_app::dispatch_fenced::RevisionFence,
+    redo: bool,
+) -> Result<Option<octavius_app::dispatch_fenced::RevisionFence>, String> {
+    if state.historical_preview.lock().is_some() {
+        return Err("History is disabled during historical preview".into());
+    }
+    let (fence, revision, changed, audio_revision) = {
+        let mut store = state.store.lock();
+        if store.in_batch() {
+            return Err("An edit batch is still open".into());
+        }
+        let before = store.revision();
+        let fence = if redo { store.redo_fenced(expected_fence) } else { store.undo_fenced(expected_fence) }
+            .map_err(|e| format!("{e:?}"))?;
+        let (revision, changed, audio_revision) = revision_and_changed(&store);
+        ((revision != before).then_some(fence), revision, changed, audio_revision)
+    };
+    if fence.is_some() {
+        state.supersede_preview_for_history_restore();
+        emit_project_changed(&app, revision, changed, audio_revision);
+    }
+    Ok(fence)
+}
+
 /// Open a native undo batch: every `octavius_dispatch` until the matching
 /// `octavius_batch_end` collapses into ONE history entry (mirrors TS
 /// `beginBatch`; Store::begin_batch nests, so re-entrant callers are safe).
@@ -499,13 +528,14 @@ pub(crate) fn octavius_batch_begin(state: State<'_, AppState>) {
 /// `octavius://project-changed` only when the close actually recorded a
 /// gesture (an empty batch changes nothing).
 #[tauri::command]
-pub(crate) fn octavius_batch_end(app: tauri::AppHandle, state: State<'_, AppState>) {
-    let (before, after, changed, audio_revision) = {
+pub(crate) fn octavius_batch_end(app: tauri::AppHandle, state: State<'_, AppState>) -> Option<octavius_app::dispatch_fenced::RevisionFence> {
+    let (before, after, changed, audio_revision, fence) = {
         let mut store = state.store.lock();
         let before = store.revision();
+        let outer = store.batch_depth() == 1;
         store.end_batch();
         let (after, changed, audio_revision) = revision_and_changed(&store);
-        (before, after, changed, audio_revision)
+        (before, after, changed, audio_revision, (outer && after != before).then(|| store.fence()))
     };
     if after != before {
         if is_render_relevant(&changed) {
@@ -515,6 +545,32 @@ pub(crate) fn octavius_batch_end(app: tauri::AppHandle, state: State<'_, AppStat
         }
         emit_project_changed(&app, after, changed, audio_revision);
     }
+    fence
+}
+
+/// Open a revision-guarded task checkpoint without holding a global batch.
+#[tauri::command]
+pub(crate) fn octavius_edit_scope_begin(state: State<'_, AppState>) -> Result<String, crate::error_envelope::CommandErrorEnvelope> {
+    state.store.lock().begin_edit_scope().map(|id| id.to_string()).map_err(Into::into)
+}
+
+/// Finish or cancel only this scope. Foreign revisions leave the project intact.
+#[tauri::command]
+pub(crate) fn octavius_edit_scope_finish(app: tauri::AppHandle, state: State<'_, AppState>,
+    scope_id: String, commit: bool) -> Result<Option<octavius_app::dispatch_fenced::RevisionFence>, crate::error_envelope::CommandErrorEnvelope> {
+    let id = uuid::Uuid::parse_str(&scope_id).map_err(|e| crate::error_envelope::CommandErrorEnvelope::new(
+        crate::error_envelope::CommandErrorCode::InvalidInput, format!("invalid scopeId: {e}"), false))?;
+    let (result, revision, changed, audio_revision) = {
+        let mut store = state.store.lock();
+        let result = store.finish_edit_scope(id, commit).map_err(crate::error_envelope::CommandErrorEnvelope::from)?;
+        let (revision, changed, audio_revision) = revision_and_changed(&store);
+        (result, revision, changed, audio_revision)
+    };
+    if result.is_some() {
+        if is_render_relevant(&changed) { state.supersede_preview_for_history_restore(); }
+        emit_project_changed(&app, revision, changed, audio_revision);
+    }
+    Ok(result)
 }
 
 /// Abort a native undo batch. `restore` rolls the project back to the
@@ -838,6 +894,7 @@ pub(crate) fn octavius_dispatch_batch_fenced(
     transaction_id: String,
     expected_fence: octavius_app::dispatch_fenced::RevisionFence,
     commands: Vec<serde_json::Value>,
+    scope_id: Option<String>,
 ) -> Result<FencedDispatchResponse, crate::error_envelope::CommandErrorEnvelope> {
     use crate::error_envelope::{CommandErrorCode, CommandErrorEnvelope};
     use octavius_app::dispatch_fenced::ReceiptOutcome;
@@ -854,15 +911,25 @@ pub(crate) fn octavius_dispatch_batch_fenced(
         parsed.push(serde_json::from_value::<EditorCommand>(command)
             .map_err(|e| invalid(format!("invalid batch command: {e:#}")))?);
     }
-    let (receipt, before, fence, changed, audio_revision) = {
+    let wait_start = std::time::Instant::now();
+    let (receipt, before, fence, changed, audio_revision, wait_us, hold_us) = {
         let mut store = state.store.lock();
+        let held_at = std::time::Instant::now();
+        let wait_us = held_at.duration_since(wait_start).as_micros() as u64;
         let before = store.revision();
-        let receipt = store.dispatch_batch_fenced(tx_id, expected_fence, parsed)
-            .map_err(CommandErrorEnvelope::from)?;
+        let receipt = if let Some(id) = scope_id {
+            let id = uuid::Uuid::parse_str(&id).map_err(|e| invalid(format!("invalid scopeId: {e}")))?;
+            store.dispatch_scoped_batch(id, tx_id, expected_fence, parsed)
+        } else {
+            store.dispatch_batch_fenced(tx_id, expected_fence, parsed)
+        }.map_err(CommandErrorEnvelope::from)?;
         let fence = store.fence();
         let (_, changed, audio_revision) = revision_and_changed(&store);
-        (receipt, before, fence, changed, audio_revision)
+        let hold_us = held_at.elapsed().as_micros() as u64;
+        (receipt, before, fence, changed, audio_revision, wait_us, hold_us)
     };
+    state.perf.record("edit.batch-store-wait", wait_us);
+    state.perf.record("edit.batch-store-hold", hold_us);
     let applied = receipt.outcome == ReceiptOutcome::Committed;
     if fence.revision != before {
         if is_render_relevant(&changed) { state.note_preview_content_edit(); }
@@ -878,6 +945,36 @@ pub(crate) fn octavius_project_envelope(
 ) -> Result<octavius_app::dispatch_fenced::ProjectEnvelope, crate::error_envelope::CommandErrorEnvelope> {
     let store = state.store.lock();
     Ok(store.envelope())
+}
+
+/// Read-only preview of the same plan used by RIPPLE_DELETE.
+#[tauri::command]
+pub(crate) async fn octavius_ripple_preview(
+    state: State<'_, AppState>,
+    regions: Vec<octavius_core::model::TimeRange>,
+    scope: octavius_core::commands::RippleScope,
+    preserve_linked_sync: bool,
+) -> Result<serde_json::Value, crate::error_envelope::CommandErrorEnvelope> {
+    use octavius_core::ripple_delete::{plan_ripple_delete, RippleOperation};
+    let store = state.store.lock();
+    let plan = plan_ripple_delete(&store.project, &RippleOperation {
+        regions, scope, preserve_linked_sync,
+    });
+    Ok(serde_json::json!({
+        "fence": store.fence(),
+        "regions": plan.regions,
+        "scope": plan.scope,
+        "deletes": plan.deletes,
+        "updates": plan.updates,
+        "creates": plan.creates,
+        "splitNewIdsByOriginal": plan.split_new_ids_by_original,
+        "moves": plan.moves,
+        "blocked": plan.blocked,
+        "warnings": plan.warnings,
+        "summary": plan.summary,
+        "valid": plan.valid,
+        "validationErrors": plan.validation_errors
+    }))
 }
 
 /// Look up a transaction receipt by ID in the current epoch's bounded log.
@@ -980,16 +1077,22 @@ pub(crate) fn octavius_dispatch_fenced(
         .map(|s| s.with_ids(format!("cmd:{wire_type}"), format!("tx:{transaction_id}")))
     };
 
-    let (receipt, before, after, fence, changed, audio_revision) = {
+    let wait_start = std::time::Instant::now();
+    let (receipt, before, after, fence, changed, audio_revision, wait_us, hold_us) = {
         let mut store = state.store.lock();
+        let held_at = std::time::Instant::now();
+        let wait_us = held_at.duration_since(wait_start).as_micros() as u64;
         let before = store.revision();
         let receipt = store
             .dispatch_fenced(tx_id, expected_fence, cmd)
             .map_err(CommandErrorEnvelope::from)?;
         let fence = store.fence();
         let (after, changed, audio_revision) = revision_and_changed(&store);
-        (receipt, before, after, fence, changed, audio_revision)
+        let hold_us = held_at.elapsed().as_micros() as u64;
+        (receipt, before, after, fence, changed, audio_revision, wait_us, hold_us)
     };
+    state.perf.record("edit.store-wait", wait_us);
+    state.perf.record("edit.store-hold", hold_us);
 
     let applied = receipt.outcome == ReceiptOutcome::Committed;
     if applied && mirror_transport {
@@ -1032,3 +1135,92 @@ pub(crate) fn octavius_dispatch_fenced(
     })
 }
 
+
+#[tauri::command]
+pub(crate) fn octavius_caption_plan(
+    request: octavius_core::caption_plan::CaptionPlanRequest,
+) -> Result<Vec<octavius_core::caption_plan::Caption>, String> {
+    octavius_core::caption_plan::plan(request)
+}
+
+/// Plan file import against one authoritative project revision. The caller
+/// submits the returned commands with this fence as a single transaction.
+#[tauri::command]
+pub(crate) fn octavius_caption_file_plan(
+    state: State<'_, AppState>,
+    request: octavius_core::caption_file_plan::FileImportRequest,
+) -> Result<serde_json::Value, String> {
+    let store = state.store.lock();
+    let plan = octavius_core::caption_file_plan::plan(&store.project, request)?;
+    Ok(serde_json::json!({"fence": store.fence(), "plan": plan}))
+}
+
+/// Measure the words for the existing native regroup reducer using the same
+/// resolved font store as preview. The returned fence protects the plan from
+/// edits made while the measurements are in flight.
+#[tauri::command]
+pub(crate) fn octavius_caption_measure_plan(
+    state: State<'_, AppState>,
+    clip_ids: Vec<String>,
+    lines_per_caption: usize,
+) -> Result<serde_json::Value, String> {
+    use ner_evaluation::TextMeasurer;
+    use octavius_core::model::ClipType;
+
+    if clip_ids.is_empty() || clip_ids.len() > 10_000 || !(1..=100).contains(&lines_per_caption) {
+        return Err("Invalid caption grouping request.".into());
+    }
+    let snapshot = state.preview_snapshot.current()
+        .ok_or("Native typography is not ready. Try again after preview loads.")?;
+    let (fence, clips) = {
+        let store = state.store.lock();
+        let fence = store.fence();
+        if snapshot.project_epoch != fence.epoch || snapshot.revision != state.preview_snapshot.revision()
+            || snapshot.project.fonts != store.project.fonts {
+            return Err("Native typography is updating. Try again shortly.".into());
+        }
+        let mut clips = Vec::with_capacity(clip_ids.len());
+        let mut seen = std::collections::HashSet::new();
+        for id in &clip_ids {
+            let clip = store.project.clips.get(id).ok_or("Caption no longer exists.")?;
+            if !seen.insert(id) || clip.clip_type != ClipType::Caption
+                || snapshot.project.clips.get(id) != Some(clip) {
+                return Err("Captions changed. Try grouping again.".into());
+            }
+            clips.push(clip.clone());
+        }
+        (fence, clips)
+    };
+    let mut widths = Vec::new();
+    for clip in &clips {
+        let d = &clip.details;
+        let size = d["fontSize"].as_f64().unwrap_or(16.0).clamp(1.0, 4096.0);
+        let family = d["fontFamily"].as_str().unwrap_or("Arial");
+        let weight = d["fontWeight"].as_u64()
+            .or_else(|| d["fontWeight"].as_str().and_then(|s| s.parse().ok()))
+            .unwrap_or(400).clamp(1, 1000) as u16;
+        let style = d["fontStyle"].as_str().unwrap_or("normal");
+        let spacing = d["letterSpacing"].as_f64().unwrap_or(0.0);
+        let words = d["words"].as_array().ok_or("Caption has no word timing.")?;
+        if widths.len().saturating_add(words.len()) > 100_000 {
+            return Err("Caption grouping exceeds the word limit.".into());
+        }
+        for word in words {
+            let text = word["word"].as_str().ok_or("Invalid caption word.")?;
+            widths.push((snapshot.font_store.measure_styled(text, size, weight, style, family)
+                + spacing * text.chars().count() as f64).max(0.0));
+        }
+    }
+    let base = &clips[0].details;
+    let size = base["fontSize"].as_f64().unwrap_or(16.0).clamp(1.0, 4096.0);
+    let family = base["fontFamily"].as_str().unwrap_or("Arial");
+    let style = base["fontStyle"].as_str().unwrap_or("normal");
+    let space = snapshot.font_store.measure_styled(" ", size, 400, style, family);
+    let width = base["width"].as_f64().or_else(|| base["width"].as_str()
+        .and_then(|s| s.trim_end_matches("px").parse().ok())).unwrap_or(0.0);
+    let max_width = if width.is_finite() && width > 80.0 { width - 80.0 } else { 720.0 };
+    Ok(serde_json::json!({"fence": fence, "command": {"type": "REGROUP_CAPTIONS", "payload": {
+        "clipIds": clip_ids, "mode": "linesPerCaption", "linesPerCaption": lines_per_caption,
+        "wordWidths": widths, "spaceWidth": space, "maxWidth": max_width
+    }}}))
+}
