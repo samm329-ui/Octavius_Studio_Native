@@ -9,7 +9,7 @@
  */
 
 import React from "react";
-import type { RipplePlan } from "../engine/ripple-delete";
+import type { RipplePlan } from "./ripple-preview";
 
 interface TimelineOverlaysLayerProps {
   markIn: number | null;
