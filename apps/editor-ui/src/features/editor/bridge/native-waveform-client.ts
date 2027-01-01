@@ -1,21 +1,10 @@
 /**
  * bridge/native-waveform-client.ts
  *
- * Native waveform-bytes surface: reads one native-stored audio file for the
- * timeline waveform without going through the webview asset protocol.
+ * Native waveform peak and preparation commands.
  *
- * WHAT THIS IS
- * ------------
- * Injectable client over `octavius_audio_waveform_bytes`
- * (apps/desktop/src-tauri/src/lib.rs): the shell contains `nativePath` to
- * the active project assets dir, reads the file (32 MiB cap), and returns
- * base64 bytes the UI decodes into `AudioData` exactly as before.
- *
- * WHY: an extracted companion's `details.src` is an `asset.localhost` URL
- * the asset protocol can refuse (403 — scope/token), which left a valid WAV
- * with an empty waveform. The mixer never had this problem (it resolves
- * `nativePath` natively); the waveform reader was the only consumer still
- * married to the browser URL.
+ * Only compact peak envelopes cross the bridge. Native paths are resolved
+ * by the same project-scoped media layer used by the audio engine.
  *
  * CONVENTIONS (same as every surface in this directory):
  * - command strings are literals directly inside invoke calls (gate-visible);
@@ -30,13 +19,6 @@ export type NativeInvoke = <T>(
 	command: string,
 	args?: Record<string, unknown>,
 ) => Promise<T> | null;
-
-/** `WaveformBytesView` wire shape (Rust struct, camelCase via serde). */
-export interface NativeWaveformBytes {
-	base64: string;
-	mimeType: string;
-	sizeBytes: number;
-}
 
 /** One envelope bucket from `ner_audio::analysis::PeakBucket`. */
 export interface NativeWaveformPeakBucket {
@@ -79,15 +61,13 @@ export interface NativeWaveformPeaks {
 }
 
 /**
- * Routes waveform-bytes reads to the native engine.
+ * Routes waveform analysis requests to the native engine.
  *
  * Pure with respect to app state — the choice between this and the `src`
  * fetch belongs to the caller (AudioWaveform prefers `nativePath` in the
  * shell, `src` everywhere else).
  */
 export interface NativeWaveformClient {
-	/** Read one stored file by its native path. Null off-shell. */
-	readAudioBytes(nativePath: string): Promise<NativeWaveformBytes | null>;
 	/** Read a compact peak envelope for a zoom/scroll window. Null off-shell. */
 	readWaveformPeaks(request: {
 		nativePath: string;
@@ -123,13 +103,6 @@ export function createNativeWaveformClient(
 		pending ?? Promise.resolve(null);
 
 	return {
-		// `native_path: String` on Rust; camelCase from JS.
-		readAudioBytes: (nativePath: string) =>
-			settle(
-				invoke<NativeWaveformBytes>("octavius_audio_waveform_bytes", {
-					nativePath,
-				}),
-			),
 		// Literal and camelCase args are gate-visible on purpose. Rust owns
 		// decode + caching; only the envelope crosses IPC.
 		readWaveformPeaks: (request) =>
