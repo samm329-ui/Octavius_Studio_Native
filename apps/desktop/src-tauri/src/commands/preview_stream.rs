@@ -40,8 +40,12 @@ pub async fn octavius_preview_attach_stream(
     state.fence_presentation_domain_locked();
     let generation = state.preview_generation.load(Ordering::Acquire);
     let revision = state.preview_snapshot.revision();
-    let project = state.store.lock().project.clone();
-    let rate = octavius_core::selectors::select_frame_rate(&project);
+    // Only the scalar frame rate is needed for the stream binding. Avoid
+    // cloning the complete project while holding the Store lock.
+    let rate = {
+        let store = state.store.lock();
+        octavius_core::selectors::select_frame_rate(&store.project)
+    };
     let binding = PreviewStreamBinding {
         version: FRAME_VERSION,
         context_kind: PreviewContextKind::Live.as_u32(),
