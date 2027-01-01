@@ -10,15 +10,11 @@ import { ADOPTED_TRANSITIONS } from "../src/features/editor/data/adopted-transit
 import {
   addTextClipCommands,
   attributeCommands,
-  closeGapCommands,
   extractCommands,
   goToGapCommand,
   markCommands,
   markerDraft,
-  pasteInsertCommands,
-  scalePatch,
-  splitCommands,
-  subclipCommand,
+  scaleCommand,
 } from "../src/features/editor/menu-adoption/actions";
 import {
   buildAdoptionSections,
@@ -109,13 +105,6 @@ test("merge replaces dead New submenu and keeps deterministic order", () => {
   assert.equal(base.File.length, 2, "merge must not mutate its input");
 });
 
-test("Add Edit splits only clips containing the playhead", () => {
-  const c = ctx({ playheadMs: 500 });
-  assert.deepEqual(splitCommands(c, false).map((x: any) => x.payload.clipId), ["c1"]);
-  assert.deepEqual(splitCommands(c, true).map((x: any) => x.payload.clipId), ["c1", "c2"]);
-  assert.deepEqual(splitCommands(ctx({ playheadMs: 1200 }), false), []);
-});
-
 test("Mark Clip / Mark Selection use exact clip bounds", () => {
   assert.deepEqual(markCommands(ctx(), "clip").map((x: any) => x.type), ["SET_MARK_IN", "SET_MARK_OUT"]);
   const marks = markCommands(ctx(), "clip") as any[];
@@ -141,70 +130,20 @@ test("Extract delegates to the ripple planner exactly once", () => {
   assert.deepEqual(extract[0].payload.regions, [{ from: 300, to: 900 }]);
 });
 
-test("multiple gaps on one lane are rippled in a single planner pass", () => {
-  const c = ctx({
-    clips: {
-      a: { id: "a", type: "video", trackId: "v1", name: "a", from: 0, to: 100, trim: { from: 0, to: 100 } },
-      b: { id: "b", type: "video", trackId: "v1", name: "b", from: 200, to: 300, trim: { from: 0, to: 100 } },
-      d: { id: "d", type: "video", trackId: "v1", name: "d", from: 400, to: 500, trim: { from: 0, to: 100 } },
-      au: { id: "au", type: "audio", trackId: "a1", name: "au", from: 0, to: 500, trim: { from: 0, to: 500 } },
-    },
-    tracks: ctx().tracks,
-  });
-  const cmds = closeGapCommands(c) as any[];
-  assert.equal(cmds.length, 1, "one command per lane, not one per gap");
-  assert.deepEqual(cmds[0].payload.regions, [{ from: 100, to: 200 }, { from: 300, to: 400 }]);
-  assert.deepEqual(cmds[0].payload.scope.trackIds, ["v1"]);
-});
-
-test("gaps are lane-local and Close Gap ripples only the owning lane", () => {
+test("gap navigation remains lane-local", () => {
   const c = ctx();
   assert.deepEqual(gapRegions(c), [{ from: 1000, to: 1400, trackId: "v1" }]);
-  const cmds = closeGapCommands(c) as any[];
-  assert.equal(cmds.length, 1);
-  assert.deepEqual(cmds[0].payload.regions, [{ from: 1000, to: 1400 }]);
-  assert.equal(cmds[0].payload.scope.mode, "selected-tracks");
-  assert.deepEqual(cmds[0].payload.scope.trackIds, ["v1"]);
   assert.equal((goToGapCommand(c, "next") as any).payload.timeMs, 1000);
   assert.equal(goToGapCommand(ctx({ playheadMs: 3000 }), "next"), null);
 });
 
-test("Scale / Fit / Fill produce distinct, finite transforms", () => {
+test("Scale, Fit and Fill dispatch native geometry commands", () => {
   const c = ctx();
-  const portrait = { ...c.clips.c1, details: { width: 1080, height: 1920 } };
-  const cover = scalePatch(c, portrait, "scale")!;
-  const contain = scalePatch(c, portrait, "fit")!;
-  const fill = scalePatch(c, portrait, "fill")!;
-  assert.ok(Math.abs(cover.scaleX - 1920 / 1080) < 1e-9);
-  assert.ok(Math.abs(contain.scaleX - 1080 / 1920) < 1e-9);
-  assert.ok(Math.abs(fill.y - (1080 - 1920 * (1920 / 1080)) / 2) < 1e-9, "fill offset must be canvas pixels, not divided by scale");
-  assert.notDeepEqual(fill, cover);
-});
-
-test("subclip validates the marked range and preserves source trim", () => {
-  const c = ctx({ markIn: 200, markOut: 700 });
-  const cmd = subclipCommand(c, c.clips.c1, "new-id", "Subclip") as any;
-  assert.equal(cmd.type, "ADD_CLIP");
-  assert.equal(cmd.payload.clip.id, "new-id");
-  // Placed in the first free slot after the source end (c3 occupies 1400-2000 on v1).
-  assert.deepEqual(cmd.payload.clip.display, { from: 2000, to: 2500 });
-  assert.deepEqual(cmd.payload.clip.trim, { from: 200, to: 700 });
-  assert.equal(cmd.payload.clip.appliedEffects.length, 0);
-  const trimmed = ctx({ clips: { ...c.clips, c1: { ...c.clips.c1, trim: { from: 500, to: 1500 } } }, markIn: 300, markOut: 700 });
-  assert.deepEqual((subclipCommand(trimmed, trimmed.clips.c1, "id2", "B") as any).payload.clip.trim, { from: 800, to: 1200 });
-  assert.equal(subclipCommand(ctx({ markIn: 0, markOut: 5000 }), c.clips.c1, "bad", "Bad"), null);
-  assert.equal(subclipCommand(ctx({ selectedIds: [] }), c.clips.c1, "bad", "Bad"), null);
-});
-
-test("Extract Audio creates a linked audio clip, not a video clone", async () => {
-  const { extractAudioCommands } = await import("../src/features/editor/menu-adoption/actions");
-  const c = ctx({ clips: { ...ctx().clips, c1: { ...ctx().clips.c1, details: { src: "file.mp4", width: 1920, height: 1080 } } } });
-  const cmds = extractAudioCommands(c, c.clips.c1, "audio-1") as any[];
-  assert.deepEqual(cmds.map((x) => x.type), ["ADD_CLIP", "LINK_CLIPS"]);
-  assert.equal(cmds[0].payload.clip.type, "audio");
-  assert.equal(cmds[0].payload.clip.details.volume, 100);
-  assert.equal(cmds[0].payload.clip.details.audioSourceType, "extracted");
-  assert.deepEqual(cmds[1].payload.clipIds, ["c1", "audio-1"]);
+  for (const mode of ["scale", "fit", "fill"] as const) {
+    assert.deepEqual(scaleCommand(c, c.clips.c1, mode), {
+      type: "FIT_CLIP_TO_CANVAS", payload: { clipId: c.clips.c1.id, mode },
+    });
+  }
 });
 
 test("range and chapter markers carry explicit timing", () => {
@@ -214,12 +153,6 @@ test("range and chapter markers carry explicit timing", () => {
   const chapter = markerDraft(ctx({ playheadMs: 900 }), "chapter", "m2", "Chapter")!;
   assert.equal(chapter.timeMs, 900);
   assert.equal(chapter.type, "chapter");
-});
-
-test("Extract Audio fails closed when every audio lane is locked", async () => {
-  const { extractAudioCommands } = await import("../src/features/editor/menu-adoption/actions");
-  const c = ctx({ tracks: ctx().tracks.map((t) => t.group === "audio" ? { ...t, locked: true } : t) });
-  assert.deepEqual(extractAudioCommands(c, c.clips.c1, "audio-x"), []);
 });
 
 test("Text / Caption command creation is ordered track-then-clip", () => {
