@@ -12,235 +12,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import useLayoutStore from "../../store/use-layout-store";
 import { useEngineSelector } from "../../engine/engine-provider";
 import { selectActiveClip, selectCanvasSize } from "../../engine/selectors";
-import { useEngineDispatch } from "../../engine/engine-provider";
 import { updateDetails, updateTransform } from "../../engine/commands";
-import { dispatchEditorCommand, dispatchEditorCommands } from "../../bridge/dispatch-facade";
+import { dispatchEditorCommand, dispatchEditorCommands, submitOwnedNativeBatch } from "../../bridge/dispatch-facade";
+import { invokeNative } from "../../bridge/native-invoke";
+import type { RevisionFence } from "../../bridge/native-content-driver";
+import type { EditorCommand } from "../../engine/engine-core";
+import { toast } from "sonner";
 import { planCaptionWordsEdit } from "./caption-words-edit";
-import { engineStore } from "../../engine/engine-core";
-import useStore from "../../store/use-store";
 import { groupCaptionItems } from "../floating-controls/caption-preset-picker";
-import { dispatch } from "../../utils/events";
-import { ADD_ITEMS, EDIT_OBJECT, LAYER_DELETE } from "../../store/use-store";
-import { generateId } from "../../store/use-store";
 import { debounce } from "lodash";
 import { resolveCaptionEntry } from "../../../../lib/animation/alias";
 
-interface ICaption {
-  id: string;
-  type: string;
-  display: { from: number; to: number };
-  details: {
-    words?: Array<{
-      word: string;
-      start: number;
-      end: number;
-    }>;
-    [key: string]: any;
-  };
-}
-
-export function regroupCaptions(
-  captions: ICaption[],
-  newLinesPerCaption: number
-): ICaption[] {
-  const allWords = captions.flatMap((c) => c.details.words ?? []);
-  if (allWords.length === 0) return [];
-
-  const base = captions[0];
-  if (!base) return [];
-  const fontFamily = base.details.fontFamily || "Arial";
-  const fontSize = base.details.fontSize || 16;
-  const width = Number(base.details?.width);
-  const maxWidth = Number.isFinite(width) && width > 0 ? width - 80 : 720;
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return captions;
-  ctx.font = `${fontSize}px ${fontFamily}`;
-
-  const newCaptions: ICaption[] = [];
-  let buffer: typeof allWords = [];
-  let currentLineWidth = 0;
-  let currentLineCount = 1;
-  let lineBreaks: number[] = [];
-
-  for (let i = 0; i < allWords.length; i++) {
-    const word = allWords[i];
-    const wordWidth = ctx.measureText(word.word).width;
-    const spaceWidth = ctx.measureText(" ").width;
-
-    let nextWidth =
-      currentLineWidth === 0
-        ? wordWidth
-        : currentLineWidth + spaceWidth + wordWidth;
-
-    if (nextWidth > maxWidth) {
-      currentLineCount++;
-      if (currentLineCount > newLinesPerCaption) {
-        const text = buffer.map((w) => w.word).join(" ");
-        const from = buffer[0].start;
-        const to = buffer[buffer.length - 1].end;
-
-        const newCaption: ICaption = {
-          ...base,
-          id: generateId(),
-          display: { from, to },
-          details: {
-            ...base.details,
-            text,
-            linesPerCaption: newLinesPerCaption,
-            words: [...buffer],
-            lineBreaks: [...lineBreaks]
-          }
-        };
-
-        newCaptions.push(newCaption);
-
-        buffer = [];
-        currentLineWidth = 0;
-        currentLineCount = 1;
-        lineBreaks = [];
-      } else {
-        // Record line break: break before the current word index within the buffer
-        lineBreaks.push(buffer.length);
-        currentLineWidth = wordWidth;
-      }
-    } else {
-      currentLineWidth = nextWidth;
-    }
-
-    buffer.push(word);
-
-    if (i === allWords.length - 1 && buffer.length > 0) {
-      const text = buffer.map((w) => w.word).join(" ");
-      const from = buffer[0].start;
-      const to = buffer[buffer.length - 1].end;
-
-      const newCaption: ICaption = {
-        ...base,
-        id: generateId(),
-        display: { from, to },
-        details: {
-          ...base.details,
-          text,
-          linesPerCaption: newLinesPerCaption,
-          words: [...buffer],
-          lineBreaks: [...lineBreaks]
-        }
-      };
-      newCaptions.push(newCaption);
-    }
-  }
-
-  return newCaptions;
-}
-type CaptionTransformType = "punctuationOrPause" | "time" | "singleWord";
-
-export function transformCaptions(
-  captions: ICaption[],
-  type: CaptionTransformType
-): ICaption[] {
-  if (!captions.length) return [];
-
-  const allWords = captions.flatMap((c) => c.details.words ?? []);
-
-  const base = captions[0];
-
-  const makeCaption = (words: any[]): ICaption => {
-    const text = words.map((w) => w.word).join(" ");
-    return {
-      ...base,
-      id: generateId(),
-      display: { from: words[0].start, to: words[words.length - 1].end },
-      details: {
-        ...base.details,
-        text,
-        words,
-        wordsPerLine: type,
-        linesPerCaption: 1,
-        lineBreaks: []
-      }
-    };
-  };
-
-  switch (type) {
-    case "singleWord":
-      return allWords.map((word) => makeCaption([{ ...word }]));
-
-    case "punctuationOrPause":
-      const result: ICaption[] = [];
-      let buffer: any[] = [];
-
-      for (let i = 0; i < allWords.length; i++) {
-        const word = allWords[i];
-        const nextWord = allWords[i + 1];
-
-        buffer.push(word);
-
-        let shouldSplit = false;
-
-        if (nextWord) {
-          const gap = nextWord.start - word.end;
-          if (gap >= 150) {
-            shouldSplit = true;
-          }
-        }
-
-        if (
-          !shouldSplit &&
-          (/[.,!?;]/.test(word.word) || word.word.endsWith("."))
-        ) {
-          shouldSplit = true;
-        }
-
-        if (shouldSplit) {
-          result.push(makeCaption([...buffer]));
-          buffer = [];
-        }
-      }
-
-      if (buffer.length > 0) {
-        result.push(makeCaption(buffer));
-      }
-      return result;
-
-    case "time":
-      const interval = 500; // ms (0.5s)
-      const chunks: ICaption[] = [];
-      let currentStart = allWords[0]?.start || 0;
-      let wordIndex = 0;
-
-      while (
-        currentStart < (allWords[allWords.length - 1]?.end || 0) &&
-        wordIndex < allWords.length
-      ) {
-        const currentEnd = Math.min(
-          currentStart + interval,
-          allWords[allWords.length - 1]?.end || 0
-        );
-        const chunkWords: any[] = [];
-
-        // Collect words that fall within this time interval
-        while (
-          wordIndex < allWords.length &&
-          allWords[wordIndex].start < currentEnd
-        ) {
-          chunkWords.push(allWords[wordIndex]);
-          wordIndex++;
-        }
-
-        if (chunkWords.length > 0) {
-          chunks.push(makeCaption(chunkWords));
-        }
-
-        currentStart = currentEnd;
-      }
-
-      return chunks;
-
-    default:
-      return captions;
-  }
-}
 const OPTIONS_LINES_PER_PAGE = [
   {
     label: "One",
@@ -343,6 +125,7 @@ const CaptionWords = ({
   });
 
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const groupingRequest = useRef(0);
 
   useEffect(() => {
     const trackItemsMap: Record<string, any> = {};
@@ -376,6 +159,7 @@ const CaptionWords = ({
   }, []);
 
   const onChange = ({ type, value }: { type: string; value: any }) => {
+    const request = ++groupingRequest.current;
     const plan = planCaptionWordsEdit(type, value, captionsData);
     if (plan.kind === "noop") return;
     // Local UI mirrors only edits that actually have a plan: an unknown type
@@ -389,30 +173,30 @@ const CaptionWords = ({
       );
       return;
     }
-    const newData =
-      plan.type === "linesPerCaption"
-        ? regroupCaptions(captionsData, plan.linesPerCaption)
-        : transformCaptions(captionsData, plan.wordsPerLine);
-
-    if (!newData || newData.length === 0) return;
-
-    dispatch(LAYER_DELETE, {
-      payload: {
-        trackItemIds: captionsData.map((t) => t.id)
-      }
-    });
-    dispatch(ADD_ITEMS, {
-      payload: {
-        trackItems: newData,
-        tracks: [
-          {
-            id: generateId(),
-            items: newData?.map((item) => item.id) || [],
-            type: "caption"
-          }
-        ]
-      }
-    });
+    const clipIds = captionsData.map((caption) => caption.id);
+    if (plan.type === "linesPerCaption") {
+      void (async () => {
+        try {
+          const pending = invokeNative<{ fence: RevisionFence; command: EditorCommand }>(
+            "octavius_caption_measure_plan", { clipIds, linesPerCaption: plan.linesPerCaption },
+          );
+          const result = pending && await pending;
+          if (!result) throw new Error("Native typography is unavailable.");
+          if (request !== groupingRequest.current) return;
+          const applied = await submitOwnedNativeBatch([result.command], result.fence);
+          if (applied.status !== "committed") throw new Error("Captions changed or grouping was rejected. Try again.");
+        } catch (error) {
+          if (request !== groupingRequest.current) return;
+          setData((previous) => ({ ...previous, linesPerCaption: trackItem?.details?.linesPerCaption || 2 }));
+          toast.error(error instanceof Error ? error.message : String(error));
+        }
+      })();
+    } else {
+      void dispatchEditorCommand({
+        type: "REGROUP_CAPTIONS",
+        payload: { clipIds, mode: plan.wordsPerLine },
+      });
+    }
   };
 
   const handleSetPosition = useCallback(
