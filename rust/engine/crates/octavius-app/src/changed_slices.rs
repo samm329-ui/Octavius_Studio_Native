@@ -98,7 +98,9 @@ pub fn changed_slices(cmd: &EditorCommand) -> Vec<String> {
         | EditorCommand::ClearAll
         | EditorCommand::Undo
         | EditorCommand::Redo
-        | EditorCommand::RippleDelete { .. } => &[SLICE_PROJECT],
+        | EditorCommand::RippleDelete { .. }
+        | EditorCommand::SourceInsert { .. }
+        | EditorCommand::SourceOverwrite { .. } => &[SLICE_PROJECT],
 
         // ── Tracks / lanes ────────────────────────────────────────────────
         // Lane membership is stored on the track AND mirrored into the root
@@ -132,7 +134,12 @@ pub fn changed_slices(cmd: &EditorCommand) -> Vec<String> {
             SLICE_UI,
         ],
         EditorCommand::MoveClip { .. } => CLIP_GEOMETRY,
-        EditorCommand::UpdateClip { .. } => &[SLICE_CLIPS],
+        EditorCommand::RegroupCaptions { .. } | EditorCommand::AutoCutSilence { .. } | EditorCommand::MoveLinkedClips { .. } | EditorCommand::CloseGaps | EditorCommand::AddEditAll { .. } | EditorCommand::MakeSubclip { .. }
+        | EditorCommand::ExtractAudio { .. } | EditorCommand::PasteInsert { .. } | EditorCommand::InsertClipBlock { .. } => &[SLICE_PROJECT],
+        EditorCommand::EditKeyframe { .. } | EditorCommand::PasteKeyframeTrack { .. }
+        | EditorCommand::DuckAudio { .. } => &[SLICE_KEYFRAMES_BY_CLIP],
+        EditorCommand::SetSpeedRamp { .. } => &[SLICE_KEYFRAMES_BY_CLIP, SLICE_CLIPS],
+        EditorCommand::FitClipToCanvas { .. } | EditorCommand::ApplyClipAttributes { .. } | EditorCommand::SetClipSpeed { .. } | EditorCommand::UpdateClip { .. } | EditorCommand::SetClipText { .. } => &[SLICE_CLIPS],
         EditorCommand::TrimClip { .. } | EditorCommand::TrimClipEdge { .. } => {
             &[SLICE_CLIPS, SLICE_TRACKS, SLICE_TRANSITIONS]
         }
@@ -178,7 +185,10 @@ pub fn changed_slices(cmd: &EditorCommand) -> Vec<String> {
         | EditorCommand::RemoveEffect { .. }
         | EditorCommand::UpdateEffect { .. }
         | EditorCommand::ToggleEffect { .. }
+        | EditorCommand::MoveEffect { .. }
+        | EditorCommand::SetAdjustment { .. }
         | EditorCommand::EffectPaste { .. } => CLIP_EFFECTS,
+        EditorCommand::UpdateEffectAt { .. } => &[SLICE_CLIPS, SLICE_EFFECTS, SLICE_KEYFRAMES_BY_CLIP],
 
         // ── Transitions (state only — Lock 8 keeps shaders in TS) ──────────
         EditorCommand::ApplyTransition { .. } => CLIP_TRANSITIONS,
@@ -300,6 +310,7 @@ pub fn audio_plan_changed(cmd: &EditorCommand) -> bool {
         // are reconciled by `AudioParamSyncController`; the plan's topology is
         // unchanged.
         UpdateEffect { .. }
+        | UpdateEffectAt { .. }
         | SetKeyframeTrack { .. }
         | RemoveKeyframeTrack { .. }
         | SetKeyframeTracks { .. }
@@ -429,6 +440,8 @@ pub fn audio_plan_changed(cmd: &EditorCommand) -> bool {
         | ApplyEffect { .. }
         | RemoveEffect { .. }
         | ToggleEffect { .. }
+        | MoveEffect { .. }
+        | SetAdjustment { .. }
         | ApplyTransition { .. }
         | RemoveTransition { .. }
         | UpdateTransition { .. }
@@ -442,6 +455,7 @@ pub fn audio_plan_changed(cmd: &EditorCommand) -> bool {
         | LoadProject(_)
         | Undo
         | Redo => true,
+        SetClipText { .. } => false,
 
         // Unknown/new commands are conservatively structural.
         _ => true,
