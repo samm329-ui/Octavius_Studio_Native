@@ -72,7 +72,7 @@ export function useTimelineClipInteractions({
 
   useEffect(() => {
     const unsubscribe = engineStore.subscribe((_state, command) => {
-      if (command?.type === "SET_SELECTION" || command?.type === "LOAD_PROJECT" || command === null) {
+      if (command?.type === "SET_SELECTION" || command === null) {
         selectionRequestRef.current++;
       }
     }, { skipPlayhead: true });
