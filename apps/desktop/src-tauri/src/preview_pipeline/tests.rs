@@ -1185,6 +1185,19 @@
         cache.end_build();
     }
 
+    #[test]
+    fn published_snapshot_lifetimes_follow_reader_ownership() {
+        let cache = SnapshotCache::new();
+        assert!(cache.publish_monotonic(reuse_test_snapshot(1)));
+        let reader = cache.current().unwrap();
+        assert!(cache.publish_monotonic(reuse_test_snapshot(2)));
+        assert_eq!(cache.live_published_count(), 2);
+        drop(reader);
+        assert_eq!(cache.live_published_count(), 1);
+        assert!(!cache.publish_monotonic(reuse_test_snapshot(0)));
+        assert_eq!(cache.live_published_count(), 1);
+    }
+
     /// A build that overlaps an invalidation must not be stamped as the newer
     /// generation. The stale result is discarded while the previous snapshot
     /// remains servable.
