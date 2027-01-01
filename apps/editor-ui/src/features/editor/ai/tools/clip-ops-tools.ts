@@ -14,7 +14,7 @@ import {
 import { resolveClipStrict, resolveTrackStrict, resolutionError } from "./resolve";
 import { resolveClipSet } from "./semantic-resolve";
 import { requiresApproval } from "./approval-policy";
-import { dispatchEditorCommand, dispatchEditorCommands } from "@/features/editor/bridge/dispatch-facade";
+import { dispatchEditorCommand, dispatchEditorCommands } from "@/features/editor/ai/runtime/scoped-dispatch";
 
 function resolveClipRefs(ref?: string): { ids: string[]; error?: { ok: false; error: string; ambiguous?: any; notFound?: string[] } } {
   if (!ref) return { ids: [] };
@@ -59,7 +59,8 @@ export function buildClipOpsTools() {
 
         // Use canonical RIPPLE_DELETE — single atomic operation, same as UI/context menu
         const { rippleDelete } = await import("@/features/editor/engine/commands");
-        void dispatchEditorCommand(rippleDelete(regions, { mode: "all-unlocked" }, { preserveLinkedSync: true }));
+        if (await dispatchEditorCommand(rippleDelete(regions, { mode: "all-unlocked" }, { preserveLinkedSync: true })) !== true)
+          return { ok: false, error: "Native ripple delete was not confirmed." };
         return { ok: true, verified: true, deleted: all.length, regions };
       },
     }),
@@ -126,9 +127,8 @@ export function buildClipOpsTools() {
         if ((clipA.type === "video" || clipA.type === "audio") && (clipA.appliedEffects.length > 0 || clipB.appliedEffects.length > 0)) {
           return { ok: false, error: "Remove effects from both clips before merging (video/audio merges are lossless-only)." };
         }
-        void dispatchEditorCommand(mergeClips([aId, bId] as [string, string]));
-        const after = engineStore.getState().clips[aId];
-        return { ok: true, verified: Boolean(after?.isMerged), merged: [aId, bId] };
+        const applied = await dispatchEditorCommand(mergeClips([aId, bId] as [string, string]));
+        return { ok: applied === true, verified: applied === true, merged: [aId, bId] };
       },
     }),
 
@@ -140,8 +140,8 @@ export function buildClipOpsTools() {
         const r = resolveClipStrict(clipId);
         if (r.status === "ambiguous") return resolutionError(r, "clips");
         if (!r.match) return { ok: false, error: "Clip not found." };
-        void dispatchEditorCommand(unmergeClip(r.match.id));
-        return { ok: true, verified: true, clipId: r.match.id };
+        const applied = await dispatchEditorCommand(unmergeClip(r.match.id));
+        return { ok: applied === true, verified: applied === true, clipId: r.match.id };
       },
     }),
 
@@ -164,21 +164,11 @@ export function buildClipOpsTools() {
         const state = engineStore.getState();
         const clip = state.clips[r.match.id];
         const ids = clip.linkGroupId ? getLinkedClipIds(state, r.match.id) : [r.match.id];
-        engineStore.beginBatch();
-        try {
-          // ONE gesture, ONE ordered native batch: the whole link group
-          // toggles together, so the native history gets one entry too.
-          const toggleCmds: EditorCommand[] = [];
-          for (const cid of ids) {
-            toggleCmds.push(updateDetails(cid, { enabled }));
-          }
-          void dispatchEditorCommands(toggleCmds);
-        } finally {
-          engineStore.endBatch(enabled ? "Enable clips" : "Disable clips");
-        }
+        const toggleCmds: EditorCommand[] = ids.map(cid => updateDetails(cid, { enabled }));
+        const applied = await dispatchEditorCommands(toggleCmds);
         return {
-          ok: true,
-          verified: engineStore.getState().clips[r.match.id]?.details?.enabled === enabled,
+          ok: applied === true,
+          verified: applied === true,
           clipId: r.match.id,
           enabled,
           affectedClips: ids,
@@ -199,8 +189,8 @@ export function buildClipOpsTools() {
         const r = resolveClipStrict(clipId);
         if (r.status === "ambiguous") return resolutionError(r, "clips");
         if (!r.match) return { ok: false, error: "Clip not found." };
-        void dispatchEditorCommand(setClipLabel(r.match.id, color));
-        return { ok: true, verified: engineStore.getState().clips[r.match.id]?.label === color, clipId: r.match.id, color };
+        const applied = await dispatchEditorCommand(setClipLabel(r.match.id, color));
+        return { ok: applied === true, verified: applied === true, clipId: r.match.id, color };
       },
     }),
 
@@ -217,8 +207,8 @@ export function buildClipOpsTools() {
         const r = resolveClipStrict(clipId);
         if (r.status === "ambiguous") return resolutionError(r, "clips");
         if (!r.match) return { ok: false, error: "Clip not found." };
-        void dispatchEditorCommand(updateClipProperties(r.match.id, { name }));
-        return { ok: true, verified: engineStore.getState().clips[r.match.id]?.name === name, clipId: r.match.id, name };
+        const applied = await dispatchEditorCommand(updateClipProperties(r.match.id, { name }));
+        return { ok: applied === true, verified: applied === true, clipId: r.match.id, name };
       },
     }),
 
