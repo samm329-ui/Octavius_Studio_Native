@@ -4,7 +4,7 @@ import { engineStore } from "@/features/editor/engine";
 import { setZoom, setScroll } from "@/features/editor/engine/commands";
 import { fitZoom } from "@/features/editor/engine/time-scale";
 import { requiresApproval } from "./approval-policy";
-import { dispatchEditorCommand } from "@/features/editor/bridge/dispatch-facade";
+import { dispatchEditorCommand } from "@/features/editor/ai/runtime/scoped-dispatch";
 
 export function buildViewTools() {
   return {
