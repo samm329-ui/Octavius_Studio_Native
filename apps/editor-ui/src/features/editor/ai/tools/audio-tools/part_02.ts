@@ -12,15 +12,10 @@ import {
 	nanoid,
 	removeEffect,
 	removeKeyframeTrack,
-	setKeyframeTrack,
 	updateDetails,
 	updateEffectParams,
 	type EditorCommand,
 } from "@/features/editor/engine";
-import {
-	type KeyframeTrack,
-	addKeyframe,
-} from "@/features/editor/engine/keyframe-engine";
 import { tool, zodSchema } from "ai";
 import { z } from "zod";
 import { requiresApproval } from "../approval-policy";
@@ -29,7 +24,8 @@ import {
 	resolveClipStrict,
 	resolveTrackStrict,
 } from "../resolve";
-import { dispatchEditorCommand, dispatchEditorCommands } from "@/features/editor/bridge/dispatch-facade";
+import { dispatchAndReadNativeProject } from "@/features/editor/ai/runtime/scoped-dispatch";
+import { dispatchEditorCommand, dispatchEditorCommands } from "@/features/editor/ai/runtime/scoped-dispatch";
 import { nativeAudioAnalysisClient } from "@/features/editor/bridge/native-audio-analysis-client";
 import { nativeAudioTransport } from "@/features/editor/bridge/native-audio-transport";
 
@@ -101,9 +97,11 @@ export function buildAudioTools() {
 				const v = validateAudioParams(def, clean);
 				if (!v.ok) return { ok: false, error: v.error };
 				const effectId = nanoid();
-				void dispatchEditorCommand(applyEffect(r.match.id, kind, clean, effectId));
-				const clip = engineStore.getState().clips[r.match.id];
+				const project = await dispatchAndReadNativeProject(applyEffect(r.match.id, kind, clean, effectId));
+				if (!project) return { ok: false, error: "Native effect edit could not be confirmed." };
+				const clip = project.clips[r.match.id];
 				const applied = clip?.appliedEffects?.some((e) => e.id === effectId);
+				if (!applied) return { ok: false, error: "The applied audio effect could not be verified." };
 				return {
 					ok: true,
 					verified: Boolean(applied),
@@ -146,7 +144,8 @@ export function buildAudioTools() {
 					const v = validateAudioParams(def, params);
 					if (!v.ok) return { ok: false, error: v.error };
 				}
-				void dispatchEditorCommand(updateEffectParams(r.match.id, target.id, params));
+				const applied = await dispatchEditorCommand(updateEffectParams(r.match.id, target.id, params));
+				if (applied !== true) return { ok: false, error: "Native audio effect update could not be confirmed." };
 				return {
 					ok: true,
 					verified: true,
@@ -179,7 +178,8 @@ export function buildAudioTools() {
 						: r.match.appliedEffects.find((e) => getAudioEffectDef(e.kind));
 				if (!target)
 					return { ok: false, error: "No matching audio effect found." };
-				void dispatchEditorCommand(removeEffect(r.match.id, target.id));
+				const applied = await dispatchEditorCommand(removeEffect(r.match.id, target.id));
+				if (applied !== true) return { ok: false, error: "Native audio effect removal could not be confirmed." };
 				return {
 					ok: true,
 					verified: true,
@@ -244,8 +244,9 @@ export function buildAudioTools() {
 						ok: false,
 						error: "Provide fadeInMs and/or fadeOutMs (0 to remove).",
 					};
-				void dispatchEditorCommand(updateDetails(r.match.id, patch));
-				const d = engineStore.getState().clips[r.match.id].details as any;
+				const project = await dispatchAndReadNativeProject(updateDetails(r.match.id, patch));
+				if (!project?.clips[r.match.id]) return { ok: false, error: "Native fade edit could not be confirmed." };
+				const d = project.clips[r.match.id].details as any;
 				return {
 					ok: true,
 					verified:
@@ -329,80 +330,16 @@ export function buildAudioTools() {
 						error: "The voice track has no clips — nothing to duck under.",
 					};
 
-				// Merge overlapping/adjacent speech spans (+pad).
-				const speech: Array<{ from: number; to: number }> = [];
-				for (const v of voiceClips) {
-					const from = v.from - padMs;
-					const to = v.to + padMs;
-					const last = speech[speech.length - 1];
-					if (last && from <= last.to) last.to = Math.max(last.to, to);
-					else speech.push({ from: Math.max(0, from), to });
-				}
-
-				let keyed = 0;
-				engineStore.beginBatch();
-				try {
-					for (const mc of musicClips) {
-						const mFrom = mc.display.from;
-						const mTo = mc.display.to;
-						const mDur = mTo - mFrom;
-						// Speech spans that intersect this music clip.
-						const spans = speech
-							.map((sp) => ({
-								from: Math.max(sp.from, mFrom),
-								to: Math.min(sp.to, mTo),
-							}))
-							.filter((sp) => sp.to > sp.from);
-						const clipLocal = (t: number) =>
-							Math.max(0, Math.min(t - mFrom, mDur));
-						let track: KeyframeTrack = {
-							property: "volume",
-							keyframes: [],
-							defaultValue: 100,
-						};
-						const push = (
-							time: number,
-							value: number,
-							interp: "linear" | "hold",
-						) => {
-							track = addKeyframe(track, {
-								time: clipLocal(time),
-								value,
-								interpolation: interp,
-							});
-						};
-						if (!spans.length) {
-							push(mFrom, 100, "hold");
-							push(mTo, 100, "hold");
-						} else {
-							push(mFrom, 100, "hold");
-							for (const sp of spans) {
-								push(Math.max(mFrom, sp.from - rampMs), 100, "linear");
-								push(sp.from, duckedVolumePercent, "linear");
-								push(sp.to, duckedVolumePercent, "linear");
-								push(Math.min(mTo, sp.to + rampMs), 100, "linear");
-							}
-							push(mTo, 100, "hold");
-						}
-						if (engineStore.getState().keyframesByClip?.[mc.id]?.volume) {
-							void dispatchEditorCommand(removeKeyframeTrack(mc.id, "volume"));
-						}
-						void dispatchEditorCommand(setKeyframeTrack(mc.id, "volume", track));
-						keyed++;
-					}
-				} finally {
-					engineStore.endBatch(
-						`Duck ${keyed} music clip(s) to ${duckedVolumePercent}%`,
-					);
-				}
+				const applied = await dispatchEditorCommand({
+					type: "DUCK_AUDIO", payload: {
+						musicTrackId: musicTrack.id, voiceTrackId: voiceTrack.id,
+						volumePercent: duckedVolumePercent, padMs, rampMs,
+					},
+				});
 				return {
-					ok: true,
-					verified: keyed > 0,
-					duckedClips: keyed,
-					speechSegments: speech.length,
-					duckedVolumePercent,
-					rampMs,
-					note: "Volume keyframes applied — the music dips under each speech span and eases back between them.",
+					ok: applied === true, verified: applied === true,
+					duckedClips: applied ? musicClips.length : 0,
+					duckedVolumePercent, rampMs,
 				};
 			},
 		}),
@@ -531,8 +468,7 @@ export function buildAudioTools() {
 					(c) => c.trackId === musicTrack.id,
 				);
 				let cleared = 0;
-				engineStore.beginBatch();
-				try {
+				{
 					// ONE ordered native batch: every cleared lane crosses the
 					// boundary together, so the native history gets one entry.
 					const clearCmds: EditorCommand[] = [];
@@ -542,9 +478,8 @@ export function buildAudioTools() {
 							cleared++;
 						}
 					}
-					void dispatchEditorCommands(clearCmds);
-				} finally {
-					engineStore.endBatch("Reset audio ducking");
+					if (clearCmds.length && await dispatchEditorCommands(clearCmds) !== true)
+						return { ok: false, verified: false, clearedClips: 0 };
 				}
 				return { ok: true, verified: true, clearedClips: cleared };
 			},
