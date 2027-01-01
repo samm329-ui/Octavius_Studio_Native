@@ -499,6 +499,7 @@ export default function SubtitleEditPanel({
 				<TextSection
 					key={firstClipId}
 					clipId={firstClipId}
+					clipIds={safeClipIds}
 					details={resolvedDetails}
 					onPropertyChange={updateProp}
 						onPropertyPatch={updateProp}
