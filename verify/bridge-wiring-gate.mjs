@@ -231,6 +231,10 @@ function scanUi() {
     for (const m of text.matchAll(INVOKE_RE)) {
       invokes.push({ file: rel, command: m[1], line: lineOf(text, m.index) });
     }
+    // Frame acknowledgements invoke the native command through this adapter.
+    for (const m of text.matchAll(/acknowledgeFrame\s*(?:<[^>]*>)?\s*\(\s*[^,]+,\s*['"`]((?:octavius_)[A-Za-z0-9_]+)['"`]/g)) {
+      invokes.push({ file: rel, command: m[1], line: lineOf(text, m.index) });
+    }
     for (const m of text.matchAll(TAURI_IMPORT_RE)) {
       tauriImports.push({ file: rel, module: m[1], line: lineOf(text, m.index) });
     }
