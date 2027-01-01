@@ -253,16 +253,7 @@ const ExtractPanel: React.FC<ExtractPanelProps> = ({
   // --- Param update helper ---
   const updateParam = useCallback(
     (key: string, value: string | number | boolean) => {
-      engineDispatch({
-        type: "UPDATE_EFFECT",
-        payload: {
-          clipId,
-          effectId: effect.id,
-          params: { ...effect.params, [key]: value },
-        },
-      });
-      // Auto-keyframe policy (spec Phase 25)
-      kf.autoKeyframeIfAnimated(key, value);
+      kf.updateEffectParam(key, value);
     },
     [clipId, effect, engineDispatch, kf]
   );
