@@ -16,8 +16,7 @@
  */
 
 import { engineStore, type Clip, type EditorCommand } from "../../engine/engine-core";
-import { dispatchEditorCommand } from "../../bridge/dispatch-facade";
-import { editGestureBatch } from "../../bridge/native-gesture-batch";
+import { dispatchEditorCommands } from "../../bridge/dispatch-facade";
 import {
 	planMatteRevisionBump,
 } from "./matte-revision-plan";
@@ -48,10 +47,8 @@ export function commitMatteRevision(setId: string, version: number): number {
 	}
 	if (plans.length === 0) return 0;
 
-	editGestureBatch.begin();
-	for (const commands of plans) {
-		for (const command of commands) void dispatchEditorCommand(command);
-	}
-	editGestureBatch.end("Correct rotoscope matte");
+	// The native batch owns one history boundary without opening a global batch
+	// that could absorb or cancel unrelated edits.
+	void dispatchEditorCommands(plans.flat()).catch(console.error);
 	return plans.length;
 }
