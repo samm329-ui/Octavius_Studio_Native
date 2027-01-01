@@ -11,12 +11,14 @@
  *   true   → Rust applied it; hydrate Rust truth into the local stores
  */
 
-import { engineStore } from "../engine/engine-core";
-import { syncStoreTruthToNativeClock } from "../player/native-transport-driver";
+
+
 import { showEditorNotice } from "../editor-notice";
-import { nativePersistenceClient } from "./native-persistence-client";
 import { nativeHistoryClient } from "./native-history-client";
-import { hydrateFromNativeProject } from "./native-authority-hydrate";
+import { nativeProjectionTransactions } from "./native-projection-transactions";
+import { nativeContentRouter } from "./native-content-driver";
+import { isProjectSessionReady } from "./project-session-safety";
+import { refreshNativeHistoryState } from "./native-history-state";
 import { isPreviewModeActive } from "../preview-mode";
 
 /**
@@ -27,31 +29,24 @@ import { isPreviewModeActive } from "../preview-mode";
  */
 async function applyNativeHistory(direction: "undo" | "redo"): Promise<boolean> {
 	const label = direction === "undo" ? "Undo" : "Redo";
+  if (!isProjectSessionReady() || nativeProjectionTransactions.isEditingBlocked()) return false;
 	if (isPreviewModeActive()) {
 		showEditorNotice(`${label} is disabled during historical preview.`);
 		return false;
 	}
-	const applied =
-		direction === "undo"
-			? await nativeHistoryClient.undo()
-			: await nativeHistoryClient.redo();
+  const applied = await nativeContentRouter.enqueuePersistence(() =>
+    direction === "undo" ? nativeHistoryClient.undo() : nativeHistoryClient.redo());
 
 	if (applied === null) {
-		const hadLocalEntry =
-			direction === "undo" ? engineStore.canUndo : engineStore.canRedo;
-		if (direction === "undo") engineStore.undo();
-		else engineStore.redo();
-		syncStoreTruthToNativeClock();
-		return hadLocalEntry;
+		showEditorNotice(`${label} requires the native editor engine.`);
+		return false;
 	}
 	if (!applied) return false; // empty native stack: buttons already reflect it
 
-	const project = await nativePersistenceClient.getProject();
-	if (!project) {
-		showEditorNotice(`${label} applied natively but the project could not be re-read.`);
-		return false;
-	}
-	await hydrateFromNativeProject(project);
+  nativeProjectionTransactions.request();
+  if (!await nativeProjectionTransactions.waitForReconciled())
+    showEditorNotice(`${label} was applied. Retry refreshing the project view.`);
+  void refreshNativeHistoryState().catch(console.error);
 	return true;
 }
 
