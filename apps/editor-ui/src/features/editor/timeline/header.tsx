@@ -296,12 +296,12 @@ const Header = ({ snapEnabled, onToggleSnap, onAddMarker }: HeaderProps = {}) =>
       // A non-finite persisted trim/display/speed throws and is reported
       // below instead of producing misaligned captions.
       const placement = captionPlacementFromClip(mediaClip);
-      const captions = buildCaptionClips({
+      const captions = await buildCaptionClips({
         layers: result.layers,
         wordsPerLine: config.wordsPerSentence,
         timelineOffsetMs: placement.timelineOffsetMs,
         sourceMapping: placement.sourceMapping,
-        makeId: nanoid,
+
       });
       if (captions.length === 0) throw new Error(CAPTION_COPY.failure);
 
