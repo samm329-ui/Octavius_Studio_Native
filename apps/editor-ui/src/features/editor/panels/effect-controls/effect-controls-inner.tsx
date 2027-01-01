@@ -7,11 +7,11 @@ import {
   useEngineDispatch,
 } from "../../engine/engine-provider";
 import { selectActiveClip, selectSelection, selectAudibleVolumeTargets, selectCanvasSize } from "../../engine/selectors";
-import { engineStore } from "../../engine/engine-core";
+import { engineStore, type AppliedEffect } from "../../engine/engine-core";
 import { updateTransform } from "../../engine/commands";
 import { useRafThrottle } from "../../hooks/use-raf-throttle";
 import { useMaskDrawing } from "../mask-drawing-context";
-import { syncAdjustmentEffects, verifyAdjustmentSync, ADJUSTMENT_DEFS, isAdjustmentKey } from "../../engine/adjustment-effects";
+import { ADJUSTMENT_DEFS, ADJUSTMENT_KEYS, findOwnedAdjustment, isAdjustmentKey } from "../../engine/adjustment-effects";
 import { isNativeShell } from "../../bridge/native-event-bridge";
 import { pvLog } from "../../bridge/preview-diag";
 import { endEffectDrag } from "../../player/effect-drag";
@@ -75,18 +75,21 @@ export const EffectControlsInner: React.FC = () => {
     for (const id of selectedClipIds) {
       const c = engineStore.getState().clips[id];
       if (!c) continue;
-      const details = { ...c.details, [key]: safeValue };
-      const next = syncAdjustmentEffects(details, c.appliedEffects ?? []);
       if (isNativeShell()) {
-        pvLog(`adjust clip=${id} ${key}=${safeValue} kind=${def.kind}.${def.paramKey} fx=${next.length}`);
+        pvLog(`adjust clip=${id} ${key}=${safeValue} kind=${def.kind}.${def.paramKey}`);
       }
-      engineDispatch({ type: "UPDATE_CLIP", payload: { clipId: id, details: { [key]: safeValue }, appliedEffects: next } });
-      verifyAdjustmentSync({ ...c, details, appliedEffects: next });
+      engineDispatch({ type: "SET_ADJUSTMENT", payload: { clipId: id, key, value: safeValue } });
     }
   }, [selectedClipIds, engineDispatch]);
 
   const currentTimeMsValue = currentTimeMs();
   const details = (activeClip?.details ?? {}) as Record<string, any>;
+  const adjustmentDetails = { ...details };
+  for (const key of ADJUSTMENT_KEYS) {
+    const def = ADJUSTMENT_DEFS[key];
+    const owned = findOwnedAdjustment<AppliedEffect>(activeClip?.appliedEffects, def.kind);
+    if (owned) adjustmentDetails[key] = owned.params?.[def.paramKey] ?? def.defaultValue;
+  }
   const from = activeClip?.display?.from ?? 0;
   const clipLocalTime = Math.max(0, currentTimeMsValue - from);
   const appliedEffects = activeClip?.appliedEffects ?? activeClip?.details?.appliedEffects ?? [];
@@ -122,7 +125,7 @@ export const EffectControlsInner: React.FC = () => {
 		  <OpacitySection activeClip={activeClip} clipId={clipId!} clipLocalTime={clipLocalTime} details={details} canvasSize={canvasSize} selectedClipIds={selectedClipIds} dispatchEdit={dispatchEdit} dispatchEditRaf={dispatchEditRaf} dispatchTransformRaf={dispatchTransformRaf} enterDrawingMode={() => enterDrawingMode({ clipId: clipId! })} engineDispatch={engineDispatch} />
         )}
         {(activeClip.type === "video" || activeClip.type === "image" || activeClip.type === "adjustment" || activeClip.type === "colormatte") && (
-          <AdjustmentsSection clipId={clipId!} clipLocalTime={clipLocalTime} details={details} handleAdjustment={handleAdjustment} />
+          <AdjustmentsSection clipId={clipId!} clipLocalTime={clipLocalTime} details={adjustmentDetails} handleAdjustment={handleAdjustment} />
         )}
         {(activeClip.type === "video" || activeClip.type === "audio") && (
           <AudioSection clipId={clipId!} clipLocalTime={clipLocalTime} volumeValue={volumeValue} handleVolumeChangeRaf={handleVolumeChangeRaf} />
