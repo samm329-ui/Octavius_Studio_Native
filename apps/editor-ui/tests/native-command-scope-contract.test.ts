@@ -96,7 +96,7 @@ function tsCommandVariants(): Set<string> {
 
 /** Every `#[serde(rename = "X")]` inside the Rust `EditorCommand` enum. */
 function rustCommandVariants(): Set<string> {
-	const src = readFileSync(RUST_COMMANDS, "utf8");
+	const src = readFileSync(RUST_COMMANDS, "utf8").replace(/\r\n/g, "\n");
 	const enumStart = src.indexOf("pub enum EditorCommand {");
 	assert.ok(enumStart >= 0, "EditorCommand enum must exist in commands.rs");
 	const enumEnd = src.indexOf("\n}\n", enumStart);
