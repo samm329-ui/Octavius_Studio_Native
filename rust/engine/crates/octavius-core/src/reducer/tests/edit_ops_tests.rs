@@ -717,8 +717,260 @@ fn set_keyframe_track_refuses_a_missing_clip_and_noops_an_identical_write() {
     let write = || EditorCommand::SetKeyframeTrack {
         clipId: "a".into(),
         property: "transform.x".into(),
-        track: json!({ "keyframes": [{ "t": 0, "v": 1 }] }),
+        track: json!({ "keyframes": [{ "time": 0, "value": 1 }] }),
     };
+    assert!(p.clips.contains_key("a"), "the fixture must contain the target clip");
+    assert!(valid_authored_track(&p, "a", "transform.x", &json!({ "keyframes": [{ "time": 0, "value": 1 }] })));
     assert!(reduce(&mut p, write()), "the first write applies");
     assert!(!reduce(&mut p, write()), "an identical write is a no-op");
+}
+
+#[test]
+fn native_speed_updates_geometry_once_and_honors_locks() {
+    let mut p = seeded();
+    assert!(reduce(&mut p, EditorCommand::SetClipSpeed { clipIds: vec!["a".into(), "a".into()], speed: 200.0 }));
+    assert_eq!(p.clips["a"].display.to, 1000.0);
+    assert_eq!(p.clips["a"].trim.to, 2000.0);
+    assert_eq!(p.clips["a"].details["timeRemap"], 200.0);
+    p.tracks.get_mut("t1").unwrap().locked = true;
+    let before = p.clone();
+    assert!(!reduce(&mut p, EditorCommand::SetClipSpeed { clipIds: vec!["a".into()], speed: 50.0 }));
+    assert_eq!(p, before);
+}
+
+#[test]
+fn native_subclip_uses_source_rate_and_free_lane_position() {
+    let mut p = seeded();
+    assert!(reduce(&mut p, EditorCommand::SetClipSpeed { clipIds: vec!["a".into()], speed: 200.0 }));
+    assert!(reduce(&mut p, EditorCommand::MakeSubclip {
+        clipId: "a".into(), fromMs: 200.0, toMs: 600.0, name: "Part".into()
+    }));
+    let sub = p.clips.values().find(|c| c.name == "Part").unwrap();
+    assert_eq!(sub.display, TimeRange { from: 1000.0, to: 1400.0 });
+    assert_eq!(sub.trim, TimeRange { from: 400.0, to: 1200.0 });
+    let before = p.clone();
+    assert!(!reduce(&mut p, EditorCommand::MakeSubclip {
+        clipId: "a".into(), fromMs: -1.0, toMs: 600.0, name: "Invalid".into()
+    }));
+    assert_eq!(p, before);
+}
+
+#[test]
+fn native_add_edit_all_splits_linked_group_only_once() {
+    let mut p = seeded();
+    let mut b = clip("b", 0.0, 2000.0);
+    b.link_group_id = Some("g".into());
+    p.clips.get_mut("a").unwrap().link_group_id = Some("g".into());
+    assert!(reduce(&mut p, EditorCommand::AddClip { clip: b, trackId: Some("t1".into()) }));
+    assert!(reduce(&mut p, EditorCommand::AddEditAll { timeMs: 1000.0 }));
+    assert_eq!(p.clips.len(), 4);
+    assert!(p.clips.values().all(|c| c.display.to <= 1000.0 || c.display.from >= 1000.0));
+}
+
+#[test]
+fn native_extract_audio_links_shared_source() {
+    let mut p = seeded();
+    p.clips.get_mut("a").unwrap().asset_id = Some("asset".into());
+    let mut audio = track("audio", 1);
+    audio.track_type = TrackType::Audio;
+    audio.group = TrackGroup::Audio;
+    assert!(reduce(&mut p, EditorCommand::AddTrack { track: audio }));
+    assert!(reduce(&mut p, EditorCommand::ExtractAudio { clipId: "a".into() }));
+    let a = &p.clips["a"];
+    let companion = p.clips.values().find(|c| c.clip_type == ClipType::Audio).unwrap();
+    assert_eq!(companion.asset_id, a.asset_id);
+    assert_eq!(companion.link_group_id, a.link_group_id);
+    assert!(companion.link_group_id.is_some());
+    assert_eq!(a.details["volume"], 0);
+}
+
+#[test]
+fn native_linked_move_creates_paired_lane_and_moves_both_atomically() {
+    let mut p = seeded();
+    let mut target = track("v2", 1);
+    target.track_type = TrackType::Video;
+    target.group = TrackGroup::Video;
+    assert!(reduce(&mut p, EditorCommand::AddTrack { track: target }));
+    let mut audio = track("audio", 2);
+    audio.track_type = TrackType::Audio;
+    audio.group = TrackGroup::Audio;
+    assert!(reduce(&mut p, EditorCommand::AddTrack { track: audio }));
+    let mut partner = clip("b", 0.0, 2000.0);
+    partner.clip_type = ClipType::Audio;
+    partner.link_group_id = Some("g".into());
+    p.clips.get_mut("a").unwrap().link_group_id = Some("g".into());
+    assert!(reduce(&mut p, EditorCommand::AddClip { clip: partner, trackId: Some("audio".into()) }));
+    assert!(reduce(&mut p, EditorCommand::MoveLinkedClips {
+        clipId: "a".into(), newStart: 500.0, newTrackId: Some("v2".into())
+    }));
+    assert_eq!(p.clips["a"].track_id, "v2");
+    assert_eq!(p.clips["b"].display.from, 500.0);
+    let paired = p.tracks["v2"].paired_track_id.as_ref().unwrap();
+    assert_eq!(&p.clips["b"].track_id, paired);
+    assert_eq!(p.tracks[paired].group, TrackGroup::Audio);
+}
+
+#[test]
+fn native_close_gaps_keeps_clip_durations_and_locked_lanes() {
+    let mut p = seeded();
+    assert!(reduce(&mut p, EditorCommand::AddClip {
+        clip: clip("b", 3000.0, 4000.0), trackId: Some("t1".into())
+    }));
+    p.tracks.get_mut("t1").unwrap().locked = true;
+    let before = p.clone();
+    assert!(!reduce(&mut p, EditorCommand::CloseGaps));
+    assert_eq!(p, before);
+    p.tracks.get_mut("t1").unwrap().locked = false;
+    assert!(reduce(&mut p, EditorCommand::CloseGaps));
+    assert!((p.clips["b"].display.from - p.clips["a"].display.to).abs() < 1e-8);
+    assert!((p.clips["b"].duration_ms() - 1000.0).abs() < 1e-8);
+}
+
+#[test]
+fn native_attributes_apply_to_selected_clips_atomically() {
+    let mut p = seeded();
+    assert!(reduce(&mut p, EditorCommand::AddClip { clip: clip("b", 2000.0, 3000.0), trackId: Some("t1".into()) }));
+    let cmd = || EditorCommand::ApplyClipAttributes {
+        clipIds: vec!["a".into(), "b".into()],
+        source: json!({"transform": {"x": 42, "opacity": 0.5}, "label": "Blue", "details": {"volume": 35}}),
+        flags: json!({"transform": true, "opacity": true, "label": true, "volume": true}),
+        remove: false,
+    };
+    p.tracks.get_mut("t1").unwrap().locked = true;
+    let before = p.clone();
+    assert!(!reduce(&mut p, cmd()));
+    assert_eq!(p, before);
+    p.tracks.get_mut("t1").unwrap().locked = false;
+    assert!(reduce(&mut p, cmd()));
+    for id in ["a", "b"] {
+        assert_eq!(p.clips[id].transform.x, 42.0);
+        assert_eq!(p.clips[id].transform.opacity, 0.5);
+        assert_eq!(p.clips[id].label.as_deref(), Some("Blue"));
+        assert_eq!(p.clips[id].details["volume"], 35.0);
+    }
+}
+
+#[test]
+fn native_fit_uses_project_canvas_and_source_dimensions() {
+    let mut p = seeded();
+    p.sequences.get_mut(&p.root_sequence_id).unwrap().canvas = CanvasSize { width: 1920, height: 1080 };
+    p.clips.get_mut("a").unwrap().details = json!({"width": 1080, "height": 1920});
+    assert!(reduce(&mut p, EditorCommand::FitClipToCanvas { clipId: "a".into(), mode: "fill".into() }));
+    let t = &p.clips["a"].transform;
+    assert!((t.scale_x - 1920.0 / 1080.0).abs() < 1e-8);
+    assert!((t.y - (1080.0 - 1920.0 * 1920.0 / 1080.0) / 2.0).abs() < 1e-8);
+    let before = p.clone();
+    assert!(!reduce(&mut p, EditorCommand::FitClipToCanvas { clipId: "a".into(), mode: "invalid".into() }));
+    assert_eq!(p, before);
+}
+
+#[test]
+fn native_silence_cut_rejects_overlaps_and_ripples_the_selected_lane() {
+    let mut p = seeded();
+    let command = || EditorCommand::AutoCutSilence { clipId: "a".into(),
+        regions: vec![TimeRange { from: 200.0, to: 400.0 }] };
+    assert!(reduce(&mut p, EditorCommand::AddClip { clip: clip("b", 2000.0, 3000.0), trackId: Some("t1".into()) }));
+    assert!(reduce(&mut p, command()));
+    assert!((p.clips["b"].display.from - 1800.0).abs() < 1e-8);
+    let mut overlap = seeded();
+    assert!(reduce(&mut overlap, EditorCommand::AddClip { clip: clip("other", 300.0, 600.0), trackId: Some("t1".into()) }));
+    let before = overlap.clone();
+    assert!(!reduce(&mut overlap, command()));
+    assert_eq!(overlap, before);
+}
+
+#[test]
+fn native_keyframe_edit_and_paste_preserve_handles_and_assign_fresh_ids() {
+    let mut p = seeded();
+    assert!(reduce(&mut p, EditorCommand::EditKeyframe {
+        clipId: "a".into(), property: "opacity".into(), keyframeId: None,
+        timeMs: Some(100.0), patch: json!({"value": 0.5, "interpolation": "linear", "handleOut": [0.3, 0.2]}),
+        defaultValue: Some(1.0),
+    }));
+    let source = p.keyframes_by_clip["a"]["opacity"].clone();
+    let original = source["keyframes"][0]["id"].as_str().unwrap().to_owned();
+    assert!(reduce(&mut p, EditorCommand::PasteKeyframeTrack {
+        clipId: "a".into(), property: "positionX".into(), source, offsetMs: 500.0,
+    }));
+    let key = &p.keyframes_by_clip["a"]["positionX"]["keyframes"][0];
+    assert_ne!(key["id"], original);
+    assert_eq!(key["time"], 500.0);
+    assert_eq!(key["outHandle"], json!([0.3, 0.2]));
+}
+
+#[test]
+fn native_speed_ramp_validates_before_replacing_automation() {
+    let mut p = seeded();
+    p.clips.get_mut("a").unwrap().details["playbackRate"] = json!(2);
+    let segment = |from_ms, to_ms, rate_percent| SpeedRampSegment { from_ms, to_ms, rate_percent };
+    assert!(reduce(&mut p, EditorCommand::SetSpeedRamp {
+        clipId: "a".into(), mode: "steps".into(),
+        segments: vec![segment(200.0, 800.0, 50.0), segment(800.0, 1500.0, 200.0)],
+    }));
+    assert_eq!(p.clips["a"].details["playbackRate"], 1);
+    let track = &p.keyframes_by_clip["a"]["timeRemap"]["keyframes"];
+    assert_eq!(track[0]["time"], 0.0);
+    assert_eq!(track[1]["value"], 50.0);
+    let before = p.clone();
+    assert!(!reduce(&mut p, EditorCommand::SetSpeedRamp {
+        clipId: "a".into(), mode: "steps".into(), segments: vec![segment(0.0, 99999.0, 50.0)],
+    }));
+    assert_eq!(p, before);
+}
+
+#[test]
+fn native_duck_audio_builds_volume_automation_for_overlapping_speech() {
+    let mut p = seeded();
+    assert!(reduce(&mut p, EditorCommand::AddTrack { track: track("voice", 1) }));
+    assert!(reduce(&mut p, EditorCommand::AddClip { clip: clip("v", 500.0, 1000.0), trackId: Some("voice".into()) }));
+    assert!(reduce(&mut p, EditorCommand::DuckAudio {
+        musicTrackId: "t1".into(), voiceTrackId: "voice".into(), volumePercent: 25.0, padMs: 0.0, rampMs: 100.0,
+    }));
+    let keys = p.keyframes_by_clip["a"]["volume"]["keyframes"].as_array().unwrap();
+    assert!(keys.iter().any(|k| k["time"] == 500.0 && k["value"] == 25.0));
+    assert!(keys.iter().any(|k| k["time"] == 400.0 && k["value"] == 100.0));
+}
+
+#[test]
+fn native_keyframe_moves_presets_and_paste_preserve_other_keys() {
+    let mut p = seeded();
+    for time in [100.0, 900.0] {
+        assert!(reduce(&mut p, EditorCommand::EditKeyframe {
+            clipId: "a".into(), property: "opacity".into(), keyframeId: None,
+            timeMs: Some(time), patch: json!({"value": 0.5, "interpolation": "linear"}), defaultValue: Some(1.0),
+        }));
+    }
+    let original = p.keyframes_by_clip["a"]["opacity"].clone();
+    let id = original["keyframes"][0]["id"].as_str().unwrap().to_string();
+    assert!(reduce(&mut p, EditorCommand::EditKeyframe {
+        clipId: "a".into(), property: "opacity".into(), keyframeId: Some(id),
+        timeMs: Some(200.0), patch: json!({"presetRef": {"id": "ease-in"}}), defaultValue: None,
+    }));
+    assert_eq!(p.keyframes_by_clip["a"]["opacity"]["keyframes"][0]["time"], 200.0);
+    assert_eq!(p.keyframes_by_clip["a"]["opacity"]["keyframes"][0]["outgoingInterpolation"], "preset");
+    assert!(reduce(&mut p, EditorCommand::PasteKeyframeTrack {
+        clipId: "a".into(), property: "opacity".into(), source: original, offsetMs: 400.0,
+    }));
+    let keys = p.keyframes_by_clip["a"]["opacity"]["keyframes"].as_array().unwrap();
+    assert_eq!(keys.len(), 4);
+    assert_eq!(keys[0]["time"], 200.0);
+    assert_eq!(keys[3]["time"], 1200.0);
+}
+
+#[test]
+fn native_keyframe_add_preserves_other_handles_and_replaces_same_time() {
+    let mut p = seeded();
+    let add = |p: &mut Project, time, patch| reduce(p, EditorCommand::EditKeyframe {
+        clipId: "a".into(), property: "opacity".into(), keyframeId: None,
+        timeMs: Some(time), patch, defaultValue: Some(1.0),
+    });
+    assert!(add(&mut p, 0.0, json!({"value": 1, "outHandle": [0.3, 0.2]})));
+    assert!(add(&mut p, 100.0, json!({"value": 0.5, "outHandle": [0.4, 0.1]})));
+    let replaced = p.keyframes_by_clip["a"]["opacity"]["keyframes"][1]["id"].clone();
+    assert!(add(&mut p, 100.0, json!({"value": 0.25})));
+    let keys = &p.keyframes_by_clip["a"]["opacity"]["keyframes"];
+    assert_eq!(keys.as_array().unwrap().len(), 2);
+    assert_eq!(keys[0]["outHandle"], json!([0.3, 0.2]));
+    assert_ne!(keys[1]["id"], replaced);
+    assert!(keys[1].get("outHandle").is_none());
 }
