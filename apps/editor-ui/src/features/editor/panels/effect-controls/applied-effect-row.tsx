@@ -11,6 +11,7 @@ import { isNativeShell } from "../../bridge/native-event-bridge";
 import { pvLog } from "../../bridge/preview-diag";
 import { tickEffectDrag } from "../../player/effect-drag";
 import { syncAudioEffectParam } from "../../bridge/audio-param-sync";
+import { dispatchEditorCommand } from "../../bridge/dispatch-facade";
 import { useEngineDispatch, useEngineSelector } from "../../engine/engine-provider";
 import { selectCanvasSize } from "../../engine/selectors";
 import AudioFxCard from "../components/audio-fx/AudioFxCard";
@@ -64,9 +65,7 @@ export const AppliedEffectRow: React.FC<AppliedEffectRowProps> = ({
   const applyParamChanges = useCallback(
     (entries: Array<{ key: string; value: unknown }>) => {
       if (entries.length === 0) return;
-      const { __preset: _stalePreset, ...restParams } = (effect.params ?? {}) as Record<string, unknown>;
-      void _stalePreset;
-      let params: Record<string, unknown> = restParams;
+      let params: Record<string, unknown> = { __preset: "" };
       for (const entry of entries) {
         params = setEffectParamValue(params, entry.key, entry.value);
         if (isNativeShell()) {
@@ -77,22 +76,23 @@ export const AppliedEffectRow: React.FC<AppliedEffectRowProps> = ({
           );
         }
       }
-      engineDispatch({
-        type: "UPDATE_EFFECT",
-        payload: { clipId, effectId: effect.id, params },
+      const keyframes = entries.flatMap(({ key, value }) =>
+        kf.keyframeClipId && kf.isAnimated(key) &&
+        (typeof value === "number" || typeof value === "string" || typeof value === "boolean")
+          ? [{ clipId: kf.keyframeClipId, property: kf.propertyId(key), timeMs: kf.localTimeMs(), value }]
+          : []);
+      void dispatchEditorCommand({
+        type: "UPDATE_EFFECT_AT",
+        payload: { clipId, effectId: effect.id, params, keyframes },
+      }).then((applied) => {
+        if (applied !== true || !audioDef) return;
+        for (const entry of entries) {
+          if (typeof entry.value === "number") syncAudioEffectParam(clipId, effect.id, entry.key, entry.value);
+        }
       });
-      for (const entry of entries) {
-        if (audioDef && typeof entry.value === "number") {
-          syncAudioEffectParam(clipId, effect.id, entry.key, entry.value);
-        }
-        const value = entry.value;
-        if (typeof value === "number" || typeof value === "string" || typeof value === "boolean") {
-          kf.autoKeyframeIfAnimated(entry.key, value);
-        }
-      }
       tickEffectDrag();
     },
-    [clipId, effect, engineDispatch, kf, audioDef]
+    [clipId, effect, kf, audioDef]
   );
 
   const { gesture, handleChange: handleGestureChange, handleCommit: handleGestureCommit } =
