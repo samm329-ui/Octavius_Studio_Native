@@ -31,10 +31,7 @@ pub fn reduce(project: &mut Project, cmd: EditorCommand) -> bool {
 }
 
 fn reduce_inner(project: &mut Project, cmd: EditorCommand) -> bool {
-    // TL-D4/B9: a locked track is a promise its contents do not move. Reject
-    // the whole command BEFORE any mutation; the TS reducer has per-case
-    // guards, but this is the authoritative boundary and the facade mirrors
-    // commands here even when the TS leg declined.
+    // Reject the entire command before changing any locked content.
     if locks::locked_content_target(project, &cmd).is_some() {
         return false;
     }
@@ -224,6 +221,12 @@ fn reduce_inner(project: &mut Project, cmd: EditorCommand) -> bool {
             project.sequences.insert(root, kept);
             true
         }
+        EditorCommand::SourceInsert { clips, atMs } => {
+            crate::source_edit::insert_source_clips(project, &clips, atMs).is_ok()
+        }
+        EditorCommand::SourceOverwrite { clips } => {
+            crate::source_edit::overwrite_source_clips(project, &clips).is_ok()
+        }
         EditorCommand::SplitClip {
             clipId,
             splitTimeMs,
@@ -257,6 +260,379 @@ fn reduce_inner(project: &mut Project, cmd: EditorCommand) -> bool {
             newStart,
             newTrackId,
         } => move_clip(project, &clipId, newStart, newTrackId.as_deref()),
+        EditorCommand::MoveLinkedClips { clipId, newStart, newTrackId } => {
+            if !newStart.is_finite() || newStart < 0.0 { return false; }
+            let Some(source) = project.clips.get(&clipId).cloned() else { return false; };
+            let ids = crate::reducer::get_linked_clip_ids(project, &clipId);
+            let delta = newStart - source.display.from;
+            if ids.iter().any(|id| project.clips.get(id).is_some_and(|c| c.display.from + delta < 0.0)) { return false; }
+            let mut draft = project.clone();
+            let target = newTrackId.as_deref().unwrap_or(&source.track_id);
+            if !move_clip(&mut draft, &clipId, newStart, Some(target)) { return false; }
+            for id in ids.iter().filter(|id| *id != &clipId) {
+                let Some(partner) = draft.clips.get(id).cloned() else { continue; };
+                let mut lane: Option<String> = None;
+                if newTrackId.is_some() && target != source.track_id {
+                    let source_group = draft.tracks.get(&source.track_id).map(|t| &t.group);
+                    let target_group = draft.tracks.get(target).map(|t| &t.group);
+                    let partner_group = draft.tracks.get(&partner.track_id).map(|t| &t.group);
+                    let pair_needed = matches!((source_group, target_group, partner_group),
+                        (Some(crate::model::TrackGroup::Video), Some(crate::model::TrackGroup::Video), Some(crate::model::TrackGroup::Audio)) |
+                        (Some(crate::model::TrackGroup::Audio), Some(crate::model::TrackGroup::Audio), Some(crate::model::TrackGroup::Video)));
+                    if pair_needed {
+                        let group = draft.tracks[&partner.track_id].group.clone();
+                        lane = draft.tracks.get(target).and_then(|t| t.paired_track_id.clone())
+                            .filter(|id| draft.tracks.get(id).is_some_and(|t| t.group == group));
+                        if lane.is_none() {
+                            lane = draft.tracks.values().find(|t| t.group == group && t.paired_track_id.as_deref() == Some(target)).map(|t| t.id.clone());
+                        }
+                        if lane.is_none() {
+                            let mut track = draft.tracks[&partner.track_id].clone();
+                            track.id = uuid::Uuid::new_v4().to_string();
+                            track.clip_ids.clear();
+                            track.locked = false;
+                            track.paired_track_id = Some(target.to_string());
+                            track.order = draft.tracks.values().map(|t| t.order).max().unwrap_or(0) + 1;
+                            let prefix = if group == crate::model::TrackGroup::Audio { "A" } else { "V" };
+                            let mut n = 1;
+                            while draft.tracks.values().any(|t| t.name == format!("{prefix}{n}")) { n += 1; }
+                            track.name = format!("{prefix}{n}");
+                            let id = track.id.clone();
+                            draft.tracks.insert(id.clone(), track);
+                            if let Some(t) = draft.tracks.get_mut(target) { t.paired_track_id = Some(id.clone()); }
+                            if let Some(seq) = draft.sequences.get_mut(&draft.root_sequence_id) { seq.track_ids.push(id.clone()); }
+                            lane = Some(id);
+                        }
+                    }
+                }
+                if lane.as_ref().and_then(|id| draft.tracks.get(id)).is_some_and(|t| t.locked)
+                    || !move_clip(&mut draft, id, partner.display.from + delta, lane.as_deref()) { return false; }
+            }
+            *project = draft;
+            true
+        }
+        EditorCommand::CloseGaps => {
+            let mut gaps = Vec::new();
+            for (id, track) in &project.tracks {
+                if track.locked { continue; }
+                let mut spans: Vec<_> = project.clips.values().filter(|c| &c.track_id == id)
+                    .map(|c| (c.display.from, c.display.to)).collect();
+                spans.sort_by(|a, b| a.0.total_cmp(&b.0));
+                let mut end: Option<f64> = None;
+                let mut regions = Vec::new();
+                for (from, to) in spans {
+                    if let Some(prev) = end {
+                        if from > prev + 1.0 {
+                            regions.push(crate::model::TimeRange { from: prev, to: from });
+                        }
+                    }
+                    end = Some(end.map_or(to, |prev| prev.max(to)));
+                }
+                if !regions.is_empty() { gaps.push((id.clone(), regions)); }
+            }
+            gaps.sort_by(|a, b| a.0.cmp(&b.0));
+            let mut draft = project.clone();
+            let mut changed = false;
+            for (id, regions) in gaps {
+                changed |= crate::ripple_delete::apply_ripple_delete(&mut draft,
+                    crate::ripple_delete::RippleOperation {
+                        regions, scope: crate::commands::RippleScope::SelectedTracks { trackIds: vec![id] },
+                        preserve_linked_sync: false,
+                    });
+            }
+            if changed { *project = draft; }
+            changed
+        }
+        EditorCommand::AddEditAll { timeMs } => {
+            if !timeMs.is_finite() { return false; }
+            let mut targets = Vec::new();
+            let mut groups = std::collections::HashSet::new();
+            let mut clips: Vec<_> = project.clips.values().collect();
+            clips.sort_by(|a, b| a.id.cmp(&b.id));
+            for c in clips {
+                if !(c.display.from < timeMs && timeMs < c.display.to) { continue; }
+                if project.tracks.get(&c.track_id).is_some_and(|t| t.locked) { continue; }
+                if let Some(group) = &c.link_group_id {
+                    if !groups.insert(group.clone()) { continue; }
+                }
+                targets.push(c.id.clone());
+            }
+            let mut draft = project.clone();
+            let mut changed = false;
+            for id in targets {
+                changed |= reduce(&mut draft, EditorCommand::SplitClip {
+                    clipId: id, splitTimeMs: timeMs, temporaryIds: None,
+                });
+            }
+            if changed { *project = draft; }
+            changed
+        }
+        EditorCommand::MakeSubclip { clipId, fromMs, toMs, name } => {
+            let Some(src) = project.clips.get(&clipId).cloned() else { return false; };
+            if !fromMs.is_finite() || !toMs.is_finite() || fromMs < src.display.from
+                || toMs > src.display.to || toMs <= fromMs || name.trim().is_empty()
+                || project.tracks.get(&src.track_id).is_none_or(|t| t.locked) { return false; }
+            let mut start = src.display.to;
+            let duration = toMs - fromMs;
+            let mut siblings: Vec<_> = project.clips.values().filter(|c| c.track_id == src.track_id).collect();
+            siblings.sort_by(|a, b| a.display.from.total_cmp(&b.display.from));
+            for c in siblings {
+                if start < c.display.to && start + duration > c.display.from { start = c.display.to; }
+            }
+            let rate = crate::reducer::clips::clip_source_rate(&src);
+            let mut result = src.clone();
+            result.id = uuid::Uuid::new_v4().to_string();
+            result.name = name.trim().to_string();
+            result.link_group_id = None;
+            result.is_merged = false;
+            result.keyframe_ids.clear();
+            if crate::reducer::clips::clip_is_reversed(&src) {
+                result.trim = crate::model::TimeRange {
+                    from: src.trim.to - (toMs - src.display.from) * rate,
+                    to: src.trim.to - (fromMs - src.display.from) * rate,
+                };
+            } else {
+                result.trim = crate::model::TimeRange {
+                    from: src.trim.from + (fromMs - src.display.from) * rate,
+                    to: src.trim.from + (toMs - src.display.from) * rate,
+                };
+            }
+            result.display = crate::model::TimeRange { from: start, to: start + duration };
+            let track = result.track_id.clone();
+            reduce(project, EditorCommand::AddClip { clip: result, trackId: Some(track) })
+        }
+        EditorCommand::ExtractAudio { clipId } => {
+            let Some(src) = project.clips.get(&clipId).cloned() else { return false; };
+            if src.clip_type != crate::model::ClipType::Video { return false; }
+            let target = project.tracks.values().filter(|t|
+                t.group == crate::model::TrackGroup::Audio && !t.locked)
+                .min_by_key(|t| t.order).map(|t| t.id.clone());
+            let Some(track) = target else { return false; };
+            let group = src.link_group_id.clone().unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
+            let mut audio = src.clone();
+            audio.id = uuid::Uuid::new_v4().to_string();
+            audio.clip_type = crate::model::ClipType::Audio;
+            audio.track_id = track.clone();
+            audio.name = format!("{} (Audio)", src.name);
+            audio.link_group_id = Some(group.clone());
+            audio.applied_effects.clear();
+            audio.effect_ids.clear();
+            audio.keyframe_ids.clear();
+            audio.details = serde_json::json!({"audioSourceType": "extracted", "volume": 100});
+            for key in ["src", "nativePath", "srcObjectUrl"] {
+                if let Some(value) = src.details.get(key) { audio.details[key] = value.clone(); }
+            }
+            if !reduce(project, EditorCommand::AddClip { clip: audio, trackId: Some(track) }) { return false; }
+            if let Some(original) = project.clips.get_mut(&clipId) {
+                original.link_group_id = Some(group);
+                if original.details.is_object() { original.details["volume"] = Value::from(0); }
+            }
+            true
+        }
+        EditorCommand::InsertClipBlock { clips, atMs, durationMs } =>
+            crate::source_edit::insert_clip_block(project, &clips, atMs, durationMs).is_ok(),
+        EditorCommand::PasteInsert { .. } => false, // handled by Store clipboard
+        EditorCommand::RegroupCaptions { clipIds, mode, linesPerCaption, wordWidths, spaceWidth, maxWidth } =>
+            super::captions::regroup(project, &clipIds, &mode, linesPerCaption, wordWidths.as_deref(), spaceWidth, maxWidth),
+        EditorCommand::SetSpeedRamp { clipId, mode, segments } =>
+            super::automation::set_speed_ramp(project, &clipId, &mode, segments),
+        EditorCommand::DuckAudio { musicTrackId, voiceTrackId, volumePercent, padMs, rampMs } =>
+            super::automation::duck_audio(project, &musicTrackId, &voiceTrackId, volumePercent, padMs, rampMs),
+        EditorCommand::EditKeyframe { clipId, property, keyframeId, timeMs, patch, defaultValue } => {
+            if !project.clips.contains_key(&clipId) || authored_keyframe_track_is_malformed(project, &clipId, &property) { return false; }
+            let mut track = read_keyframe_track(project, &clipId, &property);
+            if let Some(v) = defaultValue.filter(|v| v.is_finite()) { track.default_value = v; }
+            let id = if let Some(id) = keyframeId {
+                if !track.keyframes.iter().any(|k| k.id == id) { return false; }
+                if let Some(time) = timeMs {
+                    if !time.is_finite() || time < 0.0 { return false; }
+                    track = crate::keyframes::move_keyframe(track, &id, time);
+                }
+                id
+            } else {
+                let Some(time) = timeMs.filter(|v| v.is_finite() && *v >= 0.0) else { return false; };
+                let Some(value) = patch.get("value").cloned() else { return false; };
+                let interpolation = patch.get("interpolation").and_then(Value::as_str).unwrap_or("linear");
+                if !crate::keyframes::is_known_interpolation(interpolation) { return false; }
+                track = crate::keyframes::add_keyframe(track, time, value, interpolation);
+                track.keyframes.iter().find(|k| k.time == time).unwrap().id.clone()
+            };
+            if let Some(v) = patch.get("value") { track = crate::keyframes::update_keyframe_value(track, &id, v.clone()); }
+            if let Some(mode) = patch.get("interpolation").and_then(Value::as_str) {
+                if !crate::keyframes::is_known_interpolation(mode) { return false; }
+                track = crate::keyframes::update_interpolation(track, &id, mode);
+            }
+            for (key, side) in [("handleIn", "in"), ("handleOut", "out"), ("inHandle", "in"), ("outHandle", "out")] {
+                if let Some(handle) = patch.get(key).and_then(|v| serde_json::from_value::<[f64; 2]>(v.clone()).ok()) {
+                    if !handle.iter().all(|v| v.is_finite()) { return false; }
+                    track = crate::keyframes::update_handle(track, &id, side, handle[0], handle[1]);
+                }
+            }
+            for (key, incoming) in [("interpolationIn", true), ("interpolationOut", false), ("incomingInterpolation", true), ("outgoingInterpolation", false)] {
+                if let Some(mode) = patch.get(key).and_then(Value::as_str) {
+                    if !crate::keyframes::is_known_interpolation(mode) { return false; }
+                    if let Some(k) = track.keyframes.iter_mut().find(|k| k.id == id) {
+                        if incoming { k.incoming_interpolation = Some(mode.into()); }
+                        else { k.outgoing_interpolation = Some(mode.into()); }
+                    }
+                }
+            }
+            if let Some(preset) = patch.get("presetRef") {
+                let preset = if preset.is_null() { None } else {
+                    let Ok(value) = serde_json::from_value::<crate::keyframes::EasingPresetRef>(preset.clone()) else { return false; };
+                    Some(value)
+                };
+                track = crate::keyframes::update_preset(track, &id, preset);
+            }
+            write_keyframe_track(project, &clipId, &property, &track);
+            true
+        }
+        EditorCommand::PasteKeyframeTrack { clipId, property, source, offsetMs } => {
+            if !project.clips.contains_key(&clipId) || !offsetMs.is_finite() { return false; }
+            let Some(mut track) = crate::keyframes::KeyframeTrack::from_json(&property, &source) else { return false; };
+            let Some(start) = track.keyframes.iter().map(|k| k.time).reduce(f64::min) else { return false; };
+            for key in &mut track.keyframes {
+                key.id = uuid::Uuid::new_v4().to_string();
+                key.time = (offsetMs.max(0.0) + key.time - start).round().max(0.0);
+            }
+            if authored_keyframe_track_is_malformed(project, &clipId, &property) { return false; }
+            let mut target = read_keyframe_track(project, &clipId, &property);
+            if target.keyframes.is_empty() {
+                target = track;
+                target.property = property.clone();
+            } else {
+                for key in track.keyframes {
+                    target.keyframes.retain(|k| !crate::keyframes::same_key_time(k.time, key.time));
+                    target.keyframes.push(key);
+                }
+                target.keyframes.sort_by(|a, b| a.time.total_cmp(&b.time));
+            }
+            write_keyframe_track(project, &clipId, &property, &target);
+            true
+        }
+        EditorCommand::FitClipToCanvas { clipId, mode } => {
+            let Some(canvas) = project.sequences.get(&project.root_sequence_id).map(|s| s.canvas) else { return false; };
+            let Some(clip) = project.clips.get_mut(&clipId) else { return false; };
+            let dimension = |key: &str, fallback: f64| clip.details.get(key)
+                .and_then(Value::as_f64).filter(|v| v.is_finite() && *v > 0.0).unwrap_or(fallback);
+            let (w, h) = (dimension("width", 1920.0), dimension("height", 1080.0));
+            let (cw, ch) = (if canvas.width > 0 { canvas.width as f64 } else { 1920.0 },
+                            if canvas.height > 0 { canvas.height as f64 } else { 1080.0 });
+            let scale = match mode.as_str() {
+                "fit" => (cw / w).min(ch / h),
+                "scale" | "fill" => (cw / w).max(ch / h),
+                _ => return false,
+            };
+            clip.transform.scale_x = scale;
+            clip.transform.scale_y = scale;
+            clip.transform.x = if mode == "fill" { (cw - w * scale) / 2.0 } else { 0.0 };
+            clip.transform.y = if mode == "fill" { (ch - h * scale) / 2.0 } else { 0.0 };
+            true
+        }
+        EditorCommand::AutoCutSilence { clipId, regions } => {
+            let Some(clip) = project.clips.get(&clipId) else { return false; };
+            let duration = clip.display.to - clip.display.from;
+            let mut ranges: Vec<_> = regions.into_iter()
+                .filter(|r| r.from.is_finite() && r.to.is_finite())
+                .map(|r| crate::model::TimeRange {
+                    from: clip.display.from + r.from.max(0.0),
+                    to: clip.display.from + r.to.min(duration),
+                }).filter(|r| r.to > r.from).collect();
+            if ranges.is_empty() { return false; }
+            ranges.sort_by(|a,b| a.from.total_cmp(&b.from));
+            let group = crate::reducer::get_linked_clip_ids(project, &clipId);
+            let tracks: std::collections::HashSet<_> = group.iter()
+                .filter_map(|id| project.clips.get(id).map(|c| c.track_id.clone())).collect();
+            if tracks.iter().any(|id| project.tracks.get(id).is_none_or(|t| t.locked)) { return false; }
+            let first = ranges[0].from;
+            for other in project.clips.values() {
+                if !tracks.contains(&other.track_id) || group.contains(&other.id) || other.display.to <= first { continue; }
+                if ranges.iter().any(|r| other.display.from < r.to && other.display.to > r.from) { return false; }
+                if other.link_group_id.is_some() && crate::reducer::get_linked_clip_ids(project, &other.id)
+                    .iter().any(|id| project.clips.get(id).is_some_and(|c| !tracks.contains(&c.track_id))) { return false; }
+            }
+            crate::ripple_delete::apply_ripple_delete(project, crate::ripple_delete::RippleOperation {
+                regions: ranges,
+                scope: crate::commands::RippleScope::SelectedTracks { trackIds: tracks.into_iter().collect() },
+                preserve_linked_sync: false,
+            })
+        }
+        EditorCommand::ApplyClipAttributes { clipIds, source, flags, remove } => {
+            let enabled = |key: &str| flags.get(key).and_then(Value::as_bool).unwrap_or(false);
+            let mut transform = serde_json::Map::new();
+            let source_transform = source.get("transform");
+            if enabled("transform") {
+                for key in ["x", "y", "scaleX", "scaleY", "rotate", "flipX", "flipY", "anchorX", "anchorY"] {
+                    let default = match key {
+                        "scaleX" | "scaleY" => Value::from(1),
+                        "flipX" | "flipY" => Value::from(false),
+                        "anchorX" | "anchorY" => continue,
+                        _ => Value::from(0),
+                    };
+                    if remove { transform.insert(key.into(), default); }
+                    else if let Some(v) = source_transform.and_then(|t| t.get(key)) { transform.insert(key.into(), v.clone()); }
+                }
+            }
+            if enabled("opacity") {
+                let value = if remove { None } else { source_transform.and_then(|t| t.get("opacity")) };
+                transform.insert("opacity".into(), value.cloned().unwrap_or(Value::from(1)));
+            }
+            let patch: crate::commands::TransformPatch = serde_json::from_value(Value::Object(transform)).unwrap_or_default();
+            let volume = source.get("details").and_then(|d| d.get("volume")).and_then(Value::as_f64);
+            let effects = if enabled("effects") {
+                if remove { Some(Vec::new()) } else {
+                    source.get("appliedEffects").and_then(|v| serde_json::from_value::<Vec<crate::model::AppliedEffect>>(v.clone()).ok()).filter(|v| !v.is_empty())
+                }
+            } else { None };
+            let label = source.get("label").and_then(Value::as_str).map(str::to_owned);
+            let mut changed = false;
+            let mut seen = std::collections::HashSet::new();
+            for id in clipIds {
+                if !seen.insert(id.clone()) { continue; }
+                if !project.clips.contains_key(&id) { continue; }
+                if enabled("transform") || enabled("opacity") || effects.is_some() {
+                    changed |= reduce(project, EditorCommand::UpdateClip {
+                        clipId: id.clone(), details: None, transform: Some(patch.clone()),
+                        display: None, trim: None, name: None, appliedEffects: effects.clone(), assetId: None,
+                    });
+                }
+                if enabled("label") && (remove || label.is_some()) {
+                    changed |= reduce(project, EditorCommand::SetClipLabel { clipId: id.clone(), label: if remove { None } else { label.clone() } });
+                }
+                if enabled("volume") {
+                    if let Some(v) = volume {
+                        changed |= reduce(project, EditorCommand::UpdateClip {
+                            clipId: id, details: Some(serde_json::json!({"volume": if remove { 100.0 } else { v }})),
+                            transform: None, display: None, trim: None, name: None, appliedEffects: None, assetId: None,
+                        });
+                    }
+                }
+            }
+            changed
+        }
+        EditorCommand::SetClipSpeed { clipIds, speed } => {
+            if !speed.is_finite() { return false; }
+            let speed = speed.clamp(1.0, 1000.0);
+            let mut changed = false;
+            let mut seen = std::collections::HashSet::new();
+            for id in clipIds {
+                if !seen.insert(id.clone()) { continue; }
+                let Some(clip) = project.clips.get_mut(&id) else { continue; };
+                let source_duration = clip.trim.to - clip.trim.from;
+                let playback_rate = clip.details.get("playbackRate").and_then(Value::as_f64).unwrap_or(1.0);
+                if source_duration <= 0.0 || !playback_rate.is_finite() { continue; }
+                let rate = (speed / 100.0 * playback_rate.max(0.0)).max(0.0625);
+                let duration = (source_duration / rate).round().max(1.0);
+                let end = clip.display.from + duration;
+                if clip.details.get("timeRemap").and_then(Value::as_f64) == Some(speed)
+                    && clip.display.to == end { continue; }
+                if !clip.details.is_object() { clip.details = Value::Object(Map::new()); }
+                clip.details.as_object_mut().unwrap().insert("timeRemap".into(), Value::from(speed));
+                clip.display.to = end;
+                changed = true;
+            }
+            changed
+        }
         EditorCommand::UpdateClip {
             clipId,
             details,
@@ -332,6 +708,7 @@ fn reduce_inner(project: &mut Project, cmd: EditorCommand) -> bool {
             // A missing instance is a no-op, exactly like TS `REMOVE_EFFECT`
             // (reducer.ts:1387-1389): no new state means no undo entry.
             let before = c.applied_effects.len();
+            crate::reducer::effects::sync_legacy_adjustment(c, &effectId, true);
             c.applied_effects.retain(|e| e.id != effectId);
             before != c.applied_effects.len()
         }
@@ -342,7 +719,11 @@ fn reduce_inner(project: &mut Project, cmd: EditorCommand) -> bool {
         } => {
             if let Some(c) = project.clips.get_mut(&clipId) {
                 if let Some(e) = c.applied_effects.iter_mut().find(|e| e.id == effectId) {
+                    if crate::effects::validate_param_patch(&e.kind, &params).is_err() {
+                        return false;
+                    }
                     e.params = deep_merge_value(&e.params, &params);
+                    crate::reducer::effects::sync_legacy_adjustment(c, &effectId, false);
                     true
                 } else {
                     false
@@ -350,6 +731,9 @@ fn reduce_inner(project: &mut Project, cmd: EditorCommand) -> bool {
             } else {
                 false
             }
+        }
+        EditorCommand::UpdateEffectAt { clipId, effectId, params, keyframes } => {
+            crate::reducer::effects::update_effect_at(project, &clipId, &effectId, &params, &keyframes)
         }
         EditorCommand::ToggleEffect {
             clipId,
@@ -366,6 +750,33 @@ fn reduce_inner(project: &mut Project, cmd: EditorCommand) -> bool {
             } else {
                 false
             }
+        }
+        EditorCommand::MoveEffect { clipId, effectId, beforeEffectId } => {
+            let Some(clip) = project.clips.get_mut(&clipId) else { return false; };
+            let effects = &mut clip.applied_effects;
+            let Some(from) = effects.iter().position(|effect| effect.id == effectId) else {
+                return false;
+            };
+            if beforeEffectId.as_deref() == Some(effectId.as_str()) {
+                return false;
+            }
+            let to = match beforeEffectId.as_deref() {
+                Some(id) => match effects.iter().position(|effect| effect.id == id) {
+                    Some(index) => if index > from { index - 1 } else { index },
+                    None => return false,
+                },
+                None => effects.len() - 1,
+            };
+            if from == to { return false; }
+            let effect = effects.remove(from);
+            effects.insert(to, effect);
+            true
+        }
+        EditorCommand::SetClipText { clipId, text } => {
+            crate::reducer::text_edit::replace_clip_text(project, &clipId, &text)
+        }
+        EditorCommand::SetAdjustment { clipId, key, value } => {
+            crate::reducer::effects::set_adjustment(project, &clipId, &key, value)
         }
         EditorCommand::ApplyTransition {
             outgoingClipId,
@@ -949,7 +1360,7 @@ fn reduce_inner(project: &mut Project, cmd: EditorCommand) -> bool {
             // Never mint keyframe data for a clip that does not exist (the TS
             // mirror enforces the same rule), and never report a no-op write as
             // a change - that would cost an undo entry for nothing.
-            if !project.clips.contains_key(&clipId) {
+            if !valid_authored_track(project, &clipId, &property, &track) {
                 false
             } else {
                 let clip_entry = project
@@ -1167,6 +1578,7 @@ fn reduce_inner(project: &mut Project, cmd: EditorCommand) -> bool {
             keyframeId,
         } => {
             if !project.clips.contains_key(&clipId)
+                || !timeMs.is_finite() || timeMs < 0.0 || value.is_null()
                 || authored_keyframe_track_is_malformed(project, &clipId, &property)
             {
                 return false;
@@ -1183,6 +1595,9 @@ fn reduce_inner(project: &mut Project, cmd: EditorCommand) -> bool {
                 value,
                 interpolation.as_deref().unwrap_or("linear"),
             );
+            if !valid_authored_track(project, &clipId, &property, &next.to_json()) {
+                return false;
+            }
             // Deterministic-id override: TS generates the id internally, but the
             // native editor needs addressable keys for follow-up edits + tests.
             if let Some(id) = keyframeId {
@@ -1222,6 +1637,9 @@ fn reduce_inner(project: &mut Project, cmd: EditorCommand) -> bool {
             if let Some(i) = interpolation {
                 next = crate::keyframes::update_interpolation(next, &keyframeId, &i);
             }
+            if !valid_authored_track(project, &clipId, &property, &next.to_json()) {
+                return false;
+            }
             write_keyframe_track(project, &clipId, &property, &next);
             true
         }
@@ -1249,7 +1667,7 @@ fn reduce_inner(project: &mut Project, cmd: EditorCommand) -> bool {
             keyframeId,
             timeMs,
         } => {
-            if !project.clips.contains_key(&clipId)
+            if !timeMs.is_finite() || timeMs < 0.0 || !project.clips.contains_key(&clipId)
                 || authored_keyframe_track_is_malformed(project, &clipId, &property)
             {
                 return false;
@@ -1259,6 +1677,9 @@ fn reduce_inner(project: &mut Project, cmd: EditorCommand) -> bool {
                 return false;
             }
             let next = crate::keyframes::move_keyframe(track, &keyframeId, timeMs);
+            if !valid_authored_track(project, &clipId, &property, &next.to_json()) {
+                return false;
+            }
             write_keyframe_track(project, &clipId, &property, &next);
             true
         }
