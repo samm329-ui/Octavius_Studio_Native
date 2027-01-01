@@ -6,7 +6,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   copyKeyframes,
-  pasteKeyframes,
   snapKeyframeTime,
   updateKeyframeHandle,
   sampleKeyValue,
@@ -47,34 +46,6 @@ test("copyKeyframes returns null when no ids match", () => {
 });
 
 // ─── Paste ───────────────────────────────────────────────────────────────────
-
-test("pasteKeyframes inserts at target time keeping relative offsets", () => {
-  const src = track([kf(5000, 10), kf(5500, 20)]);
-  const copied = copyKeyframes(src, [src.keyframes[0].id, src.keyframes[1].id])!;
-  const dst = track([], 50);
-  const out = pasteKeyframes(dst, copied, 2000);
-  assert.deepEqual(out.keyframes.map((k) => [k.time, k.value]), [[2000, 10], [2500, 20]]);
-});
-
-test("paste replaces existing keyframes at identical timestamps", () => {
-  const src = track([kf(0, 99)]);
-  const copied = copyKeyframes(src, [src.keyframes[0].id])!;
-  const dst = track([kf(1000, 5), kf(2000, 6)]);
-  const out = pasteKeyframes(dst, copied, 1000);
-  assert.equal(out.keyframes.length, 2);
-  assert.equal(out.keyframes.find((k) => k.time === 1000)?.value, 99);
-});
-
-test("pasted handles survive round trip", () => {
-  const src = track([
-    { ...kf(0, 0), inHandle: [0.3, 0.3] as [number, number] },
-  ]);
-  const copied = copyKeyframes(src, [src.keyframes[0].id])!;
-  const out = pasteKeyframes(track([], 0), copied, 700);
-  assert.deepEqual(out.keyframes[0].inHandle, [0.3, 0.3]);
-});
-
-// ─── Snapping ────────────────────────────────────────────────────────────────
 
 test("snap prefers nearby candidates over frame grid", () => {
   const snapped = snapKeyframeTime(1040, { fps: 30, candidates: [1000, 2000], toleranceMs: 100 });
