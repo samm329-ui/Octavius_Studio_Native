@@ -51,8 +51,8 @@ import {
   deleteClips,
   removeTransition,
 } from "./engine/commands";
-import { setClipboard, getClipboard, hasClipboard } from "./timeline/clip-clipboard";
-import { nanoid } from "./engine/engine-core";
+import { setClipboard, hasClipboard } from "./timeline/clip-clipboard";
+
 import type { Clip, EditorCommand } from "./engine/engine-core";
 import { nativeContentRouter } from "./bridge/native-content-driver";
 import { driveNativeTransport } from "./player/native-transport-driver";
@@ -786,56 +786,6 @@ export default function MenuBar({
       }
     : undefined;
 
-  // Web-only paste construction (off-shell path + shell-vanished fallback).
-  // Builds clips locally with fresh ids in ONE TS batch. In the shell this
-  // runs only when the native leg resolves null (no shell after all).
-  const pasteLocally = () => {
-    const buf = getClipboard();
-    if (!buf || buf.length === 0) return;
-    const s = engineStore.getState();
-    const playhead = s.ui?.playheadTime ?? 0;
-    const minFrom = Math.min(...buf.map(c => c.display.from));
-    const newIds: string[] = [];
-    // The SAME command objects feed both stores (D1): collect while applying
-    // locally so the native mirror below replays byte-identical intents.
-    const nativeCmds: EditorCommand[] = [];
-    try { (engineStore as any).beginBatch?.(); } catch {}
-    for (const src of buf) {
-      const newId = nanoid();
-      const offset = playhead - minFrom;
-      const newFrom = Math.max(0, src.display.from + offset);
-      const dur = src.display.to - src.display.from;
-      const newTo = newFrom + dur;
-      const clip: Clip = { ...JSON.parse(JSON.stringify(src)), id: newId, display: { from: newFrom, to: newTo }, linkGroupId: undefined as any } as Clip;
-      const cmd = { type: "ADD_CLIP", payload: { clip, trackId: src.trackId } } as EditorCommand;
-      // DELIBERATELY direct: this is the LOCAL half of the hand-rolled native
-      // batch mirror below (one native undo entry). Routing it through the
-      // facade would mirror every ADD_CLIP outside that batch, and the native
-      // reducer declines an ADD_CLIP whose lane does not exist yet.
-      engineStore.dispatch(cmd);
-      nativeCmds.push(cmd);
-      newIds.push(newId);
-    }
-    try { (engineStore as any).endBatch?.("Paste"); } catch {}
-    const selectCmd = newIds.length ? setSelection(newIds) : null;
-    if (selectCmd) engineStore.dispatch(selectCmd);
-    // Native mirror in ONE undo entry (batch contract): begin → replay the
-    // same ADD_CLIPs → end. Off-shell every leg resolves null (no-op).
-    // On failure cancel with restore=true (native rolls back to pre-paste)
-    // and report — explicit degraded per Lock 7, never silent divergence.
-    void (async () => {
-      try {
-        await nativeContentRouter.batchBegin();
-        for (const cmd of nativeCmds) await nativeContentRouter.dispatch(cmd);
-        if (selectCmd) await nativeContentRouter.dispatch(selectCmd);
-        await nativeContentRouter.batchEnd();
-      } catch (error) {
-        try { await nativeContentRouter.batchCancel(true); } catch { /* ignore */ }
-        console.error("[menu-bar] native paste mirror failed; rolled back natively", error);
-      }
-    })();
-  };
-
   const editActions = {
     hasActiveClip: !!activeClipId,
     hasSelection: selectedIds.length > 0,
@@ -878,37 +828,19 @@ export default function MenuBar({
       }
     },
     onPaste: () => {
-      // Phase 2 cutover: in the shell Rust performs the paste from its
-      // clipboard at the explicit playhead and mints the authoritative ids
-      // (fresh uuids + internal selection, one undo entry). TS hydrates that
-      // truth via get_project + LOAD_PROJECT — it no longer constructs the
-      // authoritative clips. `false` is an empty native clipboard (no-op);
-      // null is off-shell (web keeps the local construction below).
-      // Failures are explicit notices (Lock 7), never silent divergence.
-      if (isNativeShell()) {
-        void (async () => {
-          try {
-            const playhead = engineStore.getState().ui?.playheadTime ?? 0;
-            const pasted = await nativeContentRouter.pasteFromClipboard(playhead);
-            if (pasted === null) {
-              pasteLocally();
-              return;
-            }
-            if (!pasted) return;
-            const project = await nativePersistenceClient.getProject();
-            if (!project) {
-              showEditorNotice("Paste applied natively but the project could not be re-read.");
-              return;
-            }
-            await hydrateFromNativeProject(project);
-          } catch (error) {
-            console.error("[menu-bar] native paste failed", error);
-            showEditorNotice(`Paste failed: ${error instanceof Error ? error.message : error}`);
-          }
-        })();
-        return;
-      }
-      pasteLocally();
+      if (!isNativeShell()) { showEditorNotice("Native editor engine unavailable."); return; }
+      void (async () => {
+        try {
+          const playhead = engineStore.getState().ui?.playheadTime ?? 0;
+          const pasted = await nativeContentRouter.pasteFromClipboard(playhead);
+          if (!pasted) return;
+          const project = await nativePersistenceClient.getProject();
+          if (!project) { showEditorNotice("Paste applied natively but the project could not be re-read."); return; }
+          await hydrateFromNativeProject(project);
+        } catch (error) {
+          showEditorNotice(`Paste failed: ${error instanceof Error ? error.message : error}`);
+        }
+      })();
     },
     onClear: () => {
       const s = engineStore.getState();
