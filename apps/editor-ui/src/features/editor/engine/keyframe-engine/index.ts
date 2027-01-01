@@ -18,11 +18,6 @@ export {
 	segmentInterpolation,
 	sampleKeyValue,
 	sampleKeyframeTrack,
-	addKeyframe,
-	removeKeyframe,
-	moveKeyframe,
-	updateKeyframeValue,
-	updateKeyframeInterpolation,
 	updateKeyframeHandle,
 	evaluatePresetProgress,
 	clamp01Preset,
@@ -42,7 +37,6 @@ export type {
 export {
 	updateKeyframePreset,
 	copyKeyframes,
-	pasteKeyframes,
 	snapKeyframeTime,
 	computeSourceTimeAtFrame,
 } from "./part_02";
