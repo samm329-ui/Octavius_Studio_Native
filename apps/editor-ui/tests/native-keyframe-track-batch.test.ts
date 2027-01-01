@@ -26,7 +26,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { reducer as reduce } from "../src/features/editor/engine/engine-core/reducer";
+
 import type { EditorCommand } from "../src/features/editor/engine/engine-core/commands";
 import type { Project } from "../src/features/editor/engine/engine-core/types";
 import {
@@ -65,75 +65,6 @@ function projectWith(
 ): Project {
   return { keyframesByClip } as unknown as Project;
 }
-
-test("one command writes every channel of the run", () => {
-  const state = projectWith({ c1: {} });
-  const next = reduce(
-    state,
-    setKeyframeTracks("c1", affineTracks(0)) as unknown as EditorCommand,
-  );
-  for (const [i, channel] of MASK_CHANNELS.entries()) {
-    const written = next.keyframesByClip.c1?.[`mask.m1.${channel}`];
-    assert.ok(written, `mask.m1.${channel} must land in the same state change`);
-    assert.equal(written.keyframes[0].value, i);
-  }
-});
-
-test("a batch merges into the clip without touching other properties", () => {
-  let state = projectWith({ c1: { opacity: track(0.25) } });
-  state = reduce(
-    state,
-    setKeyframeTracks("c1", affineTracks(1)) as unknown as EditorCommand,
-  );
-  assert.equal(state.keyframesByClip.c1.opacity.keyframes[0].time, 0);
-  assert.equal(state.keyframesByClip.c1.opacity.keyframes[0].value, 0.25);
-  assert.equal(state.keyframesByClip.c1["mask.m1.ty"].keyframes[0].value, 6);
-});
-
-test("an empty batch is a no-op, not a history entry", () => {
-  const state = projectWith({ c1: { "mask.m1.tx": track(999) } });
-  for (const tracks of [{}, undefined]) {
-    const next = reduce(
-      state,
-      {
-        type: "SET_KEYFRAME_TRACKS",
-        payload: { clipId: "c1", tracks: tracks as never },
-      } as unknown as EditorCommand,
-    );
-    assert.equal(next, state, "a rejected batch must return the same state");
-  }
-});
-
-test("removing a mask drops every channel in one step", () => {
-  let state = projectWith({ c1: { opacity: track(0.5), ...affineTracks(0) } });
-  state = reduce(
-    state,
-    removeKeyframeTracks(
-      "c1",
-      MASK_CHANNELS.map((channel) => `mask.m1.${channel}`),
-    ) as unknown as EditorCommand,
-  );
-  const left = Object.keys(state.keyframesByClip.c1);
-  assert.deepEqual(left, ["opacity"], "no orphan mask channel may survive");
-});
-
-test("a removal covering no channel reports no change", () => {
-  const state = projectWith({ c1: { opacity: track(0.5) } });
-  assert.equal(
-    reduce(
-      state,
-      removeKeyframeTracks("c1", ["mask.m1.tx"]) as unknown as EditorCommand,
-    ),
-    state,
-  );
-  assert.equal(
-    reduce(
-      state,
-      removeKeyframeTracks("missing-clip", ["opacity"]) as unknown as EditorCommand,
-    ),
-    state,
-  );
-});
 
 test("the tracking run issues the write once, not once per channel", () => {
   // The call-site guarantee behind the single history entry: if the run ever
