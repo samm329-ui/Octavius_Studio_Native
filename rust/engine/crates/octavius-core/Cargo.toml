@@ -12,3 +12,4 @@ thiserror.workspace = true
 parking_lot.workspace = true
 ner-snapshot.workspace = true
 ner-curves.workspace = true
+unicode-segmentation = "1.13"
