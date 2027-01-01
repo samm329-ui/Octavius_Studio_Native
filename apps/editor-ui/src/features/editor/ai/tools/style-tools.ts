@@ -1,3 +1,4 @@
+import { dispatchAndReadNativeProject } from "@/features/editor/ai/runtime/scoped-dispatch";
 import {
 	engineStore,
 	setGlobalGrading,
@@ -16,7 +17,7 @@ import { tool, zodSchema } from "ai";
 import { z } from "zod";
 import { requiresApproval } from "./approval-policy";
 import { resolutionError, resolveClipStrict } from "./resolve";
-import { dispatchEditorCommand } from "@/features/editor/bridge/dispatch-facade";
+import { dispatchEditorCommand } from "@/features/editor/ai/runtime/scoped-dispatch";
 
 export const BLEND_MODES = [
 	"normal",
@@ -64,8 +65,9 @@ export function buildStyleTools() {
 				const r = resolveClipStrict(clipId);
 				if (r.status === "ambiguous") return resolutionError(r, "clips");
 				if (!r.match) return { ok: false, error: "Clip not found." };
-				void dispatchEditorCommand(updateDetails(r.match.id, { blendMode: mode }));
-				const after = (engineStore.getState().clips[r.match.id].details as any)
+				const project = await dispatchAndReadNativeProject(updateDetails(r.match.id, { blendMode: mode }));
+				if (!project) return { ok: false, error: "Native blend edit could not be confirmed." };
+				const after = (project.clips[r.match.id]?.details as any)
 					?.blendMode;
 				return {
 					ok: true,
@@ -105,17 +107,13 @@ export function buildStyleTools() {
 			),
 			needsApproval: requiresApproval("set_global_grading"),
 			execute: async ({ enabled, params }) => {
-				void dispatchEditorCommand(
+				const applied = await dispatchEditorCommand(
 					setGlobalGrading({ enabled, params: params ?? {} }),
 				);
-				const state = engineStore.getState() as any;
 				return {
-					ok: true,
-					verified: true,
-					globalGrading: state.globalGrading ?? {
-						enabled,
-						params: params ?? {},
-					},
+					ok: applied === true,
+					verified: applied === true,
+					globalGrading: applied ? { enabled, params: params ?? {} } : null,
 				};
 			},
 		}),
@@ -158,10 +156,9 @@ export function buildStyleTools() {
 						error: `Effect not found. Applied effects: ${r.match.appliedEffects.map((e) => `${e.kind}(${e.id})`).join(", ") || "none"}`,
 					};
 				}
-				void dispatchEditorCommand(toggleEffect(r.match.id, target.id, enabled));
-				const after = engineStore
-					.getState()
-					.clips[r.match.id]?.appliedEffects.find((e) => e.id === target.id);
+				const project = await dispatchAndReadNativeProject(toggleEffect(r.match.id, target.id, enabled));
+				if (!project) return { ok: false, error: "Native effect edit could not be confirmed." };
+				const after = project.clips[r.match.id]?.appliedEffects.find((e) => e.id === target.id);
 				return {
 					ok: true,
 					verified: Boolean(after && after.enabled === enabled),
