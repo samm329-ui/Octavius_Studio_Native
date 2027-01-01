@@ -4,12 +4,10 @@
  * Uses useSyncExternalStore with stable selectors.
  */
 
-import { useSyncExternalStore, useMemo, useEffect, useState, useCallback, useRef } from "react";
+import { useSyncExternalStore, useMemo, useCallback, useRef } from "react";
 import { engineStore } from "./engine-core";
 import type { Project } from "./engine-core";
 import { groupFontFamilies } from "../utils/fonts";
-import { recentHistoryEqual } from "../utils/history-equal";
-import { isNativeShell } from "../bridge/native-event-bridge";
 import {
   getNativeHistorySnapshot,
   subscribeNativeHistoryState,
@@ -99,26 +97,6 @@ export function useEngineTracks() {
 export function useEngineClips() {
   const state = useEngineState();
   return useMemo(() => Object.values(state.clips), [state.clips]);
-}
-
-/**
- * Get undo/redo state.
- * Subscribes to engine-store changes so canUndo/canRedo update as the
- * history stack grows/shrinks. The previous version here accidentally
- * tied canUndo to the selection length, which made the buttons wrong.
- */
-export function useEngineHistory() {
-  const [history, setHistory] = useState(() => ({
-    canUndo: engineStore.canUndo,
-    canRedo: engineStore.canRedo,
-  }));
-  useEffect(() => {
-    const update = () =>
-      setHistory({ canUndo: engineStore.canUndo, canRedo: engineStore.canRedo });
-    update();
-    return engineStore.subscribe(update, { skipPlayhead: true });
-  }, []);
-  return history;
 }
 
 /**
@@ -331,69 +309,13 @@ export function useMarkerTimes() {
 // availability comes from the cached native snapshot — refreshed by the
 // Lock 3 revision mirror on every content mutation and explicitly after
 // each native-authority gesture. Outside the shell the TS store is the
-// authority, exactly as before.
+// Native history is the only history authority.
 export function useCanUndo(): boolean {
-  const [can, setCan] = useState(() =>
-    isNativeShell() ? getNativeHistorySnapshot().canUndo : engineStore.canUndo,
-  );
-  useEffect(() => {
-    if (!isNativeShell()) {
-      const unsub = engineStore.subscribe(() => setCan(engineStore.canUndo), { skipPlayhead: true });
-      setCan(engineStore.canUndo);
-      return unsub;
-    }
-    const update = () => setCan(getNativeHistorySnapshot().canUndo);
-    update();
-    const unsubNative = subscribeNativeHistoryState(update);
-    // Local hydrates (LOAD_PROJECT with skipHistory) still notify engine
-    // listeners — staying subscribed paints the hydrate early when it lands
-    // ahead of the mirror event.
-    const unsubLocal = engineStore.subscribe(update, { skipPlayhead: true });
-    return () => {
-      unsubNative();
-      unsubLocal();
-    };
-  }, []);
-  return can;
-}
-
-export function useRecentHistory(
-  limit = 5,
-): { commandType: string; description?: string; detail?: string }[] {
-  const [entries, setEntries] = useState(() => engineStore.getRecentHistory(limit));
-  useEffect(() => {
-    const update = () => {
-      const next = engineStore.getRecentHistory(limit);
-      // D35: keep the previous array when nothing changed - the store
-      // notifies on every content edit and getRecentHistory always
-      // allocates, which would re-render the history panel needlessly.
-      setEntries((prev) => (recentHistoryEqual(prev, next) ? prev : next));
-    };
-    const unsub = engineStore.subscribe(update, { skipPlayhead: true });
-    update();
-    return unsub;
-  }, [limit]);
-  return entries;
+  return useSyncExternalStore(subscribeNativeHistoryState,
+    () => getNativeHistorySnapshot().canUndo, () => false);
 }
 
 export function useCanRedo(): boolean {
-  const [can, setCan] = useState(() =>
-    isNativeShell() ? getNativeHistorySnapshot().canRedo : engineStore.canRedo,
-  );
-  useEffect(() => {
-    if (!isNativeShell()) {
-      const unsub = engineStore.subscribe(() => setCan(engineStore.canRedo), { skipPlayhead: true });
-      setCan(engineStore.canRedo);
-      return unsub;
-    }
-    const update = () => setCan(getNativeHistorySnapshot().canRedo);
-    update();
-    const unsubNative = subscribeNativeHistoryState(update);
-    const unsubLocal = engineStore.subscribe(update, { skipPlayhead: true });
-    return () => {
-      unsubNative();
-      unsubLocal();
-    };
-  }, []);
-  return can;
+  return useSyncExternalStore(subscribeNativeHistoryState,
+    () => getNativeHistorySnapshot().canRedo, () => false);
 }
