@@ -229,20 +229,21 @@ export const AppliedEffectsSection: React.FC<AppliedEffectsSectionProps> = ({
           <SimpleEffectList
             effects={appliedEffects}
             onReorder={(fromIndex: number, toIndex: number) => {
-              if (selectedClipIds.length === 0) return;
+              if (fromIndex === toIndex) return;
               for (const id of selectedClipIds) {
                 const state = engineStore.getState();
                 const targetClip = state.clips[id];
                 const targetEffects: EngineAppliedEffect[] =
                   targetClip?.appliedEffects ?? targetClip?.details?.appliedEffects ?? [];
-                const newEffects = [...targetEffects];
-                const [moved] = newEffects.splice(fromIndex, 1);
-                newEffects.splice(toIndex, 0, moved);
+                const moved = targetEffects[fromIndex];
+                if (!moved || toIndex < 0 || toIndex >= targetEffects.length) continue;
+                const remaining = targetEffects.filter((_, index) => index !== fromIndex);
                 engineDispatch({
-                  type: "UPDATE_CLIP",
+                  type: "MOVE_EFFECT",
                   payload: {
                     clipId: id,
-                    appliedEffects: newEffects,
+                    effectId: moved.id,
+                    beforeEffectId: remaining[toIndex]?.id ?? null,
                   },
                 });
               }
