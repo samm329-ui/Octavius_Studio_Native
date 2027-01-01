@@ -12,6 +12,7 @@ import { engineStore } from "../../engine/engine-core";
 import EffectMaskEditor from "./effect-mask-editor";
 import { useEngineSelector } from "../../engine/engine-provider";
 import { selectCanvasSize } from "../../engine/selectors";
+import { useEffectParamKeyframes } from "./effect-keyframe-control";
 import {
   beginEffectDrag,
   endEffectDrag,
@@ -152,6 +153,7 @@ const ASCCDLPanel: React.FC<ASCCDLPanelProps> = ({
   onRemove,
 }) => {
   const engineDispatch = useEngineDispatch();
+  const kf = useEffectParamKeyframes(clipId, effect);
   const canvasSize = useEngineSelector(selectCanvasSize);
   const [, forceUpdate] = React.useReducer((x) => x + 1, 0);
   const [collapsed, setCollapsed] = React.useState(false);
@@ -182,18 +184,8 @@ const ASCCDLPanel: React.FC<ASCCDLPanelProps> = ({
   }, [clipId, engineDispatch]);
 
   const updateParam = useCallback((key: string, value: number | boolean) => {
-    const currentClip = engineStore.getState().clips[clipId];
-    const currentEffect = currentClip?.appliedEffects.find(e => e.id === effect.id);
-    const currentParams = currentEffect?.params ?? {};
-    engineDispatch({
-      type: "UPDATE_EFFECT",
-      payload: {
-        clipId,
-        effectId: effect.id,
-        params: { ...currentParams, [key]: value, userModified: true },
-      },
-    });
-  }, [clipId, effect.id, engineDispatch]);
+    kf.updateEffectParam(key, value, { userModified: true });
+  }, [kf]);
 
   const getParam = <T,>(key: string, fallback: T): T => {
     const currentClip = engineStore.getState().clips[clipId];
