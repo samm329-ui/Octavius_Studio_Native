@@ -1,5 +1,5 @@
 export * from "./types";
 export * from "./factories";
 export * from "./commands";
-export * from "./reducer";
+export * from "./presentation";
 export * from "./store";
