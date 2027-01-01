@@ -80,6 +80,50 @@ export function friendlyModelUpdate(event: ModelEventLike | null): string | null
 	return null;
 }
 
+const WARNING_COPY: Array<[RegExp, (match: RegExpMatchArray) => string]> = [
+	[/^interpolated_word_timing:(\d+)$/,
+		(m) => `Timing was estimated for ${m[1]} word${m[1] === "1" ? "" : "s"} — word highlighting may drift a little.`],
+	[/^alignment_quality_below_threshold$/, () => "Word timing didn't pass its quality check, so some highlights were estimated."],
+	[/^language_detection_unavailable$/, () => "We couldn't tell which language this audio is in."],
+	[/^no_caption_segments$/, () => "No captions came back for part of this audio."],
+	[/^language_mismatch:/, () => "The audio language didn't match the language you picked. Check the spelling."],
+	[/^low_asr_confidence:/, () => "Part of the audio was left out because it didn't sound reliable."],
+	[/^uncertain_asr_confidence:/, () => "We were less sure about some words. Worth a quick review."],
+	[/^no_asr_confidence_evidence$/, () => "Some words came back without confidence scores."],
+	[/^timing_is_interpolated$/, () => "Some word timing was estimated rather than measured."],
+	[/^partial_word_timing_coverage$/, () => "Only part of the timing matched the audio exactly."],
+	[/^invalid_word_boundaries$/, () => "Part of the audio was left out because its timing didn't line up."],
+	[/^hallucination_word_count$/, () => "Part of the audio was left out because it didn't match what was heard."],
+	[/^empty_transcript$/, () => "A section had no speech we could use."],
+	[/^repetitive_transcript$/, () => "A section repeated itself and was left out."],
+	[/^single_word_transcript$/, () => "A section had only one word."],
+	[/^repeated_ngram$/, () => "Some words repeat in the transcript. Worth a quick review."],
+	[/^chunk_boundary_duplicate$/, () => "A repeated phrase at a join point may need a glance."],
+	[/^speaker_detection_unavailable$/, () => "Speaker labels weren't available for this audio."],
+	[/^speaker_detection_found_no_speakers$/, () => "No distinct speakers were found in this audio."],
+	[/^speaker_detection_failed:/, () => "Speaker labels couldn't be detected for this audio."],
+	[/^overlapping_speech:(\d+)$/,
+		(m) => `${m[1]} word${m[1] === "1" ? "" : "s"} may have overlapping speakers.`],
+];
+
+/**
+ * Convert one native quality/warning code into calm product copy.
+ * Raw codes stay in clip metadata (evidence); they never reach the screen.
+ * Unknown codes degrade to one generic, honest line — never the raw string.
+ */
+export function friendlyCaptionWarning(warning: string): string {
+	for (const [pattern, copy] of WARNING_COPY) {
+		const match = warning.match(pattern);
+		if (match) return copy(match);
+	}
+	return "Some parts of this audio needed extra care. Please give the captions a quick review.";
+}
+
+/** Map + de-duplicate a warning list for display. */
+export function friendlyCaptionWarnings(warnings: readonly string[]): string[] {
+	return [...new Set(warnings.map(friendlyCaptionWarning))];
+}
+
 /** Convert an engine stage name into a human phrase. */
 export function friendlyCaptionStage(stage: string | undefined): string {
 	const value = stage ?? "";

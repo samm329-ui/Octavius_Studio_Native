@@ -8,12 +8,12 @@ use crate::types::{Segment, TimedText, Word};
 fn round3(v: f64) -> f64 { (v * 1000.0).round() / 1000.0 }
 
 /// Deterministic word timing inside known token windows (source dict-token path).
-pub fn align_text(tokens: &[TimedText], _duration: f64) -> Vec<Segment> {
+pub fn align_text(tokens: &[TimedText], duration: f64) -> Vec<Segment> {
     if tokens.is_empty() { return Vec::new(); }
     let mut out = Vec::with_capacity(tokens.len());
     for t in tokens {
         let start = round3(t.start);
-        let end = round3(t.end);
+        let end = round3(t.end).min(duration);
         let raw_words: Vec<&str> = t.text.split_whitespace().collect();
         let words = if raw_words.is_empty() {
             Vec::new()
@@ -25,7 +25,7 @@ pub fn align_text(tokens: &[TimedText], _duration: f64) -> Vec<Segment> {
                 Word::new(*w, s, e, 1.0)
             }).collect()
         };
-        out.push(Segment { text: t.text.clone(), start, end, words });
+        out.push(Segment { text: t.text.clone(), start, end, words, speaker: None });
     }
     out
 }
@@ -39,7 +39,7 @@ pub fn align_plain_tokens(tokens: &[String], duration: f64) -> Vec<Segment> {
         let end = round3(((i + 1) as f64 * step).min(duration));
         let mut seg = align_text(&[TimedText { text: text.clone(), start, end }], duration);
         if let Some(s) = seg.first_mut() { s.start = start; s.end = end; }
-        seg.pop().unwrap_or(Segment { text: text.clone(), start, end, words: Vec::new() })
+        seg.pop().unwrap_or(Segment { text: text.clone(), start, end, words: Vec::new(), speaker: None })
     }).collect()
 }
 

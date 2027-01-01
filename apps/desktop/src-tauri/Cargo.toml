@@ -101,7 +101,7 @@ ner-audio = { path = "../../../rust/export/crates/audio" }
 ner-runtime = { path = "../../../rust/export/crates/runtime" }
 # Native, offline caption engine. Real whisper.cpp transcription + one-time
 # user-triggered model download; no Python service and no network at inference.
-octavius-captions = { path = "../../../rust/engine/crates/octavius-captions", features = ["backend-whisper", "model-download"] }
+octavius-captions = { path = "../../../rust/engine/crates/octavius-captions", features = ["backend-whisper", "backend-diarization", "model-download"] }
 # Offline clipping pipeline (Trimora port). Pure Rust, no Python/HTTP/network.
 octavius-clipping = { path = "../../../rust/engine/crates/octavius-clipping" }
 # Audio Lab voice cleanup (vendored crates under rust/engine/crates): the

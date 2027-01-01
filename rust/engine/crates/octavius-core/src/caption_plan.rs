@@ -18,6 +18,8 @@ pub struct InputWord {
     pub bold: Option<bool>,
     pub alignment: Option<String>,
     pub timing_confidence: Option<f64>,
+    pub speaker: Option<i64>,
+    pub speaker_overlap: Option<bool>,
 }
 #[derive(Debug, Clone, Deserialize)]
 pub struct Layer {
@@ -41,6 +43,8 @@ pub struct Word {
     pub is_keyword: bool,
     pub alignment: Option<String>,
     pub timing_confidence: Option<f64>,
+    pub speaker: Option<i64>,
+    pub speaker_overlap: bool,
 }
 #[derive(Debug, Clone, Serialize)]
 pub struct Caption {
@@ -137,6 +141,8 @@ pub fn plan(req: CaptionPlanRequest) -> Result<Vec<Caption>, String> {
                 is_keyword: w.bold.unwrap_or(false),
                 alignment: w.alignment,
                 timing_confidence: w.timing_confidence,
+                speaker: w.speaker,
+                speaker_overlap: w.speaker_overlap.unwrap_or(false),
             });
         }
         words.sort_by(|a, b| {

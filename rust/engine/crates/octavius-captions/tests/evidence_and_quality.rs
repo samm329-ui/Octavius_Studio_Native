@@ -2,9 +2,49 @@
 //! and a quality validator that can actually reject unreliable output.
 
 use octavius_captions::alignment::evidence::{
-    align_with_evidence, dedupe_and_make_monotonic, interpolate_words, reconstruct_words,
+    align_sentences_with_evidence, align_with_evidence, dedupe_and_make_monotonic, interpolate_words, reconstruct_words,
     RawToken, WordEvidence,
 };
+
+#[test]
+fn interpolation_uses_fixed_sentence_width() {
+    let out = align_sentences_with_evidence(&["one two three four".into()], 0.0, 4.0, &[]);
+    let bounds: Vec<_> = out[0].words.iter().map(|w| (w.start, w.end)).collect();
+    assert_eq!(bounds, vec![(0.0, 1.0), (1.0, 2.0), (2.0, 3.0), (3.0, 4.0)]);
+    assert!(out[0].words.iter().all(|w| w.alignment == AlignmentMethod::Interpolated));
+}
+
+#[test]
+fn measured_anchors_cross_estimated_sentence_boundaries() {
+    let ev = vec![evidence("one", 0.1, 0.5, Some(0.9)),
+        evidence("three", 2.5, 3.0, Some(0.8)), evidence("four", 3.1, 3.8, None)];
+    let out = align_sentences_with_evidence(&["one two".into(), "three four".into()], 0.0, 4.0, &ev);
+    assert_eq!(out[0].words[0].alignment, AlignmentMethod::WhisperToken);
+    assert_eq!(out[0].words[1].start, 0.5);
+    assert_eq!(out[0].words[1].end, 2.5);
+    assert_eq!(out[1].words[0].start, 2.5);
+    assert_eq!(out[1].words[1].timing_confidence, None);
+}
+
+#[test]
+fn repeated_words_consume_distinct_evidence_in_order() {
+    let ev = vec![evidence("go", 0.0, 0.3, None), evidence("go", 0.5, 0.8, None)];
+    let out = align_sentences_with_evidence(&["go go".into()], 0.0, 1.0, &ev);
+    assert_eq!(out[0].words[0].start, 0.0);
+    assert_eq!(out[0].words[1].start, 0.5);
+    assert!(out[0].words.iter().all(|w| w.is_acoustic()));
+}
+
+#[test]
+fn untimed_subword_text_does_not_break_word_reconstruction() {
+    let tokens = vec![token(" bright", 0.1, 0.5, Some(0.9)),
+        token("ness", f64::NAN, f64::NAN, None),
+        token(" next", 0.7, 1.0, Some(0.8))];
+    let words = reconstruct_words(&tokens, 0.0, 0.0, 1.0);
+    assert_eq!(words[0].text, "brightness");
+    assert_eq!((words[0].start_s, words[0].end_s), (0.1, 0.5));
+    assert_eq!(words[1].text, "next");
+}
 use octavius_captions::quality_validate::{validate_chunk, QualityInput, QualityVerdict};
 use octavius_captions::{AlignmentMethod, Language, TimedText};
 

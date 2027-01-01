@@ -40,6 +40,7 @@
     "default_intensity": "medium",
     "confidence_language_bug_compat": true,
     "intensity_levels": {
+      "none": { "max_per_segment": 0, "divisor": 0, "prompt_strength": "disabled" },
       "light": { "max_per_segment": 1, "divisor": 3, "prompt_strength": "subtle" },
       "medium": { "max_per_segment": 2, "divisor": 2, "prompt_strength": "moderate" },
       "aggressive": { "max_per_segment": 3, "divisor": 1, "prompt_strength": "strong" }

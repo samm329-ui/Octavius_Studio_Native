@@ -72,7 +72,7 @@ fn wer_cer_and_word_boundary_error() {
             return;
         }
     };
-    let engines = match EngineBundle::installed(Profile::Lite, &data_dir, Language::En) {
+    let engines = match EngineBundle::installed(Profile::Lite, &data_dir, Some("en")) {
         Ok(value) => value,
         Err(e) => {
             eprintln!("SKIP: no verified Lite model: {e} — accuracy not measured");
@@ -80,17 +80,27 @@ fn wer_cer_and_word_boundary_error() {
         }
     };
 
+    // A caller with one real recording can point the first case at it via
+    // OCTAVIUS_EVAL_AUDIO instead of editing the REFERENCE_ONLY fixture.
+    let env_audio = std::env::var("OCTAVIUS_EVAL_AUDIO").ok().filter(|v| !v.is_empty());
+
     let mut measured = 0usize;
-    for case in fixture["cases"].as_array().unwrap() {
-        let audio = case["audio"].as_str().unwrap_or_default();
-        if audio.is_empty() || !Path::new(audio).is_file() {
+    for (index, case) in fixture["cases"].as_array().unwrap().iter().enumerate() {
+        let audio = if index == 0 {
+            env_audio.clone().unwrap_or_else(|| case["audio"].as_str().unwrap_or_default().to_string())
+        } else {
+            case["audio"].as_str().unwrap_or_default().to_string()
+        };
+        if audio.is_empty() || !Path::new(&audio).is_file() {
             eprintln!("SKIP case {}: no real WAV — accuracy not measured", case["id"]);
             continue;
         }
         let result = run_pipeline(
-            Path::new(audio),
+            Path::new(&audio),
             &CaptionOptions {
                 target_lang: Language::En,
+                requested_language: Some("en".to_string()),
+                detect_speakers: false,
                 intensity: octavius_captions::Intensity::Medium,
                 profile: Profile::Lite,
                 source_lang_override: None,

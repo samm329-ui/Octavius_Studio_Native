@@ -244,6 +244,9 @@ pub fn replace_clip_text(project: &mut Project, clip_id: &str, text: &str) -> bo
     details.insert("text".into(), json!(text));
     details.insert("words".into(), Value::Array(words));
     details.insert("lineBreaks".into(), json!(breaks));
+    // Durable dirty marker: caption regeneration must never overwrite text
+    // the user has edited, even if words re-tokenize to the same string.
+    details.insert("manuallyEdited".into(), Value::Bool(true));
     project.clips.get_mut(clip_id).unwrap().details = Value::Object(details);
     true
 }

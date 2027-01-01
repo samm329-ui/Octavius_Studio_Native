@@ -17,6 +17,10 @@ pub struct Segment {
     pub start: f64,
     pub end: f64,
     pub words: Vec<Word>,
+    /// Majority word-speaker id for the caption line. `None` = no evidence.
+    /// Owned exclusively by `crate::speakers`.
+    #[serde(default)]
+    pub speaker: Option<u32>,
 }
 
 /// Text with a known time window (output of merge + sentence split).
@@ -34,11 +38,68 @@ pub struct PipelineResult {
     pub segments: Vec<Segment>,
     pub metrics: PipelineMetrics,
     pub audio_duration_s: f64,
+    /// Language requested by the caller (`None` means Auto-detect).
+    #[serde(default)]
+    pub requested_language: Option<String>,
+    /// Distinct speaker count when local diarization ran and produced turns;
+    /// `None` when speaker detection was not requested or found nothing.
+    #[serde(default)]
+    pub speaker_count: Option<usize>,
+    /// Best available detected language code. Forced requests may not run
+    /// Whisper's detector, so this is explicitly evidence-based rather than
+    /// copied from the request.
+    #[serde(default)]
+    pub detected_language: Option<String>,
+    #[serde(default)]
+    pub detected_languages: Vec<String>,
+    #[serde(default)]
+    pub mixed_language: bool,
+    /// Observable quality findings. Missing evidence is never a silent pass.
+    #[serde(default)]
+    pub warnings: Vec<String>,
 }
 
 impl PipelineResult {
     pub fn success(segments: Vec<Segment>, metrics: PipelineMetrics, audio_duration_s: f64) -> Self {
-        Self { status: "success".to_string(), segments, metrics, audio_duration_s }
+        Self {
+            status: "success".to_string(),
+            segments,
+            metrics,
+            audio_duration_s,
+            requested_language: None,
+            speaker_count: None,
+            detected_language: None,
+            detected_languages: Vec::new(),
+            mixed_language: false,
+            warnings: Vec::new(),
+        }
+    }
+
+    #[must_use]
+    pub fn with_language_evidence(
+        mut self,
+        requested: Option<String>,
+        detected: Option<String>,
+        detected_languages: Vec<String>,
+        mixed: bool,
+    ) -> Self {
+        self.requested_language = requested;
+        self.detected_language = detected;
+        self.detected_languages = detected_languages;
+        self.mixed_language = mixed;
+        self
+    }
+
+    #[must_use]
+    pub fn with_speaker_count(mut self, count: Option<usize>) -> Self {
+        self.speaker_count = count;
+        self
+    }
+
+    #[must_use]
+    pub fn with_warnings(mut self, warnings: Vec<String>) -> Self {
+        self.warnings = warnings;
+        self
     }
 
     /// Hard contract guard: no subtitle/export artifact can be represented.
@@ -114,6 +175,7 @@ impl Language {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Intensity {
+    None,
     Light,
     Medium,
     Aggressive,
@@ -122,6 +184,7 @@ pub enum Intensity {
 impl Intensity {
     pub fn as_str(self) -> &'static str {
         match self {
+            Intensity::None => "none",
             Intensity::Light => "light",
             Intensity::Medium => "medium",
             Intensity::Aggressive => "aggressive",
@@ -130,6 +193,7 @@ impl Intensity {
 
     pub fn divisor(self) -> usize {
         match self {
+            Intensity::None => 0,
             Intensity::Light => 3,
             Intensity::Medium => 2,
             Intensity::Aggressive => 1,
@@ -138,6 +202,7 @@ impl Intensity {
 
     pub fn max_per_segment(self) -> usize {
         match self {
+            Intensity::None => 0,
             Intensity::Light => 1,
             Intensity::Medium => 2,
             Intensity::Aggressive => 3,
@@ -146,6 +211,7 @@ impl Intensity {
 
     pub fn parse_or_default(value: &str) -> Self {
         match value {
+            "none" => Intensity::None,
             "light" => Intensity::Light,
             "aggressive" => Intensity::Aggressive,
             _ => Intensity::Medium,
@@ -273,7 +339,17 @@ impl ProgressEvent {
 /// Public options. `profile` is explicit; no silent downgrade (D-07).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CaptionOptions {
+    /// Legacy prompt/context language. It is no longer written into detection.
     pub target_lang: Language,
+    /// Optional Whisper language code. `None` is Auto-detect. The UI sends
+    /// every supported Whisper code here rather than forcing a detected label.
+    #[serde(default)]
+    pub requested_language: Option<String>,
+    /// Run local speaker diarization and attach stable word-level ids.
+    /// When the backend or its models are missing the run still succeeds and
+    /// carries a visible `speaker_detection_*` warning instead.
+    #[serde(default)]
+    pub detect_speakers: bool,
     pub intensity: Intensity,
     pub profile: Profile,
     pub source_lang_override: Option<String>,
@@ -285,6 +361,8 @@ impl Default for CaptionOptions {
     fn default() -> Self {
         Self {
             target_lang: Language::En,
+            requested_language: None,
+            detect_speakers: false,
             intensity: Intensity::Medium,
             profile: Profile::Quality,
             source_lang_override: None,

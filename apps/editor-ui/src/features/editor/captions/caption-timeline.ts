@@ -8,6 +8,8 @@ export interface CaptionWordTiming {
   isKeyword?: boolean;
   alignment?: string;
   timingConfidence?: number | null;
+  speaker?: number | null;
+  speakerOverlap?: boolean;
 }
 
 export interface CaptionLayerInput {
@@ -20,6 +22,8 @@ export interface CaptionLayerInput {
     bold?: boolean;
     alignment?: string;
     timingConfidence?: number | null;
+    speaker?: number | null;
+    speakerOverlap?: boolean;
   }>;
 }
 
@@ -59,14 +63,18 @@ export function captionPlacementFromClip(clip: {
   details: Record<string, unknown>;
 }): CaptionPlacement {
   const { display, trim, details } = clip;
-  if (!Number.isFinite(display.from) || !Number.isFinite(trim.from)) {
-    throw new TypeError("Invalid clip timing for caption placement.");
+  if (!Number.isFinite(display.from)) {
+    throw new TypeError(`Invalid clip display.from for caption placement: ${String(display.from)}`);
   }
+  if (!Number.isFinite(trim.from)) {
+    throw new TypeError(`Invalid clip trim.from for caption placement: ${String(trim.from)}`);
+  }
+  const hasTrimEnd = Number.isFinite(trim.to) && trim.to > trim.from;
   return {
     timelineOffsetMs: display.from,
     sourceMapping: {
       trimFromMs: trim.from,
-      ...(Number.isFinite(trim.to) && trim.to > trim.from ? { trimToMs: trim.to } : {}),
+      ...(hasTrimEnd ? { trimToMs: trim.to } : {}),
       speedFactor: speedFactorFromDetails(details),
       reverse: details.reverse === true,
     },
@@ -77,12 +85,29 @@ export interface BuildCaptionClipsArgs {
   layers: ReadonlyArray<CaptionLayerInput>;
   wordsPerLine: number;
   timelineOffsetMs: number;
+  /** Source-media offset (ms) of an extraction that began at a source range. */
+  sourceOffsetMs?: number;
   sourceMapping?: CaptionSourceMapping;
 }
 
 export async function buildCaptionClips(args: BuildCaptionClipsArgs): Promise<CaptionClipSpec[]> {
   if (!Number.isFinite(args.timelineOffsetMs)) throw new TypeError("Invalid caption timeline offset");
-  const pending = invokeNative<CaptionClipSpec[]>("octavius_caption_plan", { request: args });
+  const sourceOffsetMs = args.sourceOffsetMs ?? 0;
+  if (!Number.isFinite(sourceOffsetMs)) {
+    throw new TypeError(`Invalid caption source offset: ${String(sourceOffsetMs)}`);
+  }
+  const layers = sourceOffsetMs === 0
+    ? args.layers
+    : args.layers.map((layer) => ({
+        ...layer,
+        words: layer.words.map((word) => ({
+          ...word,
+          startMs: word.startMs + sourceOffsetMs,
+          endMs: word.endMs + sourceOffsetMs,
+        })),
+      }));
+  const { sourceOffsetMs: _applied, ...request } = args;
+  const pending = invokeNative<CaptionClipSpec[]>("octavius_caption_plan", { request: { ...request, layers } });
   if (!pending) throw new Error("Native caption planning is unavailable");
   return pending;
 }

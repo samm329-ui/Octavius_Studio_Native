@@ -10,9 +10,12 @@ pub fn clamp_alignment_drift(words: &[Word], min_gap: f64) -> Vec<Word> {
         let prev_end = out[out.len() - 1].end;
         if w.start < prev_end + min_gap {
             w.start = prev_end + min_gap;
-            if w.start >= w.end {
-                // Source uses a literal 0.1 s extension; preserved.
-                w.end = w.start + 0.1;
+            // Never extend the source interval to manufacture a duration.
+            // A collapsed interval is rejected by the timing validator.
+            if w.is_acoustic() && w.start != current.start {
+                w.alignment = crate::types::AlignmentMethod::Interpolated;
+                w.timing_confidence = None;
+                w.score = 0.0;
             }
         }
         out.push(w);
@@ -39,10 +42,11 @@ mod tests {
     }
 
     #[test]
-    fn t045_drift_end_pushed() {
+    fn t045_drift_never_extends_end() {
         let input = vec![w("a", 0.0, 1.0), w("b", 0.5, 1.01)];
         let out = clamp_alignment_drift(&input, 0.02);
-        assert!((out[1].end - 1.12).abs() < 1e-9);
+        assert_eq!(out[1].end, 1.01);
+        assert!(out[1].end < out[1].start);
     }
 
     #[test]

@@ -46,6 +46,7 @@ impl PowerWordRules {
 
     pub fn level(&self, intensity: Intensity) -> &IntensityLevel {
         let key = match intensity {
+            Intensity::None => "none",
             Intensity::Light => "light",
             Intensity::Medium => "medium",
             Intensity::Aggressive => "aggressive",
