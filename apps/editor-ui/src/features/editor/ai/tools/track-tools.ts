@@ -3,7 +3,7 @@ import { z } from "zod";
 import { engineStore, addTrack, createTrack, removeTrack, updateTrack, getTrackGroup, type EditorCommand } from "@/features/editor/engine";
 import { resolveTrackStrict, resolutionError } from "./resolve";
 import { requiresApproval } from "./approval-policy";
-import { dispatchEditorCommand, dispatchEditorCommands } from "@/features/editor/bridge/dispatch-facade";
+import { dispatchEditorCommand, dispatchEditorCommands } from "@/features/editor/ai/runtime/scoped-dispatch";
 
 const TYPE_TO_PREFIX: Record<string, string> = {
   video: "V",
@@ -71,11 +71,7 @@ export function nextTrackNameAndOrder(type: string): { name: string; order: numb
 }
 
 /** Rebuild contiguous per-group names/orders, PRESERVING custom names. */
-function renumberGroup(group: string) {
-  const tracks = Object.values(engineStore.getState().tracks) as any[];
-  const lanes = tracks
-    .filter((t) => getTrackGroup(t) === group)
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+function renumberCommands(lanes: any[]): EditorCommand[] {
   const prefix = lanes[0] ? TYPE_TO_PREFIX[lanes[0].type] ?? "V" : "V";
   let autoNum = 1;
   const renumberCmds: EditorCommand[] = [];
@@ -85,8 +81,7 @@ function renumberGroup(group: string) {
     if (isAutoNamed) patch.name = `${TYPE_TO_PREFIX[t.type] ?? prefix}${autoNum++}`;
     renumberCmds.push(updateTrack(t.id, patch));
   });
-  // ONE ordered native batch: the group's lanes renumber as one gesture.
-  void dispatchEditorCommands(renumberCmds);
+  return renumberCmds;
 }
 
 export function buildTrackTools() {
@@ -106,8 +101,8 @@ export function buildTrackTools() {
         // track can never land on order 0 and collide with V1's ordering.
         const placement = nextTrackNameAndOrder(type);
         const track = createTrack(type, { name: name || placement.name, order: placement.order });
-        void dispatchEditorCommand(addTrack(track));
-        return { ok: true, verified: !!engineStore.getState().tracks[track.id], trackId: track.id, name: track.name, order: track.order };
+        const applied = await dispatchEditorCommand(addTrack(track));
+        return { ok: applied === true, verified: applied === true, trackId: track.id, name: track.name, order: track.order };
       },
     }),
 
@@ -130,36 +125,35 @@ export function buildTrackTools() {
           if (r.ok === false) return r;
           anchorId = r.id;
         }
-        engineStore.beginBatch();
-        try {
-          for (let i = 0; i < count; i++) {
-            const placement = nextTrackNameAndOrder(type);
-            const track = createTrack(type, placement);
-            void dispatchEditorCommand(addTrack(track));
-            created.push({ trackId: track.id, name: track.name });
+        const group = TYPE_TO_GROUP[type];
+        const lanes = Object.values(engineStore.getState().tracks)
+          .filter(t => getTrackGroup(t) === group).sort((a, b) => a.order - b.order);
+        const anchorIdx = anchorId ? lanes.findIndex(t => t.id === anchorId) : -1;
+        if (anchorId && anchorIdx < 0) return { ok: false, error: "Anchor must belong to the requested track group." };
+        const placement = nextTrackNameAndOrder(type);
+        const prefix = TYPE_TO_PREFIX[type];
+        let number = Number(placement.name.slice(prefix.length));
+        const taken = new Set(lanes.map(t => t.name));
+        const tracks = Array.from({ length: count }, (_, i) => {
+          while (taken.has(`${prefix}${number}`)) number++;
+          const name = `${prefix}${number++}`;
+          taken.add(name);
+          return createTrack(type, { name, order: placement.order + i });
+        });
+        tracks.forEach(t => created.push({ trackId: t.id, name: t.name }));
+        const commands: EditorCommand[] = tracks.map(addTrack);
+        if (anchorId) {
+          const ordered = [...lanes.slice(0, anchorIdx + 1), ...tracks, ...lanes.slice(anchorIdx + 1)];
+          const renumber = renumberCommands(ordered);
+          for (const command of renumber) {
+            if (command.type !== "UPDATE_TRACK" || !command.payload.name) continue;
+            const entry = created.find(t => t.trackId === command.payload.trackId);
+            if (entry) entry.name = command.payload.name;
           }
-          if (anchorId) {
-            // Move the created block directly after the anchor by re-sorting
-            // the group's lanes and rebuilding contiguous orders.
-            const group = TYPE_TO_GROUP[type];
-            const anchor = engineStore.getState().tracks[anchorId];
-            const lanes = (Object.values(engineStore.getState().tracks) as any[])
-              .filter((t) => getTrackGroup(t) === group)
-              .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-            const createdIds = new Set(created.map((c) => c.trackId));
-            const block = lanes.filter((t) => createdIds.has(t.id));
-            const rest = lanes.filter((t) => !createdIds.has(t.id));
-            const anchorIdx = rest.findIndex((t) => t.id === anchorId);
-            const next = [...rest.slice(0, anchorIdx + 1), ...block, ...rest.slice(anchorIdx + 1)];
-            const reorderCmds: EditorCommand[] = [];
-            next.forEach((t, i) => reorderCmds.push(updateTrack(t.id, { order: i })));
-            // ONE ordered native batch: the group re-sorts as one gesture.
-            void dispatchEditorCommands(reorderCmds);
-          }
-        } finally {
-          engineStore.endBatch(`Add ${count} ${type} track(s)`);
+          commands.push(...renumber);
         }
-        return { ok: true, verified: created.every((c) => !!engineStore.getState().tracks[c.trackId]), created };
+        const applied = await dispatchEditorCommands(commands);
+        return { ok: applied === true, verified: applied === true, created: applied ? created : [] };
       },
     }),
 
@@ -172,10 +166,8 @@ export function buildTrackTools() {
         const r = resolveTrackRef(trackId ?? name);
         if (r.ok === false) return r;
         const id = (r as any).id as string;
-        const before = Object.keys(engineStore.getState().tracks).length;
-        void dispatchEditorCommand(removeTrack(id));
-        const after = Object.keys(engineStore.getState().tracks).length;
-        return { ok: true, verified: after === before - 1, trackId: id, removedTracks: before - after };
+        const applied = await dispatchEditorCommand(removeTrack(id));
+        return { ok: applied === true, verified: applied === true, trackId: id, removedTracks: applied ? 1 : 0 };
       },
     }),
 
@@ -198,30 +190,23 @@ export function buildTrackTools() {
         const track = engineStore.getState().tracks[id];
         if (!track) return { ok: false, error: "Track not found." };
         const newType = type ?? (track.type as any);
-        // Create with the group's next free number first; renumberGroup below
-        // fixes contiguity. Custom names on OTHER tracks are preserved.
+        if (TYPE_TO_GROUP[newType] !== getTrackGroup(track))
+          return { ok: false, error: "The inserted track must belong to the anchor's group." };
+        // Allocate the track before building the ordered native batch.
         const placement = nextTrackNameAndOrder(newType);
-        const newTrack = createTrack(newType, { name: placement.name, order: Number.MAX_SAFE_INTEGER });
-        void dispatchEditorCommand(addTrack(newTrack));
+        const newTrack = createTrack(newType, placement);
 
         // Re-sort the group with the new track placed adjacent to the anchor,
         // then rebuild contiguous orders (and auto-names only).
-        const lanes = (Object.values(engineStore.getState().tracks) as any[])
-          .filter((t) => t.group === newTrack.group)
+        const lanes = Object.values(engineStore.getState().tracks)
+          .filter((t) => getTrackGroup(t) === getTrackGroup(track))
           .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
         const withoutNew = lanes.filter((t) => t.id !== newTrack.id);
         const srcIdx = withoutNew.findIndex((t) => t.id === id);
         const insertAt = position === "above" ? srcIdx : srcIdx + 1;
         withoutNew.splice(insertAt, 0, newTrack);
-        const insertOrderCmds: EditorCommand[] = [];
-        withoutNew.forEach((t, i) => {
-          insertOrderCmds.push(updateTrack(t.id, { order: i }));
-        });
-        // ONE ordered native batch: the group re-sorts as one gesture.
-        void dispatchEditorCommands(insertOrderCmds);
-        renumberGroup(newTrack.group);
-        const final = engineStore.getState().tracks[newTrack.id];
-        return { ok: true, verified: !!final, trackId: newTrack.id, name: final?.name, order: final?.order };
+        const applied = await dispatchEditorCommands([addTrack(newTrack), ...renumberCommands(withoutNew)]);
+        return { ok: applied === true, verified: applied === true, trackId: newTrack.id, order: insertAt };
       },
     }),
 
@@ -244,21 +229,16 @@ export function buildTrackTools() {
         const target = tracks[id];
         if (!target) return { ok: false, error: "Track not found." };
         const lanes = (Object.values(tracks) as any[])
-          .filter((t) => t.group === target.group)
+          .filter((t) => getTrackGroup(t) === getTrackGroup(target))
           .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
         const fromIdx = lanes.findIndex((t) => t.id === id);
         if (fromIdx === -1) return { ok: false, error: "Track not found." };
         const [moved] = lanes.splice(fromIdx, 1);
         const clamped = Math.max(0, Math.min(toIndex, lanes.length));
         lanes.splice(clamped, 0, moved);
-        const reorderCmds: EditorCommand[] = [];
-        lanes.forEach((t, i) => {
-          reorderCmds.push(updateTrack(t.id, { order: i }));
-        });
         // ONE ordered native batch: the group re-sorts as one gesture.
-        void dispatchEditorCommands(reorderCmds);
-        renumberGroup(target.group);
-        return { ok: true, verified: true, trackId: id, order: clamped };
+        const applied = await dispatchEditorCommands(renumberCommands(lanes));
+        return { ok: applied === true, verified: applied === true, trackId: id, order: clamped };
       },
     }),
   };
