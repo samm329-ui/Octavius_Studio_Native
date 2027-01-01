@@ -2,8 +2,61 @@
 
 Octavius Studio is a desktop nonlinear editor with a React/Next.js interface, a Tauri host and Rust editing, playback and export libraries. The Windows Program Monitor presents through a native GPU surface. The WebView owns the editor interface and sends control messages to the host.
 
+## Studio gallery
+
+<p align="center">
+  <a href="docs/assets/readme/welcome.png"><img src="docs/assets/readme/welcome.png" alt="Welcome to Octavius Studio" width="300"></a>
+</p>
+
+### Features
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/assets/readme/studio-overview.png"><img src="docs/assets/readme/studio-overview.png" alt="Octavius Studio feature overview" width="300"></a><br>
+      <strong>Studio overview</strong>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/assets/readme/professional-editor.png"><img src="docs/assets/readme/professional-editor.png" alt="Professional video editor" width="300"></a><br>
+      <strong>Professional editor</strong>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/assets/readme/version-controlled-timeline.png"><img src="docs/assets/readme/version-controlled-timeline.png" alt="Version-controlled timeline and rollback" width="300"></a><br>
+      <strong>Version-controlled timeline</strong>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/assets/readme/intelligent-clipping.png"><img src="docs/assets/readme/intelligent-clipping.png" alt="Intelligent clipping workflow" width="300"></a><br>
+      <strong>Intelligent clipping</strong>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <a href="docs/assets/readme/intelligent-editing-tools.png"><img src="docs/assets/readme/intelligent-editing-tools.png" alt="Captions, speaker diarization, power-word detection and masking" width="300"></a><br>
+      <strong>Intelligent editing tools</strong>
+    </td>
+  </tr>
+</table>
+
+### Desktop screenshots
+
+#### Agent X and browser
+
+<p align="center">
+  <a href="docs/assets/readme/agent-browser.jpg"><img src="docs/assets/readme/agent-browser.jpg" alt="Agent X browsing for media in the desktop editor" width="850"></a>
+</p>
+
+#### Timeline, captions and effect controls
+
+<p align="center">
+  <a href="docs/assets/readme/timeline-and-effects.jpg"><img src="docs/assets/readme/timeline-and-effects.jpg" alt="Desktop timeline with captions, keyframe curves and effect controls" width="850"></a>
+</p>
+
 ## Contents
 
+
+- [Studio gallery](#studio-gallery)
 - [System architecture](#system-architecture)
 - [Repository and ownership](#repository-and-ownership)
 - [Project state and IPC](#project-state-and-ipc)
