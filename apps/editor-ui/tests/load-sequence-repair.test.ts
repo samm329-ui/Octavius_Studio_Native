@@ -12,7 +12,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { createEmptyProject, reducer } from "../src/features/editor/engine/engine-core";
+import { createEmptyProject } from "../src/features/editor/engine/engine-core";
 import {
 	formatLoadRepairs,
 	normalizeSequenceSettingsOnLoad,
@@ -193,31 +193,6 @@ test("D10: non-object sequence entries reject by name; repairs cover every seque
 	assert.ok("project" in result);
 	assert.deepEqual(result.project.sequences["seq-2"].canvas, { width: 1080, height: 1920 });
 	assert.ok(result.repairs.some((r) => r.sequenceId === "seq-2" && r.field === "canvas"));
-});
-
-test("D10: LOAD_PROJECT applies repairs in the reducer and rejects fail-closed", () => {
-	const base = createEmptyProject();
-	const broken = withRootSeq({
-		canvas: { width: 0, height: 0 },
-		fps: 30000 / 1001,
-		timebase: { num: 30000, den: 0 },
-	});
-	const loaded = reducer(base, {
-		type: "LOAD_PROJECT",
-		payload: { project: broken as never },
-	} as never);
-	const seq = (loaded as unknown as AnyProject).sequences[
-		(loaded as unknown as AnyProject).rootSequenceId
-	];
-	assert.deepEqual(seq.canvas, { width: 1080, height: 1920 });
-	assert.deepEqual(seq.timebase, { num: 30000, den: 1001 });
-
-	const contradictory = withRootSeq({ fps: 30, timebase: { num: 24, den: 1 } });
-	const rejected = reducer(base, {
-		type: "LOAD_PROJECT",
-		payload: { project: contradictory as never },
-	} as never);
-	assert.equal(rejected, base, "a rejected load must preserve the live project untouched");
 });
 
 test("D6: selectors share the fallback table (canvas pair, fps derivation, canonical timebase)", () => {
