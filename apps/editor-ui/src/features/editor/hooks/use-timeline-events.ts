@@ -26,7 +26,7 @@ import { createEditorDispatcher } from "../bridge/dispatch-facade";
 // Local leg runs synchronously first (web timing unchanged); native leg is
 // fire-and-forget with failures reported by the facade, never thrown here.
 const dispatchIntent = createEditorDispatcher((command, opts) =>
-  engineStore.dispatch(command, opts),
+  engineStore.applyPresentation(command),
 );
 
 const useTimelineEvents = (): void => {
