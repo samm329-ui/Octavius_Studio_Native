@@ -32,13 +32,23 @@ test("rejected scoped edits preserve an independent control and its history", { 
     isShell: () => true, isAuthority: () => true, router,
     reportError: () => {}, reconcileDecline: () => {},
   };
-  const local = (command: EditorCommand, opts?: { skipHistory?: boolean }) => store.dispatch(command, opts);
-  const dispatch = createEditorDispatcher(local, deps);
-  const batch = createEditorBatchDispatcher(local, deps);
+  const local = (command: EditorCommand) => store.applyPresentation(command);
+  const send = createEditorDispatcher(local, deps);
+  const sendBatch = createEditorBatchDispatcher(local, deps);
+  const dispatch = async (command: EditorCommand) => {
+    const applied = await send(command);
+    if (applied) hydrate((await envelope()).project);
+    return applied;
+  };
+  const batch = async (commands: readonly EditorCommand[]) => {
+    const applied = await sendBatch(commands);
+    if (applied) hydrate((await envelope()).project);
+    return applied;
+  };
   const cmd = (type: string, payload: object) => ({ type, payload }) as unknown as EditorCommand;
   const envelope = () => invoke<ProjectEnvelope>("octavius_project_envelope");
   const hydrate = (project: Record<string, unknown>) =>
-    store.dispatch({ type: "LOAD_PROJECT", payload: { project: project as unknown as Project } }, { skipHistory: true });
+    store.replaceProjection(project as unknown as Project);
   const amount = (project: Record<string, unknown>, clip: string) =>
     (project.clips as unknown as Project["clips"])[clip].appliedEffects[0].params.amount;
   try {
@@ -71,6 +81,41 @@ test("rejected scoped edits preserve an independent control and its history", { 
     assert.equal(amount((await envelope()).project, "b"), 0.1);
     assert.equal(await invoke<boolean>("octavius_redo"), true);
     assert.equal(amount((await envelope()).project, "b"), 0.7);
+  } finally {
+    child.stdin.end();
+    child.kill();
+  }
+});
+
+test("a scoped cancellation cannot roll back a later independent native edit", { skip: !executable }, async () => {
+  const child = spawn(executable!, [], { stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+  const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
+  let queue: Promise<unknown> = Promise.resolve();
+  const invoke = <T>(command: string, args?: Record<string, unknown>): Promise<T> => {
+    const result = queue.then(async () => {
+      child.stdin.write(JSON.stringify({ command, args }) + "\n");
+      const line = await lines.next();
+      if (line.done) throw new Error("Store probe exited");
+      const reply = JSON.parse(line.value) as { ok?: T; error?: unknown };
+      if (reply.error) throw reply.error;
+      return reply.ok as T;
+    });
+    queue = result.catch(() => {});
+    return result;
+  };
+  const router = createNativeContentRouter(invoke);
+  const rename = (name: string) => ({type: "SET_PROJECT_NAME", payload: {name}}) as EditorCommand;
+  try {
+    const scopeId = await router.beginEditScope();
+    assert.ok(scopeId);
+    assert.equal(await router.batchCommands!([rename("owned")], {transactionId: crypto.randomUUID(), scopeId}), true);
+    assert.equal(await router.batchCommands!([rename("independent")]), true);
+    await assert.rejects(router.finishEditScope(scopeId, false));
+    const envelope = await invoke<ProjectEnvelope>("octavius_project_envelope");
+    assert.equal(envelope.project.name, "independent");
+    assert.equal(await invoke<boolean>("octavius_undo"), true);
+    const undone = await invoke<ProjectEnvelope>("octavius_project_envelope");
+    assert.equal(undone.project.name, "owned");
   } finally {
     child.stdin.end();
     child.kill();
