@@ -1,8 +1,9 @@
 import type { CaptionTemplate, ActiveTypography } from "./caption-template-types";
 import { updateDetails } from "../engine/commands";
 import { engineStore } from "../engine/engine-core";
-import { createEditorDispatcher } from "../bridge/dispatch-facade";
+import { dispatchEditorCommands } from "../bridge/dispatch-facade";
 import { withMdsOperation } from "../bridge/mds-client";
+import { showEditorNotice } from "../editor-notice";
 
 /**
  * Compact, machine-readable summary of the EFFECTIVE preset parameters that
@@ -40,13 +41,6 @@ export function summarizeCaptionTemplateForMds(
     animation: animation ?? null,
   };
 }
-
-// Lock 1: non-React module, so the facade is bound once at module level over
-// engineStore.dispatch (same pattern as use-timeline-events.ts). Template
-// application then reaches the native store instead of stopping at the TS one.
-const dispatchIntent = createEditorDispatcher((command, opts) =>
-  engineStore.dispatch(command, opts),
-);
 
 // A caption word as stored in clip.details.words. Only the power-word flags
 // are needed to expand `activeTypography`.
@@ -356,14 +350,14 @@ export function buildTemplateDetailsPatch(
 
 // Apply a template to the given caption clip ids. Thin wrapper used by the
 // preset gallery panel; kept here so tests can exercise the same code path.
-export function applyCaptionTemplate(
+export async function applyCaptionTemplate(
 	template: CaptionTemplate,
 	clipIds: string[],
-): void {
-	if (clipIds.length === 0) return;
+): Promise<boolean> {
+	if (clipIds.length === 0) return false;
 	const state = engineStore.getState();
 	const effectiveSummary = summarizeCaptionTemplateForMds(template);
-	withMdsOperation(
+	const applied = await withMdsOperation(
 		"fe-bridge",
 		"preset_apply",
 		{
@@ -374,19 +368,18 @@ export function applyCaptionTemplate(
 			}),
 		},
 		() => {
-			for (const clipId of clipIds) {
+			const commands = clipIds.map((clipId) => {
 				const clip = state.clips[clipId];
 				const words = (clip?.details?.words as WordFlag[] | undefined) ?? [];
 				const patch = buildTemplateDetailsPatch(template, words);
-				void dispatchIntent(
-					updateDetails(clipId, {
+				return updateDetails(clipId, {
 						...patch,
 						appliedTemplateId: template.id,
-					}),
-				).catch((error: unknown) => {
-					console.error("[caption-template-apply] native template mirror failed", error);
-				});
-			}
+					});
+			});
+			return dispatchEditorCommands(commands);
 		},
 	);
+	if (applied !== true) showEditorNotice("The caption template could not be confirmed by the native editor.");
+	return applied === true;
 }
