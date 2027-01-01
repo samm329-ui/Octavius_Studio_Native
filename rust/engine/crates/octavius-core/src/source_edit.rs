@@ -1,11 +1,4 @@
-//! Source Monitor insert/overwrite application (Phase 3).
-//!
-//! Rust mirror of the TS planners: Insert (ripple) is implemented here
-//! directly (`timeline/source-insert.ts` generates the equivalent command
-//! list); Overwrite reuses the existing `resolve_overwrite_clips`
-//! neighbour resolution after placing the incoming clips, exactly like
-//! the TS drag-drop path. Both validate destinations BEFORE mutating —
-//! a locked destination rejects with zero changes.
+//! Native source insert, overwrite and clipboard block insertion.
 
 use std::collections::{HashMap, HashSet};
 
@@ -24,11 +17,21 @@ fn validate_placements(project: &Project, placements: &[Clip]) -> Result<f64, St
     if placements.is_empty() {
         return Err("NothingToPlace: no clips to insert".to_string());
     }
+    let mut ids = HashSet::new();
     let duration_ms = placements[0].display.to - placements[0].display.from;
     if !(duration_ms > EPSILON_MS) {
         return Err("InvalidRange: inserted range has no duration".to_string());
     }
     for p in placements {
+        if !ids.insert(p.id.as_str()) || project.clips.contains_key(&p.id) {
+            return Err(format!("DuplicateClipId: {}", p.id));
+        }
+        if !p.display.from.is_finite() || !p.display.to.is_finite()
+            || !p.trim.from.is_finite() || !p.trim.to.is_finite()
+            || p.display.from < 0.0 || p.trim.from < 0.0 || p.trim.to <= p.trim.from
+        {
+            return Err(format!("InvalidRange: {}", p.id));
+        }
         let d = p.display.to - p.display.from;
         if (d - duration_ms).abs() > EPSILON_MS {
             return Err("DurationMismatch: placements must share one duration".to_string());
@@ -83,7 +86,33 @@ pub fn insert_source_clips(
     at_ms: f64,
 ) -> Result<InsertOutcome, String> {
     let duration_ms = validate_placements(project, placements)?;
+    if !at_ms.is_finite() || at_ms < 0.0
+        || placements.iter().any(|p| (p.display.from - at_ms).abs() > EPSILON_MS)
+    {
+        return Err("InvalidRange: insertion point does not match placements".into());
+    }
 
+    insert_clip_block(project, placements, at_ms, duration_ms)
+}
+
+/// Insert a block whose clips may have different offsets and durations.
+pub fn insert_clip_block(
+    project: &mut Project, placements: &[Clip], at_ms: f64, duration_ms: f64,
+) -> Result<InsertOutcome, String> {
+    if placements.is_empty() || !at_ms.is_finite() || at_ms < 0.0
+        || !duration_ms.is_finite() || duration_ms <= EPSILON_MS {
+        return Err("InvalidRange: empty block".into());
+    }
+    let mut ids = HashSet::new();
+    for p in placements {
+        if !ids.insert(p.id.as_str()) || project.clips.contains_key(&p.id)
+            || !p.display.from.is_finite() || !p.display.to.is_finite()
+            || p.display.from < at_ms || p.display.to <= p.display.from
+            || p.display.to > at_ms + duration_ms + EPSILON_MS
+            || project.tracks.get(&p.track_id).is_none_or(|t| t.locked) {
+            return Err("Invalid or locked block placement".into());
+        }
+    }
     let mut by_group: HashMap<String, Vec<String>> = HashMap::new();
     for c in project.clips.values() {
         if let Some(g) = &c.link_group_id {
@@ -94,8 +123,7 @@ pub fn insert_source_clips(
     let mut shifted: HashSet<String> = HashSet::new();
     let mut shifted_locked_track_ids: Vec<String> = Vec::new();
     let mut decided: HashSet<String> = HashSet::new();
-    let candidates: Vec<Clip> = project.clips.values().cloned().collect();
-    for clip in &candidates {
+    for clip in project.clips.values() {
         if clip.display.from < at_ms - EPSILON_MS {
             continue;
         }
@@ -202,6 +230,16 @@ pub fn overwrite_source_clips(
     let _ = validate_placements(project, placements)?;
     let ids: Vec<String> = placements.iter().map(|p| p.id.clone()).collect();
     let mut affected: HashSet<String> = HashSet::new();
+    let previous_membership: Vec<(String, Vec<String>)> = placements
+        .iter()
+        .map(|p| p.track_id.clone())
+        .collect::<HashSet<_>>()
+        .into_iter()
+        .map(|id| {
+            let members = project.tracks[&id].clip_ids.clone();
+            (id, members)
+        })
+        .collect();
     for p in placements {
         project.clips.insert(p.id.clone(), p.clone());
         if let Some(t) = project.tracks.get_mut(&p.track_id) {
@@ -212,14 +250,29 @@ pub fn overwrite_source_clips(
     for tid in affected {
         resort_track(project, &tid);
     }
-    resolve_overwrite_clips(project, &ids)
+    match resolve_overwrite_clips(project, &ids) {
+        Ok(affected) => Ok(affected),
+        Err(error) => {
+            // resolve_overwrite_clips completes its fallible planning before
+            // applying changes. Restore only the provisional placements.
+            for id in &ids {
+                project.clips.remove(id);
+            }
+            for (id, members) in previous_membership {
+                if let Some(track) = project.tracks.get_mut(&id) {
+                    track.clip_ids = members;
+                }
+            }
+            Err(error)
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::fixtures::create_test_project;
-    use crate::model::{ClipType, TimeRange, Track, TrackGroup, TrackType};
+    use crate::model::{Track, TrackGroup, TrackType};
 
     fn track(id: &str, ty: TrackType, group: TrackGroup, order: i32, locked: bool) -> Track {
         Track {
@@ -326,5 +379,46 @@ mod tests {
         assert_eq!(p.clips["new"].display.from, 500.0);
         assert_eq!(p.clips["c1"].display.to, 500.0);
         assert_eq!(p.clips["c2"].display.from, 1500.0);
+    }
+
+    #[test]
+    fn semantic_source_commands_use_native_reducer() {
+        use crate::commands::EditorCommand;
+        let mut p = project_with(
+            &[("v1", TrackType::Video, TrackGroup::Video, false)],
+            &[clip("c1", "v1", 1000.0, 2000.0)],
+        );
+        let insert = EditorCommand::SourceInsert {
+            clips: vec![clip("inserted", "v1", 1000.0, 1500.0)],
+            atMs: 1000.0,
+        };
+        let wire = serde_json::to_value(&insert).unwrap();
+        assert_eq!(wire["type"], "SOURCE_INSERT");
+        assert!(crate::reduce(&mut p, serde_json::from_value(wire).unwrap()));
+        assert_eq!(p.clips["c1"].display.from, 1500.0);
+        let overwrite = EditorCommand::SourceOverwrite {
+            clips: vec![clip("overwritten", "v1", 1500.0, 1750.0)],
+        };
+        assert!(crate::reduce(&mut p, overwrite));
+        assert_eq!(p.clips["overwritten"].display.from, 1500.0);
+        assert_eq!(p.clips["c1"].display.from, 1750.0);
+    }
+
+    #[test]
+    fn invalid_source_commands_leave_project_unchanged() {
+        use crate::commands::EditorCommand;
+        let mut p = project_with(
+            &[("v1", TrackType::Video, TrackGroup::Video, false)],
+            &[clip("c1", "v1", 0.0, 1000.0)],
+        );
+        let before = serde_json::to_value(&p).unwrap();
+        assert!(!crate::reduce(&mut p, EditorCommand::SourceInsert {
+            clips: vec![clip("c1", "v1", 0.0, 500.0)], atMs: 0.0,
+        }));
+        assert_eq!(serde_json::to_value(&p).unwrap(), before);
+        assert!(!crate::reduce(&mut p, EditorCommand::SourceOverwrite {
+            clips: vec![clip("new", "missing", 0.0, 500.0)],
+        }));
+        assert_eq!(serde_json::to_value(&p).unwrap(), before);
     }
 }
