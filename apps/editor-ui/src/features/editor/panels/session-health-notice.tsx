@@ -25,7 +25,7 @@
  */
 
 import React from "react";
-import { mdsRecordPoint } from "../bridge/mds-client";
+import { isMdsActive, mdsRecordPoint } from "../bridge/mds-client";
 import {
 	nativeAudioTransport,
 	type NativeSessionStats,
@@ -52,7 +52,10 @@ export const SessionHealthNotice: React.FC = () => {
 
 	React.useEffect(() => {
 		let cancelled = false;
+		let inFlight = false;
 		const poll = async () => {
+			if (cancelled || inFlight) return;
+			inFlight = true;
 			try {
 				const stats = await nativeAudioTransport.sessionStats();
 				if (cancelled) return;
@@ -61,91 +64,96 @@ export const SessionHealthNotice: React.FC = () => {
 					lastStatsKey.current = "";
 					return;
 				}
-				const num = (value: number | undefined) => value ?? -1;
-				const monitorKey = [
-					num(stats.deviceStatus),
-					num(stats.underruns),
-					stats.underrunAutopaused ? 1 : 0,
-					num(stats.rerendersInFlight),
-					num(stats.planGeneration),
-					num(stats.playheadAudioFrame),
-					num(stats.playheadAudioTargets),
-					stats.playheadAudioReady === undefined ? -1 : Number(stats.playheadAudioReady),
-					stats.buffering ? 1 : 0,
-					num(stats.prepReadyClips),
-					num(stats.prepPendingClips),
-					num(stats.prepFailedClips),
-					num(stats.windowReady),
-					num(stats.windowPending),
-					num(stats.windowEvicted),
-					num(stats.windowFailed),
-					num(stats.windowTotal),
-					num(stats.windowEvictions),
-					num(stats.retainedWindowBytes),
-					num(stats.wholeClipTotal),
-					num(stats.wholeClipEstimatedBytes),
-					num(stats.prepCancellations),
-					num(stats.activeEffects),
-				].join("|");
-				if (monitorKey !== lastStatsKey.current) {
-					const previous = lastStats.current;
-					const underrunDelta =
-						previous && stats.underruns !== undefined
-							? Math.max(0, stats.underruns - (previous.underruns ?? 0))
-							: 0;
-					const deviceChanged =
-						previous !== null && previous.deviceStatus !== stats.deviceStatus;
-					const op =
-						underrunDelta > 0
-							? "audio.underrun"
-							: deviceChanged
-								? "audio.device"
-								: "audio.readiness";
-					mdsRecordPoint("pb-audio", op, {
-						detail: [
-							"source=session_poll",
-							`poll_ms=${POLL_MS}`,
-							`first=${previous === null ? 1 : 0}`,
-							`device_status=${num(stats.deviceStatus)}`,
-							`underruns=${num(stats.underruns)}`,
-							`underrun_delta=${underrunDelta}`,
-							`underrun_autopaused=${stats.underrunAutopaused ? 1 : 0}`,
-							`device_changed=${deviceChanged ? 1 : 0}`,
-							`plan_generation=${num(stats.planGeneration)}`,
-							`playhead_audio_frame=${num(stats.playheadAudioFrame)}`,
-							`playhead_audio_targets=${num(stats.playheadAudioTargets)}`,
-							`playhead_audio_ready=${
-								stats.playheadAudioReady === undefined
-									? "unknown"
-									: Number(stats.playheadAudioReady)
-							}`,
-							`buffering=${stats.buffering ? 1 : 0}`,
-							`prep_ready_clips=${num(stats.prepReadyClips)}`,
-							`prep_pending_clips=${num(stats.prepPendingClips)}`,
-							`prep_failed_clips=${num(stats.prepFailedClips)}`,
-							`window_ready=${num(stats.windowReady)}`,
-							`window_pending=${num(stats.windowPending)}`,
-							`window_evicted=${num(stats.windowEvicted)}`,
-							`window_failed=${num(stats.windowFailed)}`,
-							`window_total=${num(stats.windowTotal)}`,
-							`window_evictions=${num(stats.windowEvictions)}`,
-							`retained_window_bytes=${num(stats.retainedWindowBytes)}`,
-							`whole_clip_total=${num(stats.wholeClipTotal)}`,
-							`whole_clip_short=${num(stats.wholeClipShort)}`,
-							`whole_clip_playback_rate=${num(stats.wholeClipPlaybackRate)}`,
-							`whole_clip_keyframe_automation=${num(
-								stats.wholeClipKeyframeAutomation,
-							)}`,
-							`whole_clip_range_effects=${num(stats.wholeClipRangeEffects)}`,
-							`whole_clip_estimated_bytes=${num(stats.wholeClipEstimatedBytes)}`,
-							`prep_cancellations=${num(stats.prepCancellations)}`,
-							`last_window_prep_ms=${stats.lastWindowPrepMs ?? -1}`,
-							`rerenders_in_flight=${num(stats.rerendersInFlight)}`,
-							`active_effects=${num(stats.activeEffects)}`,
-						].join(" "),
-					});
-					lastStatsKey.current = monitorKey;
-					lastStats.current = stats;
+				if (isMdsActive()) {
+					const num = (value: number | undefined) => value ?? -1;
+					const monitorKey = [
+						num(stats.deviceStatus),
+						num(stats.underruns),
+						stats.underrunAutopaused ? 1 : 0,
+						num(stats.rerendersInFlight),
+						num(stats.planGeneration),
+						num(stats.playheadAudioFrame),
+						num(stats.playheadAudioTargets),
+						stats.playheadAudioReady === undefined ? -1 : Number(stats.playheadAudioReady),
+						stats.buffering ? 1 : 0,
+						num(stats.prepReadyClips),
+						num(stats.prepPendingClips),
+						num(stats.prepFailedClips),
+						num(stats.windowReady),
+						num(stats.windowPending),
+						num(stats.windowEvicted),
+						num(stats.windowFailed),
+						num(stats.windowTotal),
+						num(stats.windowEvictions),
+						num(stats.retainedWindowBytes),
+						num(stats.wholeClipTotal),
+						num(stats.wholeClipEstimatedBytes),
+						num(stats.prepCancellations),
+						num(stats.activeEffects),
+					].join("|");
+					if (monitorKey !== lastStatsKey.current) {
+						const previous = lastStats.current;
+						const underrunDelta =
+							previous && stats.underruns !== undefined
+								? Math.max(0, stats.underruns - (previous.underruns ?? 0))
+								: 0;
+						const deviceChanged =
+							previous !== null && previous.deviceStatus !== stats.deviceStatus;
+						const op =
+							underrunDelta > 0
+								? "audio.underrun"
+								: deviceChanged
+									? "audio.device"
+									: "audio.readiness";
+						mdsRecordPoint("pb-audio", op, {
+							detail: [
+								"source=session_poll",
+								`poll_ms=${POLL_MS}`,
+								`first=${previous === null ? 1 : 0}`,
+								`device_status=${num(stats.deviceStatus)}`,
+								`underruns=${num(stats.underruns)}`,
+								`underrun_delta=${underrunDelta}`,
+								`underrun_autopaused=${stats.underrunAutopaused ? 1 : 0}`,
+								`device_changed=${deviceChanged ? 1 : 0}`,
+								`plan_generation=${num(stats.planGeneration)}`,
+								`playhead_audio_frame=${num(stats.playheadAudioFrame)}`,
+								`playhead_audio_targets=${num(stats.playheadAudioTargets)}`,
+								`playhead_audio_ready=${
+									stats.playheadAudioReady === undefined
+										? "unknown"
+										: Number(stats.playheadAudioReady)
+								}`,
+								`buffering=${stats.buffering ? 1 : 0}`,
+								`prep_ready_clips=${num(stats.prepReadyClips)}`,
+								`prep_pending_clips=${num(stats.prepPendingClips)}`,
+								`prep_failed_clips=${num(stats.prepFailedClips)}`,
+								`window_ready=${num(stats.windowReady)}`,
+								`window_pending=${num(stats.windowPending)}`,
+								`window_evicted=${num(stats.windowEvicted)}`,
+								`window_failed=${num(stats.windowFailed)}`,
+								`window_total=${num(stats.windowTotal)}`,
+								`window_evictions=${num(stats.windowEvictions)}`,
+								`retained_window_bytes=${num(stats.retainedWindowBytes)}`,
+								`whole_clip_total=${num(stats.wholeClipTotal)}`,
+								`whole_clip_short=${num(stats.wholeClipShort)}`,
+								`whole_clip_playback_rate=${num(stats.wholeClipPlaybackRate)}`,
+								`whole_clip_keyframe_automation=${num(
+									stats.wholeClipKeyframeAutomation,
+								)}`,
+								`whole_clip_range_effects=${num(stats.wholeClipRangeEffects)}`,
+								`whole_clip_estimated_bytes=${num(stats.wholeClipEstimatedBytes)}`,
+								`prep_cancellations=${num(stats.prepCancellations)}`,
+								`last_window_prep_ms=${stats.lastWindowPrepMs ?? -1}`,
+								`rerenders_in_flight=${num(stats.rerendersInFlight)}`,
+								`active_effects=${num(stats.activeEffects)}`,
+							].join(" "),
+						});
+						lastStatsKey.current = monitorKey;
+						lastStats.current = stats;
+					}
+				} else {
+					lastStats.current = null;
+					lastStatsKey.current = "";
 				}
 				if (stats.deviceStatus === 2 || stats.deviceStatus === 3) {
 					transientSinceRef.current = null;
@@ -178,6 +186,8 @@ export const SessionHealthNotice: React.FC = () => {
 				}
 			} catch {
 				/* off-shell / transient IPC failure: hold last known state */
+			} finally {
+				inFlight = false;
 			}
 		};
 		void poll();
