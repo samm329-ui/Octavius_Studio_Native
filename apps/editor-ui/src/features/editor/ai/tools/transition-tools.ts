@@ -5,8 +5,9 @@ import {
   applyTransition,
   updateTransition,
   removeTransition,
+  nanoid,
 } from "@/features/editor/engine";
-import { dispatchEditorCommand } from "@/features/editor/bridge/dispatch-facade";
+import { dispatchEditorCommand } from "@/features/editor/ai/runtime/scoped-dispatch";
 import { VIDEO_TRANSITIONS, getTransitionDef, isTransitionDisabled } from "@/features/editor/data/video-transitions";
 import { resolveClipStrict, resolutionError } from "./resolve";
 import { requiresApproval } from "./approval-policy";
@@ -75,23 +76,19 @@ export function buildTransitionTools() {
           incId = inc.id ?? null;
         }
         const dur = durationMs ?? Math.round(((def as any).defaultDuration ?? 0.5) * 1000);
-        const options: Record<string, unknown> = {};
+        const transitionId = nanoid();
+        const options: Record<string, unknown> = { transitionId };
         if (alignment) options.alignment = alignment;
         if (easing) options.easing = easing;
         if (placement) options.placement = placement;
         if (reverse !== undefined) options.reverse = reverse;
         const applyCmd = applyTransition(out.id, incId, kind, dur, params ?? {}, options);
-        // Lock 1: non-React module, so the module-level facade singleton —
-        // local first, native mirror included. (Fix 4-D1: an AI-applied
-        // transition must reach the native store.)
-        void dispatchEditorCommand(applyCmd);
-        const created = Object.values(engineStore.getState().transitions ?? {}).find(
-          (t: any) => t.outgoingClipId === out.id,
-        );
+        const applied = await dispatchEditorCommand(applyCmd);
+        if (applied !== true) return { ok: false, error: "Native transition creation could not be confirmed." };
         return {
           ok: true,
-          verified: Boolean(created),
-          transitionId: created?.id,
+          verified: true,
+          transitionId,
           kind,
           durationMs: dur,
           outgoingClipId: out.id,
@@ -123,7 +120,8 @@ export function buildTransitionTools() {
         if (reverse !== undefined) changes.reverse = reverse;
         if (params !== undefined) changes.params = params;
         const updateCmd = updateTransition(transitionId, changes as never);
-        void dispatchEditorCommand(updateCmd);
+        const applied = await dispatchEditorCommand(updateCmd);
+        if (applied !== true) return { ok: false, error: "Native transition update could not be confirmed." };
         return { ok: true, verified: true, transitionId };
       },
     }),
@@ -134,9 +132,9 @@ export function buildTransitionTools() {
       needsApproval: requiresApproval("remove_transition"),
       execute: async ({ transitionId }) => {
         const removeCmd = removeTransition(transitionId);
-        void dispatchEditorCommand(removeCmd);
-        const stillExists = Boolean(engineStore.getState().transitions?.[transitionId]);
-        return { ok: true, verified: !stillExists, transitionId };
+        const applied = await dispatchEditorCommand(removeCmd);
+        if (applied !== true) return { ok: false, error: "Native transition removal could not be confirmed." };
+        return { ok: true, verified: true, transitionId };
       },
     }),
   };
