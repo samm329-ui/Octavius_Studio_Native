@@ -20,7 +20,7 @@ export function useTransitionResize() {
     let done = false;
     const command = (value: number) => updateTransition(id, { durationMs: value });
     const preview = (value: number, opts = { skipHistory: true }) =>
-      engineStore.dispatch(command(value), opts);
+      engineStore.preview(command(value));
     const detach = () => {
       window.removeEventListener("mousemove", move);
       window.removeEventListener("mouseup", finish);
