@@ -14,7 +14,7 @@ import type { EditorCommand } from "@/features/editor/engine/engine-core";
 import {
   dispatchEditorCommand,
   dispatchEditorCommands,
-} from "@/features/editor/bridge/dispatch-facade";
+} from "@/features/editor/ai/runtime/scoped-dispatch";
 import { resolveClipStrict, resolutionError } from "./resolve";
 import { requiresApproval } from "./approval-policy";
 
@@ -82,10 +82,10 @@ export function buildCaptionTools() {
           keyframeIds: [],
         };
         createCmds.push(addClip(clip, trackId));
-        void dispatchEditorCommands(createCmds);
+        const applied = await dispatchEditorCommands(createCmds);
+        if (applied !== true) return { ok: false, error: "Native caption creation could not be confirmed." };
         void dispatchEditorCommand(setSelection([clipId]));
-        const added = engineStore.getState().clips[clipId];
-        return { ok: true, verified: Boolean(added), clipId, trackId, display: { from, to: from + dur } };
+        return { ok: true, verified: true, clipId, trackId, display: { from, to: from + dur } };
       },
     }),
 
@@ -128,7 +128,8 @@ export function buildCaptionTools() {
         const existing = (engineStore.getState().clips[r.match.id]?.details ?? {}) as Record<string, unknown>;
         // Routed through the facade so the native preview sees the caption
         // edit; a direct engineStore write updates the timeline only.
-        void dispatchEditorCommand(updateDetails(r.match.id, { ...existing, ...patch }));
+        const applied = await dispatchEditorCommand(updateDetails(r.match.id, { ...existing, ...patch }));
+        if (applied !== true) return { ok: false, error: "Native caption update could not be confirmed." };
         return { ok: true, verified: true, clipId: r.match.id, updated: patch };
       },
     }),
