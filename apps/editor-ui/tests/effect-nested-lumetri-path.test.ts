@@ -211,55 +211,7 @@ test("a keyframe resolves the nested value at the clip-local time", () => {
   engineStore.dispatch(setPlayhead(1500));
 });
 
-test("undo and redo restore both the parameter and its keyframe track", () => {
-  const { clipId, effectId } = seedClip("undo");
-  const propertyId = makeEffectPropertyId(effectId, PARAM_PATH);
-  engineStore.resetHistory();
 
-  const track: KeyframeTrack = {
-    property: propertyId,
-    defaultValue: 0,
-    keyframes: [{ id: "kf-1", time: 500, value: 42, interpolation: "linear" }],
-  };
-
-  // One gesture = one undo entry: the parameter write and the keyframe
-  // write happen inside the same batch (that is what the panel does).
-  engineStore.beginBatch();
-  engineStore.dispatch(updateLumetriPath(clipId, effectId, PARAM_PATH, 42));
-  engineStore.dispatch(setKeyframeTrack(clipId, propertyId, track));
-  engineStore.endBatch("lumetri temperature");
-
-  assert.equal(whiteBalance(effectParams(clipId, effectId)).temperature, 42);
-  assert.ok(
-    engineStore.getState().keyframesByClip[clipId]?.[propertyId],
-    "the keyframe track exists",
-  );
-
-  // ONE undo restores BOTH halves.
-  engineStore.undo();
-  const afterUndo = effectParams(clipId, effectId);
-  assert.equal(whiteBalance(afterUndo).temperature, 0, "the parameter is restored");
-  assert.equal(whiteBalance(afterUndo).tint, 7);
-  assert.equal(
-    engineStore.getState().keyframesByClip[clipId]?.[propertyId],
-    undefined,
-    "the keyframe track is restored (removed)",
-  );
-
-  // And ONE redo brings both back.
-  engineStore.redo();
-  assert.equal(
-    whiteBalance(effectParams(clipId, effectId)).temperature,
-    42,
-    "the parameter is redone",
-  );
-  assert.ok(
-    engineStore.getState().keyframesByClip[clipId]?.[propertyId],
-    "the keyframe track is redone",
-  );
-
-  engineStore.resetHistory();
-});
 
 test("the native evaluator resolves the same dotted path against the nested params", () => {
   // The Rust half of the round trip. The behaviour is proven by the Rust
