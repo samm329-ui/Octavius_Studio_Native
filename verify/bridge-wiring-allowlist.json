@@ -10,6 +10,18 @@
     }
   },
   "wired": {
+    "octavius_caption_file_plan": {
+      "reason": "Plans caption-file placement and clip commands in Rust against the current project fence.",
+      "ledger": "apps/desktop/src-tauri/src/commands/dispatch.rs::octavius_caption_file_plan",
+      "contractTest": "apps/editor-ui/tests/caption-import-command.test.ts",
+      "wiredOn": "2026-12-31"
+    },
+    "octavius_timeline_spectrogram": {
+      "reason": "Computes bounded timeline spectrogram tiles natively without transferring PCM to the WebView.",
+      "ledger": "apps/desktop/src-tauri/src/commands/audio_lab.rs",
+      "contractTest": "apps/editor-ui/tests/native-waveform-contract.test.ts",
+      "wiredOn": "2026-05-16"
+    },
     "octavius_clipping_start": {
       "reason": "Starts the fully offline Trimora-port clipping job for the right-clicked timeline video clip. Returns a job id immediately; progress arrives on push events. Replaces the Python /api/process POST.",
       "ledger": "Native clipping subsystem port — Tauri command in apps/desktop/src-tauri/src/commands/clipping.rs",
@@ -543,12 +555,6 @@
       "ledger": "P0 PCM IPC transfer fix (native waveform peaks)",
       "contractTest": "apps/editor-ui/tests/native-audio-waveform-peaks-contract.test.ts",
       "wiredOn": "2026-11-29"
-    },
-    "octavius_audio_waveform_bytes": {
-      "reason": "Waveform bytes for native-stored audio: AudioWaveform reads the stored file (the same one the mixer opens) over IPC as base64 and decodes it into AudioData, instead of fetching the asset-protocol details.src the asset protocol can refuse with 403. Arg is camelCase nativePath (Rust native_path); the path is contained to the active project assets dir and payloads over 32 MiB are rejected. Called from bridge/native-waveform-client.ts, preferred by AudioWaveform when details.nativePath exists in the shell with the src fetch as fallback.",
-      "ledger": "RUST_CONVERSION_LEDGER.md §10.5 / App. H.11; NATIVE_MIGRATION_PLAN_V2.md Phase 9",
-      "contractTest": "apps/editor-ui/tests/native-waveform-contract.test.ts",
-      "wiredOn": "2026-09-26"
     },
     "octavius_ai_status": {
       "reason": "Read-only vault status (connected / provider / model / persisted). The AI settings dialog and model picker read it to render Connected state; it never carries key material. Off-shell (web build, unit tests) the client resolves null.",
@@ -1222,6 +1228,18 @@
       "contractTest": "apps/editor-ui/tests/source-monitor-contract.test.ts",
       "wiredOn": "2026-12-15"
     },
+    "octavius_source_ack": {
+      "reason": "Acknowledges presentation of a source frame to release native stream backpressure.",
+      "ledger": "apps/desktop/src-tauri/src/commands/source_stream.rs",
+      "contractTest": "apps/editor-ui/tests/source-monitor-contract.test.ts",
+      "wiredOn": "2026-05-16"
+    },
+    "octavius_source_fetched": {
+      "reason": "Acknowledges source frame fetch independently of presentation.",
+      "ledger": "apps/desktop/src-tauri/src/commands/source_stream.rs",
+      "contractTest": "apps/editor-ui/tests/source-monitor-contract.test.ts",
+      "wiredOn": "2026-05-16"
+    },
     "octavius_source_detach_stream": {
       "reason": "Scoped detach of the Source Monitor canvas attachment (context-id targeted, like the Program detach).",
       "ledger": "docs/20_SUBSYSTEM_SPECS/SOURCE_MONITOR_IMPLEMENTATION_PLAN.md Phase 1; apps/desktop/src-tauri/src/commands/source_monitor.rs",
@@ -1251,6 +1269,12 @@
       "ledger": "Volume A / Post A-F Integration Closure; apps/desktop/src-tauri/src/commands/dispatch.rs",
       "contractTest": "apps/editor-ui/tests/fenced-dispatch-contract.test.ts",
       "wiredOn": "2026-12-21"
+    },
+    "octavius_ripple_preview": {
+      "reason": "Reads a native ripple plan and revision fence for the confirmation dialog.",
+      "ledger": "Native timeline projection",
+      "contractTest": "apps/editor-ui/tests/native-timeline-ownership.test.ts",
+      "wiredOn": "2026-12-31"
     },
     "octavius_project_envelope": {
       "reason": "Reads authoritative Project + RevisionFence snapshot under one store lock.",
@@ -1305,6 +1329,60 @@
       "ledger": "Native passive overlay bridge",
       "contractTest": "apps/editor-ui/tests/ci-native-surface-contracts.test.ts",
       "wiredOn": "2026-12-28"
+    },
+    "octavius_history_fenced": {
+      "reason": "Agent task undo and redo use the native revision-fenced history.",
+      "ledger": "Native editor history consolidation",
+      "contractTest": "apps/editor-ui/tests/native-store-integration.test.ts",
+      "wiredOn": "2026-12-31"
+    },
+    "octavius_compute_scopes": {
+      "reason": "Read native preview scopes for the scope panels.",
+      "ledger": "Native preview surface integration",
+      "contractTest": "apps/editor-ui/tests/native-bridge-surface-contract.test.ts",
+      "wiredOn": "2026-12-31"
+    },
+    "octavius_preview_surface_mask_input": {
+      "reason": "Manage native preview mask input capture sessions.",
+      "ledger": "Native preview surface integration",
+      "contractTest": "apps/editor-ui/tests/native-bridge-surface-contract.test.ts",
+      "wiredOn": "2026-12-31"
+    },
+    "octavius://preview-mask-pointer": {
+      "reason": "Deliver native mask pointer events to the editor interaction layer.",
+      "ledger": "Native preview surface integration",
+      "contractTest": "apps/editor-ui/tests/native-bridge-surface-contract.test.ts",
+      "wiredOn": "2026-12-31"
+    },
+    "octavius_preview_ack": {
+      "reason": "Acknowledge native program preview frame delivery and presentation.",
+      "ledger": "Native preview stream integration",
+      "contractTest": "apps/editor-ui/tests/native-bridge-surface-contract.test.ts",
+      "wiredOn": "2026-12-31"
+    },
+    "octavius_preview_fetched": {
+      "reason": "Acknowledge native program preview frame delivery and presentation.",
+      "ledger": "Native preview stream integration",
+      "contractTest": "apps/editor-ui/tests/native-bridge-surface-contract.test.ts",
+      "wiredOn": "2026-12-31"
+    },
+    "octavius_edit_scope_begin": {
+      "reason": "Capture a native revision checkpoint for an agent task without opening a global batch.",
+      "ledger": "Native scoped edit transaction contract",
+      "contractTest": "apps/editor-ui/tests/native-edit-scope-contract.test.ts",
+      "wiredOn": "2026-12-31"
+    },
+    "octavius_edit_scope_finish": {
+      "reason": "Commit or cancel a named task checkpoint only when its revision chain remains current.",
+      "ledger": "Native scoped edit transaction contract",
+      "contractTest": "apps/editor-ui/tests/native-edit-scope-contract.test.ts",
+      "wiredOn": "2026-12-31"
+    },
+    "octavius_caption_plan": {
+      "reason": "Plan caption placement and word fitting in the native engine.",
+      "ledger": "Native caption planning",
+      "contractTest": "apps/editor-ui/tests/native-edit-scope-contract.test.ts",
+      "wiredOn": "2026-12-31"
     }
   }
 }
