@@ -6,9 +6,8 @@ import { fileURLToPath } from "node:url";
 import { buildSrt } from "@octavius/connector";
 import type { ExportClip, ExportSnapshot } from "@octavius/connector";
 import { parseCaptionFile, parseSrt } from "../src/features/editor/captions/caption-file-import";
-import { cuesToCaptionImport } from "../src/features/editor/captions/caption-import-adapter";
-import { planCaptionImport } from "../src/features/editor/captions/caption-import-command";
-import { EngineStoreClass } from "../src/features/editor/engine/engine-core";
+import { nativeCaptionPlan, nativeCaptionTest } from "./native-caption-plan-fixture";
+import type { Clip, EditorCommand } from "../src/features/editor/engine/engine-core";
 
 /**
  * Acceptance pass over representative files, exercising the whole import
@@ -30,23 +29,17 @@ function snapshot(clips: ExportClip[]): ExportSnapshot {
   };
 }
 
-function importInto(store: EngineStoreClass, text: string, fileName: string) {
+function importInto(text: string, fileName: string) {
   const parsed = parseCaptionFile(text);
-  const specs = cuesToCaptionImport(parsed.cues);
-  let n = 0;
-  const plan = planCaptionImport({
-    specs, style: STYLE, scale: 0.85, sourceName: fileName, format: parsed.format, makeId: () => `cap${++n}`,
-  });
-  store.beginBatch();
-  for (const command of plan.commands) store.dispatch(command);
-  store.endBatch(`Import ${fileName}`);
-  return { parsed, specs, plan };
+  const plan = nativeCaptionPlan(parsed.cues, { sourceName: fileName, format: parsed.format });
+  const specs = plan.specs;
+  const clips = plan.commands.filter((c): c is Extract<EditorCommand, { type: "ADD_CLIP" }> => c.type === "ADD_CLIP").map(c => c.payload.clip as Clip);
+  return { parsed, specs, plan, clips };
 }
 
-test("SRT acceptance: parse → import → undo/redo → export → re-import", () => {
+nativeCaptionTest("SRT acceptance: parse → native plan → export → re-import", () => {
   const text = readFileSync(join(FIXTURES, "acceptance.srt"), "utf8");
-  const store = new EngineStoreClass();
-  const { parsed, specs, plan } = importInto(store, text, "acceptance.srt");
+  const { parsed, specs, clips: plannedClips } = importInto(text, "acceptance.srt");
 
   assert.equal(parsed.format, "srt");
   assert.equal(parsed.cues.length, 5);
@@ -62,25 +55,13 @@ test("SRT acceptance: parse → import → undo/redo → export → re-import", 
     [6000, 8000, 8000, 9000],
   );
 
-  store.undo();
-  assert.equal(store.getState().clips[plan.clipIds[0]], undefined, "one undo reverts the whole import");
-  store.redo();
-  assert.equal(store.getState().clips[plan.clipIds[0]].display.from, specs[0].from);
-  assert.deepEqual(
-    (store.getState().clips[plan.clipIds[1]].details.words as { word: string }[]).map((w) => w.word),
-    ["This", "line", "spans", "two", "rows."],
-    "word details survive undo/redo",
-  );
-
-  const state = store.getState();
-  const clips = plan.clipIds.map((id) => {
-    const c = state.clips[id];
-    return {
-      id: c.id, type: "caption", trackId: c.trackId, name: c.name,
-      display: c.display, trim: c.trim, transform: c.transform, details: c.details,
-      appliedEffects: [], keyframeIds: [],
-    } as ExportClip;
-  });
+  assert.deepEqual((plannedClips[1].details.words as { word: string }[]).map(w => w.word),
+    ["This", "line", "spans", "two", "rows."]);
+  const clips = plannedClips.map(c => ({
+    id: c.id, type: "caption", trackId: c.trackId, name: c.name,
+    display: c.display, trim: c.trim, transform: c.transform, details: c.details,
+    appliedEffects: [], keyframeIds: [],
+  } as ExportClip));
   const exported = buildSrt(snapshot(clips));
   const reimported = parseSrt(exported);
   assert.equal(reimported.warnings.length, 0, exported);
@@ -91,7 +72,7 @@ test("SRT acceptance: parse → import → undo/redo → export → re-import", 
   );
 });
 
-test("VTT acceptance: metadata preserved, NOTE skipped, markup never discarded", () => {
+nativeCaptionTest("VTT acceptance: metadata preserved, NOTE skipped, markup never discarded", () => {
   const text = readFileSync(join(FIXTURES, "acceptance.vtt"), "utf8");
   const parsed = parseCaptionFile(text);
 
@@ -100,21 +81,22 @@ test("VTT acceptance: metadata preserved, NOTE skipped, markup never discarded",
   assert.equal(parsed.cues[0].id, "cue-1");
   assert.equal(parsed.cues[0].settings, "align:start line:90%");
 
-  const specs = cuesToCaptionImport(parsed.cues);
+  const specs = nativeCaptionPlan(parsed.cues, { format: "vtt" }).specs;
   assert.equal(specs.length, 2);
   assert.equal(specs[0].text, "First VTT caption.");
   assert.match(specs[1].text, /<i>styled<\/i>/, "markup is kept literally, never silently dropped");
   assert.equal(specs[1].text.split("\n").length, 2, "multiline VTT text is preserved");
 });
 
-test("imported clip payloads survive JSON serialization with word maps intact", () => {
+nativeCaptionTest("imported clip payloads survive JSON serialization with word maps intact", () => {
   const text = readFileSync(join(FIXTURES, "acceptance.srt"), "utf8");
-  const store = new EngineStoreClass();
-  const { plan } = importInto(store, text, "acceptance.srt");
-  const clip = store.getState().clips[plan.clipIds[0]];
+  const { clips } = importInto(text, "acceptance.srt");
+  const clip = clips[0];
   const restored = JSON.parse(JSON.stringify(clip)) as typeof clip;
   assert.deepEqual(restored.display, clip.display);
   assert.deepEqual(restored.details.words, clip.details.words);
   assert.equal(restored.details.wordTimingSource, "synthetic");
-  assert.deepEqual(restored.metadata?.importedCaptionFile, { format: "srt" });
+  assert.deepEqual(restored.metadata?.importedCaptionFile, {
+    format: "srt", cueId: "1", settings: null,
+  });
 });

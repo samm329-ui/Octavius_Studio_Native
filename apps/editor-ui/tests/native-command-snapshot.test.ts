@@ -27,10 +27,14 @@ function makeCapturingInvoke() {
 			return { fence: { epoch: "test-epoch", revision: 0 }, project: {} } as T;
 		}
 		if (command === "octavius_dispatch_fenced" || command === "octavius_dispatch_batch_fenced") {
+			const request = args as { transactionId: string; expectedFence: { epoch: string; revision: number } };
+			const fence = { epoch: request.expectedFence.epoch, revision: request.expectedFence.revision + 1 };
 			return {
 				applied: true,
-				fence: { epoch: "test-epoch", revision: 1 },
-				receipt: { transaction: "tx", commandTag: "SET_SELECTION", payloadDigest: 0, base: { epoch: "test-epoch", revision: 0 }, result: { epoch: "test-epoch", revision: 1 }, outcome: "committed" },
+				fence,
+				receipt: { transaction: request.transactionId,
+					commandTag: command === "octavius_dispatch_batch_fenced" ? "EDIT_GESTURE_BATCH" : "SET_SELECTION",
+					payloadDigest: 0, base: request.expectedFence, result: fence, outcome: "committed" },
 			} as T;
 		}
 		return true as T;

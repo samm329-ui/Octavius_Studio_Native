@@ -1,29 +1,4 @@
-/**
- * bridge/native-authority-hydrate.ts
- *
- * Shared post-gesture hydration for native-authority flows (plan V2
- * Phases 2–3 cutover: undo, redo, paste, open).
- *
- * SEQUENCE (every step is load-bearing):
- *   1. TS-local `LOAD_PROJECT` with `skipHistory` — the Rust reducer rejects
- *      LoadProject by design, so a facade round-trip would be a pointless
- *      IPC returning false. `skipHistory` keeps the dead TS stacks from
- *      growing (they are reset next).
- *   2. `resetHistory()` — the TS stacks describe edits the native store has
- *      already superseded; keeping them would let a later local undo restore
- *      a state neither store owns.
- *   3. Keyframe re-hydration (module mirror outside the project JSON shape).
- *   4. Clock sync — undo/redo/paste rewrite playhead-adjacent truth outside
- *      the transport commands.
- *   5. Audio freshness reset — the mixed buffer describes the pre-hydrate
- *      project; the next play must re-render.
- *   6. History snapshot refresh — undo/redo buttons read native truth in
- *      the shell. Rejections propagate to the caller (Lock 7 reporting).
- *   7. Matte preview staging (queued, never awaited) — the native renderer
- *      reads matte frames from disk, so every project swap has to re-deliver
- *      what its clips reference. Fire-and-forget: opening a project must not
- *      wait on a frame transfer.
- */
+/** Apply native project projections and refresh dependent UI caches. */
 
 import { engineStore } from "../engine/engine-core";
 import { hydrateFromProject } from "../store/use-keyframe-store";
@@ -34,6 +9,7 @@ import { refreshNativeHistoryState } from "./native-history-state";
 import { isNativeAuthority } from "./native-authority";
 import { isNativeShell } from "./native-event-bridge";
 import { fenceProjectSwitch, nativePersistenceClient } from "./native-persistence-client";
+import { nativeProjectionTransactions } from "./native-projection-transactions";
 import { pvLog } from "./preview-diag";
 
 /**
@@ -45,25 +21,27 @@ export async function hydrateFromNativeProject(
 ): Promise<void> {
 	fenceProjectSwitch();
 	await applyNativeProject(project);
+	nativeProjectionTransactions.reset();
 }
 
 /** Reconcile an edit without advancing the project-switch mailbox epoch. */
 export function reconcileNativeProjection(
-	project: Record<string, unknown>,
-	isCurrent: () => boolean,
+	project: Record<string, unknown>, isCurrent: () => boolean,
 ): void {
 	if (!isCurrent()) return;
-	void applyNativeProject(project).catch((error: unknown) => {
-		console.error("[native-projection] hydrate failed", error);
-	});
+	const current = engineStore.getState();
+	const native = project as unknown as import("../engine/engine-core").Project;
+	// Keep transient interface state and live JS references across content refreshes.
+	const projected = { ...native, ui: { ...native.ui, ...current.ui,
+		selection: native.ui.selection ?? current.ui.selection },
+		sceneMoveableRef: current.sceneMoveableRef };
+	engineStore.replaceProjection(projected);
+	hydrateFromProject(projected.keyframesByClip);
+	markNativeAudioStale();
 }
 
 async function applyNativeProject(project: Record<string, unknown>): Promise<void> {
-	engineStore.dispatch(
-		{ type: "LOAD_PROJECT", payload: { project } } as never,
-		{ skipHistory: true },
-	);
-	engineStore.resetHistory();
+	engineStore.replaceProjection(project as unknown as import("../engine/engine-core").Project);
 	const keyframes = (project as { keyframesByClip?: Record<string, never> })
 		.keyframesByClip;
 	hydrateFromProject(keyframes as never);

@@ -1,28 +1,4 @@
-/**
- * timeline-drag-session.ts
- *
- * One clip-drag gesture, start to finish.
- *
- * WHY THIS EXISTS
- * ---------------
- * The old drag applied every rAF frame through the dispatch facade, which
- * mirrored each frame to Rust, and asked the snap engine for a *collision
- * clamped* position. On a track whose clips are back-to-back the only legal
- * slot for the dragged clip is its origin, so every frame was clamped to 0:
- * the clip looked frozen, and the Rust store never moved either. Releasing the
- * mouse committed that frozen position.
- *
- * THE CONTRACT NOW
- * ----------------
- *  - During the drag the local store is the only writer: positions follow the
- *    pointer (+ auto-scroll) with magnetic snapping but no collision wall.
- *  - On release the gesture becomes ONE transaction: a final placement for the
- *    whole link group, then overwrite resolution for whatever the drop covers
- *    (see `timeline-overwrite.ts`), mirrored to Rust in ONE native batch.
- *  - Escape restores the pre-drag snapshot and writes nothing anywhere.
- *  - Listeners live on `window`, so leaving the timeline mid-drag no longer
- *    commits the drag; blur finalises it so a native batch can never leak.
- */
+/** Pointer geometry is temporary feedback. Release submits one native edit batch. */
 
 "use client";
 
@@ -35,7 +11,7 @@ import {
 	type EditorCommand,
 	type Project,
 } from "../engine/engine-core";
-import { addTrack, moveClip, resolveOverwrite, updateTrack } from "../engine/commands";
+import { addTrack, moveClip, resolveOverwrite } from "../engine/commands";
 import { snapEngine } from "../engine/subsystems/snap-engine";
 import type { NativeContentRouter } from "../bridge/native-content-driver";
 import { isNativeShell } from "../bridge/native-event-bridge";
@@ -43,7 +19,7 @@ import { clipProjectionTarget, nativeProjectionTransactions, type ProjectionTran
 import { commitProjectionBatch } from "../bridge/native-projection-commit";
 import { getProjectSwitchGeneration } from "../bridge/project-switch";
 import { getLastSeenNativeRevision } from "../bridge/native-revision-mirror";
-import { resolveDragTargetLane, moveLinkedClips } from "./timeline-drag-manager";
+import { resolveDragTargetLane } from "./timeline-drag-manager";
 import { trackPreviewManager } from "./track-preview-manager";
 import {
 	computeNewAudioTrackIdentity,
@@ -184,7 +160,7 @@ async function mirrorGestureToNative(commands: EditorCommand[], transaction: Pro
 // Native gestures are scoped by ProjectionTransactions. The web-only history
 // batch must never absorb another native interaction's optimistic writes.
 function dispatchDragPreview(command: EditorCommand): void {
-	engineStore.dispatch(command, { skipHistory: isNativeShell() });
+	engineStore.preview(command);
 }
 
 export function useTimelineDragSession(options: TimelineDragOptions): TimelineDragApi {
@@ -203,7 +179,6 @@ export function useTimelineDragSession(options: TimelineDragOptions): TimelineDr
 	// Rust as part of the gesture's single undo batch at commit time (e.g. the
 	// on-demand companion lane for a linked AV pair). Local-only at emission
 	// time — engineStore.dispatch does not mirror.
-	const pendingMirrorCmdsRef = useRef<EditorCommand[]>([]);
 	const flushRafRef = useRef<number | null>(null);
 	const edgeRef = useRef<-1 | 0 | 1>(0);
 	const autoScrollRafRef = useRef<number | null>(null);
@@ -276,7 +251,17 @@ export function useTimelineDragSession(options: TimelineDragOptions): TimelineDr
 		}
 		didMoveRef.current = true;
 		dispatchDragPreview(moveClip(session.clipId, newStart, moveLane));
-		moveLinkedClips(state, clip, session.clipId, newStart, dispatchDragPreview, moveLane, pendingMirrorCmdsRef.current);
+		// Paint linked companions against the gesture's original positions.
+		// The native MOVE_LINKED_CLIPS command resolves the actual transaction.
+		const original = session.snapshot.clips[session.clipId];
+		if (original?.linkGroupId) {
+			const delta = newStart - original.display.from;
+			for (const id of getLinkedClipIds(session.snapshot, session.clipId)) {
+				if (id === session.clipId) continue;
+				const companion = session.snapshot.clips[id];
+				if (companion) dispatchDragPreview(moveClip(id, Math.max(0, companion.display.from + delta)));
+			}
+		}
 	}, [pixelsPerMs, snapEnabled, tracks, segmentHeights, timelineRef, previewState, displayTracks]);
 
 	const flushRef = useRef(flush);
@@ -324,7 +309,6 @@ export function useTimelineDragSession(options: TimelineDragOptions): TimelineDr
 		setState({ active: false, clipId: null });
 		setSessionActive(false);
 		setSnapBoundaryClipId(null);
-		pendingMirrorCmdsRef.current = [];
 		trackPreviewManager.clearAffordance();
 		lastAppliedRef.current = null;
 		pointerRef.current = null;
@@ -346,7 +330,6 @@ export function useTimelineDragSession(options: TimelineDragOptions): TimelineDr
 			// no longer exists. Reset at the gesture boundary.
 			snapEngine.clearLock();
 			if (!isNativeShell()) engineStore.beginBatch();
-			pendingMirrorCmdsRef.current = [];
 			sessionRef.current = {
 				clipId,
 				startX: e.clientX,
@@ -410,7 +393,7 @@ export function useTimelineDragSession(options: TimelineDragOptions): TimelineDr
 
 		// Prepend anything the gesture itself emitted mid-flight (linked-pair
 		// companion creation) so the native batch applies lanes before moves.
-		const commands: EditorCommand[] = [...pendingMirrorCmdsRef.current];
+		const commands: EditorCommand[] = [];
 		let failed = false;
 		try {
 			let clip = engineStore.getState().clips[session.clipId];
@@ -453,64 +436,17 @@ export function useTimelineDragSession(options: TimelineDragOptions): TimelineDr
 				const place = moveClip(clip.id, clip.display.from, track.id);
 				dispatchDragPreview(add);
 				dispatchDragPreview(place);
-				commands.push(add, place);
+				commands.push(add);
 
-				// Linked audio companions on a video-lane commit must DETACH and
-				// land on a fresh paired audio lane below the audio stack
-				// (Premiere: dropping the pair on a new lane births both lanes).
-				if (kind === "video" && clip.linkGroupId) {
-					const stateNow = engineStore.getState();
-					const linkedIds = getLinkedClipIds(stateNow, clip.id) as string[];
-					const linkedAudioIds = linkedIds.filter((id) => stateNow.clips[id]?.type === "audio");
-					if (linkedAudioIds.length) {
-						const audioTracks = (Object.values(stateNow.tracks) as Array<{
-							type: string; group: string; id: string; name: string; order: number;
-						}>).filter((t) => t.group === "audio");
-						const maxAudioOrder = audioTracks.reduce((m, t) => Math.max(m, t.order ?? 0), 0);
-						const takenA = new Set(audioTracks.map((t) => t.name));
-						let aNum = audioTracks.length + 1;
-						while (takenA.has(`A${aNum}`)) aNum++;
-						const pairedAudioTrack = createTrack("audio", {
-							name: `A${aNum}`,
-							order: maxAudioOrder + 1,
-						});
-						const addA = addTrack(pairedAudioTrack);
-						const pairVp = updateTrack(track.id, { pairedTrackId: pairedAudioTrack.id });
-						const pairAp = updateTrack(pairedAudioTrack.id, { pairedTrackId: track.id });
-						dispatchDragPreview(addA);
-						dispatchDragPreview(pairVp);
-						dispatchDragPreview(pairAp);
-						commands.push(addA, pairVp, pairAp);
-						for (const audioId of linkedAudioIds) {
-							const aClip = stateNow.clips[audioId];
-							if (aClip) {
-								const moveAudio = moveClip(audioId, aClip.display.from, pairedAudioTrack.id);
-								dispatchDragPreview(moveAudio);
-								commands.push(moveAudio);
-							}
-						}
-					}
-				}
 				clip = engineStore.getState().clips[clip.id];
 			}
 
 			if (didMoveRef.current && clip) {
-				const state = engineStore.getState();
-				const movedIds = clip.linkGroupId
-					? (getLinkedClipIds(state, clip.id) as string[])
-					: [clip.id];
-				for (const id of movedIds) {
-					const moved = state.clips[id];
-					if (moved) commands.push(moveClip(id, moved.display.from, moved.trackId));
-				}
-				// One RESOLVE_OVERWRITE command resolves whatever the drop covers
-				// (delete/trim/split on each lane). The TS reducer applies the TS
-				// algorithm for the immediate preview; the Rust reducer applies the
-				// same algorithm natively (`resolve_overwrite_clips`) in the mirrored
-				// batch — both converge on the identical resolution, one command each.
-				const overwrite = resolveOverwrite([...movedIds]);
-				dispatchDragPreview(overwrite);
-				commands.push(overwrite);
+				const movedIds = getLinkedClipIds(session.snapshot, clip.id);
+				commands.push({ type: "MOVE_LINKED_CLIPS", payload: {
+					clipId: clip.id, newStart: clip.display.from, newTrackId: clip.trackId,
+				} });
+				commands.push(resolveOverwrite(movedIds));
 			}
 
 		} catch (error) {

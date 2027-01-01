@@ -4,9 +4,7 @@ import { buildSrt, formatSrtTime } from "@octavius/connector";
 import type { ExportClip, ExportSnapshot } from "@octavius/connector";
 import { parseSrt } from "../src/features/editor/captions/caption-file-import";
 import { parseCaptionFile } from "../src/features/editor/captions/caption-file-import";
-import { cuesToCaptionImport } from "../src/features/editor/captions/caption-import-adapter";
-import { planCaptionImport } from "../src/features/editor/captions/caption-import-command";
-import { EngineStoreClass } from "../src/features/editor/engine/engine-core";
+import { nativeCaptionPlan, nativeCaptionTest } from "./native-caption-plan-fixture";
 
 /**
  * Round-trip compatibility: the real connector SRT writer (the same entry the
@@ -147,29 +145,17 @@ test("round trip: no caption clips yields empty SRT and no cues", () => {
   assert.equal(parseSrt(srt).cues.length, 0);
 });
 
-test("import → store → export → parse preserves text and timing", () => {
+nativeCaptionTest("planned import clips → export → parse preserves text and timing", () => {
   const parsed = parseCaptionFile(
     "1\n00:00:01,000 --> 00:00:02,500\nHello\nworld\n\n2\n00:00:03,000 --> 00:00:04,000\nSecond\n",
   );
-  const specs = cuesToCaptionImport(parsed.cues);
-  let n = 0;
-  const plan = planCaptionImport({
-    specs,
-    style: { fontSize: 32, fontFamily: "Inter-Bold", fontUrl: "https://example.invalid/i.woff2" },
-    scale: 0.85,
-    sourceName: "in.srt",
-    format: "srt",
-    makeId: () => `cap${++n}`,
-  });
+  const plan = nativeCaptionPlan(parsed.cues, { sourceName: "in.srt" });
 
-  const store = new EngineStoreClass();
-  store.beginBatch();
-  for (const command of plan.commands) store.dispatch(command);
-  store.endBatch("Import captions");
-
-  const state = store.getState();
-  const clips = plan.clipIds.map((id) => {
-    const c = state.clips[id];
+  // The native engine owns command execution. This test checks the
+  // planned clip payloads and the export format independently of that engine.
+  const clips = plan.commands.flatMap((command) => {
+    if (command.type !== "ADD_CLIP") return [];
+    const c = command.payload.clip;
     return {
       id: c.id,
       type: "caption",

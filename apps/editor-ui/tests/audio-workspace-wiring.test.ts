@@ -68,22 +68,3 @@ function baseClip(id: string): Clip {
     keyframeIds: [],
   };
 }
-
-test("getRecentHistory previews real dispatches, newest first", () => {
-  const p: Project = createEmptyProject();
-  p.clips["a1"] = baseClip("a1");
-  const store = new EngineStore(p);
-  assert.deepEqual(store.getRecentHistory(5), []);
-
-  store.dispatch({
-    type: "APPLY_EFFECT",
-    payload: {
-      clipId: "a1",
-      effect: { id: "fx-1", kind: "compressor", params: { thresholdDb: -18 }, enabled: true },
-    },
-  });
-  const history = store.getRecentHistory(5);
-  assert.equal(history.length, 1);
-  assert.equal(history[0].commandType, "APPLY_EFFECT");
-  assert.equal(history[0].detail, "compressor");
-});

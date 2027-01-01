@@ -1,14 +1,4 @@
-import {
-	engineStore,
-	removeKeyframeTrack,
-	setKeyframeTrack,
-	updateDetails,
-	type EditorCommand,
-} from "@/features/editor/engine";
-import {
-	type KeyframeTrack,
-	addKeyframe,
-} from "@/features/editor/engine/keyframe-engine";
+import { dispatchEditorCommand } from "@/features/editor/ai/runtime/scoped-dispatch";
 /**
  * Agent meta-tools + speed ramping.
  * - undo/redo at TASK granularity (one agent request = one logical op)
@@ -27,7 +17,6 @@ import {
 import { buildProjectDigest, digestTokenCost } from "../runtime/context-digest";
 import { requiresApproval } from "./approval-policy";
 import { resolutionError, resolveClipStrict } from "./resolve";
-import { dispatchEditorCommands } from "@/features/editor/bridge/dispatch-facade";
 
 export function buildAgentTools() {
 	return {
@@ -130,109 +119,10 @@ export function buildAgentTools() {
 				if (r.status === "ambiguous") return resolutionError(r, "clips");
 				if (!r.match) return { ok: false, error: "Clip not found." };
 				const clip = r.match;
-				const dur = clip.display.to - clip.display.from;
-				const sorted = [...segments].sort((a, b) => a.fromMs - b.fromMs);
-
-				for (const seg of sorted) {
-					if (seg.toMs <= seg.fromMs || seg.fromMs < 0) {
-						return {
-							ok: false,
-							error: `Segment ${seg.fromMs}–${seg.toMs}ms invalid (toMs must exceed fromMs, fromMs >= 0).`,
-						};
-					}
-				}
-				// Normalize coverage: extend/pad with 100% segments instead of failing,
-				// so callers (e.g. the /ramp shortcut) can pass partial coverage.
-				const normalized: Array<{
-					fromMs: number;
-					toMs: number;
-					ratePercent: number;
-				}> = [];
-				if (sorted[0].fromMs > 0) {
-					normalized.push({
-						fromMs: 0,
-						toMs: sorted[0].fromMs,
-						ratePercent: 100,
-					});
-				}
-				for (const seg of sorted) normalized.push(seg);
-				const lastN = normalized[normalized.length - 1];
-				if (lastN.toMs < dur) {
-					normalized.push({ fromMs: lastN.toMs, toMs: dur, ratePercent: 100 });
-				}
-				for (const seg of normalized) {
-					if (seg.toMs > dur + 0.5)
-						return {
-							ok: false,
-							error: `Segment ${seg.fromMs}–${seg.toMs}ms exceeds the clip duration (${dur}ms).`,
-						};
-				}
-
-				// timeRemap track stores SPEED (%). The engine integrates speed over
-				// display time to get source time (computeSourceTimeAtFrame).
-				//  - mode "steps": hold each rate until the next boundary (hard cuts).
-				//  - mode "smooth": linear interpolation between boundary rates (glide).
-				const interpolation =
-					mode === "steps" ? ("hold" as const) : ("linear" as const);
-				let track: KeyframeTrack = {
-					property: "timeRemap",
-					keyframes: [],
-					defaultValue: 100,
-				};
-				for (const seg of normalized) {
-					track = addKeyframe(track, {
-						time: seg.fromMs,
-						value: seg.ratePercent,
-						interpolation: interpolation,
-					});
-				}
-				// Always bound the track at clip end so the ramp is exact and explicit.
-				const last = normalized[normalized.length - 1];
-				track = addKeyframe(track, {
-					time: dur,
-					value: last.ratePercent,
-					interpolation,
+				const applied = await dispatchEditorCommand({
+					type: "SET_SPEED_RAMP", payload: { clipId: clip.id, mode, segments },
 				});
-
-				engineStore.beginBatch();
-				try {
-					// ONE gesture, ONE ordered native batch: the ramp replaces the
-					// existing timeRemap track and neutralises the static rate, so
-					// they must cross the boundary together (and as one undo entry).
-					const rampCmds: EditorCommand[] = [];
-					// Replace any existing timeRemap track with the ramp.
-					if (engineStore.getState().keyframesByClip?.[clip.id]?.timeRemap) {
-						rampCmds.push(removeKeyframeTrack(clip.id, "timeRemap"));
-					}
-					rampCmds.push(setKeyframeTrack(clip.id, "timeRemap", track));
-					// Neutral static rate so the keyframe ramp is the single source of truth.
-					if (
-						clip.details?.playbackRate !== undefined &&
-						clip.details.playbackRate !== 1
-					) {
-						rampCmds.push(updateDetails(clip.id, { playbackRate: 1 }));
-					}
-					void dispatchEditorCommands(rampCmds);
-				} finally {
-					engineStore.endBatch(`Speed ramp (${mode})`);
-				}
-
-				const saved =
-					engineStore.getState().keyframesByClip?.[clip.id]?.timeRemap;
-				return {
-					ok: true,
-					verified: Boolean(
-						saved && saved.keyframes.length >= normalized.length,
-					),
-					clipId: clip.id,
-					mode,
-					segments: normalized,
-					keyframes:
-						saved?.keyframes.map((k) => ({
-							timeMs: k.time,
-							ratePercent: k.value,
-						})) ?? [],
-				};
+				return { ok: applied === true, verified: applied === true, clipId: clip.id, mode, segments };
 			},
 		}),
 	};

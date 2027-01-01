@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createEmptyProject } from "../src/features/editor/engine/engine-core/factories";
 import { ADOPTED_TRANSITIONS } from "../src/features/editor/data/adopted-transitions/catalog";
 import type { AdoptionContext } from "../src/features/editor/menu-adoption/plan";
-import { attributeCommands, pasteInsertCommands } from "../src/features/editor/menu-adoption/actions";
+import { attributeCommands } from "../src/features/editor/menu-adoption/actions";
 import { transitionCommand } from "../src/features/editor/menu-adoption/edit-commands";
 import {
   applyPreviewQualityCap,
@@ -50,29 +50,6 @@ test("playback resolution is a literal fraction of the sequence frame", () => {
   resetPreviewQualityForTests();
 });
 
-test("Paste Insert shifts downstream clips and adds copies in one command list", () => {
-  const clips = {
-    a: { id: "a", type: "video", trackId: "v1", name: "A", from: 0, to: 1000, trim: { from: 0, to: 1000 } },
-    b: { id: "b", type: "video", trackId: "v1", name: "B", from: 1200, to: 2000, trim: { from: 0, to: 800 } },
-  };
-  const tracks = [{ id: "v1", name: "V1", type: "video", group: "video", order: 0 }];
-  const c = ctx({ playheadMs: 1000, clips, tracks, selectedIds: ["a"] });
-  const buffer = [{ trackId: "v1", from: 0, to: 300, name: "Paste" }];
-  const cmds = pasteInsertCommands(c, buffer, ["p1"]) as any[];
-  assert.ok(cmds.some((x) => x.type === "MOVE_CLIP" && x.payload.clipId === "b" && x.payload.newStart === 1500));
-  assert.ok(cmds.some((x) => x.type === "ADD_CLIP" && x.payload.clip.id === "p1"));
-  assert.equal(cmds[cmds.length - 1].type, "SET_SELECTION");
-  const straddling = ctx({ playheadMs: 500, clips, tracks });
-  assert.deepEqual(pasteInsertCommands(straddling, buffer, ["p2"]), []);
-  const locked = ctx({ playheadMs: 1000, clips, tracks: tracks.map((t) => ({ ...t, locked: true })) });
-  assert.deepEqual(pasteInsertCommands(locked, buffer, ["p3"]), []);
-
-  const tc = transitionCommand(c, ADOPTED_TRANSITIONS.find((t) => t.hostKind)?.hostKind!, "tr1") as any;
-  assert.equal(tc?.type, "APPLY_TRANSITION");
-  assert.ok(tc.payload.transitionId === "tr1");
-  assert.equal(transitionCommand(c, "unknown-kind", "tr2"), null);
-});
-
 test("snap store and guide snap state are real", async () => {
   const snap = await import("../src/features/editor/menu-adoption/timeline-snap");
   const original = snap.getTimelineSnap();
@@ -85,9 +62,9 @@ test("snap store and guide snap state are real", async () => {
   unsub();
   snap.setTimelineSnap(original);
 
-  const { reducer } = await import("../src/features/editor/engine/engine-core/reducer");
+  const { applyPresentation } = await import("../src/features/editor/engine/engine-core/presentation");
   const project = ctx().project!;
-  const next = reducer(project, { type: "SET_GUIDES", payload: { snapToGuides: true } } as any);
+  const next = applyPresentation(project, { type: "SET_GUIDES", payload: { snapToGuides: true } } as any);
   assert.equal((next.ui as any).guides.snapToGuides, true);
 });
 
@@ -146,28 +123,13 @@ test("attributes use canonical label/volume commands, never details.label", () =
   const cmds = attributeCommands(c, { transform: { x: 10, opacity: 0.5, rotate: 45 }, label: "red", details: { volume: 150 }, appliedEffects: [{}] }, {
     transform: true, opacity: true, label: true, volume: true, effects: true,
   }, false) as any[];
-  const types = cmds.map((x) => x.type);
-  assert.ok(types.includes("SET_CLIP_LABEL"));
-  assert.ok(types.includes("UPDATE_CLIP"));
-  for (const cmd of cmds) {
-    if (cmd.type === "UPDATE_CLIP") assert.equal(cmd.payload.details?.label, undefined);
-  }
-  assert.ok(cmds.some((x) => x.type === "UPDATE_CLIP" && x.payload.details?.volume === 150));
-  assert.ok(cmds.some((x) => x.type === "UPDATE_CLIP" && x.payload.transform?.rotate === 45));
-  const effectsCmd = cmds.find((x) => x.type === "UPDATE_CLIP" && x.payload.appliedEffects !== undefined);
-  assert.ok(effectsCmd, "effects must use the canonical top-level field");
-  assert.equal(effectsCmd.payload.details?.appliedEffects, undefined);
-  const removed = attributeCommands(c, { transform: { x: 10, opacity: 0.5 }, label: "red", details: { volume: 150 }, appliedEffects: [{}] }, {
+  assert.equal(cmds.length, 1);
+  assert.equal(cmds[0].type, "APPLY_CLIP_ATTRIBUTES");
+  assert.deepEqual(cmds[0].payload.clipIds, c.selectedIds);
+  assert.equal(cmds[0].payload.source.transform.rotate, 45);
+  const removed = attributeCommands(c, {}, {
     transform: true, opacity: true, label: true, volume: true, effects: true,
-  }, true) as any[];
-  assert.ok(removed.some((x) => x.type === "UPDATE_CLIP" && x.payload.transform?.x === 0 && x.payload.transform?.opacity === 1));
-  assert.deepEqual(removed.find((x) => x.payload.appliedEffects !== undefined).payload.appliedEffects, []);
-  const emptySource = attributeCommands(c, { transform: {}, details: {}, appliedEffects: [] }, {
-    transform: false, opacity: false, label: false, volume: false, effects: true,
-  }, false) as any[];
-  assert.deepEqual(emptySource, [], "pasting effects from an empty source must not clear the destination");
-  const labelReset = attributeCommands(c, { transform: {}, details: {} }, {
-    transform: false, opacity: false, label: true, volume: false, effects: false,
-  }, true) as any[];
-  assert.ok(labelReset.some((x) => x.type === "SET_CLIP_LABEL" && x.payload.label === undefined));
+  }, true);
+  assert.equal(removed[0].type, "APPLY_CLIP_ATTRIBUTES");
+  assert.equal(removed[0].payload.remove, true);
 });

@@ -103,35 +103,35 @@ export function useUploadStoreWithActions() {
   const showUploadModal = useShowUploadModal();
 
   const addUpload = useCallback((upload: UploadedFile) => {
-    engineStore.dispatch(addUploadCmd(upload));
+    return dispatchEditorCommand(addUploadCmd(upload));
   }, []);
 
   const addFolder = useCallback((folder: ProjectFolder) => {
-    engineStore.dispatch(addFolderCmd(folder));
+    return dispatchEditorCommand(addFolderCmd(folder));
   }, []);
 
   const removeFolderAction = useCallback((id: string) => {
-    engineStore.dispatch(removeFolderCmd(id));
+    return dispatchEditorCommand(removeFolderCmd(id));
   }, []);
 
   const renameFolderAction = useCallback((id: string, name: string) => {
-    engineStore.dispatch(renameFolderCmd(id, name));
+    return dispatchEditorCommand(renameFolderCmd(id, name));
   }, []);
 
   const moveFileToFolderAction = useCallback((fileId: string, folderId: string | null) => {
-    engineStore.dispatch(moveFileToFolderCmd(fileId, folderId));
+    return dispatchEditorCommand(moveFileToFolderCmd(fileId, folderId));
   }, []);
 
   const addMediaAssetAction = useCallback((asset: MediaAsset) => {
-    engineStore.dispatch(addMediaAssetCmd(asset));
+    return dispatchEditorCommand(addMediaAssetCmd(asset));
   }, []);
 
   const removeUploadAction = useCallback((id: string) => {
-    engineStore.dispatch(removeUploadCmd(id));
+    return dispatchEditorCommand(removeUploadCmd(id));
   }, []);
 
   const clearUploadsAction = useCallback(() => {
-    engineStore.dispatch(clearUploadsCmd());
+    return dispatchEditorCommand(clearUploadsCmd());
   }, []);
 
   const setShowUploadModalAction = useCallback((show: boolean) => {
@@ -732,46 +732,6 @@ export async function addFileToTimeline(
   void nativeReady.finally(() => {
     clipNativeReady.delete(clipId);
   });
-
-  // Extend sequence duration when the new clip exceeds the current bounds.
-  // Use skipHistory so the undo stack stays clean (LOAD_PROJECT is otherwise undoable).
-  const freshState = engineStore.getState();
-  const currentSeq = freshState.sequences[freshState.rootSequenceId];
-  if (currentSeq) {
-    const newEndMs = startMs + durationMs;
-    if (newEndMs > currentSeq.duration) {
-      const updatedSeq = { ...currentSeq, duration: newEndMs };
-      // LOCAL dispatch on purpose - NOT facade-routed.
-      //
-      // The Rust reducer DECLINES LoadProject by design ("full replace
-      // handled by the loader", `reducer.rs`), so a mirrored LOAD_PROJECT is
-      // reported as a decline: it threw "native declined LOAD_PROJECT
-      // (reducer returned false)" on EVERY media insert, and the facade's
-      // decline reconcile then re-hydrated the store from Rust truth - which
-      // REVERTED the very duration extension this block performs.
-      //
-      // The native side does not need the mirror: its own ADD_CLIP reducer
-      // extends the sequence itself (`seq.duration = seq.duration.max(clip_end)`),
-      // so Rust's duration is already correct from the ADD_CLIP mirrored
-      // above. This dispatch only has to update the TS store.
-      //
-      // Same rule as the other four LOAD_PROJECT sites (editor.tsx,
-      // legacy-state-adapter.ts, native-authority-hydrate.ts,
-      // ai/runtime/agent-tasks.ts) - see the comment at editor.tsx.
-      engineStore.dispatch({
-        type: "LOAD_PROJECT",
-        payload: {
-          project: {
-            ...freshState,
-            sequences: {
-              ...freshState.sequences,
-              [freshState.rootSequenceId]: updatedSeq,
-            },
-          },
-        },
-      });
-    }
-  }
 
   recordTimelineMetric("insertion-returned", performance.now() - insertionT0, clipId);
   return { success: true, error: null, clipId };

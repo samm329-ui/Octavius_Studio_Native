@@ -337,7 +337,7 @@ fn bake_chunk(
         if job.is_cancelled() || shared.stop.load(Ordering::Acquire) {
             return BakeOutcome::Cancelled;
         }
-        if let Some(reservation) = ner_protocol::resource_pressure::try_reserve_background(estimated_bytes) {
+        if let Some(reservation) = ner_protocol::resource_pressure::reserve_background_for(ner_protocol::resource_pressure::WorkKind::PreviewBake, estimated_bytes) {
             break reservation;
         }
         if admission_start.elapsed() >= Duration::from_secs(30) {

@@ -181,6 +181,41 @@ pub fn clamp_param_to_range(kind: &str, key: &str, value: f64) -> f64 {
     }
 }
 
+/// Validate newly authored control values without rewriting legacy or unknown
+/// parameters. Effect-specific nested data and engine metadata remain intact.
+pub fn validate_param_patch(kind: &str, patch: &serde_json::Value) -> Result<(), String> {
+    let object = patch.as_object().ok_or("effect parameters must be an object")?;
+    let validate = |key: &str, control_kind: EffectControlType, min: Option<f64>, max: Option<f64>, options: &[(&str, &str)]| {
+        let Some(value) = object.get(key) else { return Ok(()); };
+        let valid = match control_kind {
+            EffectControlType::Range => value.as_f64().is_some_and(|n| {
+                n.is_finite()
+                    && min.is_none_or(|min| n >= min)
+                    && max.is_none_or(|max| n <= max)
+            }),
+            EffectControlType::Toggle => value.is_boolean(),
+            EffectControlType::Color | EffectControlType::Text => value.is_string(),
+            EffectControlType::Select => value.as_str().is_some_and(|s| {
+                options.is_empty() || options.iter().any(|(_, value)| *value == s)
+            }),
+        };
+        if !valid {
+            return Err(format!("invalid {} parameter {}", kind, key));
+        }
+        Ok(())
+    };
+    if let Some(definition) = effect_by_kind(kind) {
+        for control in definition.controls {
+            validate(control.key, control.kind, control.min, control.max, control.options)?;
+        }
+    } else if let Some(definition) = crate::audio::audio_effect_by_kind(kind) {
+        for control in definition.controls {
+            validate(control.key, control.kind, control.min, control.max, control.options)?;
+        }
+    }
+    Ok(())
+}
+
 /// Applied-effect params as the string→JSON map the bridge forwards.
 /// Unknown kinds pass through untouched (evaluation owns support).
 pub fn applied_params_map(params: &serde_json::Value) -> HashMap<String, serde_json::Value> {
@@ -193,6 +228,20 @@ pub fn applied_params_map(params: &serde_json::Value) -> HashMap<String, serde_j
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn select_validation_uses_wire_values() {
+        assert!(validate_param_patch("gaussian-blur", &serde_json::json!({"dimensions": "both"})).is_ok());
+        assert!(validate_param_patch("gaussian-blur", &serde_json::json!({"dimensions": "Both"})).is_err());
+        assert!(validate_param_patch("gaussian-blur", &serde_json::json!({"dimensions": "invalid"})).is_err());
+    }
+
+    #[test]
+    fn audio_control_validation_uses_native_ranges() {
+        assert!(validate_param_patch("compressor", &serde_json::json!({"thresholdDb": -18, "ratio": 4})).is_ok());
+        assert!(validate_param_patch("compressor", &serde_json::json!({"ratio": 0})).is_err());
+        assert!(validate_param_patch("compressor", &serde_json::json!({"thresholdDb": "loud"})).is_err());
+    }
 
     #[test]
     fn registry_count_matches_ts_video_effects() {

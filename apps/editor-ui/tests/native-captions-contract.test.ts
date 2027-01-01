@@ -65,9 +65,6 @@ test("generation call sites use whisper.cpp, not the Python backend", () => {
 	}
 	const header = read(sites[0]);
 	assert.ok(header.includes("ModelSetupDialog"), "caption button must open the in-editor model setup");
-	const legacy = read("apps/editor-ui/src/features/editor/menu-item/captions.tsx");
-	assert.ok(!legacy.includes('fetch("/api/transcribe"'),
-		"the legacy menu panel must not call the Python transcribe endpoint");
 });
 
 test("the Rust shell defines and registers every caption command", () => {

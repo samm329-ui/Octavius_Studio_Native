@@ -8,6 +8,25 @@ import type { PreviewGuideState } from "../../scene/guides/types";
 import type { TransitionParams } from "../../transitions/params";
 
 export type EditorCommand =
+  | { type: "REGROUP_CAPTIONS"; payload: { clipIds: string[]; mode: "linesPerCaption" | "punctuationOrPause" | "time" | "singleWord"; linesPerCaption?: number; wordWidths?: number[]; spaceWidth?: number; maxWidth?: number } }
+  | { type: "MOVE_LINKED_CLIPS"; payload: { clipId: string; newStart: number; newTrackId?: string } }
+  | { type: "CLOSE_GAPS" }
+  | { type: "ADD_EDIT_ALL"; payload: { timeMs: number } }
+  | { type: "MAKE_SUBCLIP"; payload: { clipId: string; fromMs: number; toMs: number; name: string } }
+  | { type: "EXTRACT_AUDIO"; payload: { clipId: string } }
+  | { type: "PASTE_INSERT"; payload: { playheadMs?: number } }
+  | { type: "SET_SPEED_RAMP"; payload: { clipId: string; mode: "steps" | "smooth"; segments: { fromMs: number; toMs: number; ratePercent: number }[] } }
+  | { type: "DUCK_AUDIO"; payload: { musicTrackId: string; voiceTrackId: string; volumePercent: number; padMs: number; rampMs: number } }
+  | { type: "EDIT_KEYFRAME"; payload: { clipId: string; property: string; keyframeId?: string; timeMs?: number; patch: Record<string, unknown>; defaultValue?: number } }
+  | { type: "PASTE_KEYFRAME_TRACK"; payload: { clipId: string; property: string; source: KeyframeTrack; offsetMs: number } }
+  | { type: "KEYFRAME_REMOVE"; payload: { clipId: string; property: string; keyframeId: string } }
+  | { type: "FIT_CLIP_TO_CANVAS"; payload: { clipId: string; mode: "scale" | "fit" | "fill" } }
+  | { type: "AUTO_CUT_SILENCE"; payload: { clipId: string; regions: { from: number; to: number }[] } }
+  | { type: "APPLY_CLIP_ATTRIBUTES"; payload: { clipIds: string[]; source: Record<string, unknown>; flags: Record<string, boolean>; remove: boolean } }
+  | { type: "SET_CLIP_SPEED"; payload: { clipIds: string[]; speed: number } }
+  // Native semantic edits.
+  | { type: "SOURCE_INSERT"; payload: { clips: Clip[]; atMs: number } }
+  | { type: "SOURCE_OVERWRITE"; payload: { clips: Clip[] } }
   // Track commands
   | { type: "ADD_TRACK";    payload: { track: Track } }
   | { type: "REMOVE_TRACK"; payload: { trackId: string } }
@@ -73,7 +92,11 @@ export type EditorCommand =
   | { type: "APPLY_EFFECT";  payload: { clipId: string; effect: AppliedEffect } }
   | { type: "REMOVE_EFFECT"; payload: { clipId: string; effectId: string } }
   | { type: "UPDATE_EFFECT"; payload: { clipId: string; effectId: string; params: Record<string, unknown> } }
+  | { type: "UPDATE_EFFECT_AT"; payload: { clipId: string; effectId: string; params: Record<string, unknown>; keyframes: Array<{ clipId: string; property: string; timeMs: number; value: number | string | boolean }> } }
   | { type: "TOGGLE_EFFECT"; payload: { clipId: string; effectId: string; enabled: boolean } }
+  | { type: "MOVE_EFFECT"; payload: { clipId: string; effectId: string; beforeEffectId: string | null } }
+  | { type: "SET_CLIP_TEXT"; payload: { clipId: string; text: string } }
+  | { type: "SET_ADJUSTMENT"; payload: { clipId: string; key: string; value: number } }
 
   // Transition commands
   | { type: "APPLY_TRANSITION"; payload: { outgoingClipId: string; incomingClipId: string | null; kind: string; durationMs: number; transitionId?: string; alignment?: "center" | "start" | "end"; easing?: Transition["easing"]; params?: TransitionParams; reverse?: boolean; placement?: TransitionPlacement } }
@@ -115,7 +138,6 @@ export type EditorCommand =
   | { type: "SET_CLIP_LABEL"; payload: { clipId: string; label: string | undefined } }
 
   // Bulk load
-  | { type: "LOAD_PROJECT";  payload: { project: Project } }
 
   // ── Layout State Commands ─────────────────────────────────────────────────
   | { type: "SET_LAYOUT"; payload: {

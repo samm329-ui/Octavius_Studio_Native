@@ -17,7 +17,7 @@ import { tool, zodSchema } from "ai";
 import { z } from "zod";
 import { requiresApproval } from "./approval-policy";
 import { resolutionError, resolveClipStrict } from "./resolve";
-import { dispatchEditorCommand } from "@/features/editor/bridge/dispatch-facade";
+import { dispatchEditorCommand } from "@/features/editor/ai/runtime/scoped-dispatch";
 
 function getMasks(clipId: string): ClipMasks {
 	const clip = engineStore.getState().clips[clipId];
@@ -28,7 +28,7 @@ function getMasks(clipId: string): ClipMasks {
 }
 
 function commitMasks(clipId: string, cm: ClipMasks) {
-	void dispatchEditorCommand(updateDetails(clipId, { masks: cm }));
+	return dispatchEditorCommand(updateDetails(clipId, { masks: cm }));
 }
 
 /** Build a full Mask from normalized shape params (percent of frame). */
@@ -111,14 +111,13 @@ export function buildMaskTools() {
 					masks: [...cm.masks, mask],
 					activeMaskId: mask.id,
 				};
-				commitMasks(r.match.id, next);
-				const saved = getMasks(r.match.id);
+				const applied = await commitMasks(r.match.id, next);
 				return {
-					ok: true,
-					verified: saved.masks.some((m) => m.id === mask.id),
+					ok: applied === true,
+					verified: applied === true,
 					clipId: r.match.id,
 					maskId: mask.id,
-					maskCount: saved.masks.length,
+					maskCount: applied ? next.masks.length : cm.masks.length,
 					note: "Geometry is in frame percent (0-100). Feather blurs edges; inverted=true affects everything OUTSIDE the shape.",
 				};
 			},
@@ -192,11 +191,11 @@ export function buildMaskTools() {
 				] as const) {
 					if (args[key] !== undefined) patch[key] = args[key];
 				}
-				Object.assign(mask, patch);
-				commitMasks(r.match.id, cm);
+				const next = { ...cm, masks: cm.masks.map(m => m.id === mask.id ? { ...m, ...patch } : m) };
+				const applied = await commitMasks(r.match.id, next);
 				return {
-					ok: true,
-					verified: true,
+					ok: applied === true,
+					verified: applied === true,
 					clipId: r.match.id,
 					maskId: mask.id,
 					updated: Object.keys(patch),
@@ -231,10 +230,10 @@ export function buildMaskTools() {
 					masks: cm.masks.filter((m) => m.id !== target.id),
 					activeMaskId: cm.activeMaskId === target.id ? null : cm.activeMaskId,
 				};
-				commitMasks(r.match.id, next);
+				const applied = await commitMasks(r.match.id, next);
 				return {
-					ok: true,
-					verified: !getMasks(r.match.id).masks.some((m) => m.id === target.id),
+					ok: applied === true,
+					verified: applied === true,
 					clipId: r.match.id,
 					removed: target.name,
 				};

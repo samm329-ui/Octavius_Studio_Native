@@ -164,9 +164,9 @@ test("batchCommands sends one atomic request and retains the returned fence", as
 				fence: { epoch, revision: serverRev },
 				receipt: {
 					transaction: String(args?.transactionId),
-					commandTag: "SET_PROJECT_NAME",
+					commandTag: "EDIT_GESTURE_BATCH",
 					payloadDigest: 1,
-					base: { epoch, revision: serverRev },
+					base: { epoch, revision: 1 },
 					result: { epoch, revision: serverRev },
 					outcome: "committed",
 				},

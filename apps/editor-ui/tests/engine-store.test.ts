@@ -9,133 +9,26 @@ import { engineStore, createEmptyProject, nanoid, clampPlayheadToContent, Engine
 import type { Project, Clip } from "../src/features/editor/engine/engine-core";
 import { addClip, updateDetails, deleteClips, setPlayhead, addTrack } from "../src/features/editor/engine/commands";
 
-const useExistingTrackId = (): string => {
-  const tracks = engineStore.getState().tracks;
-  const first = Object.keys(tracks)[0];
-  if (first) return first;
-  throw new Error("no tracks in empty project");
-};
-
-const makeClip = (id: string, trackId: string, text: string) => ({
-  id,
-  type: "caption" as const,
-  trackId,
-  name: "Caption",
-  display: { from: 0, to: 2000 },
-  trim: { from: 0, to: 2000 },
-  transform: {
-    x: 0,
-    y: 0,
-    scaleX: 1,
-    scaleY: 1,
-    rotate: 0,
-    opacity: 1,
-    flipX: false,
-    flipY: false,
-    anchorX: 0.5,
-    anchorY: 0.5,
-  },
-  details: { text },
-  appliedEffects: [],
-  effectIds: [],
-  keyframeIds: [],
-});
-
-test("engineStore: dispatches ADD_CLIP", () => {
-  const trackId = useExistingTrackId();
-  const clipId = "t_add_" + Date.now();
-  const clip = makeClip(clipId, trackId, "hello");
-  engineStore.dispatch(addClip(clip, trackId));
-  const s = engineStore.getState();
-  assert.ok(s.clips[clipId], "clip should be added");
-  assert.equal((s.clips[clipId].details as any).text, "hello");
-});
-
-test("engineStore: updateDetails merges into the details", () => {
-  const trackId = useExistingTrackId();
-  const clipId = "t_update_" + Date.now();
-  const clip = makeClip(clipId, trackId, "hello");
-  engineStore.dispatch(addClip(clip, trackId));
-  engineStore.dispatch(updateDetails(clipId, { text: "world", fontSize: 64 }));
-  const s = engineStore.getState();
-  const d = s.clips[clipId].details as any;
-  assert.equal(d.text, "world");
-  assert.equal(d.fontSize, 64);
-});
-
-test("engineStore: subscribers are notified on dispatch", () => {
-  let count = 0;
-  const unsub = engineStore.subscribe(() => {
-    count += 1;
-  });
-  const initial = count;
-  // Add a real clip (this is a state-changing dispatch the reducer accepts)
-  const trackId = useExistingTrackId();
-  const clipId = "t_sub_" + Date.now();
-  engineStore.dispatch(addClip(makeClip(clipId, trackId, "sub"), trackId));
-  assert.ok(count > initial, "subscriber should be notified");
-  unsub();
-});
-
-test("engineStore: history supports undo", () => {
-  const clipId = "t_undo_" + Date.now();
-  engineStore.dispatch(
-    addClip(makeClip(clipId, useExistingTrackId(), "u"), useExistingTrackId()),
-  );
-  const before = (engineStore.getState().clips[clipId]?.details as any).text;
-  engineStore.dispatch(updateDetails(clipId, { text: "changed" }));
-  const after = (engineStore.getState().clips[clipId]?.details as any).text;
-  assert.equal(after, "changed");
-  if (engineStore.canUndo) {
-    engineStore.undo();
-    const restored = (engineStore.getState().clips[clipId]?.details as any).text;
-    assert.equal(restored, before);
-  }
-});
-
-test("engineStore: SET_PLAYHEAD never enters undo history (scrub must not eat the undo stack)", () => {
-  // Isolated store so other tests' history entries don't leak in.
+test("content commands go to the native dispatcher without changing the projection", () => {
   const store = new EngineStoreClass();
-
-  // A real edit enters history...
-  const track = createTrack("video");
-  store.dispatch(addTrack(track));
-  const clipId = "t_ph_" + Date.now();
-  store.dispatch(addClip(makeClip(clipId, track.id, "a"), track.id));
-  assert.ok(store.canUndo, "ADD_TRACK/ADD_CLIP should create history entries");
-
-  // ...but a burst of scrubs must NOT push anything further.
-  store.undo();
-  store.undo();
-  const historyEmptyAfterUndo = !store.canUndo;
-  for (let i = 0; i < 30; i++) {
-    store.dispatch(setPlayhead(i * 100));
-  }
-  assert.equal(
-    !store.canUndo,
-    historyEmptyAfterUndo,
-    "30 SET_PLAYHEAD dispatches must not create undo history",
-  );
-
-  // A structural edit after scrubs is still undoable, and undo jumps
-  // straight to the pre-edit state (no playhead positions in between).
-  // (Re-add the track — the earlier undos removed it.)
-  store.dispatch(addTrack(track));
-  store.dispatch(addClip(makeClip(clipId + "_2", track.id, "b"), track.id));
-  store.dispatch(updateDetails(clipId + "_2", { text: "c" }));
-  store.undo();
-  const afterUndo = (store.getState().clips[clipId + "_2"]?.details as any).text;
-  assert.equal(afterUndo, "b", "undo skips playhead positions entirely");
+  const before = store.getState();
+  const sent: unknown[] = [];
+  store.setCommandDispatcher(command => sent.push(command));
+  const command = { type: "MOVE_CLIP", payload: { clipId: "c1", newStart: 500 } } as const;
+  store.dispatch(command);
+  assert.deepEqual(sent, [command]);
+  assert.equal(store.getState(), before);
 });
 
-test("engineStore: deleteClips removes a clip", () => {
-  const trackId = useExistingTrackId();
-  const clipId = "t_del_" + Date.now();
-  const clip = makeClip(clipId, trackId, "delete-me");
-  engineStore.dispatch(addClip(clip, trackId));
-  assert.ok(engineStore.getState().clips[clipId]);
-  engineStore.dispatch(deleteClips([clipId]));
-  assert.equal(engineStore.getState().clips[clipId], undefined);
+test("native projection replacement notifies subscribers", () => {
+  const store = new EngineStoreClass();
+  let count = 0;
+  const unsubscribe = store.subscribe(() => count++);
+  const project = createEmptyProject();
+  store.replaceProjection(project);
+  assert.equal(store.getState(), project);
+  assert.equal(count, 1);
+  unsubscribe();
 });
 
 test("engineStore: empty project starts with no clips", () => {
@@ -247,10 +140,7 @@ test("SET_PLAYHEAD: reducer clamps to the D5 effective duration", () => {
   ], 10000);
 
   // Dispatch LOAD_PROJECT to set up the project with clips
-  engineStore.dispatch(
-    { type: "LOAD_PROJECT", payload: { project } },
-    { skipHistory: true },
-  );
+  engineStore.replaceProjection(project);
 
   // Try to set playhead past content
   engineStore.dispatch(setPlayhead(10200), { skipHistory: true });
@@ -271,10 +161,7 @@ test("LOAD_PROJECT: restores stale playheadTime clamped to effective duration (D
   // Inject a stale playhead into the project before dispatching
   project.ui.playheadTime = 10200;
 
-  engineStore.dispatch(
-    { type: "LOAD_PROJECT", payload: { project } },
-    { skipHistory: true },
-  );
+  engineStore.replaceProjection(project);
 
   const state = engineStore.getState();
   assert.equal(

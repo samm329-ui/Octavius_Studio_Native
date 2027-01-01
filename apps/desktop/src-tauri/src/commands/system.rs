@@ -85,6 +85,14 @@ pub(crate) fn octavius_resource_telemetry_summary(
     let mut val = serde_json::to_value(resource_telemetry::summary())
         .map_err(|e| format!("cannot serialise the resource summary: {e}"))?;
     if let Some(obj) = val.as_object_mut() {
+        obj.insert("snapshot_live_published".to_string(),
+            serde_json::json!(state.preview_snapshot.live_published_count()));
+        obj.insert("work_reservations".to_string(), serde_json::json!({
+            "all_bytes": ner_protocol::resource_pressure::work_reserved_bytes(),
+            "background_subset_bytes": ner_protocol::resource_pressure::background_reserved_bytes(),
+        }));
+        obj.insert("workloads".to_string(), serde_json::json!(ner_protocol::resource_pressure::workload_usage()));
+        obj.insert("export_payload".to_string(), serde_json::json!(crate::export_payload::usage()));
         obj.insert(
             "render_scheduler".to_string(),
             serde_json::to_value(state.render_scheduler.metrics())
@@ -126,6 +134,13 @@ pub(crate) fn octavius_resource_telemetry_export(
         "samples": resource_telemetry::snapshot(),
         "render_scheduler": state.render_scheduler.metrics(),
         "global_resources": ner_protocol::resource_pressure::global_resource_snapshot(),
+        "snapshot_live_published": state.preview_snapshot.live_published_count(),
+        "work_reservations": {
+            "all_bytes": ner_protocol::resource_pressure::work_reserved_bytes(),
+            "background_subset_bytes": ner_protocol::resource_pressure::background_reserved_bytes(),
+        },
+        "workloads": ner_protocol::resource_pressure::workload_usage(),
+        "export_payload": crate::export_payload::usage(),
     });
     let text = serde_json::to_string_pretty(&payload)
         .map_err(|e| format!("cannot serialise resource telemetry: {e}"))?;

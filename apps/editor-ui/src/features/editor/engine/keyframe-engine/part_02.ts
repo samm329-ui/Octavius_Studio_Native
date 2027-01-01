@@ -1,6 +1,6 @@
 ﻿// Part 2 of the split module (mechanical; logic unchanged).
 import type { EasingPresetRef, InterpolationType, KeyValue, Keyframe, KeyframeHandle, KeyframeTrack } from "./part_01";
-import { EASE_PRESETS, addKeyframe, cubicBezier, ensureSorted, evaluatePresetProgress, lerp, segmentInterpolation, resolveOutgoingHandle, resolveIncomingHandle } from "./part_01";
+import { EASE_PRESETS, cubicBezier, ensureSorted, evaluatePresetProgress, lerp, segmentInterpolation, resolveOutgoingHandle, resolveIncomingHandle } from "./part_01";
 import { cubicSegmentControls, cubicProgressIntegral } from "../../curves/cubic-integral";
 
 
@@ -80,33 +80,6 @@ export function copyKeyframes(track: KeyframeTrack, ids: string[]): CopiedKeyfra
     ...(k.inHandle ? { inHandle: k.inHandle } : {}),
     ...(k.presetRef ? { presetRef: k.presetRef } : {}),
   }));
-}
-
-/**
- * Paste a copy set into a track starting at `atTimeMs`. Existing keyframes at
- * identical timestamps are replaced (canonical "one timestamp = one keyframe"
- * rule). Mutates nothing â€” returns the new track.
- */
-export function pasteKeyframes(
-  track: KeyframeTrack,
-  copied: CopiedKeyframe[],
-  atTimeMs: number
-): KeyframeTrack {
-  let next = track;
-  for (const c of copied) {
-    next = addKeyframe(next, {
-      time: Math.max(0, Math.round(atTimeMs + c.relTime)),
-      value: c.value,
-      interpolation: c.interpolation,
-      ...(c.handles ? { handles: c.handles } : {}),
-      ...(c.outgoingInterpolation ? { outgoingInterpolation: c.outgoingInterpolation } : {}),
-      ...(c.incomingInterpolation ? { incomingInterpolation: c.incomingInterpolation } : {}),
-      ...(c.outHandle ? { outHandle: c.outHandle } : {}),
-      ...(c.inHandle ? { inHandle: c.inHandle } : {}),
-      ...(c.presetRef ? { presetRef: c.presetRef } : {}),
-    });
-  }
-  return next;
 }
 
 export interface SnapOptions {

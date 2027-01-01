@@ -21,7 +21,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { X, Scissors, Layers, Film, Clock, Info, Link2, Lock, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { RipplePlan } from "../engine/ripple-delete";
+import type { RipplePlan } from "../timeline/ripple-preview";
 import type { Clip, Track, Project } from "../engine/engine-core";
 import { LABEL_COLORS } from "../timeline/clip-context-menu";
 

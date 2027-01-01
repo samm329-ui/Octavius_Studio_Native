@@ -106,7 +106,7 @@ export function AdoptionDialogs({ dialog, setDialog, ctx, dispatch, projectName,
             interpolation={String(c.details?.timeInterpolation ?? "frameSampling")}
             onClose={close}
             onConfirm={(draft) => {
-              dispatch(setPlaybackRate(c.id, draft.rate));
+              dispatch({ type: "SET_CLIP_SPEED", payload: { clipIds: [c.id], speed: draft.rate * 100 } });
               dispatch(interpolationCommand(c, draft.interpolation));
               close();
               showEditorNotice(`Speed ${Math.round(draft.rate * 100)}%.`);

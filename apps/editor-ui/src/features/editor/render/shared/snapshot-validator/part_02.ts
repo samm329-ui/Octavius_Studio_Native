@@ -91,7 +91,7 @@ export function validateSnapshot(snapshot: ExportSnapshot): ValidationResult {
         });
       }
       // Duration must be positive — and not float dust: below half a
-      // millisecond (see MIN_TRANSITION_DURATION_MS in transition-overlap.ts,
+      // millisecond (see the native transition duration validation,
       // kept literal here to avoid an engine→render import) the native
       // evaluator takes a zero-width Shortened window that formats as
       // duration_ms=0.00.

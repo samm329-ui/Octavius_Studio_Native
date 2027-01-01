@@ -941,36 +941,6 @@ pub(crate) fn octavius_audio_diagnose(state: State<'_, AppState>) -> Vec<AudioSo
     state.audio_sources.lock().clone()
 }
 
-/// Audio bytes for one native-stored clip, for the timeline waveform.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct WaveformBytesView {
-    pub base64: String,
-    pub mime_type: String,
-    pub size_bytes: u64,
-}
-
-/// Upper bound for one waveform read: a timeline WAV is seconds long.
-/// Anything bigger is a caller bug, not audio ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â and a whole film must never
-/// cross IPC as one payload.
-pub const WAVEFORM_BYTES_MAX: u64 = 32 * 1024 * 1024;
-
-fn waveform_mime(path: &std::path::Path) -> &'static str {
-    let ext = path
-        .extension()
-        .and_then(|ext| ext.to_str())
-        .map(|ext| ext.to_ascii_lowercase());
-    match ext.as_deref() {
-        Some("wav") => "audio/wav",
-        Some("mp3") => "audio/mpeg",
-        Some("ogg" | "oga") => "audio/ogg",
-        Some("flac") => "audio/flac",
-        Some("m4a") => "audio/mp4",
-        Some("webm") => "audio/webm",
-        _ => "application/octet-stream",
-    }
-}
-
 /// Compact waveform envelope for one native-stored asset.
 ///
 /// The timeline used to ask for the ENTIRE decoded WAV (a 662 s stereo sidecar
@@ -1316,51 +1286,6 @@ fn next_seq(seq: &mut u64) -> u64 {
     *seq
 }
 
-/// Base64 audio bytes for the timeline waveform of a native-stored clip.
-///
-/// The webview cannot fetch an `asset.localhost` URL the asset protocol
-/// refuses (403 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â scope/token), which left extracted companions with an empty
-/// waveform even though the WAV on disk is valid. This command reads the same
-/// project storage the mixer resolves (`nativePath` contained to the active
-/// assets dir ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â never a browser URL, never an arbitrary path) and hands the
-/// bytes to the UI, which decodes them into `AudioData` exactly as before.
-/// A missing waveform therefore still means missing audio, not a 403.
-///
-/// PROJECT SCOPE: a stored `nativePath` that points into ANOTHER project's
-/// assets dir is REFUSED (a typed error naming the clip, the asset and the
-/// project), never quietly replaced by the same file name inside this
-/// project's dir. The timeline and the mixer must agree about which file a
-/// clip means, and a substitution is how they stopped agreeing.
-/// Pick an integer decimation rate that keeps a PCM16 WAV under the IPC cap,
-/// from the 44-byte WAV header (no decode pass). `None` for non-WAV sidecars,
-/// where a conservative 12 kHz is used instead.
-fn wav_target_rate(path: &std::path::Path, size_bytes: u64) -> Option<u32> {
-    use std::io::Read;
-    let mut file = std::fs::File::open(path).ok()?;
-    let mut head = [0u8; 44];
-    file.read_exact(&mut head).ok()?;
-    if &head[..4] != b"RIFF" || &head[8..12] != b"WAVE" {
-        return None;
-    }
-    let channels = u16::from_le_bytes(head[22..24].try_into().ok()?) as f64;
-    let rate = u32::from_le_bytes(head[24..28].try_into().ok()?) as f64;
-    let bits = u16::from_le_bytes(head[34..36].try_into().ok()?) as f64;
-    let bytes_per_sec = rate * channels * bits / 8.0;
-    if bytes_per_sec <= 0.0 || rate <= 0.0 {
-        return None;
-    }
-    let seconds = size_bytes as f64 / bytes_per_sec;
-    // PCM16 output: seconds * target_rate * channels * 2 <= cap.
-    let ideal = WAVEFORM_BYTES_MAX as f64 / (seconds * channels.max(1.0) * 2.0);
-    if ideal < 1.0 {
-        return Some(4_000);
-    }
-    // Integer decimation divides the source rate; round DOWN so the result is
-    // guaranteed to fit the cap.
-    let factor = (rate / ideal).max(1.0) as u32;
-    Some((rate as u32 / factor).max(4_000))
-}
-
 /// Whole-file duration from the canonical 44-byte WAV header (no decode pass).
 /// `None` for non-WAV sidecars, where the caller falls back to the window end.
 fn wav_duration_secs(path: &std::path::Path, size_bytes: u64) -> Option<f64> {
@@ -1379,90 +1304,6 @@ fn wav_duration_secs(path: &std::path::Path, size_bytes: u64) -> Option<f64> {
         return None;
     }
     Some(size_bytes.saturating_sub(44) as f64 / bytes_per_sec)
-}
-
-/// Encode interleaved mono/stereo f32 as PCM16 LE WAV. Fallible allocation so
-/// an oversized payload reports an error instead of aborting the process.
-fn encode_pcm16_wav(samples: &[f32], sample_rate: u32, channels: u16) -> Result<Vec<u8>, String> {
-    let data_bytes = samples
-        .len()
-        .checked_mul(2)
-        .ok_or_else(|| "waveform WAV size overflow".to_string())?;
-    let total = 44usize.checked_add(data_bytes).ok_or_else(|| "waveform WAV size overflow".to_string())?;
-    let mut bytes = Vec::new();
-    bytes
-        .try_reserve_exact(total)
-        .map_err(|_| format!("waveform WAV allocation failed ({total} bytes)"))?;
-    bytes.extend_from_slice(b"RIFF");
-    bytes.extend_from_slice(&(36u32.saturating_add(data_bytes as u32)).to_le_bytes());
-    bytes.extend_from_slice(b"WAVEfmt ");
-    bytes.extend_from_slice(&16u32.to_le_bytes());
-    bytes.extend_from_slice(&1u16.to_le_bytes());
-    bytes.extend_from_slice(&channels.to_le_bytes());
-    bytes.extend_from_slice(&sample_rate.to_le_bytes());
-    bytes.extend_from_slice(&(sample_rate * channels as u32 * 2).to_le_bytes());
-    bytes.extend_from_slice(&(channels * 2).to_le_bytes());
-    bytes.extend_from_slice(&16u16.to_le_bytes());
-    bytes.extend_from_slice(b"data");
-    bytes.extend_from_slice(&(data_bytes as u32).to_le_bytes());
-    for &sample in samples {
-        let pcm = (sample.clamp(-1.0, 1.0) * i16::MAX as f32) as i16;
-        bytes.extend_from_slice(&pcm.to_le_bytes());
-    }
-    Ok(bytes)
-}
-
-#[tauri::command]
-pub(crate) fn octavius_audio_waveform_bytes(
-    state: State<'_, AppState>,
-    native_path: String,
-) -> Result<WaveformBytesView, String> {
-    // Same base the mixer resolves against: one interpretation of storage.
-    let dir = state.sync_project_assets()?;
-    // PROJECT SCOPE: the stored `nativePath` must name a file in THIS
-    // project's assets dir.
-    //
-    // The old behaviour silently substituted "the same file NAME inside the
-    // CURRENT assets dir" when the stored path pointed into another project.
-    // That substitution is the defect this removes: it made a waveform show
-    // (or omit) audio for a file the mixer is not playing, so the timeline and
-    // the mixer disagreed about the same clip. A path that belongs to another
-    // project is now REFUSED with a typed error that names the clip, the asset
-    // and the project — loud, and never a substitution.
-    let project = {
-        let store = state.store.lock();
-        store.project.clone()
-    };
-    let path = media_providers::resolve_waveform_asset_path(&project, &native_path, &dir)
-        .map_err(|error| error.to_string())?;
-    let size_bytes = std::fs::metadata(&path)
-        .map_err(|e| format!("cannot stat the stored waveform: {e}"))?
-        .len();
-    let bytes = if size_bytes > WAVEFORM_BYTES_MAX {
-        // A 121 MiB sidecar used to be REFUSED here, which pushed the frontend
-        // to `getAudioData(src)` on the original media: a full-clip JS decode
-        // that exhausted the V8 heap. Decode the same stored WAV in bounded
-        // windows, decimate it once, and ship a small equivalent. The
-        // frontend contract (base64 WAV -> AudioData) is unchanged.
-        // Choose the decimation from the WAV header so we never decode twice
-        // on this synchronous IPC command.
-        let target_rate = wav_target_rate(&path, size_bytes).unwrap_or(12_000);
-        crate::resource_telemetry::log_memory_boundary("waveform_bytes_decimate:before");
-        let (pcm, rate, channels) =
-            ner_audio::analysis::decode_file_to_decimated_pcm(&path, target_rate)
-                .map_err(|e| format!("waveform downsample failed: {e:#}"))?;
-        crate::resource_telemetry::log_memory_boundary("waveform_bytes_decimate:decoded");
-        let wav = encode_pcm16_wav(&pcm, rate, channels as u16)?;
-        crate::resource_telemetry::log_memory_boundary("waveform_bytes_decimate:encoded");
-        wav
-    } else {
-        std::fs::read(&path).map_err(|e| format!("cannot read the stored waveform: {e}"))?
-    };
-    Ok(WaveformBytesView {
-        base64: base64::engine::general_purpose::STANDARD.encode(&bytes),
-        mime_type: waveform_mime(&path).to_string(),
-        size_bytes: bytes.len() as u64,
-    })
 }
 
 /// Cache identity for a fine waveform envelope. Asset identity (canonical
@@ -1804,7 +1645,7 @@ pub(crate) async fn octavius_audio_waveform_prepare(
         .map_err(|_| "background waveform analysis is busy".to_string())?;
     // Hold the estimate until the blocking worker exits, even if the caller
     // is cancelled. Visible work retains its independent queue.
-    let reservation = ner_protocol::resource_pressure::try_reserve_background(64 * 1024 * 1024)
+    let reservation = ner_protocol::resource_pressure::reserve_background_for(ner_protocol::resource_pressure::WorkKind::AudioAnalysis, 64 * 1024 * 1024)
         .ok_or_else(|| "background waveform analysis deferred under memory pressure".to_string())?;
     let cancel = tokio_util::sync::CancellationToken::new();
     let _cancel_guard = CancelWaveformOnDrop(cancel.clone());
@@ -1892,6 +1733,36 @@ pub(crate) async fn octavius_audio_waveform_prepare(
 ///
 /// `options` is the typed `AnalysisOptions` shape; omitting it asks for the full
 /// drawer set. Sections the caller does not ask for are not computed at all.
+/// Estimate overlapping decoded PCM buffers. Metadata is approximate and this
+/// value is an admission estimate, not an allocation measurement.
+fn audio_analysis_estimate(duration_ms: f64, rate: u32, channels: u16) -> Option<u64> {
+    if !duration_ms.is_finite() || duration_ms <= 0.0 || rate == 0 || channels == 0 {
+        return None;
+    }
+    let frames = (duration_ms * f64::from(rate) / 1000.0).ceil();
+    if frames >= u64::MAX as f64 { return None; }
+    (frames as u64).checked_mul(u64::from(channels))?
+        .checked_mul(4)?.checked_mul(3)?.checked_add(16 * 1024 * 1024)
+}
+
+#[cfg(test)]
+mod audio_analysis_estimate_tests {
+    use super::audio_analysis_estimate;
+
+    #[test]
+    fn scales_with_pcm_geometry_and_rejects_invalid_metadata() {
+        let base = 16 * 1024 * 1024;
+        let mono = audio_analysis_estimate(1000.0, 48_000, 1).unwrap();
+        let stereo = audio_analysis_estimate(1000.0, 48_000, 2).unwrap();
+        assert_eq!(mono - base, 48_000 * 4 * 3);
+        assert_eq!(stereo - base, 2 * (mono - base));
+        assert!(audio_analysis_estimate(f64::NAN, 48_000, 2).is_none());
+        assert!(audio_analysis_estimate(1000.0, 0, 2).is_none());
+        assert!(audio_analysis_estimate(1000.0, 48_000, 0).is_none());
+        assert!(audio_analysis_estimate(f64::MAX, 48_000, 2).is_none());
+    }
+}
+
 #[tauri::command]
 pub(crate) async fn octavius_audio_analyze(
     state: State<'_, AppState>,
@@ -1909,6 +1780,18 @@ pub(crate) async fn octavius_audio_analyze(
     // Decoding and measurement are CPU-bound. Keep them off the async IPC
     // executor so analysis cannot block transport and audio-session commands.
     tauri::async_runtime::spawn_blocking(move || {
+        let probe = octavius_media::media_probe::probe_file(&path)
+            .map_err(|e| format!("cannot probe audio analysis source: {e:#}"))?;
+        let estimate = audio_analysis_estimate(
+            probe.duration_ms.unwrap_or(0.0),
+            probe.sample_rate.unwrap_or(0),
+            probe.channels.unwrap_or(0),
+        ).ok_or_else(|| "audio analysis requires valid duration and audio geometry".to_string())?;
+        // Keep the permit in the blocking worker even if the IPC caller goes
+        // away. The decoder may continue until the whole file is analyzed.
+        let _reservation = ner_protocol::resource_pressure::reserve_foreground_for(
+            ner_protocol::resource_pressure::WorkKind::AudioAnalysis, estimate,
+        ).ok_or_else(|| "audio analysis deferred under memory pressure".to_string())?;
         ner_audio::analysis::analyze_file(&path, &opts).map_err(|error| format!("{error:#}"))
     })
     .await

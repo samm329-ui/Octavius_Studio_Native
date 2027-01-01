@@ -160,7 +160,20 @@ fn the_wire_command_deserializes_back_into_the_same_variant() {
         "payload": { "clipId": "a", "tracks": { "mask.m1.a": { "keyframes": [] } } },
     });
     let cmd: EditorCommand = serde_json::from_value(wire).unwrap();
-    let mut p = create_empty_project("t");
+    let mut p = tracked_clip_project();
+    assert!(valid_authored_track(&p, "a", "mask.m1.a", &json!({ "keyframes": [] })));
     assert!(reduce(&mut p, cmd));
     assert_eq!(p.keyframes_by_clip["a"]["mask.m1.a"], json!({ "keyframes": [] }));
+}
+
+#[test]
+fn invalid_numeric_keyframe_batch_leaves_all_tracks_unchanged() {
+    let mut p = tracked_clip_project();
+    let before = p.clone();
+    let cmd = set_keyframe_tracks("a", json!({
+        "positionX": {"keyframes": [{"time": 0, "value": 42}]},
+        "positionY": {"keyframes": [{"time": 0, "value": "invalid"}]}
+    }));
+    assert!(!reduce(&mut p, cmd));
+    assert_eq!(p, before);
 }

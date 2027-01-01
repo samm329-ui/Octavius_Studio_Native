@@ -34,6 +34,8 @@ import { useEngineSelector } from "../../engine/engine-provider";
 import { selectFps } from "../../engine/selectors";
 import { engineStore } from "../../engine/engine-core";
 import { isAudioEffectKind } from "../../data/audio-effects";
+import { dispatchEditorCommand } from "../../bridge/dispatch-facade";
+import { setEffectParamValue } from "../../engine/property-registry";
 
 export function isControlAnimatable(control: EffectControl): boolean {
   return control.animatable !== false;
@@ -77,6 +79,7 @@ function resolveAudioEffectClipId(
 }
 
 interface EffectParamKeyframeApi {
+  keyframeClipId: string | null | undefined;
   propertyId(paramKey: string): string;
   /** Canonical clip-local playhead time (updates on every scrub). */
   localTimeMs(): number;
@@ -101,8 +104,8 @@ interface EffectParamKeyframeApi {
   toggleAnimation(paramKey: string, currentValue: number | string | boolean): void;
   /** Remove ALL keyframes for the param. */
   removeAllKeyframes(paramKey: string): void;
-  /** Auto-keyframe policy: when animated, write/update a KF at the playhead. */
-  autoKeyframeIfAnimated(paramKey: string, value: number | string | boolean): void;
+  /** Commit the parameter and its animated value together. */
+  updateEffectParam(paramKey: string, value: number | string | boolean, extra?: Record<string, unknown>): void;
 }
 
 export function useEffectParamKeyframes(
@@ -231,15 +234,17 @@ export function useEffectParamKeyframes(
     [effectiveClipId, propertyId, removeKeyframe]
   );
 
-  const autoKeyframeIfAnimated = useCallback(
-    (paramKey: string, value: number | string | boolean) => {
-      if (!effectiveClipId || !isAnimated(paramKey)) return;
-      addKeyframe(effectiveClipId, propertyId(paramKey), getClipLocalTimeMs(effectiveClipId), value);
-    },
-    [effectiveClipId, isAnimated, addKeyframe, propertyId]
-  );
+  const updateEffectParam = useCallback((paramKey: string, value: number | string | boolean, extra?: Record<string, unknown>) => {
+    if (!clipId) return;
+    const keyframes = effectiveClipId && isAnimated(paramKey)
+      ? [{ clipId: effectiveClipId, property: propertyId(paramKey), timeMs: getClipLocalTimeMs(effectiveClipId), value }]
+      : [];
+    const params = { ...setEffectParamValue({}, paramKey, value), ...extra };
+    void dispatchEditorCommand({ type: "UPDATE_EFFECT_AT", payload: { clipId, effectId: effect.id, params, keyframes } });
+  }, [clipId, effect.id, effectiveClipId, isAnimated, propertyId]);
 
   return {
+    keyframeClipId: effectiveClipId,
     propertyId,
     localTimeMs,
     isAnimated,
@@ -249,7 +254,7 @@ export function useEffectParamKeyframes(
     removeAtPlayhead,
     toggleAnimation,
     removeAllKeyframes,
-    autoKeyframeIfAnimated,
+    updateEffectParam,
   };
 }
 

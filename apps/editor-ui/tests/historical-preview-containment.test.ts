@@ -102,23 +102,7 @@ test("all mutation families are blocked during preview", async () => {
   assert.equal(isBlockedDuringPreview("ADD_TRACK"), false);
 });
 
-test("undo/redo/resetHistory are guarded at the store boundary", async () => {
-  setActiveBinding({ version: 2, context_kind: 1, context_id: 1, generation: 5, revision: 9, timebase_num: 30, timebase_den: 1 });
-  const store = engineStore as unknown as { past: unknown[]; future: unknown[] };
-  const savedPast = store.past;
-  const savedFuture = store.future;
-  store.past = [{ kind: "snapshot", before: {}, command: { type: "ADD_TRACK" } }];
-  store.future = [{ type: "ADD_TRACK" }];
-  await enter();
-  engineStore.undo();
-  engineStore.redo();
-  engineStore.resetHistory();
-  assert.equal(store.past.length, 1);
-  assert.equal(store.future.length, 1);
-  await exitHistoricalPreview({ end: async () => true, notify: () => {} });
-  store.past = savedPast;
-  store.future = savedFuture;
-});
+
 
 test("repeated enter/exit leaves no active state or leaked listeners", async () => {
   const unsubscribe = subscribeHistoricalPreview(() => {});

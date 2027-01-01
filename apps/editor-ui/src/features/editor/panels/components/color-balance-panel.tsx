@@ -12,6 +12,7 @@ import { engineStore } from "../../engine/engine-core";
 import EffectMaskEditor from "./effect-mask-editor";
 import { useEngineSelector } from "../../engine/engine-provider";
 import { selectCanvasSize } from "../../engine/selectors";
+import { useEffectParamKeyframes } from "./effect-keyframe-control";
 import {
   beginEffectDrag,
   endEffectDrag,
@@ -118,6 +119,7 @@ const ColorBalancePanel: React.FC<ColorBalancePanelProps> = ({
   onRemove,
 }) => {
   const engineDispatch = useEngineDispatch();
+  const kf = useEffectParamKeyframes(clipId, effect);
   const canvasSize = useEngineSelector(selectCanvasSize);
   const [collapsed, setCollapsed] = useState(false);
   const isMuted = !!effect.params?.__muted;
@@ -142,18 +144,8 @@ const ColorBalancePanel: React.FC<ColorBalancePanelProps> = ({
   }, [clipId, effect.id]);
 
   const updateParam = useCallback((key: string, value: string | number | boolean) => {
-    const currentClip = engineStore.getState().clips[clipId];
-    const currentEffect = currentClip?.appliedEffects.find(e => e.id === effect.id);
-    const currentParams = currentEffect?.params ?? {};
-    engineDispatch({
-      type: "UPDATE_EFFECT",
-      payload: {
-        clipId,
-        effectId: effect.id,
-        params: { ...currentParams, [key]: value },
-      },
-    });
-  }, [clipId, effect.id, engineDispatch]);
+    kf.updateEffectParam(key, value);
+  }, [kf]);
 
   const handleChange = useCallback((key: string, value: string | number | boolean) => {
     updateParam(key, value);

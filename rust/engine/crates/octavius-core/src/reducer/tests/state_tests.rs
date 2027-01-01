@@ -8,6 +8,60 @@ use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 
 #[test]
+fn effect_moves_preserve_current_instance_data_and_reject_missing_targets() {
+    let mut project = create_empty_project("effects");
+    project.clips.insert("a".into(), clip("a", 0.0, 1000.0));
+    for id in ["one", "two", "three"] {
+        assert!(reduce(&mut project, EditorCommand::ApplyEffect {
+            clipId: "a".into(),
+            effect: AppliedEffect {
+                id: id.into(), kind: "brightness".into(),
+                params: json!({"brightness": 120}), enabled: true,
+            },
+        }));
+    }
+    assert!(reduce(&mut project, EditorCommand::UpdateEffect {
+        clipId: "a".into(), effectId: "two".into(), params: json!({"brightness": 150}),
+    }));
+    assert!(!reduce(&mut project, EditorCommand::MoveEffect {
+        clipId: "a".into(), effectId: "two".into(), beforeEffectId: Some("missing".into()),
+    }));
+    assert!(reduce(&mut project, EditorCommand::MoveEffect {
+        clipId: "a".into(), effectId: "two".into(), beforeEffectId: Some("one".into()),
+    }));
+    let effects = &project.clips["a"].applied_effects;
+    assert_eq!(effects.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(), ["two", "one", "three"]);
+    assert_eq!(effects[0].params["brightness"], 150);
+    assert!(reduce(&mut project, EditorCommand::MoveEffect {
+        clipId: "a".into(), effectId: "two".into(), beforeEffectId: None,
+    }));
+    assert_eq!(project.clips["a"].applied_effects[2].id, "two");
+}
+
+#[test]
+fn invalid_effect_parameter_patch_leaves_instance_unchanged() {
+    let mut project = create_empty_project("effects");
+    project.clips.insert("a".into(), clip("a", 0.0, 1000.0));
+    assert!(reduce(&mut project, EditorCommand::ApplyEffect {
+        clipId: "a".into(),
+        effect: AppliedEffect {
+            id: "e".into(), kind: "brightness".into(),
+            params: json!({"brightness": 100, "custom": {"keep": true}}), enabled: true,
+        },
+    }));
+    for value in [json!({"brightness": "bad"}), json!({"brightness": 201}), json!(null)] {
+        assert!(!reduce(&mut project, EditorCommand::UpdateEffect {
+            clipId: "a".into(), effectId: "e".into(), params: value,
+        }));
+        assert_eq!(project.clips["a"].applied_effects[0].params["brightness"], 100);
+    }
+    assert!(reduce(&mut project, EditorCommand::UpdateEffect {
+        clipId: "a".into(), effectId: "e".into(), params: json!({"brightness": 180}),
+    }));
+    assert_eq!(project.clips["a"].applied_effects[0].params["custom"]["keep"], true);
+}
+
+#[test]
 fn selection_and_playhead_are_not_undoable() {
     assert!(!is_undoable(&EditorCommand::SetSelection {
         clipIds: vec![]

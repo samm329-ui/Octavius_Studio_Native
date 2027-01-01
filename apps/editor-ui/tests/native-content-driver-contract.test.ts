@@ -69,7 +69,7 @@ function recordingInvoke(
 			return Promise.resolve({
 				applied: result,
 				fence: { epoch: "test-epoch", revision: 1 },
-				receipt: { transaction: "tx", commandTag: "CMD", payloadDigest: 0, base: { epoch: "test-epoch", revision: 0 }, result: { epoch: "test-epoch", revision: 1 }, outcome: result ? "committed" : "noOp" },
+				receipt: { transaction: args?.transactionId, commandTag: command === "octavius_dispatch_batch_fenced" ? "EDIT_GESTURE_BATCH" : "CMD", payloadDigest: 0, base: { epoch: "test-epoch", revision: 0 }, result: { epoch: "test-epoch", revision: 1 }, outcome: result ? "committed" : "noOp" },
 			} as unknown as T);
 		}
 		return Promise.resolve(result as unknown as T);
@@ -172,7 +172,7 @@ test("native batches report a declined atomic transaction without a shared batch
 			return Promise.resolve({
 				applied: false,
 				fence: { epoch: "test-epoch", revision: 0 },
-				receipt: { transaction: "tx", commandTag: "ADD_TRACK", payloadDigest: 0, base: { epoch: "test-epoch", revision: 0 }, result: null, outcome: "noOp" },
+			receipt: { transaction: args?.transactionId, commandTag: "EDIT_GESTURE_BATCH", payloadDigest: 0, base: { epoch: "test-epoch", revision: 0 }, result: null, outcome: "noOp" },
 			});
 		}
 		if (command === "octavius_dispatch") return Promise.resolve(false);
@@ -429,7 +429,6 @@ test("facade-backed sites route once; nothing outside the bridge mirrors", () =>
 	const TEXT_CAPTION_SITES: Array<{ file: string; label: string }> = [
 		// use-tool-behavior.ts + use-auto-caption.ts quarantined in dead-code Phase 1.
 		{ file: "src/features/editor/media-toolbar.tsx", label: "media toolbar" },
-		{ file: "src/features/editor/menu-item/captions.tsx", label: "captions menu" },
 		{ file: "src/features/editor/timeline/header.tsx", label: "timeline header captions" },
 		{ file: "src/features/editor/ai/utils/transcribe.ts", label: "AI transcribe" },
 		{ file: "src/features/editor/ai/tools/caption-tools.ts", label: "AI caption tools" },

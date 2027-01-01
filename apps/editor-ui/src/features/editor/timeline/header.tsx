@@ -519,13 +519,12 @@ const Header = ({ snapEnabled, onToggleSnap, onAddMarker }: HeaderProps = {}) =>
           timelineOffsetMs: target.timelineOffsetMs,
           sourceMapping: target.sourceMapping,
         };
-        const built = buildCaptionClips({
+        const built = await buildCaptionClips({
           layers: result.layers,
           wordsPerLine: config.wordsPerSentence,
           timelineOffsetMs: placement.timelineOffsetMs,
           sourceOffsetMs: target.sourceOffsetMs,
           sourceMapping: placement.sourceMapping,
-          makeId: nanoid,
         });
         // Display copy only: raw native codes stay in clip metadata below.
         for (const warning of result.warnings) warnings.add(friendlyCaptionWarning(warning));

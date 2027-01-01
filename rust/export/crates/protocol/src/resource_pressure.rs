@@ -478,7 +478,7 @@ impl Drop for SubsystemAccounting {
     }
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct AggregateMemorySnapshot {
     pub decoder_memo_bytes: u64,
     pub gpu_texture_pool_bytes: u64,
@@ -1004,6 +1004,88 @@ fn reserve_background_with(
 /// Estimated bytes currently reserved by optional background workers.
 pub fn background_reserved_bytes() -> u64 {
     BACKGROUND_RESERVATIONS.load(Ordering::Acquire)
+}
+
+/// Estimated bytes reserved by all admitted foreground and background work.
+/// Background reservations are a subset of this value, not an additional charge.
+pub fn work_reserved_bytes() -> u64 {
+    ALL_WORK_RESERVATIONS.load(Ordering::Acquire)
+}
+
+/// Workload labels describe admission estimates, never owned allocations.
+#[derive(Debug, Clone, Copy)]
+#[repr(usize)]
+pub enum WorkKind { PreviewWarm, PreviewBake, Export, AudioAnalysis, AudioLab }
+
+const WORK_KINDS: [(&str, WorkKind); 5] = [
+    ("preview_warm", WorkKind::PreviewWarm), ("preview_bake", WorkKind::PreviewBake),
+    ("export", WorkKind::Export),
+    ("audio_analysis", WorkKind::AudioAnalysis), ("audio_lab", WorkKind::AudioLab),
+];
+
+struct WorkCounters { active: AtomicU64, jobs: AtomicU64, peak: AtomicU64, attempts: AtomicU64, denied: AtomicU64 }
+impl WorkCounters {
+    const fn new() -> Self { Self { active: AtomicU64::new(0), jobs: AtomicU64::new(0), peak: AtomicU64::new(0), attempts: AtomicU64::new(0), denied: AtomicU64::new(0) } }
+}
+static WORK_COUNTERS: [WorkCounters; 5] = [const { WorkCounters::new() }; 5];
+
+/// Keeps the original admission permit alive for the actual worker lifetime.
+pub struct AttributedWork<T> { _permit: T, kind: WorkKind, bytes: u64 }
+impl<T> Drop for AttributedWork<T> {
+    fn drop(&mut self) {
+        let counters = &WORK_COUNTERS[self.kind as usize];
+        counters.active.fetch_sub(self.bytes, Ordering::AcqRel);
+        counters.jobs.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
+fn attributed<T>(kind: WorkKind, bytes: u64, reserve: impl FnOnce() -> Option<T>) -> Option<AttributedWork<T>> {
+    let counters = &WORK_COUNTERS[kind as usize];
+    counters.attempts.fetch_add(1, Ordering::Relaxed);
+    match reserve() {
+        Some(permit) => {
+            counters.jobs.fetch_add(1, Ordering::AcqRel);
+            let active = counters.active.fetch_add(bytes, Ordering::AcqRel).saturating_add(bytes);
+            counters.peak.fetch_max(active, Ordering::Relaxed);
+            Some(AttributedWork { _permit: permit, kind, bytes })
+        }
+        None => { counters.denied.fetch_add(1, Ordering::Relaxed); None }
+    }
+}
+
+pub fn reserve_background_for(kind: WorkKind, bytes: u64) -> Option<AttributedWork<BackgroundReservation>> {
+    attributed(kind, bytes, || try_reserve_background(bytes))
+}
+pub fn reserve_foreground_for(kind: WorkKind, bytes: u64) -> Option<AttributedWork<ForegroundReservation>> {
+    attributed(kind, bytes, || try_reserve_foreground(bytes))
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct WorkUsage { pub kind: String, pub active_jobs: u64, pub active_estimated_bytes: u64, pub peak_estimated_bytes: u64, pub attempts: u64, pub denied: u64 }
+pub fn workload_usage() -> Vec<WorkUsage> {
+    WORK_KINDS.iter().map(|(name, kind)| {
+        let c = &WORK_COUNTERS[*kind as usize];
+        WorkUsage { kind: (*name).to_string(), active_jobs: c.jobs.load(Ordering::Acquire), active_estimated_bytes: c.active.load(Ordering::Acquire), peak_estimated_bytes: c.peak.load(Ordering::Relaxed), attempts: c.attempts.load(Ordering::Relaxed), denied: c.denied.load(Ordering::Relaxed) }
+    }).collect()
+}
+
+#[cfg(test)]
+mod workload_tests {
+    use super::*;
+
+    #[test]
+    fn attributed_permit_releases_its_estimate_on_drop() {
+        let index = WorkKind::AudioLab as usize;
+        let before = WORK_COUNTERS[index].active.load(Ordering::Acquire);
+        let jobs = WORK_COUNTERS[index].jobs.load(Ordering::Acquire);
+        let permit = attributed(WorkKind::AudioLab, 4096, || Some(())).unwrap();
+        assert_eq!(WORK_COUNTERS[index].active.load(Ordering::Acquire), before + 4096);
+        assert_eq!(WORK_COUNTERS[index].jobs.load(Ordering::Acquire), jobs + 1);
+        drop(permit);
+        assert_eq!(WORK_COUNTERS[index].active.load(Ordering::Acquire), before);
+        assert_eq!(WORK_COUNTERS[index].jobs.load(Ordering::Acquire), jobs);
+        assert!(attributed::<()>(WorkKind::AudioLab, 4096, || None).is_none());
+    }
 }
 
 /// Request admission against the global hard resource ceiling (768 MiB default

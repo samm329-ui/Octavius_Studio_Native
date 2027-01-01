@@ -7,7 +7,7 @@
 import React from "react";
 import { engineStore, type Clip } from "../engine/engine-core";
 import { trimClipEdge } from "../engine/commands";
-import { clipIsReversed, clipSourceRate } from "../engine/trim-logic";
+import { clipIsReversed, clipSourceRate } from "../engine/clip-source-time";
 import { isNativeShell } from "../bridge/native-event-bridge";
 import { clipProjectionTarget, nativeProjectionTransactions } from "../bridge/native-projection-transactions";
 import { commitProjectionBatch } from "../bridge/native-projection-commit";
@@ -61,7 +61,7 @@ export function startClipTrimDrag({
     if (transaction) {
       if (nativeProjectionTransactions.touch(transaction)) {
         lastCommand = command;
-        engineStore.dispatch(command, { skipHistory: true });
+        engineStore.preview(command);
       }
     } else dispatch(command);
     pending = null;

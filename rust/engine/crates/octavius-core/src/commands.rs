@@ -15,6 +15,15 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct EffectKeyframeEdit {
+    pub clip_id: String,
+    pub property: String,
+    pub time_ms: f64,
+    pub value: Value,
+}
+
 use crate::model::{
     AppliedEffect, Background, Clip, CropSize, FontData, MediaAsset, MediaProxy, ProjectFolder,
     SourceMarker, SourceReview, TimeRange, TimelineMarker, Track, TransitionAlignment,
@@ -89,9 +98,21 @@ pub struct TransformPatch {
 /// Wire-compatible editor command. Variant ↔ TS action string is 1:1.
 /// Field casing is intentionally TS camelCase for byte-identical project JSON.
 #[allow(non_snake_case)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpeedRampSegment {
+    pub from_ms: f64,
+    pub to_ms: f64,
+    pub rate_percent: f64,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "type", content = "payload")]
 pub enum EditorCommand {
+    #[serde(rename = "SOURCE_INSERT")]
+    SourceInsert { clips: Vec<Clip>, atMs: f64 },
+    #[serde(rename = "SOURCE_OVERWRITE")]
+    SourceOverwrite { clips: Vec<Clip> },
     #[serde(rename = "LOAD_PROJECT")]
     LoadProject(serde_json::Value),
     #[serde(rename = "ADD_TRACK")]
@@ -191,6 +212,38 @@ pub enum EditorCommand {
         #[serde(default)]
         newTrackId: Option<String>,
     },
+    #[serde(rename = "MOVE_LINKED_CLIPS")]
+    MoveLinkedClips { clipId: String, newStart: f64, newTrackId: Option<String> },
+    #[serde(rename = "CLOSE_GAPS")]
+    CloseGaps,
+    #[serde(rename = "ADD_EDIT_ALL")]
+    AddEditAll { timeMs: f64 },
+    #[serde(rename = "MAKE_SUBCLIP")]
+    MakeSubclip { clipId: String, fromMs: f64, toMs: f64, name: String },
+    #[serde(rename = "EXTRACT_AUDIO")]
+    ExtractAudio { clipId: String },
+    #[serde(rename = "INSERT_CLIP_BLOCK")]
+    InsertClipBlock { clips: Vec<Clip>, atMs: f64, durationMs: f64 },
+    #[serde(rename = "PASTE_INSERT")]
+    PasteInsert { playheadMs: Option<f64> },
+    #[serde(rename = "REGROUP_CAPTIONS")]
+    RegroupCaptions { clipIds: Vec<String>, mode: String, linesPerCaption: Option<usize>, wordWidths: Option<Vec<f64>>, spaceWidth: Option<f64>, maxWidth: Option<f64> },
+    #[serde(rename = "SET_SPEED_RAMP")]
+    SetSpeedRamp { clipId: String, mode: String, segments: Vec<SpeedRampSegment> },
+    #[serde(rename = "DUCK_AUDIO")]
+    DuckAudio { musicTrackId: String, voiceTrackId: String, volumePercent: f64, padMs: f64, rampMs: f64 },
+    #[serde(rename = "EDIT_KEYFRAME")]
+    EditKeyframe { clipId: String, property: String, keyframeId: Option<String>, timeMs: Option<f64>, patch: Value, defaultValue: Option<f64> },
+    #[serde(rename = "PASTE_KEYFRAME_TRACK")]
+    PasteKeyframeTrack { clipId: String, property: String, source: Value, offsetMs: f64 },
+    #[serde(rename = "FIT_CLIP_TO_CANVAS")]
+    FitClipToCanvas { clipId: String, mode: String },
+    #[serde(rename = "AUTO_CUT_SILENCE")]
+    AutoCutSilence { clipId: String, regions: Vec<TimeRange> },
+    #[serde(rename = "APPLY_CLIP_ATTRIBUTES")]
+    ApplyClipAttributes { clipIds: Vec<String>, source: Value, flags: Value, remove: bool },
+    #[serde(rename = "SET_CLIP_SPEED")]
+    SetClipSpeed { clipIds: Vec<String>, speed: f64 },
     #[serde(rename = "UPDATE_CLIP")]
     UpdateClip {
         clipId: String,
@@ -240,12 +293,30 @@ pub enum EditorCommand {
         effectId: String,
         params: serde_json::Value,
     },
+    #[serde(rename = "UPDATE_EFFECT_AT")]
+    UpdateEffectAt {
+        clipId: String,
+        effectId: String,
+        params: Value,
+        keyframes: Vec<EffectKeyframeEdit>,
+    },
     #[serde(rename = "TOGGLE_EFFECT")]
     ToggleEffect {
         clipId: String,
         effectId: String,
         enabled: bool,
     },
+    /// Move an instance relative to another instance. None places it last.
+    #[serde(rename = "MOVE_EFFECT")]
+    MoveEffect {
+        clipId: String,
+        effectId: String,
+        beforeEffectId: Option<String>,
+    },
+    #[serde(rename = "SET_CLIP_TEXT")]
+    SetClipText { clipId: String, text: String },
+    #[serde(rename = "SET_ADJUSTMENT")]
+    SetAdjustment { clipId: String, key: String, value: f64 },
     #[serde(rename = "APPLY_TRANSITION")]
     ApplyTransition {
         outgoingClipId: String,
@@ -1502,6 +1573,7 @@ pub fn is_edit_mutation_command(cmd: &EditorCommand) -> bool {
             | EditorCommand::ApplyEffect { .. }
             | EditorCommand::RemoveEffect { .. }
             | EditorCommand::ToggleEffect { .. }
+            | EditorCommand::MoveEffect { .. }
             | EditorCommand::RippleDelete { .. }
             | EditorCommand::KeyframeAdd { .. }
             | EditorCommand::KeyframeUpdate { .. }

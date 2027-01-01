@@ -1,7 +1,6 @@
 import { tool, zodSchema } from "ai";
 import { z } from "zod";
 import {
-  engineStore,
   addFolder,
   renameFolder,
   moveFileToFolder,
@@ -16,7 +15,7 @@ import { hasFilePicker, pickFiles } from "../file-picker-bridge";
 import { resolveUploadStrict, resolveFolderStrict, resolutionError } from "./resolve";
 import { requiresApproval } from "./approval-policy";
 import { MEDIA_ACCEPT } from "@/features/editor/media/detect/accept";
-import { dispatchEditorCommand, dispatchEditorCommands } from "@/features/editor/bridge/dispatch-facade";
+import { dispatchEditorCommand, dispatchEditorCommands } from "@/features/editor/ai/runtime/scoped-dispatch";
 
 export function buildMediaTools() {
   return {
@@ -26,8 +25,8 @@ export function buildMediaTools() {
       needsApproval: requiresApproval("create_folder"),
       execute: async ({ name }) => {
         const id = nanoid();
-        void dispatchEditorCommand(addFolder({ id, name, createdAt: Date.now() }));
-        return { ok: true, verified: engineStore.getState().folders.some((f) => f.id === id), id, name };
+        const applied = await dispatchEditorCommand(addFolder({ id, name, createdAt: Date.now() }));
+        return { ok: applied === true, verified: applied === true, id, name };
       },
     }),
 
@@ -45,8 +44,8 @@ export function buildMediaTools() {
         const folder = resolveFolderStrict(folderId ?? folderName);
         if (folder.status === "ambiguous") return resolutionError(folder, "folders");
         if (!folder.match) return { ok: false, error: "Folder not found." };
-        void dispatchEditorCommand(renameFolder(folder.match.id, name));
-        return { ok: true, verified: true, id: folder.match.id, name };
+        const applied = await dispatchEditorCommand(renameFolder(folder.match.id, name));
+        return { ok: applied === true, verified: applied === true, id: folder.match.id, name };
       },
     }),
 
@@ -97,20 +96,18 @@ export function buildMediaTools() {
         const targetId = folder?.match?.id ?? null;
 
         // Whole batch = one undo entry.
-        engineStore.beginBatch();
-        try {
+        let applied: boolean | null = null;
+        {
           // ONE gesture, ONE ordered native batch: every move crosses the
           // boundary together, so the native history gets one entry too.
           const moveCmds: EditorCommand[] = [];
           for (const id of ids) moveCmds.push(moveFileToFolder(id, targetId));
-          void dispatchEditorCommands(moveCmds);
-        } finally {
-          engineStore.endBatch();
+          applied = await dispatchEditorCommands(moveCmds);
         }
         return {
-          ok: true,
-          verified: true,
-          moved: ids.size,
+          ok: applied === true,
+          verified: applied === true,
+          moved: applied ? ids.size : 0,
           folder: folder?.match?.name ?? "root",
         };
       },
@@ -180,8 +177,8 @@ export function buildMediaTools() {
         if (!upload.match) return { ok: false, error: "Media asset not found." };
         const id = upload.match.id;
         const name = upload.match.fileName;
-        void dispatchEditorCommand(removeUpload(id));
-        return { ok: true, verified: !engineStore.getState().uploads.some((u) => u.id === id), removed: name };
+        const applied = await dispatchEditorCommand(removeUpload(id));
+        return { ok: applied === true, verified: applied === true, removed: name };
       },
     }),
 
@@ -199,8 +196,8 @@ export function buildMediaTools() {
         if (folder.status === "ambiguous") return resolutionError(folder, "folders");
         if (!folder.match) return { ok: false, error: "Folder not found." };
         const id = folder.match.id;
-        void dispatchEditorCommand(removeFolder(id));
-        return { ok: true, verified: !engineStore.getState().folders.some((f) => f.id === id), removed: folder.match.name };
+        const applied = await dispatchEditorCommand(removeFolder(id));
+        return { ok: applied === true, verified: applied === true, removed: folder.match.name };
       },
     }),
 
@@ -218,8 +215,8 @@ export function buildMediaTools() {
         const upload = resolveUploadStrict(fileId ?? fileName);
         if (upload.status === "ambiguous") return resolutionError(upload, "media assets");
         if (!upload.match) return { ok: false, error: "Media asset not found." };
-        void dispatchEditorCommand(updateUpload(upload.match.id, { fileName: name }));
-        return { ok: true, verified: engineStore.getState().uploads.some((u) => u.id === upload.match!.id && u.fileName === name), id: upload.match.id, name };
+        const applied = await dispatchEditorCommand(updateUpload(upload.match.id, { fileName: name }));
+        return { ok: applied === true, verified: applied === true, id: upload.match.id, name };
       },
     }),
   };

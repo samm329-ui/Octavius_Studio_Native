@@ -37,13 +37,23 @@ test("production editor dispatch through a real native Store", { skip: !executab
     isShell: () => true, isAuthority: () => true, router,
     reportError: () => {}, reconcileDecline: () => { reconciliations++; },
   };
-  const local = (command: EditorCommand, opts?: { skipHistory?: boolean }) => store.dispatch(command, opts);
-  const dispatch = createEditorDispatcher(local, deps);
-  const batch = createEditorBatchDispatcher(local, deps);
+  const local = (command: EditorCommand) => store.applyPresentation(command);
+  const send = createEditorDispatcher(local, deps);
+  const sendBatch = createEditorBatchDispatcher(local, deps);
+  const dispatch = async (command: EditorCommand) => {
+    const applied = await send(command);
+    if (applied) hydrate((await envelope()).project);
+    return applied;
+  };
+  const batch = async (commands: readonly EditorCommand[]) => {
+    const applied = await sendBatch(commands);
+    if (applied) hydrate((await envelope()).project);
+    return applied;
+  };
   const cmd = (type: string, payload: object) => ({ type, payload }) as unknown as EditorCommand;
   const envelope = () => invoke<ProjectEnvelope>("octavius_project_envelope");
   const hydrate = (project: Record<string, unknown>) =>
-    store.dispatch({ type: "LOAD_PROJECT", payload: { project: project as unknown as Project } }, { skipHistory: true });
+    store.replaceProjection(project as unknown as Project);
   const compare = async (ids: string[]) => {
     const native = (await envelope()).project as unknown as Project;
     for (const id of ids) {
@@ -115,6 +125,42 @@ test("production editor dispatch through a real native Store", { skip: !executab
       "legacy cancellation also restores the unrelated control",
     );
     hydrate(afterLegacy.project);
+
+    // Keyframe edits and retiming are computed by the production Rust Store.
+    assert.equal(await dispatch(cmd("EDIT_KEYFRAME", {
+      clipId: "a", property: "opacity", timeMs: 100, defaultValue: 1,
+      patch: { value: 0.5, interpolation: "linear" },
+    })), true);
+    const key = store.getState().keyframesByClip.a.opacity.keyframes[0];
+    assert.equal(await dispatch(cmd("EDIT_KEYFRAME", {
+      clipId: "a", property: "opacity", keyframeId: key.id, timeMs: 200,
+      patch: { outHandle: [0.3, 0.2] },
+    })), true);
+    assert.equal(store.getState().keyframesByClip.a.opacity.keyframes[0].time, 200);
+    assert.equal(await dispatch(cmd("SET_SPEED_RAMP", {
+      clipId: "a", mode: "steps", segments: [
+        { fromMs: 0, toMs: 300, ratePercent: 50 },
+        { fromMs: 300, toMs: 800, ratePercent: 150 },
+      ],
+    })), true);
+    assert.equal(store.getState().keyframesByClip.a.timeRemap.keyframes[0].value, 50);
+
+    // A task uses the native batch's history entry and revision fence.
+    const beforeTask = await envelope();
+    await router.batchBegin();
+    assert.equal(await dispatch(cmd("MOVE_CLIP", { clipId: "a", newStart: 1700 })), true);
+    const taskFence = await router.batchEnd();
+    assert.ok(taskFence);
+    const undone = await invoke<import("../src/features/editor/bridge/native-content-driver").RevisionFence>(
+      "octavius_history_fenced", { expectedFence: taskFence, redo: false },
+    );
+    assert.deepEqual((await envelope()).project.clips, beforeTask.project.clips);
+    const redone = await invoke<import("../src/features/editor/bridge/native-content-driver").RevisionFence>(
+      "octavius_history_fenced", { expectedFence: undone, redo: true },
+    );
+    assert.ok(redone.revision > undone.revision);
+    await assert.rejects(invoke("octavius_history_fenced", { expectedFence: taskFence, redo: false }));
+    hydrate((await envelope()).project);
 
     const outgoing = await envelope();
     await runProjectSwitch(async () => {

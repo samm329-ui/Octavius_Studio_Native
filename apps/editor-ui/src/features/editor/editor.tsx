@@ -2,7 +2,7 @@
 
 import("./data/font-imports");
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { useShortcut } from "./hooks/use-shortcuts";
 import { useMarkerShortcuts } from "./panels/timeline-markers";
@@ -15,7 +15,7 @@ import { engineStore, createEmptyProject } from "./engine/engine-core";
 import { setGlobalGrading, setWorkspace } from "./engine/commands";
 import { acceptProjectName } from "./project-name-action";
 import { isNativeShell, reportBootReady } from "./bridge/native-event-bridge";
-import { isNativeAuthority } from "./bridge/native-authority";
+
 import { stage5Telemetry } from "./bridge/stage5-telemetry";
 import { nativePersistenceClient } from "./bridge/native-persistence-client";
 import { installNativeTransport, uninstallNativeTransport } from "./player/native-transport";
@@ -30,7 +30,6 @@ import { performUndo, performRedo } from "./bridge/native-history-actions";
 import {
 	installNativeAudioDriver,
 	notifyNativeAudioStructure,
-	prewarmNativeAudioSession,
 	uninstallNativeAudioDriver,
 } from "./player/native-audio-driver";
 import { FONTS, BUNDLED_FONTS } from "./data/fonts";
@@ -43,7 +42,11 @@ import { AudioGraphMount } from "./panels/audio-graph-mount";
 import PanelAnimationLayer from "./panels/panel-animation-layer";
 import { BrowserAgentWindow } from "@/features/browser-agent";
 
-import { validateProjectLumetri, saveProjectToStorage, loadProjectFromStorage, commitPendingSave, subscribeProjectSaveResult, autosaveNoticeFor, stateToFlushOnUnload, PROJECT_SAVE_DEBOUNCE_MS } from "./layout/editor-storage";
+import { validateProjectLumetri, saveProjectToStorage, loadProjectFromStorage, getLastProjectLoadError, commitPendingSave, subscribeProjectSaveResult, autosaveNoticeFor, stateToFlushOnUnload, PROJECT_SAVE_DEBOUNCE_MS } from "./layout/editor-storage";
+import { getProjectSessionState, subscribeProjectSession, setProjectSessionState, isProjectSessionReady } from "./bridge/project-session-safety";
+import { ProjectStartupRecovery } from "./layout/project-startup-recovery";
+import { nativeProjectionTransactions } from "./bridge/native-projection-transactions";
+import { initializeProjectMedia } from "./bridge/initialize-project-media";
 import { normalizeSequenceSettingsOnLoad, formatLoadRepairs } from "./settings/load-sequence-repair";
 import { showEditorNotice } from "./editor-notice";
 import { FullscreenProvider, usePanelSelection } from "./layout/editor-context";
@@ -93,14 +96,26 @@ function EditorShell() {
 	const isLargeScreen = useIsLargeScreen();
 	const { panelVisibility } = usePanelVisibility();
 	const bootstrapped = useRef(false);
+	const [bootStarted, setBootStarted] = useState(false);
+	const session = useSyncExternalStore(subscribeProjectSession, getProjectSessionState, getProjectSessionState);
+	const projection = useSyncExternalStore(nativeProjectionTransactions.subscribe,
+		nativeProjectionTransactions.getStatus, nativeProjectionTransactions.getStatus);
 
 	useTimelineEvents();
 
 	useEffect(() => {
 		if (bootstrapped.current) return;
 		bootstrapped.current = true;
+		setProjectSessionState({ status: "booting" });
+		setBootStarted(true);
+		if (isNativeShell()) reportBootReady(); // IPC readiness, including the recovery screen
 
 		const stored = loadProjectFromStorage();
+		const loadError = getLastProjectLoadError();
+		if (loadError) {
+			setProjectSessionState({ status: "blocked", reason: loadError });
+			return;
+		}
 		let project = stored ?? createEmptyProject();
 		project = validateProjectLumetri(project);
 
@@ -113,8 +128,8 @@ function EditorShell() {
 		if (stored) {
 			const restored = normalizeSequenceSettingsOnLoad(project);
 			if ("error" in restored) {
-				showEditorNotice(`Saved project could not be loaded: ${restored.error}`);
-				project = createEmptyProject();
+				setProjectSessionState({ status: "blocked", reason: `Saved project could not be loaded: ${restored.error}` });
+				return;
 			} else {
 				project = restored.project;
 				if (restored.repairs.length > 0) {
@@ -127,14 +142,13 @@ function EditorShell() {
 
 		// D6: in the desktop shell Rust owns undo/redo; the local stacks are a
 		// preview mirror and must not grow (web and tests keep recording).
-		engineStore.setHistoryRecording(!isNativeAuthority());
+
 
 		// D22: booting is not an edit. Without skipHistory the restored project
 		// is the first undo entry and Ctrl+Z walks back to an empty document.
-		engineStore.dispatch({ type: "LOAD_PROJECT", payload: { project } }, { skipHistory: true });
+		engineStore.replaceProjection(project);
 
 		if (isNativeShell()) {
-			reportBootReady();
 			void stage5Telemetry.captureClockAnchor();
 			(window as unknown as { __stage5Telemetry?: typeof stage5Telemetry }).__stage5Telemetry =
 				stage5Telemetry;
@@ -167,41 +181,23 @@ function EditorShell() {
 							if (m.matteSetId && typeof m.matteVersion !== "number") delete m.matteSetId;
 						});
 					}
-					await nativePersistenceClient.hydrateProject(p);
+					const hydrated = await nativePersistenceClient.hydrateProject(p);
+					if (!hydrated) throw new Error("Native project hydration was not available");
+					setProjectSessionState({ status: "ready" });
 				} catch (error: unknown) {
 					console.error("[editor] native boot hydrate failed", error);
+					setProjectSessionState({ status: "blocked", reason: "The native project could not be restored." });
+					// Media migration and audio prewarming must never run against
+					// the placeholder Store after a failed restore.
+					return;
 				}
-				try {
-					const { nativeMediaClient } = await import("./bridge/native-media-client");
-					await nativeMediaClient.assetsInit();
-				} catch (error) {
-					console.error("[editor] native asset storage init failed", error);
-				}
-				try {
-					const { migrateLegacyMediaToNativeStorage } = await import("./bridge/native-migration");
-					await migrateLegacyMediaToNativeStorage();
-				} catch (error) {
-					console.error("[editor] native media migration failed", error);
-				}
-				try {
-					const { nativeMediaClient } = await import("./bridge/native-media-client");
-					const assetsDir = await nativeMediaClient.assetsInit();
-					if (assetsDir) {
-						const { reconcileProjectMedia } = await import("./bridge/media-reconciliation");
-						await reconcileProjectMedia(assetsDir);
-					}
-				} catch (error) {
-					console.error("[editor] media reconciliation failed", error);
-				} finally {
-					// Prewarm audio only AFTER boot hydration/migration/reconciliation
-					// settles, preventing the blind 800ms timer from racing project load.
-					prewarmNativeAudioSession();
-				}
+				await initializeProjectMedia();
 			})();
-		}
+		} else setProjectSessionState({ status: "ready" });
 	}, []);
 
 	useEffect(() => {
+		if (!isProjectSessionReady()) return;
 		installNativeTransport();
 		installNativeTransportDriver();
 		const unmirror = installNativeRevisionMirror();
@@ -241,16 +237,17 @@ function EditorShell() {
 			uninstallNativeTransportDriver();
 			uninstallNativeTransport();
 		};
-	}, []);
+	}, [session.status]);
 
 	useEffect(() => {
+		if (!isProjectSessionReady()) return;
 		installNativePreview();
 		const stopAlwaysOn = startNativePreviewAlwaysOn();
 		return () => {
 			stopAlwaysOn();
 			uninstallNativePreview();
 		};
-	}, []);
+	}, [session.status]);
 
 	useEffect(() => {
 		let timer: ReturnType<typeof setTimeout> | null = null;
@@ -289,6 +286,7 @@ function EditorShell() {
 
 		const commitSave = () => {
 			firstPendingTime = 0;
+			if (!isProjectSessionReady()) return;
 			// A failed save keeps the edit pending so the next change, idle
 			// flush or pagehide retries it instead of silently losing it.
 			const saving = pendingState;
@@ -317,6 +315,7 @@ function EditorShell() {
 		};
 
 		const unsub = engineStore.subscribe((state, command) => {
+			if (!isProjectSessionReady()) return;
 			if (command?.type === "SET_PLAYHEAD") return;
 			pendingState = state;
 			const now = Date.now();
@@ -407,13 +406,32 @@ function EditorShell() {
 	const setProjectName = (name: string) => { acceptProjectName(name, dispatch); };
 	const navbarProps = { projectName, user: null, setProjectName };
 
+	if (!bootStarted || session.status === "booting") {
+		return <main className="flex min-h-screen items-center justify-center">Restoring project…</main>;
+	}
+	if (session.status === "blocked") return <ProjectStartupRecovery reason={session.reason} />;
+
+	const projectionNotice = projection.status === "failed" ? (
+		<div role="alert" className="flex items-center gap-3 bg-amber-950 p-2 text-amber-100">
+			<span>The project view could not refresh. Editing is paused. Your confirmed edits remain in the native project.</span>
+			<button onClick={() => nativeProjectionTransactions.retry()}>Retry refresh</button>
+		</div>
+	) : projection.status === "pending" && (projection.committed || projection.recovering) ? (
+		<div role="status" className="bg-muted px-3 py-1 text-sm">
+			{projection.recovering ? "Recovering project view…" : "Edit committed. Updating project view…"}
+		</div>
+	) : null;
+
 	if (isLargeScreen) {
 		return (
 			<WorkspaceProvider>
+				<AudioGraphMount />
+				<BrowserAgentWindow />
 				<style dangerouslySetInnerHTML={{ __html: GENIE_STYLE }} />
 				<PanelAnimationLayer />
 				<div className="studio-shell pc-app-bg flex h-screen flex-col overflow-hidden bg-background">
 					<Navbar {...navbarProps} />
+					{projectionNotice}
 					<div data-genie-layout-root className="flex flex-1 min-h-0 overflow-hidden z-0 pt-2 bg-background">
 						<ResizablePanelGroup direction="horizontal" className="flex-1" onLayout={() => window.dispatchEvent(new Event("editor-panel-layout"))}>
 							<ResizablePanel id="main-area" order={1} defaultSize={80} maxSize={100} minSize={40}>
@@ -457,10 +475,13 @@ function EditorShell() {
 
 	return (
 		<WorkspaceProvider>
+			<AudioGraphMount />
+			<BrowserAgentWindow />
 			<style dangerouslySetInnerHTML={{ __html: GENIE_STYLE }} />
 			<PanelAnimationLayer />
 			<div className="studio-shell pc-app-bg flex h-screen flex-col overflow-hidden bg-background">
 				<Navbar {...navbarProps} />
+				{projectionNotice}
 				<div data-genie-layout-root className="flex flex-1 min-h-0 flex-col overflow-hidden z-[1] pt-2 bg-background">
 					<SceneContainer sceneRef={sceneRef} />
 				</div>
@@ -483,9 +504,7 @@ export default function Editor() {
 			<PanelVisibilityProvider>
 				<MaskDrawingProvider>
 					<HSLEyedropperProvider>
-						<AudioGraphMount />
 						<EditorShell />
-						<BrowserAgentWindow />
 					</HSLEyedropperProvider>
 				</MaskDrawingProvider>
 			</PanelVisibilityProvider>

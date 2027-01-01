@@ -5,6 +5,8 @@ import { nativeFileUrl } from "../bridge/native-asset-url";
 import { normalizeAdjustmentEffects } from "../engine/adjustment-effects";
 import { normalizePersistedFonts } from "../utils/fonts";
 import { migrateLegacyClipDetails } from "./legacy-effects-migration";
+import { isProjectSessionReady } from "../bridge/project-session-safety";
+import { nativeProjectionTransactions } from "../bridge/native-projection-transactions";
 
 // AUTHORITY (B7.1, decided): this autosave is the session's ONLY cross-launch
 // persistence - the native store does not survive a restart. It is the boot /
@@ -48,6 +50,8 @@ export type ProjectSaveResult = { ok: true } | { ok: false; error: unknown };
  * autosave must refuse to overwrite them.
  */
 let storedProjectIsUnrecoverable = false;
+let lastProjectLoadError: string | null = null;
+export const getLastProjectLoadError = () => lastProjectLoadError;
 
 /**
  * Persist the project. A failed write (quota exceeded, storage unavailable) is
@@ -95,6 +99,10 @@ export function saveProjectToStorage(project: Project): ProjectSaveResult {
 }
 
 function persistProject(project: Project): ProjectSaveResult {
+	if (!isProjectSessionReady()) return { ok: false, error: new Error("Project recovery is required before saving.") };
+	const projection = nativeProjectionTransactions.getStatus().status;
+	if (projection === "pending" || projection === "failed")
+		return { ok: false, error: new Error("Waiting for the native project view to recover before saving.") };
 	if (storedProjectIsUnrecoverable) {
 		const error = new Error(
 			"The stored project could not be preserved; refusing to overwrite it",
@@ -163,24 +171,41 @@ export function commitPendingSave<T>(
  * Never overwrites an existing recovery copy. If the copy cannot be written,
  * autosave is disabled for the session so the original stays intact.
  */
-function preserveUnreadableProject(): void {
+export function preserveProjectForRecovery(): boolean {
 	try {
 		const raw = localStorage.getItem(PROJECT_STORAGE_KEY);
-		if (!raw) return;
-		if (!localStorage.getItem(PROJECT_STORAGE_BACKUP_KEY)) {
+		if (!raw) return true;
+		const backup = localStorage.getItem(PROJECT_STORAGE_BACKUP_KEY);
+		if (backup && backup !== raw) {
+			// The existing backup belongs to a different unreadable payload.
+			// Keep both originals intact until the user can recover them.
+			storedProjectIsUnrecoverable = true;
+			console.error("[Editor] A different recovery backup already exists; autosave will not overwrite the current project");
+			return false;
+		}
+		if (!backup) {
 			localStorage.setItem(PROJECT_STORAGE_BACKUP_KEY, raw);
 			console.error("[Editor] Unreadable project preserved at", PROJECT_STORAGE_BACKUP_KEY);
 		}
+		storedProjectIsUnrecoverable = false;
+		return true;
 	} catch (error) {
 		storedProjectIsUnrecoverable = true;
 		console.error(
 			"[Editor] Could not preserve the unreadable project; autosave will not overwrite it",
 			error,
 		);
+		return false;
 	}
 }
 
+function preserveUnreadableProject(): void {
+	lastProjectLoadError = "The saved project could not be read. Its stored data has been preserved where possible.";
+	preserveProjectForRecovery();
+}
+
 export function loadProjectFromStorage(): Project {
+	lastProjectLoadError = null;
 	try {
 		const raw = localStorage.getItem(PROJECT_STORAGE_KEY);
 		if (!raw) return createEmptyProject();

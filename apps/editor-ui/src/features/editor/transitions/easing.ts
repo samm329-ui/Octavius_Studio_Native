@@ -1,7 +1,7 @@
 /**
  * transitions/easing.ts - THE canonical transition easing contract.
  *
- * Used by `engine/transition-overlap.ts` (the project model the engine and
+ * Used by `the transition preview` (the project model the engine and
  * the export snapshot both rely on).
  *
  * The Rust evaluator (`ner-evaluation/src/transition_eval.rs::apply_easing`)

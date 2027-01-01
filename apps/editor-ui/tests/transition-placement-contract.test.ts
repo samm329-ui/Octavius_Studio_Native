@@ -19,7 +19,6 @@
  *
  * The engine, the model and the native evaluator all support IN:
  *   `engine-core.ts::transitionIntervalMs`,
- *   `engine/transition-overlap.ts::getEffectiveTransitionSources`,
  *   `octavius-core/src/model.rs::transition_interval_ms`,
  *   `ner-evaluation/src/transition_eval.rs` (the IN/OUT edge branch).
  */

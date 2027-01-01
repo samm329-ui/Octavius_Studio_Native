@@ -101,7 +101,7 @@ test("LOAD_PROJECT quarantines unsupported effect kinds but keeps them for recov
 	]);
 	const p = projectWith([clip]);
 	const store = new EngineStore(createEmptyProject());
-	store.dispatch({ type: "LOAD_PROJECT", payload: { project: p } });
+	store.replaceProjection(p);
 	const effects = store.getState().clips["a1"].appliedEffects;
 	const byId = Object.fromEntries(effects.map((e) => [e.id, e])) as any;
 
@@ -119,7 +119,7 @@ test("LOAD_PROJECT leaves an all-valid project unchanged", () => {
 	const clip = baseClip("a1", [audioEffect("fx-ok", "normalize", true, { targetPeakDb: -1 })]);
 	const p = projectWith([clip]);
 	const store = new EngineStore(createEmptyProject());
-	store.dispatch({ type: "LOAD_PROJECT", payload: { project: p } });
+	store.replaceProjection(p);
 	const e = store.getState().clips["a1"].appliedEffects[0];
 	assert.equal(e.enabled, true);
 	assert.equal(e.params.__quarantine, undefined);
@@ -134,7 +134,7 @@ test("quick adjustment aliases survive hydration and subsequent effect edits", (
     audioEffect("unknown", "unknown-kind", true, {}),
   ]);
   const store = new EngineStore(createEmptyProject());
-  store.dispatch({ type: "LOAD_PROJECT", payload: { project: projectWith([clip]) } });
+  store.replaceProjection(projectWith([clip]));
   const effects = store.getState().clips["a1"].appliedEffects;
   assert.deepEqual(effects.map((e) => [e.id, e.kind, e.enabled]), [
     ["saturate_owned", "saturate", true],

@@ -77,8 +77,8 @@ test("Auto Cut Silence reaches the native store as one ordered batch", () => {
 		"the cut must not bypass Rust — the native monitor would keep the uncut timeline",
 	);
 	assert.match(code, /submitOwnedNativeBatch\(/, "the cut uses an owned native batch");
-	assert.match(code, /rippleDelete\(/, "the cut uses the canonical ripple planner");
-	assert.match(code, /planAutoCutSilence/, "the cut is planned as an ordered command list");
+	assert.match(code, /AUTO_CUT_SILENCE/, "the cut uses the native semantic command");
+	assert.doesNotMatch(code, /function planAutoCutSilence/, "no browser timeline planner remains");
 });
 
 test("the Lumetri eyedropper writes through the dispatch facade", () => {

@@ -116,8 +116,8 @@ test("phase 3 edit wiring is present (insert/overwrite/drag)", () => {
 	const edit = read(
 		"features", "editor", "panels", "source-monitor", "source-edit.ts",
 	);
-	assert.match(edit, /planInsertCommands/, "insert goes through the pure planner");
-	assert.match(edit, /planOverwriteCommands/, "overwrite reuses the drag-resolution planner");
+	assert.match(edit, /SOURCE_INSERT/, "insert uses the native command");
+	assert.match(edit, /SOURCE_OVERWRITE/, "overwrite uses the native command");
 	assert.match(edit, /submitOwnedNativeBatch\(/, "native placement is one fenced batch");
 	assert.match(edit, /captureOwnedEditSnapshot\(/, "the edit is bound to its project");
 	assert.doesNotMatch(edit, /batchBegin|beginBatch|replayRecordedBatch/);

@@ -7,7 +7,7 @@ import { addFileToTimeline, addVideoWithAudioExtraction } from "@/store/upload-s
 import { resolveClipStrict, resolveMediaStrict, resolutionError } from "./resolve";
 import { resolveClipSet } from "./semantic-resolve";
 import { requiresApproval } from "./approval-policy";
-import { dispatchEditorCommand } from "@/features/editor/bridge/dispatch-facade";
+import { dispatchEditorCommand, dispatchEditorCommands, dispatchAndReadNativeProject } from "@/features/editor/ai/runtime/scoped-dispatch";
 
 export function buildTimelineTools() {
   return {
@@ -70,7 +70,7 @@ export function buildTimelineTools() {
           trimStartMs != null && trimEndMs != null
             ? { from: trimStartMs, to: trimEndMs }
             : undefined;
-        void dispatchEditorCommand(trimClip(clip.id, display, trim));
+        const commands = [trimClip(clip.id, display, trim)];
 
         // Linked A/V sync — mirrors the manual trim engine (trimClipEdge
         // syncs linked companions; the absolute TRIM_CLIP path does not).
@@ -82,29 +82,24 @@ export function buildTimelineTools() {
           const deltaDur = endMs - startMs - (clip.display.to - clip.display.from);
           if (deltaFrom !== 0 || deltaDur !== 0) {
             const linked = getLinkedClipIds(engineStore.getState(), clip.id).filter((cid: string) => cid !== clip.id);
-            engineStore.beginBatch();
-            try {
-              for (const cid of linked) {
-                const c = engineStore.getState().clips[cid];
-                if (!c) continue;
-                const newFrom = Math.max(0, c.display.from + deltaFrom);
-                const newTo = Math.max(newFrom + 1, c.display.to + deltaFrom + deltaDur);
-                void dispatchEditorCommand(trimClip(cid, { from: newFrom, to: newTo }));
-                synced.push(cid);
-              }
-            } finally {
-              engineStore.endBatch("Trim clip");
+            for (const cid of linked) {
+              const c = engineStore.getState().clips[cid];
+              if (!c) continue;
+              const newFrom = Math.max(0, c.display.from + deltaFrom);
+              const newTo = Math.max(newFrom + 1, c.display.to + deltaFrom + deltaDur);
+              commands.push(trimClip(cid, { from: newFrom, to: newTo }));
+              synced.push(cid);
             }
           }
         }
 
-        const after = engineStore.getState().clips[clip.id];
+        const applied = await dispatchEditorCommands(commands);
         return {
-          ok: true,
-          verified: after != null && after.display.from === startMs && after.display.to === endMs,
+          ok: applied === true,
+          verified: applied === true,
           clipId: clip.id,
-          display: after?.display,
-          syncedLinkedClips: synced,
+          display: applied ? display : undefined,
+          syncedLinkedClips: applied ? synced : [],
         };
       },
     }),
@@ -124,8 +119,8 @@ export function buildTimelineTools() {
         if (atMs <= r.match.display.from || atMs >= r.match.display.to) {
           return { ok: false, error: "Split point must be strictly inside the clip." };
         }
-        void dispatchEditorCommand(splitClip(r.match.id, atMs));
-        return { ok: true, clipId: r.match.id, atMs };
+        const applied = await dispatchEditorCommand(splitClip(r.match.id, atMs));
+        return { ok: applied === true, clipId: r.match.id, atMs };
       },
     }),
 
@@ -143,11 +138,10 @@ export function buildTimelineTools() {
         const r = resolveClipStrict(clipId);
         if (r.status === "ambiguous") return resolutionError(r, "clips");
         if (!r.match) return { ok: false, error: "Clip not found." };
-        void dispatchEditorCommand(moveClip(r.match.id, toMs, trackId));
-        const after = engineStore.getState().clips[r.match.id];
+        const applied = await dispatchEditorCommand(moveClip(r.match.id, toMs, trackId));
         return {
-          ok: true,
-          verified: after != null && after.display.from === toMs && after.trackId === (trackId ?? after.trackId),
+          ok: applied === true,
+          verified: applied === true,
           clipId: r.match.id,
           toMs,
           trackId: trackId ?? r.match.trackId,
@@ -165,12 +159,11 @@ export function buildTimelineTools() {
         const setRes = resolveClipSet(ref);
         if (setRes.status === "set" && setRes.clips.length > 0) {
           const ids = setRes.clips.map((c) => c.id);
-          void dispatchEditorCommand(deleteClips(ids));
-          const remaining = ids.filter((id) => engineStore.getState().clips[id] != null);
+          const applied = await dispatchEditorCommand(deleteClips(ids));
           return {
-            ok: true,
-            verified: remaining.length === 0,
-            deletedCount: ids.length,
+            ok: applied === true,
+            verified: applied === true,
+            deletedCount: applied ? ids.length : 0,
             label: setRes.label,
           };
         }
@@ -178,8 +171,8 @@ export function buildTimelineTools() {
         if (r.status === "ambiguous") return resolutionError(r, "clips");
         if (!r.match) return { ok: false, error: "Clip not found." };
         const id = r.match.id;
-        void dispatchEditorCommand(deleteClip(id));
-        return { ok: true, verified: engineStore.getState().clips[id] == null, deletedClipId: id };
+        const applied = await dispatchEditorCommand(deleteClip(id));
+        return { ok: applied === true, verified: applied === true, deletedClipId: id };
       },
     }),
 
@@ -193,11 +186,12 @@ export function buildTimelineTools() {
         if (r.status === "ambiguous") return resolutionError(r, "clips");
         if (!r.match) return { ok: false, error: "Clip not found." };
         const before = new Set(Object.keys(engineStore.getState().clips));
-        void dispatchEditorCommand(cloneClip(r.match.id));
-        const afterClips = engineStore.getState().clips;
-        const newId = Object.keys(afterClips).find((id) => !before.has(id)) ?? null;
+        const project = await dispatchAndReadNativeProject(cloneClip(r.match.id));
+        const afterClips = project?.clips ?? {};
+        const selectedId = project?.ui?.selection?.[0];
+        const newId = selectedId && !before.has(selectedId) && afterClips[selectedId] ? selectedId : null;
         const created = newId ? afterClips[newId] : null;
-        return { ok: true, verified: created != null, sourceClipId: r.match.id, newClipId: newId };
+        return { ok: project != null && created != null, verified: created != null, sourceClipId: r.match.id, newClipId: newId };
       },
     }),
   };

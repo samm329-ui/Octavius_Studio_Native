@@ -166,6 +166,7 @@ const TextPropertiesPanel: React.FC = () => {
 				<TextSection
 					key={clipId}
 					clipId={clipId}
+					clipIds={selectedClipIds}
 					details={details}
 					onPropertyChange={dispatchEdit}
 					onPropertyPatch={dispatchEdit}

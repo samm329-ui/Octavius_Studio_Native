@@ -71,6 +71,7 @@ export function useCurveStaging(
   // Local staged copy — null means "display committed"
   const [staged, setStaged] = useState<KeyframeTrack | null>(null);
   const stagedRef = useRef<KeyframeTrack | null>(null);
+  const originalTrackRef = useRef<KeyframeTrack | undefined>(undefined);
   const [activePairIndex, setActivePairIndex] = useState(0);
 
   // Keep ref in sync (fixes stale closure for handle drag + Each Pair multi-write)
@@ -95,7 +96,7 @@ export function useCurveStaging(
     const transaction = transactionRef.current;
     if (transaction) {
       if (nativeProjectionTransactions.touch(transaction)) {
-        engineStore.dispatch(setKeyframeTrack(clipId, property, track), { skipHistory: true });
+        engineStore.preview(setKeyframeTrack(clipId, property, track));
       }
     } else {
       void dispatchEditorCommand(setKeyframeTrack(clipId, property, track)).catch(console.error);
@@ -133,6 +134,7 @@ export function useCurveStaging(
   // Open a batch on first staged mutation; keep it open until commit/revert
   const ensureBatch = useCallback(() => {
     if (!batchOpenRef.current) {
+      originalTrackRef.current = committed;
       if (isNativeShell() && clipId && property) {
         transactionRef.current = nativeProjectionTransactions.begin(
           `keyframe:${clipId}:${property}`, getLastSeenNativeRevision(),
@@ -144,7 +146,7 @@ export function useCurveStaging(
       }
       batchOpenRef.current = true;
     }
-  }, [mirrorNativeBatch, clipId, property]);
+  }, [mirrorNativeBatch, clipId, property, committed]);
 
   const displayTrack = staged ?? committed;
   const hasStaged = staged !== null;
@@ -271,7 +273,18 @@ export function useCurveStaging(
         const commitNative = async () => {
           try {
             if (track && nativeProjectionTransactions.isLatest(transaction)) {
-              const applied = await commitProjectionBatch(transaction, [setKeyframeTrack(clipId, property, track)]);
+              const edits = track.keyframes.flatMap(key => {
+                const before = originalTrackRef.current?.keyframes.find(k => k.id === key.id);
+                if (!before) return [];
+                const patch: Record<string, unknown> = {};
+                if (JSON.stringify(before.inHandle) !== JSON.stringify(key.inHandle) && key.inHandle) patch.inHandle = key.inHandle;
+                if (JSON.stringify(before.outHandle) !== JSON.stringify(key.outHandle) && key.outHandle) patch.outHandle = key.outHandle;
+                if (JSON.stringify(before.presetRef) !== JSON.stringify(key.presetRef)) patch.presetRef = key.presetRef ?? null;
+                return Object.keys(patch).length ? [{
+                  type: "EDIT_KEYFRAME" as const, payload: { clipId, property, keyframeId: key.id, patch },
+                }] : [];
+              });
+              const applied = edits.length ? await commitProjectionBatch(transaction, edits) : true;
               if (applied !== true) throw new Error("native curve edit was declined");
             }
           } catch (error) {

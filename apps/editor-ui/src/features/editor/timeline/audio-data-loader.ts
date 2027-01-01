@@ -1,12 +1,9 @@
 /**
  * audio-data-loader.ts — shared decode path for the timeline's audio widgets
- * (waveform, spectrogram). Resolves the native-shell path first (the
- * asset-protocol src may 403), falls back to the web src, LRU-cached.
+ * Browser-only spectrogram fallback. Desktop analysis runs in Rust.
  */
 
 import { getAudioData, type AudioData } from "@remotion/media-utils";
-import { isNativeShell } from "../bridge/native-event-bridge";
-import { nativeWaveformClient } from "../bridge/native-waveform-client";
 
 class LruCache<V> {
   private readonly map = new Map<string, V>();
@@ -31,39 +28,6 @@ class LruCache<V> {
 const cache = new LruCache<AudioData>(32);
 const pending = new Map<string, Promise<AudioData | null>>();
 
-function base64ToBlob(base64: string, mimeType: string): Blob {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return new Blob([bytes.buffer as ArrayBuffer], { type: mimeType });
-}
-
-async function loadNative(nativePath: string): Promise<AudioData | null> {
-  const key = `native:${nativePath}`;
-  const hit = cache.get(key);
-  if (hit) return hit;
-  if (pending.has(key)) return pending.get(key)!;
-  const p = nativeWaveformClient
-    .readAudioBytes(nativePath)
-    .then(async (view) => {
-      if (!view) return null;
-      const url = URL.createObjectURL(base64ToBlob(view.base64, view.mimeType));
-      try {
-        const data = await getAudioData(url);
-        cache.set(key, data);
-        return data;
-      } finally {
-        URL.revokeObjectURL(url);
-      }
-    })
-    .catch(() => null)
-    .finally(() => pending.delete(key));
-  pending.set(key, p);
-  return p;
-}
-
 async function loadWeb(src: string): Promise<AudioData | null> {
   const hit = cache.get(src);
   if (hit) return hit;
@@ -82,12 +46,7 @@ async function loadWeb(src: string): Promise<AudioData | null> {
 /** Resolve the best decode path for a clip. Never throws. */
 export async function loadClipAudioData(
   src: string,
-  nativePath: string,
 ): Promise<AudioData | null> {
-  if (nativePath && isNativeShell()) {
-    const native = await loadNative(nativePath);
-    if (native) return native;
-  }
   if (!src) return null;
   return loadWeb(src);
 }

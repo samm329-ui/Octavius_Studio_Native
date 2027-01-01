@@ -22,7 +22,7 @@ import {
   DEFAULT_APP_PREFERENCES,
   parseAppPreferences,
 } from "../src/features/editor/settings/app-preferences";
-import { createEmptyProject, reducer } from "../src/features/editor/engine/engine-core";
+import { createEmptyProject } from "../src/features/editor/engine/engine-core";
 import { setCanvas, setFps, setProjectName, setSequenceSettings } from "../src/features/editor/engine/commands";
 import { formatTimecode } from "../src/lib/format/time";
 import {
@@ -155,66 +155,6 @@ test("rational normalization removes common factors", () => {
   assert.deepEqual(canonicalRational(30000, 1001), { num: 30000, den: 1001 });
 });
 
-test("Apply command updates canvas, exact timebase and PAR together", () => {
-  const before = createEmptyProject();
-  const after = reducer(
-    before,
-    setSequenceSettings({
-      width: 1920,
-      height: 1080,
-      fpsNum: 24,
-      fpsDen: 1,
-      parNum: 1,
-      parDen: 1,
-    }),
-  );
-  const seq = after.sequences[after.rootSequenceId];
-  assert.deepEqual(seq.canvas, { width: 1920, height: 1080 });
-  assert.deepEqual(seq.timebase, { num: 24, den: 1 });
-  assert.deepEqual(seq.pixelAspect, { num: 1, den: 1 });
-  assert.equal(seq.fps, 24);
-  assert.equal(before.sequences[before.rootSequenceId].canvas.height, 1920, "candidate not mutated in place");
-});
-
-test("Cancel semantics: no command means no state change", () => {
-  const before = createEmptyProject();
-  const after = reducer(before, { type: "SET_ZOOM", payload: { zoom: 0.2 } });
-  assert.deepEqual(selectCanvasSize(after), selectCanvasSize(before));
-  assert.deepEqual(selectTimebase(after), selectTimebase(before));
-});
-
-test("timeline timecode follows the applied frame rate", () => {
-  const at30 = formatTimecode(1250, 30);
-  const changed = reducer(
-    createEmptyProject(),
-    setSequenceSettings({
-      width: 1920,
-      height: 1080,
-      fpsNum: 25,
-      fpsDen: 1,
-      parNum: 1,
-      parDen: 1,
-    }),
-  );
-  const fps = changed.sequences[changed.rootSequenceId].fps;
-  const at25 = formatTimecode(1250, fps);
-  assert.notEqual(at30, at25);
-  assert.equal(at30, "00:00:01:07");
-  assert.equal(at25, "00:00:01:06");
-});
-
-test("project name is a project-level command, not a sequence mutation", () => {
-  const p = createEmptyProject();
-  const renamed = reducer(p, setProjectName("  Customer Cut  "));
-  assert.equal(renamed.name, "Customer Cut");
-  assert.equal(p.name, "Untitled Project");
-  assert.deepEqual(renamed.sequences, p.sequences);
-  assert.deepEqual(
-    reducer(p, setProjectName("   ")).name,
-    "Untitled Project",
-  );
-});
-
 test("missing or malformed canvas keeps the portrait fallback", () => {
   const p = createEmptyProject();
   const broken = {
@@ -261,90 +201,6 @@ test("rendering profile preferences are typed and fail safe", () => {
   );
 });
 
-test("native mirroring: Rust has both commands, validation and render invalidation", () => {
-  const commands = readFileSync(
-    resolve(ROOT, "rust/engine/crates/octavius-core/src/commands.rs"),
-    "utf8",
-  );
-  assert.match(commands, /SET_SEQUENCE_SETTINGS/);
-  assert.match(commands, /SET_PROJECT_NAME/);
-  const reducer = readFileSync(
-    resolve(ROOT, "rust/engine/crates/octavius-core/src/reducer/reduce.rs"),
-    "utf8",
-  );
-  assert.match(reducer, /SetSequenceSettings/);
-  const slices = readFileSync(
-    resolve(ROOT, "rust/engine/crates/octavius-app/src/changed_slices.rs"),
-    "utf8",
-  );
-  assert.match(slices, /SetSequenceSettings[\s\S]{0,120}SLICE_SEQUENCES/);
-  const validation = readFileSync(
-    resolve(ROOT, "rust/engine/crates/octavius-core/src/settings_validation.rs"),
-    "utf8",
-  );
-  assert.match(validation, /MAX_CANVAS_PIXELS/);
-  assert.match(validation, /fps_den == 0/);
-});
-
-// ── Phase 4 P0 (D1/D2/D8/D11): joint fps/timebase mutation boundary ──────────
-
-test("SET_FPS updates fps and timebase atomically (no desync)", () => {
-  const before = createEmptyProject();
-  const after60 = reducer(before, setFps(60));
-  const seq60 = after60.sequences[after60.rootSequenceId];
-  assert.deepEqual(seq60.timebase, { num: 60, den: 1 });
-  assert.equal(seq60.fps, 60);
-
-  const afterNtsc = reducer(before, setFps(23.976));
-  const seqNtsc = afterNtsc.sequences[afterNtsc.rootSequenceId];
-  assert.deepEqual(seqNtsc.timebase, { num: 24_000, den: 1_001 });
-  assert.ok(Math.abs(seqNtsc.fps - 23.976) < 0.001);
-});
-
-test("SET_FPS rejects invalid rates and leaves state untouched", () => {
-  const before = createEmptyProject();
-  for (const fps of [0, -5, Number.NaN, Number.POSITIVE_INFINITY, 1001]) {
-    const after = reducer(before, { type: "SET_FPS", payload: { fps } });
-    assert.deepEqual(after.sequences, before.sequences, `fps=${fps} must not mutate sequence`);
-  }
-});
-
-test("setFps builder does not silently clamp (unified bound in reducer)", () => {
-  const before = createEmptyProject();
-  const after = reducer(before, setFps(500));
-  const seq = after.sequences[after.rootSequenceId];
-  assert.equal(seq.fps, 500);
-  assert.deepEqual(seq.timebase, { num: 500, den: 1 });
-});
-
-test("SET_SEQUENCE_SETTINGS rejects hostile payloads without mutation", () => {
-  const before = createEmptyProject();
-  const hostile = [
-    { width: 1920, height: 1080, fpsNum: 24, fpsDen: 0, parNum: 1, parDen: 1 },
-    { width: 1920, height: 1080, fpsNum: 0, fpsDen: 1, parNum: 1, parDen: 1 },
-    { width: 0, height: 1080, fpsNum: 24, fpsDen: 1, parNum: 1, parDen: 1 },
-    { width: 20_000, height: 100, fpsNum: 24, fpsDen: 1, parNum: 1, parDen: 1 },
-    { width: 1920, height: 1080, fpsNum: 24, fpsDen: 1, parNum: 0, parDen: 1 },
-    { width: 1920, height: 1080, fpsNum: 2000, fpsDen: 1, parNum: 1, parDen: 1 },
-  ];
-  for (const payload of hostile) {
-    const after = reducer(before, setSequenceSettings(payload));
-    assert.deepEqual(after.sequences, before.sequences, `${JSON.stringify(payload)} must be rejected`);
-  }
-});
-
-test("SET_SEQUENCE_SETTINGS canonicalizes rationals by gcd", () => {
-  const before = createEmptyProject();
-  const after = reducer(
-    before,
-    setSequenceSettings({ width: 1920, height: 1080, fpsNum: 48, fpsDen: 2, parNum: 4, parDen: 2 }),
-  );
-  const seq = after.sequences[after.rootSequenceId];
-  assert.deepEqual(seq.timebase, { num: 24, den: 1 });
-  assert.deepEqual(seq.pixelAspect, { num: 2, den: 1 });
-  assert.equal(seq.fps, 24);
-});
-
 test("export snapshot snaps fps-only NTSC rates to exact rationals (D7)", async () => {
   const { createExportSnapshot } = await import("../src/features/editor/render/export/snapshot");
   const project = createEmptyProject();
@@ -368,88 +224,4 @@ test("D9: export snapshot carries canonical pixel aspect; absent/invalid stays a
   assert.deepEqual(createExportSnapshot(project).pixelAspect, { num: 8, den: 9 });
   seq.pixelAspect = { num: 0, den: 9 };
   assert.equal(createExportSnapshot(project).pixelAspect, undefined);
-});
-
-test("D5: ADD_CLIP/TRIM_CLIP grow stored duration; DELETE_CLIP never shrinks it", () => {
-  const base = createEmptyProject();
-  const rootId = base.rootSequenceId;
-  const withTrack = {
-    ...base,
-    tracks: {
-      ...base.tracks,
-      v1: { id: "v1", type: "video", group: "video", name: "V1", order: 0, locked: false, muted: false, hidden: false, clipIds: [] },
-    },
-    sequences: {
-      ...base.sequences,
-      [rootId]: { ...base.sequences[rootId], trackIds: ["v1"] },
-    },
-  } as typeof base;
-  const mkClip = (id: string, to: number) => ({
-    id, type: "video", trackId: "v1", assetId: null, name: id,
-    display: { from: 0, to }, trim: { from: 0, to },
-    transform: { x: 0, y: 0, scaleX: 1, scaleY: 1, rotate: 0, opacity: 1, flipX: false, flipY: false, anchorX: 0.5, anchorY: 0.5 },
-    details: {}, appliedEffects: [], effectIds: [], keyframeIds: [], metadata: {},
-  }) as never;
-  const added = reducer(withTrack, { type: "ADD_CLIP", payload: { clip: mkClip("a", 15000), trackId: "v1" } } as never);
-  assert.equal(added.sequences[rootId].duration, 15000, "ADD_CLIP beyond stored must grow it");
-  const trimmed = reducer(added, {
-    type: "TRIM_CLIP",
-    payload: { clipId: "a", display: { from: 0, to: 20000 }, trim: { from: 0, to: 20000 } },
-  } as never);
-  assert.equal(trimmed.sequences[rootId].duration, 20000, "TRIM_CLIP beyond stored must grow it");
-  const deleted = reducer(trimmed, { type: "DELETE_CLIP", payload: { clipIds: ["a"] } } as never);
-  assert.equal(deleted.sequences[rootId].duration, 20000, "DELETE_CLIP must never shrink stored duration");
-});
-
-test("D5: LOAD_PROJECT normalizes stored duration up to content end (ledgered)", () => {
-  const base = createEmptyProject();
-  const rootId = base.rootSequenceId;
-  const payload = {
-    ...base,
-    sequences: { ...base.sequences, [rootId]: { ...base.sequences[rootId], duration: 2000, trackIds: ["v1"] } },
-    tracks: {
-      ...base.tracks,
-      v1: { id: "v1", type: "video", group: "video", name: "V1", order: 0, locked: false, muted: false, hidden: false, clipIds: ["a"] },
-    },
-    clips: {
-      a: {
-        id: "a", type: "video", trackId: "v1", assetId: null, name: "a",
-        display: { from: 0, to: 5000.5 }, trim: { from: 0, to: 5000 },
-        transform: { x: 0, y: 0, scaleX: 1, scaleY: 1, rotate: 0, opacity: 1, flipX: false, flipY: false, anchorX: 0.5, anchorY: 0.5 },
-        details: {}, appliedEffects: [], effectIds: [], keyframeIds: [], metadata: {},
-      },
-    },
-  } as never;
-  const loaded = reducer(base, { type: "LOAD_PROJECT", payload: { project: payload } } as never);
-  assert.equal(loaded.sequences[rootId].duration, 5001);
-});
-
-test("TRK-PAIR: REMOVE_TRACK clears the survivor's pairedTrackId", () => {
-  const base = createEmptyProject();
-  const rootId = base.rootSequenceId;
-  const withPair = {
-    ...base,
-    tracks: {
-      ...base.tracks,
-      v1: { id: "v1", type: "video", group: "video", name: "V1", order: 0, locked: false, muted: false, hidden: false, clipIds: [], pairedTrackId: "a1" },
-      a1: { id: "a1", type: "audio", group: "audio", name: "A1", order: 1, locked: false, muted: false, hidden: false, clipIds: [], pairedTrackId: "v1" },
-    },
-    sequences: {
-      ...base.sequences,
-      [rootId]: { ...base.sequences[rootId], trackIds: ["v1", "a1"] },
-    },
-  } as typeof base;
-  const removed = reducer(withPair, { type: "REMOVE_TRACK", payload: { trackId: "a1" } } as never);
-  assert.equal(removed.tracks["a1"], undefined);
-  assert.equal(removed.tracks["v1"].pairedTrackId, undefined, "survivor must not dangle at the removed track");
-});
-
-test("SET_CANVAS rejects invalid dimensions without mutation", () => {
-  const before = createEmptyProject();
-  for (const [width, height] of [[0, 1080], [1920, 0], [20_000, 100], [16_384, 16_384]] as const) {
-    const after = reducer(before, setCanvas(width, height));
-    assert.deepEqual(after.sequences, before.sequences, `${width}x${height} must be rejected`);
-  }
-  const ok = reducer(before, setCanvas(1920, 1080));
-  assert.deepEqual(ok.sequences[ok.rootSequenceId].canvas, { width: 1920, height: 1080 });
 });

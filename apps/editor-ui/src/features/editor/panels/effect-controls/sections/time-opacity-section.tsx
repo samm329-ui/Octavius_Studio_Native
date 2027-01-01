@@ -2,9 +2,7 @@ import React from "react";
 import { EffectSection } from "../../components/effect-section";
 import { PropertyRow } from "../../effect-controls-panel";
 import MaskEditor from "../../../control-item/common/mask-editor";
-import { engineStore } from "../../../engine/engine-core";
-import { planClipSpeedEdit } from "../../../engine/clip-speed-edit";
-import { dispatchEditorCommands } from "../../../bridge/dispatch-facade";
+import { dispatchEditorCommand } from "../../../bridge/dispatch-facade";
 import type { Clip, ClipMasks } from "../../../engine/engine-core";
 
 import {
@@ -95,8 +93,9 @@ export const OpacitySection: React.FC<OpacityTimeSectionProps> = ({
           unit="%"
           currentTimeMs={clipLocalTime}
           onChange={(v) => {
-            const commands = planClipSpeedEdit(engineStore.getState(), selectedClipIds, v);
-            if (commands.length) void dispatchEditorCommands(commands);
+            if (Number.isFinite(v)) void dispatchEditorCommand({
+              type: "SET_CLIP_SPEED", payload: { clipIds: selectedClipIds, speed: v },
+            });
           }}
         />
         <div className="mt-2 pt-2 border-t border-border/30">

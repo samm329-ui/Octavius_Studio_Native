@@ -1,4 +1,4 @@
-import { engineStore, updateDetails } from "@/features/editor/engine";
+import { updateDetails } from "@/features/editor/engine";
 import { ANIMATIONS } from "@/features/editor/panels/animation-gallery-panel";
 /**
  * Text & caption animation tools — exposes the animation gallery system
@@ -9,7 +9,7 @@ import { tool, zodSchema } from "ai";
 import { z } from "zod";
 import { requiresApproval } from "./approval-policy";
 import { resolutionError, resolveClipStrict } from "./resolve";
-import { dispatchEditorCommand } from "@/features/editor/bridge/dispatch-facade";
+import { dispatchEditorCommand } from "@/features/editor/ai/runtime/scoped-dispatch";
 
 export const ANIM_KEYS = ANIMATIONS.map((a) => a.key);
 
@@ -50,25 +50,21 @@ export function buildAnimationTools() {
 							out: null,
 							loop: null,
 						};
-				void dispatchEditorCommand(
+				const applied = await dispatchEditorCommand(
 					updateDetails(r.match.id, {
 						animations,
 						perWordStaggerMs: staggerMs ?? item?.defaultStaggerMs ?? 40,
 						animDurationMs: durationMs ?? item?.defaultDurationMs ?? 250,
 					}),
 				);
-				const d = engineStore.getState().clips[r.match.id].details as any;
 				return {
-					ok: true,
-					verified: Boolean(
-						d.animations?.in?.name === animation ||
-							d.animations?.loop?.name === animation,
-					),
+					ok: applied === true,
+					verified: applied === true,
 					clipId: r.match.id,
 					animation,
 					loop: Boolean(item?.loop),
-					durationMs: d.animDurationMs,
-					staggerMs: d.perWordStaggerMs,
+					durationMs: durationMs ?? item?.defaultDurationMs ?? 250,
+					staggerMs: staggerMs ?? item?.defaultStaggerMs ?? 40,
 				};
 			},
 		}),
@@ -103,10 +99,10 @@ export function buildAnimationTools() {
 					patch.animatedWordIndices = animatedWordIndices;
 				if (!Object.keys(patch).length)
 					return { ok: false, error: "Nothing to change." };
-				void dispatchEditorCommand(updateDetails(r.match.id, patch));
+				const applied = await dispatchEditorCommand(updateDetails(r.match.id, patch));
 				return {
-					ok: true,
-					verified: true,
+					ok: applied === true,
+					verified: applied === true,
 					clipId: r.match.id,
 					updated: Object.keys(patch),
 				};
@@ -122,15 +118,14 @@ export function buildAnimationTools() {
 				const r = resolveClipStrict(clipId);
 				if (r.status === "ambiguous") return resolutionError(r, "clips");
 				if (!r.match) return { ok: false, error: "Clip not found." };
-				void dispatchEditorCommand(
+				const applied = await dispatchEditorCommand(
 					updateDetails(r.match.id, {
 						animations: { in: null, out: null, loop: null },
 					}),
 				);
-				const d = engineStore.getState().clips[r.match.id].details as any;
 				return {
-					ok: true,
-					verified: !d.animations?.in && !d.animations?.loop,
+					ok: applied === true,
+					verified: applied === true,
 					clipId: r.match.id,
 				};
 			},

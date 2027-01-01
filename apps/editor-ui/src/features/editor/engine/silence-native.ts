@@ -23,7 +23,7 @@ import {
 } from "../bridge/native-audio-analysis-client";
 import { NativeAudioUnsupportedError } from "../bridge/native-audio-errors";
 import { engineStore, type Clip } from "./engine-core";
-import { clipIsReversed, clipSourceRate } from "./trim-logic";
+import { clipIsReversed, clipSourceRate } from "./clip-source-time";
 import { getProjectSwitchGeneration, isProjectSwitchInProgress } from "../bridge/project-switch";
 import { stableEditJson } from "../bridge/dispatch-facade";
 import {

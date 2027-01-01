@@ -1,7 +1,6 @@
 import { tool, zodSchema } from "ai";
 import { z } from "zod";
 import {
-  engineStore,
   updateTransform,
   updateDetails,
   setVolume,
@@ -9,7 +8,8 @@ import {
 } from "@/features/editor/engine";
 import { resolveClipStrict, resolutionError } from "./resolve";
 import { requiresApproval } from "./approval-policy";
-import { dispatchEditorCommand } from "@/features/editor/bridge/dispatch-facade";
+import { dispatchEditorCommands } from "@/features/editor/ai/runtime/scoped-dispatch";
+import type { EditorCommand } from "@/features/editor/engine/engine-core";
 
 export function buildTransformTools() {
   return {
@@ -50,6 +50,7 @@ export function buildTransformTools() {
         if (r.status === "ambiguous") return resolutionError(r, "clips");
         if (!r.match) return { ok: false, error: "Clip not found." };
         const id = r.match.id;
+        const commands: EditorCommand[] = [];
 
         const transformPatch: Record<string, unknown> = {};
         if (x !== undefined) transformPatch.x = x;
@@ -66,7 +67,7 @@ export function buildTransformTools() {
         if (anchorX !== undefined) transformPatch.anchorX = anchorX;
         if (anchorY !== undefined) transformPatch.anchorY = anchorY;
         if (Object.keys(transformPatch).length) {
-          void dispatchEditorCommand(updateTransform(id, transformPatch as never));
+          commands.push(updateTransform(id, transformPatch as never));
         }
 
         // Flip + crop + adjustments + timeRemap live on details (the renderer reads details.flipX/Y).
@@ -85,7 +86,7 @@ export function buildTransformTools() {
         if (fadeInMs !== undefined) detailsPatch.fadeInMs = fadeInMs;
         if (fadeOutMs !== undefined) detailsPatch.fadeOutMs = fadeOutMs;
         if (Object.keys(detailsPatch).length) {
-          void dispatchEditorCommand(updateDetails(id, detailsPatch));
+          commands.push(updateDetails(id, detailsPatch));
         }
 
         // Engine stores volume 0-100 in details.volume (see setVolume; the
@@ -94,15 +95,16 @@ export function buildTransformTools() {
         let volumeApplied: number | undefined;
         if (volume !== undefined) {
           const percent = Math.max(0, Math.min(100, volume * 100));
-          void dispatchEditorCommand(setVolume(id, percent));
+          commands.push(setVolume(id, percent));
           volumeApplied = percent;
         }
-        if (playbackRate !== undefined) void dispatchEditorCommand(setPlaybackRate(id, playbackRate));
+        if (playbackRate !== undefined) commands.push(setPlaybackRate(id, playbackRate));
 
-        const after = engineStore.getState().clips[id];
+        if (!commands.length) return { ok: false, error: "No clip properties were supplied." };
+        const applied = await dispatchEditorCommands(commands);
         return {
-          ok: true,
-          verified: Boolean(after),
+          ok: applied === true,
+          verified: applied === true,
           clipId: id,
           changes: {
             ...transformPatch,

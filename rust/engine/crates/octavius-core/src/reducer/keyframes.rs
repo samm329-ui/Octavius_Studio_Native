@@ -439,6 +439,47 @@ pub(crate) fn clone_keyframes_for_clip(project: &mut Project, source_id: &str, c
 /// Merge `property -> track` into the clip's keyframe bag in one step. Returns
 /// false only when the payload carries nothing to write, so the caller can
 /// report "not applied" without touching history.
+pub(crate) fn valid_authored_track(project: &Project, clip_id: &str, property: &str, track: &Value) -> bool {
+    let Some(clip) = project.clips.get(clip_id) else { return false; };
+    let Some(obj) = track.as_object() else { return false; };
+    if property.is_empty() || obj.get("property").and_then(Value::as_str).is_some_and(|p| p != property) {
+        return false;
+    }
+    let effect = if let Some(rest) = property.strip_prefix("effect.") {
+        let Some((id, param)) = rest.split_once('.') else { return false; };
+        let effect = clip.applied_effects.iter().find(|e| e.id == id).or_else(|| {
+            let src = clip.details.get("src").and_then(Value::as_str)?;
+            project.clips.values().filter(|other|
+                other.details.get("src").and_then(Value::as_str) == Some(src)
+            ).flat_map(|other| other.applied_effects.iter()).find(|e| e.id == id)
+        });
+        let Some(effect) = effect else { return false; };
+        Some((effect, param))
+    } else { None };
+    let Some(keys) = obj.get("keyframes").and_then(Value::as_array) else { return false; };
+    let value_type = obj.get("valueTypeName").and_then(Value::as_str);
+    keys.iter().all(|key| {
+        let Some(time) = key.get("time").and_then(Value::as_f64) else { return false; };
+        let Some(value) = key.get("value") else { return false; };
+        if !time.is_finite() || time < 0.0 || value.is_null() { return false; }
+        let typed = match value_type {
+            Some("number") => value.as_f64().is_some_and(f64::is_finite),
+            Some("boolean") => value.is_boolean(),
+            Some("color" | "enum") => value.is_string(),
+            Some(_) => false,
+            None => true,
+        };
+        let numeric_property = crate::keyframes::BUILTIN_PROPERTIES.iter().any(|p| p.id == property)
+            || matches!(property, "transform.x" | "transform.y" | "transform.scaleX" | "transform.scaleY"
+                | "transform.rotate" | "transform.opacity" | "transform.anchorX" | "transform.anchorY");
+        let boolean_property = matches!(property, "transform.flipX" | "transform.flipY");
+        typed && (!numeric_property || value.as_f64().is_some_and(f64::is_finite))
+            && (!boolean_property || value.is_boolean()) && effect.is_none_or(|(e, param)| {
+            crate::effects::validate_param_patch(&e.kind, &serde_json::json!({(param): value})).is_ok()
+        })
+    })
+}
+
 pub(crate) fn apply_keyframe_track_batch(
     project: &mut Project,
     clip_id: &str,
@@ -447,7 +488,7 @@ pub(crate) fn apply_keyframe_track_batch(
     let Some(next) = tracks.as_object() else {
         return false;
     };
-    if next.is_empty() {
+    if next.is_empty() || next.iter().any(|(property, track)| !valid_authored_track(project, clip_id, property, track)) {
         return false;
     }
     let entry = project

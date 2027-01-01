@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { createEditorDispatcher } from "../src/features/editor/bridge/dispatch-facade";
-import { createEmptyProject, reducer, type EditorCommand } from "../src/features/editor/engine/engine-core";
+import { createEmptyProject, type EditorCommand } from "../src/features/editor/engine/engine-core";
 import { clearAll, setCanvas, setFps } from "../src/features/editor/engine/commands";
 import { loadProjectFromStorage, PROJECT_STORAGE_KEY, saveProjectToStorage } from "../src/features/editor/layout/editor-storage";
 import { NewProjectDialog } from "../src/features/editor/menu-adoption/dialogs";
@@ -32,61 +32,34 @@ function withMemoryStorage<T>(run: (storage: Storage) => T): T {
 	}
 }
 
-test("accepted names update the project and mirror one trimmed native command", async () => {
-	let project = createEmptyProject();
+test("accepted names send one trimmed native command", async () => {
 	const native: EditorCommand[] = [];
 	let pending: Promise<boolean | null> | null = null;
-	const dispatch = createEditorDispatcher(
-		(command) => { project = reducer(project, command); },
-		{
-			isShell: () => true,
-			isAuthority: () => false,
-			router: { dispatch: async (command) => { native.push(command); return true; } },
-			reportError: () => undefined,
-		},
-	);
-	const send = (command: EditorCommand) => { pending = dispatch(command); };
-
-	assert.equal(acceptProjectName("  Customer Cut  ", send), true);
-	assert.equal(project.name, "Customer Cut");
-	assert.equal(await pending, true);
-	assert.equal(native.length, 1);
-	assert.deepEqual(native[0], { type: "SET_PROJECT_NAME", payload: { name: "Customer Cut" } });
-
-	assert.equal(acceptProjectName(" \t ", send), false);
-	assert.equal(project.name, "Customer Cut");
-	assert.equal(native.length, 1, "invalid names must not reach native state");
-});
-
-test("new project and settings names survive autosave, reload and a second rename", () => {
-	withMemoryStorage((storage) => {
-		let project = createEmptyProject();
-		const dispatch = (command: EditorCommand) => { project = reducer(project, command); };
-		dispatch(clearAll());
-		dispatch(setCanvas(1280, 720));
-		dispatch(setFps(25));
-		assert.equal(acceptProjectName("  First Cut  ", dispatch), true);
-		assert.equal(project.name, "First Cut");
-		assert.equal(project.sequences[project.rootSequenceId].canvas.width, 1280);
-		assert.deepEqual(saveProjectToStorage(project), { ok: true });
-		assert.equal(JSON.parse(storage.getItem(PROJECT_STORAGE_KEY) ?? "{}").name, "First Cut");
-
-		project = loadProjectFromStorage();
-		assert.equal(project.name, "First Cut");
-		assert.equal(acceptProjectName("Second Cut", dispatch), true);
-		assert.deepEqual(saveProjectToStorage(project), { ok: true });
-		project = loadProjectFromStorage();
-		assert.equal(project.name, "Second Cut");
-		assert.equal(JSON.parse(storage.getItem(PROJECT_STORAGE_KEY) ?? "{}").name, "Second Cut");
+	const dispatch = createEditorDispatcher(() => {
+		throw new Error("Content must not execute locally");
+	}, {
+		isShell: () => true, isAuthority: () => true,
+		router: { dispatch: async (command) => { native.push(command); return true; } },
+		reportError: () => undefined,
 	});
+	const send = (command: EditorCommand) => { pending = dispatch(command); };
+	assert.equal(acceptProjectName("  Customer Cut  ", send), true);
+	assert.equal(await pending, true);
+	assert.deepEqual(native, [{ type: "SET_PROJECT_NAME", payload: { name: "Customer Cut" } }]);
+	assert.equal(acceptProjectName(" \t ", send), false);
+	assert.equal(native.length, 1);
 });
 
-test("Navbar label renders the canonical name passed from project state", () => {
-	const project = reducer(createEmptyProject(), { type: "SET_PROJECT_NAME", payload: { name: "Daily Review" } });
-	const html = renderToStaticMarkup(createElement(ProjectNameLabel, { name: project.name }));
-	assert.match(html, /data-project-name=""/);
-	assert.match(html, /Daily Review/);
-	assert.doesNotMatch(html, /Untitled video/);
+test("project names survive storage and render in the navbar", () => {
+	withMemoryStorage((storage) => {
+		const project = { ...createEmptyProject(), name: "Daily Review" };
+		assert.deepEqual(saveProjectToStorage(project), { ok: true });
+		assert.equal(loadProjectFromStorage().name, "Daily Review");
+		assert.equal(JSON.parse(storage.getItem(PROJECT_STORAGE_KEY) ?? "{}").name, "Daily Review");
+		const html = renderToStaticMarkup(createElement(ProjectNameLabel, { name: project.name }));
+		assert.match(html, /data-project-name=""/);
+		assert.match(html, /Daily Review/);
+	});
 });
 
 test("project settings rejects a whitespace-only name before confirmation", () => {

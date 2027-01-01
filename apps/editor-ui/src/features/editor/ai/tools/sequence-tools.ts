@@ -9,7 +9,7 @@ import {
 } from "@/features/editor/engine";
 import { requiresApproval } from "./approval-policy";
 import { driveNativeTransport } from "@/features/editor/player/native-transport-driver";
-import { dispatchEditorCommand } from "@/features/editor/bridge/dispatch-facade";
+import { dispatchEditorCommand } from "@/features/editor/ai/runtime/scoped-dispatch";
 
 export function buildSequenceTools() {
   return {
@@ -24,8 +24,8 @@ export function buildSequenceTools() {
       ),
       needsApproval: requiresApproval("set_canvas_size"),
       execute: async ({ width, height }) => {
-        void dispatchEditorCommand(setCanvas(width, height));
-        return { ok: true, verified: true, width, height };
+        const applied = await dispatchEditorCommand(setCanvas(width, height));
+        return { ok: applied === true, verified: applied === true, width, height };
       },
     }),
 
@@ -36,8 +36,8 @@ export function buildSequenceTools() {
       ),
       needsApproval: requiresApproval("set_fps"),
       execute: async ({ fps }) => {
-        void dispatchEditorCommand(setFps(fps));
-        return { ok: true, verified: true, fps };
+        const applied = await dispatchEditorCommand(setFps(fps));
+        return { ok: applied === true, verified: applied === true, fps };
       },
     }),
 
@@ -60,8 +60,8 @@ export function buildSequenceTools() {
           if (!upload) return { ok: false, error: `No media asset named "${value}" — use a fileName from get_media_assets.` };
           resolved = upload.url ?? upload.src ?? value;
         }
-        void dispatchEditorCommand(setBackground({ type, value: resolved }));
-        return { ok: true, verified: true, type, value: resolved };
+        const applied = await dispatchEditorCommand(setBackground({ type, value: resolved }));
+        return { ok: applied === true, verified: applied === true, type, value: resolved };
       },
     }),
 

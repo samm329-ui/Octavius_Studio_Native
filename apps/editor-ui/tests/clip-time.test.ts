@@ -40,7 +40,7 @@ import { fileURLToPath } from "node:url";
 
 import { engineStore } from "../src/features/editor/engine/engine-core";
 import type { Clip } from "../src/features/editor/engine/engine-core";
-import { addClip, setPlayhead } from "../src/features/editor/engine/commands";
+import { setPlayhead } from "../src/features/editor/engine/commands";
 import { getClipLocalTimeMs, getTimelineTimeMs } from "../src/features/editor/engine/clip-time";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -75,7 +75,8 @@ function seedClip(from: number, durationMs = 10_000): string {
     effectIds: [],
     keyframeIds: [],
   };
-  engineStore.dispatch(addClip(clip, trackId));
+  const project = engineStore.getState();
+  engineStore.replaceProjection({ ...project, clips: { ...project.clips, [id]: clip } });
   return id;
 }
 

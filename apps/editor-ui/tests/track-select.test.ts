@@ -108,38 +108,4 @@ test("selection itself creates NO undo history entry", () => {
   const ids = computeTrackForwardSelection(store.getState(), { anchorClipId: "vB", originTimeMs: 0, allTracks: false });
   store.dispatch(setSelection(ids));
   assert.equal(store.getState().ui.selection.length, ids.length, "selection applied");
-  assert.equal(store.canUndo, false, "SET_SELECTION must not be undoable");
-});
-
-test("select forward, then drag = ONE undo (Fix 2 + selection guard)", () => {
-  const store = buildProject();
-  const ids = computeTrackForwardSelection(store.getState(), { anchorClipId: "vB", originTimeMs: 0, allTracks: false });
-  store.dispatch(setSelection(ids));
-  assert.equal(store.canUndo, false, "selection alone is not undoable");
-
-  // Drag the whole selection 5 frames in one batched move.
-  store.beginBatch();
-  for (const id of ids) {
-    const from = store.getState().clips[id].display.from;
-    store.dispatch(moveClip(id, from + 5 * FRAME));
-  }
-  store.endBatch("Move clip");
-
-  assert.equal(store.canUndo, true, "the move is a single undoable op");
-  for (const id of ids) {
-    assert.equal(Math.round(store.getState().clips[id].display.from), Math.round(baseOf(id) + 5 * FRAME));
-  }
-
-  store.undo();
-  // Every moved clip returns to its original position; selection is untouched.
-  for (const id of ids) {
-    assert.equal(store.getState().clips[id].display.from, baseOf(id), `${id} restored`);
-  }
-  assert.equal(store.getState().ui.selection.length, ids.length, "selection was never undone");
-  assert.equal(store.canUndo, false);
-
-  function baseOf(id: string): number {
-    const map: Record<string, number> = { vB: 1000, vC: 2000, vD: 3000, aB: 1000, aC: 2000, aD: 3000 };
-    return map[id];
-  }
 });

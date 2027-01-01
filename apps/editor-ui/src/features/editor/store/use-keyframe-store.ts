@@ -23,27 +23,16 @@ import {
   Keyframe,
   InterpolationType,
   KeyValue,
-  addKeyframe as addKf,
-  removeKeyframe as removeKf,
-  moveKeyframe as moveKf,
-  updateKeyframeValue as updateKfValue,
-  updateKeyframeInterpolation as updateKfInterp,
-  updateKeyframeHandle as updateKfHandle,
   sampleKeyframeTrack,
   copyKeyframes as copyKfs,
-  pasteKeyframes as pasteKfs,
   snapKeyframeTime,
-  updateKeyframePreset as updateKfPreset,
   type CopiedKeyframe,
   type EasingPresetRef,
 } from "../engine/keyframe-engine";
 import { engineStore } from "../engine";
-import { setKeyframeTrack, removeKeyframeTrack, removeKeyframeTracks, clearKeyframesForClip } from "../engine/commands";
-import { nativeContentRouter } from "../bridge/native-content-driver";
+import { removeKeyframeTrack, removeKeyframeTracks, clearKeyframesForClip } from "../engine/commands";
 import { createGestureBatch } from "../bridge/native-gesture-batch";
-import { isNativeShell } from "../bridge/native-event-bridge";
 import { dispatchEditorCommand } from "../bridge/dispatch-facade";
-import { isNativeAuthority } from "../bridge/native-authority";
 import { syncAudioClipKeyframes } from "../bridge/audio-param-sync";
 import {
   BUILTIN_PROPERTIES,
@@ -174,16 +163,19 @@ export function hydrateFromProject(keyframesByClip: Record<string, ClipKeyframes
   const next = keyframesByClip ?? {};
   _keyframesByClip = next;
   markOurs(next);
-  // A project swap invalidates any half-finished paste; carrying a clipboard
-  // from a previous project would insert foreign keyframes by stale atTimeMs.
-  _clipboard = null;
   emitChange();
 }
+
+let clipboardProjectId = engineStore.getState().id;
 
 // Subscribe once. Every engine mutation flows through here; the two identity
 // checks make normal playback/editing free while undo/load stay correct.
 engineStore.subscribe(
   (state) => {
+    if (state.id !== clipboardProjectId) {
+      clipboardProjectId = state.id;
+      _clipboard = null;
+    }
     const engineKf = (state as { keyframesByClip?: Record<string, ClipKeyframes> }).keyframesByClip;
     if (!engineKf) return;
     if (_ours !== null && engineKf === _ours) return;
@@ -208,164 +200,16 @@ export function sampleValueDirect(
   return sampleKeyframeTrack(track, timeMs);
 }
 
-function getOrCreateTrack(
-  clipKeyframes: ClipKeyframes,
-  property: PropertyId
-): KeyframeTrack {
-  return (
-    clipKeyframes[property] ?? {
-      property,
-      keyframes: [],
-      defaultValue: getDefaultValue(property),
-    }
-  );
+// Edit commands are executed by Rust. The subscription above adopts the
+// resulting native projection; empty tracks remain temporary panel state.
+function editKeyframe(clipId: string, property: PropertyId, keyframeId: string | undefined,
+  patch: Record<string, unknown>, timeMs?: number): void {
+  void dispatchEditorCommand({
+    type: "EDIT_KEYFRAME",
+    payload: { clipId, property, keyframeId, timeMs, patch, defaultValue: keyframeId ? undefined : getDefaultValue(property) },
+  });
 }
 
-/** Report a native mirror failure without breaking the local edit (Lock 7). */
-function reportMirrorError(where: string) {
-  return (error: unknown) => {
-    console.error(`[keyframe-store] native ${where} mirror failed`, error);
-  };
-}
-
-/** Read one key back from an updated track (per-key native legs need it). */
-function trackKey(track: KeyframeTrack | undefined, id: string) {
-  return track?.keyframes.find((k) => k.id === id);
-}
-
-/**
- * EA-05 recovery for a failed per-key native leg: put the pre-op track back
- * — but ONLY when the singleton still holds exactly the track this op
- * installed. The identity check is the rapid-edit guard: a newer op on the
- * same track replaces the object, so a late failure from an older op can
- * never overwrite a newer (possibly successful) edit. If the newer op also
- * failed, its own recovery restores this op's `applied` track first, and
- * this op's check then passes and restores its own `previous` — the chain
- * unwinds in order. Runs at most once per failed op: promise settlement
- * handlers are mutually exclusive.
- */
-function rollbackKeyframeTrack(
-  clipId: string,
-  property: PropertyId,
-  restore: { previous: KeyframeTrack; applied: KeyframeTrack } | undefined,
-): void {
-  if (!restore) return;
-  if (_keyframesByClip[clipId]?.[property] !== restore.applied) return;
-  _keyframesByClip = {
-    ..._keyframesByClip,
-    [clipId]: { ..._keyframesByClip[clipId], [property]: restore.previous },
-  };
-  emitChange();
-  syncToEngine(clipId, property, true);
-}
-
-/**
- * Mirror one per-key edit natively (plan V2 Phase 5). The local leg already
- * ran via syncToEngine; this is the fire-and-forget native leg over the
- * matching octavius_keyframe_* endpoint. Whole-track ops (handles, presets,
- * enable/disable, clip removal) have no per-key native counterpart and ride
- * SET_KEYFRAME_TRACK-family commands through the dispatch facade instead.
- *
- * EA-05: every outcome is handled. `true` keeps the optimistic edit;
- * `false` (declined) and in-shell `null` (not sent) roll the track back via
- * `restore`; a rejection reports and rolls back the same way. Off-shell
- * `null` is the web build's local-only contract and is ignored.
- */
-function mirrorKeyframeOp(
-  leg: "add" | "remove" | "move" | "update",
-  clipId: string,
-  property: PropertyId,
-  key?: { id: string; time: number; value: KeyValue; interpolation: InterpolationType },
-  restore?: { previous: KeyframeTrack; applied: KeyframeTrack },
-) {
-  const base = { clipId, property: property as string };
-  const pending = (() => {
-    switch (leg) {
-      case "add":
-        if (!key) return null;
-        return nativeContentRouter.keyframeAdd({
-          ...base,
-          timeMs: key.time,
-          value: key.value,
-          interpolation: key.interpolation,
-          keyframeId: key.id,
-        });
-      case "remove":
-        if (!key) return null;
-        return nativeContentRouter.keyframeRemove({ ...base, keyframeId: key.id });
-      case "move":
-        if (!key) return null;
-        return nativeContentRouter.keyframeMove({ ...base, keyframeId: key.id, timeMs: key.time });
-      case "update":
-        if (!key) return null;
-        return nativeContentRouter.keyframeUpdate({
-          ...base,
-          keyframeId: key.id,
-          value: key.value,
-          interpolation: key.interpolation,
-        });
-    }
-  })();
-  if (!pending) return;
-  void pending.then(
-    (result) => {
-      if (result === true) return;
-      if (result === null && !isNativeShell()) return; // web local-only
-      reportMirrorError(`keyframe-${leg}`)(
-        new Error(
-          `native keyframe-${leg} ${result === false ? "declined" : "did not apply"} (${clipId}.${property})`,
-        ),
-      );
-      rollbackKeyframeTrack(clipId, property, restore);
-    },
-    (error: unknown) => {
-      reportMirrorError(`keyframe-${leg}`)(error);
-      rollbackKeyframeTrack(clipId, property, restore);
-    },
-  );
-}
-
-/** Dispatch the updated track to the engine store (immediate, no closure issues) */
-function syncToEngine(clipId: string, property: PropertyId, localOnly = false) {
-  const track = _keyframesByClip[clipId]?.[property];
-  if (track) {
-    const command = setKeyframeTrack(clipId, property, track);
-    if (localOnly) {
-      // Per-key edits already mirror natively through the per-key endpoints.
-      // Crossing the whole track too would write the native store twice and
-      // cost two undo entries for one edit (K1). Local leg only; under native
-      // authority it is the same non-undoable optimistic preview the facade
-      // would apply.
-      engineStore.dispatch(command, { skipHistory: isNativeAuthority() });
-    } else {
-      // Facade-routed: the local leg applies synchronously and the SAME
-      // command crosses into the native store, so the native keyframe
-      // track can never lag behind the editor's.
-      void dispatchEditorCommand(command);
-    }
-    // Capture AFTER dispatch: the reducer produces a new keyframesByClip
-    // object; marking THAT as our last-pushed reference is what tells the
-    // hydration subscriber "this external-looking change was ours".
-    const s = engineStore.getState() as { keyframesByClip?: Record<string, ClipKeyframes> };
-    markOurs(s.keyframesByClip);
-
-    if (property === "volume" || property.startsWith("effect.")) {
-      syncAudioClipKeyframes(clipId, (s.keyframesByClip?.[clipId] ?? {}) as Record<string, unknown>);
-    }
-  }
-}
-
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
- * Undo batching â€” spec Â§27
- * A drag should produce ONE history entry:
- *   beginKeyframeEdit() â†’ transient updates â†’ endKeyframeEdit("reason")
- * â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
-
-// D10: the gesture must be ONE undo entry on BOTH stacks. The local batch
-// alone left the native store recording every pointer move as its own Rust
-// history entry (measured: 10 moves = 10 undo units unbatched, 1 batched),
-// so begin/end now also open/close the native transaction. A dedicated
-// instance keeps keyframe edits from closing another gesture's batch.
 const keyframeGestureBatch = createGestureBatch();
 
 export function beginKeyframeEdit(): void {
@@ -582,184 +426,44 @@ export function useKeyframeStore() {
   const keyframesByClip = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
   const addKeyframe = useCallback((
-    clipId: string,
-    property: PropertyId,
-    timeMs: number,
-    value: KeyValue,
-    interpolation: InterpolationType = "linear"
+    clipId: string, property: PropertyId, timeMs: number, value: KeyValue,
+    interpolation: InterpolationType = "linear",
   ) => {
-    const clipKFs = _keyframesByClip[clipId] ?? {};
-    const track = getOrCreateTrack(clipKFs, property);
-    const updated = addKf(track, { time: timeMs, value, interpolation });
-    _keyframesByClip = {
-      ..._keyframesByClip,
-      [clipId]: { ...clipKFs, [property]: updated },
-    };
-    emitChange();
-    syncToEngine(clipId, property, true);
-    // Per-key native leg (same-time replace: read the winning key back).
-    const created = updated.keyframes.find((k) => k.time === timeMs);
-    if (created) {
-      mirrorKeyframeOp("add", clipId, property, {
-        id: created.id,
-        time: created.time,
-        value: created.value,
-        interpolation: created.interpolation,
-      }, { previous: track, applied: updated });
-    }
+    editKeyframe(clipId, property, undefined, { value, interpolation }, timeMs);
   }, []);
 
-  const removeKeyframe = useCallback((
-    clipId: string,
-    property: PropertyId,
-    keyframeId: string
-  ) => {
-    const clipKFs = _keyframesByClip[clipId];
-    if (!clipKFs) return;
-    const track = clipKFs[property];
-    if (!track) return;
-    const updated = removeKf(track, keyframeId);
-    _keyframesByClip = {
-      ..._keyframesByClip,
-      [clipId]: { ...clipKFs, [property]: updated },
-    };
-    emitChange();
-    syncToEngine(clipId, property, true);
-    mirrorKeyframeOp("remove", clipId, property, {
-      id: keyframeId,
-      time: 0,
-      value: 0,
-      interpolation: "linear",
-    }, { previous: track, applied: updated });
+  const removeKeyframe = useCallback((clipId: string, property: PropertyId, keyframeId: string) => {
+    void dispatchEditorCommand({ type: "KEYFRAME_REMOVE", payload: { clipId, property, keyframeId } });
   }, []);
 
   const moveKeyframe = useCallback((
-    clipId: string,
-    property: PropertyId,
-    keyframeId: string,
-    newTimeMs: number
+    clipId: string, property: PropertyId, keyframeId: string, newTimeMs: number,
   ) => {
-    const clipKFs = _keyframesByClip[clipId];
-    if (!clipKFs) return;
-    const track = clipKFs[property];
-    if (!track) return;
-    const updated = moveKf(track, keyframeId, newTimeMs);
-    _keyframesByClip = {
-      ..._keyframesByClip,
-      [clipId]: { ...clipKFs, [property]: updated },
-    };
-    emitChange();
-    syncToEngine(clipId, property, true);
-    const moved = trackKey(updated, keyframeId);
-    if (moved) {
-      mirrorKeyframeOp("move", clipId, property, {
-        id: moved.id,
-        time: moved.time,
-        value: moved.value,
-        interpolation: moved.interpolation,
-      }, { previous: track, applied: updated });
-    }
+    editKeyframe(clipId, property, keyframeId, {}, newTimeMs);
   }, []);
 
   const updateKeyframeValue = useCallback((
-    clipId: string,
-    property: PropertyId,
-    keyframeId: string,
-    value: KeyValue
+    clipId: string, property: PropertyId, keyframeId: string, value: KeyValue,
   ) => {
-    const clipKFs = _keyframesByClip[clipId];
-    if (!clipKFs) return;
-    const track = clipKFs[property];
-    if (!track) return;
-    const updated = updateKfValue(track, keyframeId, value);
-    _keyframesByClip = {
-      ..._keyframesByClip,
-      [clipId]: { ...clipKFs, [property]: updated },
-    };
-    emitChange();
-    syncToEngine(clipId, property, true);
-    const edited = trackKey(updated, keyframeId);
-    if (edited) {
-      mirrorKeyframeOp("update", clipId, property, {
-        id: edited.id,
-        time: edited.time,
-        value: edited.value,
-        interpolation: edited.interpolation,
-      }, { previous: track, applied: updated });
-    }
+    editKeyframe(clipId, property, keyframeId, { value });
   }, []);
 
   const updateInterpolation = useCallback((
-    clipId: string,
-    property: PropertyId,
-    keyframeId: string,
-    interpolation: InterpolationType
+    clipId: string, property: PropertyId, keyframeId: string, interpolation: InterpolationType,
   ) => {
-    const clipKFs = _keyframesByClip[clipId];
-    if (!clipKFs) return;
-    const track = clipKFs[property];
-    if (!track) return;
-    const updated = updateKfInterp(track, keyframeId, interpolation);
-    _keyframesByClip = {
-      ..._keyframesByClip,
-      [clipId]: { ...clipKFs, [property]: updated },
-    };
-    emitChange();
-    syncToEngine(clipId, property, true);
-    const edited = trackKey(updated, keyframeId);
-    if (edited) {
-      mirrorKeyframeOp("update", clipId, property, {
-        id: edited.id,
-        time: edited.time,
-        value: edited.value,
-        interpolation: edited.interpolation,
-      }, { previous: track, applied: updated });
-    }
+    editKeyframe(clipId, property, keyframeId, { interpolation });
   }, []);
 
-  /**
-   * Drag one bezier handle of a keyframe (graph editor). The whole drag is
-   * wrapped by the caller in beginKeyframeEdit/endKeyframeEdit so it becomes
-   * ONE undo entry.
-   */
   const updateHandle = useCallback((
-    clipId: string,
-    property: PropertyId,
-    keyframeId: string,
-    side: "in" | "out",
-    dx: number,
-    dy: number
+    clipId: string, property: PropertyId, keyframeId: string, side: "in" | "out", dx: number, dy: number,
   ) => {
-    const clipKFs = _keyframesByClip[clipId];
-    if (!clipKFs) return;
-    const track = clipKFs[property];
-    if (!track) return;
-    const updated = updateKfHandle(track, keyframeId, side, dx, dy);
-    _keyframesByClip = {
-      ..._keyframesByClip,
-      [clipId]: { ...clipKFs, [property]: updated },
-    };
-    emitChange();
-    syncToEngine(clipId, property);
+    editKeyframe(clipId, property, keyframeId, side === "in" ? { inHandle: [dx, dy] } : { outHandle: [dx, dy] });
   }, []);
 
   const updatePreset = useCallback((
-    clipId: string,
-    property: PropertyId,
-    keyframeId: string,
-    preset: EasingPresetRef | null,
+    clipId: string, property: PropertyId, keyframeId: string, preset: EasingPresetRef | null,
   ) => {
-    const clipKFs = _keyframesByClip[clipId];
-    if (!clipKFs) return;
-    const track = clipKFs[property];
-    if (!track) return;
-    const updated = updateKfPreset(track, keyframeId, preset);
-    _keyframesByClip = {
-      ..._keyframesByClip,
-      [clipId]: { ...clipKFs, [property]: updated },
-    };
-    emitChange();
-    syncToEngine(clipId, property);
+    editKeyframe(clipId, property, keyframeId, { presetRef: preset });
   }, []);
 
   const getValue = useCallback((
@@ -869,15 +573,18 @@ export function useKeyframeStore() {
   ): number => {
     if (!_clipboard || _clipboard.keyframes.length === 0) return 0;
     if (!domainsCompatible(_clipboard.property, property)) return 0;
-    const clipKFs = _keyframesByClip[clipId] ?? {};
-    const track = getOrCreateTrack(clipKFs, property);
-    const updated = pasteKfs(track, _clipboard.keyframes, atTimeMs);
-    _keyframesByClip = {
-      ..._keyframesByClip,
-      [clipId]: { ...clipKFs, [property]: updated },
+    // Clipboard times are already relative to the first copied key. Native
+    // code assigns IDs, resolves collisions and applies the offset atomically.
+    const source: KeyframeTrack = {
+      property: _clipboard.property, defaultValue: getDefaultValue(property),
+      keyframes: _clipboard.keyframes.map((key, index) => ({
+        id: String(index), time: key.relTime, value: key.value, interpolation: key.interpolation,
+        handles: key.handles, incomingInterpolation: key.incomingInterpolation,
+        outgoingInterpolation: key.outgoingInterpolation, inHandle: key.inHandle,
+        outHandle: key.outHandle, presetRef: key.presetRef,
+      })),
     };
-    emitChange();
-    syncToEngine(clipId, property);
+    void dispatchEditorCommand({ type: "PASTE_KEYFRAME_TRACK", payload: { clipId, property, source, offsetMs: atTimeMs } });
     return _clipboard.keyframes.length;
   }, []);
 

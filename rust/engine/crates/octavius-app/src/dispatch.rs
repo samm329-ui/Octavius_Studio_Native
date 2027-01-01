@@ -32,6 +32,15 @@ pub(crate) struct BatchCheckpoint {
     audio_structural: bool,
 }
 
+/// A task checkpoint. Commands commit normally; rollback is permitted only
+/// while the native revision chain contains exclusively this scope's edits.
+#[derive(Debug)]
+pub(crate) struct EditScope {
+    pub before: Project,
+    pub history: History,
+    pub last: crate::dispatch_fenced::RevisionFence,
+}
+
 /// Engine store: project + undo history with TS-exact dispatch ordering.
 ///
 /// TS authority: `engine-core.ts` `EngineStore` — reducer no-change returns
@@ -51,6 +60,7 @@ pub struct Store {
     /// TS `hooks/use-effect-clipboard.ts` buffer: copies of copied effects.
     /// Pasting assigns FRESH ids and forces `enabled`, mirroring TS paste.
     pub effect_clipboard: Vec<AppliedEffect>,
+    pub(crate) edit_scopes: std::collections::HashMap<uuid::Uuid, EditScope>,
     pub(crate) batch_depth: usize,
     pub(crate) batch_before: Option<Project>,
     pub(crate) batch_checkpoints: Vec<BatchCheckpoint>,
@@ -95,6 +105,7 @@ impl Store {
             clipboard: Vec::new(),
             clipboard_keyframes: std::collections::HashMap::new(),
             effect_clipboard: Vec::new(),
+            edit_scopes: std::collections::HashMap::new(),
             batch_depth: 0,
             batch_before: None,
             batch_checkpoints: Vec::new(),
@@ -294,6 +305,7 @@ impl Store {
     pub(crate) fn dispatch_store_local(&mut self, cmd: &EditorCommand) -> Option<bool> {
         match cmd {
             EditorCommand::CopySelection { clipIds } => Some(self.copy_to_clipboard(clipIds)),
+            EditorCommand::PasteInsert { playheadMs } => Some(self.paste_insert(*playheadMs)),
             EditorCommand::PasteAtPlayhead { playheadMs } => {
                 Some(self.paste_from_clipboard(*playheadMs))
             }
@@ -387,6 +399,37 @@ impl Store {
         if !new_ids.is_empty() {
             self.dispatch(octavius_core::commands::set_selection(new_ids));
         }
+        self.end_batch();
+        true
+    }
+
+    /// Insert the native clipboard as one timeline block and one history entry.
+    pub fn paste_insert(&mut self, playhead_override: Option<f64>) -> bool {
+        if self.clipboard.is_empty() { return false; }
+        let at = playhead_override.unwrap_or(self.project.ui.playhead_time);
+        if !at.is_finite() || at < 0.0 || self.project.clips.values().any(|c|
+            c.display.from < at && c.display.to > at) { return false; }
+        let min = self.clipboard.iter().map(|c| c.display.from).fold(f64::INFINITY, f64::min);
+        let max = self.clipboard.iter().map(|c| c.display.to).fold(f64::NEG_INFINITY, f64::max);
+        let mut mappings = Vec::new();
+        let clips: Vec<_> = self.clipboard.iter().map(|src| {
+            let mut c = src.clone();
+            c.id = uuid::Uuid::new_v4().to_string();
+            c.display.from = at + src.display.from - min;
+            c.display.to = at + src.display.to - min;
+            c.link_group_id = None;
+            mappings.push((src.id.clone(), c.id.clone()));
+            c
+        }).collect();
+        self.begin_batch();
+        let applied = self.dispatch(EditorCommand::InsertClipBlock { clips, atMs: at, durationMs: max - min });
+        if !applied { self.cancel_batch(true); return false; }
+        for (old, new) in &mappings {
+            if let Some(tracks) = self.clipboard_keyframes.get(old).cloned() {
+                self.dispatch(EditorCommand::SetKeyframeTracks { clipId: new.clone(), tracks });
+            }
+        }
+        self.dispatch(EditorCommand::SetSelection { clipIds: mappings.into_iter().map(|(_, id)| id).collect() });
         self.end_batch();
         true
     }
@@ -735,6 +778,7 @@ impl Store {
     /// and the revision bumps so mirrors re-read unconditionally.
     pub fn replace_project(&mut self, project: Project) {
         self.project = project;
+        self.edit_scopes.clear();
         self.history = History::new();
         self.clipboard.clear();
         self.effect_clipboard.clear();
@@ -832,6 +876,7 @@ fn merge_clip_edits(edits: Vec<ClipEdit>) -> Option<ClipEdit> {
         }
         ClipEdit::Patch(first_patch) => {
             let mut clips = first_patch.clips;
+            let mut keyframes = first_patch.keyframes;
             let mut transitions = first_patch.transitions;
             let mut membership = first_patch.membership;
             let selection_before = first_patch.selection_before;
@@ -849,6 +894,8 @@ fn merge_clip_edits(edits: Vec<ClipEdit>) -> Option<ClipEdit> {
                 .enumerate()
                 .map(|(i, (id, _, _))| (id.clone(), i))
                 .collect();
+            let mut keyframe_index: HashMap<String, usize> = keyframes.iter().enumerate()
+                .map(|(i, (id, _, _))| (id.clone(), i)).collect();
             let mut moved: std::collections::HashSet<String> =
                 membership.iter().map(|m| m.clip_id.clone()).collect();
 
@@ -862,6 +909,15 @@ fn merge_clip_edits(edits: Vec<ClipEdit>) -> Option<ClipEdit> {
                         None => {
                             clip_index.insert(id.clone(), clips.len());
                             clips.push((id, before, after));
+                        }
+                    }
+                }
+                for (id, before, after) in patch.keyframes {
+                    match keyframe_index.get(&id) {
+                        Some(&i) => keyframes[i].2 = after,
+                        None => {
+                            keyframe_index.insert(id.clone(), keyframes.len());
+                            keyframes.push((id, before, after));
                         }
                     }
                 }
@@ -888,6 +944,7 @@ fn merge_clip_edits(edits: Vec<ClipEdit>) -> Option<ClipEdit> {
 
             Some(ClipEdit::Patch(octavius_core::history::ClipPatch {
                 clips,
+                keyframes,
                 transitions,
                 membership,
                 selection_before,
@@ -966,7 +1023,7 @@ mod tests {
     #[test]
     fn a_tracking_run_is_one_undo_entry() {
         use octavius_core::commands::set_keyframe_tracks;
-        let mut s = Store::new("t");
+        let mut s = seeded();
         let tracks = serde_json::json!({
             "mask.m1.a": { "keyframes": [{ "time": 0.0, "value": 1.0 }] },
             "mask.m1.b": { "keyframes": [{ "time": 0.0, "value": 0.0 }] },
@@ -976,7 +1033,7 @@ mod tests {
             "mask.m1.ty": { "keyframes": [{ "time": 0.0, "value": 7.0 }] },
         });
         let before = s.project.keyframes_by_clip.clone();
-        assert!(s.dispatch(set_keyframe_tracks("c1", tracks)));
+        assert!(s.dispatch(set_keyframe_tracks("a", tracks)));
         assert!(s.can_undo());
         assert!(s.undo());
         assert_eq!(s.project.keyframes_by_clip, before);
@@ -2247,8 +2304,8 @@ mod tests {
             clipId: "a".into(),
             property: "opacity".into(),
             track: serde_json::json!({ "keyframes": [
-                { "time": 100.0, "value": 1.0 },
-                { "time": 800.0, "value": 0.25 }
+                { "id": "k1", "time": 100.0, "value": 1.0 },
+                { "id": "k2", "time": 800.0, "value": 0.25 }
             ] }),
         }));
         assert!(s.dispatch(octavius_core::commands::apply_transition_with_id(
@@ -3162,5 +3219,52 @@ mod tests {
             s.project.keyframes_by_clip.get(&pasted_id).and_then(|v| v.get("opacity")).is_some(),
             "TL-N13: pasted clip must retain keyframe tracks"
         );
+    }
+
+    #[test]
+    fn paste_insert_fenced_is_one_undoable_native_edit() {
+        let mut store = seeded_two_lanes();
+        assert!(store.copy_to_clipboard(&["a".into()]));
+        let before = store.project.clone();
+        let receipt = store.dispatch_fenced(uuid::Uuid::new_v4(), store.fence(),
+            EditorCommand::PasteInsert { playheadMs: Some(1000.0) }).unwrap();
+        assert!(matches!(receipt.outcome, crate::dispatch_fenced::ReceiptOutcome::Committed));
+        let pasted = store.project.ui.selection[0].clone();
+        assert_ne!(pasted, "a");
+        assert_eq!(store.project.clips[&pasted].display.from, 1000.0);
+        assert_eq!(store.project.clips["b"].display.from, 3000.0);
+        let after = store.project.clone();
+        assert!(store.undo());
+        assert_eq!(store.project, before);
+        assert!(store.redo());
+        assert_eq!(store.project, after);
+    }
+
+    #[test]
+    fn animated_effect_gesture_restores_parameters_and_keyframes() {
+        use octavius_core::commands::EffectKeyframeEdit;
+        use octavius_core::model::AppliedEffect;
+        use serde_json::json;
+        let mut store = seeded_two_lanes();
+        assert!(store.dispatch(EditorCommand::ApplyEffect {
+            clipId: "a".into(), effect: AppliedEffect {
+                id: "fx".into(), kind: "brightness".into(), params: json!({"brightness": 100}), enabled: true,
+            },
+        }));
+        let before = store.project.clone();
+        store.begin_batch();
+        for value in [120, 140] {
+            assert!(store.dispatch(EditorCommand::UpdateEffectAt {
+                clipId: "a".into(), effectId: "fx".into(), params: json!({"brightness": value}),
+                keyframes: vec![EffectKeyframeEdit { clip_id: "a".into(),
+                    property: "effect.fx.brightness".into(), time_ms: 100.0, value: json!(value) }],
+            }));
+        }
+        store.end_batch();
+        let after = store.project.clone();
+        assert!(store.undo());
+        assert_eq!(store.project, before);
+        assert!(store.redo());
+        assert_eq!(store.project, after);
     }
 }

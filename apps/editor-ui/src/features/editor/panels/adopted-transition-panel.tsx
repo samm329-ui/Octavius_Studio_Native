@@ -30,11 +30,7 @@ import { selectActiveClip, selectClipAtPlayhead, selectSelectedTransition } from
 import { setDragData } from "@/components/shared/drag-data";
 import { applyTransition, setSelection } from "../engine/commands";
 import { engineStore, type Clip, type TransitionPlacement } from "../engine/engine-core";
-import { transitionIntervalMs, resolveVisualTransitionTarget, isVisualTransitionTarget } from "../engine/engine-core";
-import {
-  computeAvailableOutgoingHandle,
-  computeAvailableIncomingHandle,
-} from "../engine/transition-overlap";
+import { resolveVisualTransitionTarget, isVisualTransitionTarget } from "../engine/engine-core";
 import {
   getTransitionDef,
 } from "../data/video-transitions";
@@ -226,56 +222,7 @@ export const AdoptedTransitionBrowser: React.FC = () => {
       }
 
       const durationMs = entry.defaultDurationMs ?? 500;
-      const newInterval = transitionIntervalMs(
-        effectivePlacement,
-        "center",
-        durationMs,
-        clip,
-        next ?? undefined,
-      );
-      const overlap = Object.values(state.transitions).some((tr) => {
-        const shares =
-          tr.outgoingClipId === outgoingClipId ||
-          tr.incomingClipId === outgoingClipId ||
-          (incomingClipId != null &&
-            (tr.outgoingClipId === incomingClipId || tr.incomingClipId === incomingClipId));
-        if (!shares) return false;
-        const oo = state.clips[tr.outgoingClipId];
-        if (!oo) return false;
-        const oi = tr.incomingClipId ? state.clips[tr.incomingClipId] : null;
-        const other = transitionIntervalMs(
-          tr.placement,
-          tr.alignment,
-          tr.durationMs,
-          oo as Clip,
-          (oi as Clip | undefined) ?? undefined,
-        );
-        return newInterval.start < other.end && other.start < newInterval.end;
-      });
-      if (overlap) {
-        toast.error("Cannot apply transition", {
-          description: "This overlaps with an existing transition on the same clips.",
-        });
-        return;
-      }
-
-      const leftHandleMs = computeAvailableOutgoingHandle(clip);
-      const rightHandleMs = next ? computeAvailableIncomingHandle(next) : 0;
-      const clipMs = clip.display.to - clip.display.from;
-      const maxDuration =
-        effectivePlacement === "OUT"
-          ? Math.min(durationMs, clipMs)
-          : Math.min(
-              durationMs,
-              2 * Math.min(leftHandleMs > 0 ? leftHandleMs : clipMs, rightHandleMs > 0 ? rightHandleMs : clipMs),
-            );
-      if (maxDuration <= 0) {
-        toast.error("Cannot apply transition", {
-          description: "This clip has no available handles.",
-        });
-        return;
-      }
-
+      // The native transition command validates overlap and available handles.
       // Typed default params from the panel def when one exists; otherwise
       // duration-only (adopted kernels without a panel def consume no params).
       const panelDef = getTransitionDef(entry.hostKind);

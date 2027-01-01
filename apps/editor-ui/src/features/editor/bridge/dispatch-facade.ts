@@ -1,45 +1,4 @@
-/**
- * bridge/dispatch-facade.ts
- *
- * THE one dispatch boundary (NATIVE_MIGRATION_PLAN_V2 Lock 1).
- *
- * RULE: the UI builds an editor intent exactly as today (via
- * `engine/commands.ts` factories) and calls ONE function. That function — and
- * nothing else in the UI — decides whether the intent executes on the Rust
- * store, the web TypeScript store, or both during migration.
- *
- * ```text
- * command (frozen { type, payload } from commands.ts)
- *   -> dispatchEditorCommand
- *        -> YES native shell: local TS dispatch (responsive UI, migration
- *           mirror) + invokeNative("octavius_dispatch") via the content router
- *        -> NO  native shell: local TS dispatch only (web product untouched)
- * ```
- *
- * WHY NOT `invokeNative` IN EVERY FACTORY: platform logic in 100+ factories
- * spreads the branch everywhere and blinds the wiring gate. The gate scans for
- * the `invoke("octavius_dispatch")` literal, which lives in exactly one place
- * (`native-content-driver.ts`) and is reused here — this file adds no new
- * command literal.
- *
- * ORDERING (additive contract, same as the driver it replaces at call sites):
- * the local dispatch runs FIRST and synchronously, so a broken shell can never
- * break the web editor. The native leg is awaited by the caller only when it
- * needs the outcome (e.g. hydrate afterwards); otherwise it is fire-and-forget
- * with failures reported, never swallowed (Lock 7: explicit degraded, never
- * silent).
- *
- * LOCK 2 FINAL STATE — RUST IS THE SOLE WRITER
- * --------------------------------------------
- * `bridge/native-authority.ts` decides whether the process is in `mirror`
- * mode (migration: the local TS dispatch is a real co-writer) or
- * `native-authority` mode (final: Rust owns state). Under native authority the
- * local leg still runs — the UI cannot await IPC per keystroke — but it runs
- * as a NON-UNDOABLE OPTIMISTIC PREVIEW: Rust history owns undo, so the local
- * stacks must not grow in parallel, and the Rust revision supersedes the local
- * projection at the next hydrate boundary. That is the whole of the change:
- * one branch here, not at 100+ call sites.
- */
+/** Route editor commands to Rust and maintain presentation state locally. */
 
 import { isNativeShell } from "./native-event-bridge";
 import { isNativeAuthority } from "./native-authority";
@@ -73,7 +32,7 @@ import {
 	type TransactionReceipt,
 } from "./native-content-driver";
 import type { EditorCommand, Project } from "../engine/engine-core";
-import { engineStore } from "../engine/engine-core";
+import { engineStore, isPresentationCommand } from "../engine/engine-core";
 import { isBlockedDuringPreview } from "../preview-mode";
 
 /** Synchronous local dispatch (the TS EngineStore path). */
@@ -84,6 +43,7 @@ export type LocalDispatch = (
 
 /** Extra knobs per dispatch; all optional. */
 export interface FacadeDispatchOpts {
+  scopeId?: string;
 	skipHistory?: boolean;
 	/** Receives native-leg failures. Defaults to console.error (never silent). */
 	onNativeError?: (error: unknown) => void;
@@ -200,36 +160,6 @@ export async function drainPendingNativeDispatches(): Promise<boolean> {
 }
 
 /**
- * Task-level native batch (AX-6): group every dispatch of one agent task
- * into ONE Rust history entry, so one editor Undo reverts the whole task.
- * Commands still apply immediately (batchBegin…dispatch…batchEnd on the
- * router), so per-tool drain verification above stays meaningful.
- */
-let nativeTaskBatchOpen = false;
-
-export async function beginNativeTaskBatch(): Promise<void> {
-	if (nativeTaskBatchOpen || !defaultDeps.isShell()) return;
-	nativeTaskBatchOpen = true;
-	try {
-		await defaultDeps.router.batchBegin?.();
-	} catch (error) {
-		nativeTaskBatchOpen = false;
-		defaultDeps.reportError(error);
-	}
-}
-
-export async function endNativeTaskBatch(commit: boolean): Promise<void> {
-	if (!nativeTaskBatchOpen) return;
-	nativeTaskBatchOpen = false;
-	try {
-		if (commit) await defaultDeps.router.batchEnd?.();
-		else await defaultDeps.router.batchCancel?.(true);
-	} catch (error) {
-		defaultDeps.reportError(error);
-	}
-}
-
-/**
  * Build the single dispatcher over a local store dispatch.
  *
  * The returned function applies the command locally first, then — only inside
@@ -279,23 +209,16 @@ export function createEditorDispatcher(
 			return Promise.resolve(false);
 		}
 		// PROJECT SWITCH BARRIER (TL-D14 / B7.2): while Open/New/restore replaces
-		// both stores, the UI still shows the outgoing project. A command built
+		// the native project, the UI still shows the outgoing projection. A command built
 		// from that state must not mutate the incoming one, and it must not be
 		// applied locally either (the local mirror is about to be replaced).
 		// Refused, not queued: the user can repeat the action once the switch
 		// lands. See bridge/project-switch.ts for the full contract.
-		if (isProjectSwitchInProgress()) return Promise.resolve(false);
-		// Lock 2: under native authority the local reducer result is a preview,
-		// never a committed edit — so it contributes no history entry and Rust
-		// remains the only undo authority. The force is TOTAL (not `??`): a call
-		// site asking for `skipHistory: false` is not asking for a second undo
-		// stack, it is asking this command to be undoable *somewhere* — and in
-		// native mode that somewhere is Rust. In every other mode the caller's
-		// explicit preference is honoured exactly as before.
-		const localSkipHistory = deps.isAuthority() ? true : (opts?.skipHistory ?? false);
+		if (!isProjectSessionReady() || isProjectSwitchInProgress() || nativeProjectionTransactions.isEditingBlocked()) return Promise.resolve(false);
 		const frozenCommand = snapshotCommand(command);
 		const projectionGeneration = getProjectSwitchGeneration();
-		dispatchLocal(frozenCommand, { skipHistory: localSkipHistory });
+		// Only presentation state is applied locally. Content is read back from Rust.
+		if (isPresentationCommand(frozenCommand)) dispatchLocal(frozenCommand);
 
 		// COMMAND SCOPE: a UI/runtime-only command (a live JS reference payload —
 		// SET_PLAYER_REF, SET_SCENE_MOVEABLE_REF) has no Rust representation, so
@@ -309,9 +232,24 @@ export function createEditorDispatcher(
 		// for the rule and the contract test that derives it from both sides.
 		if (!isNativelyRoutable(frozenCommand)) return Promise.resolve(null);
 
-		if (!deps.isShell()) return Promise.resolve(null);
+		if (!deps.isShell()) {
+			if (!isPresentationCommand(frozenCommand)) deps.reportError(new Error("Native editor engine unavailable"));
+			return Promise.resolve(null);
+		}
 		const transaction = nativeProjectionTransactions.begin(commandProjectionTarget(frozenCommand), getLastSeenNativeRevision());
 		const transactionId = nativeProjectionTransactions.prepareCommit(transaction)!;
+
+    if (opts?.scopeId && deps.router.batchCommands) {
+      let fence: RevisionFence | undefined;
+      const result = deps.router.batchCommands([frozenCommand], { transactionId, scopeId: opts.scopeId,
+        onReceipt: receipt => { fence = receipt.result ?? undefined; } })
+        .then(applied => {
+          if (applied === true) nativeProjectionTransactions.request(projectionGeneration, fence);
+          else opts.onNativeError?.(new Error("Native task edit was declined"));
+          return applied;
+        }).catch(error => { opts.onNativeError?.(error); deps.reportError(error); return null; });
+      return trackNativeDispatch(result, transaction);
+    }
 
 		const dispatchFenced = deps.router.dispatchFenced;
 		if (dispatchFenced) {
@@ -333,6 +271,7 @@ export function createEditorDispatcher(
 						if (outcome.status === "applied") {
 							if (projectionGeneration === getProjectSwitchGeneration()) syncCommittedClipAudio(frozenCommand);
 							nativeProjectionTransactions.recordReceipt(transaction, outcome.receipt.transaction, outcome.fence.revision, true);
+							if (!isPresentationCommand(frozenCommand)) nativeProjectionTransactions.request(projectionGeneration, outcome.fence);
 							if (isNativeShell()) {
 								pvLog(`dispatch ${command.type} native=applied rev=${outcome.fence.revision}`);
 							}
@@ -396,7 +335,10 @@ export function createEditorDispatcher(
 			} else if (isNativeShell()) {
 				pvLog(`dispatch ${command.type} native=${result === null ? "n/a" : result ? "applied" : "declined-noop"}`);
 			}
-			if (result === true && projectionGeneration === getProjectSwitchGeneration()) syncCommittedClipAudio(frozenCommand);
+			if (result === true && projectionGeneration === getProjectSwitchGeneration()) {
+				syncCommittedClipAudio(frozenCommand);
+				if (!isPresentationCommand(frozenCommand)) nativeProjectionTransactions.request(projectionGeneration);
+			}
 			return result;
 		}).catch((error: unknown) => {
 			if (opts?.onNativeError) opts.onNativeError(error);
@@ -417,14 +359,11 @@ export function createEditorDispatcher(
 }
 
 /**
- * Module-level dispatcher for non-React modules (AI tools, scene drop
- * handlers) that cannot call the `useEngineDispatch` hook. Bound once to
- * the `engineStore` singleton — the same local-first + native-mirror
- * contract as the hook path, so these call sites collapse onto the facade
- * instead of hand-rolling `engineStore.dispatch` + `mirrorCommandToNative`.
+ * Dispatch content to Rust and apply presentation state locally. Non-React
+ * callers share the same ordering and reconciliation path as the editor.
  */
 export const dispatchEditorCommand = createEditorDispatcher((command, opts) =>
-	engineStore.dispatch(command, opts),
+	engineStore.applyPresentation(command),
 );
 
 /**
@@ -462,25 +401,36 @@ export function createEditorBatchDispatcher(
 		if (commands.length === 0) return Promise.resolve(null);
 		// Same switch barrier as the single-command path: none of the batch may
 		// land in a store that is being replaced.
-		if (isProjectSwitchInProgress()) return Promise.resolve(false);
+		if (!isProjectSessionReady() || isProjectSwitchInProgress() || nativeProjectionTransactions.isEditingBlocked()) return Promise.resolve(false);
 
-		const localSkipHistory = deps.isAuthority() ? true : (opts?.skipHistory ?? false);
 		const frozenCommands = commands.map(snapshotCommand);
+		if (frozenCommands.some(c => isBlockedDuringPreview(c.type))) return Promise.resolve(false);
 		for (const command of frozenCommands) {
-			dispatchLocal(command, { skipHistory: localSkipHistory });
+			if (isPresentationCommand(command)) dispatchLocal(command);
 		}
 
 		// Same scope rule as the single-command path: a UI-only command has no
 		// Rust representation and stops here (see `native-command-scope.ts`).
 		const routable = frozenCommands.filter(isNativelyRoutable);
 		if (routable.length === 0) return Promise.resolve(null);
-		if (!deps.isShell()) return Promise.resolve(null);
+		if (!deps.isShell()) {
+			if (routable.some(c => !isPresentationCommand(c))) deps.reportError(new Error("Native editor engine unavailable"));
+			return Promise.resolve(null);
+		}
 
 		const transaction = nativeProjectionTransactions.begin(
 			`batch:${routable.map(commandProjectionTarget).join("|")}`, getLastSeenNativeRevision(),
 		);
 		nativeProjectionTransactions.prepareCommit(transaction);
-		return trackNativeDispatch(mirrorOrderedBatch(deps, routable, opts, getProjectSwitchGeneration()), transaction);
+		const generation = getProjectSwitchGeneration();
+		let fence: RevisionFence | undefined;
+		const result = mirrorOrderedBatch(deps, routable, opts, generation, receipt => {
+			fence = receipt.result ?? undefined;
+		}).then(applied => {
+			if (applied === true && routable.some(c => !isPresentationCommand(c))) nativeProjectionTransactions.request(generation, fence);
+			return applied;
+		});
+		return trackNativeDispatch(result, transaction);
 	};
 }
 
@@ -490,6 +440,7 @@ async function mirrorOrderedBatch(
 	commands: readonly EditorCommand[],
 	opts?: FacadeDispatchOpts,
 	generation?: number,
+  onReceipt?: (receipt: TransactionReceipt) => void,
 ): Promise<boolean | null> {
 	const { router } = deps;
 	// `batch*` are absent only on injected test seams, where sequential
@@ -500,7 +451,9 @@ async function mirrorOrderedBatch(
 
 	if (router.batchCommands) {
 		try {
-			const applied = await router.batchCommands(commands);
+      const applied = await router.batchCommands(commands, {
+        transactionId: crypto.randomUUID(), scopeId: opts?.scopeId, onReceipt,
+      });
 			if (applied === true && generation === getProjectSwitchGeneration()) commands.forEach(syncCommittedClipAudio);
 			if (applied !== true) {
 				deps.reconcileDecline?.(commands[0]?.type ?? "command", generation);
@@ -580,8 +533,10 @@ async function mirrorOrderedBatch(
 
 /** Module-level batch dispatcher over the `engineStore` singleton. */
 export const dispatchEditorCommands = createEditorBatchDispatcher((command, opts) =>
-	engineStore.dispatch(command, opts),
+	engineStore.applyPresentation(command),
 );
+
+engineStore.setCommandDispatcher(dispatchEditorCommand);
 
 /** Native-authority content only. No optimistic local commands or local history. */
 export type OwnedBatchResult =
@@ -593,7 +548,7 @@ export type OwnedBatchResult =
 export async function submitOwnedNativeBatch(
   commands: readonly EditorCommand[], fence: RevisionFence,
 ): Promise<OwnedBatchResult> {
-  if (!isNativeAuthority() || isProjectSwitchInProgress() || !nativeContentRouter.batchCommands ||
+  if (!isProjectSessionReady() || nativeProjectionTransactions.isEditingBlocked() || !isNativeAuthority() || isProjectSwitchInProgress() || !nativeContentRouter.batchCommands ||
       !commands.length || commands.some(c => !isNativelyRoutable(c) || isBlockedDuringPreview(c.type))) {
     return { status: "notSubmitted", reason: "Native batch unavailable or blocked." };
   }
@@ -612,7 +567,10 @@ export async function submitOwnedNativeBatch(
   if (!r || r.transaction !== transactionId || r.base.epoch !== fence.epoch ||
       r.base.revision !== fence.revision) return { status: "unknown", transactionId };
   if (r.outcome === "committed" && r.result) {
-    if (projectGeneration === getProjectSwitchGeneration()) commands.forEach(syncCommittedClipAudio);
+    if (projectGeneration === getProjectSwitchGeneration()) {
+      commands.forEach(syncCommittedClipAudio);
+				nativeProjectionTransactions.request(projectGeneration, r.result);
+    }
     return { status: "committed", receipt: r };
   }
   if (r.outcome === "noOp" || (typeof r.outcome === "object" && "rejected" in r.outcome))
@@ -649,8 +607,7 @@ export function isOwnedEditCurrent(owner: OwnedEditSnapshot): boolean {
     owner.signature === editSignature(engineStore.getState());
 }
 export async function captureOwnedEditSnapshot(): Promise<OwnedEditSnapshot | null> {
-  if (isProjectSwitchInProgress() || engineStore.isBatchOpen() ||
-      (isNativeAuthority() && engineStore.canRecordHistory())) return null;
+  if (isProjectSwitchInProgress() || engineStore.isBatchOpen()) return null;
   const local = engineStore.getState();
   const owner: OwnedEditSnapshot = {
     project: local, localState: local, signature: editSignature(local),
@@ -674,7 +631,7 @@ export async function reconcileOwnedEdit(owner: OwnedEditSnapshot): Promise<void
   const withoutPlayhead = (p: Project) => stableEditJson({ ...p, ui: { ...p.ui, playheadTime: 0 } });
   const original = withoutPlayhead(owner.localState);
   const current = () => !isProjectSwitchInProgress() && !engineStore.isBatchOpen() &&
-    !engineStore.canRecordHistory() && getProjectSwitchGeneration() === owner.generation &&
+    getProjectSwitchGeneration() === owner.generation &&
     withoutPlayhead(engineStore.getState()) === original;
   if (!owner.fence || !current()) return;
   try {
@@ -690,3 +647,4 @@ export async function reconcileOwnedEdit(owner: OwnedEditSnapshot): Promise<void
     console.error("[owned edit] canonical refresh failed", error);
   }
 }
+import { isProjectSessionReady } from "./project-session-safety";

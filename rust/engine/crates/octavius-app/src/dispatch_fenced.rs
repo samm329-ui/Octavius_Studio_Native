@@ -194,7 +194,7 @@ impl Store {
             !matches!(cap.operation_class, OperationClass::Content | OperationClass::PersistentUi)
                 || matches!(command, EditorCommand::Undo | EditorCommand::Redo
                     | EditorCommand::CopySelection { .. } | EditorCommand::PasteAtPlayhead { .. }
-                    | EditorCommand::CutSelection { .. } | EditorCommand::EffectCopy { .. }
+                    | EditorCommand::CutSelection { .. } | EditorCommand::PasteInsert { .. } | EditorCommand::EffectCopy { .. }
                     | EditorCommand::EffectCopyAll { .. } | EditorCommand::EffectPaste { .. })
         }) {
             let receipt = TransactionReceipt {
@@ -227,6 +227,63 @@ impl Store {
         };
         self.record_receipt(receipt.clone());
         Ok(receipt)
+    }
+
+    /// Start a non-blocking task scope. Other edits remain available.
+    pub fn begin_edit_scope(&mut self) -> Result<Uuid, StoreError> {
+        if self.in_batch() { return Err(StoreError::BatchInProgress); }
+        let id = Uuid::new_v4();
+        self.edit_scopes.insert(id, crate::dispatch::EditScope {
+            before: self.project.clone(), history: self.history.clone(), last: self.fence(),
+        });
+        Ok(id)
+    }
+
+    /// Dispatch one atomic batch, advancing only the named scope's fence.
+    pub fn dispatch_scoped_batch(&mut self, scope: Uuid, tx: Uuid, expected: RevisionFence,
+        commands: Vec<EditorCommand>) -> Result<TransactionReceipt, StoreError> {
+        let actual = self.fence();
+        let Some(last) = self.edit_scopes.get(&scope).map(|s| s.last) else {
+            return Err(StoreError::BatchInProgress);
+        };
+        if last != actual { return Err(StoreError::StateDiverged { expected: last, actual }); }
+        let receipt = self.dispatch_batch_fenced(tx, expected, commands)?;
+        if receipt.outcome == ReceiptOutcome::Committed {
+            let fence = self.fence();
+            if let Some(s) = self.edit_scopes.get_mut(&scope) { s.last = fence; }
+        }
+        Ok(receipt)
+    }
+
+    /// Close only the named scope. A foreign revision prevents any restore or
+    /// history rewrite, so cancellation can never erase another edit.
+    pub fn finish_edit_scope(&mut self, id: Uuid, commit: bool)
+        -> Result<Option<RevisionFence>, StoreError> {
+        // Legacy batches do not advance the revision until they close. Never
+        // restore a scope snapshot while one is open, even if its fence matches.
+        if self.in_batch() {
+            self.edit_scopes.remove(&id);
+            return Err(StoreError::BatchInProgress);
+        }
+        let Some(scope) = self.edit_scopes.remove(&id) else { return Err(StoreError::BatchInProgress); };
+        let actual = self.fence();
+        if scope.last != actual {
+            return Err(StoreError::StateDiverged { expected: scope.last, actual });
+        }
+        if scope.before == self.project { return Ok(None); }
+        self.history = scope.history;
+        if commit {
+            self.history.push(&scope.before);
+            self.bump_revision(false);
+            self.last_changed = vec![crate::changed_slices::SLICE_PROJECT.to_string()];
+        } else {
+            let ui = self.project.ui.clone();
+            self.project = scope.before;
+            self.project.ui = ui;
+            self.bump_revision(true);
+            self.last_changed = vec![crate::changed_slices::SLICE_PROJECT.to_string()];
+        }
+        Ok(Some(self.fence()))
     }
 
     pub fn epoch(&self) -> Uuid {
@@ -617,6 +674,39 @@ mod tests {
     }
 
     #[test]
+    fn invalid_keyframe_rolls_back_preceding_effect_edit() {
+        use octavius_core::commands::{add_clip, add_track};
+        use octavius_core::model::{AppliedEffect, Track};
+        use serde_json::json;
+        let mut store = Store::new("keyframe rollback");
+        let track: Track = serde_json::from_value(json!({
+            "id":"t", "type":"text", "group":"text", "name":"T", "order":0
+        })).unwrap();
+        assert!(store.dispatch(add_track(track)));
+        let mut clip = octavius_core::reducer::text::make_text_clip("t", 0.0, false);
+        clip.id = "c".into();
+        clip.applied_effects.push(AppliedEffect {
+            id: "e".into(), kind: "brightness".into(),
+            params: json!({"brightness":100}), enabled: true,
+        });
+        assert!(store.dispatch(add_clip(clip, Some("t".into()))));
+        let before = serde_json::to_value(&store.project).unwrap();
+        let fence = store.fence();
+        let receipt = store.dispatch_batch_fenced(Uuid::new_v4(), fence, vec![
+            EditorCommand::UpdateEffect {
+                clipId: "c".into(), effectId: "e".into(), params: json!({"brightness":150}),
+            },
+            EditorCommand::SetKeyframeTrack {
+                clipId: "c".into(), property: "effect.e.brightness".into(),
+                track: json!({"valueTypeName":"number","keyframes":[{"time":0,"value":"bad"}]}),
+            },
+        ]).unwrap();
+        assert_eq!(receipt.outcome, ReceiptOutcome::NoOp);
+        assert_eq!(store.fence(), fence);
+        assert_eq!(serde_json::to_value(&store.project).unwrap(), before);
+    }
+
+    #[test]
     fn locked_linked_overwrite_rolls_back_the_preceding_move() {
         use octavius_core::commands::{add_clip, add_track};
         use octavius_core::model::{Clip, Track};
@@ -739,6 +829,54 @@ mod tests {
         assert!(!store.project.media_assets.iter().any(|a| a.id == "baked"));
         store.redo_fenced(undone).unwrap();
         assert_eq!(store.project.clips["voice"].asset_id.as_deref(), Some("baked"));
+    }
+
+    #[test]
+    fn scoped_cancel_never_restores_foreign_edits() {
+        let mut store = Store::new("scope");
+        let scope = store.begin_edit_scope().unwrap();
+        let base = store.fence();
+        let receipt = store.dispatch_scoped_batch(scope, Uuid::new_v4(), base, vec![set_project_name("owned")]).unwrap();
+        assert_eq!(receipt.outcome, ReceiptOutcome::Committed);
+        assert!(store.dispatch(set_project_name("foreign")));
+        assert!(matches!(store.finish_edit_scope(scope, false), Err(StoreError::StateDiverged { .. })));
+        assert_eq!(store.project.name, "foreign");
+        assert!(store.undo());
+        assert_eq!(store.project.name, "owned");
+    }
+
+    #[test]
+    fn scoped_cancel_cannot_overwrite_an_open_legacy_batch() {
+        let mut store = Store::new("initial");
+        let scope = store.begin_edit_scope().unwrap();
+        let base = store.fence();
+        store.dispatch_scoped_batch(scope, Uuid::new_v4(), base,
+            vec![set_project_name("owned")]).unwrap();
+        store.begin_batch();
+        assert!(store.dispatch(set_project_name("other gesture")));
+        assert_eq!(store.finish_edit_scope(scope, false), Err(StoreError::BatchInProgress));
+        assert_eq!(store.project.name, "other gesture");
+        store.end_batch();
+        assert_eq!(store.project.name, "other gesture");
+    }
+
+    #[test]
+    fn scoped_commit_groups_undo_and_cancel_restores_only_owned_work() {
+        let mut store = Store::new("initial");
+        let scope = store.begin_edit_scope().unwrap();
+        for name in ["first", "second"] {
+            let base = store.fence();
+            let receipt = store.dispatch_scoped_batch(scope, Uuid::new_v4(), base, vec![set_project_name(name)]).unwrap();
+            assert_eq!(receipt.outcome, ReceiptOutcome::Committed);
+        }
+        assert!(store.finish_edit_scope(scope, true).unwrap().is_some());
+        assert!(store.undo());
+        assert_eq!(store.project.name, "initial");
+        let scope = store.begin_edit_scope().unwrap();
+        let base = store.fence();
+        store.dispatch_scoped_batch(scope, Uuid::new_v4(), base, vec![set_project_name("temporary")]).unwrap();
+        assert!(store.finish_edit_scope(scope, false).unwrap().is_some());
+        assert_eq!(store.project.name, "initial");
     }
 
     #[test]

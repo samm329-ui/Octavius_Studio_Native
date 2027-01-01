@@ -173,7 +173,7 @@ export function useEngineDispatch() {
     // the shared content router. Callers keep passing the SAME frozen command
     // object to both legs (D1 invariant).
     return createEditorDispatcher(
-      (command, dispatchOpts) => store.dispatch(command, dispatchOpts),
+      (command, dispatchOpts) => store.applyPresentation(command),
     );
   }, [store]);
   // NOTE: intentionally `void`-returning, exactly like the old

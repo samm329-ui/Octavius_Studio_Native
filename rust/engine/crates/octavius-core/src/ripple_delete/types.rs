@@ -1,6 +1,7 @@
 use crate::commands::RippleScope;
 use crate::model::{Clip, TimeRange, Transition};
 use std::collections::BTreeMap;
+use serde::Serialize;
 
 pub const MIN_CLIP_MS: f64 = 100.0;
 
@@ -11,7 +12,8 @@ pub struct RippleOperation {
     pub preserve_linked_sync: bool,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ScopeResolution {
     pub explicit_track_ids: Vec<String>,
     pub implicit_linked_track_ids: Vec<String>,
@@ -20,7 +22,8 @@ pub struct ScopeResolution {
     pub warnings: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RippleBlock {
     pub kind: String,
     pub track_id: Option<String>,
@@ -28,13 +31,15 @@ pub struct RippleBlock {
     pub message: String,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RippleWarning {
     pub kind: String,
     pub message: String,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RippleUpdate {
     pub new_display: TimeRange,
     pub new_trim: TimeRange,
@@ -54,7 +59,8 @@ pub struct ClipVersion {
     pub track_id: String,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RippleSummary {
     pub removed_ms: f64,
     pub affected_tracks: usize,

@@ -43,19 +43,12 @@ const EDITOR_ROOT = join(process.cwd(), "src", "features", "editor");
  */
 const ALLOWED_DIRECT_DISPATCH: Record<string, number> = {
 	// ── TIER A: the boundary itself and the store internals ──────────────
-	"bridge/dispatch-facade.ts": 2, // the facade's own local legs
-	"bridge/native-authority-hydrate.ts": 1, // re-hydrate from Rust truth
-	"data/caption-template-apply.ts": 1, // facade bound at module level
-	"hooks/use-timeline-events.ts": 1, // facade bound at module level
 
 	// ── TIER B: audited remainder ───────────────────────────────────────
-	"ai/runtime/agent-tasks.ts": 1, // agent task-level undo/redo snapshot replay (web/off-shell path only)
-	"editor.tsx": 1, // boot-time project load (native hydrate owns the copy)
 	// The paste fallback is the LOCAL half of a hand-rolled native batch
 	// mirror (one native undo entry). Mirroring it through the facade would
 	// replay every ADD_CLIP outside that batch, and the Rust reducer
 	// declines an ADD_CLIP whose lane does not exist yet.
-	"menu-bar.tsx": 2,
 	// The move gesture: the per-frame flush is a LOCAL projection only (a
 	// dispatch per animation frame would mean 60 native batches a second), and
 	// `finalizeDrag` mirrors the committed commands to Rust as ONE batch
@@ -71,14 +64,12 @@ const ALLOWED_DIRECT_DISPATCH: Record<string, number> = {
 	"player/native-transport-driver.ts": 3,
 	"scene/preview-transport.tsx": 1,
 	// Not yet migrated (other work packages own these paths).
-	"menu-item/captions.tsx": 1,
 	"timeline/auto-cut-silence-panel.tsx": 1,
 	// The keyframe store's per-key ops are a hand-rolled native mirror too
 	// (octavius_keyframe_* endpoints). The local half applies the whole-track
 	// SET_KEYFRAME_TRACK projection; sending it through the facade as well
 	// would write the native store twice and cost two undo entries per edit
 	// (K1). Only the local leg is direct; the native leg is the per-key router.
-	"store/use-keyframe-store.ts": 1,
 	"timeline/items/clip-spectrogram.tsx": 1,
 };
 
@@ -167,13 +158,13 @@ test("no production editor source dispatches outside the audited allow-list", ()
 });
 
 test("the facade is the only place that may talk to the store directly", () => {
-	// The facade must keep its own local legs: they are the boundary's
-	// implementation, not a bypass of it.
+	// The facade applies only presentation state locally.
 	const facade = readFileSync(join(EDITOR_ROOT, "bridge", "dispatch-facade.ts"), "utf8");
 	assert.ok(
-		/engineStore\.dispatch\(/.test(facade),
-		"the facade must keep dispatching to the local store",
+		/engineStore\.applyPresentation\(/.test(facade),
+		"the facade must apply presentation state to the local projection",
 	);
+	assert.doesNotMatch(facade, /engineStore\.dispatch\(/);
 	assert.ok(
 		/export const dispatchEditorCommand =/.test(facade),
 		"the module-level dispatcher must stay exported for non-React modules",

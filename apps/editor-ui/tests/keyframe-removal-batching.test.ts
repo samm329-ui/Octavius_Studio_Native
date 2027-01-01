@@ -45,7 +45,7 @@ test("K4: an effect's N keyframe tracks are removed with one history entry", () 
 				opacity: { property: "opacity", keyframes: [], defaultValue: 1 },
 			},
 		} as unknown as typeof p.keyframesByClip;
-		engineStore.dispatch({ type: "LOAD_PROJECT", payload: { project: p } });
+		engineStore.replaceProjection(p);
 
 		const historyBefore = (engineStore as unknown as { past: unknown[] }).past.length;
 		removeEffectParamTracks(c.id, "fx");
@@ -60,7 +60,7 @@ test("K4: an effect's N keyframe tracks are removed with one history entry", () 
 		assert.equal(after.keyframesByClip[c.id]?.["effect.fx.b"], undefined);
 		assert.ok(after.keyframesByClip[c.id]?.opacity, "unrelated tracks survive");
 	} finally {
-		engineStore.dispatch({ type: "LOAD_PROJECT", payload: { project: original } });
+		engineStore.replaceProjection(original);
 	}
 });
 
@@ -74,7 +74,7 @@ test("K5: enabling a property does not persist an empty keyframe track", () => {
 		const c = clip("k5", track.id);
 		p.clips[c.id] = c;
 		track.clipIds.push(c.id);
-		engineStore.dispatch({ type: "LOAD_PROJECT", payload: { project: p } });
+		engineStore.replaceProjection(p);
 
 		enableKeyframeProperty(c.id, "opacity");
 
@@ -84,6 +84,6 @@ test("K5: enabling a property does not persist an empty keyframe track", () => {
 			"an empty track is UI state and must not reach the project",
 		);
 	} finally {
-		engineStore.dispatch({ type: "LOAD_PROJECT", payload: { project: original } });
+		engineStore.replaceProjection(original);
 	}
 });

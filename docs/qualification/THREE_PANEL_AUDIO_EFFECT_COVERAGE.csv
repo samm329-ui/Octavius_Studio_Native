@@ -1,0 +1,211 @@
+effect_id,kind,parameter,type,default,min,max,unit,animatable_declared,options,catalog_status,catalog_implementation,evaluation_domain_declared,renderer_entry,preset_qualification,preview_export_qualification
+audio-amplify-gain,amplify-gain,gainDb,range,0.0,-60.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-amplify-gain,amplify-gain,channelLink,toggle,true,,,,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-amplify-gain,amplify-gain,leftGainDb,range,0.0,-60.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-amplify-gain,amplify-gain,rightGainDb,range,0.0,-60.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-normalize,normalize,targetPeakDb,range,-1.0,-24.0,0.0,dBFS,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-normalize,normalize,maxBoostDb,range,24.0,0.0,36.0,dB,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-normalize,normalize,maxCutDb,range,36.0,6.0,60.0,dB,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-normalize,normalize,normalizeChannelsTogether,toggle,true,,,,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-loudness-normalize,loudness-normalize,targetLufs,range,-14.0,-36.0,-8.0,LUFS,False,[],production,wasm,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-loudness-normalize,loudness-normalize,truePeakCeiling,range,-1.0,-9.0,0.0,dBTP,False,[],production,wasm,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-bass-treble,bass-treble,bassGain,range,0.0,-12.0,12.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-bass-treble,bass-treble,bassFreq,range,120.0,40.0,400.0,Hz,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-bass-treble,bass-treble,trebleGain,range,0.0,-12.0,12.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-bass-treble,bass-treble,trebleFreq,range,8000.0,2000.0,16000.0,Hz,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,hpfEnable,toggle,true,,,,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,hpfFreq,range,80.0,20.0,20000.0,Hz,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,hpfQ,range,0.7,0.1,12.0,,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,lowShelfEnable,toggle,false,,,,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,lowShelfType,select,"""lowshelf""",,,,False,"[[""Low Shelf"", ""lowshelf""], [""Peaking"", ""peaking""]]",production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,lowShelfFreq,range,120.0,20.0,20000.0,Hz,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,lowShelfGain,range,0.0,-18.0,18.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,lowShelfQ,range,1.0,0.1,12.0,,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,band1Enable,toggle,false,,,,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,band1Type,select,"""peaking""",,,,False,"[[""Peaking"", ""peaking""], [""Notch"", ""notch""], [""Band Pass"", ""bandpass""]]",production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,band1Freq,range,500.0,20.0,20000.0,Hz,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,band1Gain,range,0.0,-18.0,18.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,band1Q,range,1.0,0.1,12.0,,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,band2Enable,toggle,false,,,,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,band2Type,select,"""peaking""",,,,False,"[[""Peaking"", ""peaking""], [""Notch"", ""notch""]]",production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,band2Freq,range,1500.0,20.0,20000.0,Hz,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,band2Gain,range,0.0,-18.0,18.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,band2Q,range,1.0,0.1,12.0,,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,band3Enable,toggle,false,,,,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,band3Type,select,"""peaking""",,,,False,"[[""Peaking"", ""peaking""], [""Notch"", ""notch""]]",production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,band3Freq,range,4000.0,20.0,20000.0,Hz,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,band3Gain,range,0.0,-18.0,18.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,band3Q,range,1.0,0.1,12.0,,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,band4Enable,toggle,false,,,,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,band4Type,select,"""peaking""",,,,False,"[[""Peaking"", ""peaking""], [""Band Pass"", ""bandpass""]]",production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,band4Freq,range,9000.0,20.0,20000.0,Hz,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,band4Gain,range,0.0,-18.0,18.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,band4Q,range,1.0,0.1,12.0,,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,highShelfEnable,toggle,false,,,,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,highShelfType,select,"""highshelf""",,,,False,"[[""High Shelf"", ""highshelf""], [""Low Pass"", ""lowpass""]]",production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,highShelfFreq,range,12000.0,20.0,20000.0,Hz,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,highShelfGain,range,0.0,-18.0,18.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-parametric-eq,parametric-eq,highShelfQ,range,1.0,0.1,12.0,,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b1,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b2,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b3,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b4,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b5,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b6,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b7,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b8,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b9,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b10,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b11,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b12,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b13,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b14,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b15,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b16,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b17,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b18,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b19,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b20,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b21,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b22,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b23,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b24,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b25,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b26,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b27,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b28,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b29,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,b30,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-graphic-eq,graphic-eq,masterGainDb,range,0.0,-24.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-compressor,compressor,thresholdDb,range,-18.0,-60.0,0.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-compressor,compressor,ratio,range,4.0,1.0,20.0,:1,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-compressor,compressor,attackMs,range,10.0,0.0,500.0,ms,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-compressor,compressor,releaseMs,range,100.0,10.0,2000.0,ms,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-compressor,compressor,kneeDb,range,6.0,0.0,40.0,dB,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-compressor,compressor,makeupGainDb,range,0.0,-12.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-compressor,compressor,inputGainDb,range,0.0,-12.0,12.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-compressor,compressor,mix,range,100.0,0.0,100.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-tube-compressor,tube-compressor,thresholdDb,range,-20.0,-60.0,0.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-tube-compressor,tube-compressor,ratio,range,4.0,1.0,30.0,:1,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-tube-compressor,tube-compressor,attackMs,range,10.0,0.1,500.0,ms,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-tube-compressor,tube-compressor,releaseMs,range,100.0,1.0,5000.0,ms,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-tube-compressor,tube-compressor,outputDb,range,0.0,-30.0,30.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-limiter,limiter,ceilingDb,range,-1.0,-12.0,0.0,dBFS,True,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-limiter,limiter,thresholdDb,range,-1.5,-24.0,0.0,dB,True,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-limiter,limiter,releaseMs,range,100.0,10.0,1000.0,ms,True,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-limiter,limiter,lookaheadMs,range,5.0,0.5,20.0,ms,False,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-limiter,limiter,outputGainDb,range,0.0,-12.0,6.0,dB,True,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-noise-gate,noise-gate,thresholdDb,range,-45.0,-80.0,0.0,dB,True,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-noise-gate,noise-gate,attackMs,range,5.0,0.1,100.0,ms,True,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-noise-gate,noise-gate,holdMs,range,50.0,0.0,500.0,ms,False,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-noise-gate,noise-gate,releaseMs,range,150.0,5.0,2000.0,ms,True,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-noise-gate,noise-gate,rangeDb,range,-60.0,-80.0,0.0,dB,True,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-noise-gate,noise-gate,hysteresisDb,range,3.0,0.0,12.0,dB,False,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-expander,expander,thresholdDb,range,-40.0,-80.0,0.0,dB,True,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-expander,expander,ratio,select,"""1:2""",,,,False,"[[""1:1.5 (gentle)"", ""1:1.5""], [""1:2"", ""1:2""], [""1:3"", ""1:3""], [""1:4 (heavy)"", ""1:4""]]",production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-expander,expander,attackMs,range,5.0,0.1,100.0,ms,True,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-expander,expander,releaseMs,range,100.0,5.0,1000.0,ms,True,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-expander,expander,rangeDb,range,-24.0,-60.0,0.0,dB,False,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-expander,expander,kneeDb,range,6.0,0.0,24.0,dB,False,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-de-esser,de-esser,freqHz,range,6500.0,3000.0,10000.0,Hz,True,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-de-esser,de-esser,bandwidthOct,range,1.0,0.25,3.0,oct,False,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-de-esser,de-esser,thresholdDb,range,-30.0,-60.0,0.0,dB,True,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-de-esser,de-esser,reductionDb,range,-8.0,-24.0,0.0,dB,True,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-de-esser,de-esser,attackMs,range,1.0,0.1,20.0,ms,False,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-de-esser,de-esser,releaseMs,range,60.0,10.0,500.0,ms,False,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-de-hum,de-hum,baseFreq,select,"""60""",,,,False,"[[""50 Hz (EU/Asia)"", ""50""], [""60 Hz (US)"", ""60""]]",production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-de-hum,de-hum,harmonics,range,4.0,1.0,8.0,,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-de-hum,de-hum,reductionDb,range,12.0,0.0,24.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-de-hum,de-hum,notchQ,range,18.0,1.0,30.0,,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-noise-reduction,noise-reduction,amountDb,range,-12.0,-36.0,0.0,dB,True,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-noise-reduction,noise-reduction,sensitivity,range,50.0,0.0,100.0,%,True,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-noise-reduction,noise-reduction,freqSmoothing,range,30.0,0.0,100.0,%,True,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-noise-reduction,noise-reduction,temporalSmoothing,range,40.0,0.0,100.0,%,True,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-speech-focus,speech-focus,amount,range,70.0,0.0,100.0,%,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-speech-focus,speech-focus,clarity,range,50.0,0.0,100.0,%,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-speech-focus,speech-focus,backgroundSuppression,range,60.0,0.0,100.0,%,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-stereo-tools,stereo-tools,pan,range,0.0,-100.0,100.0,,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-stereo-tools,stereo-tools,widthPct,range,100.0,0.0,200.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-stereo-tools,stereo-tools,swapChannels,toggle,false,,,,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-stereo-tools,stereo-tools,monoFold,toggle,false,,,,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-stereo-tools,stereo-tools,invertPhaseL,toggle,false,,,,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-stereo-tools,stereo-tools,invertPhaseR,toggle,false,,,,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-channel-mixer,channel-mixer,leftFromLeftPct,range,100.0,-100.0,100.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-channel-mixer,channel-mixer,leftFromRightPct,range,0.0,-100.0,100.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-channel-mixer,channel-mixer,rightFromLeftPct,range,0.0,-100.0,100.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-channel-mixer,channel-mixer,rightFromRightPct,range,100.0,-100.0,100.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-channel-mixer,channel-mixer,invertLeft,toggle,false,,,,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-channel-mixer,channel-mixer,invertRight,toggle,false,,,,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-reverb,reverb,roomSize,select,"""room""",,,,False,"[[""Small Room"", ""room""], [""Studio"", ""studio""], [""Chamber"", ""chamber""], [""Hall"", ""hall""], [""Cathedral"", ""cathedral""], [""Plate"", ""plate""]]",production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-reverb,reverb,decaySec,range,1.8,0.1,8.0,s,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-reverb,reverb,preDelayMs,range,20.0,0.0,200.0,ms,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-reverb,reverb,damping,range,40.0,0.0,100.0,%,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-reverb,reverb,wetPct,range,25.0,0.0,100.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-reverb,reverb,dryPct,range,100.0,0.0,100.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-delay,delay,timeMs,range,250.0,10.0,2000.0,ms,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-delay,delay,feedbackPct,range,35.0,0.0,95.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-delay,delay,pingPong,toggle,false,,,,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-delay,delay,lowCutHz,range,200.0,20.0,2000.0,Hz,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-delay,delay,highCutHz,range,8000.0,1000.0,16000.0,Hz,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-delay,delay,wetPct,range,20.0,0.0,100.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-delay,delay,dryPct,range,100.0,0.0,100.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-multitap-delay,multitap-delay,delay1Ms,range,250.0,1.0,4000.0,ms,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-multitap-delay,multitap-delay,feedback1,range,0.0,0.0,95.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-multitap-delay,multitap-delay,level1Db,range,-6.0,-96.0,0.0,dB,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-multitap-delay,multitap-delay,delay2Ms,range,500.0,1.0,4000.0,ms,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-multitap-delay,multitap-delay,feedback2,range,0.0,0.0,95.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-multitap-delay,multitap-delay,level2Db,range,-9.0,-96.0,0.0,dB,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-multitap-delay,multitap-delay,delay3Ms,range,750.0,1.0,4000.0,ms,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-multitap-delay,multitap-delay,feedback3,range,0.0,0.0,95.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-multitap-delay,multitap-delay,level3Db,range,-12.0,-96.0,0.0,dB,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-multitap-delay,multitap-delay,delay4Ms,range,1000.0,1.0,4000.0,ms,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-multitap-delay,multitap-delay,feedback4,range,0.0,0.0,95.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-multitap-delay,multitap-delay,level4Db,range,-15.0,-96.0,0.0,dB,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-multitap-delay,multitap-delay,mixPct,range,50.0,0.0,100.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-analog-delay,analog-delay,mode,select,"""tape""",,,,False,"[[""Tape"", ""tape""], [""Tape-Tube"", ""tape-tube""], [""Analog"", ""analog""]]",production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-analog-delay,analog-delay,delayMs,range,250.0,5.0,8000.0,ms,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-analog-delay,analog-delay,feedbackPct,range,40.0,0.0,200.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-analog-delay,analog-delay,trashPct,range,0.0,0.0,200.0,%,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-analog-delay,analog-delay,spreadPct,range,0.0,0.0,200.0,%,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-analog-delay,analog-delay,wetPct,range,40.0,0.0,100.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-analog-delay,analog-delay,dryPct,range,100.0,0.0,100.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-chorus,chorus,rateHz,range,1.5,0.05,8.0,Hz,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-chorus,chorus,depthPct,range,30.0,0.0,100.0,%,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-chorus,chorus,spreadMs,range,8.0,0.0,30.0,ms,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-chorus,chorus,mixPct,range,40.0,0.0,100.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-chorus,chorus,waveform,select,"""sine""",,,,False,"[[""Sine"", ""sine""], [""Triangle"", ""triangle""]]",production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-flanger,flanger,rateHz,range,0.5,0.05,5.0,Hz,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-flanger,flanger,depthPct,range,50.0,0.0,100.0,%,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-flanger,flanger,feedbackPct,range,45.0,0.0,90.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-flanger,flanger,phaseDeg,range,90.0,0.0,180.0,,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-flanger,flanger,mixPct,range,50.0,0.0,100.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-flanger,flanger,waveform,select,"""sine""",,,,False,"[[""Sine"", ""sine""], [""Triangle"", ""triangle""]]",production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-phaser,phaser,stages,select,"""4""",,,,False,"[[""2"", ""2""], [""4"", ""4""], [""6"", ""6""], [""8"", ""8""]]",production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-phaser,phaser,rateHz,range,0.8,0.05,6.0,Hz,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-phaser,phaser,depthPct,range,60.0,0.0,100.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-phaser,phaser,centerHz,range,800.0,100.0,4000.0,Hz,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-phaser,phaser,spread,range,50.0,0.0,100.0,%,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-phaser,phaser,feedbackPct,range,30.0,0.0,80.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-phaser,phaser,mixPct,range,50.0,0.0,100.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-saturation,audio-saturation,mode,select,"""soft-clip""",,,,False,"[[""Soft Clip"", ""soft-clip""], [""Tube"", ""tube""], [""Tape"", ""tape""], [""Overdrive"", ""overdrive""], [""Hard Clip"", ""hard-clip""], [""Foldback"", ""foldback""], [""Bit Crush"", ""bit-crush""]]",production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-saturation,audio-saturation,drive,range,20.0,0.0,100.0,%,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-saturation,audio-saturation,toneHz,range,12000.0,1000.0,18000.0,Hz,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-saturation,audio-saturation,bias,range,0.0,-50.0,50.0,,False,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-saturation,audio-saturation,mixPct,range,100.0,0.0,100.0,%,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-saturation,audio-saturation,outputGainDb,range,0.0,-24.0,6.0,dB,True,[],production,native-webaudio,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-pitch-shift,pitch-shift,semitones,range,0.0,-24.0,24.0,st,True,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-pitch-shift,pitch-shift,cents,range,0.0,-100.0,100.0,,True,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-pitch-shift,pitch-shift,preserveFormants,toggle,true,,,,False,[],production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-pitch-shift,pitch-shift,quality,select,"""balanced""",,,,False,"[[""Draft (fast)"", ""draft""], [""Balanced"", ""balanced""], [""High (slow)"", ""high""]]",production,worklet,AudioDsp,ner_audio::AudioMixer (dispatch candidate),not verified,not verified
+audio-time-stretch,time-stretch,speedPct,range,100.0,25.0,400.0,%,False,[],production,wasm,ClipTime,unresolved,not verified,not verified
+audio-time-stretch,time-stretch,preservePitch,toggle,true,,,,False,[],production,wasm,ClipTime,unresolved,not verified,not verified
+audio-time-stretch,time-stretch,quality,select,"""balanced""",,,,False,"[[""Draft (fast)"", ""draft""], [""Balanced"", ""balanced""], [""High (slow)"", ""high""]]",production,wasm,ClipTime,unresolved,not verified,not verified
+audio-loudness-meter,loudness-meter,targetLufs,range,-14.0,-36.0,-8.0,LUFS,False,[],analysis,analysis,AnalysisOnly,unresolved,not verified,not verified
+audio-loudness-meter,loudness-meter,showTruePeak,toggle,true,,,,False,[],analysis,analysis,AnalysisOnly,unresolved,not verified,not verified
+audio-loudness-meter,loudness-meter,showLra,toggle,true,,,,False,[],analysis,analysis,AnalysisOnly,unresolved,not verified,not verified
+audio-spectrum-analyzer,spectrum-analyzer,viewMode,select,"""spectrum""",,,,False,"[[""Waveform"", ""waveform""], [""Spectrum"", ""spectrum""], [""Spectrogram"", ""spectrogram""]]",analysis,analysis,Unknown,unresolved,not verified,not verified
+audio-spectrum-analyzer,spectrum-analyzer,fftSize,select,"""2048""",,,,False,"[[""512"", ""512""], [""1024"", ""1024""], [""2048"", ""2048""], [""4096"", ""4096""], [""8192"", ""8192""]]",analysis,analysis,Unknown,unresolved,not verified,not verified
+audio-spectrum-analyzer,spectrum-analyzer,smoothing,range,0.8,0.0,0.95,,False,[],analysis,analysis,Unknown,unresolved,not verified,not verified
+audio-spectrum-analyzer,spectrum-analyzer,clipThresholdDb,range,-0.3,-3.0,0.0,dBFS,False,[],analysis,analysis,Unknown,unresolved,not verified,not verified
+audio-spectrum-analyzer,spectrum-analyzer,silenceThresholdDb,range,-45.0,-80.0,-20.0,dB,False,[],analysis,analysis,Unknown,unresolved,not verified,not verified
+audio-spectrum-analyzer,spectrum-analyzer,silenceMinMs,range,500.0,100.0,5000.0,ms,False,[],analysis,analysis,Unknown,unresolved,not verified,not verified

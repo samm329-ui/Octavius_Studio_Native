@@ -24,18 +24,13 @@ import {
   clearInCommand,
   clearMarksCommands,
   clearOutCommand,
-  closeGapCommands,
-  extractAudioCommands,
   extractCommands,
   goToGapCommand,
   interpolationCommand,
   markCommands,
   markerDraft,
-  pasteInsertCommands,
   rangeFrom,
   scaleCommand,
-  splitCommands,
-  subclipCommand,
 } from "./actions";
 import {
   buildAdoptionSections,
@@ -157,15 +152,7 @@ export function useMenuAdoptions(options: UseMenuAdoptionsOptions) {
         options.onPreferences?.();
         return;
       case "edit.pasteInsert": {
-        const buffer = getClipboard();
-        if (!buffer?.length) return;
-        const newIds = buffer.map(() => nanoid());
-        const cmds = pasteInsertCommands(ctx, buffer as any, newIds);
-        if (!cmds.length) {
-          showEditorNotice("Paste Insert needs a clear edit point at the playhead and an unlocked destination track.");
-          return;
-        }
-        void dispatchEditorCommands(cmds);
+        if (getClipboard()) dispatch({ type: "PASTE_INSERT", payload: { playheadMs: ctx.playheadMs } });
         return;
       }
       case "edit.pasteAttributes":
@@ -196,8 +183,11 @@ export function useMenuAdoptions(options: UseMenuAdoptionsOptions) {
         if (!clip) return;
         const name = await promptEditorText("Subclip name", `${clip.name} (Subclip)`);
         if (!name || !name.trim()) return;
-        const cmd = subclipCommand(ctx, clip, nanoid(), name.trim());
-        if (cmd) dispatch(cmd); else showEditorNotice("Subclip requires a marked range inside the clip.");
+        const range = rangeFrom(ctx);
+        if (range) dispatch({ type: "MAKE_SUBCLIP", payload: {
+          clipId: clip.id, fromMs: range.from, toMs: range.to, name: name.trim(),
+        } });
+        else showEditorNotice("Subclip requires a marked range inside the clip.");
         return;
       }
       case "clip.speedDuration": {
@@ -215,12 +205,7 @@ export function useMenuAdoptions(options: UseMenuAdoptionsOptions) {
         return;
       case "clip.extractAudio": {
         if (!clip) return;
-        const cmds = extractAudioCommands(ctx, clip, nanoid());
-        if (!cmds.length) {
-          showEditorNotice("Extract Audio needs an unlocked audio track to place the companion clip.");
-          return;
-        }
-        cmds.forEach((cmd) => dispatch(cmd));
+        dispatch({ type: "EXTRACT_AUDIO", payload: { clipId: clip.id } });
         return;
       }
       case "clip.scaleToFrame":
@@ -237,13 +222,14 @@ export function useMenuAdoptions(options: UseMenuAdoptionsOptions) {
         return;
       case "sequence.addEdit":
       case "sequence.addEditAll":
-        commands(splitCommands(ctx, id === "sequence.addEditAll"));
+        if (id === "sequence.addEditAll") dispatch({ type: "ADD_EDIT_ALL", payload: { timeMs: ctx.playheadMs } });
+        else if (clip) dispatch({ type: "SPLIT_CLIP", payload: { clipId: clip.id, splitTimeMs: ctx.playheadMs } });
         return;
       case "sequence.extract":
         commands(extractCommands(ctx));
         return;
       case "sequence.closeGap":
-        commands(closeGapCommands(ctx));
+        dispatch({ type: "CLOSE_GAPS" });
         return;
       case "sequence.snap": {
         setTimelineSnap((prev) => !prev);

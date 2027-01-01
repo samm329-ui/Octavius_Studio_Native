@@ -16,7 +16,7 @@ import {
   type WaveformTile,
 } from "./waveform-envelope";
 import { mdsRecordPoint } from "../../bridge/mds-client";
-import { clipIsReversed } from "../../engine/trim-logic";
+import { clipIsReversed } from "../../engine/clip-source-time";
 import { getNativeTransport } from "../../player/native-transport";
 
 const MIN_SAMPLES = 1;

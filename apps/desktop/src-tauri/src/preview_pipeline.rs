@@ -27,6 +27,7 @@ pub(crate) mod gpu_flight;
 pub mod tap;
 pub mod waker;
 pub mod snapshot;
+pub(crate) mod snapshot_memory;
 pub mod render;
 #[cfg(test)]
 mod tests;

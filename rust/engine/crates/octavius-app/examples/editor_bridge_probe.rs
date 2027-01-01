@@ -7,6 +7,11 @@ use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
 use uuid::Uuid;
 
+fn args_uuid(value: &Value) -> Result<Uuid, String> {
+    value.as_str().ok_or_else(|| "missing scopeId".to_string())?
+        .parse::<Uuid>().map_err(|e| e.to_string())
+}
+
 fn handle(store: &mut Store, request: Value) -> Result<Value, Value> {
     let invalid = |message: String| json!({"code": "invalidInput", "message": message});
     let parse = |value: Value| {
@@ -23,7 +28,66 @@ fn handle(store: &mut Store, request: Value) -> Result<Value, Value> {
         json!({"code": code, "message": e.to_string()})
     };
     match request["command"].as_str().unwrap_or_default() {
+        "audio_catalog" => {
+            use octavius_core::effects::{EffectControlType, EffectDefault};
+            let definitions: Vec<Value> = octavius_core::audio::AUDIO_EFFECTS
+                .iter().map(|effect| {
+                    let controls: Vec<Value> = effect.controls.iter().map(|control| {
+                        let default = match control.default {
+                            EffectDefault::Num(n) => json!(n),
+                            EffectDefault::Str(s) => json!(s),
+                            EffectDefault::Bool(b) => json!(b),
+                            EffectDefault::None => Value::Null,
+                        };
+                        let kind = match control.kind {
+                            EffectControlType::Range => "range",
+                            EffectControlType::Color => "color",
+                            EffectControlType::Select => "select",
+                            EffectControlType::Toggle => "toggle",
+                            EffectControlType::Text => "text",
+                        };
+                        json!({"key": control.key, "type": kind, "default": default,
+                            "min": control.min, "max": control.max, "unit": control.unit,
+                            "animatable": control.animatable, "options": control.options})
+                    }).collect();
+                    json!({"id": effect.id, "kind": effect.kind, "status": effect.status,
+                        "implementation": effect.implementation, "controls": controls})
+                }).collect();
+            Ok(json!(definitions))
+        }
+        "effect_catalog" => {
+            use octavius_core::effects::{EffectControlType, EffectDefault};
+            let definitions: Vec<Value> = octavius_core::effects_registry::VIDEO_EFFECTS
+                .iter().map(|effect| {
+                    let controls: Vec<Value> = effect.controls.iter().map(|control| {
+                        let default = match control.default {
+                            EffectDefault::Num(n) => json!(n),
+                            EffectDefault::Str(s) => json!(s),
+                            EffectDefault::Bool(b) => json!(b),
+                            EffectDefault::None => Value::Null,
+                        };
+                        let kind = match control.kind {
+                            EffectControlType::Range => "range",
+                            EffectControlType::Color => "color",
+                            EffectControlType::Select => "select",
+                            EffectControlType::Toggle => "toggle",
+                            EffectControlType::Text => "text",
+                        };
+                        json!({"key": control.key, "type": kind, "default": default,
+                            "min": control.min, "max": control.max, "unit": control.unit,
+                            "animatable": control.animatable, "options": control.options})
+                    }).collect();
+                    json!({"id": effect.id, "kind": effect.kind, "controls": controls})
+                }).collect();
+            Ok(json!(definitions))
+        }
         "octavius_project_envelope" => Ok(json!(store.envelope())),
+        "octavius_caption_file_plan" => {
+            let request = serde_json::from_value(request["args"]["request"].clone())
+                .map_err(|e| invalid(e.to_string()))?;
+            let plan = octavius_core::caption_file_plan::plan(&store.project, request).map_err(invalid)?;
+            Ok(json!({"fence": store.fence(), "plan": plan}))
+        }
         "octavius_transaction_status" => {
             let id = request["args"]["transactionId"]
                 .as_str()
@@ -44,9 +108,12 @@ fn handle(store: &mut Store, request: Value) -> Result<Value, Value> {
             let receipt = if request["command"] == "octavius_dispatch_batch_fenced" {
                 let commands: Vec<EditorCommand> = serde_json::from_value(args["commands"].clone())
                     .map_err(|e| invalid(e.to_string()))?;
-                store
-                    .dispatch_batch_fenced(id, expected, commands)
-                    .map_err(store_error)?
+                if let Some(scope) = args["scopeId"].as_str() {
+                    let scope = scope.parse::<Uuid>().map_err(|e| invalid(e.to_string()))?;
+                    store.dispatch_scoped_batch(scope, id, expected, commands).map_err(store_error)?
+                } else {
+                    store.dispatch_batch_fenced(id, expected, commands).map_err(store_error)?
+                }
             } else {
                 store
                     .dispatch_fenced(id, expected, parse(args["command"].clone())?)
@@ -60,13 +127,33 @@ fn handle(store: &mut Store, request: Value) -> Result<Value, Value> {
                 json!({"applied": applied, "fence": store.fence(), "receipt": receipt, "changed": []}),
             )
         }
+        "octavius_edit_scope_begin" => Ok(json!(store.begin_edit_scope().map_err(store_error)?)),
+        "octavius_edit_scope_finish" => {
+            let id = args_uuid(&request["args"]["scopeId"]).map_err(invalid)?;
+            Ok(json!(store.finish_edit_scope(id, request["args"]["commit"].as_bool().unwrap_or(false))
+                .map_err(store_error)?))
+        }
         "octavius_batch_begin" => {
             store.begin_batch();
             Ok(Value::Null)
         }
         "octavius_batch_end" => {
+            let before = store.revision();
+            let outer = store.batch_depth() == 1;
             store.end_batch();
-            Ok(Value::Null)
+            Ok(if outer && store.revision() != before { json!(store.fence()) } else { Value::Null })
+        }
+        "octavius_history_fenced" => {
+            if store.in_batch() { return Err(invalid("batch still open".into())); }
+            let expected: RevisionFence = serde_json::from_value(request["args"]["expectedFence"].clone())
+                .map_err(|e| invalid(e.to_string()))?;
+            let before = store.revision();
+            let fence = if request["args"]["redo"].as_bool().unwrap_or(false) {
+                store.redo_fenced(expected)
+            } else {
+                store.undo_fenced(expected)
+            }.map_err(store_error)?;
+            Ok(if store.revision() != before { json!(fence) } else { Value::Null })
         }
         "octavius_batch_cancel" => {
             store.cancel_batch(request["args"]["restore"].as_bool().unwrap_or(false));

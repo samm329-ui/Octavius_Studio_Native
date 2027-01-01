@@ -8,26 +8,14 @@
  */
 import { tool, zodSchema } from "ai";
 import { z } from "zod";
-import { engineStore, setKeyframeTrack, removeKeyframeTrack, clearKeyframesForClip } from "@/features/editor/engine";
-import {
-  addKeyframe,
-  updateKeyframeValue,
-  updateKeyframeInterpolation,
-  updateKeyframeHandle,
-  copyKeyframes,
-  pasteKeyframes,
-  removeKeyframe,
-  type KeyframeTrack,
-  type KeyValue,
-  type Keyframe,
-  type CopiedKeyframe,
-} from "@/features/editor/engine/keyframe-engine";
+import { engineStore, removeKeyframeTrack, clearKeyframesForClip } from "@/features/editor/engine";
+import type { KeyframeTrack, KeyValue, Keyframe } from "@/features/editor/engine/keyframe-engine";
 import { BUILTIN_PROPERTIES, resolveEffectParamDef, getPropertyDefault } from "@/features/editor/engine/property-registry";
 import { getEffectDef } from "@/features/editor/data/video-effects";
 import { getAudioEffectDef } from "@/features/editor/data/audio-effects";
 import { resolveClipStrict, resolutionError } from "./resolve";
 import { requiresApproval } from "./approval-policy";
-import { dispatchEditorCommand } from "@/features/editor/bridge/dispatch-facade";
+import { dispatchEditorCommand } from "@/features/editor/ai/runtime/scoped-dispatch";
 
 const Interp = z.enum(["linear", "bezier", "hold", "ease-in", "ease-out", "ease-in-out"]);
 
@@ -115,41 +103,17 @@ export function buildKeyframeTools() {
             ? Number(value)
             : (value as KeyValue);
 
-        let track: KeyframeTrack = existing ?? {
-          property: propertyTrackId(clip.id, property),
-          keyframes: [],
-          defaultValue: (def?.defaultValue ?? getPropertyDefault(property)) as KeyValue,
-        } as KeyframeTrack;
-        track = addKeyframe(track, { time: local, value: coerced, interpolation: interp } as never);
-
-        // Apply per-side/handle refinements to the just-added keyframe.
-        const addedId = track.keyframes[track.keyframes.length - 1].id;
-        if (interpolationIn || interpolationOut || handleIn || handleOut) {
-          track = {
-            ...track,
-            keyframes: track.keyframes.map((k) => {
-              if (k.id !== addedId) return k;
-              let next: Keyframe = k;
-              if (interpolationIn) next = { ...next, incomingInterpolation: interpolationIn };
-              if (interpolationOut) next = { ...next, outgoingInterpolation: interpolationOut };
-              if (handleIn) next = updateKeyframeHandle({ ...track, keyframes: [next] }, k.id, "in", handleIn[0], handleIn[1]).keyframes[0];
-              if (handleOut) next = updateKeyframeHandle({ ...track, keyframes: [next] }, k.id, "out", handleOut[0], handleOut[1]).keyframes[0];
-              return next;
-            }),
-          };
-        }
-
-        void dispatchEditorCommand(setKeyframeTrack(clip.id, track.property, track));
-        const after = engineStore.getState().keyframesByClip?.[clip.id]?.[track.property];
-        const saved = after?.keyframes.find((k) => k.time === local);
-        return {
-          ok: true,
-          verified: Boolean(saved) && String(saved?.value) === String(coerced),
-          clipId: clip.id,
-          property: track.property,
-          keyframe: saved ? { time: saved.time, value: saved.value, interpolation: saved.interpolation, handles: saved.handles ?? undefined } : null,
-          totalKeyframes: after?.keyframes.length ?? 0,
-        };
+        const propertyId = existing?.property ?? propertyTrackId(clip.id, property);
+        const defaultValue = def?.defaultValue ?? getPropertyDefault(property);
+        const applied = await dispatchEditorCommand({
+          type: "EDIT_KEYFRAME", payload: {
+            clipId: clip.id, property: propertyId, timeMs: local,
+            defaultValue: typeof defaultValue === "number" ? defaultValue : undefined,
+            patch: { value: coerced, interpolation: interp, interpolationIn, interpolationOut, handleIn, handleOut },
+          },
+        });
+        return { ok: applied === true, verified: applied === true, clipId: clip.id,
+          property: propertyId, keyframe: { time: local, value: coerced, interpolation: interp } };
       },
     }),
 
@@ -178,13 +142,12 @@ export function buildKeyframeTools() {
           best == null || Math.abs(k.time - timeMs) < Math.abs(best.time - timeMs) ? k : best, null as Keyframe | null);
         if (!kf) return { ok: false, error: "Track has no keyframes." };
 
-        let track = existing;
-        if (value !== undefined) track = updateKeyframeValue(track, kf.id, value as KeyValue);
-        if (interpolation !== undefined) track = updateKeyframeInterpolation(track, kf.id, interpolation);
-        if (handleIn) track = updateKeyframeHandle(track, kf.id, "in", handleIn[0], handleIn[1]);
-        if (handleOut) track = updateKeyframeHandle(track, kf.id, "out", handleOut[0], handleOut[1]);
-        void dispatchEditorCommand(setKeyframeTrack(r.match.id, track.property, track));
-        return { ok: true, verified: true, clipId: r.match.id, property: track.property, keyframe: { timeMs: kf.time, updated: { value, interpolation, handleIn, handleOut } } };
+        const applied = await dispatchEditorCommand({
+          type: "EDIT_KEYFRAME", payload: { clipId: r.match.id, property: existing.property,
+            keyframeId: kf.id, patch: { value, interpolation, handleIn, handleOut } },
+        });
+        return { ok: applied === true, verified: applied === true, clipId: r.match.id,
+          property: existing.property, keyframe: { timeMs: kf.time, updated: { value, interpolation, handleIn, handleOut } } };
       },
     }),
 
@@ -207,15 +170,17 @@ export function buildKeyframeTools() {
         if (error) return { ok: false, error };
         if (!existing) return { ok: false, error: `No keyframe track for "${property}" on this clip.` };
         if (removeAll) {
-          void dispatchEditorCommand(removeKeyframeTrack(r.match.id, existing.property));
-          return { ok: true, verified: !engineStore.getState().keyframesByClip?.[r.match.id]?.[existing.property], clipId: r.match.id, property: existing.property, removed: "track" };
+          const applied = await dispatchEditorCommand(removeKeyframeTrack(r.match.id, existing.property));
+          return { ok: applied === true, verified: applied === true, clipId: r.match.id, property: existing.property, removed: "track" };
         }
         if (timeMs === undefined) return { ok: false, error: "Pass timeMs (ms from clip start) or removeAll=true." };
         const kf = existing.keyframes.reduce((best, k) =>
           best == null || Math.abs(k.time - timeMs) < Math.abs(best.time - timeMs) ? k : best, null as Keyframe | null);
         if (!kf) return { ok: false, error: "No keyframes on this track." };
-        void dispatchEditorCommand(setKeyframeTrack(r.match.id, existing.property, removeKeyframe(existing, kf.id)));
-        return { ok: true, verified: true, clipId: r.match.id, property: existing.property, removedAt: kf.time };
+        const applied = await dispatchEditorCommand({ type: "KEYFRAME_REMOVE", payload: {
+          clipId: r.match.id, property: existing.property, keyframeId: kf.id,
+        } });
+        return { ok: applied === true, verified: applied === true, clipId: r.match.id, property: existing.property, removedAt: kf.time };
       },
     }),
 
@@ -260,10 +225,8 @@ export function buildKeyframeTools() {
         const { track: existing, error } = resolveProperty(r.match.id, property);
         if (error) return { ok: false, error };
         if (!existing || !existing.keyframes.length) return { ok: false, error: `No keyframes on "${property}".` };
-        const copied = copyKeyframes(existing, existing.keyframes.map((k) => k.id));
-        if (!copied) return { ok: false, error: "Nothing to copy." };
-        keyframeClipboard = { copied, fromClip: r.match.id, property: existing.property };
-        return { ok: true, verified: true, copied: copied.length, property: existing.property };
+        keyframeClipboard = { source: structuredClone(existing), fromClip: r.match.id, property: existing.property };
+        return { ok: true, verified: true, copied: existing.keyframes.length, property: existing.property };
       },
     }),
 
@@ -286,15 +249,12 @@ export function buildKeyframeTools() {
         const { def, error } = resolveProperty(r.match.id, property);
         if (error) return { ok: false, error };
         const targetProp = propertyTrackId(r.match.id, property);
-        const target: KeyframeTrack = {
-          property: targetProp,
-          keyframes: [],
-          defaultValue: (def?.defaultValue ?? getPropertyDefault(property)) as KeyValue,
-        } as KeyframeTrack;
-        // Paste starts at offsetMs (or 0) within the clip.
-        const pasted = pasteKeyframes(target, keyframeClipboard.copied, Math.max(0, offsetMs));
-        void dispatchEditorCommand(setKeyframeTrack(r.match.id, targetProp, pasted));
-        return { ok: true, verified: true, clipId: r.match.id, property: targetProp, pasted: pasted.keyframes.length };
+        const applied = await dispatchEditorCommand({
+          type: "PASTE_KEYFRAME_TRACK", payload: { clipId: r.match.id, property: targetProp,
+            source: keyframeClipboard.source, offsetMs: Math.max(0, offsetMs) },
+        });
+        return { ok: applied === true, verified: applied === true, clipId: r.match.id,
+          property: targetProp, pasted: keyframeClipboard.source.keyframes.length };
       },
     }),
 
@@ -307,9 +267,8 @@ export function buildKeyframeTools() {
         if (r.status === "ambiguous") return resolutionError(r, "clips");
         if (!r.match) return { ok: false, error: "Clip not found." };
         const before = Object.keys(engineStore.getState().keyframesByClip?.[r.match.id] ?? {}).length;
-        void dispatchEditorCommand(clearKeyframesForClip(r.match.id));
-        const after = Object.keys(engineStore.getState().keyframesByClip?.[r.match.id] ?? {}).length;
-        return { ok: true, verified: after === 0, clipId: r.match.id, removedTracks: before };
+        const applied = await dispatchEditorCommand(clearKeyframesForClip(r.match.id));
+        return { ok: applied === true, verified: applied === true, clipId: r.match.id, removedTracks: applied ? before : 0 };
       },
     }),
 
@@ -361,4 +320,4 @@ export function buildKeyframeTools() {
   };
 }
 
-let keyframeClipboard: { copied: CopiedKeyframe[]; fromClip: string; property: string } | null = null;
+let keyframeClipboard: { source: KeyframeTrack; fromClip: string; property: string } | null = null;

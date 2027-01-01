@@ -265,6 +265,7 @@ fn export_queue_starts_empty_and_round_trips_a_job() {
         let mut q = app.export.lock();
         let id = q.manager.submit("out.mp4");
         q.manager.set_output(&id, "/tmp/out.mp4");
+        let submitted_project = octavius_core::model::create_empty_project("queue-test");
         q.requests.insert(
             id.clone(),
             ExportRequest {
@@ -284,7 +285,8 @@ fn export_queue_starts_empty_and_round_trips_a_job() {
                 quality: Quality::High,
                 // EA-01: every queued request carries its frozen submission
                 // snapshot; this test is about queueing rather than formats.
-                submitted_project: octavius_core::model::create_empty_project("queue-test"),
+                _payload: crate::export_payload::ExportPayloadLease::new(&submitted_project),
+                submitted_project,
                 config: None,
                 rendering_profile:
                     ner_protocol::rendering_profile::RenderingProfile::Rgba8Fast,

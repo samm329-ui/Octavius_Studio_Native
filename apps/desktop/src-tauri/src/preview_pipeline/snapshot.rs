@@ -173,6 +173,9 @@ pub const SNAPSHOT_RETRY_INTERVAL: Duration = Duration::from_secs(8);
 
 pub struct SnapshotCache {
     inner: Mutex<Option<Arc<RenderSnapshot>>>,
+    pub(crate) project_memory: super::snapshot_memory::ProjectMemoryTracker,
+    /// Weak handles observe snapshots retained by readers without extending their lifetime.
+    published: Mutex<Vec<std::sync::Weak<RenderSnapshot>>>,
     /// Monotonic counter incremented by the dispatch listener whenever the
     /// project's render-relevant slices change. The render loop compares
     /// against this to decide whether to rebuild.
@@ -186,6 +189,8 @@ impl SnapshotCache {
     pub fn new() -> Self {
         Self {
             inner: Mutex::new(None),
+            project_memory: Default::default(),
+            published: Mutex::new(Vec::new()),
             revision: AtomicU64::new(0),
             last_attempt: Mutex::new(None),
             building: AtomicBool::new(false),
@@ -197,6 +202,30 @@ impl SnapshotCache {
     }
     pub(crate) fn end_build(&self) {
         self.building.store(false, Ordering::Release);
+    }
+
+    fn track_published(&self, snapshot: &Arc<RenderSnapshot>) {
+        let mut published = self.published.lock();
+        published.retain(|item| item.strong_count() > 0);
+        published.push(Arc::downgrade(snapshot));
+    }
+
+    /// Number of published snapshot objects still retained by the cache or readers.
+    /// This is a lifetime count, not an estimate of their allocated bytes.
+    pub fn live_published_count(&self) -> usize {
+        let mut published = self.published.lock();
+        published.retain(|item| item.strong_count() > 0);
+        published.len()
+    }
+
+    /// Capture distinct tracked project Arcs for an explicit diagnostic request.
+    /// The caller may inspect them after releasing cache locks.
+    pub(crate) fn project_owners(&self) -> Vec<(&'static str, Arc<Project>)> {
+        let current = self.current();
+        let active = current.as_ref().map(|s| Arc::as_ptr(&s.project));
+        let published: Vec<_> = self.published.lock().iter().filter_map(|w| w.upgrade()).collect();
+        let pointers: Vec<_> = published.iter().map(|s| Arc::as_ptr(&s.project)).collect();
+        self.project_memory.owners(active, &pointers)
     }
 
     /// Mark the project dirty; the next render pass will rebuild.
@@ -274,14 +303,21 @@ impl SnapshotCache {
     /// in build-sized steps instead of freezing. An older-stamped build
     /// finishing late can never overwrite a newer-stamped one.
     pub fn publish_monotonic(&self, snap: RenderSnapshot) -> bool {
+        self.replace_monotonic(snap).is_ok()
+    }
+
+    /// Return the retired snapshot so callers holding the Store lock can release
+    /// it before destroying any project or decoder resources.
+    pub(crate) fn replace_monotonic(&self, snap: RenderSnapshot) -> Result<Option<Arc<RenderSnapshot>>, RenderSnapshot> {
         let mut slot = self.inner.lock();
         if let Some(existing) = slot.as_ref() {
             if existing.revision > snap.revision {
-                return false;
+                return Err(snap);
             }
         }
-        *slot = Some(Arc::new(snap));
-        true
+        let snapshot = Arc::new(snap);
+        self.track_published(&snapshot);
+        Ok(slot.replace(snapshot))
     }
 
     /// Publish only when `expected_revision` is still current. Returns whether
@@ -293,7 +329,11 @@ impl SnapshotCache {
             return false;
         }
         snap.revision = expected_revision;
-        *slot = Some(Arc::new(snap));
+        let snapshot = Arc::new(snap);
+        self.track_published(&snapshot);
+        let previous = slot.replace(snapshot);
+        drop(slot);
+        drop(previous);
         true
     }
 

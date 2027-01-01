@@ -1,11 +1,6 @@
 /**
- * Agent task transaction runtime.
- *
- * One agent request = ONE logical task = ONE undoable engine operation.
- * - The first mutating tool call opens an engine batch (beginBatch).
- * - Task end commits the batch as a single LOAD_PROJECT history entry.
- * - A separate task history enables /undo-agent and /redo-agent at task
- *   granularity, independent of (and never evicting) the editor's history.
+ * Agent tasks group edits in native history. The UI retains task labels and
+ * revision fences for task-level undo and redo.
  */
 import { browserService } from "@/features/browser-agent";
 import {
@@ -18,12 +13,11 @@ import {
 	projectPerceive,
 } from "@/features/browser-agent/perception-projection";
 import type { PageModel } from "@/features/browser-agent/types";
-import { type Project, engineStore } from "@/features/editor/engine";
-import {
-	beginNativeTaskBatch,
-	drainPendingNativeDispatches,
-	endNativeTaskBatch,
-} from "../../bridge/dispatch-facade";
+import { engineStore } from "@/features/editor/engine";
+import { nativeContentRouter, type RevisionFence } from "../../bridge/native-content-driver";
+import { invokeNative, isNativeShell } from "../../bridge/native-event-bridge";
+import { drainPendingNativeDispatches } from "../../bridge/dispatch-facade";
+import { setAgentEditScope } from "./scoped-dispatch";
 import type { ToolSet } from "ai";
 import {
 	type PendingCandidate,
@@ -54,9 +48,9 @@ export interface AgentTaskRecord {
 	endedAt: number | null;
 	status: "open" | "completed" | "aborted" | "error";
 	ops: AgentTaskOp[];
-	/** State reference captured before the first mutation (reducer-immutability makes refs safe). */
-	before: Project | null;
-	after: Project | null;
+	/** Native revision at which this task can be undone or redone. */
+	fence: RevisionFence | null;
+	previousTaskId: string | null;
 	inputTokens: number;
 	outputTokens: number;
 }
@@ -100,6 +94,13 @@ const runtime: RuntimeState = {
 };
 
 let internalUndoOp = false;
+let pendingTaskClose: Promise<void> = Promise.resolve();
+let taskHistoryBusy = false;
+let taskStartFence: RevisionFence | null = null;
+let taskScopeId: string | null = null;
+function sameFence(a: RevisionFence | null, b: RevisionFence | null): boolean {
+	return !!a && !!b && a.epoch === b.epoch && a.revision === b.revision;
+}
 
 // Any non-agent dispatch invalidates the task redo stack (state diverged).
 engineStore.subscribe(() => {
@@ -111,7 +112,7 @@ function genId(prefix: string): string {
 	return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-// ── Task lifecycle ────────────────────────────────────────────────────────────
+// â”€â”€ Task lifecycle â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export function beginAgentTask(
 	description: string,
@@ -132,8 +133,8 @@ export function beginAgentTask(
 		endedAt: null,
 		status: "open",
 		ops: [],
-		before: null,
-		after: null,
+		fence: null,
+		previousTaskId: null,
 		inputTokens: 0,
 		outputTokens: 0,
 	};
@@ -149,39 +150,35 @@ export function endAgentTask(
 	const task = runtime.activeTask;
 	if (!task) return null;
 	if (runtime.batchOpen) {
-		try {
-			if (status === "completed") {
-				engineStore.endBatch(`Agent: ${task.description}`);
-				void endNativeTaskBatch(true);
-			} else {
-				// AX-7: abort/error rolls the whole task back — locally to
-				// the pre-task snapshot and natively via batchCancel(true) —
-				// instead of committing a half-applied edit set that the
-				// agent-task undo can then never revert.
-				engineStore.cancelBatch(task.before ?? undefined);
-				void endNativeTaskBatch(false);
+		engineStore.endBatch();
+		runtime.batchOpen = false;
+		const startFence = taskStartFence;
+		taskStartFence = null;
+    const scopeId = taskScopeId;
+    taskScopeId = null;
+    setAgentEditScope();
+    pendingTaskClose = (scopeId ? nativeContentRouter.finishEditScope(scopeId, status === "completed") : Promise.resolve(null)).then(async fence => {
+			if (status !== "completed" || !fence) {
+				if (status !== "completed") await refreshNativeTaskProjection();
+				return;
 			}
-		} finally {
-			runtime.batchOpen = false;
-		}
+			task.fence = fence;
+			const previous = runtime.taskHistory.at(-1);
+			task.previousTaskId = previous && sameFence(previous.fence, startFence) ? previous.id : null;
+			runtime.taskHistory.push(task);
+			if (runtime.taskHistory.length > MAX_TASK_HISTORY) runtime.taskHistory.shift();
+			runtime.taskRedoStack = [];
+		}).catch(async error => {
+      task.status = "error";
+      console.error("[agent history] native scope close failed; edits may remain individually undoable", error);
+      await refreshNativeTaskProjection();
+    });
 	}
 	task.status = status;
 	task.endedAt = Date.now();
 	if (usage) {
 		task.inputTokens = usage.inputTokens ?? task.inputTokens;
 		task.outputTokens = usage.outputTokens ?? task.outputTokens;
-	}
-	const after = engineStore.getState();
-	task.after = after;
-	if (
-		runtime.editorMutated &&
-		task.before &&
-		after !== task.before &&
-		status !== "aborted"
-	) {
-		runtime.taskHistory.push(task);
-		if (runtime.taskHistory.length > MAX_TASK_HISTORY)
-			runtime.taskHistory.shift();
 	}
 	runtime.activeTask = null;
 	syncRunFromTask(task);
@@ -196,133 +193,67 @@ export function agentTaskHistory(): readonly AgentTaskRecord[] {
 	return runtime.taskHistory;
 }
 
-// ── Task-level undo/redo ──────────────────────────────────────────────────────
-//
-// P0-1 (2026-12-06 audit): undo/redo used to dispatch LOAD_PROJECT locally
-// only. The Rust reducer declines LoadProject by design, so the native
-// store (preview/export authority) kept the pre-undo project while the UI
-// showed the snapshot — and the next decline-reconcile silently resurrected
-// the "undone" edits. The restore now goes through the loader the reducer
-// points at (`octavius_project_hydrate` via nativePersistenceClient):
-// native store first, awaited; local stores second, from the project Rust
-// actually landed. On any failure the local timeline is untouched and the
-// caller gets ok:false — never a fake success.
-
-export type AgentSnapshotRestoreResult =
-	| { ok: true }
-	| { ok: false; error: string };
-
-export interface AgentSnapshotRestoreDeps {
-	restoreSnapshot: (snapshot: Project) => Promise<AgentSnapshotRestoreResult>;
+// Task history holds native fences and labels only. The Rust history owns the edits.
+async function refreshNativeTaskProjection(): Promise<void> {
+	const { nativePersistenceClient } = await import("../../bridge/native-persistence-client");
+	const { hydrateFromNativeProject } = await import("../../bridge/native-authority-hydrate");
+	const project = await nativePersistenceClient.getProject();
+	if (!project) throw new Error("Native project refresh unavailable");
+	await hydrateFromNativeProject(project);
 }
 
-async function defaultRestoreAgentSnapshot(
-	snapshot: Project,
-): Promise<AgentSnapshotRestoreResult> {
-	const { isNativeShell } = await import("../../bridge/native-event-bridge");
-	if (!isNativeShell()) {
-		// Web/off-shell: the local store IS the authority.
-		engineStore.dispatch(
-			{ type: "LOAD_PROJECT", payload: { project: snapshot } } as never,
-			{ skipHistory: true },
-		);
-		return { ok: true };
-	}
-	try {
-		const { nativePersistenceClient } =
-			await import("../../bridge/native-persistence-client");
-		const { runProjectSwitch } = await import("../../bridge/project-switch");
-		// The restore replaces both stores: barrier up until the TS store has
-		// adopted the landed native project.
-		return await runProjectSwitch(async () => {
-			const landed = await nativePersistenceClient.hydrateProject(
-				snapshot as unknown as Record<string, unknown>,
-			);
-			if (!landed) {
-				return {
-					ok: false,
-					error:
-						"Native store did not confirm the restore (no project returned); timeline unchanged.",
-				};
-			}
-			const { hydrateFromNativeProject } =
-				await import("../../bridge/native-authority-hydrate");
-			try {
-				// Snapshots restored here come from native truth (already
-				// load-normalized), so the envelope's repair ledger is empty
-				// in practice; the project half is what hydration consumes.
-				await hydrateFromNativeProject(landed.project);
-			} catch (error) {
-				return {
-					ok: false,
-					error: `Native store restored, but local hydrate failed: ${error instanceof Error ? error.message : String(error)}`,
-				};
-			}
-			return { ok: true };
-		});
-	} catch (error) {
-		return {
-			ok: false,
-			error: `Native restore failed; timeline unchanged locally: ${error instanceof Error ? error.message : String(error)}`,
-		};
-	}
+export interface AgentHistoryDeps {
+	restore: (fence: RevisionFence, redo: boolean) => Promise<RevisionFence | null>;
 }
-
-const defaultSnapshotRestoreDeps: AgentSnapshotRestoreDeps = {
-	restoreSnapshot: defaultRestoreAgentSnapshot,
+const nativeTaskHistory: AgentHistoryDeps = {
+	restore: async (expectedFence, redo) => {
+		const result = invokeNative<RevisionFence>("octavius_history_fenced", { expectedFence, redo });
+		return result ? await result : null;
+	},
 };
 
-export async function undoLastAgentTask(
-	deps: AgentSnapshotRestoreDeps = defaultSnapshotRestoreDeps,
-): Promise<{
-	ok: boolean;
-	description?: string;
-	error?: string;
+async function restoreAgentHistory(redo: boolean, deps: AgentHistoryDeps): Promise<{
+	ok: boolean; description?: string; error?: string;
 }> {
-	if (runtime.activeTask)
-		return { ok: false, error: "An agent task is still running." };
-	const last = runtime.taskHistory[runtime.taskHistory.length - 1];
-	if (!last || !last.before)
-		return { ok: false, error: "No completed agent task to undo." };
+	await pendingTaskClose;
+	if (runtime.activeTask || taskHistoryBusy) return { ok: false, error: "An agent task or history operation is still running." };
+	const from = redo ? runtime.taskRedoStack : runtime.taskHistory;
+	const to = redo ? runtime.taskHistory : runtime.taskRedoStack;
+	const task = from.at(-1);
+	if (!task?.fence) return { ok: false, error: redo ? "No agent task to redo." : "No completed agent task to undo." };
+	taskHistoryBusy = true;
 	internalUndoOp = true;
-	let restored: AgentSnapshotRestoreResult;
 	try {
-		restored = await deps.restoreSnapshot(last.before);
+		const fence = await deps.restore(task.fence, redo);
+		if (!fence) return { ok: false, error: "Native history is unavailable or empty." };
+		from.pop();
+		task.fence = fence;
+		to.push(task);
+		if (redo) {
+			const next = runtime.taskRedoStack.at(-1);
+			if (next?.previousTaskId === task.id) next.fence = fence;
+		} else {
+			const previous = runtime.taskHistory.at(-1);
+			if (previous?.id === task.previousTaskId) previous.fence = fence;
+		}
+		try { await refreshNativeTaskProjection(); }
+		catch (error) { console.error("[agent history] projection refresh failed", error); }
+		return { ok: true, description: task.description };
+	} catch (error) {
+		return { ok: false, error: error instanceof Error ? error.message : String(error) };
 	} finally {
 		internalUndoOp = false;
+		taskHistoryBusy = false;
 	}
-	if (!restored.ok) return { ok: false, error: restored.error };
-	runtime.taskHistory.pop();
-	runtime.taskRedoStack.push(last);
-	return { ok: true, description: last.description };
+}
+export function undoLastAgentTask(deps: AgentHistoryDeps = nativeTaskHistory) {
+	return restoreAgentHistory(false, deps);
+}
+export function redoAgentTask(deps: AgentHistoryDeps = nativeTaskHistory) {
+	return restoreAgentHistory(true, deps);
 }
 
-export async function redoAgentTask(
-	deps: AgentSnapshotRestoreDeps = defaultSnapshotRestoreDeps,
-): Promise<{
-	ok: boolean;
-	description?: string;
-	error?: string;
-}> {
-	if (runtime.activeTask)
-		return { ok: false, error: "An agent task is still running." };
-	const next = runtime.taskRedoStack[runtime.taskRedoStack.length - 1];
-	if (!next || !next.after)
-		return { ok: false, error: "No agent task to redo." };
-	internalUndoOp = true;
-	let restored: AgentSnapshotRestoreResult;
-	try {
-		restored = await deps.restoreSnapshot(next.after);
-	} finally {
-		internalUndoOp = false;
-	}
-	if (!restored.ok) return { ok: false, error: restored.error };
-	runtime.taskRedoStack.pop();
-	runtime.taskHistory.push(next);
-	return { ok: true, description: next.description };
-}
-
-// ── Run ledger ────────────────────────────────────────────────────────────────
+// â”€â”€ Run ledger â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export function beginAgentRun(
 	request: string,
@@ -422,7 +353,7 @@ export function agentSessionUsage(): {
 	};
 }
 
-// ── Tool envelope (the only mutation gateway) ─────────────────────────────────
+// â”€â”€ Tool envelope (the only mutation gateway) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const TASK_BOUNDARY_TOOLS = new Set([
 	"undo",
@@ -852,6 +783,8 @@ const TASK_OWNERSHIP_GATED_TOOLS = new Set(["remove_silence", "trim_clip"]);
 				if (isBoundary && runtime.activeTask) {
 					endAgentTask("completed");
 				}
+				await pendingTaskClose;
+				if (taskHistoryBusy) throw new Error("Agent history operation in progress");
 				if (!runtime.activeTask) {
 					// The run id is read LIVE, not from the memo-time `meta`: the
 					// envelope is built once per connection, long before any run
@@ -868,23 +801,31 @@ const TASK_OWNERSHIP_GATED_TOOLS = new Set(["remove_silence", "trim_clip"]);
 				// whether it will actually mutate (the precondition check lives
 				// inside execute). If the tool comes back with needsInput, the
 				// batch is CANCELLED so the question the agent asks leaves zero
-				// undo entries — asking must never be undoable.
+				// undo entries â€” asking must never be undoable.
 				const openedBatch = metadata.mutatesEditor && !runtime.batchOpen;
 				if (openedBatch) {
 					engineStore.beginBatch();
 					runtime.batchOpen = true;
 					runtime.editorMutated = true;
-					if (!task.before) task.before = engineStore.getState();
+					taskStartFence = await nativeContentRouter.getProjectFence?.() ?? null;
 					// AX-6: group the task's native dispatches into ONE Rust
 					// history entry, so one editor Undo reverts the task.
-					await beginNativeTaskBatch();
+          if (isNativeShell()) {
+            taskScopeId = await nativeContentRouter.beginEditScope();
+            if (!taskScopeId) {
+              runtime.batchOpen = false;
+              engineStore.cancelBatch();
+              throw new Error("Native edit scope unavailable");
+            }
+            setAgentEditScope(taskScopeId);
+          }
 				}
 				try {
 					// C34: the browser activity feed is driven from HERE, not from
 					// the panel's own click handlers.
 					//
 					// The old feed logged what the *user* clicked in the panel and
-					// was silent about everything the agent did on its own — which
+					// was silent about everything the agent did on its own â€” which
 					// is most of what it does. This is the one place that sees
 					// every tool call the agent makes.
 					const phrase = phraseFor(name);
@@ -911,15 +852,17 @@ const TASK_OWNERSHIP_GATED_TOOLS = new Set(["remove_silence", "trim_clip"]);
 					)(args[0], args[1]);
 					const result = raw as NeedsInputResult | undefined;
 					// AX-1: tools fire-and-forget dispatchEditorCommand and then
-					// hardcode ok/verified. Drain the façade-tracked native
+					// hardcode ok/verified. Drain the faÃ§ade-tracked native
 					// legs now and override the claim when any declined or
-					// failed — the model must never report "Done ✓" for an
+					// failed â€” the model must never report "Done âœ“" for an
 					// edit Rust refused. (Off-shell drain is trivially true.)
 					const nativeConfirmed = await drainPendingNativeDispatches();
 					if (openedBatch && result?.needsInput === true) {
 						// Nothing was mutated: discard the batch entirely.
-						engineStore.cancelBatch(task.before ?? undefined);
-						await endNativeTaskBatch(false);
+						engineStore.cancelBatch();
+            if (taskScopeId) await nativeContentRouter.finishEditScope(taskScopeId, false);
+            taskScopeId = null;
+            setAgentEditScope();
 						runtime.batchOpen = false;
 						runtime.editorMutated = false;
 						task.ops.push({ tool: name, ok: true, at: Date.now() });
@@ -933,7 +876,7 @@ const TASK_OWNERSHIP_GATED_TOOLS = new Set(["remove_silence", "trim_clip"]);
 									...result,
 									ok: false,
 									verified: false,
-									error: `Native store did not confirm this edit (${name}); it was declined or failed to apply. Do not report it as done — re-read the project state before retrying.`,
+									error: `Native store did not confirm this edit (${name}); it was declined or failed to apply. Do not report it as done â€” re-read the project state before retrying.`,
 								};
 					const ok = confirmedResult?.ok !== false;
 					task.ops.push({ tool: name, ok, at: Date.now() });

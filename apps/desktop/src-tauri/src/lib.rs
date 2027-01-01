@@ -48,6 +48,7 @@ mod mds;
 mod media_slot_metrics;
 mod process_lifecycle;
 mod resource_telemetry;
+mod export_payload;
 mod resource_governor;
 pub mod preview_pipeline;
 pub mod preview_render;
