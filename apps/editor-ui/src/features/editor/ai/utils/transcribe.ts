@@ -17,7 +17,7 @@ import {
 	setSelection,
 } from "@/features/editor/engine/commands";
 import type { EditorCommand } from "@/features/editor/engine/engine-core";
-import { dispatchEditorCommand, dispatchEditorCommands } from "@/features/editor/bridge/dispatch-facade";
+import { dispatchEditorCommand, dispatchEditorCommands } from "@/features/editor/ai/runtime/scoped-dispatch";
 import { selectTracksByGroup } from "@/features/editor/engine/selectors";
 import {
 	buildCaptionClips,
@@ -121,12 +121,12 @@ export async function runTranscription(
 		const placement = parentClip ? captionPlacementFromClip(parentClip) : undefined;
 
 		await loadFonts([{ family: fontInfo.fontFamily, url: fontInfo.fontUrl }]);
-		const captions = buildCaptionClips({
+		const captions = await buildCaptionClips({
 			layers: result.layers,
 			wordsPerLine,
 			timelineOffsetMs: placement?.timelineOffsetMs ?? displayFrom,
 			sourceMapping: placement?.sourceMapping,
-			makeId: nanoid,
+
 		});
 		if (captions.length === 0) {
 			return { ok: false, error: CAPTION_COPY.noSpeech };
