@@ -18,7 +18,7 @@ import {
   selectNaturalEndMs, selectFps, selectTransitions,
 } from "../engine/selectors";
 import {
-  setSelection, setPlayhead, addClip, removeTrack,
+  setSelection, setPlayhead, removeTrack,
 } from "../engine/commands";
 import { nativeContentRouter } from "../bridge/native-content-driver";
 import { dispatchEditorCommands } from "../bridge/dispatch-facade";
@@ -45,7 +45,7 @@ import { trackForwardSelection } from "../engine/track-forward-selection";
 import { getDragData, setDragData, clearDragData } from "@/components/shared/drag-data";
 import { parseJsonRecord, readMediaDragPayload } from "@/components/shared/media-drop-contract";
 import { placeMediaDrop } from "@/store/upload-store";
-import { setClipboard, getClipboard } from "./clip-clipboard";
+import { setClipboard } from "./clip-clipboard";
 import { trackPreviewManager, useTrackPreviewNonPayload } from "./track-preview-manager";
 import { useEngineDispatch, useEngineSelector, useEngineZoom } from "../engine/engine-provider";
 import { ScrollAwareOverlay } from "./timeline-ruler-overlay";
@@ -215,63 +215,17 @@ const Timeline: React.FC<TimelineProps> = ({ audioOnly = false }) => {
 
   const handlePaste = useCallback(() => {
     setClipContextMenu(null);
-    if (isNativeShell()) {
-      void (async () => {
-        try {
-          const playhead = engineStore.getState().ui?.playheadTime ?? 0;
-          const pasted = await nativeContentRouter.pasteFromClipboard(playhead);
-          if (pasted === null) { pasteTimelineLocally(); return; }
-          if (!pasted) return;
-          const project = await nativePersistenceClient.getProject();
-          if (!project) return;
-          await hydrateFromNativeProject(project);
-        } catch { pasteTimelineLocally(); }
-      })();
-      return;
-    }
-    pasteTimelineLocally();
-  }, []);
-
-  const pasteTimelineLocally = useCallback(() => {
-    const buffered = getClipboard();
-    if (!buffered || buffered.length === 0) return;
-    // D25: paste is all-or-nothing. Applying it clip-by-clip let unlocked
-    // destinations paste while locked ones were refused - a partial paste the
-    // user never asked for. The native paste path (pasteFromClipboard) refuses
-    // the same way: one locked destination blocks the whole operation.
-    const tracksNow = engineStore.getState().tracks;
-    if (buffered.some((c) => tracksNow[c.trackId]?.locked === true)) {
-      showEditorNotice("Paste blocked: a destination track is locked.");
-      return;
-    }
-    const playhead = engineStore.getState().ui?.playheadTime ?? 0;
-    const minFrom = Math.min(...buffered.map((c) => c.display.from));
-    const newIds: string[] = [];
-    const nativeCmds: EditorCommand[] = [];
-    for (const src of buffered) {
-      const newId = nanoid();
-      const newFrom = Math.max(0, src.display.from + (playhead - minFrom));
-      const dur = src.display.to - src.display.from;
-      const newTo = newFrom + dur;
-      const clip: Clip = { ...JSON.parse(JSON.stringify(src)), id: newId, display: { from: newFrom, to: newTo }, linkGroupId: undefined as any } as Clip;
-      const cmd = addClip(clip, src.trackId);
-      nativeCmds.push(cmd);
-      newIds.push(newId);
-    }
-    const selectCmd = newIds.length ? setSelection(newIds) : null;
-    if (selectCmd) nativeCmds.push(selectCmd);
-    // The local grouping is synchronous. Native application uses one fenced
-    // batch, so a failed paste cannot cancel another control's edits.
-    const before = engineStore.captureForBatch();
-    engineStore.beginBatch();
-    try {
-      const applied = dispatchEditorCommands(nativeCmds);
-      engineStore.endBatch("Paste clips");
-      void applied;
-    } catch (error) {
-      engineStore.cancelBatch(before);
-      console.error("[timeline] paste failed", error);
-    }
+    if (!isNativeShell()) { showEditorNotice("Native editor engine unavailable."); return; }
+    void (async () => {
+      try {
+        const playhead = engineStore.getState().ui?.playheadTime ?? 0;
+        const pasted = await nativeContentRouter.pasteFromClipboard(playhead);
+        if (!pasted) return;
+        const project = await nativePersistenceClient.getProject();
+        if (project) await hydrateFromNativeProject(project);
+        else showEditorNotice("Paste applied natively but the project could not be re-read.");
+      } catch (error) { console.error("[timeline] native paste failed", error); }
+    })();
   }, []);
 
   const handleCut = useCallback(() => {
