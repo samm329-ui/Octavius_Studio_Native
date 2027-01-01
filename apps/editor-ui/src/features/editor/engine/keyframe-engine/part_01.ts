@@ -315,54 +315,7 @@ export function sampleKeyframeTrack(track: KeyframeTrack, timeMs: number): numbe
 
 // ─── Keyframe Mutations ───────────────────────────────────────────────────────
 
-export function addKeyframe(track: KeyframeTrack, kf: Omit<Keyframe, "id">): KeyframeTrack {
-  const id = crypto.randomUUID();
-  const newKf: Keyframe = { id, ...kf };
-  const existing = track.keyframes.findIndex((k) => k.time === kf.time);
-  if (existing !== -1) {
-    // Replace at same time
-    const updated = [...track.keyframes];
-    updated[existing] = newKf;
-    return { ...track, keyframes: updated };
-  }
-  return {
-    ...track,
-    keyframes: [...track.keyframes, newKf].sort((a, b) => a.time - b.time),
-  };
-}
-
-export function removeKeyframe(track: KeyframeTrack, id: string): KeyframeTrack {
-  return { ...track, keyframes: track.keyframes.filter((k) => k.id !== id) };
-}
-
-export function moveKeyframe(track: KeyframeTrack, id: string, newTime: number): KeyframeTrack {
-  return {
-    ...track,
-    keyframes: track.keyframes
-      .map((k) => (k.id === id ? { ...k, time: newTime } : k))
-      .sort((a, b) => a.time - b.time),
-  };
-}
-
-export function updateKeyframeValue(track: KeyframeTrack, id: string, value: KeyValue): KeyframeTrack {
-  return {
-    ...track,
-    keyframes: track.keyframes.map((k) => (k.id === id ? { ...k, value } : k)),
-  };
-}
-
-export function updateKeyframeInterpolation(
-  track: KeyframeTrack,
-  id: string,
-  interpolation: InterpolationType
-): KeyframeTrack {
-  return {
-    ...track,
-    keyframes: track.keyframes.map((k) => (k.id === id ? { ...k, interpolation } : k)),
-  };
-}
-
-/** Which side of a keyframe a handle edit targets. */
+/** Which side of a keyframe's curve handle is being previewed. */
 export type HandleSide = "in" | "out";
 
 /**
