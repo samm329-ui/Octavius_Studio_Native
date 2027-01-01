@@ -244,8 +244,8 @@ const fn test_only(wire: &'static str, reducer: &'static str, mutation: &'static
     )
 }
 
-/// Complete manifest of all 121 `EditorCommand` variants.
-pub const COMMAND_REGISTRY: [CommandCapability; 121] = [
+/// Complete manifest of all `EditorCommand` variants.
+pub const COMMAND_REGISTRY: [CommandCapability; 143] = [
     cap(
         "LOAD_PROJECT",
         Reachability::Reachable,
@@ -290,7 +290,11 @@ pub const COMMAND_REGISTRY: [CommandCapability; 121] = [
     ts_content("APPLY_EFFECT", "reducer::effects", "EffectApply").identity(IdentityPolicy::Preserve),
     ts_content("REMOVE_EFFECT", "reducer::effects", "EffectRemove").identity(IdentityPolicy::Delete),
     ts_content("UPDATE_EFFECT", "reducer::effects", "EffectParamPatch").identity(IdentityPolicy::Preserve),
+    ts_content("UPDATE_EFFECT_AT", "reducer::effects", "EffectAnimatedPatch").identity(IdentityPolicy::Preserve),
     ts_content("TOGGLE_EFFECT", "reducer::effects", "EffectToggle").identity(IdentityPolicy::Preserve),
+    ts_content("MOVE_EFFECT", "reducer::effects", "EffectMove").identity(IdentityPolicy::Preserve),
+    ts_content("SET_CLIP_TEXT", "reducer::text", "TextReplace").identity(IdentityPolicy::Preserve),
+    ts_content("SET_ADJUSTMENT", "reducer::effects", "AdjustmentSet").identity(IdentityPolicy::CreateAndDelete),
     ts_content("APPLY_TRANSITION", "reducer::transitions", "TransitionApply").identity(IdentityPolicy::Create),
     ts_content("REMOVE_TRANSITION", "reducer::transitions", "TransitionRemove").identity(IdentityPolicy::Delete),
     ts_content("UPDATE_TRANSITION", "reducer::transitions", "TransitionPatch").identity(IdentityPolicy::Preserve),
@@ -367,7 +371,25 @@ pub const COMMAND_REGISTRY: [CommandCapability; 121] = [
     ts_content("SET_GUIDES", "reducer::settings", "GuidesSet"),
     // The ripple plan deletes covered clips and re-creates split survivors
     // (ripple_delete/planner.rs: `plan.deletes` + `plan.creates`).
+    ts_content("MOVE_LINKED_CLIPS", "reducer::reduce", "MoveLinkedClips").identity(IdentityPolicy::Create),
+    ts_content("CLOSE_GAPS", "reducer::reduce", "CloseGaps").identity(IdentityPolicy::CreateAndDelete),
+    ts_content("ADD_EDIT_ALL", "reducer::reduce", "AddEditAll").identity(IdentityPolicy::CreateAndDelete),
+    ts_content("MAKE_SUBCLIP", "reducer::reduce", "MakeSubclip").identity(IdentityPolicy::Create),
+    ts_content("EXTRACT_AUDIO", "reducer::reduce", "ExtractAudio").identity(IdentityPolicy::Create),
+    ts_content("INSERT_CLIP_BLOCK", "reducer::reduce", "InsertClipBlock").identity(IdentityPolicy::CreateAndDelete),
+    tauri_internal("PASTE_INSERT", OperationClass::Content, "Store::dispatch_store_local", "Store::paste_insert", "PasteInsert").identity(IdentityPolicy::CreateAndDelete),
+    ts_content("REGROUP_CAPTIONS", "reducer::captions", "RegroupCaptions").identity(IdentityPolicy::CreateAndDelete),
+    ts_content("SET_SPEED_RAMP", "reducer::automation", "SetSpeedRamp").identity(IdentityPolicy::CreateAndDelete),
+    ts_content("DUCK_AUDIO", "reducer::automation", "DuckAudio").identity(IdentityPolicy::CreateAndDelete),
+    ts_content("EDIT_KEYFRAME", "reducer::reduce", "EditKeyframe").identity(IdentityPolicy::Create),
+    ts_content("PASTE_KEYFRAME_TRACK", "reducer::reduce", "PasteKeyframeTrack").identity(IdentityPolicy::CreateAndDelete),
+    ts_content("FIT_CLIP_TO_CANVAS", "reducer::reduce", "FitClipToCanvas").identity(IdentityPolicy::Preserve),
+    ts_content("AUTO_CUT_SILENCE", "reducer::reduce", "AutoCutSilence").identity(IdentityPolicy::CreateAndDelete),
+    ts_content("APPLY_CLIP_ATTRIBUTES", "reducer::reduce", "ApplyClipAttributes").identity(IdentityPolicy::Preserve),
+    ts_content("SET_CLIP_SPEED", "reducer::reduce", "SetClipSpeed").identity(IdentityPolicy::Preserve),
     ts_content("RIPPLE_DELETE", "reducer::clips", "RippleDelete").identity(IdentityPolicy::CreateAndDelete),
+    cap("SOURCE_INSERT", Reachability::Reachable, OperationClass::Content, "source-monitor/source-edit.ts", "octavius_dispatch_batch_fenced", "reducer::reduce", "SourceInsert", "octavius_dispatch_batch_fenced:ack", "octavius://project-changed", "source-monitor-contract.test.ts", "octavius_core::source_edit::tests").identity(IdentityPolicy::CreateAndDelete),
+    cap("SOURCE_OVERWRITE", Reachability::Reachable, OperationClass::Content, "source-monitor/source-edit.ts", "octavius_dispatch_batch_fenced", "reducer::reduce", "SourceOverwrite", "octavius_dispatch_batch_fenced:ack", "octavius://project-changed", "source-monitor-contract.test.ts", "octavius_core::source_edit::tests").identity(IdentityPolicy::CreateAndDelete),
     tauri_internal("COPY_SELECTION", OperationClass::TransportMirror, "Store::dispatch_store_local", "Store::copy_to_clipboard", "ClipboardWrite").identity(IdentityPolicy::Preserve),
     tauri_internal("PASTE_AT_PLAYHEAD", OperationClass::Content, "Store::dispatch_store_local", "Store::paste_from_clipboard", "ClipboardPaste").identity(IdentityPolicy::Create),
     tauri_internal("CUT_SELECTION", OperationClass::Content, "Store::dispatch_store_local", "Store::cut_to_clipboard", "ClipboardCut").identity(IdentityPolicy::Delete),
@@ -417,13 +439,33 @@ pub const fn command_wire_name(cmd: &EditorCommand) -> &'static str {
         EditorCommand::MergeClips { .. } => "MERGE_CLIPS",
         EditorCommand::UnmergeClip { .. } => "UNMERGE_CLIP",
         EditorCommand::MoveClip { .. } => "MOVE_CLIP",
+        EditorCommand::MoveLinkedClips { .. } => "MOVE_LINKED_CLIPS",
+        EditorCommand::CloseGaps => "CLOSE_GAPS",
+        EditorCommand::AddEditAll { .. } => "ADD_EDIT_ALL",
+        EditorCommand::MakeSubclip { .. } => "MAKE_SUBCLIP",
+        EditorCommand::ExtractAudio { .. } => "EXTRACT_AUDIO",
+        EditorCommand::InsertClipBlock { .. } => "INSERT_CLIP_BLOCK",
+        EditorCommand::PasteInsert { .. } => "PASTE_INSERT",
+        EditorCommand::RegroupCaptions { .. } => "REGROUP_CAPTIONS",
+        EditorCommand::SetSpeedRamp { .. } => "SET_SPEED_RAMP",
+        EditorCommand::DuckAudio { .. } => "DUCK_AUDIO",
+        EditorCommand::EditKeyframe { .. } => "EDIT_KEYFRAME",
+        EditorCommand::PasteKeyframeTrack { .. } => "PASTE_KEYFRAME_TRACK",
+        EditorCommand::FitClipToCanvas { .. } => "FIT_CLIP_TO_CANVAS",
+        EditorCommand::AutoCutSilence { .. } => "AUTO_CUT_SILENCE",
+        EditorCommand::ApplyClipAttributes { .. } => "APPLY_CLIP_ATTRIBUTES",
+        EditorCommand::SetClipSpeed { .. } => "SET_CLIP_SPEED",
         EditorCommand::UpdateClip { .. } => "UPDATE_CLIP",
         EditorCommand::TrimClip { .. } => "TRIM_CLIP",
         EditorCommand::TrimClipEdge { .. } => "TRIM_CLIP_EDGE",
         EditorCommand::ApplyEffect { .. } => "APPLY_EFFECT",
         EditorCommand::RemoveEffect { .. } => "REMOVE_EFFECT",
         EditorCommand::UpdateEffect { .. } => "UPDATE_EFFECT",
+        EditorCommand::UpdateEffectAt { .. } => "UPDATE_EFFECT_AT",
         EditorCommand::ToggleEffect { .. } => "TOGGLE_EFFECT",
+        EditorCommand::MoveEffect { .. } => "MOVE_EFFECT",
+        EditorCommand::SetClipText { .. } => "SET_CLIP_TEXT",
+        EditorCommand::SetAdjustment { .. } => "SET_ADJUSTMENT",
         EditorCommand::ApplyTransition { .. } => "APPLY_TRANSITION",
         EditorCommand::RemoveTransition { .. } => "REMOVE_TRANSITION",
         EditorCommand::UpdateTransition { .. } => "UPDATE_TRANSITION",
@@ -496,6 +538,8 @@ pub const fn command_wire_name(cmd: &EditorCommand) -> &'static str {
         EditorCommand::InvalidateSegmentCache { .. } => "INVALIDATE_SEGMENT_CACHE",
         EditorCommand::SetGuides { .. } => "SET_GUIDES",
         EditorCommand::RippleDelete { .. } => "RIPPLE_DELETE",
+        EditorCommand::SourceInsert { .. } => "SOURCE_INSERT",
+        EditorCommand::SourceOverwrite { .. } => "SOURCE_OVERWRITE",
         EditorCommand::CopySelection { .. } => "COPY_SELECTION",
         EditorCommand::PasteAtPlayhead { .. } => "PASTE_AT_PLAYHEAD",
         EditorCommand::CutSelection { .. } => "CUT_SELECTION",
@@ -547,7 +591,7 @@ mod tests {
 
     #[test]
     fn registry_covers_all_commands_uniquely_and_validates_reachable() {
-        assert_eq!(COMMAND_REGISTRY.len(), 121);
+        assert_eq!(COMMAND_REGISTRY.len(), 143);
         let mut wires = HashSet::new();
         for entry in &COMMAND_REGISTRY {
             assert!(wires.insert(entry.wire), "duplicate wire {}", entry.wire);
@@ -661,10 +705,10 @@ mod tests {
         assert_eq!(entry("REMOVE_SOURCE_MARKER").identity, IdentityPolicy::Delete);
         assert_eq!(entry("EFFECT_PASTE").identity, IdentityPolicy::Create);
         // Every entry has a defined policy by construction (non-optional fields).
-        assert_eq!(COMMAND_REGISTRY.len(), 121);
+        assert_eq!(COMMAND_REGISTRY.len(), 143);
     }
 
-    /// PA-12 completion: all 121 commands carry one recorded identity decision.
+    /// PA-12 completion: all commands carry one recorded identity decision.
     ///
     /// `Preserve` rows cover two proven cases, each recorded in
     /// `PA12_SEMANTIC_CLASSIFICATION.md`: content commands whose arm keeps every
@@ -704,7 +748,11 @@ mod tests {
             ("TRIM_CLIP_EDGE", Preserve),
             ("APPLY_EFFECT", Preserve),
             ("REMOVE_EFFECT", Delete),
+            ("MOVE_EFFECT", Preserve),
+            ("SET_CLIP_TEXT", Preserve),
+            ("SET_ADJUSTMENT", CreateAndDelete),
             ("UPDATE_EFFECT", Preserve),
+            ("UPDATE_EFFECT_AT", Preserve),
             ("TOGGLE_EFFECT", Preserve),
             ("APPLY_TRANSITION", Create),
             ("REMOVE_TRANSITION", Delete),
@@ -779,7 +827,25 @@ mod tests {
             ("APPLY_SEGMENT_CACHE", Preserve),
             ("INVALIDATE_SEGMENT_CACHE", Preserve),
             ("SET_GUIDES", Preserve),
+            ("MOVE_LINKED_CLIPS", Create),
+            ("CLOSE_GAPS", CreateAndDelete),
+            ("ADD_EDIT_ALL", CreateAndDelete),
+            ("MAKE_SUBCLIP", Create),
+            ("EXTRACT_AUDIO", Create),
+            ("INSERT_CLIP_BLOCK", CreateAndDelete),
+            ("PASTE_INSERT", CreateAndDelete),
+            ("REGROUP_CAPTIONS", CreateAndDelete),
+            ("SET_SPEED_RAMP", CreateAndDelete),
+            ("DUCK_AUDIO", CreateAndDelete),
+            ("EDIT_KEYFRAME", Create),
+            ("PASTE_KEYFRAME_TRACK", CreateAndDelete),
+            ("FIT_CLIP_TO_CANVAS", Preserve),
+            ("AUTO_CUT_SILENCE", CreateAndDelete),
+            ("APPLY_CLIP_ATTRIBUTES", Preserve),
+            ("SET_CLIP_SPEED", Preserve),
             ("RIPPLE_DELETE", CreateAndDelete),
+            ("SOURCE_INSERT", CreateAndDelete),
+            ("SOURCE_OVERWRITE", CreateAndDelete),
             ("COPY_SELECTION", Preserve),
             ("PASTE_AT_PLAYHEAD", Create),
             ("CUT_SELECTION", Delete),
@@ -817,7 +883,7 @@ mod tests {
                 entry.wire
             );
         }
-        assert_eq!(decisions.len(), 121);
+        assert_eq!(decisions.len(), COMMAND_REGISTRY.len());
     }
 
     #[test]
