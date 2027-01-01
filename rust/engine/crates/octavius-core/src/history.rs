@@ -307,6 +307,7 @@ pub struct MembershipOp {
 #[derive(Debug, Clone)]
 pub struct ClipPatch {
     pub clips: Vec<(String, Option<Clip>, Option<Clip>)>,
+    pub keyframes: Vec<(String, Option<serde_json::Value>, Option<serde_json::Value>)>,
     pub transitions: Vec<(String, Option<Transition>, Option<Transition>)>,
     pub membership: Vec<MembershipOp>,
     pub selection_before: Vec<String>,
@@ -317,7 +318,7 @@ pub struct ClipPatch {
 
 impl ClipPatch {
     fn is_empty(&self) -> bool {
-        self.clips.is_empty() && self.transitions.is_empty() && self.membership.is_empty()
+        self.clips.is_empty() && self.keyframes.is_empty() && self.transitions.is_empty() && self.membership.is_empty()
     }
 
     fn apply(&self, project: &mut Project, forward: bool) -> bool {
@@ -333,6 +334,13 @@ impl ClipPatch {
                 None => {
                     project.clips.remove(id);
                 }
+            }
+        }
+        for (id, before, after) in &self.keyframes {
+            let value = if forward { after } else { before };
+            match value {
+                Some(bag) => { project.keyframes_by_clip.insert(id.clone(), bag.clone()); }
+                None => { project.keyframes_by_clip.remove(id); }
             }
         }
         for (id, before, after) in &self.transitions {
@@ -381,6 +389,12 @@ impl ClipPatch {
             total += id.len();
             for c in [before, after].into_iter().flatten() {
                 total += serde_json::to_string(c).map(|s| s.len()).unwrap_or(0);
+            }
+        }
+        for (id, before, after) in &self.keyframes {
+            total += id.len();
+            for bag in [before, after].into_iter().flatten() {
+                total += serde_json::to_string(bag).map(|s| s.len()).unwrap_or(0);
             }
         }
         for (id, before, after) in &self.transitions {
@@ -547,7 +561,7 @@ impl HistoryEntry {
 }
 
 /// Undo/redo stacks over clip deltas, parameter diffs, or project snapshots.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct History {
     past: std::collections::VecDeque<HistoryEntry>,
     future: Vec<HistoryEntry>,
@@ -938,6 +952,7 @@ pub enum ClipCapture {
     /// `finish_clip_edit` keeps only the slots whose value actually changed.
     Patch {
         clips: Vec<(String, Clip)>,
+        keyframes_before: Vec<(String, Option<serde_json::Value>)>,
         transitions: Vec<(String, Transition)>,
         membership: Vec<MembershipOp>,
         selection_before: Vec<String>,
@@ -1088,14 +1103,34 @@ pub fn capture_clip_edit(
             })
         }
         // ---- value edits: one candidate clip each -------------------------
-        EditorCommand::UpdateClip { clipId, .. } | EditorCommand::TrimClip { clipId, .. } => {
+        EditorCommand::UpdateClip { clipId, .. }
+        | EditorCommand::TrimClip { clipId, .. }
+        | EditorCommand::UpdateEffect { clipId, .. }
+        | EditorCommand::MoveEffect { clipId, .. }
+        | EditorCommand::SetAdjustment { clipId, .. }
+        | EditorCommand::SetClipText { clipId, .. }
+        | EditorCommand::ToggleEffect { clipId, .. } => {
             let clip = project.clips.get(clipId)?.clone();
             Some(ClipCapture::Patch {
                 clips: vec![(clipId.clone(), clip)],
+                keyframes_before: Vec::new(),
                 transitions: Vec::new(),
                 membership: Vec::new(),
                 selection_before: project.ui.selection.clone(),
                 duration_before: root_duration(project),
+            })
+        }
+        EditorCommand::UpdateEffectAt { clipId, keyframes, .. } => {
+            let clip = project.clips.get(clipId)?.clone();
+            let mut ids: Vec<_> = keyframes.iter().map(|k| k.clip_id.clone()).collect();
+            ids.sort();
+            ids.dedup();
+            Some(ClipCapture::Patch {
+                clips: vec![(clipId.clone(), clip)],
+                keyframes_before: ids.into_iter().map(|id| {
+                    let bag = project.keyframes_by_clip.get(&id).cloned(); (id, bag)
+                }).collect(), transitions: Vec::new(), membership: Vec::new(),
+                selection_before: project.ui.selection.clone(), duration_before: root_duration(project),
             })
         }
         EditorCommand::MoveClip {
@@ -1126,6 +1161,7 @@ pub fn capture_clip_edit(
             };
             Some(ClipCapture::Patch {
                 clips: vec![(clipId.clone(), clip)],
+                keyframes_before: Vec::new(),
                 transitions: Vec::new(),
                 membership,
                 selection_before: project.ui.selection.clone(),
@@ -1174,6 +1210,7 @@ pub fn capture_clip_edit(
             }
             Some(ClipCapture::Patch {
                 clips,
+                keyframes_before: Vec::new(),
                 transitions,
                 membership: Vec::new(),
                 selection_before: project.ui.selection.clone(),
@@ -1344,6 +1381,7 @@ pub fn finish_clip_edit(project: &Project, capture: ClipCapture) -> Option<ClipE
         }
         ClipCapture::Patch {
             clips,
+            keyframes_before,
             transitions,
             membership,
             selection_before,
@@ -1369,6 +1407,10 @@ pub fn finish_clip_edit(project: &Project, capture: ClipCapture) -> Option<ClipE
             }
             let patch = ClipPatch {
                 clips: changed_clips,
+                keyframes: keyframes_before.into_iter().filter_map(|(id, before)| {
+                    let after = project.keyframes_by_clip.get(&id).cloned();
+                    (before != after).then_some((id, before, after))
+                }).collect(),
                 transitions: changed_transitions,
                 membership,
                 selection_before,
@@ -1784,6 +1826,7 @@ mod tests {
     fn empty_patch() -> ClipPatch {
         ClipPatch {
             clips: Vec::new(),
+            keyframes: Vec::new(),
             transitions: Vec::new(),
             membership: Vec::new(),
             selection_before: Vec::new(),
