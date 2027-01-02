@@ -35,6 +35,11 @@
 let switchDepth = 0;
 let switchGeneration = 0;
 const switchListeners = new Set<() => void>();
+const switchCompleteListeners = new Set<() => void>();
+export function subscribeProjectSwitchComplete(listener: () => void) {
+	switchCompleteListeners.add(listener);
+	return () => { switchCompleteListeners.delete(listener); };
+}
 export function subscribeProjectSwitch(listener: () => void) {
 	switchListeners.add(listener);
 	return () => { switchListeners.delete(listener); };
@@ -62,5 +67,6 @@ export async function runProjectSwitch<T>(transition: () => Promise<T>): Promise
 		return await transition();
 	} finally {
 		switchDepth -= 1;
+		if (switchDepth === 0) for (const listener of switchCompleteListeners) listener();
 	}
 }
