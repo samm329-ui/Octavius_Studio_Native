@@ -14,7 +14,7 @@ import {
 } from "../player/native-transport-driver";
 import { driveNativeAudio } from "../player/native-audio-driver";
 import { pvLog } from "../bridge/preview-diag";
-import { useRafThrottle } from "../hooks/use-raf-throttle";
+import { useTimelineSeekThrottle } from "./use-timeline-seek-throttle";
 import {
   NICE_INTERVALS_SECONDS,
   pickNiceInterval,
@@ -281,7 +281,7 @@ const Ruler = ({
 	// playback. Without the guard that stale seek pauses the transport again —
 	// a ruler click during playback stranded it in pause. The release commit
 	// is authoritative; late throttled samples are dropped.
-	const throttledSeekFromClientX = useRafThrottle((clientX: number) => {
+	const throttledSeekFromClientX = useTimelineSeekThrottle((clientX: number) => {
 		if (!dragScrubbingRef.current) return;
 		performRulerSeek(clientX, "ruler");
 	});
