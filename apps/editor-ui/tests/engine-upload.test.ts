@@ -5,6 +5,15 @@
  * Run with: node --import tsx --test tests/engine-upload.test.ts
  */
 import { test } from "node:test";
+import { nativeAiTest, settleNativeAiProjection } from "./ai-native-fixture";
+import { dispatchEditorCommand } from "../src/features/editor/bridge/dispatch-facade";
+import type { EditorCommand } from "../src/features/editor/engine/engine-core";
+
+async function dispatch(command: EditorCommand) {
+  const result = await dispatchEditorCommand(command);
+  await settleNativeAiProjection();
+  return result;
+}
 import assert from "node:assert/strict";
 import { engineStore, getTrackGroup, type UploadedFile, type MediaAsset } from "../src/features/editor/engine/engine-core";
 import { resolveMediaInsertionRange } from "../src/store/upload-store";
@@ -37,16 +46,16 @@ function makeMediaAsset(overrides?: Partial<MediaAsset>): MediaAsset {
 
 // ── ADD_UPLOAD ──────────────────────────────────────────────────────────────
 
-test("ADD_UPLOAD: adds upload to state", () => {
+nativeAiTest("ADD_UPLOAD: adds upload to state", async () => {
   const upload = makeUpload({ id: "upl_add_1" });
-  engineStore.dispatch(addUpload(upload));
+  await dispatch(addUpload(upload));
   const s = engineStore.getState();
   const found = s.uploads.find((u) => u.id === "upl_add_1");
   assert.ok(found, "upload should be present");
   assert.equal(found.fileName, "test.mp4");
 });
 
-test("ADD_UPLOAD: preserves new additive fields", () => {
+nativeAiTest("ADD_UPLOAD: preserves new additive fields", async () => {
   const upload = makeUpload({
     id: "upl_add_2",
     probe: {
@@ -61,7 +70,7 @@ test("ADD_UPLOAD: preserves new additive fields", () => {
     assetRef: "asset://sha256:abc123",
     decodeStrategy: "browser",
   });
-  engineStore.dispatch(addUpload(upload));
+  await dispatch(addUpload(upload));
   const s = engineStore.getState();
   const found = s.uploads.find((u) => u.id === "upl_add_2");
   assert.ok(found, "upload should be present");
@@ -74,31 +83,31 @@ test("ADD_UPLOAD: preserves new additive fields", () => {
 
 // ── UPDATE_UPLOAD ───────────────────────────────────────────────────────────
 
-test("UPDATE_UPLOAD: patches upload fields", () => {
+nativeAiTest("UPDATE_UPLOAD: patches upload fields", async () => {
   const upload = makeUpload({ id: "upl_upd_1", persistStatus: "pending" });
-  engineStore.dispatch(addUpload(upload));
+  await dispatch(addUpload(upload));
 
-  engineStore.dispatch(updateUpload("upl_upd_1", { persistStatus: "persisted" }));
+  await dispatch(updateUpload("upl_upd_1", { persistStatus: "persisted" }));
   const s = engineStore.getState();
   const found = s.uploads.find((u) => u.id === "upl_upd_1");
   assert.equal(found?.persistStatus, "persisted");
 });
 
-test("UPDATE_UPLOAD: patches objectUrl", () => {
+nativeAiTest("UPDATE_UPLOAD: patches objectUrl", async () => {
   const upload = makeUpload({ id: "upl_upd_2", objectUrl: "blob:stale" });
-  engineStore.dispatch(addUpload(upload));
+  await dispatch(addUpload(upload));
 
-  engineStore.dispatch(updateUpload("upl_upd_2", { objectUrl: "https://resolved.url/file.mp4" }));
+  await dispatch(updateUpload("upl_upd_2", { objectUrl: "https://resolved.url/file.mp4" }));
   const s = engineStore.getState();
   const found = s.uploads.find((u) => u.id === "upl_upd_2");
   assert.equal(found?.objectUrl, "https://resolved.url/file.mp4");
 });
 
-test("UPDATE_UPLOAD: patches multiple fields at once", () => {
+nativeAiTest("UPDATE_UPLOAD: patches multiple fields at once", async () => {
   const upload = makeUpload({ id: "upl_upd_3" });
-  engineStore.dispatch(addUpload(upload));
+  await dispatch(addUpload(upload));
 
-  engineStore.dispatch(updateUpload("upl_upd_3", {
+  await dispatch(updateUpload("upl_upd_3", {
     persistStatus: "failed",
     assetRef: "asset://sha256:newref",
     decodeStrategy: "transcode",
@@ -110,20 +119,20 @@ test("UPDATE_UPLOAD: patches multiple fields at once", () => {
   assert.equal(found?.decodeStrategy, "transcode");
 });
 
-test("UPDATE_UPLOAD: no-op for non-existent id", () => {
+nativeAiTest("UPDATE_UPLOAD: no-op for non-existent id", async () => {
   const before = engineStore.getState().uploads.length;
-  engineStore.dispatch(updateUpload("nonexistent_id", { persistStatus: "persisted" }));
+  await dispatch(updateUpload("nonexistent_id", { persistStatus: "persisted" }));
   const after = engineStore.getState().uploads.length;
   assert.equal(before, after, "upload count should not change");
 });
 
-test("UPDATE_UPLOAD: does not affect other uploads", () => {
+nativeAiTest("UPDATE_UPLOAD: does not affect other uploads", async () => {
   const a = makeUpload({ id: "upl_upd_a", persistStatus: "pending" });
   const b = makeUpload({ id: "upl_upd_b", persistStatus: "pending" });
-  engineStore.dispatch(addUpload(a));
-  engineStore.dispatch(addUpload(b));
+  await dispatch(addUpload(a));
+  await dispatch(addUpload(b));
 
-  engineStore.dispatch(updateUpload("upl_upd_a", { persistStatus: "persisted" }));
+  await dispatch(updateUpload("upl_upd_a", { persistStatus: "persisted" }));
   const s = engineStore.getState();
   const foundA = s.uploads.find((u) => u.id === "upl_upd_a");
   const foundB = s.uploads.find((u) => u.id === "upl_upd_b");
@@ -133,10 +142,10 @@ test("UPDATE_UPLOAD: does not affect other uploads", () => {
 
 // ── REMOVE_UPLOAD still works ───────────────────────────────────────────────
 
-test("REMOVE_UPLOAD: removes upload by id", () => {
+nativeAiTest("REMOVE_UPLOAD: removes upload by id", async () => {
   const upload = makeUpload({ id: "upl_rm_1" });
-  engineStore.dispatch(addUpload(upload));
-  engineStore.dispatch(removeUpload("upl_rm_1"));
+  await dispatch(addUpload(upload));
+  await dispatch(removeUpload("upl_rm_1"));
   const s = engineStore.getState();
   const found = s.uploads.find((u) => u.id === "upl_rm_1");
   assert.equal(found, undefined);
@@ -144,7 +153,7 @@ test("REMOVE_UPLOAD: removes upload by id", () => {
 
 // ── MediaAsset additive fields ──────────────────────────────────────────────
 
-test("ADD_MEDIA_ASSET: preserves new additive fields", () => {
+nativeAiTest("ADD_MEDIA_ASSET: preserves new additive fields", async () => {
   const asset = makeMediaAsset({
     id: "asset_add_1",
     probe: {
@@ -159,7 +168,7 @@ test("ADD_MEDIA_ASSET: preserves new additive fields", () => {
     assetRef: "asset://sha256:def456",
     decodeStrategy: "native",
   });
-  engineStore.dispatch(addMediaAsset(asset));
+  await dispatch(addMediaAsset(asset));
   const s = engineStore.getState();
   const found = s.mediaAssets.find((a) => a.id === "asset_add_1");
   assert.ok(found, "media asset should be present");
