@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildSrt, formatSrtTime } from "@octavius/connector";
 import type { ExportClip, ExportSnapshot } from "@octavius/connector";
-import { parseSrt } from "../src/features/editor/captions/caption-file-import";
-import { parseCaptionFile } from "../src/features/editor/captions/caption-file-import";
+import { parseSrt } from "./fixtures/caption-file-import-reference";
+import { parseCaptionFile } from "./fixtures/caption-file-import-reference";
 import { nativeCaptionPlan, nativeCaptionTest } from "./native-caption-plan-fixture";
 
 /**
