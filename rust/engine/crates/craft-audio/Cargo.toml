@@ -55,3 +55,6 @@ serde = { version = "1", optional = true }
 log = { version = "0.4", optional = true }
 rayon = { version = "1", optional = true }
 symphonia = { version = "0.6.1", optional = true, default-features = false, features = ["mp3", "flac", "vorbis", "ogg", "wav", "pcm", "aiff", "isomp4", "aac", "alac", "adpcm", "caf", "mkv"] }
+
+[dev-dependencies]
+craft-media-testkit = { path = "../../../test-support/craft-media-testkit" }
