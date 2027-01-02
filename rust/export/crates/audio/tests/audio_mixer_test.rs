@@ -261,8 +261,8 @@ fn test_mixer_truncates_clip_at_effective_duration() {
 #[test]
 fn test_audio_mixer_fades_affect_samples() {
     let dir = unique_temp_dir();
-    // 1.0s audio clip at 48kHz with amplitude 1.0
-    let src = write_pcm16_wav(&dir, "fade.wav", 1.0, 1.0);
+    // A 1.0s clip below the master limiter's ceiling.
+    let src = write_pcm16_wav(&dir, "fade.wav", 1.0, 0.25);
 
     let mut clip = make_audio_clip("c1", 0.0, 1000.0, 0.0, 1000.0, "fade.wav");
     clip.details.insert("fadeInMs".into(), json!(200.0));
@@ -285,13 +285,13 @@ fn test_audio_mixer_fades_affect_samples() {
 
     // Midpoint of fade-in (100ms = frame 4800): gain should be ~0.5
     let mid_in = 4800 * 2;
-    assert_close(result.samples[mid_in], 0.5, 0.02, "midpoint of fade in");
+    assert_close(result.samples[mid_in], 0.125, 0.005, "midpoint of fade in");
 
-    // After fade-in and before fade-out (e.g. 500ms = frame 24000): gain should be 1.0
+    // After fade-in and before fade-out, the original amplitude is preserved.
     let mid_clip = 24000 * 2;
     assert_close(
         result.samples[mid_clip],
-        1.0,
+        0.25,
         1e-3,
         "middle of clip (no fade)",
     );
@@ -299,7 +299,7 @@ fn test_audio_mixer_fades_affect_samples() {
     // Midpoint of fade-out: fadeOut starts at 700ms (frame 33600), ends at 1000ms.
     // At 850ms (frame 40800), remain is 150ms / 300ms = 0.5
     let mid_out = 40800 * 2;
-    assert_close(result.samples[mid_out], 0.5, 0.02, "midpoint of fade out");
+    assert_close(result.samples[mid_out], 0.125, 0.005, "midpoint of fade out");
 
     // Very end of fade-out: last sample (frame 47999) must be near 0.0
     let last = (48000 - 1) * 2;
