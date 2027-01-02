@@ -24,6 +24,8 @@
  */
 
 import { test } from "node:test";
+import { nativeAiTest, settleNativeAiProjection } from "./ai-native-fixture";
+import { dispatchEditorCommand } from "../src/features/editor/bridge/dispatch-facade";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -77,13 +79,14 @@ function makeClip(id: string, trackId: string, from: number, to: number) {
 }
 
 /** A clip with one Lumetri effect whose white balance is NESTED. */
-function seedClip(label: string, from = 1000, to = 3000) {
-  const trackId = Object.keys(engineStore.getState().tracks)[0];
+type NativeStore = Parameters<Parameters<typeof import("./native-store-probe-fixture").withNativeTestStore>[0]>[0];
+async function seedClip(store: NativeStore, label: string, from = 1000, to = 3000) {
+  const trackId = Object.keys((await store.project()).tracks)[0];
   assert.ok(trackId, "the empty project has a track");
   const clipId = `clip-lumetri-${label}`;
   const effectId = `fx-lumetri-${label}`;
-  engineStore.dispatch(addClip(makeClip(clipId, trackId, from, to) as never, trackId));
-  engineStore.dispatch(
+  await store.dispatch(addClip(makeClip(clipId, trackId, from, to) as never, trackId));
+  await store.dispatch(
     applyEffect(
       clipId,
       "ocx-color-grade",
@@ -95,7 +98,13 @@ function seedClip(label: string, from = 1000, to = 3000) {
       effectId,
     ),
   );
+  engineStore.replaceProjection(await store.project());
   return { clipId, effectId };
+}
+
+async function commit(command: import("../src/features/editor/engine/engine-core").EditorCommand) {
+  assert.equal(await dispatchEditorCommand(command), true);
+  await settleNativeAiProjection();
 }
 
 function effectParams(clipId: string, effectId: string): Record<string, unknown> {
@@ -139,9 +148,9 @@ test("the panel write path replaces the NESTED branch, not a literal key", () =>
   assert.equal(getEffectParamValue(before, PARAM_PATH), 0, "the source bag must not be mutated");
 });
 
-test("the Rust command writes the nested branch into the engine state", () => {
-  const { clipId, effectId } = seedClip("cmd");
-  engineStore.dispatch(updateLumetriPath(clipId, effectId, PARAM_PATH, 42));
+nativeAiTest("the Rust command writes the nested branch into the engine state", async (store) => {
+  const { clipId, effectId } = await seedClip(store, "cmd");
+  await commit(updateLumetriPath(clipId, effectId, PARAM_PATH, 42));
   const params = effectParams(clipId, effectId);
   assert.equal(whiteBalance(params).temperature, 42, "the nested branch must hold the new value");
   assert.equal(whiteBalance(params).tint, 7, "the sibling must survive the deep merge");
@@ -151,9 +160,9 @@ test("the Rust command writes the nested branch into the engine state", () => {
   );
 });
 
-test("the engine's effect update also writes the nested branch", () => {
-  const { clipId, effectId } = seedClip("update");
-  engineStore.dispatch(
+nativeAiTest("the engine's effect update also writes the nested branch", async (store) => {
+  const { clipId, effectId } = await seedClip(store, "update");
+  await commit(
     updateEffectParams(clipId, effectId, {
       basicCorrection: { whiteBalance: { temperature: 33 } },
     }),
@@ -163,12 +172,12 @@ test("the engine's effect update also writes the nested branch", () => {
   assert.equal(whiteBalance(params).tint, 7);
 });
 
-test("a keyframe resolves the nested value at the clip-local time", () => {
-  const { clipId, effectId } = seedClip("kf");
+nativeAiTest("a keyframe resolves the nested value at the clip-local time", async (store) => {
+  const { clipId, effectId } = await seedClip(store, "kf");
   const propertyId = makeEffectPropertyId(effectId, PARAM_PATH);
 
   // The playhead is on the TIMELINE; the keyframe times are CLIP-LOCAL.
-  engineStore.dispatch(setPlayhead(1500));
+  engineStore.applyPresentation(setPlayhead(1500));
   assert.equal(
     getClipLocalTimeMs(clipId),
     500,
@@ -184,7 +193,7 @@ test("a keyframe resolves the nested value at the clip-local time", () => {
       { id: "kf-2", time: 1000, value: 100, interpolation: "linear" },
     ],
   };
-  engineStore.dispatch(setKeyframeTrack(clipId, propertyId, track));
+  await commit(setKeyframeTrack(clipId, propertyId, track));
 
   // Half a frame of tolerance, exactly like the panel's stopwatch.
   const fps = 30;
@@ -202,13 +211,13 @@ test("a keyframe resolves the nested value at the clip-local time", () => {
   // point cannot flip the comparison).
   const halfFrame = 1000 / fps / 2;
   const nudge = halfFrame * 0.9;
-  engineStore.dispatch(setPlayhead(1500 + nudge));
+  engineStore.applyPresentation(setPlayhead(1500 + nudge));
   const nudged = getClipLocalTimeMs(clipId);
   assert.ok(
     track.keyframes.find((k) => Math.abs(k.time - nudged) <= eps),
     "the keyframe must still be found half a frame away",
   );
-  engineStore.dispatch(setPlayhead(1500));
+  engineStore.applyPresentation(setPlayhead(1500));
 });
 
 
