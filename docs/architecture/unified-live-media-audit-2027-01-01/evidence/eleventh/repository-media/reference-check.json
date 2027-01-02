@@ -1,0 +1,163 @@
+{
+  "reference_sample_counts": {
+    "raw": 31824896,
+    "async": 31824896
+  },
+  "windows": [
+    {
+      "ms": 0,
+      "header": {
+        "bytes": 24000,
+        "channels": 1,
+        "generation": 1,
+        "id": 1,
+        "ok": true,
+        "sample_rate": 48000,
+        "samples": 6000,
+        "start_ms": 0.0
+      },
+      "raw": {
+        "best_offset_samples": 0,
+        "channels": [
+          {
+            "correlation": 1.0,
+            "rms_error": 3.54e-05
+          }
+        ]
+      },
+      "async": {
+        "best_offset_samples": 0,
+        "channels": [
+          {
+            "correlation": 1.0,
+            "rms_error": 3.54e-05
+          }
+        ]
+      }
+    },
+    {
+      "ms": 165750,
+      "header": {
+        "bytes": 24000,
+        "channels": 1,
+        "generation": 1,
+        "id": 2,
+        "ok": true,
+        "sample_rate": 48000,
+        "samples": 6000,
+        "start_ms": 165750.0
+      },
+      "raw": {
+        "best_offset_samples": 109,
+        "channels": [
+          {
+            "correlation": 0.999879,
+            "rms_error": 0.0013755
+          }
+        ]
+      },
+      "async": {
+        "best_offset_samples": 109,
+        "channels": [
+          {
+            "correlation": 0.999879,
+            "rms_error": 0.0013755
+          }
+        ]
+      }
+    },
+    {
+      "ms": 331500,
+      "header": {
+        "bytes": 24000,
+        "channels": 1,
+        "generation": 1,
+        "id": 3,
+        "ok": true,
+        "sample_rate": 48000,
+        "samples": 6000,
+        "start_ms": 331500.0
+      },
+      "raw": {
+        "best_offset_samples": 218,
+        "channels": [
+          {
+            "correlation": 0.999775,
+            "rms_error": 0.0018718
+          }
+        ]
+      },
+      "async": {
+        "best_offset_samples": 218,
+        "channels": [
+          {
+            "correlation": 0.999775,
+            "rms_error": 0.0018718
+          }
+        ]
+      }
+    },
+    {
+      "ms": 450000,
+      "header": {
+        "bytes": 24000,
+        "channels": 1,
+        "generation": 1,
+        "id": 4,
+        "ok": true,
+        "sample_rate": 48000,
+        "samples": 6000,
+        "start_ms": 450000.0
+      },
+      "raw": {
+        "best_offset_samples": 0,
+        "channels": [
+          {
+            "correlation": 1.0,
+            "rms_error": 8.8e-06
+          }
+        ]
+      },
+      "async": {
+        "best_offset_samples": 0,
+        "channels": [
+          {
+            "correlation": 1.0,
+            "rms_error": 8.8e-06
+          }
+        ]
+      }
+    },
+    {
+      "ms": 596700,
+      "header": {
+        "bytes": 24000,
+        "channels": 1,
+        "generation": 1,
+        "id": 5,
+        "ok": true,
+        "sample_rate": 48000,
+        "samples": 6000,
+        "start_ms": 596700.0
+      },
+      "raw": {
+        "best_offset_samples": 0,
+        "channels": [
+          {
+            "correlation": 1.0,
+            "rms_error": 8.9e-06
+          }
+        ]
+      },
+      "async": {
+        "best_offset_samples": 0,
+        "channels": [
+          {
+            "correlation": 1.0,
+            "rms_error": 8.9e-06
+          }
+        ]
+      }
+    }
+  ]
+}
