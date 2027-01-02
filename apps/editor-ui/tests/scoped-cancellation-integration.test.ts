@@ -5,6 +5,8 @@ import test from "node:test";
 import { createEditorBatchDispatcher, createEditorDispatcher } from "../src/features/editor/bridge/dispatch-facade";
 import { createNativeContentRouter, type ProjectEnvelope } from "../src/features/editor/bridge/native-content-driver";
 import { EngineStore, type EditorCommand, type Project } from "../src/features/editor/engine/engine-core";
+import { ProjectionTransactions } from "../src/features/editor/bridge/native-projection-transactions";
+import { getProjectSwitchGeneration, isProjectSwitchInProgress, subscribeProjectSwitch } from "../src/features/editor/bridge/project-switch";
 
 const executable = process.env.OCTAVIUS_STORE_PROBE;
 
@@ -28,8 +30,17 @@ test("rejected scoped edits preserve an independent control and its history", { 
   };
   const store = new EngineStore();
   const router = createNativeContentRouter(invoke);
+  const projection = new ProjectionTransactions<ProjectEnvelope>({
+    generation: getProjectSwitchGeneration,
+    switching: isProjectSwitchInProgress,
+    read: () => router.enqueuePersistence(() => router.getProjectEnvelope?.() ?? Promise.resolve(null)),
+    apply: (value, current) => { if (current()) store.replaceProjection(value.project as unknown as Project); },
+    fence: value => value.fence,
+    report: error => { throw error; },
+  });
+  const unsubscribe = subscribeProjectSwitch(() => projection.reset());
   const deps = {
-    isShell: () => true, isAuthority: () => true, router,
+    isShell: () => true, isAuthority: () => true, router, projection,
     reportError: () => {}, reconcileDecline: () => {},
   };
   const local = (command: EditorCommand) => store.applyPresentation(command);
@@ -82,6 +93,8 @@ test("rejected scoped edits preserve an independent control and its history", { 
     assert.equal(await invoke<boolean>("octavius_redo"), true);
     assert.equal(amount((await envelope()).project, "b"), 0.7);
   } finally {
+    unsubscribe();
+    projection.reset();
     child.stdin.end();
     child.kill();
   }
