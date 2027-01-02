@@ -19,6 +19,13 @@ use octavius_vcs::{create_core_subsystem_registry, VcsEngine, VcsOperations};
 use serde_json::{json, Value};
 use tempfile::tempdir;
 
+// Save-time canonicalization normalizes legacy media probe metadata.
+fn canonical_fixture(name: &str) -> Project {
+    let project = create_test_project(name);
+    let bytes = serde_json::to_vec(&project).unwrap();
+    octavius_format::decode(&bytes).unwrap().project
+}
+
 fn canonical_entities(p: &Project) -> Value {
     let mut refs: Vec<(String, String)> = p.clips.iter()
         .filter_map(|(id, c)| c.asset_id.as_ref().map(|a| (id.clone(), a.clone())))
@@ -54,7 +61,7 @@ fn run_worker(repo: &std::path::Path) -> String {
     let stdout = String::from_utf8(out.stdout).unwrap();
     stdout
         .lines()
-        .find_map(|l| l.strip_prefix("ITEM12DEL:"))
+        .find_map(|l| l.split_once("ITEM12DEL:").map(|(_, value)| value))
         .expect("worker must print ITEM12DEL hash")
         .trim()
         .to_string()
@@ -63,7 +70,7 @@ fn run_worker(repo: &std::path::Path) -> String {
 #[test]
 fn deletion_under_clip_reference_is_rejected_and_everything_survives() {
     let dir = tempdir().unwrap();
-    let base = create_test_project("item12_deletion_reject");
+    let base = canonical_fixture("item12_deletion_reject");
     let base_hash = hash_entities(&base);
 
     let engine = VcsEngine::open_or_init(dir.path(), "item12_deletion_pipeline").unwrap();
@@ -107,7 +114,7 @@ fn deletion_under_clip_reference_is_rejected_and_everything_survives() {
 #[test]
 fn deletion_after_all_references_removed_succeeds() {
     let dir = tempdir().unwrap();
-    let base = create_test_project("item12_deletion_ok");
+    let base = canonical_fixture("item12_deletion_ok");
 
     let engine = VcsEngine::open_or_init(dir.path(), "item12_deletion_pipeline").unwrap();
     let base_commit = engine.save_version(&base, Some("base".into()), None, None).unwrap();
