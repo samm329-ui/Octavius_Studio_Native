@@ -1083,8 +1083,16 @@ impl VideoInfo {
                     | "rgba" | "bgra" | "argb" | "abgr" | "rgb48le" | "rgb48be"
                     | "bgr48le" | "bgr48be" | "rgba64le" | "rgba64be" | "bgra64le" | "bgra64be")
         });
-        if matches!(backend, ConversionBackend::FfmpegSwscale)
-            && rgb_layout
+        // The GStreamer preview bridge currently delivers RGBA8. Restrict its
+        // identity treatment to 8-bit RGB layouts until higher-depth conversion
+        // is independently qualified.
+        let verified_backend = matches!(backend, ConversionBackend::FfmpegSwscale)
+            || (matches!(backend, ConversionBackend::GStreamerConvert)
+                && self.pixel_format.as_deref().is_some_and(|format| {
+                    matches!(format, "rgb24" | "bgr24" | "rgb0" | "bgr0" | "0rgb" | "0bgr"
+                        | "rgba" | "bgra" | "argb" | "abgr" | "gbrp" | "gbrap")
+                }));
+        if verified_backend && rgb_layout
             && color.source.matrix.unsupported_name() == Some("gbr")
             && matches!(color.source.range, ner_color::source::Tagged::Known(ner_color::Range::Full))
         {
@@ -1342,9 +1350,15 @@ mod rgb_identity_tests {
         for color in [
             info("yuv444p", "pc").decoded_color(backend),
             info("bgr0", "tv").decoded_color(backend),
-            info("bgr0", "pc").decoded_color(ConversionBackend::GStreamerConvert),
+            info("gbrp16le", "pc").decoded_color(ConversionBackend::GStreamerConvert),
         ] {
             assert_eq!(crate::frame::unsupported_source_matrix(&color), Some("gbr"));
+        }
+        for format in ["bgr0", "gbrp", "rgba"] {
+            let color = info(format, "pc").decoded_color(ConversionBackend::GStreamerConvert);
+            assert_eq!(color.conversion.matrix, ConversionChoice::Identity);
+            assert!(!color.conversion.yuv_to_rgb);
+            assert_eq!(crate::frame::unsupported_source_matrix(&color), None);
         }
     }
 }
