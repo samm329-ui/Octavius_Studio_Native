@@ -1,0 +1,328 @@
+{
+  "legacy": {
+    "pipeline_events": 534,
+    "preview_events": 19659,
+    "request_count": 0,
+    "request_latency": {
+      "window_publish_to_adoption": {
+        "count": 262,
+        "p50_ms": 0.942,
+        "p95_ms": 1.901,
+        "max_ms": 4.295
+      }
+    },
+    "render_scheduled_to_return_observed": {
+      "count": 2685,
+      "p50_ms": 7.639,
+      "p95_ms": 12.957,
+      "max_ms": 30.481
+    },
+    "render_return_to_present_call_observed": {
+      "count": 2652,
+      "p50_ms": 3.064,
+      "p95_ms": 5.308,
+      "max_ms": 8.131
+    },
+    "preview_observation_seconds": 95.504,
+    "decode_overlap_fraction": 0.0,
+    "underrun_events": 5,
+    "underrun_frames": 5,
+    "underrun_events_during_decode": 0,
+    "underrun_frames_during_decode": 0,
+    "underrun_bursts_100ms": 4,
+    "burst_starts_during_decode": 0,
+    "burst_context": [
+      {
+        "qpc_start_us": 232158044079,
+        "duration_ms": 13.457,
+        "frames": 2,
+        "decode_active_at_start": false,
+        "overlapping_requests": [],
+        "nearby_completed_renders": [
+          {
+            "relative_ms": 46.533,
+            "frame_total_us": 11959,
+            "decode_us": 785,
+            "effects_us": 0,
+            "composite_us": 9890,
+            "submit_us": 0
+          }
+        ]
+      },
+      {
+        "qpc_start_us": 232163348670,
+        "duration_ms": 0.0,
+        "frames": 1,
+        "decode_active_at_start": false,
+        "overlapping_requests": [],
+        "nearby_completed_renders": [
+          {
+            "relative_ms": -32.633,
+            "frame_total_us": 7970,
+            "decode_us": 1248,
+            "effects_us": 0,
+            "composite_us": 5140,
+            "submit_us": 0
+          },
+          {
+            "relative_ms": 33.761,
+            "frame_total_us": 6808,
+            "decode_us": 664,
+            "effects_us": 0,
+            "composite_us": 4812,
+            "submit_us": 0
+          }
+        ]
+      },
+      {
+        "qpc_start_us": 232193336281,
+        "duration_ms": 0.0,
+        "frames": 1,
+        "decode_active_at_start": false,
+        "overlapping_requests": [],
+        "nearby_completed_renders": [
+          {
+            "relative_ms": -67.88,
+            "frame_total_us": 6177,
+            "decode_us": 551,
+            "effects_us": 0,
+            "composite_us": 3873,
+            "submit_us": 0
+          },
+          {
+            "relative_ms": 39.637,
+            "frame_total_us": 9729,
+            "decode_us": 913,
+            "effects_us": 0,
+            "composite_us": 7026,
+            "submit_us": 0
+          }
+        ]
+      },
+      {
+        "qpc_start_us": 232223193611,
+        "duration_ms": 0.0,
+        "frames": 1,
+        "decode_active_at_start": false,
+        "overlapping_requests": [],
+        "nearby_completed_renders": [
+          {
+            "relative_ms": -34.695,
+            "frame_total_us": 6874,
+            "decode_us": 387,
+            "effects_us": 0,
+            "composite_us": 5168,
+            "submit_us": 0
+          },
+          {
+            "relative_ms": 39.363,
+            "frame_total_us": 11793,
+            "decode_us": 1175,
+            "effects_us": 0,
+            "composite_us": 7396,
+            "submit_us": 0
+          }
+        ]
+      }
+    ],
+    "native_present_observation_gaps": {
+      "count": 2652,
+      "p50_ms": 33.289,
+      "p95_ms": 39.21,
+      "max_ms": 138.29
+    },
+    "native_present_gaps_over_100ms": 15,
+    "unmatched_window_adoptions": 5,
+    "decode_failures": 0,
+    "max_dropped_events_reported": 0,
+    "event_counts": {
+      "audio_window_published": 267,
+      "audio_window_adopted": 267
+    },
+    "unmatched_render_schedules": 8,
+    "limitations": [
+      "Temporal overlap does not establish causation.",
+      "Render matching uses generation/revision/frame and can be ambiguous on repeated frames.",
+      "Presentation events observe the native present call, not physical display scanout.",
+      "Only traced decode intervals are counted. Missing or dropped events can bias results."
+    ]
+  },
+  "gstreamer": {
+    "pipeline_events": 2182,
+    "preview_events": 19607,
+    "request_count": 277,
+    "request_latency": {
+      "submit_to_accept": {
+        "count": 277,
+        "p50_ms": 0.1,
+        "p95_ms": 0.218,
+        "max_ms": 35.761
+      },
+      "decode": {
+        "count": 276,
+        "p50_ms": 39.498,
+        "p95_ms": 129.181,
+        "max_ms": 1608.26
+      },
+      "publish": {
+        "count": 270,
+        "p50_ms": 21.747,
+        "p95_ms": 92.161,
+        "max_ms": 130.408
+      },
+      "publish_to_receive": {
+        "count": 269,
+        "p50_ms": 0.536,
+        "p95_ms": 1.733,
+        "max_ms": 4.923
+      },
+      "window_publish_to_adoption": {
+        "count": 267,
+        "p50_ms": 0.924,
+        "p95_ms": 1.823,
+        "max_ms": 3.085
+      }
+    },
+    "render_scheduled_to_return_observed": {
+      "count": 2673,
+      "p50_ms": 7.395,
+      "p95_ms": 12.667,
+      "max_ms": 28.914
+    },
+    "render_return_to_present_call_observed": {
+      "count": 2640,
+      "p50_ms": 2.941,
+      "p95_ms": 5.28,
+      "max_ms": 9.988
+    },
+    "preview_observation_seconds": 94.976,
+    "decode_overlap_fraction": 0.1795,
+    "underrun_events": 8,
+    "underrun_frames": 8,
+    "underrun_events_during_decode": 0,
+    "underrun_frames_during_decode": 0,
+    "underrun_bursts_100ms": 4,
+    "burst_starts_during_decode": 0,
+    "burst_context": [
+      {
+        "qpc_start_us": 232062553532,
+        "duration_ms": 0.0,
+        "frames": 1,
+        "decode_active_at_start": false,
+        "overlapping_requests": [],
+        "nearby_completed_renders": [
+          {
+            "relative_ms": 12.073,
+            "frame_total_us": 11685,
+            "decode_us": 703,
+            "effects_us": 0,
+            "composite_us": 8556,
+            "submit_us": 0
+          }
+        ]
+      },
+      {
+        "qpc_start_us": 232067889867,
+        "duration_ms": 85.178,
+        "frames": 3,
+        "decode_active_at_start": false,
+        "overlapping_requests": [],
+        "nearby_completed_renders": [
+          {
+            "relative_ms": -65.257,
+            "frame_total_us": 7673,
+            "decode_us": 630,
+            "effects_us": 0,
+            "composite_us": 5817,
+            "submit_us": 0
+          },
+          {
+            "relative_ms": 110.075,
+            "frame_total_us": 14302,
+            "decode_us": 1621,
+            "effects_us": 0,
+            "composite_us": 9143,
+            "submit_us": 0
+          }
+        ]
+      },
+      {
+        "qpc_start_us": 232098666055,
+        "duration_ms": 32.127,
+        "frames": 2,
+        "decode_active_at_start": false,
+        "overlapping_requests": [],
+        "nearby_completed_renders": [
+          {
+            "relative_ms": -31.847,
+            "frame_total_us": 8711,
+            "decode_us": 799,
+            "effects_us": 0,
+            "composite_us": 5615,
+            "submit_us": 0
+          },
+          {
+            "relative_ms": 64.923,
+            "frame_total_us": 6000,
+            "decode_us": 381,
+            "effects_us": 0,
+            "composite_us": 4567,
+            "submit_us": 0
+          }
+        ]
+      },
+      {
+        "qpc_start_us": 232128409728,
+        "duration_ms": 32.943,
+        "frames": 2,
+        "decode_active_at_start": false,
+        "overlapping_requests": [],
+        "nearby_completed_renders": [
+          {
+            "relative_ms": -39.408,
+            "frame_total_us": 6705,
+            "decode_us": 794,
+            "effects_us": 0,
+            "composite_us": 4689,
+            "submit_us": 0
+          },
+          {
+            "relative_ms": 64.375,
+            "frame_total_us": 10379,
+            "decode_us": 1319,
+            "effects_us": 0,
+            "composite_us": 6709,
+            "submit_us": 0
+          }
+        ]
+      }
+    ],
+    "native_present_observation_gaps": {
+      "count": 2639,
+      "p50_ms": 33.206,
+      "p95_ms": 39.291,
+      "max_ms": 178.6
+    },
+    "native_present_gaps_over_100ms": 15,
+    "unmatched_window_adoptions": 1,
+    "decode_failures": 6,
+    "max_dropped_events_reported": 0,
+    "event_counts": {
+      "audio_request_submit": 277,
+      "worker_accept": 277,
+      "decode_start": 277,
+      "decode_end": 276,
+      "shared_memory_published": 270,
+      "audio_request_received": 269,
+      "audio_window_published": 268,
+      "audio_window_adopted": 268
+    },
+    "unmatched_render_schedules": 11,
+    "limitations": [
+      "Temporal overlap does not establish causation.",
+      "Render matching uses generation/revision/frame and can be ambiguous on repeated frames.",
+      "Presentation events observe the native present call, not physical display scanout.",
+      "Only traced decode intervals are counted. Missing or dropped events can bias results."
+    ]
+  }
+}
