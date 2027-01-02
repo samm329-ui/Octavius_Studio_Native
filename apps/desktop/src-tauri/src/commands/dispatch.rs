@@ -1143,6 +1143,40 @@ pub(crate) fn octavius_caption_plan(
     octavius_core::caption_plan::plan(request)
 }
 
+/// Save a plain-text sidecar from the authoritative timeline. The destination
+/// is chosen in the native dialog and never supplied by the webview.
+#[tauri::command]
+pub(crate) async fn octavius_caption_export(
+    state: State<'_, AppState>,
+    format: octavius_core::caption_file_export::CaptionExportFormat,
+    clip_ids: Option<Vec<String>>,
+) -> Result<Option<String>, String> {
+    let content = {
+        let store = state.store.lock();
+        octavius_core::caption_file_export::serialize(&store.project, format, clip_ids.as_deref())?
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        let ext = format.extension();
+        let Some(path) = rfd::FileDialog::new()
+            .set_title("Export captions")
+            .set_file_name(format!("captions.{ext}"))
+            .add_filter("Caption file", &[ext])
+            .save_file()
+        else { return Ok(None); };
+        octavius_format::atomic_write(&path, content.as_bytes()).map_err(|e| e.to_string())?;
+        Ok(Some(path.display().to_string()))
+    }).await.map_err(|e| format!("Caption export failed: {e}"))?
+}
+
+/// Parse external caption input away from the UI thread.
+#[tauri::command]
+pub(crate) async fn octavius_caption_file_parse(
+    content: String,
+) -> Result<octavius_core::caption_file_parse::ParsedFile, String> {
+    tauri::async_runtime::spawn_blocking(move || octavius_core::caption_file_parse::parse(&content))
+        .await.map_err(|e| format!("Caption parsing failed: {e}"))?
+}
+
 /// Plan file import against one authoritative project revision. The caller
 /// submits the returned commands with this fence as a single transaction.
 #[tauri::command]
