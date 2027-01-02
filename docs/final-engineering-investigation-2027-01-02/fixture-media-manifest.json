@@ -1,0 +1,22 @@
+[
+  {
+    "file": "picture.mp4",
+    "bytes": 30787013,
+    "sha256": "8eeedcff156500e9699316fd29923b4ba920fad042e4ec4224ffabe81fff4982"
+  },
+  {
+    "file": "audio-1.mka",
+    "bytes": 414426,
+    "sha256": "2c005b0fe63ae969ffe446a1b49c19aec32252ffd29a3631a57f55cbe46c13b2"
+  },
+  {
+    "file": "audio-2.m4a",
+    "bytes": 606012,
+    "sha256": "9a9e7e76fe78b98ac6f59e164e368d12ef1805f71ae5ad6d90a5553a834ff8ab"
+  },
+  {
+    "file": "audio-3.m4a",
+    "bytes": 345667,
+    "sha256": "373670ed12500581143afc0381aa5b2b313971fff08534045189e28bbbed413d"
+  }
+]
