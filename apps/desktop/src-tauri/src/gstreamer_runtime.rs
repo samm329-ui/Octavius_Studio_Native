@@ -145,6 +145,11 @@ impl GstRuntimePaths {
             std::env::set_var("PATH", joined);
         }
         std::env::set_var("GST_PLUGIN_PATH", &self.plugins);
+        std::env::set_var("GST_PLUGIN_PATH_1_0", &self.plugins);
+        // Do not discover plugins from a globally installed SDK in packaged runs.
+        // The selected runtime is the complete plugin search path.
+        std::env::set_var("GST_PLUGIN_SYSTEM_PATH", "");
+        std::env::set_var("GST_PLUGIN_SYSTEM_PATH_1_0", "");
         std::env::set_var("GST_PLUGIN_SCANNER_1_0", &self.scanner);
     }
 
