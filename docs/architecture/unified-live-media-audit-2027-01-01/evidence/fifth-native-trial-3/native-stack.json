@@ -1,0 +1,26 @@
+{
+  "limit_mib": 64,
+  "captures": [
+    {
+      "thread": 33736,
+      "exception_address": "0x7ffbf44b527e",
+      "first_chance": false,
+      "symbols_initialized": true,
+      "frames": [
+        {
+          "address": "0x7ffbf44b527e",
+          "module": "C:\\Windows\\System32\\ucrtbase.dll",
+          "rva": "0xa527e",
+          "symbol": "abort",
+          "displacement": "0x4e"
+        }
+      ],
+      "exception_code": "0xc0000409",
+      "exception_info": [
+        "0x7"
+      ]
+    }
+  ],
+  "exit_code": 3221226505,
+  "timed_out": false
+}
