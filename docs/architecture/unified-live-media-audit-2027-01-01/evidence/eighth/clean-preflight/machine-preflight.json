@@ -1,0 +1,8 @@
+{
+  "sdk_directories": [
+    "C:\\Users\\jishu\\AppData\\Local\\Programs\\gstreamer"
+  ],
+  "ffmpeg_on_path": "C:\\ffmpeg\\ffmpeg-8.1.2-essentials_build\\bin\\ffmpeg.EXE",
+  "gst_inspect_on_path": null,
+  "media_environment_keys": []
+}
