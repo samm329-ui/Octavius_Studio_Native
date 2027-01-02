@@ -32,6 +32,9 @@ import {
 	runProjectSwitch,
 } from "../src/features/editor/bridge/project-switch";
 import { moveClip, setPlayhead } from "../src/features/editor/engine/commands";
+import { ProjectionTransactions, nativeProjectionTransactions } from "../src/features/editor/bridge/native-projection-transactions";
+import { nativeAiTest } from "./ai-native-fixture";
+import type { ProjectEnvelope } from "../src/features/editor/bridge/native-content-driver";
 
 function deferred<T = void>() {
 	let resolve!: (value: T) => void;
@@ -44,11 +47,16 @@ function deferred<T = void>() {
 test("dispatches are refused while a project switch is in progress and resume after", async () => {
 	const local: string[] = [];
 	const native: string[] = [];
+	const projection = new ProjectionTransactions<ProjectEnvelope>({
+		read: async () => ({ fence: { epoch: "test", revision: 0 }, project: {} }), apply: () => {}, generation: () => 0,
+		switching: isProjectSwitchInProgress, report: () => {},
+	});
 	const dispatcher = createEditorDispatcher(
 		(command) => {
 			local.push(command.type);
 		},
 		{
+			projection,
 			isShell: () => true,
 			isAuthority: () => true,
 			router: {
@@ -71,8 +79,18 @@ test("dispatches are refused while a project switch is in progress and resume af
 
 	assert.equal(isProjectSwitchInProgress(), false);
 	assert.equal(await dispatcher(moveClip("c1", 500)), true);
-	assert.deepEqual(local, ["MOVE_CLIP"]);
+	assert.deepEqual(local, [], "content is projected from native truth");
 	assert.deepEqual(native, ["MOVE_CLIP"]);
+	nativeProjectionTransactions.reset();
+});
+
+nativeAiTest("a failed switch reconciles native truth before editing resumes", async () => {
+	await assert.rejects(() => runProjectSwitch(async () => {
+		assert.equal(nativeProjectionTransactions.isEditingBlocked(), true);
+		throw new Error("load failed");
+	}), /load failed/);
+	assert.equal(await nativeProjectionTransactions.waitForReconciled(), true);
+	assert.equal(nativeProjectionTransactions.isEditingBlocked(), false);
 });
 
 test("the barrier clears even when the transition fails", async () => {
