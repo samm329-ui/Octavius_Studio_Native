@@ -7,7 +7,6 @@ import { useRef } from "react";
 import useClickOutside from "../../hooks/useClickOutside";
 import Draggable from "react-draggable";
 import { useEngineDispatch } from "../../engine/engine-provider";
-import { updateDetails, updateTransform } from "../../engine/commands";
 import { dispatchEditorCommand } from "../../bridge/dispatch-facade";
 
 interface IBoxShadow {
@@ -249,8 +248,12 @@ export function buildPresetDetails(preset: any): Record<string, unknown> {
 }
 
 export const applyPreset = (preset: any, trackItem: any) => {
-  const details = buildPresetDetails(preset);
-  void dispatchEditorCommand(updateDetails(trackItem.id, details));
+  const index = preset === NONE_PRESET ? 0 : TEXT_PRESETS.indexOf(preset) + 1;
+  if (index < 1 && preset !== NONE_PRESET) return;
+  void dispatchEditorCommand({
+    type: "EDIT_TEXT",
+    payload: { clipId: trackItem.id, edit: { kind: "textPreset", presetIndex: index } },
+  });
 };
 export default function TextPresetPicker({
   trackItem
