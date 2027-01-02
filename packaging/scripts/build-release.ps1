@@ -2,6 +2,7 @@ param(
     [string]$Configuration = "release",
     [string]$Version = "0.2.0",
     [string]$MaskBundle,
+    [string]$GStreamerCandidate,
     # F-04: explicit ZIP-only mode. Without this switch a release MUST
     # produce both the portable ZIP (with FFmpeg/FFprobe bundled) and the
     # MSI; missing tools fail the build instead of silently downgrading.
@@ -62,6 +63,7 @@ function Invoke-ReleaseBuild {
         [string]$Configuration = "release",
         [string]$Version = "0.2.0",
         [string]$MaskBundle,
+        [string]$GStreamerCandidate,
         [switch]$SkipMsi
     )
 
@@ -120,6 +122,14 @@ Assert-RequiredFile $Ffprobe "ffprobe executable"
 # video decoder in the program-monitor preview path and there is no FFmpeg
 # fallback. A clean machine must not need a globally installed SDK.
 Write-Host "[2b/6] Staging GStreamer runtime (required)..." -ForegroundColor Yellow
+if ($GStreamerCandidate) {
+    $GstStage = (Resolve-Path -LiteralPath $GStreamerCandidate).Path
+    $Audit = Join-Path $Root 'tools\audit_gstreamer_audio_dependencies.py'
+    $AuditReport = Join-Path $OutDir 'gstreamer-candidate-audit.json'
+    python $Audit --runtime $GstStage --output $AuditReport --static-only --require-clean-package
+    if ($LASTEXITCODE -ne 0) { throw 'GStreamer candidate failed the clean runtime audit' }
+    Write-Host "  Using explicit candidate: $GstStage"
+} else {
 $GstRoot = $env:GSTREAMER_ROOT_X86_64
 if (-not $GstRoot) {
     $GstRoot = 'C:\Users\jishu\AppData\Local\Programs\gstreamer\1.0\msvc_x86_64'
@@ -149,6 +159,7 @@ foreach ($rel in $GstRequired) {
     }
 }
 Write-Host "  OK: GStreamer runtime staged from $GstRoot" -ForegroundColor Green
+}
 
 # 3. Create portable ZIP
 Write-Host "[3/6] Creating portable ZIP..." -ForegroundColor Yellow
@@ -161,7 +172,7 @@ Copy-Item $Ffprobe -Destination $StageDir
 Assert-RequiredFile (Join-Path $StageDir "OctaviusStudio.exe") "staged application executable"
 Assert-RequiredFile (Join-Path $StageDir (Split-Path $Ffmpeg -Leaf)) "staged ffmpeg executable"
 Assert-RequiredFile (Join-Path $StageDir (Split-Path $Ffprobe -Leaf)) "staged ffprobe executable"
-$GstStage = Join-Path $TauriDir "gstreamer-runtime"
+if (-not $GStreamerCandidate) { $GstStage = Join-Path $TauriDir "gstreamer-runtime" }
 if (-not (Test-Path (Join-Path $GstStage 'bin\gstreamer-1.0-0.dll'))) {
     throw "staged GStreamer runtime missing before ZIP packaging: $GstStage"
 }
@@ -332,5 +343,5 @@ Write-Host "=== Release complete: $(Get-ReleaseMode -SkipMsi:$SkipMsi) ===" -For
 # Entry point: dot-sourcing defines the helpers without running a release
 # (used by build-release.Tests.ps1); direct execution runs the build.
 if ($MyInvocation.InvocationName -ne '.') {
-    Invoke-ReleaseBuild -Configuration $Configuration -Version $Version -MaskBundle $MaskBundle -SkipMsi:$SkipMsi
+    Invoke-ReleaseBuild -Configuration $Configuration -Version $Version -MaskBundle $MaskBundle -GStreamerCandidate $GStreamerCandidate -SkipMsi:$SkipMsi
 }
