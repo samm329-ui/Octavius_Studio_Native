@@ -1,0 +1,52 @@
+{
+  "legacy": {
+    "worker_events": {},
+    "completed_after_retry": 0,
+    "discard_reasons": {},
+    "active_seeks": 9,
+    "volume_edits": 17,
+    "sampled_cpu_seconds": {
+      "after_15s/other": 7.578,
+      "after_15s/shell": 59.438,
+      "after_15s/webview": 64.031,
+      "first_15s/other": 1.094,
+      "first_15s/shell": 13.953,
+      "first_15s/webview": 12.172
+    },
+    "endpoint_packets": 7396,
+    "endpoint_discontinuities": 106
+  },
+  "gstreamer": {
+    "worker_events": {
+      "started": 1,
+      "cancel_signalled": 12,
+      "cancel_drained": 11,
+      "completed": 155
+    },
+    "completed_after_retry": 0,
+    "discard_reasons": {},
+    "active_seeks": 9,
+    "volume_edits": 17,
+    "sampled_cpu_seconds": {
+      "after_15s/shell": 65.078,
+      "after_15s/webview": 77.078,
+      "after_15s/worker": 18.984,
+      "first_15s/other": 0.188,
+      "first_15s/shell": 14.938,
+      "first_15s/webview": 18.969,
+      "first_15s/worker": 4.516
+    },
+    "started_setup_ms": {
+      "count": 1,
+      "p50": 13.15,
+      "max": 13.15
+    },
+    "completed_request_ms": {
+      "count": 155,
+      "p50": 76.95,
+      "max": 2173.57
+    },
+    "endpoint_packets": 4904,
+    "endpoint_discontinuities": 95
+  }
+}
