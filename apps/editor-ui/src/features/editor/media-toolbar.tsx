@@ -110,26 +110,6 @@ function MediaToolbar({ embedded = false }: { embedded?: boolean } = {}) {
   }, [openDropdown]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { uploads } = useUploadStore();
-  const [videoThumbnails, setVideoThumbnails] = useState<Record<string, string>>({});
-  const extractVideoThumbnail = useCallback((file: File): Promise<string> => {
-    return new Promise((resolve) => {
-      const video = document.createElement("video");
-      video.src = URL.createObjectURL(file);
-      video.currentTime = 1;
-      video.muted = true;
-      video.playsInline = true;
-      video.onloadeddata = () => {
-        const canvas = document.createElement("canvas");
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        const ctx = canvas.getContext("2d");
-        ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/png"));
-      };
-      video.onerror = () => resolve("");
-    });
-  }, []);
-
   const handleFileSelect = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const files = Array.from(e.target.files);
