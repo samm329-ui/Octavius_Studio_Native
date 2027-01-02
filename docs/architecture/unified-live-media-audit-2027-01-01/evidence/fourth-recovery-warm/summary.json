@@ -1,0 +1,20 @@
+[
+  {
+    "initial_mib": 160,
+    "released_mib": 384,
+    "pressure_released": true,
+    "initial_failures": 0,
+    "exit_code": 0,
+    "timed_out": false,
+    "passed": true
+  },
+  {
+    "initial_mib": 96,
+    "released_mib": 384,
+    "pressure_released": true,
+    "initial_failures": 0,
+    "exit_code": 0,
+    "timed_out": false,
+    "passed": true
+  }
+]
