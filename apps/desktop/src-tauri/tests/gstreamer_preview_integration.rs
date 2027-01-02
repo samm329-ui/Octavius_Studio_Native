@@ -145,6 +145,7 @@ fn gstreamer_frames_reach_render_ring_and_paintable_png() {
     );
 
     let snapshot = Arc::new(RenderSnapshot {
+        project_epoch: uuid::Uuid::nil(),
         revision: 0,
         complete: true,
         project: Arc::new(project.clone()),
