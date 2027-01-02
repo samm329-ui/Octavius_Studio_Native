@@ -1,0 +1,5047 @@
+{
+  "packages": [
+    {
+      "name": "ner-protocol",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/export/crates/protocol#ner-protocol@0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": "Protocol types for native export runtime",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "uuid",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": ">=1.10, <1.12",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "v4"
+          ],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "ner_protocol",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\protocol\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\protocol\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "ner-runtime",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/export/crates/runtime#ner-runtime@0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": "Native export runtime: in-process library (canonical) + legacy standalone binary (dev/CI shim)",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "anyhow",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "axum",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.7",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "multipart"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "bytes",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "clap",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^4",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "dirs",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^5",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "futures",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.3",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "hex",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.4",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "image",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.25",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "multer",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^3.1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "ner-audio",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\audio"
+        },
+        {
+          "name": "ner-decoder",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder"
+        },
+        {
+          "name": "ner-encoder",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\encoder"
+        },
+        {
+          "name": "ner-evaluation",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\evaluation"
+        },
+        {
+          "name": "ner-forensic",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\forensic"
+        },
+        {
+          "name": "ner-gpu",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\gpu"
+        },
+        {
+          "name": "ner-mask-intel",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mask-intel"
+        },
+        {
+          "name": "ner-muxer",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\muxer"
+        },
+        {
+          "name": "ner-preflight",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\preflight"
+        },
+        {
+          "name": "ner-protocol",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\protocol"
+        },
+        {
+          "name": "ner-render-graph",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\render-graph"
+        },
+        {
+          "name": "ner-renderer",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\renderer"
+        },
+        {
+          "name": "ner-snapshot",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\snapshot"
+        },
+        {
+          "name": "once_cell",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "parking_lot",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.12",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "reqwest",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.12",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "blocking"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "sha2",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.10",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tempfile",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": ">=3.10, <3.15",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tokio",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "full"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tokio-tungstenite",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.24",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tokio-util",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.7",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "toml",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.8",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tracing",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tracing-subscriber",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.3",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "env-filter",
+            "json"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "url",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^2",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "uuid",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": ">=1.10, <1.12",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "v4"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "zip",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.6",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "ner_runtime",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\runtime\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "bin"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "native-export-runtime",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\runtime\\src\\main.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "export_profile",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\runtime\\examples\\export_profile.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "custom-build"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "build-script-build",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\runtime\\build.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\runtime\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "ner-audio",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/export/crates/audio#ner-audio@0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": "Audio mixing, resampling, and encoding",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "anyhow",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "bytes",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "ner-curves",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\curves"
+        },
+        {
+          "name": "ner-decoder",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder"
+        },
+        {
+          "name": "ner-protocol",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\protocol"
+        },
+        {
+          "name": "rubato",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.14",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "symphonia",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.5",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "all"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tracing",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "ner_audio",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\audio\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "live_reader_qualify",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\audio\\examples\\live_reader_qualify.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "adopted_effects_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\audio\\tests\\adopted_effects_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "analysis_pipeline_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\audio\\tests\\analysis_pipeline_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "audio_mixer_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\audio\\tests\\audio_mixer_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "effect_benchmark",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\audio\\tests\\effect_benchmark.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "long_aac_seek",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\audio\\tests\\long_aac_seek.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "pitch_shift_unity",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\audio\\tests\\pitch_shift_unity.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "rack_block_parity_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\audio\\tests\\rack_block_parity_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "rack_latency_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\audio\\tests\\rack_latency_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "rack_pipeline_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\audio\\tests\\rack_pipeline_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "rack_shelf_stability_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\audio\\tests\\rack_shelf_stability_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "standalone_filter_mode_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\audio\\tests\\standalone_filter_mode_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "track_chain_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\audio\\tests\\track_chain_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\audio\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "ner-curves",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/export/crates/curves#ner-curves@0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": "Authoritative native keyframe evaluation, B\u00e9zier solvers, easing catalogs and time conversion",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tempfile",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": ">=3.10, <3.15",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "ner_curves",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\curves\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "dump_easing_golden",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\curves\\examples\\dump_easing_golden.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\curves\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "ner-decoder",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/export/crates/decoder#ner-decoder@0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": "Media decoding (video, audio, image)",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "anyhow",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "async-trait",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "bytes",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "gstreamer",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.25",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "gstreamer-app",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.25",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "gstreamer-video",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.25",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "image",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.25",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "ner-color",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\color"
+        },
+        {
+          "name": "ner-protocol",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\protocol"
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "sha2",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.10",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "symphonia",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.5",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "all"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tokio",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "full"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tracing",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "libc",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.2",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": "cfg(unix)",
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "ner_decoder",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "bin"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "octavius-gst-audio-worker",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder\\src\\bin\\octavius-gst-audio-worker.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "bitdepth_probe",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder\\examples\\bitdepth_probe.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "decode_stress",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder\\examples\\decode_stress.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "preview_qualification",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder\\examples\\preview_qualification.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "capability_cache_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder\\tests\\capability_cache_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "color_metadata_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder\\tests\\color_metadata_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "decoder_init_policy_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder\\tests\\decoder_init_policy_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "decoder_pipeline_selection_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder\\tests\\decoder_pipeline_selection_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "decoder_policy_runtime_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder\\tests\\decoder_policy_runtime_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "format_support",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder\\tests\\format_support.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "gstreamer_provider_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder\\tests\\gstreamer_provider_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "integrity_failure_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder\\tests\\integrity_failure_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "live_coverage_4k",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder\\tests\\live_coverage_4k.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "live_coverage_4k_sustain",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder\\tests\\live_coverage_4k_sustain.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "packaged_resolution_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder\\tests\\packaged_resolution_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "pipeline_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder\\tests\\pipeline_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "streaming_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder\\tests\\streaming_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "target_video_bench",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder\\tests\\target_video_bench.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "tool_resolution_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder\\tests\\tool_resolution_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "version_mismatch_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder\\tests\\version_mismatch_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "ner-color",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/export/crates/color#ner-color@0.1.0",
+      "license": "MIT OR Apache-2.0",
+      "license_file": null,
+      "description": null,
+      "source": null,
+      "dependencies": [
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "ner_color",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\color\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\color\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [
+        "Native Export Runtime Contributors"
+      ],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "ner-encoder",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/export/crates/encoder#ner-encoder@0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": "Video encoding \u2014 software RGBA\u2192YUV420P + H.264 NAL packaging",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "anyhow",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "bytes",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "ner-color",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\color"
+        },
+        {
+          "name": "ner-protocol",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\protocol"
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tracing",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "ner_encoder",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\encoder\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\encoder\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "ner-evaluation",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/export/crates/evaluation#ner-evaluation@0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": "Frame evaluation engine \u2014 computes clip visibility, transforms, effects",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "ab_glyph",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.2",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "hex",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.4",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "ner-color",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\color"
+        },
+        {
+          "name": "ner-curves",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\curves"
+        },
+        {
+          "name": "ner-effects",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\effects"
+        },
+        {
+          "name": "ner-forensic",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\forensic"
+        },
+        {
+          "name": "ner-mask-intel",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mask-intel"
+        },
+        {
+          "name": "ner-protocol",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\protocol"
+        },
+        {
+          "name": "ner-snapshot",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\snapshot"
+        },
+        {
+          "name": "rustybuzz",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.20",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "sha2",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.10",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "skia-safe",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.159",
+          "kind": null,
+          "rename": null,
+          "optional": true,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tracing",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "ttf-parser",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.25",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "image",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.25",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "ner-render-graph",
+          "source": null,
+          "req": "*",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\render-graph"
+        },
+        {
+          "name": "ner-renderer",
+          "source": null,
+          "req": "*",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\renderer"
+        },
+        {
+          "name": "tokio",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "full"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tracing-subscriber",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.3",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "env-filter",
+            "json"
+          ],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "ner_evaluation",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\evaluation\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "text_quality_frames",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\evaluation\\examples\\text_quality_frames.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "timeline_scaling",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\evaluation\\examples\\timeline_scaling.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "evaluation_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\evaluation\\tests\\evaluation_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "gallery_golden_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\evaluation\\tests\\gallery_golden_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "keyframe_segment_golden",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\evaluation\\tests\\keyframe_segment_golden.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "mask_combine",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\evaluation\\tests\\mask_combine.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "matte_masks",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\evaluation\\tests\\matte_masks.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "torture_pipeline",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\evaluation\\tests\\torture_pipeline.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        }
+      ],
+      "features": {
+        "default": [
+          "skia-paint"
+        ],
+        "skia-paint": [
+          "dep:skia-safe"
+        ]
+      },
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\evaluation\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "ner-effects",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/export/crates/effects#ner-effects@0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": "Effect definitions, blur, and color matrix operations",
+      "source": null,
+      "dependencies": [],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "ner_effects",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\effects\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\effects\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "ner-forensic",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/export/crates/forensic#ner-forensic@0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": "Generic pipeline forensic recorder \u2014 per-stage JSON/RGBA/hash dumps, reusable validators, first-divergence HTML report",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "anyhow",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "image",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.25",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tracing",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "ner_forensic",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\forensic\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\forensic\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "ner-mask-intel",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/export/crates/mask-intel#ner-mask-intel@0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": "Typed mask assets, matte sequences, registry and cache for the Mask Intelligence Engine",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "hex",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.4",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "libloading",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.8",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "ner-protocol",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\protocol"
+        },
+        {
+          "name": "ort",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "=2.0.0-rc.2",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": false,
+          "features": [
+            "load-dynamic",
+            "directml"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "ort-sys",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "=2.0.0-rc.2",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": false,
+          "features": [
+            "load-dynamic",
+            "directml"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "sha2",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.10",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tempfile",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": ">=3.10, <3.15",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "ner_mask_intel",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mask-intel\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "annotated_evaluation",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mask-intel\\tests\\annotated_evaluation.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "editor_workflow_acceptance",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mask-intel\\tests\\editor_workflow_acceptance.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "foundation",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mask-intel\\tests\\foundation.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "matte_input",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mask-intel\\tests\\matte_input.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "matte_refine",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mask-intel\\tests\\matte_refine.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "performance_benchmarks",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mask-intel\\tests\\performance_benchmarks.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "prompt_track",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mask-intel\\tests\\prompt_track.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "sam2_inference",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mask-intel\\tests\\sam2_inference.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "staging_ownership",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mask-intel\\tests\\staging_ownership.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "vos_temporal_acceptance",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mask-intel\\tests\\vos_temporal_acceptance.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mask-intel\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "ner-snapshot",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/export/crates/snapshot#ner-snapshot@0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": "Export snapshot validation and normalization",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "anyhow",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "ner-curves",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\curves"
+        },
+        {
+          "name": "ner-protocol",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\protocol"
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tracing",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "ner_snapshot",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\snapshot\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\snapshot\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "ner-render-graph",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/export/crates/render-graph#ner-render-graph@0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": null,
+      "source": null,
+      "dependencies": [
+        {
+          "name": "anyhow",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "ner-evaluation",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\evaluation"
+        },
+        {
+          "name": "ner-mask-intel",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mask-intel"
+        },
+        {
+          "name": "ner-protocol",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\protocol"
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive",
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tracing",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "ner-forensic",
+          "source": null,
+          "req": "*",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\forensic"
+        },
+        {
+          "name": "ner-snapshot",
+          "source": null,
+          "req": "*",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\snapshot"
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "ner_render_graph",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\render-graph\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "build_errors",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\render-graph\\tests\\build_errors.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "builder_roundtrip",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\render-graph\\tests\\builder_roundtrip.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "golden_fixtures",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\render-graph\\tests\\golden_fixtures.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "semantic_oracle_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\render-graph\\tests\\semantic_oracle_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\render-graph\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "ner-renderer",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/export/crates/renderer#ner-renderer@0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": "Timeline evaluation, frame rendering, compositing",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "ab_glyph",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.2",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "anyhow",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "image",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.25",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "ner-color",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\color"
+        },
+        {
+          "name": "ner-decoder",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder"
+        },
+        {
+          "name": "ner-effects",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\effects"
+        },
+        {
+          "name": "ner-evaluation",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\evaluation"
+        },
+        {
+          "name": "ner-forensic",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\forensic"
+        },
+        {
+          "name": "ner-gpu",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\gpu"
+        },
+        {
+          "name": "ner-mask-intel",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mask-intel"
+        },
+        {
+          "name": "ner-protocol",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\protocol"
+        },
+        {
+          "name": "ner-render-graph",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\render-graph"
+        },
+        {
+          "name": "ner-snapshot",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\snapshot"
+        },
+        {
+          "name": "rayon",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1.10",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "reqwest",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.12",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "blocking"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tracing",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "wgpu",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.19",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "ner_renderer",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\renderer\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "pipeline_backend_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\renderer\\tests\\pipeline_backend_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\renderer\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "ner-gpu",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/export/crates/gpu#ner-gpu@0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": "GPU rendering engine via wgpu",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "anyhow",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "bytemuck",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "image",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.25",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "ner-color",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\color"
+        },
+        {
+          "name": "ner-decoder",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder"
+        },
+        {
+          "name": "ner-evaluation",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\evaluation"
+        },
+        {
+          "name": "ner-forensic",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\forensic"
+        },
+        {
+          "name": "ner-mask-intel",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mask-intel"
+        },
+        {
+          "name": "ner-protocol",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\protocol"
+        },
+        {
+          "name": "ner-render-graph",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\render-graph"
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tokio",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "full"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tokio-util",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.7",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tracing",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "wgpu",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.19",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "naga",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.19",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "wgsl-in"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tokio",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "full"
+          ],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "ner_gpu",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\gpu\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "executor_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\gpu\\tests\\executor_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\gpu\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "ner-muxer",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/export/crates/muxer#ner-muxer@0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": "MP4 container muxer",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "anyhow",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "bytes",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "image",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.25",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "mp4",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.14",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "ner-decoder",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder"
+        },
+        {
+          "name": "ner-encoder",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\encoder"
+        },
+        {
+          "name": "ner-protocol",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\protocol"
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tempfile",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": ">=3.10, <3.15",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tokio-util",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.7",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tracing",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "ner_muxer",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\muxer\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "export_catalogue",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\muxer\\tests\\export_catalogue.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "export_formats",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\muxer\\tests\\export_formats.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "muxer_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\muxer\\tests\\muxer_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\muxer\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "ner-preflight",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/export/crates/preflight#ner-preflight@0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": "Preflight validation \u2014 capability registry, snapshot validation, and snapshot walker",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "ner-evaluation",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\evaluation"
+        },
+        {
+          "name": "ner-protocol",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\protocol"
+        },
+        {
+          "name": "ner-snapshot",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\snapshot"
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tracing",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "ner-gpu",
+          "source": null,
+          "req": "*",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\gpu"
+        },
+        {
+          "name": "ner-renderer",
+          "source": null,
+          "req": "*",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\renderer"
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "ner_preflight",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\preflight\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "export_capability_parity",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\preflight\\tests\\export_capability_parity.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "preflight_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\preflight\\tests\\preflight_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\preflight\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "octavius-mds",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/export/crates/mds#octavius-mds@0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": "Octavius MDS: master diagnostic session core (typed events, activity state, bounded collector, analysis)",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "octavius_mds",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mds\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mds\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "ner-curves-wasm",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/export/crates/curves-wasm#ner-curves-wasm@0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": "Numeric-ABI WebAssembly facade for ner-curves \u2014 the editor compiles this same Rust for the browser",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "ner-curves",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\curves"
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "cdylib"
+          ],
+          "crate_types": [
+            "cdylib"
+          ],
+          "name": "ner_curves_wasm",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\curves-wasm\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": false,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\curves-wasm\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "integration-tests",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/export/tests#integration-tests@0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": null,
+      "source": null,
+      "dependencies": [
+        {
+          "name": "ab_glyph",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.2",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "anyhow",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "hex",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.4",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "image",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.25",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "ner-audio",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\audio"
+        },
+        {
+          "name": "ner-color",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\color"
+        },
+        {
+          "name": "ner-decoder",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder"
+        },
+        {
+          "name": "ner-encoder",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\encoder"
+        },
+        {
+          "name": "ner-evaluation",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\evaluation"
+        },
+        {
+          "name": "ner-forensic",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\forensic"
+        },
+        {
+          "name": "ner-gpu",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\gpu"
+        },
+        {
+          "name": "ner-muxer",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\muxer"
+        },
+        {
+          "name": "ner-preflight",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\preflight"
+        },
+        {
+          "name": "ner-protocol",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\protocol"
+        },
+        {
+          "name": "ner-render-graph",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\render-graph"
+        },
+        {
+          "name": "ner-renderer",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\renderer"
+        },
+        {
+          "name": "ner-snapshot",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\snapshot"
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "sha2",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.10",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tempfile",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": ">=3.10, <3.15",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tokio",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "full",
+            "rt",
+            "macros"
+          ],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "integration_tests",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "canonical_contract_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\canonical_contract_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "canonical_parity_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\canonical_parity_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "caption_template_suite_resolves",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\caption_template_suite_resolves.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "certification_export_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\certification_export_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "creative_look_contract_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\creative_look_contract_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "e2e_export_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\e2e_export_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "e2e_keyframe_mask_export_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\e2e_keyframe_mask_export_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "end_to_end_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\end_to_end_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "executor_error_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\executor_error_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "feature_coverage_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\feature_coverage_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "golden_harness_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\golden_harness_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "golden_parity_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\golden_parity_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "hybrid_backend_routing",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\hybrid_backend_routing.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "input_lut_e2e_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\input_lut_e2e_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "integration_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\integration_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "interaction_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\interaction_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "manifest_parity_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\manifest_parity_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "minimal_export_verify",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\minimal_export_verify.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "parity_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\parity_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "phase0_export_gate_guard",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\phase0_export_gate_guard.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "rendering_profile_e2e_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\rendering_profile_e2e_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "representation_audit_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\representation_audit_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "representative_visual_audit",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\representative_visual_audit.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "text_caption_coverage_audit",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\text_caption_coverage_audit.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "transition_between_ab_invariant",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\transition_between_ab_invariant.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "transition_export_matrix",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\transition_export_matrix.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "transition_geometry_gpu",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\transition_geometry_gpu.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "transition_panel_parity",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\transition_panel_parity.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "transition_param_parity",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\transition_param_parity.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "transition_parity_18",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\transition_parity_18.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "typography_e2e_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\typography_e2e_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "w1_parity_harness",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\tests\\w1_parity_harness.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\export\\tests\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [
+        "Native Export Runtime Contributors"
+      ],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    }
+  ],
+  "workspace_members": [
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/protocol#ner-protocol@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/runtime#ner-runtime@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/audio#ner-audio@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/curves#ner-curves@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/decoder#ner-decoder@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/color#ner-color@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/encoder#ner-encoder@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/evaluation#ner-evaluation@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/effects#ner-effects@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/forensic#ner-forensic@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/mask-intel#ner-mask-intel@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/snapshot#ner-snapshot@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/render-graph#ner-render-graph@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/renderer#ner-renderer@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/gpu#ner-gpu@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/muxer#ner-muxer@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/preflight#ner-preflight@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/mds#octavius-mds@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/curves-wasm#ner-curves-wasm@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/tests#integration-tests@0.1.0"
+  ],
+  "workspace_default_members": [
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/protocol#ner-protocol@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/runtime#ner-runtime@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/audio#ner-audio@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/curves#ner-curves@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/decoder#ner-decoder@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/color#ner-color@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/encoder#ner-encoder@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/evaluation#ner-evaluation@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/effects#ner-effects@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/forensic#ner-forensic@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/mask-intel#ner-mask-intel@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/snapshot#ner-snapshot@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/render-graph#ner-render-graph@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/renderer#ner-renderer@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/gpu#ner-gpu@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/muxer#ner-muxer@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/preflight#ner-preflight@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/mds#octavius-mds@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/crates/curves-wasm#ner-curves-wasm@0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/export/tests#integration-tests@0.1.0"
+  ],
+  "resolve": null,
+  "target_directory": "D:\\octavius-tauri-target",
+  "build_directory": "D:\\octavius-tauri-target",
+  "version": 1,
+  "workspace_root": "D:\\Octavius_Studio_Native\\rust\\export",
+  "metadata": null
+}
