@@ -17,14 +17,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  createEmptyProject,
-  engineStore,
   isVisualTransitionTarget,
   resolveVisualTransitionTarget,
   type Clip,
-  type Project,
 } from "../src/features/editor/engine/engine-core";
-import { applyTransition, updateTransition } from "../src/features/editor/engine/commands";
+import { addClip, applyTransition, updateTransition } from "../src/features/editor/engine/commands";
+import { withNativeTestStore } from "./native-store-probe-fixture";
 import {
   ADJUSTMENT_DEFS,
   isAdjustmentKey,
@@ -50,31 +48,30 @@ function visualClip(id: string, trackId: string, type: Clip["type"] = "video"): 
   };
 }
 
-function seedProject(): { project: Project; v1: string; a1: string } {
-  const project = createEmptyProject();
-  const videoTrackId = Object.values(project.tracks).find((t) => t.type === "video")!.id;
-  const audioTrackId = Object.values(project.tracks).find((t) => t.type === "audio")!.id;
-  const v = visualClip("v-1", videoTrackId, "video");
-  const a = visualClip("a-1", audioTrackId, "audio");
-  project.clips[v.id] = v;
-  project.clips[a.id] = a;
-  project.tracks[videoTrackId].clipIds.push(v.id);
-  project.tracks[audioTrackId].clipIds.push(a.id);
-  return { project, v1: v.id, a1: a.id };
+const requiresNative = { skip: !process.env.OCTAVIUS_STORE_PROBE };
+
+async function withTransitionClips(
+  run: (store: Parameters<Parameters<typeof withNativeTestStore>[0]>[0], video: string, audio: string) => Promise<void>,
+) {
+  await withNativeTestStore(async (store) => {
+    const project = await store.project();
+    const videoTrack = Object.values(project.tracks).find((t) => t.type === "video");
+    const audioTrack = Object.values(project.tracks).find((t) => t.type === "audio");
+    assert.ok(videoTrack);
+    assert.ok(audioTrack);
+    await store.dispatch(addClip(visualClip("v-1", videoTrack.id, "video"), videoTrack.id));
+    await store.dispatch(addClip(visualClip("a-1", audioTrack.id, "audio"), audioTrack.id));
+    await run(store, "v-1", "a-1");
+  });
 }
 
-function withProject<T>(project: Project, fn: () => T): T {
-  const store = engineStore as unknown as {
-    state: Project;
-    dispatch: (command: never, opts?: { skipHistory?: boolean }) => void;
-  };
-  const prev = store.state;
-  store.state = project;
-  try {
-    return fn();
-  } finally {
-    store.state = prev;
-  }
+async function addOutTransition(
+  store: Parameters<Parameters<typeof withNativeTestStore>[0]>[0], video: string,
+) {
+  await store.dispatch(applyTransition(video, null, "wipe", 500, {}, { placement: "OUT" }));
+  const transitions = Object.values((await store.project()).transitions);
+  assert.equal(transitions.length, 1);
+  return transitions[0].id;
 }
 
 // ---------------------------------------------------------------------------
@@ -105,99 +102,55 @@ test("target resolution prefers a visual selection over the playhead clip", () =
 });
 
 // ---------------------------------------------------------------------------
-// TS reducer guard
-// ---------------------------------------------------------------------------
+// Native reducer guard
 
-test("APPLY_TRANSITION on an audio clip is rejected", () => {
-  const { project, a1 } = seedProject();
-  withProject(project, () => {
-    engineStore.dispatch(
-      applyTransition(a1, null, "wipe", 500, {}, { placement: "OUT" }) as never,
-      { skipHistory: true },
-    );
-    assert.deepEqual(
-      Object.keys(engineStore.getState().transitions),
-      [],
-      "no video transition may be stored on an audio clip",
-    );
+test("APPLY_TRANSITION on an audio clip is rejected", requiresNative, async () => {
+  await withTransitionClips(async (store, _video, audio) => {
+    assert.equal(await store.tryDispatch(applyTransition(audio, null, "wipe", 500, {}, { placement: "OUT" })), false);
+    assert.deepEqual(Object.keys((await store.project()).transitions), []);
   });
 });
 
-test("APPLY_TRANSITION on a video clip is stored", () => {
-  const { project, v1 } = seedProject();
-  withProject(project, () => {
-    engineStore.dispatch(
-      applyTransition(v1, null, "wipe", 500, {}, { placement: "OUT" }) as never,
-      { skipHistory: true },
-    );
-    const stored = Object.values(engineStore.getState().transitions);
-    assert.equal(stored.length, 1);
-    assert.equal(stored[0].outgoingClipId, v1);
+test("APPLY_TRANSITION on a video clip is stored", requiresNative, async () => {
+  await withTransitionClips(async (store, video) => {
+    const id = await addOutTransition(store, video);
+    assert.equal((await store.project()).transitions[id].outgoingClipId, video);
   });
 });
 
-// ---------------------------------------------------------------------------
-// UPDATE_TRANSITION duration clamp (zero-duration source fix)
-// ---------------------------------------------------------------------------
-
-function seedOutTransition(): { project: Project; id: string } {
-  const { project, v1 } = seedProject();
-  return withProject(project, () => {
-    engineStore.dispatch(
-      applyTransition(v1, null, "wipe", 500, {}, { placement: "OUT" }) as never,
-      { skipHistory: true },
-    );
-    const state = engineStore.getState();
-    return { project: state, id: Object.keys(state.transitions)[0] };
-  });
-}
-
-test("UPDATE_TRANSITION with durationMs 0 is rejected, never stored", () => {
-  const { project, id } = seedOutTransition();
-  withProject(project, () => {
-    engineStore.dispatch(updateTransition(id, { durationMs: 0 }) as never, {
-      skipHistory: true,
-    });
-    // Stored duration is untouched (500) — a zero duration must never reach
-    // the native evaluator, which would report duration_ms=0 / zero handles.
-    assert.equal(engineStore.getState().transitions[id].durationMs, 500);
+test("UPDATE_TRANSITION with durationMs 0 is rejected, never stored", requiresNative, async () => {
+  await withTransitionClips(async (store, video) => {
+    const id = await addOutTransition(store, video);
+    await store.tryDispatch(updateTransition(id, { durationMs: 0 }));
+    assert.equal((await store.project()).transitions[id].durationMs, 500);
   });
 });
 
-test("UPDATE_TRANSITION with sub-millisecond dust is rejected like zero", () => {
-  const { project, id } = seedOutTransition();
-  withProject(project, () => {
-    // 0.004 ms formats as duration_ms=0.00 in native logs while taking the
-    // nonzero path (Shortened, zero-width window) — unplayable either way.
-    engineStore.dispatch(updateTransition(id, { durationMs: 0.004 }) as never, {
-      skipHistory: true,
-    });
-    assert.equal(engineStore.getState().transitions[id].durationMs, 500);
+test("UPDATE_TRANSITION with sub-millisecond dust is rejected like zero", requiresNative, async () => {
+  await withTransitionClips(async (store, video) => {
+    const id = await addOutTransition(store, video);
+    await store.tryDispatch(updateTransition(id, { durationMs: 0.004 }));
+    assert.equal((await store.project()).transitions[id].durationMs, 500);
   });
 });
 
-test("UPDATE_TRANSITION clamps an over-long duration and flags the warning", () => {
-  const { project, id } = seedOutTransition();
-  withProject(project, () => {
-    // OUT edge on a 2000 ms clip: max representable is 2000.
-    engineStore.dispatch(updateTransition(id, { durationMs: 5000 }) as never, {
-      skipHistory: true,
-    });
-    const t = engineStore.getState().transitions[id];
-    assert.equal(t.durationMs, 2000);
-    assert.equal(t.handles.warning, true);
+test("UPDATE_TRANSITION clamps an over-long duration and flags the warning", requiresNative, async () => {
+  await withTransitionClips(async (store, video) => {
+    const id = await addOutTransition(store, video);
+    await store.dispatch(updateTransition(id, { durationMs: 5000 }));
+    const transition = (await store.project()).transitions[id];
+    assert.equal(transition.durationMs, 2000);
+    assert.equal(transition.handles.warning, true);
   });
 });
 
-test("UPDATE_TRANSITION without a duration change passes through", () => {
-  const { project, id } = seedOutTransition();
-  withProject(project, () => {
-    engineStore.dispatch(updateTransition(id, { easing: "linear" }) as never, {
-      skipHistory: true,
-    });
-    const t = engineStore.getState().transitions[id];
-    assert.equal(t.easing, "linear");
-    assert.equal(t.durationMs, 500);
+test("UPDATE_TRANSITION without a duration change passes through", requiresNative, async () => {
+  await withTransitionClips(async (store, video) => {
+    const id = await addOutTransition(store, video);
+    await store.dispatch(updateTransition(id, { easing: "linear" }));
+    const transition = (await store.project()).transitions[id];
+    assert.equal(transition.easing, "linear");
+    assert.equal(transition.durationMs, 500);
   });
 });
 
