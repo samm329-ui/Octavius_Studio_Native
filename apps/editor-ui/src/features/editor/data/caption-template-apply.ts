@@ -1,6 +1,4 @@
 import type { CaptionTemplate, ActiveTypography } from "./caption-template-types";
-import { updateDetails } from "../engine/commands";
-import { engineStore } from "../engine/engine-core";
 import { dispatchEditorCommands } from "../bridge/dispatch-facade";
 import { withMdsOperation } from "../bridge/mds-client";
 import { showEditorNotice } from "../editor-notice";
@@ -355,7 +353,6 @@ export async function applyCaptionTemplate(
 	clipIds: string[],
 ): Promise<boolean> {
 	if (clipIds.length === 0) return false;
-	const state = engineStore.getState();
 	const effectiveSummary = summarizeCaptionTemplateForMds(template);
 	const applied = await withMdsOperation(
 		"fe-bridge",
@@ -368,15 +365,10 @@ export async function applyCaptionTemplate(
 			}),
 		},
 		() => {
-			const commands = clipIds.map((clipId) => {
-				const clip = state.clips[clipId];
-				const words = (clip?.details?.words as WordFlag[] | undefined) ?? [];
-				const patch = buildTemplateDetailsPatch(template, words);
-				return updateDetails(clipId, {
-						...patch,
-						appliedTemplateId: template.id,
-					});
-			});
+			const commands = clipIds.map((clipId) => ({
+				type: "EDIT_TEXT" as const,
+				payload: { clipId, edit: { kind: "captionTemplate" as const, templateId: template.id } },
+			}));
 			return dispatchEditorCommands(commands);
 		},
 	);
