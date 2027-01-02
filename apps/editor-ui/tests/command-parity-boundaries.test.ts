@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { EngineStoreClass, createTrack } from "../src/features/editor/engine/engine-core";
+import { createTrack } from "../src/features/editor/engine/engine-core";
 import type { Clip, Transition } from "../src/features/editor/engine/engine-core";
 import {
+  applyTransition,
   addClip,
   addTrack,
   mergeClips,
@@ -10,6 +11,8 @@ import {
   splitClip,
   unmergeClip,
 } from "../src/features/editor/engine/commands";
+import { withNativeTestStore } from "./native-store-probe-fixture";
+import type { EditorCommand } from "../src/features/editor/engine/engine-core";
 import type { KeyframeTrack } from "../src/features/editor/engine/keyframe-engine";
 
 /**
@@ -77,25 +80,38 @@ function track(property: string, times: number[]): KeyframeTrack {
   };
 }
 
-function seed(clips: Clip[], transitions: Transition[] = [], kf: Record<string, Record<string, KeyframeTrack>> = {}) {
-  const t = createTrack("video");
-  const store = new EngineStoreClass();
-  store.dispatch(addTrack(t));
-  for (const c of clips) {
-    store.dispatch(addClip({ ...c, trackId: t.id }, t.id));
-  }
-  return new EngineStoreClass({
-    ...store.getState(),
-    transitions: Object.fromEntries(transitions.map((tr) => [tr.id, tr])),
-    keyframesByClip: kf,
-  });
+type NativeStore = Parameters<Parameters<typeof withNativeTestStore>[0]>[0];
+function nativeTest(name: string, run: (native: NativeStore) => Promise<void>) {
+  return test(name, { skip: !process.env.OCTAVIUS_STORE_PROBE }, () => withNativeTestStore(run));
 }
 
-test("F6 SPLIT: an OUT transition follows the right piece", () => {
-  const c = clip("c1", "t", 0, 1000);
-  const store = seed([c], [transition("tr1", "c1", null, "OUT")]);
+async function seed(native: NativeStore, clips: Clip[], transitions: Transition[] = [], kf: Record<string, Record<string, KeyframeTrack>> = {}) {
+  const t = createTrack("video");
+  await native.dispatch(addTrack(t));
+  for (const c of clips) await native.dispatch(addClip({ ...c, trackId: t.id }, t.id));
+  for (const tr of transitions) {
+    await native.dispatch(applyTransition(tr.outgoingClipId, tr.incomingClipId, "ocx-cross-dissolve", tr.durationMs, {}, {
+      placement: tr.placement, transitionId: tr.id,
+    }));
+  }
+  for (const [id, bag] of Object.entries(kf)) {
+    for (const [property, value] of Object.entries(bag)) await native.dispatch(setKeyframeTrack(id, property, value));
+  }
+  let state = await native.project();
+  return {
+    getState: () => state,
+    dispatch: async (command: EditorCommand) => {
+      await native.dispatch(command);
+      state = await native.project();
+    },
+  };
+}
 
-  store.dispatch(splitClip("c1", 500));
+nativeTest("F6 SPLIT: an OUT transition follows the right piece", async (native) => {
+  const c = clip("c1", "t", 0, 1000);
+  const store = await seed(native, [c], [transition("tr1", "c1", null, "OUT")]);
+
+  await store.dispatch(splitClip("c1", 500));
 
   const pieces = Object.values(store.getState().clips).sort((a, b) => a.display.from - b.display.from);
   assert.equal(pieces.length, 2, "clip split into two pieces");
@@ -107,11 +123,11 @@ test("F6 SPLIT: an OUT transition follows the right piece", () => {
   );
 });
 
-test("F6 SPLIT: an IN transition follows the left piece", () => {
+nativeTest("F6 SPLIT: an IN transition follows the left piece", async (native) => {
   const c = clip("c1", "t", 0, 1000);
-  const store = seed([c], [transition("tr1", "c1", null, "IN")]);
+  const store = await seed(native, [c], [transition("tr1", "c1", null, "IN")]);
 
-  store.dispatch(splitClip("c1", 500));
+  await store.dispatch(splitClip("c1", 500));
 
   const pieces = Object.values(store.getState().clips).sort((a, b) => a.display.from - b.display.from);
   const left = pieces[0];
@@ -122,10 +138,10 @@ test("F6 SPLIT: an IN transition follows the left piece", () => {
   );
 });
 
-test("F6 MERGE: outer transitions move to the compound, the internal cut is dropped", () => {
+nativeTest("F6 MERGE: outer transitions move to the compound, the internal cut is dropped", async (native) => {
   const a = clip("a", "t", 0, 500);
   const b = clip("b", "t", 500, 1000);
-  const store = seed(
+  const store = await seed(native,
     [a, b],
     [
       transition("in-a", "a", null, "IN"),
@@ -134,7 +150,7 @@ test("F6 MERGE: outer transitions move to the compound, the internal cut is drop
     ],
   );
 
-  store.dispatch(mergeClips(["a", "b"]));
+  await store.dispatch(mergeClips(["a", "b"]));
 
   const merged = Object.values(store.getState().clips).find((c) => c.isMerged);
   assert.ok(merged, "a compound clip exists");
@@ -144,15 +160,15 @@ test("F6 MERGE: outer transitions move to the compound, the internal cut is drop
   assert.equal(tr["cut"], undefined, "the internal cut's transition is lost");
 });
 
-test("F6 MERGE: both keyframe bags fold into the compound with the second shifted", () => {
+nativeTest("F6 MERGE: both keyframe bags fold into the compound with the second shifted", async (native) => {
   const a = clip("a", "t", 0, 500);
   const b = clip("b", "t", 500, 1000);
-  const store = seed([a, b], [], {
+  const store = await seed(native, [a, b], [], {
     a: { opacity: track("opacity", [100]) },
     b: { opacity: track("opacity", [0]) },
   });
 
-  store.dispatch(mergeClips(["a", "b"]));
+  await store.dispatch(mergeClips(["a", "b"]));
 
   const merged = Object.values(store.getState().clips).find((c) => c.isMerged)!;
   const bag = store.getState().keyframesByClip[merged.id];
@@ -166,17 +182,17 @@ test("F6 MERGE: both keyframe bags fold into the compound with the second shifte
   assert.equal(store.getState().keyframesByClip.b, undefined, "second bag removed");
 });
 
-test("F6 UNMERGE: the compound bag is partitioned back to the children", () => {
+nativeTest("F6 UNMERGE: the compound bag is partitioned back to the children", async (native) => {
   const a = clip("a", "t", 0, 500);
   const b = clip("b", "t", 500, 1000);
-  const store = seed([a, b], [], {
+  const store = await seed(native, [a, b], [], {
     a: { opacity: track("opacity", [100]) },
     b: { opacity: track("opacity", [250]) },
   });
-  store.dispatch(mergeClips(["a", "b"]));
+  await store.dispatch(mergeClips(["a", "b"]));
   const merged = Object.values(store.getState().clips).find((c) => c.isMerged)!;
 
-  store.dispatch(unmergeClip(merged.id));
+  await store.dispatch(unmergeClip(merged.id));
 
   const kf = store.getState().keyframesByClip;
   assert.equal(kf[merged.id], undefined, "compound bag removed");
@@ -184,17 +200,17 @@ test("F6 UNMERGE: the compound bag is partitioned back to the children", () => {
   assert.deepEqual(kf.b.opacity.keyframes.map((k) => k.time), [250], "second child's key is rebased");
 });
 
-test("F6 UNMERGE: a keyframe exactly on a boundary lands in the earlier child", () => {
+nativeTest("F6 UNMERGE: a keyframe exactly on a boundary lands in the earlier child", async (native) => {
   const a = clip("a", "t", 0, 500);
   const b = clip("b", "t", 500, 1000);
   // b-local 0 becomes compound-local 500 — exactly the a/b boundary.
-  const store = seed([a, b], [], {
+  const store = await seed(native, [a, b], [], {
     b: { opacity: track("opacity", [0]) },
   });
-  store.dispatch(mergeClips(["a", "b"]));
+  await store.dispatch(mergeClips(["a", "b"]));
   const merged = Object.values(store.getState().clips).find((c) => c.isMerged)!;
 
-  store.dispatch(unmergeClip(merged.id));
+  await store.dispatch(unmergeClip(merged.id));
 
   const kf = store.getState().keyframesByClip;
   // Left-biased (`partition_keyframe_values_multi`): the key stays at absolute
@@ -203,17 +219,17 @@ test("F6 UNMERGE: a keyframe exactly on a boundary lands in the earlier child", 
   assert.equal(kf.b, undefined, "b receives no bag");
 });
 
-test("F6 UNMERGE: outer transitions return to the first and last child", () => {
+nativeTest("F6 UNMERGE: outer transitions return to the first and last child", async (native) => {
   const a = clip("a", "t", 0, 500);
   const b = clip("b", "t", 500, 1000);
-  const store = seed([a, b], [
+  const store = await seed(native, [a, b], [
     transition("in-a", "a", null, "IN"),
     transition("out-b", "b", null, "OUT"),
   ]);
-  store.dispatch(mergeClips(["a", "b"]));
+  await store.dispatch(mergeClips(["a", "b"]));
   const merged = Object.values(store.getState().clips).find((c) => c.isMerged)!;
 
-  store.dispatch(unmergeClip(merged.id));
+  await store.dispatch(unmergeClip(merged.id));
 
   const tr = store.getState().transitions;
   assert.equal(tr["in-a"].outgoingClipId, "a", "entrance returns to the first child");
