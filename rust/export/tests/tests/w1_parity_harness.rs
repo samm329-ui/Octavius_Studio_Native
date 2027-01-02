@@ -310,6 +310,7 @@ fn w1_native_producer() {
             fps: 30.0,
             width: 64,
             height: 64,
+            pixel_aspect: None,
             duration_ms: 1000.0,
             start_frame: 0,
             end_frame: 30,
