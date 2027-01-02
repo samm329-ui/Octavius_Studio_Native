@@ -1,0 +1,261 @@
+{
+  "limit_mib": 64,
+  "captures": [
+    {
+      "thread": 25172,
+      "exception_address": "0x7ffb2175bf5b",
+      "first_chance": false,
+      "symbols_initialized": true,
+      "frames": [
+        {
+          "address": "0x7ffb2175bf5b",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0xeabf5b",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0x56886b"
+        },
+        {
+          "address": "0x7ffb20a9bf78",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x1ebf78",
+          "symbol": "NVAPI_DirectMethods",
+          "displacement": "0xcc058"
+        },
+        {
+          "address": "0x7ffb20a9c278",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x1ec278",
+          "symbol": "NVAPI_DirectMethods",
+          "displacement": "0xcc358"
+        },
+        {
+          "address": "0x7ffb20a9c0d6",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x1ec0d6",
+          "symbol": "NVAPI_DirectMethods",
+          "displacement": "0xcc1b6"
+        },
+        {
+          "address": "0x7ffb2101ea82",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x76ea82",
+          "symbol": "OpenAdapter10",
+          "displacement": "0x146812"
+        },
+        {
+          "address": "0x7ffb20b43ff9",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x293ff9",
+          "symbol": "NVENCODEAPI_Thunk",
+          "displacement": "0x60029"
+        },
+        {
+          "address": "0x7ffb20a05c1c",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x155c1c",
+          "symbol": "NVAPI_DirectMethods",
+          "displacement": "0x35cfc"
+        },
+        {
+          "address": "0x7ffb20b4aa59",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x29aa59",
+          "symbol": "NVENCODEAPI_Thunk",
+          "displacement": "0x66a89"
+        },
+        {
+          "address": "0x7ffb20d6fb89",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x4bfb89",
+          "symbol": "NVENCODEAPI_Thunk",
+          "displacement": "0x28bbb9"
+        },
+        {
+          "address": "0x7ffb210cd514",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x81d514",
+          "symbol": "OpenAdapter12",
+          "displacement": "0x340f4"
+        },
+        {
+          "address": "0x7ffb210cdce6",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x81dce6",
+          "symbol": "OpenAdapter12",
+          "displacement": "0x348c6"
+        },
+        {
+          "address": "0x7ffb5664b504",
+          "module": "C:\\Windows\\System32\\D3D12Core.dll",
+          "rva": "0xab504",
+          "symbol": "D3D12GetInterface",
+          "displacement": "0x2fe94"
+        },
+        {
+          "address": "0x7ffb5660e58c",
+          "module": "C:\\Windows\\System32\\D3D12Core.dll",
+          "rva": "0x6e58c"
+        },
+        {
+          "address": "0x7ffb565b623f",
+          "module": "C:\\Windows\\System32\\D3D12Core.dll",
+          "rva": "0x1623f"
+        },
+        {
+          "address": "0x7ffb5660c75e",
+          "module": "C:\\Windows\\System32\\D3D12Core.dll",
+          "rva": "0x6c75e"
+        },
+        {
+          "address": "0x7ffbde692008",
+          "module": "C:\\Windows\\System32\\D3D12.dll",
+          "rva": "0x2008",
+          "symbol": "D3D12CoreGetLayeredDeviceSize",
+          "displacement": "0x178"
+        },
+        {
+          "address": "0x7ffbde691e4a",
+          "module": "C:\\Windows\\System32\\D3D12.dll",
+          "rva": "0x1e4a"
+        },
+        {
+          "address": "0x7ffbde691cdb",
+          "module": "C:\\Windows\\System32\\D3D12.dll",
+          "rva": "0x1cdb"
+        },
+        {
+          "address": "0x7ffb565ae022",
+          "module": "C:\\Windows\\System32\\D3D12Core.dll",
+          "rva": "0xe022"
+        },
+        {
+          "address": "0x7ffb56799315",
+          "module": "C:\\Windows\\System32\\D3D12Core.dll",
+          "rva": "0x1f9315",
+          "symbol": "D3D12GetInterface",
+          "displacement": "0x17dca5"
+        },
+        {
+          "address": "0x7ffb565ba016",
+          "module": "C:\\Windows\\System32\\D3D12Core.dll",
+          "rva": "0x1a016"
+        },
+        {
+          "address": "0x7ffb565b9e08",
+          "module": "C:\\Windows\\System32\\D3D12Core.dll",
+          "rva": "0x19e08"
+        },
+        {
+          "address": "0x7ffbde698023",
+          "module": "C:\\Windows\\System32\\D3D12.dll",
+          "rva": "0x8023",
+          "symbol": "D3D12CreateDevice",
+          "displacement": "0x14d3"
+        },
+        {
+          "address": "0x7ffbde696b8b",
+          "module": "C:\\Windows\\System32\\D3D12.dll",
+          "rva": "0x6b8b",
+          "symbol": "D3D12CreateDevice",
+          "displacement": "0x3b"
+        },
+        {
+          "address": "0x7ffbeae97f58",
+          "module": "C:\\Windows\\System32\\mfplat.dll",
+          "rva": "0xf7f58",
+          "symbol": "MFTUnregister",
+          "displacement": "0x628"
+        },
+        {
+          "address": "0x7ffbeae9409e",
+          "module": "C:\\Windows\\System32\\mfplat.dll",
+          "rva": "0xf409e",
+          "symbol": "MFStreamDescriptorProtectMediaType",
+          "displacement": "0x81e"
+        },
+        {
+          "address": "0x7ffbeae97304",
+          "module": "C:\\Windows\\System32\\mfplat.dll",
+          "rva": "0xf7304",
+          "symbol": "MFStreamDescriptorProtectMediaType",
+          "displacement": "0x3a84"
+        },
+        {
+          "address": "0x7ffbeae95057",
+          "module": "C:\\Windows\\System32\\mfplat.dll",
+          "rva": "0xf5057",
+          "symbol": "MFStreamDescriptorProtectMediaType",
+          "displacement": "0x17d7"
+        },
+        {
+          "address": "0x7ffbeae3fdaf",
+          "module": "C:\\Windows\\System32\\mfplat.dll",
+          "rva": "0x9fdaf",
+          "symbol": "MFTEnumEx",
+          "displacement": "0x4bf"
+        },
+        {
+          "address": "0x7ffbeae4ee85",
+          "module": "C:\\Windows\\System32\\mfplat.dll",
+          "rva": "0xaee85",
+          "symbol": "MFTEnum2",
+          "displacement": "0x1d5"
+        },
+        {
+          "address": "0x7ffb7b8f57a7",
+          "module": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-curated-gst-e31165f92d4f49efb96dbde81699eb90\\lib\\gstreamer-1.0\\gstmediafoundation.dll",
+          "rva": "0x157a7"
+        },
+        {
+          "address": "0x7ffb7b8f8e17",
+          "module": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-curated-gst-e31165f92d4f49efb96dbde81699eb90\\lib\\gstreamer-1.0\\gstmediafoundation.dll",
+          "rva": "0x18e17"
+        },
+        {
+          "address": "0x7ffb82bdaa4d",
+          "module": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-curated-gst-e31165f92d4f49efb96dbde81699eb90\\bin\\glib-2.0-0.dll",
+          "rva": "0x7aa4d",
+          "symbol": "g_thread_new",
+          "displacement": "0x3ed"
+        },
+        {
+          "address": "0x7ffb82bdad1a",
+          "module": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-curated-gst-e31165f92d4f49efb96dbde81699eb90\\bin\\glib-2.0-0.dll",
+          "rva": "0x7ad1a",
+          "symbol": "g_thread_unref",
+          "displacement": "0x1da"
+        },
+        {
+          "address": "0x7ffbf443cd30",
+          "module": "C:\\Windows\\System32\\ucrtbase.dll",
+          "rva": "0x2cd30",
+          "symbol": "wcsrchr",
+          "displacement": "0x150"
+        },
+        {
+          "address": "0x7ffbf551dda7",
+          "module": "C:\\Windows\\System32\\kernel32.dll",
+          "rva": "0x2dda7",
+          "symbol": "BaseThreadInitThunk",
+          "displacement": "0x17"
+        },
+        {
+          "address": "0x7ffbf6999c6c",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0xc9c6c",
+          "symbol": "RtlUserThreadStart",
+          "displacement": "0x2c"
+        }
+      ],
+      "walk_error": 0,
+      "unverified_stack_words": [],
+      "exception_code": "0xc0000005",
+      "exception_info": [
+        "0x1",
+        "0x0"
+      ]
+    }
+  ],
+  "exit_code": 3221225477,
+  "timed_out": false
+}
