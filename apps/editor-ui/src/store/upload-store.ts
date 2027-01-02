@@ -47,6 +47,7 @@ import { driveNativeTransport } from "@/features/editor/player/native-transport-
 import { driveNativeAudio } from "@/features/editor/player/native-audio-driver";
 import { refreshNativePreviewNow } from "@/features/editor/player/native-preview-scrub";
 import { getNativeTransport } from "@/features/editor/player/native-transport";
+import { nativeProjectionTransactions } from "@/features/editor/bridge/native-projection-transactions";
 
 /**
  * Ordered native readiness for clips whose mirror was intentionally moved off
@@ -54,7 +55,7 @@ import { getNativeTransport } from "@/features/editor/player/native-transport";
  * before its video clip; this promise preserves that ordering while keeping
  * the UI insertion prompt.
  */
-const clipNativeReady = new Map<string, Promise<void>>();
+const clipNativeReady = new Map<string, Promise<boolean>>();
 
 /**
  * Record one timeline-readiness milestone.
@@ -370,8 +371,9 @@ export async function addFileToTimeline(
   targetTrackId?: string,
   dropTimeMs?: number,
   range?: MediaInsertionRange,
-  placementMode: "gapFit" | "exact" = "gapFit"
-): Promise<{ success: boolean; error: string | null; clipId?: string }> {
+  placementMode: "gapFit" | "exact" = "gapFit",
+  waitForNative = false
+): Promise<{ success: boolean; error: string | null; clipId?: string; nativeCommitted?: boolean }> {
   // Unknown probe values pass through untouched — covers Pexels,
   // research-download, and direct imports. Fabricating duration/fps/dimensions
   // here is what mis-timed clips and mis-set project settings; the explicit
@@ -704,7 +706,11 @@ export async function addFileToTimeline(
   recordTimelineMetric("local-mutation-and-editability", performance.now() - insertionT0, clipId);
   const nativeMirrorT0 = performance.now();
   const nativeReady = dispatchEditorCommands(nativeBatch)
-    .then(() => {
+    .then((applied) => {
+      if (applied !== true) {
+        console.warn("[timeline-readiness] native placement was not confirmed", clipId);
+        return false;
+      }
       recordTimelineMetric("native-mirror-ready", performance.now() - nativeMirrorT0, clipId);
       void dispatchEditorCommand(selectClip(clipId));
 
@@ -723,9 +729,11 @@ export async function addFileToTimeline(
           detail: { clipId, seekTargetMs },
         })
       );
+      return true;
     })
     .catch((error) => {
       console.warn("[timeline-readiness] native mirror failed for clip", clipId, error);
+      return false;
     });
   recordTimelineMetric("native-dispatch-sync", performance.now() - nativeMirrorT0, clipId);
   clipNativeReady.set(clipId, nativeReady);
@@ -733,6 +741,14 @@ export async function addFileToTimeline(
     clipNativeReady.delete(clipId);
   });
 
+  if (waitForNative) {
+    if (!(await nativeReady)) {
+      return { success: false, error: "Native placement could not be confirmed. Refresh the project before retrying." };
+    }
+    if (!(await nativeProjectionTransactions.waitForReconciled())) {
+      return { success: false, nativeCommitted: true, clipId, error: "Placement committed, but the project view did not refresh. Refresh the view without placing the clip again." };
+    }
+  }
   recordTimelineMetric("insertion-returned", performance.now() - insertionT0, clipId);
   return { success: true, error: null, clipId };
 }
@@ -750,12 +766,14 @@ export async function addVideoWithAudioExtraction(
   range?: MediaInsertionRange,
   placementMode: "gapFit" | "exact" = "gapFit",
   /** Called once every clip of this gesture (video + optional companion) is placed. */
-  afterPlacement?: (clipIds: readonly string[]) => Promise<void> | void
+  afterPlacement?: (clipIds: readonly string[]) => Promise<void> | void,
+  waitForNative = false
 ): Promise<{
   success: boolean;
   error: string | null;
   videoClipId?: string | null;
   audioClipId?: string | null;
+  nativeCommitted?: boolean;
 }> {
   // Splitting needs a measured duration to bound the extraction — and to place
   // two honest clips. Unknown stays unknown: refuse loudly, place nothing.
@@ -810,9 +828,9 @@ export async function addVideoWithAudioExtraction(
   // companion (mute, paired track, wav ingest, linked clip) is dispatched as
   // soon as the extraction finishes. Selection is not re-stolen after the
   // user has already moved on.
-  const result = await addFileToTimeline(resolvedUpload, targetTrackId, dropTimeMs, range, placementMode);
+  const result = await addFileToTimeline(resolvedUpload, targetTrackId, dropTimeMs, range, placementMode, waitForNative);
   if (!result.success) {
-    return { success: false, error: result.error, videoClipId: null, audioClipId: null };
+    return { success: false, error: result.error, videoClipId: result.clipId ?? null, audioClipId: null, nativeCommitted: result.nativeCommitted };
   }
   const videoClipId = result.clipId ?? null;
   const placedClipIds: string[] = videoClipId ? [videoClipId] : [];
@@ -1062,7 +1080,7 @@ export async function addVideoWithAudioExtraction(
     // Audio preparation was deliberately backgrounded, but the companion
     // clip must not reach the native reducer before its video clip mirror.
     const videoNativeReady = videoClipId ? clipNativeReady.get(videoClipId) : undefined;
-    if (videoNativeReady) await videoNativeReady;
+    if (videoNativeReady && !(await videoNativeReady)) return;
 
     void dispatchEditorCommand(addClip(audioClip, audioTrack.id));
     // Link the video clip to its audio companion via linkGroupId
