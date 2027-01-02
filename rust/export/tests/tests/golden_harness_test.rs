@@ -68,6 +68,7 @@ fn feature_snapshot(
         fps: 30.0,
         width: W,
         height: H,
+        pixel_aspect: None,
         duration_ms: 200.0,
         start_frame: 0,
         end_frame: 5,

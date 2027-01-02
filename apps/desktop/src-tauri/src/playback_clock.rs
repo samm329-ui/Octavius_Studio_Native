@@ -143,6 +143,30 @@ pub(crate) enum DriftAction {
 pub(crate) const DRIFT_TRIM_WINDOW_MS: f64 = 250.0;
 pub(crate) const DRIFT_RESEEK_WINDOW_MS: f64 = 1000.0;
 
+/// A newly available device clock may still describe audio armed before
+/// transport advanced during startup. Realign that first sample instead of
+/// trimming the transport toward a stale cursor.
+fn startup_drift_requires_reseek(first_sample: bool, rate: f64, looping: bool, drift: Option<f64>) -> bool {
+    first_sample && (rate - 1.0).abs() < 1e-9 && !looping
+        && drift.is_some_and(|d| d.abs() > 50.0)
+}
+
+#[cfg(test)]
+mod startup_sync_tests {
+    use super::startup_drift_requires_reseek;
+
+    #[test]
+    fn only_realigns_stale_first_sample_at_normal_rate() {
+        assert!(startup_drift_requires_reseek(true, 1.0, false, Some(-105.2)));
+        assert!(startup_drift_requires_reseek(true, 1.0, false, Some(-1140.0)));
+        assert!(!startup_drift_requires_reseek(true, 1.0, false, Some(30.0)));
+        assert!(!startup_drift_requires_reseek(false, 1.0, false, Some(105.2)));
+        assert!(!startup_drift_requires_reseek(true, 2.0, false, Some(105.2)));
+        assert!(!startup_drift_requires_reseek(true, 1.0, true, Some(105.2)));
+        assert!(!startup_drift_requires_reseek(true, 1.0, false, None));
+    }
+}
+
 /// Map one raw drift sample to the published observation: the measured
 /// value in microseconds plus its validity flag. An absent sample stays
 /// invalid instead of masquerading as a measured zero.
@@ -517,13 +541,24 @@ fn playback_clock_main(app: tauri::AppHandle, stop: tokio_util::sync::Cancellati
             if let Some(session) = state.audio_session.lock().as_mut() {
                 let mut playback = state.playback.lock();
                 let video_ms = playback.current_playhead_ms(upper);
+                if !playback.transport.playing || video_ms >= upper {
+                    diag_last_sample = None;
+                }
                 if playback.transport.playing && video_ms < upper {
                     // Keep the running video clock continuous while audio is
                     // preparing. The readiness gate parks audio and re-arms it
                     // at the live position once the destination is ready.
                     let expecting_audio = session.is_active() && video_ms < session.duration_ms();
                     let audio_held = expecting_audio && !session.audio_ready_at_ms(video_ms);
-                    crate::state::transport::follow_audio_session_readiness(session, video_ms);
+                    if session.startup_needs_realign() {
+                        // Only the transport chooses the replacement destination.
+                        crate::state::transport::reseek_audio_session_to(
+                            session, video_ms, None,
+                            !playback.is_looping_within(upper) && (playback.transport.playback_rate - 1.0).abs() < 1e-9,
+                        );
+                    } else {
+                        crate::state::transport::follow_audio_session_readiness(session, video_ms);
+                    }
                     let rate = playback.transport.playback_rate;
                     let looping = playback.is_looping_within(upper);
                     let loop_span_ms = playback.effective_loop_span_ms(upper);
@@ -547,6 +582,8 @@ fn playback_clock_main(app: tauri::AppHandle, stop: tokio_util::sync::Cancellati
                             "[DIAG] audio.clock.first-sample"
                         );
                     }
+                    let first_sample = clock_drift_ms.is_some() && diag_last_sample.is_none();
+                    let startup_realign = startup_drift_requires_reseek(first_sample, rate, looping, clock_drift_ms);
                     diag_last_sample = clock_drift_ms;
                     // Phase B: matched when the worker conversion rate
                     // equals the transport rate (set via set_rate /
@@ -561,8 +598,24 @@ fn playback_clock_main(app: tauri::AppHandle, stop: tokio_util::sync::Cancellati
                     let (sample_us, sample_valid) = drift_observation(clock_drift_ms);
                     drift_us_now = sample_us;
                     drift_valid_now = sample_valid;
+                    // Correlate the transport reference with device observations.
+                    // This is opt-in and never runs in the device callback.
+                    crate::preview_production_diag::event("sync_clock", || {
+                        let observation = session.clock_observation();
+                        serde_json::json!({
+                            "transport_ms": video_ms,
+                            "audio_ms": clock_drift_ms.map(|d| video_ms + d),
+                            "drift_ms": clock_drift_ms, "valid": sample_valid,
+                            "device_observation": observation, "audio_held": audio_held,
+                            "rate": rate, "looping": looping,
+                            "plan_generation": session.plan_generation(),
+                            "startup_realign": startup_realign
+                        })
+                    });
                     if !audio_held {
-                        match drift_action(
+                        let action = if startup_realign {
+                            DriftAction::Reseek
+                        } else { drift_action(
                             rate,
                             looping,
                             loop_span_ms,
@@ -570,7 +623,8 @@ fn playback_clock_main(app: tauri::AppHandle, stop: tokio_util::sync::Cancellati
                             session.is_active(),
                             session.is_playing(),
                             rate_matched,
-                        ) {
+                        ) };
+                        match action {
                             DriftAction::Trim => {
                                 // Small, trusted drift at 1x (incl. inside a
                                 // loop, where the wrapped video position is

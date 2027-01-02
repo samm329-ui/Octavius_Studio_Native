@@ -181,6 +181,9 @@ pub struct SnapshotCache {
     /// against this to decide whether to rebuild.
     pub revision: AtomicU64,
     last_attempt: Mutex<Option<Instant>>,
+    /// Failed full builds must not spin while a cold project has no snapshot.
+    /// A different project lifetime or revision may retry immediately.
+    failed_build: Mutex<Option<(uuid::Uuid, u64, Instant)>>,
     /// Single-flight claim for `ensure_snapshot` (rebuilder vs render request).
     building: AtomicBool,
 }
@@ -193,6 +196,7 @@ impl SnapshotCache {
             published: Mutex::new(Vec::new()),
             revision: AtomicU64::new(0),
             last_attempt: Mutex::new(None),
+            failed_build: Mutex::new(None),
             building: AtomicBool::new(false),
         }
     }
@@ -283,6 +287,23 @@ impl SnapshotCache {
     /// timestamp to pace their next retry.
     pub fn mark_rebuild_attempt(&self) {
         *self.last_attempt.lock() = Some(Instant::now());
+    }
+
+    pub(crate) fn record_build_failure(&self, epoch: uuid::Uuid, revision: u64) {
+        *self.failed_build.lock() = Some((epoch, revision, Instant::now()));
+    }
+
+    pub(crate) fn clear_build_failure(&self) {
+        *self.failed_build.lock() = None;
+    }
+
+    pub(crate) fn build_retry_delay(&self, epoch: uuid::Uuid, revision: u64) -> Option<Duration> {
+        let (failed_epoch, failed_revision, at) = (*self.failed_build.lock())?;
+        if failed_epoch != epoch || failed_revision != revision {
+            return None;
+        }
+        let remaining = SNAPSHOT_RETRY_INTERVAL.saturating_sub(at.elapsed());
+        (!remaining.is_zero()).then_some(remaining)
     }
 
     /// Publish a freshly-built snapshot, stamping it with the current
@@ -506,13 +527,23 @@ pub fn build_snapshot_with_registry(
     if budget.is_zero() {
         return Err(timed_out("budget"));
     }
+    let stage = Instant::now();
     let required_sources = super::media_providers::required_sources_pub(&project);
+    crate::preview_production_diag::event("snapshot_build_stage", || serde_json::json!({
+        "stage": "required_sources", "elapsed_us": stage.elapsed().as_micros() as u64,
+        "source_count": required_sources.len(), "clip_count": project.clips.len()
+    }));
+    let stage = Instant::now();
     let media_outcome = media.snapshot_with_selection(
         &project,
         deadline,
         super::media_providers::SourceSelection::Preview,
         registry,
     );
+    crate::preview_production_diag::event("snapshot_build_stage", || serde_json::json!({
+        "stage": "media_providers", "elapsed_us": stage.elapsed().as_micros() as u64,
+        "deadline_skipped": media_outcome.timed_out_sources().len()
+    }));
     let complete = media_outcome.timed_out_sources().is_empty();
     if !complete {
         tracing::warn!(
@@ -528,11 +559,17 @@ pub fn build_snapshot_with_registry(
     // snapshot, not to the frame: this build already needed it for the used
     // font families, and keeping it here is what lets the per-frame render
     // path skip it entirely.
+    let stage = Instant::now();
     let state = Arc::new(octavius_playback::scene::project_to_state(&project));
     let used = ner_renderer::fonts::used_families_for(&state.clips);
     let mut font_key: Vec<String> = used.iter().cloned().collect();
     font_key.sort();
+    crate::preview_production_diag::event("snapshot_build_stage", || serde_json::json!({
+        "stage": "timeline_evaluation", "elapsed_us": stage.elapsed().as_micros() as u64,
+        "font_family_count": font_key.len()
+    }));
 
+    let stage = Instant::now();
     let remaining = deadline.saturating_duration_since(Instant::now());
     let font_store = match fallback_font_store {
         Some(previous) if remaining < FONT_REUSE_MIN_REMAINING => {
@@ -548,6 +585,10 @@ pub fn build_snapshot_with_registry(
             match build_font_store_with_deadline(&state.fonts, &used, &cache_dir, deadline) {
                 Ok(store) => Arc::new(store),
                 Err(e) => {
+                    crate::preview_production_diag::event("snapshot_build_stage", || serde_json::json!({
+                        "stage": "fonts", "elapsed_us": stage.elapsed().as_micros() as u64,
+                        "error": e.to_string(), "fallback_available": fallback.is_some()
+                    }));
                     tracing::warn!(
                         target: "native_preview",
                         error = %e,
@@ -574,6 +615,9 @@ pub fn build_snapshot_with_registry(
             }
         }
     };
+    crate::preview_production_diag::event("snapshot_build_stage", || serde_json::json!({
+        "stage": "fonts", "elapsed_us": stage.elapsed().as_micros() as u64
+    }));
 
     tracing::debug!(
         target: "native_preview",

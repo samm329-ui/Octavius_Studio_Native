@@ -1,0 +1,3 @@
+{"backend":"gstreamer","build_ms":3.7504,"discovery_ms":0.0,"drain_ms":3.3873,"file":"verify/parity/media/clip663.mp4","init_ms":61.6922,"iteration":0,"preroll_ms":865.7062,"samples":48000,"seek_request_ms":0.8985,"teardown_ms":1.2361}
+{"backend":"gstreamer","build_ms":0.3552,"discovery_ms":0.0,"drain_ms":2.42,"file":"verify/parity/media/clip663.mp4","init_ms":0.0003,"iteration":1,"preroll_ms":4.6337,"samples":48000,"seek_request_ms":0.9406,"teardown_ms":1.3577000000000001}
+{"backend":"gstreamer","build_ms":0.40650000000000003,"discovery_ms":0.0,"drain_ms":2.7767,"file":"verify/parity/media/clip663.mp4","init_ms":0.0003,"iteration":2,"preroll_ms":5.0166,"samples":48000,"seek_request_ms":0.821,"teardown_ms":1.1996}

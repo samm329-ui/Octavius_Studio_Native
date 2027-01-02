@@ -1,0 +1,2573 @@
+[
+  {
+    "case": "32000-aac-mka-continuous",
+    "rate": 32000,
+    "initial_padding": 1024,
+    "first_packets": [
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": -32,
+        "pts_time": "-0.032000",
+        "dts": -32,
+        "dts_time": "-0.032000",
+        "duration": 32,
+        "duration_time": "0.032000",
+        "size": "537",
+        "pos": "543",
+        "flags": "K__",
+        "side_data_list": [
+          {
+            "side_data_type": "Skip Samples",
+            "skip_samples": 1024,
+            "discard_padding": 0,
+            "skip_reason": 0,
+            "discard_reason": 0
+          }
+        ]
+      },
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "duration": 32,
+        "duration_time": "0.032000",
+        "size": "560",
+        "pos": "1087",
+        "flags": "K__"
+      }
+    ],
+    "seeks": [
+      {
+        "requested_ms": 0,
+        "ok": true,
+        "reported_start_ms": 0.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999940131881,
+        "correlation_at_best": 0.9999999940131881,
+        "rms_at_target": 1.6720188717321503e-05
+      },
+      {
+        "requested_ms": 125,
+        "ok": true,
+        "reported_start_ms": 125.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983478398,
+        "correlation_at_best": 0.9999999983478398,
+        "rms_at_target": 8.766878883484074e-06
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "reported_start_ms": 4000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983767406,
+        "correlation_at_best": 0.9999999983767406,
+        "rms_at_target": 8.710661244092076e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.999999998337698,
+        "correlation_at_best": 0.999999998337698,
+        "rms_at_target": 8.799027174322112e-06
+      },
+      {
+        "requested_ms": 59900,
+        "ok": true,
+        "reported_start_ms": 59900.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983436278,
+        "correlation_at_best": 0.9999999983436278,
+        "rms_at_target": 8.807604719253864e-06
+      },
+      {
+        "requested_ms": 60500,
+        "ok": true,
+        "reported_start_ms": 60500.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983505079,
+        "correlation_at_best": 0.9999999983505079,
+        "rms_at_target": 8.814994908703156e-06
+      },
+      {
+        "requested_ms": 62200,
+        "ok": true,
+        "reported_start_ms": 62200.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.999999998333271,
+        "correlation_at_best": 0.999999998333271,
+        "rms_at_target": 8.782941254799038e-06
+      },
+      {
+        "requested_ms": 120000,
+        "ok": true,
+        "reported_start_ms": 120000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999982741774,
+        "correlation_at_best": 0.9999999982741774,
+        "rms_at_target": 8.860937230047867e-06
+      },
+      {
+        "requested_ms": 124500,
+        "ok": true,
+        "reported_start_ms": 124500.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.999999998241817,
+        "correlation_at_best": 0.999999998241817,
+        "rms_at_target": 8.811919041180665e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.999999998337698,
+        "correlation_at_best": 0.999999998337698,
+        "rms_at_target": 8.799027174322112e-06
+      }
+    ]
+  },
+  {
+    "case": "32000-aac-mka-gap",
+    "rate": 32000,
+    "initial_padding": 1024,
+    "first_packets": [
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": -32,
+        "pts_time": "-0.032000",
+        "dts": -32,
+        "dts_time": "-0.032000",
+        "duration": 32,
+        "duration_time": "0.032000",
+        "size": "537",
+        "pos": "543",
+        "flags": "K__",
+        "side_data_list": [
+          {
+            "side_data_type": "Skip Samples",
+            "skip_samples": 1024,
+            "discard_padding": 0,
+            "skip_reason": 0,
+            "discard_reason": 0
+          }
+        ]
+      },
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "duration": 32,
+        "duration_time": "0.032000",
+        "size": "560",
+        "pos": "1087",
+        "flags": "K__"
+      }
+    ],
+    "seeks": [
+      {
+        "requested_ms": 0,
+        "ok": true,
+        "reported_start_ms": 0.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999940131881,
+        "correlation_at_best": 0.9999999940131881,
+        "rms_at_target": 1.6720188717321503e-05
+      },
+      {
+        "requested_ms": 125,
+        "ok": true,
+        "reported_start_ms": 125.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983478398,
+        "correlation_at_best": 0.9999999983478398,
+        "rms_at_target": 8.766878883484074e-06
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "reported_start_ms": 4000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983767406,
+        "correlation_at_best": 0.9999999983767406,
+        "rms_at_target": 8.710661244092076e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.999999998337698,
+        "correlation_at_best": 0.999999998337698,
+        "rms_at_target": 8.799027174322112e-06
+      },
+      {
+        "requested_ms": 59900,
+        "ok": false,
+        "error": "discontinuous Matroska audio timestamps: expected 60032000000 ns, got 62048000000 ns"
+      },
+      {
+        "requested_ms": 60500,
+        "ok": false,
+        "error": "discontinuous Matroska audio timestamps: expected 60032000000 ns, got 62048000000 ns"
+      },
+      {
+        "requested_ms": 62200,
+        "ok": false,
+        "error": "discontinuous Matroska audio timestamps: expected 60032000000 ns, got 62048000000 ns"
+      },
+      {
+        "requested_ms": 120000,
+        "ok": true,
+        "reported_start_ms": 120000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999982741774,
+        "correlation_at_best": 0.9999999982741774,
+        "rms_at_target": 8.860937230047867e-06
+      },
+      {
+        "requested_ms": 124500,
+        "ok": true,
+        "reported_start_ms": 124500.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.999999998241817,
+        "correlation_at_best": 0.999999998241817,
+        "rms_at_target": 8.811919041180665e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.999999998337698,
+        "correlation_at_best": 0.999999998337698,
+        "rms_at_target": 8.799027174322112e-06
+      }
+    ]
+  },
+  {
+    "case": "32000-aac-m4a-continuous",
+    "rate": 32000,
+    "initial_padding": 1024,
+    "first_packets": [
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": -1024,
+        "pts_time": "-0.032000",
+        "dts": -1024,
+        "dts_time": "-0.032000",
+        "duration": 1024,
+        "duration_time": "0.032000",
+        "size": "537",
+        "pos": "44",
+        "flags": "KD_",
+        "side_data_list": [
+          {
+            "side_data_type": "Skip Samples",
+            "skip_samples": 1024,
+            "discard_padding": 0,
+            "skip_reason": 0,
+            "discard_reason": 0
+          }
+        ]
+      },
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "duration": 1024,
+        "duration_time": "0.032000",
+        "size": "560",
+        "pos": "581",
+        "flags": "K__"
+      }
+    ],
+    "seeks": [
+      {
+        "requested_ms": 0,
+        "ok": true,
+        "reported_start_ms": 0.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999940131881,
+        "correlation_at_best": 0.9999999940131881,
+        "rms_at_target": 1.6720188717321503e-05
+      },
+      {
+        "requested_ms": 125,
+        "ok": true,
+        "reported_start_ms": 125.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983478398,
+        "correlation_at_best": 0.9999999983478398,
+        "rms_at_target": 8.766878883484074e-06
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "reported_start_ms": 4000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983767406,
+        "correlation_at_best": 0.9999999983767406,
+        "rms_at_target": 8.710661244092076e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.999999998337698,
+        "correlation_at_best": 0.999999998337698,
+        "rms_at_target": 8.799027174322112e-06
+      },
+      {
+        "requested_ms": 59900,
+        "ok": true,
+        "reported_start_ms": 59900.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983436278,
+        "correlation_at_best": 0.9999999983436278,
+        "rms_at_target": 8.807604719253864e-06
+      },
+      {
+        "requested_ms": 60500,
+        "ok": true,
+        "reported_start_ms": 60500.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983505079,
+        "correlation_at_best": 0.9999999983505079,
+        "rms_at_target": 8.814994908703156e-06
+      },
+      {
+        "requested_ms": 62200,
+        "ok": true,
+        "reported_start_ms": 62200.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.999999998333271,
+        "correlation_at_best": 0.999999998333271,
+        "rms_at_target": 8.782941254799038e-06
+      },
+      {
+        "requested_ms": 120000,
+        "ok": true,
+        "reported_start_ms": 120000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999982741774,
+        "correlation_at_best": 0.9999999982741774,
+        "rms_at_target": 8.860937230047867e-06
+      },
+      {
+        "requested_ms": 124500,
+        "ok": true,
+        "reported_start_ms": 124500.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.999999998241817,
+        "correlation_at_best": 0.999999998241817,
+        "rms_at_target": 8.811919041180665e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.999999998337698,
+        "correlation_at_best": 0.999999998337698,
+        "rms_at_target": 8.799027174322112e-06
+      }
+    ]
+  },
+  {
+    "case": "32000-aac_mf-mka-continuous",
+    "rate": 32000,
+    "initial_padding": 0,
+    "first_packets": [
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "size": "562",
+        "pos": "529",
+        "flags": "K__"
+      },
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 32,
+        "pts_time": "0.032000",
+        "dts": 32,
+        "dts_time": "0.032000",
+        "duration": 32,
+        "duration_time": "0.032000",
+        "size": "545",
+        "pos": "1098",
+        "flags": "K__"
+      }
+    ],
+    "seeks": [
+      {
+        "requested_ms": 0,
+        "ok": true,
+        "reported_start_ms": 0.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9997294667499836,
+        "correlation_at_best": 0.9997294667499836,
+        "rms_at_target": 0.0034372641100179776
+      },
+      {
+        "requested_ms": 125,
+        "ok": true,
+        "reported_start_ms": 125.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983437842,
+        "correlation_at_best": 0.9999999983437842,
+        "rms_at_target": 8.771630064415835e-06
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "reported_start_ms": 4000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983423428,
+        "correlation_at_best": 0.9999999983423428,
+        "rms_at_target": 8.801364306966634e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983328801,
+        "correlation_at_best": 0.9999999983328801,
+        "rms_at_target": 8.805354344505945e-06
+      },
+      {
+        "requested_ms": 59900,
+        "ok": true,
+        "reported_start_ms": 59900.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983416281,
+        "correlation_at_best": 0.9999999983416281,
+        "rms_at_target": 8.826780476620342e-06
+      },
+      {
+        "requested_ms": 60500,
+        "ok": true,
+        "reported_start_ms": 60500.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983304271,
+        "correlation_at_best": 0.9999999983304271,
+        "rms_at_target": 8.85485013301587e-06
+      },
+      {
+        "requested_ms": 62200,
+        "ok": true,
+        "reported_start_ms": 62200.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983052472,
+        "correlation_at_best": 0.9999999983052472,
+        "rms_at_target": 8.842713386058464e-06
+      },
+      {
+        "requested_ms": 120000,
+        "ok": true,
+        "reported_start_ms": 120000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999982636851,
+        "correlation_at_best": 0.9999999982636851,
+        "rms_at_target": 8.881581276186718e-06
+      },
+      {
+        "requested_ms": 124500,
+        "ok": true,
+        "reported_start_ms": 124500.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999982260696,
+        "correlation_at_best": 0.9999999982260696,
+        "rms_at_target": 8.850575365312843e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983328801,
+        "correlation_at_best": 0.9999999983328801,
+        "rms_at_target": 8.805354344505945e-06
+      }
+    ]
+  },
+  {
+    "case": "32000-aac_mf-mka-gap",
+    "rate": 32000,
+    "initial_padding": 0,
+    "first_packets": [
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "size": "562",
+        "pos": "529",
+        "flags": "K__"
+      },
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 32,
+        "pts_time": "0.032000",
+        "dts": 32,
+        "dts_time": "0.032000",
+        "duration": 32,
+        "duration_time": "0.032000",
+        "size": "545",
+        "pos": "1098",
+        "flags": "K__"
+      }
+    ],
+    "seeks": [
+      {
+        "requested_ms": 0,
+        "ok": true,
+        "reported_start_ms": 0.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9997294667499836,
+        "correlation_at_best": 0.9997294667499836,
+        "rms_at_target": 0.0034372641100179776
+      },
+      {
+        "requested_ms": 125,
+        "ok": true,
+        "reported_start_ms": 125.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983437842,
+        "correlation_at_best": 0.9999999983437842,
+        "rms_at_target": 8.771630064415835e-06
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "reported_start_ms": 4000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983423428,
+        "correlation_at_best": 0.9999999983423428,
+        "rms_at_target": 8.801364306966634e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983328801,
+        "correlation_at_best": 0.9999999983328801,
+        "rms_at_target": 8.805354344505945e-06
+      },
+      {
+        "requested_ms": 59900,
+        "ok": false,
+        "error": "discontinuous Matroska audio timestamps: expected 60000000000 ns, got 62016000000 ns"
+      },
+      {
+        "requested_ms": 60500,
+        "ok": false,
+        "error": "discontinuous Matroska audio timestamps: expected 60000000000 ns, got 62016000000 ns"
+      },
+      {
+        "requested_ms": 62200,
+        "ok": false,
+        "error": "discontinuous Matroska audio timestamps: expected 60000000000 ns, got 62016000000 ns"
+      },
+      {
+        "requested_ms": 120000,
+        "ok": true,
+        "reported_start_ms": 120000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999982861655,
+        "correlation_at_best": 0.9999999982861655,
+        "rms_at_target": 8.824047342922294e-06
+      },
+      {
+        "requested_ms": 124500,
+        "ok": true,
+        "reported_start_ms": 124500.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999982320091,
+        "correlation_at_best": 0.9999999982320091,
+        "rms_at_target": 8.835981440066655e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983328801,
+        "correlation_at_best": 0.9999999983328801,
+        "rms_at_target": 8.805354344505945e-06
+      }
+    ]
+  },
+  {
+    "case": "32000-aac_mf-m4a-continuous",
+    "rate": 32000,
+    "initial_padding": 0,
+    "first_packets": [
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "duration": 1024,
+        "duration_time": "0.032000",
+        "size": "562",
+        "pos": "44",
+        "flags": "K__"
+      },
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 1024,
+        "pts_time": "0.032000",
+        "dts": 1024,
+        "dts_time": "0.032000",
+        "duration": 1024,
+        "duration_time": "0.032000",
+        "size": "545",
+        "pos": "606",
+        "flags": "K__"
+      }
+    ],
+    "seeks": [
+      {
+        "requested_ms": 0,
+        "ok": true,
+        "reported_start_ms": 0.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9997294667499836,
+        "correlation_at_best": 0.9997294667499836,
+        "rms_at_target": 0.0034372641100179776
+      },
+      {
+        "requested_ms": 125,
+        "ok": true,
+        "reported_start_ms": 125.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983437842,
+        "correlation_at_best": 0.9999999983437842,
+        "rms_at_target": 8.771630064415835e-06
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "reported_start_ms": 4000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983423428,
+        "correlation_at_best": 0.9999999983423428,
+        "rms_at_target": 8.801364306966634e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983328801,
+        "correlation_at_best": 0.9999999983328801,
+        "rms_at_target": 8.805354344505945e-06
+      },
+      {
+        "requested_ms": 59900,
+        "ok": true,
+        "reported_start_ms": 59900.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983416281,
+        "correlation_at_best": 0.9999999983416281,
+        "rms_at_target": 8.826780476620342e-06
+      },
+      {
+        "requested_ms": 60500,
+        "ok": true,
+        "reported_start_ms": 60500.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983304271,
+        "correlation_at_best": 0.9999999983304271,
+        "rms_at_target": 8.85485013301587e-06
+      },
+      {
+        "requested_ms": 62200,
+        "ok": true,
+        "reported_start_ms": 62200.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983052472,
+        "correlation_at_best": 0.9999999983052472,
+        "rms_at_target": 8.842713386058464e-06
+      },
+      {
+        "requested_ms": 120000,
+        "ok": true,
+        "reported_start_ms": 120000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999982636851,
+        "correlation_at_best": 0.9999999982636851,
+        "rms_at_target": 8.881581276186718e-06
+      },
+      {
+        "requested_ms": 124500,
+        "ok": true,
+        "reported_start_ms": 124500.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999982260696,
+        "correlation_at_best": 0.9999999982260696,
+        "rms_at_target": 8.850575365312843e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 8000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983328801,
+        "correlation_at_best": 0.9999999983328801,
+        "rms_at_target": 8.805354344505945e-06
+      }
+    ]
+  },
+  {
+    "case": "44100-aac-mka-continuous",
+    "rate": 44100,
+    "initial_padding": 1024,
+    "first_packets": [
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": -23,
+        "pts_time": "-0.023000",
+        "dts": -23,
+        "dts_time": "-0.023000",
+        "duration": 23,
+        "duration_time": "0.023000",
+        "size": "471",
+        "pos": "543",
+        "flags": "K__",
+        "side_data_list": [
+          {
+            "side_data_type": "Skip Samples",
+            "skip_samples": 1024,
+            "discard_padding": 0,
+            "skip_reason": 0,
+            "discard_reason": 0
+          }
+        ]
+      },
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "duration": 23,
+        "duration_time": "0.023000",
+        "size": "397",
+        "pos": "1021",
+        "flags": "K__"
+      }
+    ],
+    "seeks": [
+      {
+        "requested_ms": 0,
+        "ok": true,
+        "reported_start_ms": 0.02267538548753123,
+        "samples": 11025,
+        "offset_samples": 1,
+        "offset_ms": 0.022675736961451247,
+        "correlation_at_target": 0.9991933168701317,
+        "correlation_at_best": 0.9999999906014027,
+        "rms_at_target": 0.0061495902603280255
+      },
+      {
+        "requested_ms": 125,
+        "ok": true,
+        "reported_start_ms": 125.01133751700681,
+        "samples": 11025,
+        "offset_samples": 1,
+        "offset_ms": 0.022675736961451247,
+        "correlation_at_target": 0.9991915336548248,
+        "correlation_at_best": 0.9999999983228708,
+        "rms_at_target": 0.006131446833186442
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "reported_start_ms": 4000.0226753854877,
+        "samples": 11025,
+        "offset_samples": 1,
+        "offset_ms": 0.022675736961451247,
+        "correlation_at_target": 0.9991342235818652,
+        "correlation_at_best": 0.999999998337741,
+        "rms_at_target": 0.006359063635819142
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.02267538549,
+        "samples": 11025,
+        "offset_samples": 9,
+        "offset_ms": 0.20408163265306123,
+        "correlation_at_target": 0.8436136647803049,
+        "correlation_at_best": 0.9999999983338211,
+        "rms_at_target": 0.08534393667303522
+      },
+      {
+        "requested_ms": 59900,
+        "ok": true,
+        "reported_start_ms": 59900.02267538549,
+        "samples": 11025,
+        "offset_samples": 9,
+        "offset_ms": 0.20408163265306123,
+        "correlation_at_target": 0.8422028911746583,
+        "correlation_at_best": 0.9999999983365482,
+        "rms_at_target": 0.08596854490990204
+      },
+      {
+        "requested_ms": 60500,
+        "ok": true,
+        "reported_start_ms": 60500.02267538549,
+        "samples": 11025,
+        "offset_samples": 9,
+        "offset_ms": 0.20408163265306123,
+        "correlation_at_target": 0.840480434086935,
+        "correlation_at_best": 0.9999999983597344,
+        "rms_at_target": 0.08673708162703028
+      },
+      {
+        "requested_ms": 62200,
+        "ok": true,
+        "reported_start_ms": 62200.02267538549,
+        "samples": 11025,
+        "offset_samples": 22,
+        "offset_ms": 0.4988662131519274,
+        "correlation_at_target": 0.1601552346078841,
+        "correlation_at_best": 0.9999999983405231,
+        "rms_at_target": 0.19698114731793112
+      },
+      {
+        "requested_ms": 120000,
+        "ok": true,
+        "reported_start_ms": 120000.0226753855,
+        "samples": 11025,
+        "offset_samples": 31,
+        "offset_ms": 0.7029478458049887,
+        "correlation_at_target": -0.915328894129967,
+        "correlation_at_best": 0.9999999982837984,
+        "rms_at_target": 0.294777580759737
+      },
+      {
+        "requested_ms": 124500,
+        "ok": true,
+        "reported_start_ms": 124500.0226753855,
+        "samples": 11025,
+        "offset_samples": -1,
+        "offset_ms": -0.022675736961451247,
+        "correlation_at_target": 0.995958900035767,
+        "correlation_at_best": 0.9999999982389176,
+        "rms_at_target": 0.013356482041644484
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.02267538549,
+        "samples": 11025,
+        "offset_samples": 9,
+        "offset_ms": 0.20408163265306123,
+        "correlation_at_target": 0.8436136647803049,
+        "correlation_at_best": 0.9999999983338211,
+        "rms_at_target": 0.08534393667303522
+      }
+    ]
+  },
+  {
+    "case": "44100-aac-mka-gap",
+    "rate": 44100,
+    "initial_padding": 1024,
+    "first_packets": [
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": -23,
+        "pts_time": "-0.023000",
+        "dts": -23,
+        "dts_time": "-0.023000",
+        "duration": 23,
+        "duration_time": "0.023000",
+        "size": "471",
+        "pos": "543",
+        "flags": "K__",
+        "side_data_list": [
+          {
+            "side_data_type": "Skip Samples",
+            "skip_samples": 1024,
+            "discard_padding": 0,
+            "skip_reason": 0,
+            "discard_reason": 0
+          }
+        ]
+      },
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "duration": 23,
+        "duration_time": "0.023000",
+        "size": "397",
+        "pos": "1021",
+        "flags": "K__"
+      }
+    ],
+    "seeks": [
+      {
+        "requested_ms": 0,
+        "ok": true,
+        "reported_start_ms": 0.02267538548753123,
+        "samples": 11025,
+        "offset_samples": 1,
+        "offset_ms": 0.022675736961451247,
+        "correlation_at_target": 0.9991933168701317,
+        "correlation_at_best": 0.9999999906014027,
+        "rms_at_target": 0.0061495902603280255
+      },
+      {
+        "requested_ms": 125,
+        "ok": true,
+        "reported_start_ms": 125.01133751700681,
+        "samples": 11025,
+        "offset_samples": 1,
+        "offset_ms": 0.022675736961451247,
+        "correlation_at_target": 0.9991915336548248,
+        "correlation_at_best": 0.9999999983228708,
+        "rms_at_target": 0.006131446833186442
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "reported_start_ms": 4000.0226753854877,
+        "samples": 11025,
+        "offset_samples": 1,
+        "offset_ms": 0.022675736961451247,
+        "correlation_at_target": 0.9991342235818652,
+        "correlation_at_best": 0.999999998337741,
+        "rms_at_target": 0.006359063635819142
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.02267538549,
+        "samples": 11025,
+        "offset_samples": 9,
+        "offset_ms": 0.20408163265306123,
+        "correlation_at_target": 0.8436136647803049,
+        "correlation_at_best": 0.9999999983338211,
+        "rms_at_target": 0.08534393667303522
+      },
+      {
+        "requested_ms": 59900,
+        "ok": false,
+        "error": "discontinuous Matroska audio timestamps: expected 60023390022 ns, got 62043000000 ns"
+      },
+      {
+        "requested_ms": 60500,
+        "ok": false,
+        "error": "discontinuous Matroska audio timestamps: expected 60023390022 ns, got 62043000000 ns"
+      },
+      {
+        "requested_ms": 62200,
+        "ok": false,
+        "error": "discontinuous Matroska audio timestamps: expected 60023099773 ns, got 62043000000 ns"
+      },
+      {
+        "requested_ms": 120000,
+        "ok": true,
+        "reported_start_ms": 120000.0226753855,
+        "samples": 11025,
+        "offset_samples": 9,
+        "offset_ms": 0.20408163265306123,
+        "correlation_at_target": 0.7020314411360644,
+        "correlation_at_best": 0.9999999982837984,
+        "rms_at_target": 0.11614353707857368
+      },
+      {
+        "requested_ms": 124500,
+        "ok": true,
+        "reported_start_ms": 124500.0226753855,
+        "samples": 11025,
+        "offset_samples": -23,
+        "offset_ms": -0.5215419501133787,
+        "correlation_at_target": -0.47598383599458005,
+        "correlation_at_best": 0.9999999982389176,
+        "rms_at_target": 0.25518845462455203
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.02267538549,
+        "samples": 11025,
+        "offset_samples": 9,
+        "offset_ms": 0.20408163265306123,
+        "correlation_at_target": 0.8436136647803049,
+        "correlation_at_best": 0.9999999983338211,
+        "rms_at_target": 0.08534393667303522
+      }
+    ]
+  },
+  {
+    "case": "44100-aac-m4a-continuous",
+    "rate": 44100,
+    "initial_padding": 1024,
+    "first_packets": [
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": -1024,
+        "pts_time": "-0.023220",
+        "dts": -1024,
+        "dts_time": "-0.023220",
+        "duration": 1024,
+        "duration_time": "0.023220",
+        "size": "471",
+        "pos": "44",
+        "flags": "KD_",
+        "side_data_list": [
+          {
+            "side_data_type": "Skip Samples",
+            "skip_samples": 1024,
+            "discard_padding": 0,
+            "skip_reason": 0,
+            "discard_reason": 0
+          }
+        ]
+      },
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "duration": 1024,
+        "duration_time": "0.023220",
+        "size": "397",
+        "pos": "515",
+        "flags": "K__"
+      }
+    ],
+    "seeks": [
+      {
+        "requested_ms": 0,
+        "ok": true,
+        "reported_start_ms": 0.0,
+        "samples": 11025,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999904034431,
+        "correlation_at_best": 0.9999999904034431,
+        "rms_at_target": 2.1210640496005312e-05
+      },
+      {
+        "requested_ms": 125,
+        "ok": true,
+        "reported_start_ms": 125.01133786848072,
+        "samples": 11025,
+        "offset_samples": 1,
+        "offset_ms": 0.022675736961451247,
+        "correlation_at_target": 0.999232081846561,
+        "correlation_at_best": 0.9999593983920411,
+        "rms_at_target": 0.0059755148222731804
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "reported_start_ms": 4000.0,
+        "samples": 11025,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999394828632296,
+        "correlation_at_best": 0.9999394828632296,
+        "rms_at_target": 0.0016814234378567006
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 11025,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983319094,
+        "correlation_at_best": 0.9999999983319094,
+        "rms_at_target": 8.811821925915377e-06
+      },
+      {
+        "requested_ms": 59900,
+        "ok": true,
+        "reported_start_ms": 59900.0,
+        "samples": 11025,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999512561438864,
+        "correlation_at_best": 0.9999512561438864,
+        "rms_at_target": 0.0015110759085720307
+      },
+      {
+        "requested_ms": 60500,
+        "ok": true,
+        "reported_start_ms": 60500.0,
+        "samples": 11025,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999080924128129,
+        "correlation_at_best": 0.9999080924128129,
+        "rms_at_target": 0.0020810416734342676
+      },
+      {
+        "requested_ms": 62200,
+        "ok": true,
+        "reported_start_ms": 62200.0,
+        "samples": 11025,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999707011865557,
+        "correlation_at_best": 0.9999707011865557,
+        "rms_at_target": 0.0011642639034803969
+      },
+      {
+        "requested_ms": 120000,
+        "ok": true,
+        "reported_start_ms": 120000.0,
+        "samples": 11025,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999789487881245,
+        "correlation_at_best": 0.9999789487881245,
+        "rms_at_target": 0.000978700187952736
+      },
+      {
+        "requested_ms": 124500,
+        "ok": true,
+        "reported_start_ms": 124500.0,
+        "samples": 11025,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9998972166214718,
+        "correlation_at_best": 0.9998972166214718,
+        "rms_at_target": 0.0021300377477799707
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 11025,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983319094,
+        "correlation_at_best": 0.9999999983319094,
+        "rms_at_target": 8.811821925915377e-06
+      }
+    ]
+  },
+  {
+    "case": "44100-aac_mf-mka-continuous",
+    "rate": 44100,
+    "initial_padding": 0,
+    "first_packets": [
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "size": "578",
+        "pos": "529",
+        "flags": "K__"
+      },
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 23,
+        "pts_time": "0.023000",
+        "dts": 23,
+        "dts_time": "0.023000",
+        "duration": 23,
+        "duration_time": "0.023000",
+        "size": "592",
+        "pos": "1114",
+        "flags": "K__"
+      }
+    ],
+    "seeks": [
+      {
+        "requested_ms": 0,
+        "ok": true,
+        "reported_start_ms": 0.0,
+        "samples": 11025,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9998055648005719,
+        "correlation_at_best": 0.9998055648005719,
+        "rms_at_target": 0.002945641379169315
+      },
+      {
+        "requested_ms": 125,
+        "ok": true,
+        "reported_start_ms": 125.01133786848072,
+        "samples": 11025,
+        "offset_samples": 1,
+        "offset_ms": 0.022675736961451247,
+        "correlation_at_target": 0.9991912215914859,
+        "correlation_at_best": 0.9999999983174193,
+        "rms_at_target": 0.006134074377704991
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "reported_start_ms": 4000.0,
+        "samples": 11025,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983396696,
+        "correlation_at_best": 0.9999999983396696,
+        "rms_at_target": 8.80149791761303e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 11025,
+        "offset_samples": 8,
+        "offset_ms": 0.18140589569160998,
+        "correlation_at_target": 0.8756952958365778,
+        "correlation_at_best": 0.9999999983463761,
+        "rms_at_target": 0.07605842820824484
+      },
+      {
+        "requested_ms": 59900,
+        "ok": true,
+        "reported_start_ms": 59900.0,
+        "samples": 11025,
+        "offset_samples": 8,
+        "offset_ms": 0.18140589569160998,
+        "correlation_at_target": 0.8745600016354005,
+        "correlation_at_best": 0.9999999983564685,
+        "rms_at_target": 0.07658866778276645
+      },
+      {
+        "requested_ms": 60500,
+        "ok": true,
+        "reported_start_ms": 60500.0,
+        "samples": 11025,
+        "offset_samples": 8,
+        "offset_ms": 0.18140589569160998,
+        "correlation_at_target": 0.8731899506716881,
+        "correlation_at_best": 0.9999999983305993,
+        "rms_at_target": 0.07728666886619621
+      },
+      {
+        "requested_ms": 62200,
+        "ok": true,
+        "reported_start_ms": 62200.0,
+        "samples": 11025,
+        "offset_samples": 21,
+        "offset_ms": 0.47619047619047616,
+        "correlation_at_target": 0.22261852277925617,
+        "correlation_at_best": 0.9999999983033734,
+        "rms_at_target": 0.18949177203254425
+      },
+      {
+        "requested_ms": 120000,
+        "ok": true,
+        "reported_start_ms": 120000.0,
+        "samples": 11025,
+        "offset_samples": -14,
+        "offset_ms": -0.31746031746031744,
+        "correlation_at_target": 0.3317262796580326,
+        "correlation_at_best": 0.9999999982995954,
+        "rms_at_target": 0.17450397481567428
+      },
+      {
+        "requested_ms": 124500,
+        "ok": true,
+        "reported_start_ms": 124500.0,
+        "samples": 11025,
+        "offset_samples": -2,
+        "offset_ms": -0.045351473922902494,
+        "correlation_at_target": 0.9838687216378665,
+        "correlation_at_best": 0.9999999982593756,
+        "rms_at_target": 0.026703646411467486
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 11025,
+        "offset_samples": 8,
+        "offset_ms": 0.18140589569160998,
+        "correlation_at_target": 0.8756952958365778,
+        "correlation_at_best": 0.9999999983463761,
+        "rms_at_target": 0.07605842820824484
+      }
+    ]
+  },
+  {
+    "case": "44100-aac_mf-mka-gap",
+    "rate": 44100,
+    "initial_padding": 0,
+    "first_packets": [
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "size": "578",
+        "pos": "529",
+        "flags": "K__"
+      },
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 23,
+        "pts_time": "0.023000",
+        "dts": 23,
+        "dts_time": "0.023000",
+        "duration": 23,
+        "duration_time": "0.023000",
+        "size": "592",
+        "pos": "1114",
+        "flags": "K__"
+      }
+    ],
+    "seeks": [
+      {
+        "requested_ms": 0,
+        "ok": true,
+        "reported_start_ms": 0.0,
+        "samples": 11025,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9998055648005719,
+        "correlation_at_best": 0.9998055648005719,
+        "rms_at_target": 0.002945641379169315
+      },
+      {
+        "requested_ms": 125,
+        "ok": true,
+        "reported_start_ms": 125.01133786848072,
+        "samples": 11025,
+        "offset_samples": 1,
+        "offset_ms": 0.022675736961451247,
+        "correlation_at_target": 0.9991912215914859,
+        "correlation_at_best": 0.9999999983174193,
+        "rms_at_target": 0.006134074377704991
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "reported_start_ms": 4000.0,
+        "samples": 11025,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983396696,
+        "correlation_at_best": 0.9999999983396696,
+        "rms_at_target": 8.80149791761303e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 11025,
+        "offset_samples": 8,
+        "offset_ms": 0.18140589569160998,
+        "correlation_at_target": 0.8756952958365778,
+        "correlation_at_best": 0.9999999983463761,
+        "rms_at_target": 0.07605842820824484
+      },
+      {
+        "requested_ms": 59900,
+        "ok": false,
+        "error": "discontinuous Matroska audio timestamps: expected 60000170068 ns, got 62020000000 ns"
+      },
+      {
+        "requested_ms": 60500,
+        "ok": false,
+        "error": "discontinuous Matroska audio timestamps: expected 60000170068 ns, got 62020000000 ns"
+      },
+      {
+        "requested_ms": 62200,
+        "ok": false,
+        "error": "discontinuous Matroska audio timestamps: expected 59999879818 ns, got 62020000000 ns"
+      },
+      {
+        "requested_ms": 120000,
+        "ok": true,
+        "reported_start_ms": 120000.0,
+        "samples": 11025,
+        "offset_samples": -36,
+        "offset_ms": -0.8163265306122449,
+        "correlation_at_target": -0.9995529611494317,
+        "correlation_at_best": 0.9999999983069622,
+        "rms_at_target": 0.30165975448667753
+      },
+      {
+        "requested_ms": 124500,
+        "ok": true,
+        "reported_start_ms": 124500.0,
+        "samples": 11025,
+        "offset_samples": -24,
+        "offset_ms": -0.54421768707483,
+        "correlation_at_target": -0.5530433877957038,
+        "correlation_at_best": 0.999999998239686,
+        "rms_at_target": 0.2619469518599382
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 11025,
+        "offset_samples": 8,
+        "offset_ms": 0.18140589569160998,
+        "correlation_at_target": 0.8756952958365778,
+        "correlation_at_best": 0.9999999983463761,
+        "rms_at_target": 0.07605842820824484
+      }
+    ]
+  },
+  {
+    "case": "44100-aac_mf-m4a-continuous",
+    "rate": 44100,
+    "initial_padding": 0,
+    "first_packets": [
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "duration": 1024,
+        "duration_time": "0.023220",
+        "size": "578",
+        "pos": "44",
+        "flags": "K__"
+      },
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 1024,
+        "pts_time": "0.023220",
+        "dts": 1024,
+        "dts_time": "0.023220",
+        "duration": 1024,
+        "duration_time": "0.023220",
+        "size": "592",
+        "pos": "622",
+        "flags": "K__"
+      }
+    ],
+    "seeks": [
+      {
+        "requested_ms": 0,
+        "ok": true,
+        "reported_start_ms": 0.0,
+        "samples": 11025,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9998055648005719,
+        "correlation_at_best": 0.9998055648005719,
+        "rms_at_target": 0.002945641379169315
+      },
+      {
+        "requested_ms": 125,
+        "ok": true,
+        "reported_start_ms": 125.01133786848072,
+        "samples": 11025,
+        "offset_samples": 1,
+        "offset_ms": 0.022675736961451247,
+        "correlation_at_target": 0.9992316537219808,
+        "correlation_at_best": 0.9999595155694965,
+        "rms_at_target": 0.0059785872199381905
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "reported_start_ms": 4000.0,
+        "samples": 11025,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983396696,
+        "correlation_at_best": 0.9999999983396696,
+        "rms_at_target": 8.80149791761303e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 11025,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983451161,
+        "correlation_at_best": 0.9999999983451161,
+        "rms_at_target": 8.773602462606191e-06
+      },
+      {
+        "requested_ms": 59900,
+        "ok": true,
+        "reported_start_ms": 59900.0,
+        "samples": 11025,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983578147,
+        "correlation_at_best": 0.9999999983578147,
+        "rms_at_target": 8.76441304173054e-06
+      },
+      {
+        "requested_ms": 60500,
+        "ok": true,
+        "reported_start_ms": 60500.0,
+        "samples": 11025,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983286637,
+        "correlation_at_best": 0.9999999983286637,
+        "rms_at_target": 8.86920033605394e-06
+      },
+      {
+        "requested_ms": 62200,
+        "ok": true,
+        "reported_start_ms": 62200.0,
+        "samples": 11025,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983089174,
+        "correlation_at_best": 0.9999999983089174,
+        "rms_at_target": 8.843088393109613e-06
+      },
+      {
+        "requested_ms": 120000,
+        "ok": true,
+        "reported_start_ms": 120000.0,
+        "samples": 11025,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.999999998296797,
+        "correlation_at_best": 0.999999998296797,
+        "rms_at_target": 8.805761640680283e-06
+      },
+      {
+        "requested_ms": 124500,
+        "ok": true,
+        "reported_start_ms": 124500.0,
+        "samples": 11025,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999982591222,
+        "correlation_at_best": 0.9999999982591222,
+        "rms_at_target": 8.771814702370787e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 11025,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983451161,
+        "correlation_at_best": 0.9999999983451161,
+        "rms_at_target": 8.773602462606191e-06
+      }
+    ]
+  },
+  {
+    "case": "48000-aac-mka-continuous",
+    "rate": 48000,
+    "initial_padding": 1024,
+    "first_packets": [
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": -21,
+        "pts_time": "-0.021000",
+        "dts": -21,
+        "dts_time": "-0.021000",
+        "duration": 21,
+        "duration_time": "0.021000",
+        "size": "474",
+        "pos": "543",
+        "flags": "K__",
+        "side_data_list": [
+          {
+            "side_data_type": "Skip Samples",
+            "skip_samples": 1024,
+            "discard_padding": 0,
+            "skip_reason": 0,
+            "discard_reason": 0
+          }
+        ]
+      },
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "duration": 21,
+        "duration_time": "0.021000",
+        "size": "361",
+        "pos": "1024",
+        "flags": "K__"
+      }
+    ],
+    "seeks": [
+      {
+        "requested_ms": 0,
+        "ok": true,
+        "reported_start_ms": 3.3333333249174757e-07,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999167954214,
+        "correlation_at_best": 0.9999999167954214,
+        "rms_at_target": 6.242360876504291e-05
+      },
+      {
+        "requested_ms": 125,
+        "ok": true,
+        "reported_start_ms": 125.00000033333335,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983424572,
+        "correlation_at_best": 0.9999999983424572,
+        "rms_at_target": 8.780499284479734e-06
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "reported_start_ms": 4000.0000003333334,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983398232,
+        "correlation_at_best": 0.9999999983398232,
+        "rms_at_target": 8.808004976144558e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.00000033333,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983118373,
+        "correlation_at_best": 0.9999999983118373,
+        "rms_at_target": 8.863758558022827e-06
+      },
+      {
+        "requested_ms": 59900,
+        "ok": true,
+        "reported_start_ms": 59900.00000033333,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983322919,
+        "correlation_at_best": 0.9999999983322919,
+        "rms_at_target": 8.838367661286887e-06
+      },
+      {
+        "requested_ms": 60500,
+        "ok": true,
+        "reported_start_ms": 60500.00000033333,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983496495,
+        "correlation_at_best": 0.9999999983496495,
+        "rms_at_target": 8.81581060104896e-06
+      },
+      {
+        "requested_ms": 62200,
+        "ok": true,
+        "reported_start_ms": 62200.00000033333,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983154464,
+        "correlation_at_best": 0.9999999983154464,
+        "rms_at_target": 8.828228264906752e-06
+      },
+      {
+        "requested_ms": 120000,
+        "ok": true,
+        "reported_start_ms": 120000.00000033333,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999982874049,
+        "correlation_at_best": 0.9999999982874049,
+        "rms_at_target": 8.828557279833273e-06
+      },
+      {
+        "requested_ms": 124500,
+        "ok": true,
+        "reported_start_ms": 124500.00000033333,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999982433019,
+        "correlation_at_best": 0.9999999982433019,
+        "rms_at_target": 8.804654661344045e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.00000033333,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983118373,
+        "correlation_at_best": 0.9999999983118373,
+        "rms_at_target": 8.863758558022827e-06
+      }
+    ]
+  },
+  {
+    "case": "48000-aac-mka-gap",
+    "rate": 48000,
+    "initial_padding": 1024,
+    "first_packets": [
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": -21,
+        "pts_time": "-0.021000",
+        "dts": -21,
+        "dts_time": "-0.021000",
+        "duration": 21,
+        "duration_time": "0.021000",
+        "size": "474",
+        "pos": "543",
+        "flags": "K__",
+        "side_data_list": [
+          {
+            "side_data_type": "Skip Samples",
+            "skip_samples": 1024,
+            "discard_padding": 0,
+            "skip_reason": 0,
+            "discard_reason": 0
+          }
+        ]
+      },
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "duration": 21,
+        "duration_time": "0.021000",
+        "size": "361",
+        "pos": "1024",
+        "flags": "K__"
+      }
+    ],
+    "seeks": [
+      {
+        "requested_ms": 0,
+        "ok": true,
+        "reported_start_ms": 3.3333333249174757e-07,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999167954214,
+        "correlation_at_best": 0.9999999167954214,
+        "rms_at_target": 6.242360876504291e-05
+      },
+      {
+        "requested_ms": 125,
+        "ok": true,
+        "reported_start_ms": 125.00000033333335,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983424572,
+        "correlation_at_best": 0.9999999983424572,
+        "rms_at_target": 8.780499284479734e-06
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "reported_start_ms": 4000.0000003333334,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983398232,
+        "correlation_at_best": 0.9999999983398232,
+        "rms_at_target": 8.808004976144558e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.00000033333,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983118373,
+        "correlation_at_best": 0.9999999983118373,
+        "rms_at_target": 8.863758558022827e-06
+      },
+      {
+        "requested_ms": 59900,
+        "ok": false,
+        "error": "discontinuous Matroska audio timestamps: expected 60032000000 ns, got 62037000000 ns"
+      },
+      {
+        "requested_ms": 60500,
+        "ok": false,
+        "error": "discontinuous Matroska audio timestamps: expected 60032000000 ns, got 62037000000 ns"
+      },
+      {
+        "requested_ms": 62200,
+        "ok": false,
+        "error": "discontinuous Matroska audio timestamps: expected 60032000000 ns, got 62037000000 ns"
+      },
+      {
+        "requested_ms": 120000,
+        "ok": true,
+        "reported_start_ms": 120000.00000033333,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999982874049,
+        "correlation_at_best": 0.9999999982874049,
+        "rms_at_target": 8.828557279833273e-06
+      },
+      {
+        "requested_ms": 124500,
+        "ok": true,
+        "reported_start_ms": 124500.00000033333,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999982433019,
+        "correlation_at_best": 0.9999999982433019,
+        "rms_at_target": 8.804654661344045e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.00000033333,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983118373,
+        "correlation_at_best": 0.9999999983118373,
+        "rms_at_target": 8.863758558022827e-06
+      }
+    ]
+  },
+  {
+    "case": "48000-aac-m4a-continuous",
+    "rate": 48000,
+    "initial_padding": 1024,
+    "first_packets": [
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": -1024,
+        "pts_time": "-0.021333",
+        "dts": -1024,
+        "dts_time": "-0.021333",
+        "duration": 1024,
+        "duration_time": "0.021333",
+        "size": "474",
+        "pos": "44",
+        "flags": "KD_",
+        "side_data_list": [
+          {
+            "side_data_type": "Skip Samples",
+            "skip_samples": 1024,
+            "discard_padding": 0,
+            "skip_reason": 0,
+            "discard_reason": 0
+          }
+        ]
+      },
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "duration": 1024,
+        "duration_time": "0.021333",
+        "size": "361",
+        "pos": "518",
+        "flags": "K__"
+      }
+    ],
+    "seeks": [
+      {
+        "requested_ms": 0,
+        "ok": true,
+        "reported_start_ms": 0.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999167954214,
+        "correlation_at_best": 0.9999999167954214,
+        "rms_at_target": 6.242360876504291e-05
+      },
+      {
+        "requested_ms": 125,
+        "ok": true,
+        "reported_start_ms": 125.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999968981149873,
+        "correlation_at_best": 0.9999968981149873,
+        "rms_at_target": 0.00037983461813565975
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "reported_start_ms": 4000.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983398232,
+        "correlation_at_best": 0.9999999983398232,
+        "rms_at_target": 8.808004976144558e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999621796917393,
+        "correlation_at_best": 0.9999621796917393,
+        "rms_at_target": 0.0013267568089756355
+      },
+      {
+        "requested_ms": 59900,
+        "ok": true,
+        "reported_start_ms": 59900.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999631923944429,
+        "correlation_at_best": 0.9999631923944429,
+        "rms_at_target": 0.0013128685335656108
+      },
+      {
+        "requested_ms": 60500,
+        "ok": true,
+        "reported_start_ms": 60500.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983496495,
+        "correlation_at_best": 0.9999999983496495,
+        "rms_at_target": 8.81581060104896e-06
+      },
+      {
+        "requested_ms": 62200,
+        "ok": true,
+        "reported_start_ms": 62200.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999627505165827,
+        "correlation_at_best": 0.9999627505165827,
+        "rms_at_target": 0.0013129985826362451
+      },
+      {
+        "requested_ms": 120000,
+        "ok": true,
+        "reported_start_ms": 120000.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999982874049,
+        "correlation_at_best": 0.9999999982874049,
+        "rms_at_target": 8.828557279833273e-06
+      },
+      {
+        "requested_ms": 124500,
+        "ok": true,
+        "reported_start_ms": 124500.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999982433019,
+        "correlation_at_best": 0.9999999982433019,
+        "rms_at_target": 8.804654661344045e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999621796917393,
+        "correlation_at_best": 0.9999621796917393,
+        "rms_at_target": 0.0013267568089756355
+      }
+    ]
+  },
+  {
+    "case": "48000-aac_mf-mka-continuous",
+    "rate": 48000,
+    "initial_padding": 0,
+    "first_packets": [
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "size": "553",
+        "pos": "529",
+        "flags": "K__"
+      },
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 21,
+        "pts_time": "0.021000",
+        "dts": 21,
+        "dts_time": "0.021000",
+        "duration": 21,
+        "duration_time": "0.021000",
+        "size": "535",
+        "pos": "1089",
+        "flags": "K__"
+      }
+    ],
+    "seeks": [
+      {
+        "requested_ms": 0,
+        "ok": true,
+        "reported_start_ms": 0.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999382667848884,
+        "correlation_at_best": 0.9999382667848884,
+        "rms_at_target": 0.0016589380832305056
+      },
+      {
+        "requested_ms": 125,
+        "ok": true,
+        "reported_start_ms": 125.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983235521,
+        "correlation_at_best": 0.9999999983235521,
+        "rms_at_target": 8.830919200471424e-06
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "reported_start_ms": 4000.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.999999998354257,
+        "correlation_at_best": 0.999999998354257,
+        "rms_at_target": 8.770805540250303e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983072689,
+        "correlation_at_best": 0.9999999983072689,
+        "rms_at_target": 8.875606878350744e-06
+      },
+      {
+        "requested_ms": 59900,
+        "ok": true,
+        "reported_start_ms": 59900.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983438459,
+        "correlation_at_best": 0.9999999983438459,
+        "rms_at_target": 8.7962834802974e-06
+      },
+      {
+        "requested_ms": 60500,
+        "ok": true,
+        "reported_start_ms": 60500.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983505775,
+        "correlation_at_best": 0.9999999983505775,
+        "rms_at_target": 8.800349483075743e-06
+      },
+      {
+        "requested_ms": 62200,
+        "ok": true,
+        "reported_start_ms": 62200.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983170093,
+        "correlation_at_best": 0.9999999983170093,
+        "rms_at_target": 8.821480223124335e-06
+      },
+      {
+        "requested_ms": 120000,
+        "ok": true,
+        "reported_start_ms": 120000.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999982936865,
+        "correlation_at_best": 0.9999999982936865,
+        "rms_at_target": 8.813462198363945e-06
+      },
+      {
+        "requested_ms": 124500,
+        "ok": true,
+        "reported_start_ms": 124500.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999982511003,
+        "correlation_at_best": 0.9999999982511003,
+        "rms_at_target": 8.79338274637818e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983072689,
+        "correlation_at_best": 0.9999999983072689,
+        "rms_at_target": 8.875606878350744e-06
+      }
+    ]
+  },
+  {
+    "case": "48000-aac_mf-mka-gap",
+    "rate": 48000,
+    "initial_padding": 0,
+    "first_packets": [
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "size": "553",
+        "pos": "529",
+        "flags": "K__"
+      },
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 21,
+        "pts_time": "0.021000",
+        "dts": 21,
+        "dts_time": "0.021000",
+        "duration": 21,
+        "duration_time": "0.021000",
+        "size": "535",
+        "pos": "1089",
+        "flags": "K__"
+      }
+    ],
+    "seeks": [
+      {
+        "requested_ms": 0,
+        "ok": true,
+        "reported_start_ms": 0.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999382667848884,
+        "correlation_at_best": 0.9999382667848884,
+        "rms_at_target": 0.0016589380832305056
+      },
+      {
+        "requested_ms": 125,
+        "ok": true,
+        "reported_start_ms": 125.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983235521,
+        "correlation_at_best": 0.9999999983235521,
+        "rms_at_target": 8.830919200471424e-06
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "reported_start_ms": 4000.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.999999998354257,
+        "correlation_at_best": 0.999999998354257,
+        "rms_at_target": 8.770805540250303e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983072689,
+        "correlation_at_best": 0.9999999983072689,
+        "rms_at_target": 8.875606878350744e-06
+      },
+      {
+        "requested_ms": 59900,
+        "ok": false,
+        "error": "discontinuous Matroska audio timestamps: expected 60010666666 ns, got 62016000000 ns"
+      },
+      {
+        "requested_ms": 60500,
+        "ok": false,
+        "error": "discontinuous Matroska audio timestamps: expected 60010666666 ns, got 62016000000 ns"
+      },
+      {
+        "requested_ms": 62200,
+        "ok": false,
+        "error": "discontinuous Matroska audio timestamps: expected 60010666666 ns, got 62016000000 ns"
+      },
+      {
+        "requested_ms": 120000,
+        "ok": true,
+        "reported_start_ms": 120000.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999982930604,
+        "correlation_at_best": 0.9999999982930604,
+        "rms_at_target": 8.814893700897028e-06
+      },
+      {
+        "requested_ms": 124500,
+        "ok": true,
+        "reported_start_ms": 124500.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999982505473,
+        "correlation_at_best": 0.9999999982505473,
+        "rms_at_target": 8.794938695322204e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983072689,
+        "correlation_at_best": 0.9999999983072689,
+        "rms_at_target": 8.875606878350744e-06
+      }
+    ]
+  },
+  {
+    "case": "48000-aac_mf-m4a-continuous",
+    "rate": 48000,
+    "initial_padding": 0,
+    "first_packets": [
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "duration": 1024,
+        "duration_time": "0.021333",
+        "size": "553",
+        "pos": "44",
+        "flags": "K__"
+      },
+      {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 1024,
+        "pts_time": "0.021333",
+        "dts": 1024,
+        "dts_time": "0.021333",
+        "duration": 1024,
+        "duration_time": "0.021333",
+        "size": "535",
+        "pos": "597",
+        "flags": "K__"
+      }
+    ],
+    "seeks": [
+      {
+        "requested_ms": 0,
+        "ok": true,
+        "reported_start_ms": 0.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999382667848884,
+        "correlation_at_best": 0.9999382667848884,
+        "rms_at_target": 0.0016589380832305056
+      },
+      {
+        "requested_ms": 125,
+        "ok": true,
+        "reported_start_ms": 125.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983235521,
+        "correlation_at_best": 0.9999999983235521,
+        "rms_at_target": 8.830919200471424e-06
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "reported_start_ms": 4000.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.999999998354257,
+        "correlation_at_best": 0.999999998354257,
+        "rms_at_target": 8.770805540250303e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983072689,
+        "correlation_at_best": 0.9999999983072689,
+        "rms_at_target": 8.875606878350744e-06
+      },
+      {
+        "requested_ms": 59900,
+        "ok": true,
+        "reported_start_ms": 59900.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983438459,
+        "correlation_at_best": 0.9999999983438459,
+        "rms_at_target": 8.7962834802974e-06
+      },
+      {
+        "requested_ms": 60500,
+        "ok": true,
+        "reported_start_ms": 60500.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983505775,
+        "correlation_at_best": 0.9999999983505775,
+        "rms_at_target": 8.800349483075743e-06
+      },
+      {
+        "requested_ms": 62200,
+        "ok": true,
+        "reported_start_ms": 62200.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983170093,
+        "correlation_at_best": 0.9999999983170093,
+        "rms_at_target": 8.821480223124335e-06
+      },
+      {
+        "requested_ms": 120000,
+        "ok": true,
+        "reported_start_ms": 120000.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999982936865,
+        "correlation_at_best": 0.9999999982936865,
+        "rms_at_target": 8.813462198363945e-06
+      },
+      {
+        "requested_ms": 124500,
+        "ok": true,
+        "reported_start_ms": 124500.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999982511003,
+        "correlation_at_best": 0.9999999982511003,
+        "rms_at_target": 8.79338274637818e-06
+      },
+      {
+        "requested_ms": 59000,
+        "ok": true,
+        "reported_start_ms": 59000.0,
+        "samples": 12000,
+        "offset_samples": 0,
+        "offset_ms": 0.0,
+        "correlation_at_target": 0.9999999983072689,
+        "correlation_at_best": 0.9999999983072689,
+        "rms_at_target": 8.875606878350744e-06
+      }
+    ]
+  }
+]

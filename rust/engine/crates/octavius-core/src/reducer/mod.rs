@@ -11,6 +11,7 @@ pub mod helpers;
 pub mod keyframes;
 pub mod locks;
 pub mod reduce;
+pub mod semantic_text;
 pub mod text;
 pub mod text_edit;
 pub mod tracks;

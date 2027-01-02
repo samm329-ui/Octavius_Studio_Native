@@ -1,0 +1,4128 @@
+{
+  "packages": [
+    {
+      "name": "octavius-core",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-core#0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": null,
+      "source": null,
+      "dependencies": [
+        {
+          "name": "ner-curves",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\curves"
+        },
+        {
+          "name": "ner-snapshot",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\snapshot"
+        },
+        {
+          "name": "parking_lot",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.12",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "unicode-segmentation",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1.13",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "uuid",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "v4",
+            "serde"
+          ],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "octavius_core",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-core\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "source_time_golden",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-core\\tests\\source_time_golden.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-core\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "octavius-format",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-format#0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": "Native persistence, atomic file transactions, format compatibility, and crash recovery for Octavius",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "anyhow",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "flate2",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1.0",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "octavius-core",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-core"
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "uuid",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "v4",
+            "serde"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "windows-sys",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.52",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "Win32_Foundation",
+            "Win32_Storage_FileSystem",
+            "Win32_System_Threading"
+          ],
+          "target": "cfg(windows)",
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "octavius_format",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-format\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "recovery_candidate_security_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-format\\tests\\recovery_candidate_security_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "recovery_snapshot_preservation",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-format\\tests\\recovery_snapshot_preservation.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-format\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "octavius-vcs",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-vcs#0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": "Native version-control engine for Project Octavius: snapshots, DAG, branching, merging, diff, and transactions",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "anyhow",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "bitflags",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^2.4",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "serde"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "flate2",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1.0",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "hex",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.4",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "octavius-core",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-core"
+        },
+        {
+          "name": "octavius-format",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-format"
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "sha2",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.10",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "uuid",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "v4",
+            "serde"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tempfile",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^3",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "octavius_vcs",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "bin"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "scale_bench",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\src\\bin\\scale_bench.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "bin"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "vcs_cli",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\src\\bin\\vcs_cli.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "acceptance_integration_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\acceptance_integration_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "adapter_contract_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\adapter_contract_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "audio_adapter_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\audio_adapter_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "canonical_envelope_v2_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\canonical_envelope_v2_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "caption_adapter_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\caption_adapter_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "chunked_snapshot_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\chunked_snapshot_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "clip_transform_adapter_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\clip_transform_adapter_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "clip_transform_merge_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\clip_transform_merge_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "color_grading_adapter_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\color_grading_adapter_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "compensation_crash_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\compensation_crash_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "conflict_isolation_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\conflict_isolation_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "core_adapters_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\core_adapters_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "crash_integration_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\crash_integration_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "crash_recovery_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\crash_recovery_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "cross_process_lock_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\cross_process_lock_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "dag_index_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\dag_index_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "delta_apply_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\delta_apply_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "dependency_manifest_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\dependency_manifest_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "durability_item10_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\durability_item10_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "durability_item11_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\durability_item11_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "durability_item12_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\durability_item12_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "durability_item13_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\durability_item13_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "durability_item14_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\durability_item14_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "durability_item15_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\durability_item15_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "durability_item68_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\durability_item68_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "durability_item9_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\durability_item9_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "e2e_lifecycle_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\e2e_lifecycle_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "effect_adapter_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\effect_adapter_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "effect_merge_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\effect_merge_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "font_adapter_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\font_adapter_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "gc_safety_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\gc_safety_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "gc_scale_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\gc_scale_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "generation_invariants_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\generation_invariants_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "input_hardening_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\input_hardening_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "journal_integrity_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\journal_integrity_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "keyframe_adapter_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\keyframe_adapter_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "keyframe_merge_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\keyframe_merge_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "legacy_fail_closed_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\legacy_fail_closed_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "library_adapter_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\library_adapter_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "lifecycle_rejection_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\lifecycle_rejection_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "m5_batch_a_witness_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\m5_batch_a_witness_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "marker_adapter_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\marker_adapter_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "mask_adapter_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\mask_adapter_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "mask_merge_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\mask_merge_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "media_adapter_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\media_adapter_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "media_deletion_pipeline_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\media_deletion_pipeline_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "media_merge_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\media_merge_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "merge_integration_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\merge_integration_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "merge_publication_validation_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\merge_publication_validation_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "metadata_security_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\metadata_security_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "migration_crash_recovery_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\migration_crash_recovery_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "migration_runner_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\migration_runner_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "n1_remediation_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\n1_remediation_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "n1_symlink_hardening_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\n1_symlink_hardening_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "r2_journal_integrity_correction_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\r2_journal_integrity_correction_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "recovery_publication_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\recovery_publication_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "refs_id_security_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\refs_id_security_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "relationship_integration_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\relationship_integration_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "repository_open_recovery_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\repository_open_recovery_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "resolution_font_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\resolution_font_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "resolution_inner_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\resolution_inner_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "resolution_scope_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\resolution_scope_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "restore_integrity_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\restore_integrity_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "revision_consistency_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\revision_consistency_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "rollback_integrity_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\rollback_integrity_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "rs2_gate_coverage_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\rs2_gate_coverage_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "schema_integration_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\schema_integration_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "storage_integration_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\storage_integration_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "subprocess_crash_post_publication",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\subprocess_crash_post_publication.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "subprocess_crash_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\subprocess_crash_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "switch_branch_recovery_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\switch_branch_recovery_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "text_adapter_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\text_adapter_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "three_representation_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\three_representation_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "thumbnail_id_security_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\thumbnail_id_security_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "transaction_lifecycle_integrity_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\transaction_lifecycle_integrity_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "transition_adapter_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\transition_adapter_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "user_journey_e2e",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\tests\\user_journey_e2e.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "octavius-app",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-app#0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": null,
+      "source": null,
+      "dependencies": [
+        {
+          "name": "anyhow",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "octavius-core",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-core"
+        },
+        {
+          "name": "octavius-format",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-format"
+        },
+        {
+          "name": "octavius-mds",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mds"
+        },
+        {
+          "name": "octavius-media",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-media"
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "uuid",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "v4",
+            "serde"
+          ],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "octavius_app",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-app\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "editor_bridge_probe",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-app\\examples\\editor_bridge_probe.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "media_ingest_bench",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-app\\examples\\media_ingest_bench.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "parity_runner",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-app\\examples\\parity_runner.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "project_scale_bench",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-app\\examples\\project_scale_bench.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "stress_campaign",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-app\\examples\\stress_campaign.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "bridge_wire_contract",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-app\\tests\\bridge_wire_contract.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "drop_wire_contract",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-app\\tests\\drop_wire_contract.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "parity_replay",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-app\\tests\\parity_replay.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "settings_wire_contract",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-app\\tests\\settings_wire_contract.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "transition_visual_guard",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-app\\tests\\transition_visual_guard.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-app\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "octavius-media",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-media#0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": null,
+      "source": null,
+      "dependencies": [
+        {
+          "name": "anyhow",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "ner-decoder",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder"
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "sha2",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.10",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "uuid",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "v4",
+            "serde"
+          ],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "octavius_media",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-media\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "probe_parity",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-media\\tests\\probe_parity.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-media\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "octavius-playback",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-playback#0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": null,
+      "source": null,
+      "dependencies": [
+        {
+          "name": "anyhow",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "cpal",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "=0.16.0",
+          "kind": null,
+          "rename": null,
+          "optional": true,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "ner-audio",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\audio"
+        },
+        {
+          "name": "ner-decoder",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder"
+        },
+        {
+          "name": "ner-encoder",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\encoder"
+        },
+        {
+          "name": "ner-evaluation",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\evaluation"
+        },
+        {
+          "name": "ner-mask-intel",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mask-intel"
+        },
+        {
+          "name": "ner-muxer",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\muxer"
+        },
+        {
+          "name": "ner-protocol",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\protocol"
+        },
+        {
+          "name": "ner-renderer",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\renderer"
+        },
+        {
+          "name": "ner-snapshot",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\snapshot"
+        },
+        {
+          "name": "octavius-core",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-core"
+        },
+        {
+          "name": "octavius-media",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-media"
+        },
+        {
+          "name": "parking_lot",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.12",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "ner-gpu",
+          "source": null,
+          "req": "*",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\gpu"
+        },
+        {
+          "name": "octavius-format",
+          "source": null,
+          "req": "*",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-format"
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "octavius_playback",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-playback\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "cinematic_pipeline",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-playback\\examples\\cinematic_pipeline.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "live_window_stress",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-playback\\examples\\live_window_stress.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "renderer_probe",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-playback\\examples\\renderer_probe.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "audio_session_no_project_rerender",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-playback\\tests\\audio_session_no_project_rerender.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "audio_session_structural_delete_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-playback\\tests\\audio_session_structural_delete_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "export_mp4_audio_validation",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-playback\\tests\\export_mp4_audio_validation.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "export_parity",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-playback\\tests\\export_parity.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "preview_backend_bench",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-playback\\tests\\preview_backend_bench.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "project_compatibility_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-playback\\tests\\project_compatibility_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "scene_parity",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-playback\\tests\\scene_parity.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "track_chain_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-playback\\tests\\track_chain_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "transition_composition",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-playback\\tests\\transition_composition.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "wasapi_loopback_test",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-playback\\tests\\wasapi_loopback_test.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        }
+      ],
+      "features": {
+        "audio-device": [
+          "cpal"
+        ],
+        "cpal": [
+          "dep:cpal"
+        ],
+        "default": [],
+        "legacy-audio-sink": [
+          "audio-device"
+        ]
+      },
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-playback\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "octavius-preview-cache",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-preview-cache#0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": null,
+      "source": null,
+      "dependencies": [
+        {
+          "name": "ner-decoder",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder"
+        },
+        {
+          "name": "ner-evaluation",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\evaluation"
+        },
+        {
+          "name": "ner-protocol",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\protocol"
+        },
+        {
+          "name": "ner-snapshot",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\snapshot"
+        },
+        {
+          "name": "octavius-core",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-core"
+        },
+        {
+          "name": "octavius-media",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-media"
+        },
+        {
+          "name": "parking_lot",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.12",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "octavius-playback",
+          "source": null,
+          "req": "*",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-playback"
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "octavius_preview_cache",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-preview-cache\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "bake_roundtrip",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-preview-cache\\tests\\bake_roundtrip.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-preview-cache\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "soundcraft-dsp",
+      "version": "0.21.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/soundcraft-dsp#0.21.0",
+      "license": "MIT OR Apache-2.0",
+      "license_file": null,
+      "description": "SoundCraft DSP: realtime plugins (EQ, dynamics, reverb, delay, modulation, instruments), meters, loudness, and offline AudioSuite-style processing",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "log",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.4",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "rustfft",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^6",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive",
+            "rc"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "proptest",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "float_roundtrip"
+          ],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "soundcraft_dsp",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\soundcraft-dsp\\src\\lib.rs",
+          "edition": "2024",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "it",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\soundcraft-dsp\\tests\\it\\main.rs",
+          "edition": "2024",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\soundcraft-dsp\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": "https://github.com/storytold/soundcraft",
+      "homepage": null,
+      "documentation": null,
+      "edition": "2024",
+      "links": null,
+      "default_run": null,
+      "rust_version": "1.95"
+    },
+    {
+      "name": "craft-media",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/craft-media#0.1.0",
+      "license": "MIT OR Apache-2.0",
+      "license_file": null,
+      "description": "Bit-level I/O, clean-room ISO BMFF (MP4), QuickTime (MOV) and Matroska (MKV, WebM) and MXF demuxers and muxers, an MPEG-TS/PS demuxer and MPEG-TS muxer, and Ogg, AVI and Bink demuxers.",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "chrono",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.4.45",
+          "kind": null,
+          "rename": null,
+          "optional": true,
+          "uses_default_features": false,
+          "features": [
+            "std"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": true,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^2",
+          "kind": null,
+          "rename": null,
+          "optional": true,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "craft_media",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\craft-media\\src\\lib.rs",
+          "edition": "2024",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        }
+      ],
+      "features": {
+        "avi": [],
+        "bink": [],
+        "bitstream": [],
+        "default": [
+          "isobmff"
+        ],
+        "isobmff": [
+          "bitstream",
+          "dep:thiserror"
+        ],
+        "matroska": [],
+        "mpegts": [],
+        "mxf": [
+          "dep:chrono"
+        ],
+        "ogg": [],
+        "serde": [
+          "dep:serde"
+        ],
+        "vmd": []
+      },
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\craft-media\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2024",
+      "links": null,
+      "default_run": null,
+      "rust_version": "1.95"
+    },
+    {
+      "name": "craft-xml",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/craft-xml#0.1.0",
+      "license": "MIT OR Apache-2.0",
+      "license_file": null,
+      "description": "Bounded XML for hostile input: an owned element tree, streaming of repeated elements, a pull reader, escaping and a writer. No DTDs, no entity expansion.",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "quick-xml",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.41",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": false,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^2",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "craft_xml",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\craft-xml\\src\\lib.rs",
+          "edition": "2024",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\craft-xml\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2024",
+      "links": null,
+      "default_run": null,
+      "rust_version": "1.95"
+    },
+    {
+      "name": "craft-audio",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/craft-audio#0.1.0",
+      "license": "MIT OR Apache-2.0",
+      "license_file": null,
+      "description": "Audio file I/O and codecs: WAV/AIFF read and write, FLAC encoder, AAC and ALAC decoders and encoders, AC-3/E-AC-3 decoder and encoder, MP3 decoder and encoder, Opus decoder and encoder, Vorbis encoder, MP1/MP2 decoders.",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "craft-media",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\craft-media"
+        },
+        {
+          "name": "craft-xml",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": true,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\craft-xml"
+        },
+        {
+          "name": "log",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.4",
+          "kind": null,
+          "rename": null,
+          "optional": true,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "rayon",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": true,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": true,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "symphonia",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.6.1",
+          "kind": null,
+          "rename": null,
+          "optional": true,
+          "uses_default_features": false,
+          "features": [
+            "mp3",
+            "flac",
+            "vorbis",
+            "ogg",
+            "wav",
+            "pcm",
+            "aiff",
+            "isomp4",
+            "aac",
+            "alac",
+            "adpcm",
+            "caf",
+            "mkv"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^2",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "craft_audio",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\craft-audio\\src\\lib.rs",
+          "edition": "2024",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        }
+      ],
+      "features": {
+        "aac-decode": [
+          "craft-media/bitstream"
+        ],
+        "aac-encode": [
+          "craft-media/bitstream",
+          "craft-media/isobmff"
+        ],
+        "ac3-decode": [
+          "craft-media/bitstream"
+        ],
+        "ac3-encode": [
+          "craft-media/bitstream"
+        ],
+        "adpcm": [
+          "craft-media/bitstream"
+        ],
+        "alac-decode": [],
+        "alac-encode": [
+          "craft-media/isobmff"
+        ],
+        "decode": [
+          "decode-native",
+          "symphonia"
+        ],
+        "decode-native": [
+          "aac-decode",
+          "alac-decode",
+          "opus-decode",
+          "ac3-decode",
+          "mpa-decode",
+          "mp3-decode",
+          "vorbis-decode",
+          "craft-media/isobmff",
+          "craft-media/matroska",
+          "craft-media/ogg",
+          "dep:log",
+          "dep:craft-xml"
+        ],
+        "dsd": [],
+        "eac3-encode": [
+          "craft-media/bitstream"
+        ],
+        "encode": [
+          "lossless-encode",
+          "aac-encode",
+          "alac-encode",
+          "ac3-encode",
+          "eac3-encode",
+          "mp3-encode",
+          "opus-encode",
+          "vorbis-encode"
+        ],
+        "flac-decode": [],
+        "flac-encode": [
+          "craft-media/bitstream"
+        ],
+        "g722": [],
+        "g726": [],
+        "gsm": [
+          "gsm-decode",
+          "gsm-encode"
+        ],
+        "gsm-decode": [],
+        "gsm-encode": [],
+        "lossless-encode": [
+          "pcm-encode",
+          "flac-encode"
+        ],
+        "mp3-decode": [
+          "mpa-decode"
+        ],
+        "mp3-encode": [
+          "craft-media/bitstream"
+        ],
+        "mpa-decode": [
+          "craft-media/bitstream"
+        ],
+        "mpa-encode": [
+          "mpa-decode",
+          "mp3-encode"
+        ],
+        "opus-decode": [],
+        "opus-encode": [],
+        "pcm-encode": [],
+        "peaks": [],
+        "qoa": [
+          "qoa-decode",
+          "qoa-encode"
+        ],
+        "qoa-decode": [],
+        "qoa-encode": [],
+        "rayon": [
+          "dep:rayon"
+        ],
+        "s302m": [],
+        "sbc": [],
+        "serde": [
+          "dep:serde",
+          "craft-media/serde"
+        ],
+        "symphonia": [
+          "decode-native",
+          "dep:symphonia"
+        ],
+        "vmd-decode": [],
+        "vorbis-decode": [
+          "craft-media/ogg"
+        ],
+        "vorbis-encode": [
+          "craft-media/ogg"
+        ]
+      },
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\craft-audio\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2024",
+      "links": null,
+      "default_run": null,
+      "rust_version": "1.95"
+    },
+    {
+      "name": "rnnoise",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/rnnoise#0.1.0",
+      "license": "BSD-3-Clause",
+      "license_file": null,
+      "description": "RNNoise neural noise suppression (official Xiph C sources, adopted into Octavius Audio Lab)",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "cc",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": "build",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "rnnoise",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\rnnoise\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "custom-build"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "build-script-build",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\rnnoise\\build.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\rnnoise\\Cargo.toml",
+      "metadata": null,
+      "publish": [],
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "octavius-audio-lab-core",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-audio-lab-core#0.1.0",
+      "license": null,
+      "license_file": null,
+      "description": "Octavius Audio Lab core: owned processing chain over adopted soundcraft-dsp + craft-audio crates",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "craft-audio",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "decode-native",
+            "pcm-encode",
+            "peaks",
+            "serde"
+          ],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\craft-audio"
+        },
+        {
+          "name": "rnnoise",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\rnnoise"
+        },
+        {
+          "name": "rustfft",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^6",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "soundcraft-dsp",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\soundcraft-dsp"
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "octavius_audio_lab_core",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-audio-lab-core\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-audio-lab-core\\Cargo.toml",
+      "metadata": null,
+      "publish": [],
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "octavius-captions",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-captions#0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": "Offline, in-process caption engine for Octavius Studio (timeline audio in, caption-layer data out)",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "anyhow",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "hound",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^3",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "num-complex",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.4",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "regex",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "reqwest",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.12",
+          "kind": null,
+          "rename": null,
+          "optional": true,
+          "uses_default_features": false,
+          "features": [
+            "blocking",
+            "rustls-tls"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "rustfft",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^6",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "sha2",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.10",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "speakrs",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.8",
+          "kind": null,
+          "rename": null,
+          "optional": true,
+          "uses_default_features": false,
+          "features": [
+            "cpu"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tracing",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "whisper-rs",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.14",
+          "kind": null,
+          "rename": null,
+          "optional": true,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "octavius_captions",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-captions\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "real_eval",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-captions\\examples\\real_eval.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "text_pipeline_bench",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-captions\\examples\\text_pipeline_bench.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "eval_real_audio",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-captions\\tests\\eval_real_audio.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "evidence_and_quality",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-captions\\tests\\evidence_and_quality.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "integration",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-captions\\tests\\integration.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "model_manager",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-captions\\tests\\model_manager.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "qualify_recordings",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-captions\\tests\\qualify_recordings.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "timing_audit",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-captions\\tests\\timing_audit.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        }
+      ],
+      "features": {
+        "backend-diarization": [
+          "dep:speakrs"
+        ],
+        "backend-llama": [],
+        "backend-whisper": [
+          "dep:whisper-rs"
+        ],
+        "content-cache": [],
+        "default": [],
+        "jsonl-logs": [],
+        "model-download": [
+          "dep:reqwest"
+        ]
+      },
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-captions\\Cargo.toml",
+      "metadata": {
+        "docs": {
+          "rs": {
+            "all-features": true
+          }
+        }
+      },
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": "README.md",
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    },
+    {
+      "name": "octavius-clipping",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-clipping#0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": "Offline clipping pipeline: transcript segments in, ranked short-clip candidates out",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "md-5",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.7",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "octavius-core",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-core"
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "octavius_clipping",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-clipping\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "analysis_bench",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-clipping\\examples\\analysis_bench.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "candidate_generation",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-clipping\\tests\\candidate_generation.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "duration_domains",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-clipping\\tests\\duration_domains.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "elimination_reasons",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-clipping\\tests\\elimination_reasons.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "mmr_boundaries",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-clipping\\tests\\mmr_boundaries.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "ranking",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-clipping\\tests\\ranking.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "ranking_evidence",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-clipping\\tests\\ranking_evidence.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "render_ffmpeg",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-clipping\\tests\\render_ffmpeg.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "segment",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-clipping\\tests\\segment.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "source_range",
+          "src_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-clipping\\tests\\source_range.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        }
+      ],
+      "features": {},
+      "manifest_path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-clipping\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": null,
+      "rust_version": null
+    }
+  ],
+  "workspace_members": [
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-core#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-format#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-vcs#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-app#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-media#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-playback#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-preview-cache#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/soundcraft-dsp#0.21.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/craft-media#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/craft-xml#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/craft-audio#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/rnnoise#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-audio-lab-core#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-captions#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-clipping#0.1.0"
+  ],
+  "workspace_default_members": [
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-core#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-format#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-vcs#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-app#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-media#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-playback#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-preview-cache#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/soundcraft-dsp#0.21.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/craft-media#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/craft-xml#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/craft-audio#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/rnnoise#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-audio-lab-core#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-captions#0.1.0",
+    "path+file:///D:/Octavius_Studio_Native/rust/engine/crates/octavius-clipping#0.1.0"
+  ],
+  "resolve": null,
+  "target_directory": "D:\\octavius-tauri-target",
+  "build_directory": "D:\\octavius-tauri-target",
+  "version": 1,
+  "workspace_root": "D:\\Octavius_Studio_Native\\rust\\engine",
+  "metadata": null
+}

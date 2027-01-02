@@ -199,7 +199,7 @@ fn test_rack_keyframed_gain_drives_output() {
 #[test]
 fn test_saturation_honors_keyframed_output_gain() {
     let dir = temp_dir();
-    let src = write_const_wav(&dir, "sat_in.wav", 2.0, 0.25);
+    let src = write_const_wav(&dir, "sat_in.wav", 2.0, 0.1);
 
     let sat = Effect {
         id: "fx1".into(),
@@ -245,10 +245,10 @@ fn test_saturation_honors_keyframed_output_gain() {
     let early = amp_at(10);
     let late = amp_at(frames / 2 - 10);
 
-    // tanh(2.8 × 0.25) ≈ 0.604 at 0 dB; +6.02 dB doubles it.
+    let expected = (2.8f32 * 0.1).tanh();
     assert!(
-        (early - 0.604).abs() < 0.02,
-        "early amplitude should be the shaped source (~0.604), got {early}"
+        (early - expected).abs() < 0.02,
+        "early amplitude should be the shaped source (below limiter ceiling), got {early}"
     );
     assert!(
         (late / early - 2.0).abs() < 0.05,

@@ -82,6 +82,16 @@ fn handle(store: &mut Store, request: Value) -> Result<Value, Value> {
             Ok(json!(definitions))
         }
         "octavius_project_envelope" => Ok(json!(store.envelope())),
+        "octavius_store_revision" => Ok(json!(store.revision())),
+        "octavius_undo_redo_state" => Ok(json!({
+            "can_undo": store.can_undo(), "can_redo": store.can_redo()
+        })),
+        "octavius_caption_file_parse" => {
+            let content = request["args"]["content"].as_str()
+                .ok_or_else(|| invalid("missing caption content".into()))?;
+            let parsed = octavius_core::caption_file_parse::parse(content).map_err(invalid)?;
+            Ok(json!(parsed))
+        }
         "octavius_caption_file_plan" => {
             let request = serde_json::from_value(request["args"]["request"].clone())
                 .map_err(|e| invalid(e.to_string()))?;
@@ -161,10 +171,25 @@ fn handle(store: &mut Store, request: Value) -> Result<Value, Value> {
         }
         "octavius_undo" => Ok(json!(store.undo())),
         "octavius_redo" => Ok(json!(store.redo())),
+        "octavius_clipboard_copy" => {
+            let ids: Vec<String> = serde_json::from_value(request["args"]["clipIds"].clone())
+                .map_err(|e| invalid(e.to_string()))?;
+            Ok(json!(store.copy_to_clipboard(&ids)))
+        }
+        "octavius_clipboard_paste" => Ok(json!(store.paste_from_clipboard(
+            request["args"]["playheadMs"].as_f64()
+        ))),
         "octavius_new_project" => {
             let name = request["args"]["name"].as_str().unwrap_or("Probe");
             store.replace_project(Store::new(name).project);
             Ok(json!(store.project))
+        }
+        "octavius_project_hydrate" => {
+            let project: octavius_core::model::Project =
+                serde_json::from_value(request["args"]["project"].clone())
+                    .map_err(|e| invalid(e.to_string()))?;
+            store.replace_project(project);
+            Ok(json!({ "project": store.project, "repairs": [] }))
         }
         _ => Err(invalid("unsupported fixture command".into())),
     }

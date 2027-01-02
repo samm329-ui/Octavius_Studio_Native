@@ -1,0 +1,374 @@
+[
+  {
+    "name": "clip.mp4",
+    "sha256": "90f1e0882dcac1fdd6a6c46951b4111b29bf2ef5266427369b47a0dd0f7e1185",
+    "bytes": 32725,
+    "provenance": "Repository parity assets; original recording provenance unverified",
+    "seeks": [
+      {
+        "requested_ms": 0,
+        "bytes": 22052,
+        "channels": [
+          {
+            "correlation": 1.0,
+            "rms_error": 3.15e-05,
+            "target_correlation": 1.0,
+            "target_rms_error": 3.15e-05,
+            "signal_rms": 0.0880209
+          }
+        ],
+        "generation": 1,
+        "id": 1,
+        "ok": true,
+        "sample_rate": 44100,
+        "samples": 5513,
+        "start_ms": 0.0,
+        "best_offset_samples": 0
+      },
+      {
+        "requested_ms": 500.0,
+        "bytes": 22052,
+        "channels": [
+          {
+            "correlation": 0.999831,
+            "rms_error": 0.0016181,
+            "target_correlation": 0.999831,
+            "target_rms_error": 0.0016181,
+            "signal_rms": 0.0879728
+          }
+        ],
+        "generation": 1,
+        "id": 2,
+        "ok": true,
+        "sample_rate": 44100,
+        "samples": 5513,
+        "start_ms": 500.0,
+        "best_offset_samples": 0
+      },
+      {
+        "requested_ms": 1000.0,
+        "bytes": 22052,
+        "channels": [
+          {
+            "correlation": 0.999656,
+            "rms_error": 0.0023197,
+            "target_correlation": 0.999656,
+            "target_rms_error": 0.0023197,
+            "signal_rms": 0.088411
+          }
+        ],
+        "generation": 1,
+        "id": 3,
+        "ok": true,
+        "sample_rate": 44100,
+        "samples": 5513,
+        "start_ms": 1000.0,
+        "best_offset_samples": 0
+      },
+      {
+        "requested_ms": 1800.0,
+        "bytes": 22052,
+        "channels": [
+          {
+            "correlation": 0.999828,
+            "rms_error": 0.0016344,
+            "target_correlation": 0.999828,
+            "target_rms_error": 0.0016344,
+            "signal_rms": 0.0881166
+          }
+        ],
+        "generation": 1,
+        "id": 4,
+        "ok": true,
+        "sample_rate": 44100,
+        "samples": 5513,
+        "start_ms": 1800.0,
+        "best_offset_samples": 0
+      },
+      {
+        "requested_ms": 0,
+        "bytes": 22052,
+        "channels": [
+          {
+            "correlation": 1.0,
+            "rms_error": 3.15e-05,
+            "target_correlation": 1.0,
+            "target_rms_error": 3.15e-05,
+            "signal_rms": 0.0880209
+          }
+        ],
+        "generation": 1,
+        "id": 5,
+        "ok": true,
+        "sample_rate": 44100,
+        "samples": 5513,
+        "start_ms": 0.0,
+        "best_offset_samples": 0
+      }
+    ],
+    "probe": {
+      "streams": [
+        {
+          "index": 1,
+          "codec_name": "aac",
+          "codec_long_name": "AAC (Advanced Audio Coding)",
+          "profile": "LC",
+          "codec_type": "audio",
+          "codec_tag_string": "mp4a",
+          "codec_tag": "0x6134706d",
+          "mime_codec_string": "mp4a.40.2",
+          "sample_fmt": "fltp",
+          "sample_rate": "44100",
+          "channels": 1,
+          "channel_layout": "mono",
+          "bits_per_sample": 0,
+          "initial_padding": 0,
+          "id": "0x2",
+          "r_frame_rate": "0/0",
+          "avg_frame_rate": "0/0",
+          "time_base": "1/44100",
+          "start_pts": 0,
+          "start_time": "0.000000",
+          "duration_ts": 88200,
+          "duration": "2.000000",
+          "bit_rate": "69698",
+          "nb_frames": "88",
+          "extradata_size": 5,
+          "disposition": {
+            "default": 1,
+            "dub": 0,
+            "original": 0,
+            "comment": 0,
+            "lyrics": 0,
+            "karaoke": 0,
+            "forced": 0,
+            "hearing_impaired": 0,
+            "visual_impaired": 0,
+            "clean_effects": 0,
+            "attached_pic": 0,
+            "timed_thumbnails": 0,
+            "non_diegetic": 0,
+            "captions": 0,
+            "descriptions": 0,
+            "metadata": 0,
+            "dependent": 0,
+            "still_image": 0,
+            "multilayer": 0
+          },
+          "tags": {
+            "language": "und",
+            "handler_name": "SoundHandler"
+          }
+        }
+      ],
+      "format": {
+        "filename": "D:\\Octavius_Studio_Native\\verify\\parity\\media\\clip.mp4",
+        "nb_streams": 2,
+        "nb_programs": 0,
+        "nb_stream_groups": 0,
+        "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+        "format_long_name": "QuickTime / MOV",
+        "start_time": "0.000000",
+        "duration": "2.000000",
+        "size": "32725",
+        "bit_rate": "130900",
+        "probe_score": 100,
+        "tags": {
+          "major_brand": "isom",
+          "minor_version": "512",
+          "compatible_brands": "isomiso2avc1mp41",
+          "encoder": "Lavf62.12.102"
+        }
+      }
+    },
+    "packet_gaps_over_2ms": [],
+    "packet_gap_count": 0,
+    "status": "observations recorded"
+  },
+  {
+    "name": "clip663.mp4",
+    "sha256": "8eeedcff156500e9699316fd29923b4ba920fad042e4ec4224ffabe81fff4982",
+    "bytes": 30787013,
+    "provenance": "Repository parity assets; original recording provenance unverified",
+    "seeks": [
+      {
+        "requested_ms": 0,
+        "bytes": 24000,
+        "channels": [
+          {
+            "correlation": 1.0,
+            "rms_error": 3.54e-05,
+            "target_correlation": 1.0,
+            "target_rms_error": 3.54e-05,
+            "signal_rms": 0.0875482
+          }
+        ],
+        "generation": 1,
+        "id": 6,
+        "ok": true,
+        "sample_rate": 48000,
+        "samples": 6000,
+        "start_ms": 0.0,
+        "best_offset_samples": 0
+      },
+      {
+        "requested_ms": 165750.0,
+        "bytes": 24000,
+        "channels": [
+          {
+            "correlation": 0.999879,
+            "rms_error": 0.0013755,
+            "target_correlation": 0.999869,
+            "target_rms_error": 0.0014303,
+            "signal_rms": 0.0883773
+          }
+        ],
+        "generation": 1,
+        "id": 7,
+        "ok": true,
+        "sample_rate": 48000,
+        "samples": 6000,
+        "start_ms": 165750.0,
+        "best_offset_samples": 109
+      },
+      {
+        "requested_ms": 331500.0,
+        "bytes": 24000,
+        "channels": [
+          {
+            "correlation": 0.999775,
+            "rms_error": 0.0018718,
+            "target_correlation": 0.999735,
+            "target_rms_error": 0.0020316,
+            "signal_rms": 0.0883033
+          }
+        ],
+        "generation": 1,
+        "id": 8,
+        "ok": true,
+        "sample_rate": 48000,
+        "samples": 6000,
+        "start_ms": 331500.0,
+        "best_offset_samples": 218
+      },
+      {
+        "requested_ms": 596700.0,
+        "bytes": 24000,
+        "channels": [
+          {
+            "correlation": 1.0,
+            "rms_error": 8.9e-06,
+            "target_correlation": 1.0,
+            "target_rms_error": 8.9e-06,
+            "signal_rms": 0.0883072
+          }
+        ],
+        "generation": 1,
+        "id": 9,
+        "ok": true,
+        "sample_rate": 48000,
+        "samples": 6000,
+        "start_ms": 596700.0,
+        "best_offset_samples": 0
+      },
+      {
+        "requested_ms": 0,
+        "bytes": 24000,
+        "channels": [
+          {
+            "correlation": 1.0,
+            "rms_error": 3.54e-05,
+            "target_correlation": 1.0,
+            "target_rms_error": 3.54e-05,
+            "signal_rms": 0.0875482
+          }
+        ],
+        "generation": 1,
+        "id": 10,
+        "ok": true,
+        "sample_rate": 48000,
+        "samples": 6000,
+        "start_ms": 0.0,
+        "best_offset_samples": 0
+      }
+    ],
+    "probe": {
+      "streams": [
+        {
+          "index": 1,
+          "codec_name": "aac",
+          "codec_long_name": "AAC (Advanced Audio Coding)",
+          "profile": "LC",
+          "codec_type": "audio",
+          "codec_tag_string": "mp4a",
+          "codec_tag": "0x6134706d",
+          "mime_codec_string": "mp4a.40.2",
+          "sample_fmt": "fltp",
+          "sample_rate": "48000",
+          "channels": 1,
+          "channel_layout": "mono",
+          "bits_per_sample": 0,
+          "initial_padding": 0,
+          "id": "0x2",
+          "r_frame_rate": "0/0",
+          "avg_frame_rate": "0/0",
+          "time_base": "1/48000",
+          "start_pts": 0,
+          "start_time": "0.000000",
+          "duration_ts": 31824000,
+          "duration": "663.000000",
+          "bit_rate": "64397",
+          "nb_frames": "31080",
+          "extradata_size": 5,
+          "disposition": {
+            "default": 1,
+            "dub": 0,
+            "original": 0,
+            "comment": 0,
+            "lyrics": 0,
+            "karaoke": 0,
+            "forced": 0,
+            "hearing_impaired": 0,
+            "visual_impaired": 0,
+            "clean_effects": 0,
+            "attached_pic": 0,
+            "timed_thumbnails": 0,
+            "non_diegetic": 0,
+            "captions": 0,
+            "descriptions": 0,
+            "metadata": 0,
+            "dependent": 0,
+            "still_image": 0,
+            "multilayer": 0
+          },
+          "tags": {
+            "language": "und",
+            "handler_name": "SoundHandler"
+          }
+        }
+      ],
+      "format": {
+        "filename": "D:\\Octavius_Studio_Native\\verify\\parity\\media\\clip663.mp4",
+        "nb_streams": 2,
+        "nb_programs": 0,
+        "nb_stream_groups": 0,
+        "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+        "format_long_name": "QuickTime / MOV",
+        "start_time": "0.000000",
+        "duration": "663.000000",
+        "size": "30787013",
+        "bit_rate": "371487",
+        "probe_score": 100,
+        "tags": {
+          "major_brand": "isom",
+          "minor_version": "512",
+          "compatible_brands": "isomiso2avc1mp41",
+          "encoder": "Lavf62.12.102"
+        }
+      }
+    },
+    "packet_gaps_over_2ms": [],
+    "packet_gap_count": 0,
+    "status": "observations recorded"
+  }
+]

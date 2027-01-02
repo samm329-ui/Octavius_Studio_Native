@@ -1,0 +1,27 @@
+[
+  {
+    "fps": 30,
+    "durationMs": 300000,
+    "path": "D:\\Octavius_Studio_Native\\docs\\performance-investigation\\OCTAVIUS_FULL_STRESS_TEST\\media-fixtures\\fixture_720p30_300s.mp4"
+  },
+  {
+    "fps": 24,
+    "durationMs": 60000,
+    "path": "D:\\Octavius_Studio_Native\\docs\\playback-root-cause-2027-01-02\\generated-media\\rgb8-60s.mkv"
+  },
+  {
+    "fps": 24,
+    "durationMs": 60000,
+    "path": "D:\\Octavius_Studio_Native\\docs\\playback-root-cause-2027-01-02\\generated-media\\rgb16-log-60s.mkv"
+  },
+  {
+    "fps": 24,
+    "durationMs": 5000,
+    "path": "D:\\Octavius_Studio_Native\\docs\\playback-root-cause-2027-01-02\\generated-media\\rgb16-raw-5s.nut"
+  },
+  {
+    "fps": 12,
+    "durationMs": 3000,
+    "path": "D:\\Octavius_Studio_Native\\docs\\playback-root-cause-2027-01-02\\generated-media\\float16-3s.mkv"
+  }
+]

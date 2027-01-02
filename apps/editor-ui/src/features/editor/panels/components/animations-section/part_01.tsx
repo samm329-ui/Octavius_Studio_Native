@@ -3,7 +3,7 @@
 import { WordSelectorPanel } from "./part_02";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useEngineDispatch } from "../../../engine/engine-provider";
+import { dispatchTextCommands } from "../../utils/native-text-properties";
 import {
 	resolveGalleryAnimation,
 	computeFrameBasedStyle,
@@ -29,7 +29,6 @@ export const AnimationsSection: React.FC<AnimationsSectionProps> = ({
 	clip,
 }) => {
 	const [isOpen, setIsOpen] = useState(true);
-	const engineDispatch = useEngineDispatch();
 
 	const details = (clip?.details ?? {}) as Record<string, any>;
 	const clipAnimations = details.animations as
@@ -63,15 +62,13 @@ export const AnimationsSection: React.FC<AnimationsSectionProps> = ({
 
 	const dispatchPatch = useCallback(
 		(patch: Record<string, any>) => {
-			for (const id of targetIds) {
-				engineDispatch({
-					type: "UPDATE_CLIP",
-					payload: { clipId: id, details: patch },
-				});
-			}
+			void dispatchTextCommands(targetIds.map((clipId) => ({
+				type: "EDIT_TEXT" as const,
+				payload: { clipId, edit: { kind: "properties" as const, patch } },
+			})));
 		},
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-		[targetIds.join(","), engineDispatch],
+		[targetIds.join(",")],
 	);
 
 	const dispatchEdit = useCallback(
@@ -87,15 +84,12 @@ export const AnimationsSection: React.FC<AnimationsSectionProps> = ({
 
 	const handleApply = useCallback(
 		(animKey: string) => {
-			const def = ANIMATIONS.find((a) => a.key === animKey);
-			// One atomic patch per target clip (was three sequential dispatches).
-			dispatchPatch({
-				animations: { in: { name: animKey } },
-				animDurationMs: def?.defaultDurationMs ?? 250,
-				perWordStaggerMs: def?.defaultStaggerMs ?? 40,
-			});
+			void dispatchTextCommands(targetIds.map((clipId) => ({
+				type: "EDIT_TEXT" as const,
+				payload: { clipId, edit: { kind: "animation" as const, animationId: animKey } },
+			})));
 		},
-		[dispatchPatch],
+		[targetIds.join(",")],
 	);
 
 	const handleDurationChange = useCallback(
@@ -124,8 +118,11 @@ export const AnimationsSection: React.FC<AnimationsSectionProps> = ({
 	);
 
 	const handleClearAnimation = useCallback(() => {
-		dispatchEdit("animations", { in: null, out: null, loop: null });
-	}, [dispatchEdit]);
+		void dispatchTextCommands(targetIds.map((clipId) => ({
+			type: "EDIT_TEXT" as const,
+			payload: { clipId, edit: { kind: "animation" as const, animationId: null } },
+		})));
+	}, [targetIds.join(",")]);
 
 	if (!clip || clip.type !== "text") {
 		return null;

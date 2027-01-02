@@ -1,0 +1,430 @@
+[
+  {
+    "file": "gstreamer-startup.session-1.jsonl",
+    "events": 4,
+    "armed_generations": 0,
+    "rejected": 0,
+    "pre_eligibility_consumption": [],
+    "milestones": [
+      {
+        "stage": "plan_flush",
+        "ns": 14684400,
+        "generation": 2
+      },
+      {
+        "stage": "device_init_begin",
+        "ns": 15665300,
+        "generation": 2
+      },
+      {
+        "stage": "plan_adopted",
+        "ns": 17528700,
+        "generation": 2
+      },
+      {
+        "stage": "device_ready",
+        "ns": 1164080900,
+        "generation": 2
+      }
+    ]
+  },
+  {
+    "file": "gstreamer-startup.session-2.jsonl",
+    "events": 11556,
+    "armed_generations": 1,
+    "rejected": 0,
+    "pre_eligibility_consumption": [],
+    "milestones": [
+      {
+        "stage": "plan_flush",
+        "ns": 6609900,
+        "generation": 2
+      },
+      {
+        "stage": "plan_adopted",
+        "ns": 10903300,
+        "generation": 2
+      },
+      {
+        "stage": "device_init_begin",
+        "ns": 12150800,
+        "generation": 2
+      },
+      {
+        "stage": "seek_accepted",
+        "ns": 70233800,
+        "generation": 2
+      },
+      {
+        "stage": "transport_started",
+        "ns": 182734000,
+        "generation": 2
+      },
+      {
+        "stage": "device_ready",
+        "ns": 931628900,
+        "generation": 2
+      },
+      {
+        "stage": "window_ready",
+        "ns": 979483600,
+        "generation": 2
+      },
+      {
+        "stage": "window_ready",
+        "ns": 1521433500,
+        "generation": 2
+      },
+      {
+        "stage": "window_ready",
+        "ns": 1575900000,
+        "generation": 2
+      },
+      {
+        "stage": "window_ready",
+        "ns": 1610380700,
+        "generation": 2
+      },
+      {
+        "stage": "plan_flush",
+        "ns": 1612646100,
+        "generation": 3
+      },
+      {
+        "stage": "startup_admission_armed",
+        "ns": 1612711700,
+        "generation": 3
+      },
+      {
+        "stage": "plan_adopted",
+        "ns": 1619414900,
+        "generation": 3
+      },
+      {
+        "stage": "first_device_callback",
+        "ns": 1620933900,
+        "generation": 3
+      },
+      {
+        "stage": "startup_audio_eligible",
+        "ns": 1620934800,
+        "generation": 3,
+        "position_error_ms": -8.288981119791666
+      },
+      {
+        "stage": "first_valid_device_cursor",
+        "ns": 1620953300,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 1684219000,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 1719720600,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 1764707500,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 1801838200,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 1882380900,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 1931709100,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 1992180400,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 2037047200,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 4260377000,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 4295013200,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 4336787800,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 4369223600,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 9258742500,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 9292133500,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 9337877500,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 9373418300,
+        "generation": 3
+      },
+      {
+        "stage": "seek_accepted",
+        "ns": 11224783900,
+        "generation": 3
+      },
+      {
+        "stage": "plan_flush",
+        "ns": 11226595700,
+        "generation": 4
+      },
+      {
+        "stage": "plan_adopted",
+        "ns": 11229618300,
+        "generation": 4
+      }
+    ]
+  },
+  {
+    "file": "legacy-startup.session-1.jsonl",
+    "events": 4,
+    "armed_generations": 0,
+    "rejected": 0,
+    "pre_eligibility_consumption": [],
+    "milestones": [
+      {
+        "stage": "plan_flush",
+        "ns": 7194800,
+        "generation": 2
+      },
+      {
+        "stage": "plan_adopted",
+        "ns": 9974300,
+        "generation": 2
+      },
+      {
+        "stage": "device_init_begin",
+        "ns": 11199900,
+        "generation": 2
+      },
+      {
+        "stage": "device_ready",
+        "ns": 1027141300,
+        "generation": 2
+      }
+    ]
+  },
+  {
+    "file": "legacy-startup.session-2.jsonl",
+    "events": 11486,
+    "armed_generations": 1,
+    "rejected": 0,
+    "pre_eligibility_consumption": [],
+    "milestones": [
+      {
+        "stage": "plan_flush",
+        "ns": 5297800,
+        "generation": 2
+      },
+      {
+        "stage": "device_init_begin",
+        "ns": 7728400,
+        "generation": 2
+      },
+      {
+        "stage": "plan_adopted",
+        "ns": 8522200,
+        "generation": 2
+      },
+      {
+        "stage": "window_ready",
+        "ns": 267415600,
+        "generation": 2
+      },
+      {
+        "stage": "window_ready",
+        "ns": 768737600,
+        "generation": 2
+      },
+      {
+        "stage": "device_ready",
+        "ns": 802466800,
+        "generation": 2
+      },
+      {
+        "stage": "seek_accepted",
+        "ns": 817093200,
+        "generation": 2
+      },
+      {
+        "stage": "transport_started",
+        "ns": 855838900,
+        "generation": 2
+      },
+      {
+        "stage": "window_ready",
+        "ns": 1072889000,
+        "generation": 2
+      },
+      {
+        "stage": "window_ready",
+        "ns": 1753027400,
+        "generation": 2
+      },
+      {
+        "stage": "plan_flush",
+        "ns": 1758687200,
+        "generation": 3
+      },
+      {
+        "stage": "startup_admission_armed",
+        "ns": 1758721200,
+        "generation": 3
+      },
+      {
+        "stage": "first_device_callback",
+        "ns": 1761955800,
+        "generation": 3
+      },
+      {
+        "stage": "plan_adopted",
+        "ns": 1763336300,
+        "generation": 3
+      },
+      {
+        "stage": "startup_audio_eligible",
+        "ns": 1772082700,
+        "generation": 3,
+        "position_error_ms": -13.395345052083334
+      },
+      {
+        "stage": "first_valid_device_cursor",
+        "ns": 1772113000,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 1856630300,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 1937653600,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 2258459100,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 2305387900,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 2383569300,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 2471990100,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 2816402000,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 2861770600,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 4939815600,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 5020934200,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 5390173500,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 5430821900,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 9926345900,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 10002087200,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 10366154000,
+        "generation": 3
+      },
+      {
+        "stage": "window_ready",
+        "ns": 10412113500,
+        "generation": 3
+      },
+      {
+        "stage": "seek_accepted",
+        "ns": 11260691900,
+        "generation": 3
+      },
+      {
+        "stage": "plan_flush",
+        "ns": 11262753000,
+        "generation": 4
+      },
+      {
+        "stage": "plan_adopted",
+        "ns": 11265525300,
+        "generation": 4
+      }
+    ]
+  }
+]

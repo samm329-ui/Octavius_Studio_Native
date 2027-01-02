@@ -23,6 +23,7 @@ fn make_colormatte_snapshot() -> ExportSnapshot {
         fps: 30.0,
         width: 64,
         height: 64,
+        pixel_aspect: None,
         duration_ms: 66.0,
         start_frame: 0,
         end_frame: 1,

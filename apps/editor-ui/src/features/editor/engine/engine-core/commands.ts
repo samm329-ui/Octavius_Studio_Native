@@ -7,7 +7,25 @@ import type { MediaProbeResult, DecodeStrategy, PersistStatus } from "../../medi
 import type { PreviewGuideState } from "../../scene/guides/types";
 import type { TransitionParams } from "../../transitions/params";
 
+export type NativeTextWordTarget = {
+  expectedText: string;
+  expectedWords: string[];
+  indices: number[];
+};
+
+export type NativeTextEdit =
+  | { kind: "fontFace"; faceId: string }
+  | { kind: "animation"; animationId: string | null }
+  | { kind: "captionTemplate"; templateId: string }
+  | { kind: "textPreset"; presetIndex: number }
+  | { kind: "quickStyle"; presetId: string }
+  | { kind: "properties"; patch: Record<string, unknown>; target?: NativeTextWordTarget | null }
+  | { kind: "wordRole"; expectedText: string; expectedWords: string[]; indices: number[]; role: "power" | "keyword"; enabled: boolean }
+  | { kind: "layout"; patch: Record<string, unknown> }
+  | { kind: "uniformScale"; percent: number };
+
 export type EditorCommand =
+  | { type: "EDIT_TEXT"; payload: { clipId: string; edit: NativeTextEdit } }
   | { type: "REGROUP_CAPTIONS"; payload: { clipIds: string[]; mode: "linesPerCaption" | "punctuationOrPause" | "time" | "singleWord"; linesPerCaption?: number; wordWidths?: number[]; spaceWidth?: number; maxWidth?: number } }
   | { type: "MOVE_LINKED_CLIPS"; payload: { clipId: string; newStart: number; newTrackId?: string } }
   | { type: "CLOSE_GAPS" }

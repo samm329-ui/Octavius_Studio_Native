@@ -119,6 +119,8 @@ macro_rules! octavius_registered_commands {
         #[cfg(not(test))]
         octavius_history_fenced,
         octavius_caption_plan,
+        octavius_caption_export,
+        octavius_caption_file_parse,
         octavius_caption_file_plan,
         octavius_caption_measure_plan,
         octavius_edit_scope_begin,

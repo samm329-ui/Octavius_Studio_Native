@@ -1,0 +1,65 @@
+{
+  "frames": [
+    {
+      "chain": {
+        "backend": "Cpu",
+        "canonicalMapping": "../canonical-eval.json",
+        "composition": "caption_group_box | per-word glyph paint",
+        "dynamicIr": "EvaluatedTypography.dynamic",
+        "encoder": "ffmpeg libx264",
+        "evaluation": "ner_evaluation::EvaluationEngine",
+        "rasterization": "ner_evaluation::text_renderer (CPU)",
+        "snapshot": "project.snapshot.json#clips"
+      },
+      "evidence": {
+        "litPixels": 15834,
+        "renderedLuma": 1765070,
+        "titleContainerOpacity": 0.0,
+        "typewriterRevealX": null
+      },
+      "frame": 0,
+      "timeMs": 0.0
+    },
+    {
+      "chain": {
+        "backend": "Cpu",
+        "canonicalMapping": "../canonical-eval.json",
+        "composition": "caption_group_box | per-word glyph paint",
+        "dynamicIr": "EvaluatedTypography.dynamic",
+        "encoder": "ffmpeg libx264",
+        "evaluation": "ner_evaluation::EvaluationEngine",
+        "rasterization": "ner_evaluation::text_renderer (CPU)",
+        "snapshot": "project.snapshot.json#clips"
+      },
+      "evidence": {
+        "litPixels": 15834,
+        "renderedLuma": 3169555,
+        "titleContainerOpacity": 1.0,
+        "typewriterRevealX": null
+      },
+      "frame": 8,
+      "timeMs": 266.6666666666667
+    },
+    {
+      "chain": {
+        "backend": "Cpu",
+        "canonicalMapping": "../canonical-eval.json",
+        "composition": "caption_group_box | per-word glyph paint",
+        "dynamicIr": "EvaluatedTypography.dynamic",
+        "encoder": "ffmpeg libx264",
+        "evaluation": "ner_evaluation::EvaluationEngine",
+        "rasterization": "ner_evaluation::text_renderer (CPU)",
+        "snapshot": "project.snapshot.json#clips"
+      },
+      "evidence": {
+        "litPixels": 15834,
+        "renderedLuma": 3681208,
+        "titleContainerOpacity": 0.48762199940581874,
+        "typewriterRevealX": null
+      },
+      "frame": 19,
+      "timeMs": 633.3333333333334
+    }
+  ],
+  "project": "typography-certification"
+}

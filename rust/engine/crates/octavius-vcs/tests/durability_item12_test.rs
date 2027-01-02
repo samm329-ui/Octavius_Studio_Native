@@ -8,6 +8,13 @@ use octavius_vcs::{create_core_subsystem_registry, VcsEngine, VcsOperations};
 use serde_json::{json, Value};
 use tempfile::tempdir;
 
+// Save-time canonicalization normalizes legacy media probe metadata.
+fn canonical_fixture(name: &str) -> Project {
+    let project = create_test_project(name);
+    let bytes = serde_json::to_vec(&project).unwrap();
+    octavius_format::decode(&bytes).unwrap().project
+}
+
 fn canonical_entities(p: &Project) -> Value {
     json!({
         "media_assets": p.media_assets,
@@ -38,7 +45,7 @@ fn run_worker(repo: &std::path::Path) -> String {
     let stdout = String::from_utf8(out.stdout).unwrap();
     stdout
         .lines()
-        .find_map(|l| l.strip_prefix("ITEM12:"))
+        .find_map(|l| l.split_once("ITEM12:").map(|(_, value)| value))
         .expect("worker must print ITEM12 hash")
         .trim()
         .to_string()
@@ -47,7 +54,7 @@ fn run_worker(repo: &std::path::Path) -> String {
 #[test]
 fn test_media_assets_byte_identical_across_fresh_process_reopen() {
     let dir = tempdir().unwrap();
-    let fixture = create_test_project("item12_durability");
+    let fixture = canonical_fixture("item12_durability");
     let before = hash_entities(&fixture);
     let engine = VcsEngine::open_or_init(dir.path(), "item12_subprocess_reopen").unwrap();
     engine.save_version(&fixture, Some("base".into()), None, None).unwrap();
@@ -59,7 +66,7 @@ fn test_media_assets_byte_identical_across_fresh_process_reopen() {
 #[test]
 fn test_media_lifecycle_branch_merge_restore_reopen() {
     let dir = tempdir().unwrap();
-    let base = create_test_project("item12_lifecycle");
+    let base = canonical_fixture("item12_lifecycle");
     let base_hash = hash_entities(&base);
     let engine = VcsEngine::open_or_init(dir.path(), "item12_lifecycle").unwrap();
     let s1 = engine.save_version(&base, Some("base".into()), None, None).unwrap();
@@ -118,7 +125,7 @@ fn test_media_lifecycle_branch_merge_restore_reopen() {
 #[test]
 fn test_rejected_invalid_media_candidate_preserves_persisted_state() {
     let dir = tempdir().unwrap();
-    let fixture = create_test_project("item12_gate_negative");
+    let fixture = canonical_fixture("item12_gate_negative");
     let engine = VcsEngine::open_or_init(dir.path(), "item12_gate_negative").unwrap();
     engine.save_version(&fixture, Some("base".into()), None, None).unwrap();
     drop(engine);

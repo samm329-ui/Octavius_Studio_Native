@@ -46,10 +46,11 @@ test("weight-face regular pick does not write fontStyle", () => {
 	assert.ok(!regularBlock.includes('onPropertyChange("fontStyle"'), "regular face pick must not clear italic");
 });
 
-test("Elegant preset apply matches its italic preview", () => {
-	const src = read("text-section.tsx");
-	const m = src.match(/label: "Elegant"[\s\S]{0,400}/);
-	assert.ok(m, "Elegant preset found");
-	assert.ok(m[0].includes('cb("fontStyle", "italic")'), "Elegant apply must set italic like its preview");
-	assert.ok(!m[0].includes('cb("fontStyle", "normal")'), "Elegant apply must not set normal against its preview");
+test("Elegant preview and active state include italic, and the preset uses the native command", () => {
+  const src = read("text-section.tsx");
+  const entry = src.match(/label: "Elegant"[^\n]*/)?.[0];
+  assert.ok(entry);
+  assert.ok(entry.includes('fontStyle: "italic"'));
+  assert.ok(entry.includes('d.fontStyle === "italic"'));
+  assert.ok(src.includes('onPropertyChange("quickStyle", preset.label.toLowerCase()'));
 });

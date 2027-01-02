@@ -44,8 +44,9 @@ test("a needsInput tool registers a pending task on the live run", async () => {
 		string,
 		{ execute: (a: unknown) => Promise<ToolResult> }
 	>;
-	// Inject a tool shaped exactly like remove_silence's clarification branch.
-	envelope.remove_silence = {
+	// Exercise registration with an ungated tool. remove_silence is currently
+	// blocked by the task-ownership gate before its executor can run.
+	envelope.test_clarification = {
 		execute: async () =>
 			({
 				ok: false,
@@ -64,16 +65,26 @@ test("a needsInput tool registers a pending task on the live run", async () => {
 		{ execute: (a: unknown) => Promise<ToolResult> }
 	>;
 
-	const res = await wrapped.remove_silence.execute({ clipId: "clip_42" });
+	const res = await wrapped.test_clarification.execute({ clipId: "clip_42" });
 	assert.equal(res.needsInput, true);
 
 	const run = getPendingForRun(getActiveAgentRun()?.id ?? "");
 	assert.ok(run, "a pending task must exist for the live run");
-	assert.equal(run.tool, "remove_silence");
+	assert.equal(run.tool, "test_clarification");
 	assert.deepEqual(run.missing, ["mode"]);
 	assert.deepEqual(run.resolved, { clipId: "clip_42" });
 	endAgentRun("completed");
 	__resetPendingTasksForTests();
+});
+
+test("unqualified silence removal is blocked before execution", async () => {
+	let called = false;
+	const tools = withAgentTaskEnvelope({
+		remove_silence: { execute: async () => { called = true; return {}; } },
+	} as never) as unknown as Record<string, { execute: (a: unknown) => Promise<ToolResult> }>;
+	const result = await tools.remove_silence.execute({});
+	assert.equal(result.ok, false);
+	assert.equal(called, false);
 });
 
 test('"aggressive" resumes the same task with the completed arguments', async () => {

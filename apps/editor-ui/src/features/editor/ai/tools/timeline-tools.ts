@@ -27,16 +27,16 @@ export function buildTimelineTools() {
         const upload = resolveMediaStrict(fileId ?? fileName);
         if (upload.match) {
           const u = upload.match;
-          let res: { success: boolean; error: string | null; clipId?: string | null };
+          let res: { success: boolean; error: string | null; clipId?: string | null; nativeCommitted?: boolean };
           let audioClipId: string | null | undefined;
           if (u.type === "video") {
-            const v = await addVideoWithAudioExtraction(u, trackId, positionMs);
-            res = { success: v.success, error: v.error, clipId: v.videoClipId ?? null };
+            const v = await addVideoWithAudioExtraction(u, trackId, positionMs, undefined, "gapFit", undefined, true);
+            res = { success: v.success, error: v.error, clipId: v.videoClipId ?? null, nativeCommitted: v.nativeCommitted };
             audioClipId = v.audioClipId ?? null;
           } else {
-            res = await addFileToTimeline(u, trackId, positionMs);
+            res = await addFileToTimeline(u, trackId, positionMs, undefined, "gapFit", true);
           }
-          if (!res.success) return { ok: false, error: res.error };
+          if (!res.success) return { ok: false, error: res.error, committed: res.nativeCommitted, clipId: res.clipId };
           return { ok: true, clipId: res.clipId, audioClipId, asset: u.fileName };
         }
         const uploadRes = upload.status === "ambiguous"

@@ -12,6 +12,8 @@ import { loadProjectFromStorage, PROJECT_STORAGE_KEY, saveProjectToStorage } fro
 import { NewProjectDialog } from "../src/features/editor/menu-adoption/dialogs";
 import { acceptProjectName } from "../src/features/editor/project-name-action";
 import { ProjectNameLabel } from "../src/features/editor/project-name-label";
+import { ProjectionTransactions } from "../src/features/editor/bridge/native-projection-transactions";
+import type { ProjectEnvelope } from "../src/features/editor/bridge/native-content-driver";
 
 function withMemoryStorage<T>(run: (storage: Storage) => T): T {
 	const data = new Map<string, string>();
@@ -34,10 +36,15 @@ function withMemoryStorage<T>(run: (storage: Storage) => T): T {
 
 test("accepted names send one trimmed native command", async () => {
 	const native: EditorCommand[] = [];
+	const projection = new ProjectionTransactions<ProjectEnvelope>({
+		read: async () => ({ fence: { epoch: "test", revision: 0 }, project: {} }), apply: () => {}, generation: () => 0,
+		switching: () => false, report: () => {},
+	});
 	let pending: Promise<boolean | null> | null = null;
 	const dispatch = createEditorDispatcher(() => {
 		throw new Error("Content must not execute locally");
 	}, {
+		projection,
 		isShell: () => true, isAuthority: () => true,
 		router: { dispatch: async (command) => { native.push(command); return true; } },
 		reportError: () => undefined,

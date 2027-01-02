@@ -20,6 +20,7 @@ fn make_test_snapshot() -> ExportSnapshot {
         fps: 30.0,
         width: 1920,
         height: 1080,
+        pixel_aspect: None,
         duration_ms: 5000.0,
         start_frame: 0,
         end_frame: 149,
@@ -430,25 +431,21 @@ fn test_evaluation_transition_applies_easing() {
         .find(|c| c.clip_id == "clip-incoming")
         .unwrap();
 
-    // Ease-out means progress > 0.5 at raw midpoint
-    // So outgoing opacity = 1 - eased_progress < 0.5
+    // Paired cross-dissolves use a single Transition node. The evaluator
+    // stamps eased progress on both clips for the node to consume.
     assert!(
-        outgoing.transition_opacity < 0.5,
-        "Ease-out outgoing should have opacity < 0.5, got {}",
-        outgoing.transition_opacity
+        outgoing.transition_progress > 0.5,
+        "Ease-out outgoing progress should exceed 0.5, got {}",
+        outgoing.transition_progress
     );
     assert!(
-        incoming.transition_opacity > 0.5,
-        "Ease-out incoming should have opacity > 0.5, got {}",
-        incoming.transition_opacity
+        incoming.transition_progress > 0.5,
+        "Ease-out incoming progress should exceed 0.5, got {}",
+        incoming.transition_progress
     );
-
-    // Verify they sum to approximately 1.0 (normalized cross-fade)
-    let sum = outgoing.transition_opacity + incoming.transition_opacity;
     assert!(
-        (sum - 1.0).abs() < 0.001,
-        "Transition opacities should sum to 1.0, got {}",
-        sum
+        (outgoing.transition_progress - incoming.transition_progress).abs() < 0.001,
+        "Both clips must carry the same transition progress"
     );
 }
 

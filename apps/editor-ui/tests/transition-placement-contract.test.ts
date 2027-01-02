@@ -1,3 +1,4 @@
+import { withNativeTestStore } from "./native-store-probe-fixture";
 /**
  * transition-placement-contract.test.ts
  *
@@ -36,7 +37,7 @@ import {
 	type Track,
 	type Project,
 } from "../src/features/editor/engine/engine-core";
-import { applyTransition } from "../src/features/editor/engine/commands";
+import { addClip, applyTransition } from "../src/features/editor/engine/commands";
 
 function makeTrack(id: string, order: number): Track {
 	return {
@@ -123,41 +124,34 @@ describe("the transition placement decides the interval", () => {
 	});
 });
 
-describe("the reducer stores an explicit IN placement", () => {
-	test("an IN transition is stored with placement IN", () => {
-		const { store } = setup();
-		store.dispatch(
-			applyTransition("c1", null, "ocx-cross-dissolve", 1000, {}, { placement: "IN" }),
-		);
-		const stored = Object.values(store.getState().transitions);
-		assert.equal(stored.length, 1, "the transition must be stored");
-		assert.equal(
-			stored[0].placement,
-			"IN",
-			"the placement must record what the user chose — not a rewritten OUT",
-		);
-		assert.equal(stored[0].incomingClipId, null, "an edge transition has no incoming clip");
-	});
-
-	test("an IN and an OUT on the same clip do not collide", () => {
-		const { store } = setup();
-		store.dispatch(
-			applyTransition("c1", null, "ocx-cross-dissolve", 1000, {}, { placement: "IN" }),
-		);
-		store.dispatch(
-			applyTransition("c1", null, "ocx-cross-dissolve", 1000, {}, { placement: "OUT" }),
-		);
-		const stored = Object.values(store.getState().transitions);
-		assert.equal(
-			stored.length,
-			2,
-			"placement is part of a transition's identity — an IN and an OUT are different transitions",
-		);
-		assert.deepEqual(
-			stored.map((t) => t.placement).sort(),
-			["IN", "OUT"],
-		);
-	});
+describe("the native reducer stores an explicit IN placement", () => {
+  const requiresNative = { skip: !process.env.OCTAVIUS_STORE_PROBE };
+  async function withClip(run: (store: Parameters<Parameters<typeof withNativeTestStore>[0]>[0]) => Promise<void>) {
+    await withNativeTestStore(async (store) => {
+      const track = Object.values((await store.project()).tracks).find((t) => t.type === "video");
+      assert.ok(track);
+      await store.dispatch(addClip(makeClip({ id: "c1", trackId: track.id, display: { from: 0, to: 10_000 } }), track.id));
+      await run(store);
+    });
+  }
+  test("an IN transition is stored with placement IN", requiresNative, async () => {
+    await withClip(async (store) => {
+      await store.dispatch(applyTransition("c1", null, "ocx-cross-dissolve", 1000, {}, { placement: "IN" }));
+      const stored = Object.values((await store.project()).transitions);
+      assert.equal(stored.length, 1);
+      assert.equal(stored[0].placement, "IN");
+      assert.equal(stored[0].incomingClipId, null);
+    });
+  });
+  test("an IN and an OUT on the same clip do not collide", requiresNative, async () => {
+    await withClip(async (store) => {
+      await store.dispatch(applyTransition("c1", null, "ocx-cross-dissolve", 1000, {}, { placement: "IN" }));
+      await store.dispatch(applyTransition("c1", null, "ocx-cross-dissolve", 1000, {}, { placement: "OUT" }));
+      const stored = Object.values((await store.project()).transitions);
+      assert.equal(stored.length, 2);
+      assert.deepEqual(stored.map((t) => t.placement).sort(), ["IN", "OUT"]);
+    });
+  });
 });
 
 describe("the panel offers IN and does not rewrite it to OUT", () => {

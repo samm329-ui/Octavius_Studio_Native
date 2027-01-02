@@ -142,6 +142,7 @@ fn transition_snapshot(kind: &str, params: HashMap<String, f64>, reverse: bool) 
         fps: FPS,
         width: W,
         height: H,
+        pixel_aspect: None,
         duration_ms: 400.0,
         start_frame: 0,
         end_frame: 11,

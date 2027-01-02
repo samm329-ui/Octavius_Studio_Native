@@ -822,12 +822,15 @@ export function createGatewayModel(
 					const streamStartedAt = Date.now();
 					let slowTimer: ReturnType<typeof setTimeout> | null = null;
 					let capTimer: ReturnType<typeof setTimeout> | null = null;
+					let onAbort: (() => void) | null = null;
 					const settle = () => {
 						settled = true;
 						if (slowTimer != null) clearTimeout(slowTimer);
 						if (capTimer != null) clearTimeout(capTimer);
 						slowTimer = null;
 						capTimer = null;
+						if (onAbort) options.abortSignal?.removeEventListener("abort", onAbort);
+						onAbort = null;
 					};
 					const markProgress = () => {
 						if (firstTokenAt == null) firstTokenAt = Date.now();
@@ -1087,6 +1090,12 @@ export function createGatewayModel(
 						controller.close();
 						return;
 					}
+					// A terminal event can arrive during channel registration.
+					// Do not install timers or an abort listener after settlement.
+					if (settled) {
+						void handle.done.catch(() => undefined);
+						return;
+					}
 					// P0-B: pre-check the SDK abort signal BEFORE attaching the
 					// listener. An already-aborted run never starts timers or
 					// listeners — settle, cancel the native stream, close, return.
@@ -1149,9 +1158,7 @@ export function createGatewayModel(
 							// Consumer already gone — nothing to report to.
 						}
 					}, gatewayHardCapMs);
-					options.abortSignal?.addEventListener(
-						"abort",
-						() => {
+					onAbort = () => {
 							settle();
 							handle.cancel();
 							try {
@@ -1159,9 +1166,8 @@ export function createGatewayModel(
 							} catch {
 								// Already closed by a terminal event — harmless.
 							}
-						},
-						{ once: true },
-					);
+						};
+					options.abortSignal?.addEventListener("abort", onAbort, { once: true });
 					void handle.done.catch((error: unknown) => {
 						settle();
 						try {

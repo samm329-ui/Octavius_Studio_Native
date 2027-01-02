@@ -139,7 +139,7 @@ pub fn changed_slices(cmd: &EditorCommand) -> Vec<String> {
         EditorCommand::EditKeyframe { .. } | EditorCommand::PasteKeyframeTrack { .. }
         | EditorCommand::DuckAudio { .. } => &[SLICE_KEYFRAMES_BY_CLIP],
         EditorCommand::SetSpeedRamp { .. } => &[SLICE_KEYFRAMES_BY_CLIP, SLICE_CLIPS],
-        EditorCommand::FitClipToCanvas { .. } | EditorCommand::ApplyClipAttributes { .. } | EditorCommand::SetClipSpeed { .. } | EditorCommand::UpdateClip { .. } | EditorCommand::SetClipText { .. } => &[SLICE_CLIPS],
+        EditorCommand::FitClipToCanvas { .. } | EditorCommand::ApplyClipAttributes { .. } | EditorCommand::SetClipSpeed { .. } | EditorCommand::UpdateClip { .. } | EditorCommand::SetClipText { .. } | EditorCommand::EditText { .. } => &[SLICE_CLIPS],
         EditorCommand::TrimClip { .. } | EditorCommand::TrimClipEdge { .. } => {
             &[SLICE_CLIPS, SLICE_TRACKS, SLICE_TRANSITIONS]
         }
@@ -456,6 +456,7 @@ pub fn audio_plan_changed(cmd: &EditorCommand) -> bool {
         | Undo
         | Redo => true,
         SetClipText { .. } => false,
+        EditText { .. } => false,
 
         // Unknown/new commands are conservatively structural.
         _ => true,

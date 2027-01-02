@@ -1,0 +1,35 @@
+{
+  "legacy": {
+    "worker_events": {},
+    "completed_after_retry": 0,
+    "discard_reasons": {},
+    "active_seeks": 9,
+    "volume_edits": 17,
+    "sampled_cpu_seconds": {
+      "after_15s/other": 10.281,
+      "after_15s/shell": 74.453,
+      "after_15s/webview": 79.359,
+      "first_15s/other": 1.531,
+      "first_15s/shell": 17.078,
+      "first_15s/webview": 17.094
+    },
+    "endpoint_packets": 7277,
+    "endpoint_discontinuities": 96
+  },
+  "gstreamer": {
+    "worker_events": {},
+    "completed_after_retry": 0,
+    "discard_reasons": {},
+    "active_seeks": 9,
+    "volume_edits": 17,
+    "sampled_cpu_seconds": {
+      "after_15s/shell": 67.453,
+      "after_15s/webview": 72.078,
+      "first_15s/other": 0.109,
+      "first_15s/shell": 16.438,
+      "first_15s/webview": 17.312
+    },
+    "endpoint_packets": 7431,
+    "endpoint_discontinuities": 111
+  }
+}

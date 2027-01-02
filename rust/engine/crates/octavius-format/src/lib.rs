@@ -464,6 +464,36 @@ mod tests {
     use octavius_core::fixtures::create_test_project;
 
     #[test]
+    fn text_edits_survive_project_file_roundtrip() {
+        use octavius_core::commands::{EditorCommand, TextEdit, TextWordTarget};
+        use octavius_core::reducer::{reduce, semantic_text::edit_text, text};
+        use serde_json::json;
+
+        let mut project = octavius_core::model::create_empty_project("Text persistence");
+        let mut track = text::make_text_track(0);
+        track.track_type = octavius_core::model::TrackType::Caption;
+        track.group = octavius_core::model::TrackGroup::Subtitle;
+        let track_id = track.id.clone();
+        assert!(reduce(&mut project, EditorCommand::AddTrack { track }));
+        let mut clip = text::make_text_clip(&track_id, 0.0, true);
+        clip.id = "caption".into();
+        clip.details = json!({"text":"hello world", "words":[
+            {"word":"hello","start":0,"end":500},
+            {"word":"world","start":500,"end":1000}], "futureField":{"keep":true}});
+        assert!(reduce(&mut project, EditorCommand::AddClip { clip, trackId: Some(track_id) }));
+        assert!(edit_text(&mut project, "caption", TextEdit::Properties {
+            patch: json!({"color":"#123456", "fontSize":42}),
+            target: Some(TextWordTarget { expected_text: "hello world".into(),
+                expected_words: vec!["hello".into(), "world".into()], indices: vec![1] }),
+        }));
+        let expected = project.clips["caption"].details.clone();
+        let loaded = decode(&encode_project_file(&project).unwrap()).unwrap();
+        assert_eq!(loaded.project.clips["caption"].details, expected);
+        assert_eq!(expected["wordColors"]["1"], "#123456");
+        assert_eq!(expected["futureField"]["keep"], true);
+    }
+
+    #[test]
     fn bare_project_round_trip() {
         let proj = create_test_project("Roundtrip Test");
         let bytes = encode_project_file(&proj).expect("encode");

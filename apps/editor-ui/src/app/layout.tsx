@@ -1,4 +1,4 @@
-import { Geist_Mono, Inter } from "next/font/google";
+import localFont from "next/font/local";
 import { Toaster } from "@/components/ui/sonner";
 import { baseUrl, createMetadata } from "@/utils/metadata";
 import { QueryProvider } from "@/components/query-provider";
@@ -6,15 +6,19 @@ import { QueryProvider } from "@/components/query-provider";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 
-const geistMono = Geist_Mono({
+// Use the locally installed font files so desktop builds work offline.
+const geistMono = localFont({
+  src: "../../node_modules/next/dist/next-devtools/server/font/geist-mono-latin.woff2",
   variable: "--font-geist-mono",
-  subsets: ["latin"],
+  weight: "100 900",
+  display: "swap",
 });
 
-const inter = Inter({
+const inter = localFont({
+  src: "../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
   variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+  weight: "100 900",
+  display: "swap",
 });
 
 export const metadata = createMetadata({

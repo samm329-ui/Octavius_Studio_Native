@@ -1,0 +1,87 @@
+[
+  {
+    "file": "float16-3s.mkv",
+    "probe": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "exr",
+          "width": 320,
+          "height": 180,
+          "pix_fmt": "gbrpf16le",
+          "color_space": "gbr",
+          "r_frame_rate": "12/1"
+        }
+      ],
+      "format": {
+        "duration": "3.000000",
+        "size": "1976565"
+      }
+    }
+  },
+  {
+    "file": "rgb16-log-60s.mkv",
+    "probe": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "ffv1",
+          "width": 640,
+          "height": 360,
+          "pix_fmt": "gbrp16le",
+          "color_range": "pc",
+          "color_space": "gbr",
+          "r_frame_rate": "24/1"
+        }
+      ],
+      "format": {
+        "duration": "60.000000",
+        "size": "293094765"
+      }
+    }
+  },
+  {
+    "file": "rgb16-raw-5s.nut",
+    "probe": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "rawvideo",
+          "width": 640,
+          "height": 360,
+          "pix_fmt": "rgb48le",
+          "r_frame_rate": "24/1"
+        }
+      ],
+      "format": {
+        "duration": "4.958333",
+        "size": "165892451"
+      }
+    }
+  },
+  {
+    "file": "rgb8-60s.mkv",
+    "probe": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "ffv1",
+          "width": 640,
+          "height": 360,
+          "pix_fmt": "bgr0",
+          "color_range": "pc",
+          "color_space": "gbr",
+          "r_frame_rate": "24/1"
+        }
+      ],
+      "format": {
+        "duration": "60.000000",
+        "size": "142654317"
+      }
+    }
+  }
+]

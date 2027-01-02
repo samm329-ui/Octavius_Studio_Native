@@ -51,6 +51,59 @@ struct Context {
 }
 thread_local! { static CONTEXT: RefCell<Option<Context>> = const { RefCell::new(None) }; }
 
+/// Opt-in cross-process qualification timestamps. Windows QPC is system-wide.
+pub fn pipeline_enabled() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var_os("OCTAVIUS_PIPELINE_TRACE").as_deref() == Some(std::ffi::OsStr::new("1")))
+}
+#[cfg(windows)]
+pub fn pipeline_clock_us() -> Option<u64> {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn QueryPerformanceCounter(value: *mut i64) -> i32;
+        fn QueryPerformanceFrequency(value: *mut i64) -> i32;
+    }
+    static FREQUENCY: std::sync::OnceLock<i64> = std::sync::OnceLock::new();
+    let frequency = *FREQUENCY.get_or_init(|| {
+        let mut value = 0;
+        if unsafe { QueryPerformanceFrequency(&mut value) } != 0 { value } else { 0 }
+    });
+    let mut value = 0;
+    if frequency <= 0 || unsafe { QueryPerformanceCounter(&mut value) } == 0 || value < 0 { return None; }
+    Some(((value as u128 * 1_000_000) / frequency as u128) as u64)
+}
+#[cfg(not(windows))]
+pub fn pipeline_clock_us() -> Option<u64> { None }
+
+pub fn pipeline_event(name: &str, fields: impl FnOnce() -> serde_json::Value) {
+    if !pipeline_enabled() { return; }
+    use std::io::Write;
+    // Separate files prevent interleaved output from the host and worker.
+    static FILE: std::sync::OnceLock<Option<std::sync::Mutex<std::fs::File>>> = std::sync::OnceLock::new();
+    let file = FILE.get_or_init(|| {
+        let dir = std::env::var_os("OCTAVIUS_PIPELINE_TRACE_DIR")?;
+        let path = std::path::PathBuf::from(dir).join(format!("pipeline-{}.jsonl", std::process::id()));
+        std::fs::OpenOptions::new().create_new(true).write(true).open(path).ok().map(std::sync::Mutex::new)
+    });
+    let entry = serde_json::json!({"pipeline_trace":1,"event":name,
+        "qpc_us":pipeline_clock_us(),"pid":std::process::id(),"fields":fields()});
+    if let Some(file) = file {
+        if let Ok(mut file) = file.lock() {
+            let mut line = serde_json::to_vec(&entry).unwrap_or_default();
+            line.push(b'\n');
+            let _ = file.write_all(&line);
+        }
+    } else {
+        eprintln!("{entry}");
+    }
+}
+pub fn pipeline_context() -> Option<serde_json::Value> {
+    if !pipeline_enabled() { return None; }
+    CONTEXT.with(|c| c.borrow().as_ref().map(|v| serde_json::json!({
+        "clip":v.clip,"window":v.window,"revision":v.revision,"seek_serial":v.serial
+    })))
+}
+
 fn enabled() -> bool {
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ENABLED.get_or_init(|| std::env::var_os("OCTAVIUS_AUDIO_STAGE_TRACE").as_deref() == Some(std::ffi::OsStr::new("1")))
@@ -61,7 +114,7 @@ pub struct ContextGuard;
 /// Only the preview preparation worker opens a context. Export and the device
 /// callback never emit these records. Diagnostics are off by default.
 pub fn begin(clip: &str, window: usize, revision: u64, serial: u64) -> Option<ContextGuard> {
-    if !enabled() { return None; }
+    if !enabled() && !pipeline_enabled() { return None; }
     CONTEXT.with(|c| {
         let mut c = c.borrow_mut();
         if c.is_some() { return None; }
@@ -72,9 +125,11 @@ pub fn begin(clip: &str, window: usize, revision: u64, serial: u64) -> Option<Co
 impl Drop for ContextGuard {
     fn drop(&mut self) {
         let context = CONTEXT.with(|c| c.borrow_mut().take());
-        if let Some(c) = context {
+        if let Some(c) = context.filter(|_| enabled()) {
             eprintln!("{}", serde_json::json!({"audio_stage_trace": 1, "clip": c.clip,
                 "window": c.window, "revision": c.revision, "seek_serial": c.serial,
+                "end_unix_ms": std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+                    .ok().map(|d| d.as_secs_f64() * 1000.0),
                 "total_wall_ms": c.origin.elapsed().as_secs_f64() * 1000.0,
                 "stages": c.stages, "details": c.details, "dropped_stages": c.dropped}));
         }
@@ -102,6 +157,7 @@ pub struct Stage {
     child_end: Option<u64>,
 }
 pub fn stage(name: &'static str) -> Option<Stage> {
+    if !enabled() { return None; }
     let offset_ms = CONTEXT.with(|c| c.borrow().as_ref().map(|v| v.origin.elapsed().as_secs_f64() * 1000.0))?;
     Some(Stage { name, start: Instant::now(), offset_ms, thread_start: cpu::thread(), child_start: None, child_end: None })
 }

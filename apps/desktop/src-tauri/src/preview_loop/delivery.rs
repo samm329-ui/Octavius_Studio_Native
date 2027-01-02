@@ -372,11 +372,18 @@ pub(crate) fn delivery_worker_main(
             }
             let sink_started = std::time::Instant::now();
             let present_started = std::time::Instant::now();
+            let present_start_us = if crate::preview_production_diag::enabled() {
+                crate::preview_production_diag::now_us()
+            } else { 0 };
             let result = crate::preview_surface::present_with_trace(&state, &frame, Some(&identity));
+            let present_end_us = if present_start_us != 0 {
+                crate::preview_production_diag::now_us()
+            } else { 0 };
             drop(store);
             crate::preview_production_diag::event("live_present", || serde_json::json!({
                 "generation":identity.generation,"revision":identity.revision,
                 "frame_index":identity.frame_index,"timeline_us":identity.timestamp_us,
+                "present_start_us":present_start_us,"present_end_us":present_end_us,
                 "elapsed_us":present_started.elapsed().as_micros() as u64,
                 "audio_clock_master":state.audio_clock_master.load(Ordering::Relaxed),
                 "audio_drift_valid":state.av_drift_valid.load(Ordering::Relaxed),

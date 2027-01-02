@@ -32,6 +32,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { nativeAiTest } from "./ai-native-fixture";
+import { engineStore } from "../src/features/editor/engine/engine-core";
+import { hydrateFromNativeProject } from "../src/features/editor/bridge/native-authority-hydrate";
 
 import {
 	createNativePersistenceClient,
@@ -200,7 +203,7 @@ test("File Save / Save As / Open Project are enabled and wired (not dead chrome)
 	}
 });
 
-test("Open hydrates locally via LOAD_PROJECT (Rust rejects LoadProject by design)", () => {
+nativeAiTest("Open adopts native project truth without dispatching LoadProject", async (store) => {
 	// octavius_project_load already swapped the native store, so hydration is
 	// TS-local ONLY — routing LOAD_PROJECT through the facade would pointlessly
 	// round-trip a command the Rust reducer declines (reducer.rs: LoadProject
@@ -216,10 +219,7 @@ test("Open hydrates locally via LOAD_PROJECT (Rust rejects LoadProject by design
 		"open must re-adopt Rust truth through the shared hydrate helper",
 	);
 	const hydrate = readFileSync(HYDRATE_SRC, "utf8");
-	assert.ok(
-		hydrate.includes('"LOAD_PROJECT"') || hydrate.includes("LOAD_PROJECT"),
-		"the hydrate helper must replace the local project via LOAD_PROJECT",
-	);
+	assert.ok(hydrate.includes("engineStore.replaceProjection("), "the helper replaces the projection");
 	assert.ok(
 		hydrate.includes("hydrateFromProject("),
 		"the hydrate helper must re-sync the keyframe mirror",
@@ -232,4 +232,8 @@ test("Open hydrates locally via LOAD_PROJECT (Rust rejects LoadProject by design
 		!/engineStore\.dispatch\(\s*\{[^}]*LOAD_PROJECT/.test(src),
 		"open must not hand-roll a second local LOAD_PROJECT leg",
 	);
+	await store.dispatch({ type: "SET_PROJECT_NAME", payload: { name: "Opened native project" } });
+	const project = await store.project();
+	await hydrateFromNativeProject(project as unknown as Record<string, unknown>);
+	assert.equal(engineStore.getState().name, "Opened native project");
 });

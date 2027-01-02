@@ -36,7 +36,7 @@ test("intelligent mask controls invoke native segmentation with normalized point
 	);
 	assert.match(
 		src,
-		/"octavius_mask_segment_frame",\s*\{\s*clipId,\s*maskId:\s*mask\.id,\s*prompts:\s*\(mask\.promptPoints\s*\?\?\s*\[\]\)\.map\(\(p\)\s*=>\s*\(\{\s*type:\s*"point",\s*position:\s*\[p\.x\s*\/\s*cw,\s*p\.y\s*\/\s*ch\],\s*polarity:\s*p\.positive\s*\?\s*"positive"\s*:\s*"negative",\s*\}\)\)/,
+		/"octavius_mask_segment_frame",\s*\{\s*clipId,\s*maskId:\s*mask\.id,\s*timeMs:\s*playheadTime,\s*prompts:\s*\(mask\.promptPoints\s*\?\?\s*\[\]\)\.map\(\(p\)\s*=>\s*\(\{\s*type:\s*"point",\s*position:\s*\[p\.x\s*\/\s*cw,\s*p\.y\s*\/\s*ch\],\s*polarity:\s*p\.positive\s*\?\s*"positive"\s*:\s*"negative",\s*\}\)\)/,
 		"prompts must be canvas-normalized point coordinates carrying polarity",
 	);
 	assert.ok(
@@ -50,7 +50,7 @@ test("intelligent mask controls invoke native segmentation with normalized point
 		"segmentation must run from the generate-matte gesture",
 	);
 	assert.ok(
-		src.includes("res?.contourPoints") && src.includes("res.confidence"),
-		"the native contour and confidence must feed the mask and the status line",
+		src.includes("res?.contourPoints") && src.includes("res.backendId"),
+		"the native contour and backend identity must feed the mask and status line",
 	);
 });

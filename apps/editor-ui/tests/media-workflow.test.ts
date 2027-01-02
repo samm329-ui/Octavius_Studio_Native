@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { nativeAiTest } from "./ai-native-fixture";
 /**
  * media-workflow.test.ts — Octavius Media Workflow v1 (M1–M5).
  *
@@ -376,13 +377,14 @@ test("M3: mirroring maps a probed row; unknown kinds and bad probes refuse", () 
 	);
 });
 
-test("M3: a confirmed acquisition lands in the Agent Browser folder", async () => {
+nativeAiTest("M3: a confirmed acquisition lands in the Agent Browser folder", async (store) => {
 	const ROW_ID = "m3-acquire-lib-1";
 	const SOURCE = "https://example.com/m3-clip";
-	const priorWindow = (globalThis as Record<string, unknown>).window;
-	(globalThis as Record<string, unknown>).window = {
+	const priorWindow = window;
+	const testWindow = {
+		dispatchEvent: () => true,
 		__TAURI_INTERNALS__: {
-			invoke: async (cmd: string) => {
+			invoke: async (cmd: string, args?: unknown) => {
 				if (cmd === "octavius_browser_research_acquire")
 					return {
 						terminal: "imported",
@@ -413,12 +415,13 @@ test("M3: a confirmed acquisition lands in the Agent Browser folder", async () =
 						fps: 30,
 						error: null,
 					};
-				return null;
+				return (priorWindow as any).__TAURI_INTERNALS__.invoke(cmd, args);
 			},
 			transformCallback: () => 1,
 			unregisterCallback: () => {},
 		},
 	};
+	Object.defineProperty(globalThis, "window", { configurable: true, value: testWindow });
 	const { buildMediaWorkflowTools } = await import(
 		"../src/features/editor/ai/tools/media-workflow"
 	);
@@ -450,7 +453,7 @@ test("M3: a confirmed acquisition lands in the Agent Browser folder", async () =
 		"agent-browser",
 		"the mirror must carry the Agent Browser grouping",
 	);
-	(globalThis as Record<string, unknown>).window = priorWindow;
+	Object.defineProperty(globalThis, "window", { configurable: true, value: priorWindow });
 });
 
 // ── M4 ───────────────────────────────────────────────────────────
@@ -490,12 +493,13 @@ test("M4: place refuses assets the libraries do not hold", async () => {
 	(globalThis as Record<string, unknown>).window = priorWindow;
 });
 
-test("M4: place mirrors once, delegates to the existing path, verifies", async () => {
+nativeAiTest("M4: place mirrors once, delegates to the existing path, verifies", async (store) => {
 	const ROW_ID = "m4-lib-image-1";
-	const priorWindow = (globalThis as Record<string, unknown>).window;
-	(globalThis as Record<string, unknown>).window = {
+	const priorWindow = window;
+	const testWindow = {
+		dispatchEvent: () => true,
 		__TAURI_INTERNALS__: {
-			invoke: async (cmd: string) => {
+			invoke: async (cmd: string, args?: unknown) => {
 				if (cmd === "octavius_get_media")
 					return [
 						{
@@ -522,12 +526,13 @@ test("M4: place mirrors once, delegates to the existing path, verifies", async (
 						hash: null,
 						error: null,
 					};
-				return null;
+				return (priorWindow as any).__TAURI_INTERNALS__.invoke(cmd, args);
 			},
 			transformCallback: () => 1,
 			unregisterCallback: () => {},
 		},
 	};
+	Object.defineProperty(globalThis, "window", { configurable: true, value: testWindow });
 	const engine = await import("../src/features/editor/engine");
 	const tracks = Object.values(engine.engineStore.getState().tracks ?? {});
 	const videoTrack = tracks.find((t: any) => t.type === "video") as
@@ -568,7 +573,7 @@ test("M4: place mirrors once, delegates to the existing path, verifies", async (
 	assert.equal(second.ok, true);
 	assert.equal(second.mirrored, false);
 	assert.deepEqual(countRows(), { uploads: 1, assets: 1 });
-	(globalThis as Record<string, unknown>).window = priorWindow;
+	Object.defineProperty(globalThis, "window", { configurable: true, value: priorWindow });
 });
 
 // ── M5: scripted end-to-end chain ─────────────────────────────────
@@ -606,7 +611,7 @@ function m5Presented(): CandidateCard[] {
 	).cards;
 }
 
-test("M5: mixed-outcome chain — import, skip-next, human pause, resume, library, timeline", async () => {
+nativeAiTest("M5: mixed-outcome chain — import, skip-next, human pause, resume, library, timeline", async (store) => {
 	const acquireCalls: Array<{ sourceUrl: string; mediaKind: string }> = [];
 	const acquire = async (input: {
 		sourceUrl: string;
@@ -681,10 +686,11 @@ test("M5: mixed-outcome chain — import, skip-next, human pause, resume, librar
 	);
 
 	// M3: both assets confirm against the native library.
-	const priorWindow = (globalThis as Record<string, unknown>).window;
-	(globalThis as Record<string, unknown>).window = {
+	const priorWindow = window;
+	const testWindow = {
+		dispatchEvent: () => true,
 		__TAURI_INTERNALS__: {
-			invoke: async (cmd: string) => {
+			invoke: async (cmd: string, args?: unknown) => {
 				if (cmd === "octavius_get_media")
 					return [
 						{
@@ -716,12 +722,13 @@ test("M5: mixed-outcome chain — import, skip-next, human pause, resume, librar
 						fps: null,
 						error: null,
 					};
-				return null;
+				return (priorWindow as any).__TAURI_INTERNALS__.invoke(cmd, args);
 			},
 			transformCallback: () => 1,
 			unregisterCallback: () => {},
 		},
 	};
+	Object.defineProperty(globalThis, "window", { configurable: true, value: testWindow });
 	const { confirmLibraryAssets: confirm } = await import(
 		"../src/features/editor/ai/tools/media-workflow"
 	);
@@ -756,7 +763,7 @@ test("M5: mixed-outcome chain — import, skip-next, human pause, resume, librar
 	assert.equal(placed.ok, true, JSON.stringify(placed).slice(0, 300));
 	assert.equal(placed.verified, true);
 	assert.ok(placed.clipId);
-	(globalThis as Record<string, unknown>).window = priorWindow;
+	Object.defineProperty(globalThis, "window", { configurable: true, value: priorWindow });
 });
 
 // ── tool-surface pins ────────────────────────────────────────────

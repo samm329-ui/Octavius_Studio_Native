@@ -172,6 +172,7 @@ fn make_snapshot() -> ExportSnapshot {
         fps: FPS,
         width: W,
         height: H,
+        pixel_aspect: None,
         duration_ms: FRAMES as f64 * 1000.0 / FPS,
         start_frame: 0,
         end_frame: FRAMES - 1,

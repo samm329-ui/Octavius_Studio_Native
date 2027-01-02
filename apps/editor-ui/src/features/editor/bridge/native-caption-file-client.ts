@@ -1,7 +1,15 @@
 import { invokeNative } from "./native-invoke";
 import type { EditorCommand } from "../engine/engine-core";
 import type { RevisionFence } from "./native-content-driver";
-import type { ImportedCue } from "../captions/caption-file-import";
+import type { ImportedCue, ParsedCaptionFile } from "../captions/caption-file-import";
+
+export async function parseCaptionFileNative(content: string): Promise<ParsedCaptionFile> {
+  const pending = invokeNative<ParsedCaptionFile>("octavius_caption_file_parse", { content });
+  if (!pending) throw new Error("Native caption parsing is unavailable.");
+  const result = await pending;
+  if (!result) throw new Error("Native caption parsing is unavailable.");
+  return result;
+}
 
 export interface CaptionImportSpec {
   from: number;

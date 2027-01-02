@@ -5,16 +5,17 @@
  *   → store inspection → Effect Control panel read logic.
  * Run with: node --import tsx --test tests/audio-effect-apply-chain.test.ts
  */
-import { test } from "node:test";
+import { nativeAiTest, settleNativeAiProjection } from "./ai-native-fixture";
+import { dispatchEditorCommand } from "../src/features/editor/bridge/dispatch-facade";
 import assert from "node:assert/strict";
-import { engineStore } from "../src/features/editor/engine/engine-core";
+import { engineStore, createTrack, type EditorCommand } from "../src/features/editor/engine/engine-core";
 import { addClip } from "../src/features/editor/engine/commands";
 import { pickApplyTargetClip } from "../src/features/editor/utils/effect-apply-target";
 import { selectActiveClip, selectSelection } from "../src/features/editor/engine/selectors";
 
-const trackId = Object.keys(engineStore.getState().tracks)[0];
 
-const baseClip = (id: string, type: "video" | "audio") => ({
+
+const baseClip = (id: string, type: "video" | "audio", trackId: string) => ({
   id,
   type,
   trackId,
@@ -32,19 +33,30 @@ const baseClip = (id: string, type: "video" | "audio") => ({
   keyframeIds: [],
 });
 
-function setupPair(tag: string) {
-  const vId = `chain_v_${tag}_${Date.now()}`;
-  const aId = `chain_a_${tag}_${Date.now()}`;
-  engineStore.dispatch(addClip(baseClip(vId, "video") as any, trackId));
-  engineStore.dispatch(addClip(baseClip(aId, "audio") as any, trackId));
+type NativeStore = Parameters<Parameters<typeof import("./native-store-probe-fixture").withNativeTestStore>[0]>[0];
+async function setupPair(store: NativeStore, tag: string) {
+  const vId = `chain_v_${tag}`;
+  const aId = `chain_a_${tag}`;
+  const project = await store.project();
+  const video = Object.values(project.tracks).find(t => t.type === "video")!;
+  const audio = Object.values(project.tracks).find(t => t.type === "audio") ?? createTrack("audio");
+  if (!project.tracks[audio.id]) await store.dispatch({ type: "ADD_TRACK", payload: { track: audio } });
+  await store.dispatch(addClip(baseClip(vId, "video", video.id) as any, video.id));
+  await store.dispatch(addClip(baseClip(aId, "audio", audio.id) as any, audio.id));
+  engineStore.replaceProjection(await store.project());
   return { vId, aId };
 }
 
-test("standalone audio selection: apply targets the audio clip, store records it, panel read finds it", () => {
-  const { aId } = setupPair("solo");
+async function commit(command: EditorCommand) {
+  assert.equal(await dispatchEditorCommand(command), true);
+  await settleNativeAiProjection();
+}
+
+nativeAiTest("standalone audio selection: apply targets the audio clip, store records it, panel read finds it", async (store) => {
+  const { aId } = await setupPair(store, "solo");
 
   // 1. Select ONLY the standalone audio clip.
-  engineStore.dispatch({ type: "SET_SELECTION", payload: { clipIds: [aId] } });
+  await commit({ type: "SET_SELECTION", payload: { clipIds: [aId] } });
 
   let state = engineStore.getState();
   const selection = selectSelection(state);
@@ -60,7 +72,7 @@ test("standalone audio selection: apply targets the audio clip, store records it
   assert.equal(target, aId, "pickApplyTargetClip returns the audio clip id");
 
   // 3. Apply.
-  engineStore.dispatch({
+  await commit({
     type: "APPLY_EFFECT",
     payload: {
       clipId: target!,
@@ -86,10 +98,10 @@ test("standalone audio selection: apply targets the audio clip, store records it
   assert.equal(applied[0].kind, "compressor");
 });
 
-test("linked [video, audio] selection: apply still targets audio, video clip stays clean", () => {
-  const { vId, aId } = setupPair("linked");
+nativeAiTest("linked [video, audio] selection: apply still targets audio, video clip stays clean", async (store) => {
+  const { vId, aId } = await setupPair(store, "linked");
 
-  engineStore.dispatch({ type: "SET_SELECTION", payload: { clipIds: [vId, aId] } });
+  await commit({ type: "SET_SELECTION", payload: { clipIds: [vId, aId] } });
   const state = engineStore.getState();
 
   const target = pickApplyTargetClip({
@@ -100,7 +112,7 @@ test("linked [video, audio] selection: apply still targets audio, video clip sta
   });
   assert.equal(target, aId, "audio preferred over first-selected video");
 
-  engineStore.dispatch({
+  await commit({
     type: "APPLY_EFFECT",
     payload: {
       clipId: target!,
@@ -113,17 +125,17 @@ test("linked [video, audio] selection: apply still targets audio, video clip sta
   assert.equal((after.clips[aId] as any).appliedEffects.length, 1, "audio clip carries the effect");
 });
 
-test("UPDATE_EFFECT on the audio clip mutates the same params the compiler reads", () => {
-  const { aId } = setupPair("param");
-  engineStore.dispatch({ type: "SET_SELECTION", payload: { clipIds: [aId] } });
-  engineStore.dispatch({
+nativeAiTest("UPDATE_EFFECT on the audio clip mutates the same params the compiler reads", async (store) => {
+  const { aId } = await setupPair(store, "param");
+  await commit({ type: "SET_SELECTION", payload: { clipIds: [aId] } });
+  await commit({
     type: "APPLY_EFFECT",
     payload: {
       clipId: aId,
       effect: { id: "gain_test1", kind: "amplify-gain", params: { gainDb: 0 }, enabled: true },
     },
   });
-  engineStore.dispatch({
+  await commit({
     type: "UPDATE_EFFECT",
     payload: { clipId: aId, effectId: "gain_test1", params: { gain: 6 } },
   });

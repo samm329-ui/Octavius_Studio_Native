@@ -21,6 +21,8 @@
  */
 
 import { test } from "node:test";
+import { nativeAiTest, seedNativeAiProject } from "./ai-native-fixture";
+import { createTrack } from "../src/features/editor/engine/engine-core";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -86,20 +88,25 @@ test("outside the shell the batch legs resolve null and issue nothing native", a
 	assert.equal(calls.length, 0, "inert off-shell like every other surface");
 });
 
-test("menu-bar onPaste wraps its ADD_CLIP loop in a native batch", () => {
-	// Static guard (repo site-list idiom): paste builds N clips in a local
-	// beginBatch/endBatch; without a native batch each ADD_CLIP would burn its
-	// own native history entry and undo would peel the paste one clip at a time.
-	const src = readFileSync(
-		join(HERE, "../src/features/editor/menu-bar.tsx"),
-		"utf8",
-	);
-	assert.ok(
-		src.includes("batchBegin") && src.includes("batchEnd"),
-		"menu-bar onPaste must open/close a native batch around its ADD_CLIP loop",
-	);
-	assert.ok(
-		src.includes("batchCancel"),
-		"menu-bar onPaste must cancel (restore) the native batch on failure",
-	);
+test("menu paste uses the native clipboard and hydrates its result", () => {
+  const src = readFileSync(join(HERE, "../src/features/editor/menu-bar.tsx"), "utf8");
+  const start = src.indexOf("onPaste: () => {");
+  assert.ok(start >= 0);
+  const paste = src.slice(start, src.indexOf("onClear: () => {", start));
+  assert.match(paste, /nativeContentRouter\.pasteFromClipboard\(/);
+  assert.match(paste, /hydrateFromNativeProject\(/);
+});
+
+nativeAiTest("native clipboard paste is one undoable operation", async (store) => {
+  const track = createTrack("video");
+  const base = { type: "video", trackId: track.id, name: "Clip",
+    display: { from: 0, to: 1000 }, trim: { from: 0, to: 1000 },
+    transform: { x: 0, y: 0, scaleX: 1, scaleY: 1, rotate: 0, opacity: 1, flipX: false, flipY: false, anchorX: 0.5, anchorY: 0.5 },
+    details: {}, appliedEffects: [], effectIds: [], keyframeIds: [] } as const;
+  await seedNativeAiProject({ tracks: { [track.id]: track }, clips: { a: { ...base, id: "a" }, b: { ...base, id: "b" } } } as never);
+  assert.equal(await store.invoke("octavius_clipboard_copy", { clipIds: ["a", "b"] }), true);
+  assert.equal(await store.invoke("octavius_clipboard_paste", { playheadMs: 2000 }), true);
+  assert.equal(Object.keys((await store.project()).clips).length, 4);
+  assert.equal(await store.invoke("octavius_undo"), true);
+  assert.equal(Object.keys((await store.project()).clips).length, 2);
 });

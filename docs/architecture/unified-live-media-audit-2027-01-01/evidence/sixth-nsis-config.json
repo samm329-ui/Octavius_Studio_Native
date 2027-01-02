@@ -1,0 +1,13 @@
+{
+  "bundle": {
+    "resources": {
+      "gstreamer-runtime/bin/*.exe": null,
+      "gstreamer-runtime/bin/*.dll": null,
+      "gstreamer-runtime/lib/gstreamer-1.0/*.dll": null,
+      "gstreamer-runtime/libexec/gstreamer-1.0/*": null,
+      "qualification-sixth-gst-runtime/bin/*.dll": "./",
+      "qualification-sixth-gst-runtime/lib/gstreamer-1.0/*.dll": "gstreamer-runtime/lib/gstreamer-1.0/",
+      "qualification-sixth-gst-runtime/libexec/gstreamer-1.0/*": "gstreamer-runtime/libexec/gstreamer-1.0/"
+    }
+  }
+}

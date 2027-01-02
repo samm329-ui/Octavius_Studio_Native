@@ -208,7 +208,28 @@ impl Store {
         let previous_changed = self.last_changed.clone();
         let previous_audio_revision = self.audio_revision;
         self.begin_batch();
-        let applied = !commands.is_empty() && commands.into_iter().all(|command| self.dispatch(command));
+        let mut changed = false;
+        let valid = !commands.is_empty() && commands.into_iter().all(|command| {
+            let text_edit = match &command {
+                EditorCommand::EditText { clipId, edit } => Some((clipId.clone(), edit.clone())),
+                _ => None,
+            };
+            if self.dispatch(command) {
+                changed = true;
+                return true;
+            }
+            // A multi-selection may already contain the requested value.
+            // Only validated text no-ops may be skipped. Invalid edits still
+            // reject the entire atomic gesture.
+            if let Some((clip_id, edit)) = text_edit {
+                return matches!(
+                    octavius_core::reducer::semantic_text::edit_text_checked(&mut self.project, &clip_id, edit),
+                    Ok(false)
+                );
+            }
+            false
+        });
+        let applied = valid && changed;
         if applied {
             self.end_batch();
         } else {
@@ -234,7 +255,7 @@ impl Store {
         if self.in_batch() { return Err(StoreError::BatchInProgress); }
         let id = Uuid::new_v4();
         self.edit_scopes.insert(id, crate::dispatch::EditScope {
-            before: self.project.clone(), history: self.history.clone(), last: self.fence(),
+            before: self.project.clone(), history: self.history.clone(), last: self.fence(), changed: false,
         });
         Ok(id)
     }
@@ -250,7 +271,7 @@ impl Store {
         let receipt = self.dispatch_batch_fenced(tx, expected, commands)?;
         if receipt.outcome == ReceiptOutcome::Committed {
             let fence = self.fence();
-            if let Some(s) = self.edit_scopes.get_mut(&scope) { s.last = fence; }
+            if let Some(s) = self.edit_scopes.get_mut(&scope) { s.last = fence; s.changed = true; }
         }
         Ok(receipt)
     }
@@ -266,12 +287,20 @@ impl Store {
             return Err(StoreError::BatchInProgress);
         }
         let Some(scope) = self.edit_scopes.remove(&id) else { return Err(StoreError::BatchInProgress); };
+        // An untouched scope has no history or project state to restore.
+        if !scope.changed { return Ok(None); }
         let actual = self.fence();
         if scope.last != actual {
             return Err(StoreError::StateDiverged { expected: scope.last, actual });
         }
-        if scope.before == self.project { return Ok(None); }
         self.history = scope.history;
+        if scope.before == self.project {
+            // A gesture may return to its starting value after several commits.
+            // Discard its intermediate history entries and publish the new history.
+            self.bump_revision(false);
+            self.last_changed = vec![crate::changed_slices::SLICE_PROJECT.to_string()];
+            return Ok(Some(self.fence()));
+        }
         if commit {
             self.history.push(&scope.before);
             self.bump_revision(false);
@@ -620,6 +649,34 @@ mod tests {
     use super::*;
 
     #[test]
+    fn semantic_text_batch_is_fenced_and_undoable() {
+        use octavius_core::commands::{add_clip, add_track, TextEdit};
+        use octavius_core::model::Track;
+        use serde_json::json;
+        let mut store = Store::new("text transaction");
+        let track: Track = serde_json::from_value(json!({
+            "id":"t","type":"text","group":"text","name":"T","order":0
+        })).unwrap();
+        assert!(store.dispatch(add_track(track)));
+        let mut clip = octavius_core::reducer::text::make_text_clip("t", 0.0, false);
+        clip.id = "c".into();
+        assert!(store.dispatch(add_clip(clip, Some("t".into()))));
+        let before = store.project.clips["c"].details.clone();
+        let base = store.fence();
+        let receipt = store.dispatch_batch_fenced(Uuid::new_v4(), base, vec![
+            EditorCommand::EditText { clipId: "c".into(), edit: TextEdit::Properties {
+                patch: json!({"color":"#123456","boxRadius":9}), target: None,
+            }},
+        ]).unwrap();
+        assert_eq!(receipt.outcome, ReceiptOutcome::Committed);
+        let after = store.project.clips["c"].details.clone();
+        let undone = store.undo_fenced(receipt.result.unwrap()).unwrap();
+        assert_eq!(store.project.clips["c"].details, before);
+        store.redo_fenced(undone).unwrap();
+        assert_eq!(store.project.clips["c"].details, after);
+    }
+
+    #[test]
     fn rejected_gesture_identity_cannot_be_reused_for_a_different_payload() {
         use octavius_core::commands::set_project_name;
         let mut store = Store::new("original");
@@ -829,6 +886,27 @@ mod tests {
         assert!(!store.project.media_assets.iter().any(|a| a.id == "baked"));
         store.redo_fenced(undone).unwrap();
         assert_eq!(store.project.clips["voice"].asset_id.as_deref(), Some("baked"));
+    }
+
+    #[test]
+    fn returning_to_start_restores_history_without_an_extra_undo() {
+        let mut store = Store::new("initial");
+        assert!(store.dispatch(set_project_name("previous")));
+        assert!(store.undo());
+        let depth = store.history.depth();
+        let redo = store.history.redo_depth();
+        let scope = store.begin_edit_scope().unwrap();
+        for name in ["temporary", "initial"] {
+            let base = store.fence();
+            let receipt = store.dispatch_scoped_batch(scope, Uuid::new_v4(), base, vec![set_project_name(name)]).unwrap();
+            assert_eq!(receipt.outcome, ReceiptOutcome::Committed);
+        }
+        assert!(store.finish_edit_scope(scope, true).unwrap().is_some());
+        assert_eq!(store.project.name, "initial");
+        assert_eq!(store.history.depth(), depth);
+        assert_eq!(store.history.redo_depth(), redo);
+        assert!(store.redo());
+        assert_eq!(store.project.name, "previous");
     }
 
     #[test]

@@ -1,0 +1,14 @@
+{
+  "command": "node --import tsx --test --test-concurrency=2",
+  "files": 401,
+  "exit_code": 1,
+  "seconds": 157.11,
+  "cwd": "apps/editor-ui",
+  "discovery": "Node automatic discovery",
+  "tests": 4079,
+  "passed": 3923,
+  "failed": 1,
+  "skipped": 155,
+  "failure": "glow-canonical.test.ts process stopped: esbuild service was stopped",
+  "retry": "ui-glow-retry.log (7 passed)"
+}

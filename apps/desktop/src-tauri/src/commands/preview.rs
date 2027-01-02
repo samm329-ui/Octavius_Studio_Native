@@ -580,6 +580,29 @@ pub(crate) async fn octavius_render_frame(
         "native_wall_ms":std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis()
     }));
     let state = app.state::<AppState>();
+    // Interactive editor overlays need WebView-visible pixels while the native
+    // child is hidden. Render privately so this request cannot supersede a
+    // program seek or advance the playback generation. Share the bounded
+    // inspection gate with export previews to avoid competing readbacks.
+    if reason.as_deref() == Some("editor-overlay-preview") {
+        let project_epoch = state.store.lock().epoch();
+        let epoch = crate::state::StillEpoch {
+            private_project_epoch: Some(project_epoch),
+            generation: state.preview_generation.load(std::sync::atomic::Ordering::Acquire),
+            revision: state.preview_snapshot.revision(),
+            cancel: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        };
+        let app_for_still = app.clone();
+        return tauri::async_runtime::spawn_blocking(move || {
+            let state = app_for_still.state::<AppState>();
+            let _work = state.export_preview_work_gate.try_lock()
+                .ok_or_else(|| RENDER_SUPERSEDED_MESSAGE.to_string())?;
+            state.render_frame_with_cancel(
+                Some(&app_for_still), time_ms, width, height, req_id,
+                reason.as_deref(), still_quality.as_deref(), None, Some(epoch),
+            )
+        }).await.map_err(|error| error.to_string())?;
+    }
     if reason.as_deref() == Some("export-workspace-preview") {
         // Export inspection owns a private still. It must not advance the
         // program generation, cancel a program seek or publish to its stream.

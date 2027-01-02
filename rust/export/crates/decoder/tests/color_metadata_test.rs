@@ -439,7 +439,7 @@ fn image_provider_reports_explicit_still_assumptions() {
 }
 
 #[test]
-fn image_provider_qualifies_only_eight_bit_stills_for_fp16() {
+fn image_provider_qualifies_integer_stills_for_fp16() {
     let dir = &fixtures().dir;
     let path8 = dir.join("still_8bit_fp16.png");
     image::RgbaImage::from_pixel(2, 2, image::Rgba([10, 20, 30, 255]))
@@ -452,9 +452,7 @@ fn image_provider_qualifies_only_eight_bit_stills_for_fp16() {
         "in-process 8-bit still must qualify for the FP16 profile"
     );
 
-    // A 16-bit PNG decoded in-process is not down-converted silently: the
-    // provider reports no qualified precision path so FP16 execution rejects
-    // it explicitly instead of rendering 8-bit data as FP16.
+    // In-process 16-bit PNGs retain their original samples on the canonical path.
     let path16 = dir.join("still_16bit_fp16.png");
     let img16: image::ImageBuffer<image::Rgba<u16>, Vec<u16>> =
         image::ImageBuffer::from_pixel(2, 2, image::Rgba([1000u16, 2000, 3000, 65535]));
@@ -462,8 +460,8 @@ fn image_provider_qualifies_only_eight_bit_stills_for_fp16() {
     let p16 = ImageProvider::open(&path16).expect("open 16-bit still");
     assert_eq!(
         FrameProvider::canonical_source_bits(&p16),
-        None,
-        "16-bit still has no qualified FP16 delivery path"
+        Some(16),
+        "16-bit still retains its qualified source precision"
     );
 }
 

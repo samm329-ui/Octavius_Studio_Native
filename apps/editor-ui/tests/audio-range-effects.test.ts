@@ -21,10 +21,12 @@ import {
   timelineToRange,
   rangeToTimeline,
   setClipRangeEffects,
+  type RangeEffectAttachment,
 } from "../src/features/editor/engine/range-effects";
-import { EngineStore } from "../src/features/editor/engine/engine-core/store";
-import { createEmptyProject } from "../src/features/editor/engine/engine-core/factories";
-import type { Project, Clip } from "../src/features/editor/engine/engine-core/types";
+import { nativeAiTest, seedNativeAiProject, settleNativeAiProjection } from "./ai-native-fixture";
+import { dispatchEditorCommand } from "../src/features/editor/bridge/dispatch-facade";
+import { createTrack, engineStore, type EditorCommand } from "../src/features/editor/engine/engine-core";
+import type { Clip } from "../src/features/editor/engine/engine-core/types";
 
 function baseClip(id: string, from = 1000, to = 6000): Clip {
   return {
@@ -34,7 +36,10 @@ function baseClip(id: string, from = 1000, to = 6000): Clip {
     name: id,
     display: { from, to },
     trim: { from: 0, to: 5000 },
-    transform: {} as any,
+    transform: {
+      x: 0, y: 0, scaleX: 1, scaleY: 1, rotate: 0, opacity: 1,
+      flipX: false, flipY: false, anchorX: 0.5, anchorY: 0.5,
+    },
     details: {},
     appliedEffects: [],
     effectIds: [],
@@ -88,37 +93,32 @@ test("timelineToRange/rangeToTimeline roundtrip", () => {
   assert.equal(back.to, 3000);
 });
 
-test("setClipRangeEffects: full replacement, never merged", () => {
-  const p: Project = createEmptyProject();
-  p.clips["a1"] = baseClip("a1");
-  const store = new EngineStore(p);
-  const dispatch = (cmd: any) => store.dispatch(cmd);
+async function seedRangeClip() {
+  const track = createTrack("audio");
+  await seedNativeAiProject({ tracks: { [track.id]: track }, clips: { a1: { ...baseClip("a1"), trackId: track.id } } });
+}
+async function replaceRanges(effects: RangeEffectAttachment[]) {
+  const commands: EditorCommand[] = [];
+  setClipRangeEffects(command => commands.push(command), engineStore.getState().clips.a1, effects);
+  for (const command of commands) assert.equal(await dispatchEditorCommand(command), true);
+  await settleNativeAiProjection();
+}
 
-  setClipRangeEffects(dispatch, store.getState().clips["a1"], [attachment]);
-  let stored = store.getState().clips["a1"];
-  assert.deepEqual(getClipRangeEffects(stored), [attachment]);
-
-  // Replacement: sending [] clears completely — no residue of rf-1.
-  setClipRangeEffects(dispatch, stored, []);
-  stored = store.getState().clips["a1"];
-  assert.deepEqual(getClipRangeEffects(stored), []);
+nativeAiTest("setClipRangeEffects: full replacement, never merged", async (store) => {
+  await seedRangeClip();
+  await replaceRanges([attachment]);
+  assert.deepEqual(getClipRangeEffects((await store.project()).clips.a1), [attachment]);
+  await replaceRanges([]);
+  assert.deepEqual(getClipRangeEffects((await store.project()).clips.a1), []);
 });
 
-test("setClipRangeEffects: serialization survives a save/reopen simulation", () => {
-  const p: Project = createEmptyProject();
-  p.clips["a1"] = baseClip("a1");
-  const store = new EngineStore(p);
-  const dispatch = (cmd: any) => store.dispatch(cmd);
-
-  setClipRangeEffects(dispatch, store.getState().clips["a1"], [
-    { ...attachment, spectralLowHz: 2000, spectralHighHz: 8000 },
-  ]);
-
-  // Save → reopen: details JSON round-trips through stringify/parse.
-  const revived = JSON.parse(JSON.stringify(store.getState().clips["a1"]));
-  const revivedAttachments = getClipRangeEffects(revived);
-  assert.equal(revivedAttachments.length, 1);
-  assert.equal(revivedAttachments[0].spectralLowHz, 2000);
-  assert.equal(revivedAttachments[0].spectralHighHz, 8000);
-  assert.equal(revivedAttachments[0].kind, "compressor");
+nativeAiTest("setClipRangeEffects: serialization survives a save/reopen simulation", async (store) => {
+  await seedRangeClip();
+  await replaceRanges([{ ...attachment, spectralLowHz: 2000, spectralHighHz: 8000 }]);
+  const revived = JSON.parse(JSON.stringify(await store.project()));
+  const effects = getClipRangeEffects(revived.clips.a1);
+  assert.equal(effects.length, 1);
+  assert.equal(effects[0].spectralLowHz, 2000);
+  assert.equal(effects[0].spectralHighHz, 8000);
+  assert.equal(effects[0].kind, "compressor");
 });

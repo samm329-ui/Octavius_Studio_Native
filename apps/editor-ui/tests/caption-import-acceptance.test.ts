@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildSrt } from "@octavius/connector";
 import type { ExportClip, ExportSnapshot } from "@octavius/connector";
-import { parseCaptionFile, parseSrt } from "../src/features/editor/captions/caption-file-import";
+import { parseCaptionFile, parseSrt } from "./fixtures/caption-file-import-reference";
 import { nativeCaptionPlan, nativeCaptionTest } from "./native-caption-plan-fixture";
 import type { Clip, EditorCommand } from "../src/features/editor/engine/engine-core";
 

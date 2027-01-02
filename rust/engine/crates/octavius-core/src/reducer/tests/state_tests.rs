@@ -8,6 +8,27 @@ use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 
 #[test]
+fn analysis_and_clip_transform_effects_cannot_be_inserted_in_a_chain() {
+    let mut project = create_empty_project("audio chain");
+    project.clips.insert("a".into(), clip("a", 0.0, 1000.0));
+    for kind in ["loudness-meter", "spectrum-analyzer", "time-stretch"] {
+        assert!(!reduce(&mut project, EditorCommand::ApplyEffect {
+            clipId: "a".into(),
+            effect: AppliedEffect {
+                id: kind.into(), kind: kind.into(), params: json!({}), enabled: true,
+            },
+        }));
+    }
+    assert!(project.clips["a"].applied_effects.is_empty());
+    assert!(reduce(&mut project, EditorCommand::ApplyEffect {
+        clipId: "a".into(),
+        effect: AppliedEffect {
+            id: "compressor".into(), kind: "compressor".into(), params: json!({}), enabled: true,
+        },
+    }));
+}
+
+#[test]
 fn effect_moves_preserve_current_instance_data_and_reject_missing_targets() {
     let mut project = create_empty_project("effects");
     project.clips.insert("a".into(), clip("a", 0.0, 1000.0));

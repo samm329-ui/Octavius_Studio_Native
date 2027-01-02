@@ -23,6 +23,7 @@ interface TransformSectionProps {
   clipId: string;
   clip: any;
   onTransformChange: (property: string, value: number) => void;
+  onUniformScaleChange?: (percent: number) => void;
   onPropertyChange: (property: string, value: any) => void;
 }
 
@@ -182,6 +183,7 @@ export const TransformSection: React.FC<TransformSectionProps> = ({
   clipId,
   clip,
   onTransformChange,
+  onUniformScaleChange,
   onPropertyChange,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -278,6 +280,10 @@ export const TransformSection: React.FC<TransformSectionProps> = ({
             unit="%"
             currentTimeMs={currentTimeMsValue}
             onChange={(v) => {
+              if (onUniformScaleChange) {
+                onUniformScaleChange(v);
+                return;
+              }
               const scaleFactor = v / 100;
               onTransformChange("scaleX", scaleFactor);
               onTransformChange("scaleY", scaleFactor);

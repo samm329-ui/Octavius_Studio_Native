@@ -1,0 +1,4 @@
+{"at":"2027-01-02T03:47:58.319Z","event":"start","control":true,"transport":{"sequence":2,"playing":false,"playhead_ms":1000,"playback_rate":1,"loop_enabled":false,"loop_in_ms":0,"loop_out_ms":0}}
+{"at":"2027-01-02T03:48:02.025Z","event":"loopback_started"}
+{"at":"2027-01-02T03:48:17.441Z","event":"first_new_frame","observed_ms":null}
+{"at":"2027-01-02T03:48:17.441Z","event":"first_sink_presented","observed_ms":null}

@@ -1,0 +1,86 @@
+[
+  {
+    "repetition": 1,
+    "mode": "legacy-untraced",
+    "exit_code": 0,
+    "wall_seconds": 83.859
+  },
+  {
+    "repetition": 1,
+    "mode": "legacy-pipeline",
+    "exit_code": 0,
+    "wall_seconds": 71.125
+  },
+  {
+    "repetition": 1,
+    "mode": "legacy-resources",
+    "exit_code": 0,
+    "wall_seconds": 71.5
+  },
+  {
+    "repetition": 1,
+    "mode": "decode",
+    "exit_code": 0,
+    "wall_seconds": 72.203
+  },
+  {
+    "repetition": 1,
+    "mode": "publish",
+    "exit_code": 0,
+    "wall_seconds": 74.75
+  },
+  {
+    "repetition": 1,
+    "mode": "both",
+    "exit_code": 0,
+    "wall_seconds": 73.703
+  },
+  {
+    "repetition": 1,
+    "mode": "gstreamer",
+    "exit_code": 0,
+    "wall_seconds": 73.563
+  },
+  {
+    "repetition": 2,
+    "mode": "gstreamer",
+    "exit_code": 0,
+    "wall_seconds": 71.797
+  },
+  {
+    "repetition": 2,
+    "mode": "both",
+    "exit_code": 0,
+    "wall_seconds": 72.219
+  },
+  {
+    "repetition": 2,
+    "mode": "publish",
+    "exit_code": 0,
+    "wall_seconds": 72.703
+  },
+  {
+    "repetition": 2,
+    "mode": "decode",
+    "exit_code": 0,
+    "wall_seconds": 71.938
+  },
+  {
+    "repetition": 2,
+    "mode": "legacy-resources",
+    "exit_code": 0,
+    "wall_seconds": 73.39
+  },
+  {
+    "repetition": 2,
+    "mode": "legacy-pipeline",
+    "exit_code": 0,
+    "wall_seconds": 71.719
+  },
+  {
+    "repetition": 2,
+    "mode": "legacy-untraced",
+    "exit_code": 0,
+    "wall_seconds": 71.875
+  }
+]

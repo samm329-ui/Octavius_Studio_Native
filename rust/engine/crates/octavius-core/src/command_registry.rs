@@ -245,7 +245,7 @@ const fn test_only(wire: &'static str, reducer: &'static str, mutation: &'static
 }
 
 /// Complete manifest of all `EditorCommand` variants.
-pub const COMMAND_REGISTRY: [CommandCapability; 143] = [
+pub const COMMAND_REGISTRY: [CommandCapability; 144] = [
     cap(
         "LOAD_PROJECT",
         Reachability::Reachable,
@@ -294,6 +294,7 @@ pub const COMMAND_REGISTRY: [CommandCapability; 143] = [
     ts_content("TOGGLE_EFFECT", "reducer::effects", "EffectToggle").identity(IdentityPolicy::Preserve),
     ts_content("MOVE_EFFECT", "reducer::effects", "EffectMove").identity(IdentityPolicy::Preserve),
     ts_content("SET_CLIP_TEXT", "reducer::text", "TextReplace").identity(IdentityPolicy::Preserve),
+    ts_content("EDIT_TEXT", "reducer::semantic_text", "TextEdit").identity(IdentityPolicy::Preserve),
     ts_content("SET_ADJUSTMENT", "reducer::effects", "AdjustmentSet").identity(IdentityPolicy::CreateAndDelete),
     ts_content("APPLY_TRANSITION", "reducer::transitions", "TransitionApply").identity(IdentityPolicy::Create),
     ts_content("REMOVE_TRANSITION", "reducer::transitions", "TransitionRemove").identity(IdentityPolicy::Delete),
@@ -465,6 +466,7 @@ pub const fn command_wire_name(cmd: &EditorCommand) -> &'static str {
         EditorCommand::ToggleEffect { .. } => "TOGGLE_EFFECT",
         EditorCommand::MoveEffect { .. } => "MOVE_EFFECT",
         EditorCommand::SetClipText { .. } => "SET_CLIP_TEXT",
+        EditorCommand::EditText { .. } => "EDIT_TEXT",
         EditorCommand::SetAdjustment { .. } => "SET_ADJUSTMENT",
         EditorCommand::ApplyTransition { .. } => "APPLY_TRANSITION",
         EditorCommand::RemoveTransition { .. } => "REMOVE_TRANSITION",
@@ -591,7 +593,7 @@ mod tests {
 
     #[test]
     fn registry_covers_all_commands_uniquely_and_validates_reachable() {
-        assert_eq!(COMMAND_REGISTRY.len(), 143);
+        assert_eq!(COMMAND_REGISTRY.len(), 144);
         let mut wires = HashSet::new();
         for entry in &COMMAND_REGISTRY {
             assert!(wires.insert(entry.wire), "duplicate wire {}", entry.wire);
@@ -705,7 +707,7 @@ mod tests {
         assert_eq!(entry("REMOVE_SOURCE_MARKER").identity, IdentityPolicy::Delete);
         assert_eq!(entry("EFFECT_PASTE").identity, IdentityPolicy::Create);
         // Every entry has a defined policy by construction (non-optional fields).
-        assert_eq!(COMMAND_REGISTRY.len(), 143);
+        assert_eq!(COMMAND_REGISTRY.len(), 144);
     }
 
     /// PA-12 completion: all commands carry one recorded identity decision.
@@ -750,6 +752,7 @@ mod tests {
             ("REMOVE_EFFECT", Delete),
             ("MOVE_EFFECT", Preserve),
             ("SET_CLIP_TEXT", Preserve),
+            ("EDIT_TEXT", Preserve),
             ("SET_ADJUSTMENT", CreateAndDelete),
             ("UPDATE_EFFECT", Preserve),
             ("UPDATE_EFFECT_AT", Preserve),

@@ -3185,6 +3185,53 @@ impl Drop for GStreamerVideoProvider {
 #[cfg(test)]
 mod tests {
     #[test]
+    #[ignore = "requires OCTAVIUS_TEST_GST_RGB8 and D3D11 GStreamer elements"]
+    fn rgb8_full_range_d3d11_preserves_channels() {
+        use super::*;
+        gstreamer::init().unwrap();
+        let path = std::env::var_os("OCTAVIUS_TEST_GST_RGB8").expect("RGB8 fixture path");
+        let guard = acquire_gst_window_guard(true).unwrap();
+        let window = build_window_path(Path::new(&path), 64, 64, 0.0, "rgb8-gpu", 1,
+            true, 24.0, StreamPixelFormat::Rgba8, guard, None, None)
+            .expect("explicit D3D11 conversion pipeline");
+        let deadline = Instant::now() + Duration::from_secs(10);
+        let frame = loop {
+            if let Some(frame) = window.queue.take_for("rgb8-gpu", 1, 0.0, 1000.0 / 24.0, false) {
+                break Some(frame);
+            }
+            if Instant::now() >= deadline || window.dead.load(Ordering::Acquire) {
+                break None;
+            }
+            thread::sleep(Duration::from_millis(10));
+        };
+        window.close();
+        let frame = frame.expect("D3D11 frame");
+        for pixel in frame.data.chunks_exact(4) {
+            assert!(pixel[0].abs_diff(21) <= 1 && pixel[1].abs_diff(93) <= 1
+                && pixel[2].abs_diff(201) <= 1, "unexpected D3D11 RGB pixel {pixel:?}");
+        }
+    }
+
+    #[test]
+    #[ignore = "requires OCTAVIUS_TEST_GST_RGB8 and a working GStreamer installation"]
+    fn rgb8_full_range_reaches_canonical_frame() {
+        use super::*;
+        use crate::FrameProvider;
+        let path = std::env::var_os("OCTAVIUS_TEST_GST_RGB8").expect("RGB8 fixture path");
+        let provider = GStreamerVideoProvider::open_blocking_with_timeout(
+            Path::new(&path), Duration::from_secs(15)).unwrap();
+        let raw = provider.get_frame(0.0).unwrap();
+        assert!(!raw.synthetic);
+        for pixel in raw.data.chunks_exact(4) {
+            assert!(pixel[0].abs_diff(21) <= 1 && pixel[1].abs_diff(93) <= 1
+                && pixel[2].abs_diff(201) <= 1, "unexpected RGB pixel {pixel:?}");
+        }
+        let color = provider.decoded_color();
+        assert_eq!(crate::frame::unsupported_source_matrix(&color), None);
+        provider.get_canonical_frame(0.0).expect("RGB8 canonical conversion");
+    }
+
+    #[test]
     #[ignore = "requires OCTAVIUS_TEST_GST_MEDIA and a working GStreamer installation"]
     fn repeated_still_cancellation_then_success() {
         use super::*;

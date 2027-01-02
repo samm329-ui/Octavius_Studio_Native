@@ -1,0 +1,108 @@
+{
+  "reader": "gstreamer",
+  "playback_start_qpc_us": 235179533737,
+  "playback_valid": true,
+  "desktop": {
+    "samples": 63,
+    "first_new_frame_ms": 1175.1145999999999,
+    "first_playhead_ms": 19204.8077,
+    "last_playhead_ms": 31207.9888,
+    "peak_tree_private_bytes": 1109544960,
+    "sampled_tree_cpu_seconds": 162.14,
+    "device_underrun_frames": 0,
+    "first_nonzero_ns": 19811700,
+    "valid_audio_clock_samples": 28,
+    "valid_drift_samples": 30,
+    "max_valid_drift_us": 14959,
+    "ready_windows_last": 16,
+    "render_underruns_last": 38,
+    "preview_fps_last": 29.411,
+    "graph_warnings": 0,
+    "graph_creations": 0,
+    "module_sampling_errors": 0,
+    "shell_libav_seen": false
+  },
+  "sampled_underrun_counter_first": 30,
+  "sampled_underrun_counter_last": 38,
+  "sampled_underrun_delta": 8,
+  "decode_wall_ms": {
+    "count": 0
+  },
+  "replay_lateness_ms": {
+    "count": 0
+  },
+  "resource_samples": 0,
+  "sample_span_ms": {
+    "count": 0
+  },
+  "sample_interval_ms": {
+    "count": 0
+  },
+  "commit_bytes": {
+    "count": 0
+  },
+  "available_bytes": {
+    "count": 0
+  },
+  "disk_read_seconds": {
+    "count": 0
+  },
+  "disk_queue": {
+    "count": 0
+  },
+  "thread_switches_sec": {
+    "count": 0
+  },
+  "sampled_cpu_seconds": 0,
+  "cpu_by_process": [],
+  "top_threads": [],
+  "gpu_engine_util_by_type": {},
+  "pages_input_sec": {
+    "count": 0
+  },
+  "page_faults_sec": {
+    "count": 0
+  },
+  "write_wall_ms": {
+    "count": 0
+  },
+  "write_thread_cpu_ms": {
+    "count": 0
+  },
+  "write_bytes": {
+    "count": 0
+  },
+  "stage_counts": {},
+  "stage_pairs_in_window": {
+    "decode_start": {
+      "paired_in_window": 0,
+      "start_only_in_window": 0,
+      "finish_only_in_window": 0
+    },
+    "replay_decode_start": {
+      "paired_in_window": 0,
+      "start_only_in_window": 0,
+      "finish_only_in_window": 0
+    },
+    "shared_memory_write_start": {
+      "paired_in_window": 0,
+      "start_only_in_window": 0,
+      "finish_only_in_window": 0
+    }
+  },
+  "request_matching_in_window": {
+    "submitted": 0,
+    "received": 0,
+    "submit_only": 0,
+    "receive_only": 0
+  },
+  "underrun_frames": 0,
+  "bursts": [],
+  "largest_burst_timelines": [],
+  "limitations": [
+    "Resource counters are sampled and can miss short bursts.",
+    "Thread state is a snapshot, not cumulative ready time. WPR was unavailable.",
+    "Replay runs add a separate load to legacy playback and do not exactly reproduce the native worker lifecycle.",
+    "Nearby resource samples do not establish causation."
+  ]
+}

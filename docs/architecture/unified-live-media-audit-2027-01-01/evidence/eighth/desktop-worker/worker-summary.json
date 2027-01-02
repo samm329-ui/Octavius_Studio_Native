@@ -1,0 +1,27 @@
+{
+  "legacy": {
+    "worker_events": {},
+    "completed_after_retry": 0,
+    "discard_reasons": {},
+    "active_seeks": 9,
+    "volume_edits": 17,
+    "endpoint_packets": 7592,
+    "endpoint_discontinuities": 94
+  },
+  "gstreamer": {
+    "worker_events": {
+      "started": 13,
+      "discarded": 12,
+      "completed": 178
+    },
+    "completed_after_retry": 0,
+    "discard_reasons": {
+      "worker request cancelled": 11,
+      "qualification worker termination": 1
+    },
+    "active_seeks": 9,
+    "volume_edits": 17,
+    "endpoint_packets": 7000,
+    "endpoint_discontinuities": 91
+  }
+}

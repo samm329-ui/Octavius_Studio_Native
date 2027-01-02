@@ -6,19 +6,23 @@ import { prepareMediaDrop } from "../src/features/editor/timeline/timeline-media
 import { placeMediaDrop } from "../src/store/upload-store";
 import { loadProjectFromStorage, PROJECT_STORAGE_KEY, saveProjectToStorage } from "../src/features/editor/layout/editor-storage";
 import { createExportSnapshot } from "../src/features/editor/render/export/snapshot";
+import { nativeAiTest, settleNativeAiProjection } from "./ai-native-fixture";
+import type { Project } from "../src/features/editor/engine/engine-core";
 
-function prepareMatteDrop(color: unknown, detailsColor?: unknown) {
-  const project = createEmptyProject();
-  engineStore.dispatch({ type: "LOAD_PROJECT", payload: { project } } as any);
+function prepareMatteDrop(color: unknown, detailsColor?: unknown, project: Project = createEmptyProject()) {
   const track = Object.values(project.tracks).find((candidate) => candidate.type === "video")!;
   const lane = {
     dataset: { trackId: track.id },
+    getBoundingClientRect: () => ({ top: 0, bottom: 100, left: 0, right: 1000 }),
     closest: (selector: string) => selector === "[data-track-id]" ? lane : null,
     getAttribute: () => null,
   } as any;
   const errors: string[] = [];
   const result = prepareMediaDrop({
-    e: { clientX: 100, clientY: 100, target: lane, currentTarget: { querySelector: () => null } } as any,
+    e: { clientX: 100, clientY: 100, target: lane, currentTarget: {
+      getBoundingClientRect: () => ({ top: 0, bottom: 1000, left: 0, right: 1000 }),
+      querySelector: () => null,
+    } } as any,
     dragData: {
       kind: "media", type: "colormatte", id: "matte-asset", name: "Color Matte",
       src: "data:image/png;base64,AA==", duration: 5, width: 1920, height: 1080,
@@ -37,15 +41,13 @@ function prepareMatteDrop(color: unknown, detailsColor?: unknown) {
   return { result, errors };
 }
 
-test("Color Matte color survives drag preparation, clip placement, save and reload", async () => {
-  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
-  Object.defineProperty(globalThis, "window", { configurable: true, value: { dispatchEvent: () => true } });
-  try {
-  const { result, errors } = prepareMatteDrop("#3B82F6");
+nativeAiTest("Color Matte color survives drag preparation, clip placement, save and reload", async () => {
+  const { result, errors } = prepareMatteDrop("#3B82F6", undefined, engineStore.getState());
   assert.deepEqual(errors, []);
   assert.equal(result.mockUpload?.color, "#3B82F6");
   const placed = await placeMediaDrop({ upload: result.mockUpload!, targetTrackId: result.effectiveTargetTrackId! });
   assert.equal(placed.success, true, placed.error ?? "placement failed");
+  await settleNativeAiProjection();
   const clip = Object.values(engineStore.getState().clips).find((candidate) => candidate.assetId === "matte-asset");
   assert.ok(clip);
   assert.equal(clip.details.color, "#3B82F6");
@@ -65,10 +67,6 @@ test("Color Matte color survives drag preparation, clip placement, save and relo
   } finally {
     if (original) Object.defineProperty(globalThis, "localStorage", original);
     else delete (globalThis as { localStorage?: Storage }).localStorage;
-  }
-  } finally {
-    if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
-    else delete (globalThis as { window?: Window }).window;
   }
 });
 

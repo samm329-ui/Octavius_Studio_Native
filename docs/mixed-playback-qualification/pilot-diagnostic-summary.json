@@ -1,0 +1,578 @@
+{
+  "event_counts": {
+    "clock_anchor": 1,
+    "startup": 18,
+    "ipc_enter": 11,
+    "request_admitted": 8,
+    "scheduler_enqueue": 8,
+    "scheduler_start": 8,
+    "preview_gpu_budget": 60,
+    "preview_gpu_device": 1,
+    "render_begin": 8,
+    "scheduler_complete": 8,
+    "ipc_complete": 8,
+    "render_live_underrun": 1132,
+    "live_render": 447,
+    "native_gpu_sample": 75,
+    "live_present": 445,
+    "snapshot_ready": 5,
+    "peek_begin": 4,
+    "peek_hit": 1,
+    "raster_complete": 5,
+    "cancel_checkpoint": 4,
+    "peek_miss": 3,
+    "still_submit": 3,
+    "decoder_start": 3,
+    "still_wait_complete": 3,
+    "fetch_failures": 3,
+    "decoder_end": 3,
+    "still_present": 1
+  },
+  "first_events": {
+    "clock_anchor": {
+      "event": "clock_anchor",
+      "mono_us": 0,
+      "wall_ms": 1798877090632
+    },
+    "startup": {
+      "dropped_events": 0,
+      "event": "startup",
+      "fields": {
+        "elapsed_ms": 1,
+        "stage": "process-entry"
+      },
+      "mono_us": 140,
+      "qpc_us": null
+    },
+    "ipc_enter": {
+      "dropped_events": 0,
+      "event": "ipc_enter",
+      "fields": {
+        "frontend_ipc_epoch_ms": 1798877104313.6,
+        "frontend_request_epoch_ms": 1798877104313.6,
+        "native_wall_ms": 1798877104345,
+        "reason": "manual",
+        "request_id": 1,
+        "timeline_ms": 0.0
+      },
+      "mono_us": 13712823,
+      "qpc_us": null
+    },
+    "request_admitted": {
+      "dropped_events": 0,
+      "event": "request_admitted",
+      "fields": {
+        "generation": 6,
+        "request_id": 1,
+        "revision": 2,
+        "timeline_ms": 0.0
+      },
+      "mono_us": 13712917,
+      "qpc_us": null
+    },
+    "scheduler_enqueue": {
+      "dropped_events": 0,
+      "event": "scheduler_enqueue",
+      "fields": {
+        "generation": 6,
+        "job_id": 1,
+        "revision": 2,
+        "timeline_ms": 0.0
+      },
+      "mono_us": 13712934,
+      "qpc_us": null
+    },
+    "scheduler_start": {
+      "dropped_events": 0,
+      "event": "scheduler_start",
+      "fields": {
+        "generation": 6,
+        "job_id": 1,
+        "queue_wait_us": 101,
+        "revision": 2
+      },
+      "mono_us": 13713038,
+      "qpc_us": null
+    },
+    "preview_gpu_budget": {
+      "dropped_events": 0,
+      "event": "preview_gpu_budget",
+      "fields": {
+        "admitted": 0,
+        "deferred": 0,
+        "in_flight": 0,
+        "limit": 3,
+        "peak": 0
+      },
+      "mono_us": 13713079,
+      "qpc_us": null
+    },
+    "preview_gpu_device": {
+      "dropped_events": 0,
+      "event": "preview_gpu_device",
+      "fields": {
+        "adapter": "NVIDIA GeForce GTX 1650",
+        "backend": "Vulkan",
+        "device_generation": 1,
+        "device_type": "DiscreteGpu",
+        "max_in_flight": 3,
+        "timestamp_query": false
+      },
+      "mono_us": 13713383,
+      "qpc_us": null
+    },
+    "render_begin": {
+      "dropped_events": 0,
+      "event": "render_begin",
+      "fields": {
+        "generation": 6,
+        "reason": "manual",
+        "request_id": 1,
+        "revision": 2,
+        "timeline_ms": 0.0
+      },
+      "mono_us": 13713752,
+      "qpc_us": null
+    },
+    "scheduler_complete": {
+      "dropped_events": 0,
+      "event": "scheduler_complete",
+      "fields": {
+        "cancelled": false,
+        "error": "preview snapshot unavailable: no render state has been built yet",
+        "execution_us": 34946,
+        "generation": 6,
+        "job_id": 1,
+        "revision": 2
+      },
+      "mono_us": 13747990,
+      "qpc_us": null
+    },
+    "ipc_complete": {
+      "dropped_events": 0,
+      "event": "ipc_complete",
+      "fields": {
+        "elapsed_us": 35309,
+        "generation": 6,
+        "outcome": "preview snapshot unavailable: no render state has been built yet",
+        "request_id": 1,
+        "revision": 2
+      },
+      "mono_us": 13748117,
+      "qpc_us": null
+    },
+    "render_live_underrun": {
+      "dropped_events": 0,
+      "event": "render_live_underrun",
+      "fields": {
+        "count": 3,
+        "frame": 198,
+        "generation": 13,
+        "sequence": 4,
+        "stage": "composite",
+        "time_us": 6600000
+      },
+      "mono_us": 21355614,
+      "qpc_us": null
+    },
+    "live_render": {
+      "dropped_events": 0,
+      "event": "live_render",
+      "fields": {
+        "frame_index": 356,
+        "full_raster_qualification": false,
+        "generation": 16,
+        "raster_scale": 0.37037037037037035,
+        "revision": 3,
+        "scene_timing": {
+          "alloc_us": 285,
+          "backend": "Gpu",
+          "composite_us": 7765,
+          "convert_us": 0,
+          "decode_us": 3943,
+          "effects_us": 0,
+          "eval_us": 7470,
+          "fetch_only_us": 1997,
+          "frame_total_us": 23814,
+          "grading_us": 0,
+          "graph_build_us": 65,
+          "internal_height": 400,
+          "internal_width": 711,
+          "other_us": 1651,
+          "output_height": 400,
+          "output_width": 711,
+          "project_to_state_us": 0,
+          "readback_us": 0,
+          "rendered_clips": 1,
+          "scale_us": 0,
+          "submit_us": 0,
+          "transition_us": 0,
+          "upload_us": 1334,
+          "visible_clips": 1
+        },
+        "timeline_ms": 11866.666666666666
+      },
+      "mono_us": 29623860,
+      "qpc_us": null
+    },
+    "native_gpu_sample": {
+      "dropped_events": 0,
+      "event": "native_gpu_sample",
+      "fields": {
+        "calibrated": false,
+        "context_id": 1,
+        "device_generation": 1,
+        "elapsed_us": 2230,
+        "frame_index": 356,
+        "generation": 16,
+        "gpu_ns": null,
+        "pending_upload_gpu_timed": false,
+        "revision": 3,
+        "stage": "surface_acquire",
+        "timestamp_us": 11866667
+      },
+      "mono_us": 29638397,
+      "qpc_us": null
+    },
+    "live_present": {
+      "dropped_events": 0,
+      "event": "live_present",
+      "fields": {
+        "audio_clock_master": false,
+        "audio_drift_us": 0,
+        "audio_drift_valid": false,
+        "decision": "Present",
+        "elapsed_us": 19630,
+        "frame_index": 356,
+        "generation": 16,
+        "outcome": "Ok(Presented)",
+        "present_end_us": 29655636,
+        "present_start_us": 29636046,
+        "publication_age_us": 5031,
+        "revision": 3,
+        "ring_dropped_total": 0,
+        "ring_published_total": 1,
+        "timeline_us": 11866667
+      },
+      "mono_us": 29655664,
+      "qpc_us": null
+    },
+    "snapshot_ready": {
+      "dropped_events": 0,
+      "event": "snapshot_ready",
+      "fields": {
+        "complete": true,
+        "generation": 21,
+        "project_active": [
+          {
+            "from": 0.0,
+            "id": "clip-774",
+            "to": 25000.0,
+            "track": "A2"
+          },
+          {
+            "from": 0.0,
+            "id": "clip-1062",
+            "to": 25000.0,
+            "track": "A4"
+          },
+          {
+            "from": 0.0,
+            "id": "clip-630",
+            "to": 25000.0,
+            "track": "A1"
+          },
+          {
+            "from": 0.0,
+            "id": "clip-918",
+            "to": 25000.0,
+            "track": "A3"
+          },
+          {
+            "from": 10000.0,
+            "id": "clip-1",
+            "to": 20000.0,
+            "track": "V1"
+          }
+        ],
+        "project_clip_count": 1206,
+        "project_epoch": "59bac852-3b7d-4273-80d7-d0001dbba7f1",
+        "request_id": 6,
+        "revision": 3,
+        "snapshot_revision": 3,
+        "snapshot_us": 18,
+        "state_active": [
+          {
+            "from": 0.0,
+            "id": "clip-1062",
+            "to": 25000.0,
+            "track": "A4"
+          },
+          {
+            "from": 0.0,
+            "id": "clip-630",
+            "to": 25000.0,
+            "track": "A1"
+          },
+          {
+            "from": 0.0,
+            "id": "clip-774",
+            "to": 25000.0,
+            "track": "A2"
+          },
+          {
+            "from": 0.0,
+            "id": "clip-918",
+            "to": 25000.0,
+            "track": "A3"
+          },
+          {
+            "from": 10000.0,
+            "id": "clip-1",
+            "to": 20000.0,
+            "track": "V1"
+          }
+        ],
+        "state_clip_count": 1206,
+        "time_ms": 18973.4268
+      },
+      "mono_us": 39913258,
+      "qpc_us": null
+    },
+    "peek_begin": {
+      "dropped_events": 0,
+      "event": "peek_begin",
+      "fields": {
+        "acquisition_id": 1,
+        "cancelled": false,
+        "canonical": false,
+        "detail": null,
+        "generation": 21,
+        "parent_render_request_id": 6,
+        "request_id": 0,
+        "revision": 3,
+        "source_fingerprint": 2235902860509381634,
+        "source_ms": 8973.426800000001,
+        "still_request_id": 0
+      },
+      "mono_us": 39920625,
+      "qpc_us": null
+    },
+    "peek_hit": {
+      "dropped_events": 0,
+      "event": "peek_hit",
+      "fields": {
+        "acquisition_id": 1,
+        "cancelled": false,
+        "canonical": false,
+        "detail": {
+          "pts_ms": 8960.0,
+          "synthetic": false
+        },
+        "generation": 21,
+        "parent_render_request_id": 6,
+        "request_id": 0,
+        "revision": 3,
+        "source_fingerprint": 2235902860509381634,
+        "source_ms": 8973.426800000001,
+        "still_request_id": 0
+      },
+      "mono_us": 39921672,
+      "qpc_us": null
+    },
+    "raster_complete": {
+      "dropped_events": 0,
+      "event": "raster_complete",
+      "fields": {
+        "elapsed_us": 56045,
+        "generation": 21,
+        "project_epoch": "59bac852-3b7d-4273-80d7-d0001dbba7f1",
+        "request_id": 6,
+        "revision": 3,
+        "scene_timing": null,
+        "success": true
+      },
+      "mono_us": 39971705,
+      "qpc_us": null
+    },
+    "cancel_checkpoint": {
+      "dropped_events": 0,
+      "event": "cancel_checkpoint",
+      "fields": {
+        "checkpoint": "PostRaster",
+        "parent_render_request_id": 6,
+        "private_cancelled": false,
+        "scheduler_cancelled": true
+      },
+      "mono_us": 39971812,
+      "qpc_us": null
+    },
+    "peek_miss": {
+      "dropped_events": 0,
+      "event": "peek_miss",
+      "fields": {
+        "acquisition_id": 2,
+        "cancelled": false,
+        "canonical": false,
+        "detail": null,
+        "generation": 28,
+        "parent_render_request_id": 8,
+        "request_id": 1,
+        "revision": 3,
+        "source_fingerprint": 12976029531150967424,
+        "source_ms": 4250.358999999997,
+        "still_request_id": 1
+      },
+      "mono_us": 56146357,
+      "qpc_us": null
+    },
+    "still_submit": {
+      "dropped_events": 0,
+      "event": "still_submit",
+      "fields": {
+        "acquisition_id": 2,
+        "cancelled": false,
+        "canonical": false,
+        "detail": null,
+        "generation": 28,
+        "parent_render_request_id": 8,
+        "request_id": 1,
+        "revision": 3,
+        "source_fingerprint": 12976029531150967424,
+        "source_ms": 4250.358999999997,
+        "still_request_id": 1
+      },
+      "mono_us": 56146786,
+      "qpc_us": null
+    },
+    "decoder_start": {
+      "dropped_events": 0,
+      "event": "decoder_start",
+      "fields": {
+        "acquisition_id": 2,
+        "cancelled": false,
+        "canonical": false,
+        "detail": null,
+        "generation": 28,
+        "parent_render_request_id": 8,
+        "request_id": 1,
+        "revision": 3,
+        "source_fingerprint": 12976029531150967424,
+        "source_ms": 4250.358999999997,
+        "still_request_id": 1
+      },
+      "mono_us": 56147259,
+      "qpc_us": null
+    },
+    "still_wait_complete": {
+      "dropped_events": 0,
+      "event": "still_wait_complete",
+      "fields": {
+        "acquisition_id": 2,
+        "cancelled": true,
+        "canonical": false,
+        "detail": {
+          "disposition": "Cancelled",
+          "job_cancelled": true,
+          "original_error": null
+        },
+        "generation": 28,
+        "parent_render_request_id": 8,
+        "request_id": 1,
+        "revision": 3,
+        "source_fingerprint": 12976029531150967424,
+        "source_ms": 4250.358999999997,
+        "still_request_id": 1
+      },
+      "mono_us": 56179104,
+      "qpc_us": null
+    },
+    "fetch_failures": {
+      "dropped_events": 0,
+      "event": "fetch_failures",
+      "fields": {
+        "failures": [
+          {
+            "clip_id": "clip-5",
+            "node_id": "__node_1",
+            "reason": "DecodeError",
+            "source_ms": 4250.358999999997
+          }
+        ],
+        "generation": 28,
+        "request_id": 8,
+        "revision": 3
+      },
+      "mono_us": 56244108,
+      "qpc_us": null
+    },
+    "decoder_end": {
+      "dropped_events": 0,
+      "event": "decoder_end",
+      "fields": {
+        "acquisition_id": 2,
+        "cancelled": true,
+        "canonical": false,
+        "detail": {
+          "epoch_current": true,
+          "original_error": "stream wait cancelled: preview generation superseded mid-wait",
+          "pts_ms": null,
+          "same_target_reusable": true,
+          "stages_from_decoder_start": [
+            {
+              "detail": null,
+              "elapsed_us": 492,
+              "stage": "memo_miss"
+            },
+            {
+              "detail": null,
+              "elapsed_us": 819,
+              "stage": "window_build_begin"
+            },
+            {
+              "detail": null,
+              "elapsed_us": 22450,
+              "stage": "preroll_begin"
+            },
+            {
+              "detail": null,
+              "elapsed_us": 22451,
+              "stage": "state_paused_begin"
+            },
+            {
+              "detail": "stream wait cancelled: preview generation superseded mid-wait",
+              "elapsed_us": 103126,
+              "stage": "window_build_end"
+            }
+          ],
+          "synthetic": null
+        },
+        "generation": 28,
+        "parent_render_request_id": 8,
+        "request_id": 1,
+        "revision": 3,
+        "source_fingerprint": 12976029531150967424,
+        "source_ms": 4250.358999999997,
+        "still_request_id": 1
+      },
+      "mono_us": 56251202,
+      "qpc_us": null
+    },
+    "still_present": {
+      "dropped_events": 0,
+      "event": "still_present",
+      "fields": {
+        "elapsed_us": 12761,
+        "frame_index": 108000,
+        "generation": 40,
+        "outcome": "Ok(Presented)",
+        "project_epoch": "59bac852-3b7d-4273-80d7-d0001dbba7f1",
+        "request_id": 11,
+        "revision": 3,
+        "timeline_ms": 3600000.0
+      },
+      "mono_us": 74745643,
+      "qpc_us": null
+    }
+  }
+}

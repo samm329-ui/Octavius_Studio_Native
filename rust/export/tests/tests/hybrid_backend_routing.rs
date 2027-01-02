@@ -62,6 +62,7 @@ fn snapshot(kind: &str, effects: Vec<Effect>) -> ExportSnapshot {
         fps: 30.0,
         width: 320,
         height: 180,
+        pixel_aspect: None,
         duration_ms: 4000.0,
         start_frame: 0,
         end_frame: 119,

@@ -1,0 +1,11 @@
+{
+  "terminated_worker_exit": 1,
+  "restarted_requests": 3,
+  "request_wall_ms": [
+    2375.0,
+    31.0,
+    31.0
+  ],
+  "invalid_request_exit": 1,
+  "scope": "Controlled process termination and PCM parity; no native crash or GPU isolation test."
+}

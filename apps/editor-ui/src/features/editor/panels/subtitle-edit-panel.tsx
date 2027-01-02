@@ -2,14 +2,15 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useEngineDispatch, useEngineSelector } from "../engine/engine-provider";
+import { useEngineSelector } from "../engine/engine-provider";
 import { selectClipsMap } from "../engine/selectors";
-import { updateDetails, updateTransform } from "../engine/commands";
-import {
-	applyEffectMaster,
-	normalizeEffectLayers,
-	resolvePerWordEffect,
-} from "./utils/per-word-effects";
+import { updateTransform } from "../engine/commands";
+import { resolvePerWordEffect } from "./utils/per-word-effects";
+import { dispatchTextCommands, textPropertiesCommand, textWordTarget } from "./utils/native-text-properties";
+import { drainPendingNativeDispatches } from "../bridge/dispatch-facade";
+import { invokeNative } from "../bridge/native-event-bridge";
+import { showEditorNotice } from "../editor-notice";
+import { useTextSliderGesture } from "./utils/use-text-slider-gesture";
 
 
 import { TextSection } from "./components/text-section";
@@ -45,32 +46,32 @@ export default function SubtitleEditPanel({
 	clipIds,
 	details,
 }: SubtitleEditPanelProps) {
-	const dispatch = useEngineDispatch();
 	const safeClipIds = Array.isArray(clipIds) ? clipIds : (clipIds ? [clipIds] : []);
+	const onSliderPointerDown = useTextSliderGesture(JSON.stringify(safeClipIds));
 	const firstClipId = safeClipIds[0] ?? '';
 	const clipsMap = useEngineSelector(selectClipsMap);
 	const firstClip = firstClipId ? clipsMap[firstClipId] : null;
+	const [exporting, setExporting] = useState(false);
+	const exportCaptions = useCallback(async (format: "srt" | "vtt") => {
+		setExporting(true);
+		try {
+			if (!(await drainPendingNativeDispatches())) throw new Error("Pending edits could not be confirmed.");
+			const request = invokeNative<string | null>("octavius_caption_export", { format });
+			if (!request) throw new Error("Caption export requires the desktop editor.");
+			await request;
+		} catch (error) {
+			showEditorNotice(`Caption export failed: ${error instanceof Error ? error.message : String(error)}`);
+		} finally {
+			setExporting(false);
+		}
+	}, []);
 
-	// Broadcast helpers: dispatch the same patch to every selected clip id.
-	// This keeps multi-edit snappy because the user changes one slider and
-	// every clip receives the same value in a single render pass.
-	const dispatchToAll = useCallback(
-		(patch: Record<string, unknown>) => {
-			for (const id of safeClipIds) {
-				dispatch(updateDetails(id, patch));
-			}
-		},
-		[dispatch, safeClipIds],
-	);
 	const dispatchToAllTransform = useCallback(
 		(patch: Record<string, unknown>) => {
-			for (const id of safeClipIds) {
-				dispatch(updateTransform(id, patch));
-			}
+			void dispatchTextCommands(safeClipIds.map(id => updateTransform(id, patch)));
 		},
-		[dispatch, safeClipIds],
+		[safeClipIds],
 	);
-
 
 
 	// Selection state for the caption preview. When `type` is "caption"
@@ -141,259 +142,42 @@ export default function SubtitleEditPanel({
 		});
 	}, [wordCount]);
 
-	// Per-word vs global property writes. When the user has selected
-	// one or more words, color / weight / decoration / size / position
-	// / effect changes apply only to those words (stored in
-	// details.wordColors / wordWeights / ...); otherwise the value is
-	// global. Also accepts a patch object for linked controls (e.g. Curve
-	// slider writes 5 keys atomically) so per-word wordBackgrounds does
-	// not suffer the stale-closure lost-update from 5 sequential dispatches.
 	const updateProp = useCallback(
 		(keyOrPatch: string | Record<string, unknown>, outerValue?: unknown) => {
-			const patch: Record<string, unknown> =
-				typeof keyOrPatch === "string" ? { [keyOrPatch]: outerValue } : keyOrPatch;
-			const keys = Object.keys(patch);
-			// Batch path: multiple keys (linked Curve, reset) -> single atomic dispatch
-			if (keys.length > 1) {
-				const perWordKeys: Record<string, string> = {
-					color: "wordColors",
-					fontWeight: "wordWeights",
-					fontStyle: "wordFontStyles",
-					fontFamily: "wordFontFamilies",
-					textDecoration: "wordDecorations",
-					fontSize: "wordSizes",
-					letterSpacing: "wordLetterSpacings",
-					wordSpacing: "wordWordSpacings",
-					opacity: "wordOpacities",
-					textTransform: "wordTextTransforms",
-					textAlign: "wordTextAligns",
-					textGradient: "wordGradients",
-					"transform.x": "wordXs",
-					"transform.y": "wordYs",
-					"transform.rotate": "wordRotations",
-					"transform.scaleX": "wordScales",
-					boxBackgroundEnabled: "wordBackgrounds",
-					boxColor: "wordBackgrounds",
-					boxOpacity: "wordBackgrounds",
-					boxPaddingX: "wordBackgrounds",
-					boxPaddingY: "wordBackgrounds",
-					boxRadius: "wordBackgrounds",
-					boxRadiusTL: "wordBackgrounds",
-					boxRadiusTR: "wordBackgrounds",
-					boxRadiusBL: "wordBackgrounds",
-					boxRadiusBR: "wordBackgrounds",
-					boxRadiusLinked: "wordBackgrounds",
-					boxBlur: "wordBackgrounds",
-					boxBorderWidth: "wordBackgrounds",
-					boxBorderColor: "wordBackgrounds",
-					boxShadow2: "wordBackgrounds",
-					boxStyle: "wordBackgrounds",
-					boxGradientColorA: "wordBackgrounds",
-					boxGradientColorB: "wordBackgrounds",
-					boxGradientAngle: "wordBackgrounds",
-					boxGradientType: "wordBackgrounds",
-				};
-				const isPerWord =
-					selection.type !== "caption" && selection.wordIndices.length > 0;
-				if (isPerWord && keys.some((k) => perWordKeys[k])) {
-					const perWordGroups: Record<string, Record<string, unknown>> = {};
-					const globalPatch: Record<string, unknown> = {};
-					for (const k of keys) {
-						const mapKey = perWordKeys[k];
-						if (mapKey && isPerWord) {
-							if (!perWordGroups[mapKey]) perWordGroups[mapKey] = {};
-							perWordGroups[mapKey][k] = patch[k];
-						} else {
-							globalPatch[k] = patch[k];
-						}
-					}
-					const combined: Record<string, unknown> = { ...globalPatch };
-					for (const [mapKey, subPatch] of Object.entries(perWordGroups)) {
-						const current = (details[mapKey] as Record<number, unknown>) ?? {};
-						const next: Record<number, unknown> = { ...current };
-						for (const idx of selection.wordIndices) {
-							if (mapKey === "wordBackgrounds") {
-								const existing = (next[idx] as Record<string, unknown>) ?? {};
-								next[idx] = { ...existing, ...subPatch };
-							} else {
-								const firstVal = Object.values(subPatch)[0];
-								next[idx] = firstVal;
-							}
-						}
-						combined[mapKey] = next;
-					}
-					dispatchToAll(combined);
-					return;
-				}
-				dispatchToAll(patch);
-				return;
+			const patch = typeof keyOrPatch === "string" ? { [keyOrPatch]: outerValue } : keyOrPatch;
+			const perWord = selection.type !== "caption" && selection.wordIndices.length > 0;
+			const target = perWord ? textWordTarget(details, selection.wordIndices) : null;
+			if (perWord && !target) return;
+			let commands;
+			if (typeof keyOrPatch === "string" && keyOrPatch === "wordBehavior") {
+				commands = safeClipIds.map((clipId) => ({
+					type: "EDIT_TEXT" as const, payload: { clipId, edit: { kind: "layout" as const, patch: outerValue as Record<string, unknown> } },
+				}));
+			} else if (typeof keyOrPatch === "string" && keyOrPatch === "wordRole") {
+				const role = outerValue as { index: number; enabled: boolean };
+				const word = textWordTarget(details, [role.index]);
+				if (!word) return;
+				commands = safeClipIds.map((clipId) => ({
+					type: "EDIT_TEXT" as const, payload: { clipId, edit: { kind: "wordRole" as const, ...word, role: "power" as const, enabled: role.enabled } },
+				}));
+			} else {
+				commands = safeClipIds.map((id) => textPropertiesCommand(id, patch, target));
 			}
-			// Single-key fast path (original control flow)
-			const key = keys[0];
-			const val = patch[key] as unknown;
-			const value = val;
-			const perWordKeys: Record<string, string> = {
-				color: "wordColors",
-				fontWeight: "wordWeights",
-				fontStyle: "wordFontStyles",
-				fontFamily: "wordFontFamilies",
-				textDecoration: "wordDecorations",
-				fontSize: "wordSizes",
-				letterSpacing: "wordLetterSpacings",
-				wordSpacing: "wordWordSpacings",
-				opacity: "wordOpacities",
-				textTransform: "wordTextTransforms",
-				textAlign: "wordTextAligns",
-				textGradient: "wordGradients",
-			// Per-word transform offset (X / Y / rotate).
-			"transform.x": "wordXs",
-			"transform.y": "wordYs",
-			"transform.rotate": "wordRotations",
-			"transform.scaleX": "wordScales",
-			// Per-word background — stored as `wordBackgrounds` map
-			// where each entry holds the full box background config.
-			boxBackgroundEnabled: "wordBackgrounds",
-			boxColor: "wordBackgrounds",
-			boxOpacity: "wordBackgrounds",
-			boxPaddingX: "wordBackgrounds",
-			boxPaddingY: "wordBackgrounds",
-			boxRadius: "wordBackgrounds",
-			boxRadiusTL: "wordBackgrounds",
-			boxRadiusTR: "wordBackgrounds",
-			boxRadiusBL: "wordBackgrounds",
-			boxRadiusBR: "wordBackgrounds",
-			boxRadiusLinked: "wordBackgrounds",
-			boxBlur: "wordBackgrounds",
-			boxBorderWidth: "wordBackgrounds",
-			boxBorderColor: "wordBackgrounds",
-			boxShadow2: "wordBackgrounds",
-			boxStyle: "wordBackgrounds",
-			boxGradientColorA: "wordBackgrounds",
-			boxGradientColorB: "wordBackgrounds",
-			boxGradientAngle: "wordBackgrounds",
-			boxGradientType: "wordBackgrounds",
-			};
-			if (
-				selection.type !== "caption" &&
-				selection.wordIndices.length > 0
-			) {
-				if (perWordKeys[key]) {
-					const mapKey = perWordKeys[key];
-					const current =
-						(details[mapKey] as Record<number, unknown>) ?? {};
-					const next: Record<number, unknown> = { ...current };
-					for (const idx of selection.wordIndices) {
-						if (mapKey === "wordBackgrounds") {
-							const existing = (next[idx] as Record<string, unknown>) ?? {};
-							next[idx] = { ...existing, [key]: value };
-						} else {
-							next[idx] = value;
-						}
-					}
-					dispatchToAll({ [mapKey]: next });
-					return;
-				}
-			if (key === "effects" && value && typeof value === "object") {
-				const effectsPatch = value as Record<string, unknown>;
-				const updates: Record<string, unknown> = {};
-				if (effectsPatch.shadow !== undefined) {
-					const current =
-						(details.wordShadows as Record<number, unknown>) ?? {};
-					const next: Record<number, unknown> = { ...current };
-					const effectValue = applyEffectMaster(
-						normalizeEffectLayers(effectsPatch.shadow),
-						(effectsPatch.shadow as any)?.enabled !== false,
-					);
-					for (const idx of selection.wordIndices) {
-						next[idx] = effectValue;
-					}
-					updates.wordShadows = next;
-				}
-				if (effectsPatch.glow !== undefined) {
-					const current =
-						(details.wordGlows as Record<number, unknown>) ?? {};
-					const next: Record<number, unknown> = { ...current };
-					const effectValue = applyEffectMaster(
-						normalizeEffectLayers(effectsPatch.glow),
-						(effectsPatch.glow as any)?.enabled !== false,
-					);
-					for (const idx of selection.wordIndices) {
-						next[idx] = effectValue;
-					}
-					updates.wordGlows = next;
-				}
-				if (effectsPatch.stroke !== undefined) {
-					const current =
-						(details.wordStrokes as Record<number, unknown>) ?? {};
-					const next: Record<number, unknown> = { ...current };
-					const effectValue = applyEffectMaster(
-						normalizeEffectLayers(effectsPatch.stroke),
-						(effectsPatch.stroke as any)?.enabled !== false,
-					);
-					for (const idx of selection.wordIndices) {
-						next[idx] = effectValue;
-					}
-					updates.wordStrokes = next;
-				}
-				if (effectsPatch.outline !== undefined) {
-					const current =
-						(details.wordOutlines as Record<number, unknown>) ?? {};
-					const next: Record<number, unknown> = { ...current };
-					const effectValue = applyEffectMaster(
-						normalizeEffectLayers(effectsPatch.outline),
-						(effectsPatch.outline as any)?.enabled !== false,
-					);
-					for (const idx of selection.wordIndices) {
-						next[idx] = effectValue;
-					}
-					updates.wordOutlines = next;
-				}
-				if (Object.keys(updates).length > 0) {
-					dispatchToAll(updates);
-					return;
-				}
-			}
-			}
-			// For global effects, merge into existing effects object
-			if (key === "effects" && value && typeof value === "object") {
-				const merged = { ...(details.effects ?? {}), ...(value as Record<string, unknown>) };
-				dispatchToAll({ effects: merged });
-				return;
-			}
-			dispatchToAll({ [key]: value });
+			void dispatchTextCommands(commands);
 		},
-		[dispatch, safeClipIds, selection, details],
+		[safeClipIds, selection, details],
 	);
 
 	const handleTransform = useCallback(
 		(property: string, value: number) => {
-			// If a word is selected, route X / Y / rotate / scale into
-			// the per-word maps so the renderer applies the offset only
-			// to that word.
-			const wordTransformMap: Record<string, string> = {
-				x: "wordXs",
-				y: "wordYs",
-				rotate: "wordRotations",
-				scaleX: "wordScales",
-			};
-			if (
-				selection.type !== "caption" &&
-				selection.wordIndices.length > 0 &&
-				wordTransformMap[property]
-			) {
-				const mapKey = wordTransformMap[property];
-				const current =
-					(details[mapKey] as Record<number, number>) ?? {};
-				const next: Record<number, number> = { ...current };
-				for (const idx of selection.wordIndices) {
-					next[idx] = value;
-				}
-				dispatchToAll({ [mapKey]: next });
+			if (selection.type !== "caption" && selection.wordIndices.length > 0 &&
+				["x", "y", "rotate", "scaleX"].includes(property)) {
+				updateProp("transform." + property, value);
 				return;
 			}
 			dispatchToAllTransform({ [property]: value });
 		},
-		[dispatch, safeClipIds, selection, details],
+		[selection, updateProp, dispatchToAllTransform],
 	);
 
 	const handleOpacity = useCallback(
@@ -401,7 +185,7 @@ export default function SubtitleEditPanel({
 			const normalized = Math.min(1, Math.max(0, value / 100));
 			dispatchToAllTransform({ opacity: normalized });
 		},
-		[dispatch, safeClipIds],
+		[dispatchToAllTransform],
 	);
 
 	const hasWordSelection =
@@ -493,8 +277,16 @@ export default function SubtitleEditPanel({
 	})();
 
 	return (
-		<ScrollArea className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar">
+		<ScrollArea onPointerDownCapture={onSliderPointerDown} className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar">
 			<div className="flex flex-col gap-1 py-1">
+				<div className="flex items-center gap-2 px-1.5 py-1 text-[10px]">
+					<span>Export all captions</span>
+					{(["srt", "vtt"] as const).map((format) => (
+						<button key={format} type="button" disabled={exporting}
+							className="rounded border border-border px-2 py-1 disabled:opacity-50"
+							onClick={() => void exportCaptions(format)}>{format.toUpperCase()}</button>
+					))}
+				</div>
 				{/*  TEXT + CAPTION PREVIEW  */}
 				<TextSection
 					key={firstClipId}
@@ -531,6 +323,15 @@ export default function SubtitleEditPanel({
 					clipId={firstClipId}
 					clip={firstClip}
 					onTransformChange={handleTransform}
+					onUniformScaleChange={(percent) => {
+						if (selection.type !== "caption" && selection.wordIndices.length > 0) {
+							handleTransform("scaleX", percent / 100);
+							return;
+						}
+						void dispatchTextCommands(safeClipIds.map((clipId) => ({
+							type: "EDIT_TEXT" as const, payload: { clipId, edit: { kind: "uniformScale" as const, percent } },
+						})));
+					}}
 					onPropertyChange={updateProp}
 				/>
 

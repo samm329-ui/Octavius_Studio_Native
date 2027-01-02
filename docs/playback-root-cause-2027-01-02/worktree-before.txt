@@ -1,0 +1,259 @@
+ M Readme.md
+ M apps/desktop/src-tauri/Cargo.lock
+ M apps/desktop/src-tauri/src/app.rs
+ M apps/desktop/src-tauri/src/commands/captions.rs
+ M apps/desktop/src-tauri/src/commands/captions_dto.rs
+ M apps/desktop/src-tauri/src/commands/dispatch.rs
+ M apps/desktop/src-tauri/src/commands/preview.rs
+ M apps/desktop/src-tauri/src/commands/system.rs
+ M apps/desktop/src-tauri/src/gstreamer_runtime.rs
+ M apps/desktop/src-tauri/src/playback_clock.rs
+ M apps/desktop/src-tauri/src/preview_loop/delivery.rs
+ M apps/desktop/src-tauri/src/preview_loop/render.rs
+ M apps/desktop/src-tauri/src/preview_production_diag.rs
+ M apps/desktop/src-tauri/src/state/render.rs
+ M apps/desktop/src-tauri/src/state/transport.rs
+ M apps/desktop/src-tauri/src/tests/preview_pipeline_tests.rs
+ M apps/desktop/src-tauri/src/tests/storage_readback_tests.rs
+ M apps/desktop/src-tauri/tests/gstreamer_preview_integration.rs
+ M apps/editor-ui/scripts/dev-stable.js
+ M apps/editor-ui/src/app/layout.tsx
+ M apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_02.ts
+ M apps/editor-ui/src/features/editor/ai/gateway/gateway-model.ts
+ M apps/editor-ui/src/features/editor/ai/tools/media-workflow.ts
+ M apps/editor-ui/src/features/editor/ai/tools/timeline-tools.ts
+ M apps/editor-ui/src/features/editor/bridge/dispatch-facade.ts
+ M apps/editor-ui/src/features/editor/bridge/native-caption-file-client.ts
+ M apps/editor-ui/src/features/editor/bridge/native-history-actions.ts
+ M apps/editor-ui/src/features/editor/bridge/native-projection-transactions.ts
+ M apps/editor-ui/src/features/editor/bridge/project-switch.ts
+ M apps/editor-ui/src/features/editor/captions/caption-file-import.ts
+ M apps/editor-ui/src/features/editor/control-item/floating-controls/text-preset-picker.tsx
+ M apps/editor-ui/src/features/editor/data/caption-template-apply.ts
+ M apps/editor-ui/src/features/editor/engine/engine-core/commands.ts
+ M apps/editor-ui/src/features/editor/engine/engine-core/store.ts
+ M apps/editor-ui/src/features/editor/hooks/use-caption-import.ts
+ M apps/editor-ui/src/features/editor/panels/components/animations-section/part_01.tsx
+ M apps/editor-ui/src/features/editor/panels/components/effects-section/part_02.tsx
+ M apps/editor-ui/src/features/editor/panels/components/layout-section.tsx
+ M apps/editor-ui/src/features/editor/panels/components/presets-section.tsx
+ M apps/editor-ui/src/features/editor/panels/components/text-section.tsx
+ M apps/editor-ui/src/features/editor/panels/components/transform-section.tsx
+ M apps/editor-ui/src/features/editor/panels/effect-controls/sections/applied-effects-section.tsx
+ M apps/editor-ui/src/features/editor/panels/subtitle-edit-panel.tsx
+ M apps/editor-ui/src/features/editor/panels/text-properties-panel.tsx
+ M apps/editor-ui/src/features/editor/render/diagnostics.ts
+ M apps/editor-ui/src/features/editor/scene/native-preview-surface.tsx
+ M apps/editor-ui/src/store/upload-store.ts
+ M apps/editor-ui/tests/agent-harness.test.ts
+ M apps/editor-ui/tests/agent-x-resume.test.ts
+ M apps/editor-ui/tests/ai-control.test.ts
+ M apps/editor-ui/tests/ai-new-tools.test.ts
+ M apps/editor-ui/tests/ai-parity-regression.test.ts
+ M apps/editor-ui/tests/ai-slash.test.ts
+ M apps/editor-ui/tests/audio-effect-apply-chain.test.ts
+ M apps/editor-ui/tests/audio-effect-chain-guard.test.ts
+ M apps/editor-ui/tests/audio-range-effects.test.ts
+ M apps/editor-ui/tests/browser-window-perception.test.ts
+ M apps/editor-ui/tests/caption-export-roundtrip.test.ts
+ M apps/editor-ui/tests/caption-file-import.test.ts
+ M apps/editor-ui/tests/caption-import-acceptance.test.ts
+ M apps/editor-ui/tests/clear-all-root-sequence.test.ts
+ M apps/editor-ui/tests/color-matte-drop.test.ts
+ M apps/editor-ui/tests/command-parity-boundaries.test.ts
+ M apps/editor-ui/tests/command-parity-project-scope.test.ts
+ M apps/editor-ui/tests/effect-nested-lumetri-path.test.ts
+ M apps/editor-ui/tests/engine-store-subscription.test.ts
+ M apps/editor-ui/tests/engine-upload.test.ts
+ M apps/editor-ui/tests/font-contract.test.ts
+ M apps/editor-ui/tests/keyframe-discovery.test.ts
+ M apps/editor-ui/tests/keyframe-removal-batching.test.ts
+ M apps/editor-ui/tests/media-project-reconciliation.test.ts
+ M apps/editor-ui/tests/media-relink-f09.test.ts
+ M apps/editor-ui/tests/media-workflow.test.ts
+ M apps/editor-ui/tests/native-audio-authority-contract.test.ts
+ M apps/editor-ui/tests/native-audio-lab-contract.test.ts
+ M apps/editor-ui/tests/native-batch-contract.test.ts
+ M apps/editor-ui/tests/native-content-driver-contract.test.ts
+ M apps/editor-ui/tests/native-keyframe-mask-contract.test.ts
+ M apps/editor-ui/tests/native-mask-segment-contract.test.ts
+ M apps/editor-ui/tests/native-persistence-contract.test.ts
+ M apps/editor-ui/tests/native-preview-contract.test.ts
+ M apps/editor-ui/tests/native-preview-surface-contract.test.ts
+ M apps/editor-ui/tests/native-store-integration.test.ts
+ M apps/editor-ui/tests/native-transport-driver-contract.test.ts
+ M apps/editor-ui/tests/null-envelope-contract.test.ts
+ M apps/editor-ui/tests/project-name-repair.test.ts
+ M apps/editor-ui/tests/project-switch-barrier.test.ts
+ M apps/editor-ui/tests/scoped-cancellation-integration.test.ts
+ M apps/editor-ui/tests/source-monitor-store.test.ts
+ M apps/editor-ui/tests/split-time-parity.test.ts
+ M apps/editor-ui/tests/timeline-drop-placement.test.ts
+ M apps/editor-ui/tests/timeline-facade-contract.test.ts
+ M apps/editor-ui/tests/toggle-all-batching-contract.test.ts
+ M apps/editor-ui/tests/tool-execution-regression.test.ts
+ M apps/editor-ui/tests/track-select.test.ts
+ M apps/editor-ui/tests/transition-id-parity.test.ts
+ M apps/editor-ui/tests/transition-placement-contract.test.ts
+ M apps/editor-ui/tests/transition-visual-target-guard.test.ts
+ M apps/editor-ui/tests/txt046-control-decoupling.test.ts
+ M apps/editor-ui/tests/webgpu-preview-contract.test.ts
+ M packaging/scripts/build-release.ps1
+ M rust/engine/Cargo.lock
+ M rust/engine/crates/craft-audio/Cargo.toml
+ M rust/engine/crates/craft-audio/src/lib.rs
+ M rust/engine/crates/craft-media/Cargo.toml
+ M rust/engine/crates/craft-media/src/file.rs
+ M rust/engine/crates/craft-media/src/lib.rs
+ M rust/engine/crates/octavius-app/examples/editor_bridge_probe.rs
+ M rust/engine/crates/octavius-app/src/changed_slices.rs
+ M rust/engine/crates/octavius-app/src/dispatch.rs
+ M rust/engine/crates/octavius-app/src/dispatch_fenced.rs
+ M rust/engine/crates/octavius-app/src/persistence_ops.rs
+ M rust/engine/crates/octavius-core/src/audio.rs
+ M rust/engine/crates/octavius-core/src/command_registry.rs
+ M rust/engine/crates/octavius-core/src/commands.rs
+ M rust/engine/crates/octavius-core/src/effects.rs
+ M rust/engine/crates/octavius-core/src/history.rs
+ M rust/engine/crates/octavius-core/src/lib.rs
+ M rust/engine/crates/octavius-core/src/reducer/locks.rs
+ M rust/engine/crates/octavius-core/src/reducer/mod.rs
+ M rust/engine/crates/octavius-core/src/reducer/reduce.rs
+ M rust/engine/crates/octavius-core/src/reducer/tests/state_tests.rs
+ M rust/engine/crates/octavius-core/src/reducer/text_edit.rs
+ M rust/engine/crates/octavius-format/src/lib.rs
+ M rust/engine/crates/octavius-playback/src/audio_session.rs
+ M rust/engine/crates/octavius-playback/src/audio_trace.rs
+ M rust/engine/crates/octavius-playback/src/transition_chain.rs
+ M rust/engine/crates/octavius-vcs/tests/durability_item10_test.rs
+ M rust/engine/crates/octavius-vcs/tests/durability_item11_test.rs
+ M rust/engine/crates/octavius-vcs/tests/durability_item12_test.rs
+ M rust/engine/crates/octavius-vcs/tests/durability_item13_test.rs
+ M rust/engine/crates/octavius-vcs/tests/durability_item14_test.rs
+ M rust/engine/crates/octavius-vcs/tests/durability_item15_test.rs
+ M rust/engine/crates/octavius-vcs/tests/durability_item68_test.rs
+ M rust/engine/crates/octavius-vcs/tests/durability_item9_test.rs
+ M rust/engine/crates/octavius-vcs/tests/keyframe_adapter_test.rs
+ M rust/engine/crates/octavius-vcs/tests/media_deletion_pipeline_test.rs
+ M rust/export/Cargo.lock
+ M rust/export/crates/audio/src/downmix.rs
+ M rust/export/crates/audio/src/lib.rs
+ M rust/export/crates/audio/tests/audio_mixer_test.rs
+ M rust/export/crates/audio/tests/rack_pipeline_test.rs
+ M rust/export/crates/decoder/src/audio_stage_trace.rs
+ M rust/export/crates/decoder/src/lib.rs
+ M rust/export/crates/decoder/tests/color_metadata_test.rs
+ M rust/export/crates/gpu/src/surface.rs
+ M rust/export/crates/mds/Cargo.toml
+ M rust/export/crates/mds/src/integrations/sha256.rs
+ M rust/export/tests/tests/certification_export_test.rs
+ M rust/export/tests/tests/e2e_keyframe_mask_export_test.rs
+ M rust/export/tests/tests/end_to_end_test.rs
+ M rust/export/tests/tests/golden_harness_test.rs
+ M rust/export/tests/tests/golden_parity_test.rs
+ M rust/export/tests/tests/hybrid_backend_routing.rs
+ M rust/export/tests/tests/integration_test.rs
+ M rust/export/tests/tests/interaction_test.rs
+ M rust/export/tests/tests/manifest_parity_test.rs
+ M rust/export/tests/tests/minimal_export_verify.rs
+ M rust/export/tests/tests/parity_test/blends.rs
+ M rust/export/tests/tests/representation_audit_test.rs
+ M rust/export/tests/tests/representative_visual_audit.rs
+ M rust/export/tests/tests/text_caption_coverage_audit.rs
+ M rust/export/tests/tests/transition_between_ab_invariant.rs
+ M rust/export/tests/tests/transition_export_matrix.rs
+ M rust/export/tests/tests/transition_geometry_gpu.rs
+ M rust/export/tests/tests/transition_parity_18.rs
+ M rust/export/tests/tests/typography_e2e_test.rs
+ M rust/export/tests/tests/w1_parity_harness.rs
+ M verify/parity/native-project.json
+ M verify/parity/scene-cases.json
+?? .acl-recovery/
+?? .gravitas/
+?? apps/editor-ui/src/features/editor/bridge/text-slider-session.ts
+?? apps/editor-ui/src/features/editor/panels/utils/native-text-properties.ts
+?? apps/editor-ui/src/features/editor/panels/utils/use-text-slider-gesture.ts
+?? apps/editor-ui/src/features/editor/scene/interactive-preview-frame.tsx
+?? apps/editor-ui/src/features/editor/scene/interactive-preview-size.ts
+?? apps/editor-ui/tests/ai-native-execution.test.ts
+?? apps/editor-ui/tests/ai-native-fixture.ts
+?? apps/editor-ui/tests/fixtures/caption-file-import-reference.ts
+?? apps/editor-ui/tests/interactive-preview-size.test.ts
+?? apps/editor-ui/tests/native-caption-parse-integration.test.ts
+?? apps/editor-ui/tests/native-placement-confirmation.test.ts
+?? apps/editor-ui/tests/native-store-probe-fixture.ts
+?? apps/editor-ui/tests/text-slider-session.test.ts
+?? docs/50_ENGINEERING_HYGIENE/naming/brand-and-license-audit/
+?? docs/TEXT_SUBTITLE_NATIVE_OWNERSHIP_IMPLEMENTATION_PLAN.md
+?? docs/architecture/
+?? docs/final-engineering-investigation-2027-01-02/
+?? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/12_CINEMATIC_PRODUCTION/OFS-20261223-AUDIO-MIX-10S-01-mix.wav
+?? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/12_CINEMATIC_PRODUCTION/OFS-20261223-AUDIO-MIX-60S-02-mix.wav
+?? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/audio_48k_stereo_10s.wav
+?? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/fixture_1080p60_shortgop_5s.mp4
+?? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/fixture_720p30_300s.mp4
+?? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/fixture_720p30_intra_5s.mp4
+?? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/fixture_720p30_longgop_10s.mp4
+?? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/ramp10_ffv1.mkv
+?? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/ramp10_hevc.mkv
+?? docs/performance-investigation/OCTAVIUS_FULL_STRESS_TEST/media-fixtures/ramp8_ffv1.mkv
+?? docs/playback-root-cause-2027-01-02/
+?? docs/qualification/AI_NATIVE_EXECUTION_QUALIFICATION.md
+?? docs/qualification/FINAL_INTEGRATION_CONTRACT_QUALIFICATION.md
+?? docs/qualification/FRONTEND_FAILURE_TRIAGE_LATEST.md
+?? docs/qualification/MEDIA_AUDIO_NATIVE_QUALIFICATION.md
+?? docs/qualification/TEXT_SUBTITLE_EFFECT_ACCEPTANCE_STATUS.md
+?? docs/qualification/TIMELINE_AUDIO_NATIVE_QUALIFICATION.md
+?? rust/engine/crates/craft-audio/tests/
+?? rust/engine/crates/craft-media/tests/
+?? rust/engine/crates/octavius-core/src/caption_file_export.rs
+?? rust/engine/crates/octavius-core/src/caption_file_parse.rs
+?? rust/engine/crates/octavius-core/src/reducer/semantic_text.rs
+?? rust/engine/crates/octavius-core/src/text_presets.json
+?? rust/engine/crates/octavius-core/tests/fixtures/caption_template_reference.json
+?? rust/engine/crates/octavius-playback/examples/live_window_stress.rs
+?? rust/export/crates/audio/examples/
+?? rust/export/crates/decoder/src/bin/
+?? rust/export/crates/decoder/src/gstreamer_audio.rs
+?? rust/export/crates/decoder/src/gstreamer_audio/
+?? rust/export/crates/decoder/src/gstreamer_worker.rs
+?? rust/test-support/
+?? tools/analyze_contention_qualification.py
+?? tools/analyze_media_pipeline_trace.py
+?? tools/audit_gstreamer_audio_dependencies.py
+?? tools/debug_audio_pressure_native.py
+?? tools/make_audio_stage_replay.py
+?? tools/make_desktop_audio_fixture.py
+?? tools/measure_process_tree.py
+?? tools/measure_wasapi_loopback.py
+?? tools/qualify_aac_delay_matrix.py
+?? tools/qualify_aac_timeline.py
+?? tools/qualify_audio_index_scaling.py
+?? tools/qualify_desktop_playback.mjs
+?? tools/qualify_gst_aac_layout_matrix.py
+?? tools/qualify_gst_audio_worker.py
+?? tools/qualify_gst_channel_layouts.py
+?? tools/qualify_long_matroska.py
+?? tools/qualify_matroska_discontinuities.py
+?? tools/qualify_nsis_candidate.py
+?? tools/qualify_original_audio_media.py
+?? tools/qualify_persistent_gst_worker.py
+?? tools/run_audio_pressure_recovery.py
+?? tools/run_bounded_qualification_build.py
+?? tools/run_contention_qualification.py
+?? tools/run_desktop_audio_qualification.py
+?? tools/run_gstreamer_cold_start.py
+?? tools/run_live_audio_qualification.py
+?? tools/run_live_window_stress.py
+?? tools/run_memory_pressure_qualification.py
+?? tools/stage_desktop_qualification.py
+?? tools/stage_gstreamer_clean_candidate.py
+?? tools/summarize_desktop_audio_qualification.py
+?? tools/summarize_fifth_qualification.py
+?? tools/summarize_gst_startup_admission.py
+?? tools/summarize_gst_worker_desktop.py
+?? tools/summarize_render_loopback.py
+?? tools/summarize_sync_qualification.py
+?? tools/test_analyze_media_pipeline_trace.py
+?? tools/verify_gst_stale_start.py
+?? tools/windows_media_resource_trace.py

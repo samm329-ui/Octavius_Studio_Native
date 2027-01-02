@@ -1,0 +1,1933 @@
+{
+  "export-all-serial.log": {
+    "completed_binary_results": [
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\integration_tests-5ba9f998277f11ec.exe",
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\canonical_contract_test.rs (D:\\octavius-tauri-target\\debug\\deps\\canonical_contract_test-20630ecd814b3f6c.exe",
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\canonical_parity_test.rs (D:\\octavius-tauri-target\\debug\\deps\\canonical_parity_test-9592187bc81fa686.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\caption_template_suite_resolves.rs (D:\\octavius-tauri-target\\debug\\deps\\caption_template_suite_resolves-3e08fce9e073b383.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\certification_export_test.rs (D:\\octavius-tauri-target\\debug\\deps\\certification_export_test-a0c47c4fe607ae93.exe",
+        "status": "FAILED",
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\creative_look_contract_test.rs (D:\\octavius-tauri-target\\debug\\deps\\creative_look_contract_test-6af20a867c926d12.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\e2e_export_test.rs (D:\\octavius-tauri-target\\debug\\deps\\e2e_export_test-319a6ad31a94cdf7.exe",
+        "status": "FAILED",
+        "passed": 9,
+        "failed": 1,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\e2e_keyframe_mask_export_test.rs (D:\\octavius-tauri-target\\debug\\deps\\e2e_keyframe_mask_export_test-8c13632714f526e8.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\end_to_end_test.rs (D:\\octavius-tauri-target\\debug\\deps\\end_to_end_test-92355383b08a7dc0.exe",
+        "status": "ok",
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\executor_error_test.rs (D:\\octavius-tauri-target\\debug\\deps\\executor_error_test-be0d3c4670e18562.exe",
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\feature_coverage_test.rs (D:\\octavius-tauri-target\\debug\\deps\\feature_coverage_test-e65c7d8cdbb13fa2.exe",
+        "status": "ok",
+        "passed": 22,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\golden_harness_test.rs (D:\\octavius-tauri-target\\debug\\deps\\golden_harness_test-6b92c982684e8c2f.exe",
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\golden_parity_test.rs (D:\\octavius-tauri-target\\debug\\deps\\golden_parity_test-a62d5c21dfafd087.exe",
+        "status": "FAILED",
+        "passed": 8,
+        "failed": 2,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\hybrid_backend_routing.rs (D:\\octavius-tauri-target\\debug\\deps\\hybrid_backend_routing-dda93a57a05c682a.exe",
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\input_lut_e2e_test.rs (D:\\octavius-tauri-target\\debug\\deps\\input_lut_e2e_test-7fc0ccca31b48010.exe",
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\integration_test.rs (D:\\octavius-tauri-target\\debug\\deps\\integration_test-b1f5d4349101dc2c.exe",
+        "status": "FAILED",
+        "passed": 10,
+        "failed": 1,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\interaction_test.rs (D:\\octavius-tauri-target\\debug\\deps\\interaction_test-7f846f34155cb22d.exe",
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\manifest_parity_test.rs (D:\\octavius-tauri-target\\debug\\deps\\manifest_parity_test-3992633a4b1d9f28.exe",
+        "status": "ok",
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\minimal_export_verify.rs (D:\\octavius-tauri-target\\debug\\deps\\minimal_export_verify-c9df1326011c87f2.exe",
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\parity_test.rs (D:\\octavius-tauri-target\\debug\\deps\\parity_test-ade534dd831f8514.exe",
+        "status": "FAILED",
+        "passed": 23,
+        "failed": 1,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\phase0_export_gate_guard.rs (D:\\octavius-tauri-target\\debug\\deps\\phase0_export_gate_guard-7d0ba6b04a25185a.exe",
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\rendering_profile_e2e_test.rs (D:\\octavius-tauri-target\\debug\\deps\\rendering_profile_e2e_test-8ec1cf6427fff3b9.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\representation_audit_test.rs (D:\\octavius-tauri-target\\debug\\deps\\representation_audit_test-b3ad2170b4f621aa.exe",
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\representative_visual_audit.rs (D:\\octavius-tauri-target\\debug\\deps\\representative_visual_audit-52e079952421cfe2.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\text_caption_coverage_audit.rs (D:\\octavius-tauri-target\\debug\\deps\\text_caption_coverage_audit-0605468cde8f40da.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\transition_between_ab_invariant.rs (D:\\octavius-tauri-target\\debug\\deps\\transition_between_ab_invariant-8b0b53f3668ccd91.exe",
+        "status": "FAILED",
+        "passed": 1,
+        "failed": 1,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\transition_export_matrix.rs (D:\\octavius-tauri-target\\debug\\deps\\transition_export_matrix-22e03e38e3aae315.exe",
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\transition_geometry_gpu.rs (D:\\octavius-tauri-target\\debug\\deps\\transition_geometry_gpu-218835e22e5925e5.exe",
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\transition_panel_parity.rs (D:\\octavius-tauri-target\\debug\\deps\\transition_panel_parity-f204070df75e2d37.exe",
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\transition_param_parity.rs (D:\\octavius-tauri-target\\debug\\deps\\transition_param_parity-19f6c93fb7571cc1.exe",
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\transition_parity_18.rs (D:\\octavius-tauri-target\\debug\\deps\\transition_parity_18-34ff2471ab787db4.exe",
+        "status": "FAILED",
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\typography_e2e_test.rs (D:\\octavius-tauri-target\\debug\\deps\\typography_e2e_test-2a3d801c2eb32e33.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\w1_parity_harness.rs (D:\\octavius-tauri-target\\debug\\deps\\w1_parity_harness-283089f834e4a090.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\ner_audio-552024fd0795b813.exe",
+        "status": "FAILED",
+        "passed": 155,
+        "failed": 1,
+        "ignored": 2
+      },
+      {
+        "binary": "tests\\adopted_effects_test.rs (D:\\octavius-tauri-target\\debug\\deps\\adopted_effects_test-46e4e52091dd3343.exe",
+        "status": "ok",
+        "passed": 13,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\analysis_pipeline_test.rs (D:\\octavius-tauri-target\\debug\\deps\\analysis_pipeline_test-e7467c7f4072cc25.exe",
+        "status": "ok",
+        "passed": 13,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\audio_mixer_test.rs (D:\\octavius-tauri-target\\debug\\deps\\audio_mixer_test-22e816e1ebb9338d.exe",
+        "status": "FAILED",
+        "passed": 6,
+        "failed": 1,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\effect_benchmark.rs (D:\\octavius-tauri-target\\debug\\deps\\effect_benchmark-814ed1dfbd529a05.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\long_aac_seek.rs (D:\\octavius-tauri-target\\debug\\deps\\long_aac_seek-de76958410ecc408.exe",
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 1
+      },
+      {
+        "binary": "tests\\pitch_shift_unity.rs (D:\\octavius-tauri-target\\debug\\deps\\pitch_shift_unity-9a48455d830e465b.exe",
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\rack_block_parity_test.rs (D:\\octavius-tauri-target\\debug\\deps\\rack_block_parity_test-36d3b7728b140625.exe",
+        "status": "ok",
+        "passed": 26,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\rack_latency_test.rs (D:\\octavius-tauri-target\\debug\\deps\\rack_latency_test-a6fe97c237c44a6c.exe",
+        "status": "ok",
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\rack_pipeline_test.rs (D:\\octavius-tauri-target\\debug\\deps\\rack_pipeline_test-f4dbc8150caed939.exe",
+        "status": "FAILED",
+        "passed": 35,
+        "failed": 1,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\rack_shelf_stability_test.rs (D:\\octavius-tauri-target\\debug\\deps\\rack_shelf_stability_test-8fa8ee9233e342df.exe",
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\standalone_filter_mode_test.rs (D:\\octavius-tauri-target\\debug\\deps\\standalone_filter_mode_test-36758457ae482158.exe",
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\track_chain_test.rs (D:\\octavius-tauri-target\\debug\\deps\\track_chain_test-a0436e2ed469d610.exe",
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\ner_color-202385edfe14f1d4.exe",
+        "status": "ok",
+        "passed": 68,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\ner_curves-ad8bb8eedc1836fb.exe",
+        "status": "ok",
+        "passed": 20,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\ner_curves_wasm-c8b3ef516abe2196.exe",
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\ner_decoder-423eaf8ece61b8fa.exe",
+        "status": "ok",
+        "passed": 237,
+        "failed": 0,
+        "ignored": 8
+      },
+      {
+        "binary": "unittests src\\bin\\octavius-gst-audio-worker.rs (D:\\octavius-tauri-target\\debug\\deps\\octavius_gst_audio_worker-b5b9f25cd14f418a.exe",
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\capability_cache_test.rs (D:\\octavius-tauri-target\\debug\\deps\\capability_cache_test-2f60bb089e337345.exe",
+        "status": "ok",
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\color_metadata_test.rs (D:\\octavius-tauri-target\\debug\\deps\\color_metadata_test-c53e2e9d13412012.exe",
+        "status": "FAILED",
+        "passed": 8,
+        "failed": 1,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\decoder_init_policy_test.rs (D:\\octavius-tauri-target\\debug\\deps\\decoder_init_policy_test-cd8d4fa743a8768e.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\decoder_pipeline_selection_test.rs (D:\\octavius-tauri-target\\debug\\deps\\decoder_pipeline_selection_test-f74401afb084eccd.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\decoder_policy_runtime_test.rs (D:\\octavius-tauri-target\\debug\\deps\\decoder_policy_runtime_test-df61f609bfd54eec.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\format_support.rs (D:\\octavius-tauri-target\\debug\\deps\\format_support-d0990e1d2970e70f.exe",
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\gstreamer_provider_test.rs (D:\\octavius-tauri-target\\debug\\deps\\gstreamer_provider_test-13cbb993fdd6e02d.exe",
+        "status": "ok",
+        "passed": 12,
+        "failed": 0,
+        "ignored": 1
+      },
+      {
+        "binary": "tests\\integrity_failure_test.rs (D:\\octavius-tauri-target\\debug\\deps\\integrity_failure_test-94e00628fff87c43.exe",
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\live_coverage_4k.rs (D:\\octavius-tauri-target\\debug\\deps\\live_coverage_4k-19ac1dc3e970cca3.exe",
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 1
+      },
+      {
+        "binary": "tests\\live_coverage_4k_sustain.rs (D:\\octavius-tauri-target\\debug\\deps\\live_coverage_4k_sustain-4bee2eb513d78770.exe",
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 1
+      },
+      {
+        "binary": "tests\\packaged_resolution_test.rs (D:\\octavius-tauri-target\\debug\\deps\\packaged_resolution_test-25341247d877953f.exe",
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\pipeline_test.rs (D:\\octavius-tauri-target\\debug\\deps\\pipeline_test-39565563e3e8c180.exe",
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\streaming_test.rs (D:\\octavius-tauri-target\\debug\\deps\\streaming_test-c6cd75867c48352c.exe",
+        "status": "FAILED",
+        "passed": 15,
+        "failed": 16,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\target_video_bench.rs (D:\\octavius-tauri-target\\debug\\deps\\target_video_bench-0dc69100e1867ebb.exe",
+        "status": "FAILED",
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\tool_resolution_test.rs (D:\\octavius-tauri-target\\debug\\deps\\tool_resolution_test-f7eb0d7b6a625128.exe",
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\version_mismatch_test.rs (D:\\octavius-tauri-target\\debug\\deps\\version_mismatch_test-6f24b0c8e44fd79e.exe",
+        "status": "ok",
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\ner_effects-8e4ac2d65a4e8913.exe",
+        "status": "ok",
+        "passed": 21,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\ner_encoder-dba79505cec7657b.exe",
+        "status": "ok",
+        "passed": 17,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\ner_evaluation-7a2b103f58459be2.exe",
+        "status": "ok",
+        "passed": 481,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\evaluation_test.rs (D:\\octavius-tauri-target\\debug\\deps\\evaluation_test-33ee1fc7a19c8fbe.exe",
+        "status": "FAILED",
+        "passed": 86,
+        "failed": 1,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\gallery_golden_test.rs (D:\\octavius-tauri-target\\debug\\deps\\gallery_golden_test-aaa9f7bfca17929a.exe",
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\keyframe_segment_golden.rs (D:\\octavius-tauri-target\\debug\\deps\\keyframe_segment_golden-e42447f0d7c4aa6d.exe",
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\mask_combine.rs (D:\\octavius-tauri-target\\debug\\deps\\mask_combine-ea38570bbe86d66a.exe",
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\matte_masks.rs (D:\\octavius-tauri-target\\debug\\deps\\matte_masks-d117027927ed6ca1.exe",
+        "status": "ok",
+        "passed": 14,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\torture_pipeline.rs (D:\\octavius-tauri-target\\debug\\deps\\torture_pipeline-a884fa014c8b2505.exe",
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\ner_forensic-e5792b838b06e34d.exe",
+        "status": "ok",
+        "passed": 21,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\ner_gpu-e44de091e64e647f.exe",
+        "status": "ok",
+        "passed": 57,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\executor_test.rs (D:\\octavius-tauri-target\\debug\\deps\\executor_test-7109385ced567b50.exe",
+        "status": "ok",
+        "passed": 77,
+        "failed": 0,
+        "ignored": 1
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\ner_mask_intel-e8fee9c5653a48ed.exe",
+        "status": "FAILED",
+        "passed": 50,
+        "failed": 1,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\annotated_evaluation.rs (D:\\octavius-tauri-target\\debug\\deps\\annotated_evaluation-64356bb477172758.exe",
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\editor_workflow_acceptance.rs (D:\\octavius-tauri-target\\debug\\deps\\editor_workflow_acceptance-0857fe3894959f80.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\foundation.rs (D:\\octavius-tauri-target\\debug\\deps\\foundation-df265c1137803182.exe",
+        "status": "ok",
+        "passed": 16,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\matte_input.rs (D:\\octavius-tauri-target\\debug\\deps\\matte_input-ff29fa761779c99e.exe",
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\matte_refine.rs (D:\\octavius-tauri-target\\debug\\deps\\matte_refine-58d7009ddd9021b0.exe",
+        "status": "ok",
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\performance_benchmarks.rs (D:\\octavius-tauri-target\\debug\\deps\\performance_benchmarks-8e71a9d23d33dcdc.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\prompt_track.rs (D:\\octavius-tauri-target\\debug\\deps\\prompt_track-7d9791a9ec11a9d2.exe",
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\sam2_inference.rs (D:\\octavius-tauri-target\\debug\\deps\\sam2_inference-aaccb5f79e27da88.exe",
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\staging_ownership.rs (D:\\octavius-tauri-target\\debug\\deps\\staging_ownership-2b966798625c165d.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\vos_temporal_acceptance.rs (D:\\octavius-tauri-target\\debug\\deps\\vos_temporal_acceptance-cf4026eebab052b4.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\ner_muxer-74d2604de7f28726.exe",
+        "status": "ok",
+        "passed": 43,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\export_catalogue.rs (D:\\octavius-tauri-target\\debug\\deps\\export_catalogue-853422ffde6ff737.exe",
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\export_formats.rs (D:\\octavius-tauri-target\\debug\\deps\\export_formats-0c5a0a062d31d911.exe",
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\muxer_test.rs (D:\\octavius-tauri-target\\debug\\deps\\muxer_test-9f467af8be2ec56a.exe",
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\ner_preflight-516ebd45e02127a9.exe",
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\export_capability_parity.rs (D:\\octavius-tauri-target\\debug\\deps\\export_capability_parity-39ae1dc1cfc92166.exe",
+        "status": "ok",
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\preflight_test.rs (D:\\octavius-tauri-target\\debug\\deps\\preflight_test-7cb88e451c416d8b.exe",
+        "status": "ok",
+        "passed": 60,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\ner_protocol-4ed98f22da98ec18.exe",
+        "status": "ok",
+        "passed": 76,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\ner_render_graph-df9365a0da51373c.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\build_errors.rs (D:\\octavius-tauri-target\\debug\\deps\\build_errors-2f10ecd8503e1dc4.exe",
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\builder_roundtrip.rs (D:\\octavius-tauri-target\\debug\\deps\\builder_roundtrip-28bb79bd52456dc4.exe",
+        "status": "FAILED",
+        "passed": 36,
+        "failed": 2,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\golden_fixtures.rs (D:\\octavius-tauri-target\\debug\\deps\\golden_fixtures-f0ed2e9b83f4e802.exe",
+        "status": "FAILED",
+        "passed": 2,
+        "failed": 1,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\semantic_oracle_test.rs (D:\\octavius-tauri-target\\debug\\deps\\semantic_oracle_test-e38df44fc0ff27fd.exe",
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\ner_renderer-a97cab486200a8e7.exe",
+        "status": "ok",
+        "passed": 494,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\pipeline_backend_test.rs (D:\\octavius-tauri-target\\debug\\deps\\pipeline_backend_test-4276cf7b6d83ab59.exe",
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\ner_runtime-6f51d6fd2388cf72.exe",
+        "status": "ok",
+        "passed": 79,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\main.rs (D:\\octavius-tauri-target\\debug\\deps\\native_export_runtime-0ea97d0f71fef14a.exe",
+        "status": "ok",
+        "passed": 35,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\ner_snapshot-345c442b630472dd.exe",
+        "status": "ok",
+        "passed": 28,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\octavius_mds-522cbb1433371efe.exe",
+        "status": "FAILED",
+        "passed": 32,
+        "failed": 4,
+        "ignored": 0
+      }
+    ],
+    "passed_in_completed_binaries": 2653,
+    "failed_in_completed_binaries": 38,
+    "ignored_in_completed_binaries": 15,
+    "failed_test_names": [
+      "typography_certification_fixture",
+      "e2e_torture_cpu_to_mp4",
+      "golden_mask_feather",
+      "golden_multi_clip",
+      "test_evaluation_transition_applies_easing",
+      "blends::parity_two_clip_composite",
+      "between_invariant_every_catalog_kind_resolves_to_canonical_pipeline",
+      "transition_parity_all_18",
+      "tests::decoder_policy_reports_backend_and_preserves_pcm",
+      "test_audio_mixer_fades_affect_samples",
+      "test_saturation_honors_keyframed_output_gain",
+      "image_provider_qualifies_only_eight_bit_stills_for_fp16",
+      "a_request_past_the_end_resolves_to_the_last_valid_frame",
+      "a_synthetic_pts_lag_episode_reanchors_the_consumers_own_window",
+      "live_peek_in_proven_dead_tail_is_free_on_repeat",
+      "streaming_eof_dead_stream_falls_back_with_exact_pixels",
+      "streaming_flowing_child_never_trips_the_stall_cutoff",
+      "streaming_forward_catchup_after_lag_never_times_out",
+      "streaming_jump_beyond_prefetch_horizon_never_times_out",
+      "streaming_loop_boundary_wrap_respawns_without_timeout",
+      "streaming_rapid_repeated_seeks_match_oracle",
+      "streaming_repeated_large_jumps_never_time_out",
+      "streaming_seeks_match_oracle",
+      "streaming_sequential_playback_matches_oracle_and_spawns_once",
+      "streaming_stall_repro_reports_slow_phases",
+      "the_cumulative_stall_summary_survives_a_record_drain",
+      "try_get_far_ahead_miss_is_immediate_and_stream_survives",
+      "try_get_live_position_returns_miss_or_exact_frame",
+      "bench_303976_mp4_playback_and_scrubbing",
+      "temporal::test_time_remap_ease_in_out",
+      "worker::tests::test_worker_sequence_propagation_and_cooperative_cancel",
+      "clips_and_grading::test_builder_caption_clip_preserves_every_field",
+      "clips_and_grading::test_builder_colormatte_clip",
+      "golden_fixtures_lock_the_full_chain",
+      "integrations::sha256::tests::sha256_a",
+      "integrations::sha256::tests::sha256_abc",
+      "integrations::sha256::tests::sha256_abcdef0123456789",
+      "integrations::sha256::tests::sha256_empty"
+    ],
+    "allocation_failure_observed": false,
+    "note": "Counts cover completed binaries only. Consult exit codes and raw logs for interruptions."
+  },
+  "engine-all-serial.log": {
+    "completed_binary_results": [
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\craft_audio-08183617740c99b2.exe",
+        "status": "ok",
+        "passed": 152,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\buffer_contract.rs (D:\\octavius-tauri-target\\debug\\deps\\buffer_contract-ec6b8603defad5ce.exe",
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\craft_media-ddd9683692db2c9b.exe",
+        "status": "ok",
+        "passed": 121,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\interleave_contract.rs (D:\\octavius-tauri-target\\debug\\deps\\interleave_contract-c341d420baf6ddfa.exe",
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\craft_xml-aad9e41a50dc289b.exe",
+        "status": "ok",
+        "passed": 26,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\octavius_app-04bb1d155969c886.exe",
+        "status": "ok",
+        "passed": 333,
+        "failed": 0,
+        "ignored": 2
+      },
+      {
+        "binary": "tests\\bridge_wire_contract.rs (D:\\octavius-tauri-target\\debug\\deps\\bridge_wire_contract-b97b9b0701ae443c.exe",
+        "status": "ok",
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\drop_wire_contract.rs (D:\\octavius-tauri-target\\debug\\deps\\drop_wire_contract-14e55026188e17a5.exe",
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\parity_replay.rs (D:\\octavius-tauri-target\\debug\\deps\\parity_replay-9bd88be51bfea381.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\settings_wire_contract.rs (D:\\octavius-tauri-target\\debug\\deps\\settings_wire_contract-48409de1f0631bf9.exe",
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\transition_visual_guard.rs (D:\\octavius-tauri-target\\debug\\deps\\transition_visual_guard-f03fa3dc93133c42.exe",
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\octavius_audio_lab_core-492a2a10adefae86.exe",
+        "status": "ok",
+        "passed": 17,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\octavius_captions-98dffed4a1f90bf7.exe",
+        "status": "ok",
+        "passed": 165,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\eval_real_audio.rs (D:\\octavius-tauri-target\\debug\\deps\\eval_real_audio-a901e0abd478991b.exe",
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 1
+      },
+      {
+        "binary": "tests\\evidence_and_quality.rs (D:\\octavius-tauri-target\\debug\\deps\\evidence_and_quality-a9b351368e3d2e3c.exe",
+        "status": "ok",
+        "passed": 16,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\integration.rs (D:\\octavius-tauri-target\\debug\\deps\\integration-c6f6be5460089944.exe",
+        "status": "ok",
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\model_manager.rs (D:\\octavius-tauri-target\\debug\\deps\\model_manager-f28d80d8c868854d.exe",
+        "status": "ok",
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\qualify_recordings.rs (D:\\octavius-tauri-target\\debug\\deps\\qualify_recordings-e85a783698347aa8.exe",
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\timing_audit.rs (D:\\octavius-tauri-target\\debug\\deps\\timing_audit-3d859ba13f963259.exe",
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\octavius_clipping-1a9f377c6f99a884.exe",
+        "status": "ok",
+        "passed": 34,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\candidate_generation.rs (D:\\octavius-tauri-target\\debug\\deps\\candidate_generation-9872815d831ae139.exe",
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\duration_domains.rs (D:\\octavius-tauri-target\\debug\\deps\\duration_domains-bfee9ed9d01c787c.exe",
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\elimination_reasons.rs (D:\\octavius-tauri-target\\debug\\deps\\elimination_reasons-ba37d14470500ed4.exe",
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\mmr_boundaries.rs (D:\\octavius-tauri-target\\debug\\deps\\mmr_boundaries-6cc1c4408308f833.exe",
+        "status": "ok",
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\ranking.rs (D:\\octavius-tauri-target\\debug\\deps\\ranking-63d310869a8969e2.exe",
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\ranking_evidence.rs (D:\\octavius-tauri-target\\debug\\deps\\ranking_evidence-b1ad1eca881fae3b.exe",
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\render_ffmpeg.rs (D:\\octavius-tauri-target\\debug\\deps\\render_ffmpeg-f490a0e08dd38da4.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\segment.rs (D:\\octavius-tauri-target\\debug\\deps\\segment-36e0a4e014bbc0f4.exe",
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\source_range.rs (D:\\octavius-tauri-target\\debug\\deps\\source_range-2f57590fb62182cf.exe",
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\octavius_core-04ab0f13de69a8ce.exe",
+        "status": "ok",
+        "passed": 412,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\source_time_golden.rs (D:\\octavius-tauri-target\\debug\\deps\\source_time_golden-082c91a2617f2e0f.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\octavius_format-c9e6bb2bb72ed585.exe",
+        "status": "ok",
+        "passed": 25,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\recovery_candidate_security_test.rs (D:\\octavius-tauri-target\\debug\\deps\\recovery_candidate_security_test-9c13f8485e921761.exe",
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\recovery_snapshot_preservation.rs (D:\\octavius-tauri-target\\debug\\deps\\recovery_snapshot_preservation-be17774eac269c9f.exe",
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\octavius_media-97490c129704270b.exe",
+        "status": "ok",
+        "passed": 47,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\probe_parity.rs (D:\\octavius-tauri-target\\debug\\deps\\probe_parity-e70a47776397b48c.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\octavius_playback-1e59343f600582d5.exe",
+        "status": "FAILED",
+        "passed": 354,
+        "failed": 4,
+        "ignored": 10
+      },
+      {
+        "binary": "tests\\audio_session_no_project_rerender.rs (D:\\octavius-tauri-target\\debug\\deps\\audio_session_no_project_rerender-8769d669ebd9512f.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\audio_session_structural_delete_test.rs (D:\\octavius-tauri-target\\debug\\deps\\audio_session_structural_delete_test-bee86127cffb8dfb.exe",
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\export_mp4_audio_validation.rs (D:\\octavius-tauri-target\\debug\\deps\\export_mp4_audio_validation-4255c1806b4dc669.exe",
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\export_parity.rs (D:\\octavius-tauri-target\\debug\\deps\\export_parity-048ef4bcf546c6f5.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\preview_backend_bench.rs (D:\\octavius-tauri-target\\debug\\deps\\preview_backend_bench-7f59fdca5109d36d.exe",
+        "status": "FAILED",
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\project_compatibility_test.rs (D:\\octavius-tauri-target\\debug\\deps\\project_compatibility_test-3f723788136cb425.exe",
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\scene_parity.rs (D:\\octavius-tauri-target\\debug\\deps\\scene_parity-f3f1975929803695.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\track_chain_test.rs (D:\\octavius-tauri-target\\debug\\deps\\track_chain_test-1f7ec1a8cdef8bf5.exe",
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\transition_composition.rs (D:\\octavius-tauri-target\\debug\\deps\\transition_composition-c803fa5989f2cbc9.exe",
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\wasapi_loopback_test.rs (D:\\octavius-tauri-target\\debug\\deps\\wasapi_loopback_test-8eb1d4ef8c7a4352.exe",
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\octavius_preview_cache-05ede256aae06cb4.exe",
+        "status": "ok",
+        "passed": 88,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\bake_roundtrip.rs (D:\\octavius-tauri-target\\debug\\deps\\bake_roundtrip-e63e297ae299871c.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\octavius_vcs-baab34200001e069.exe",
+        "status": "ok",
+        "passed": 47,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\bin\\scale_bench.rs (D:\\octavius-tauri-target\\debug\\deps\\scale_bench-1e51ad338c82d529.exe",
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\bin\\vcs_cli.rs (D:\\octavius-tauri-target\\debug\\deps\\vcs_cli-037269d258117167.exe",
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\acceptance_integration_test.rs (D:\\octavius-tauri-target\\debug\\deps\\acceptance_integration_test-11d72ae0ec80ad62.exe",
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\adapter_contract_test.rs (D:\\octavius-tauri-target\\debug\\deps\\adapter_contract_test-9ef4888b945fbcda.exe",
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\audio_adapter_test.rs (D:\\octavius-tauri-target\\debug\\deps\\audio_adapter_test-5c19531401e201c8.exe",
+        "status": "ok",
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\canonical_envelope_v2_test.rs (D:\\octavius-tauri-target\\debug\\deps\\canonical_envelope_v2_test-a64bef90766821f1.exe",
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\caption_adapter_test.rs (D:\\octavius-tauri-target\\debug\\deps\\caption_adapter_test-c84a42c19696a439.exe",
+        "status": "ok",
+        "passed": 13,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\chunked_snapshot_test.rs (D:\\octavius-tauri-target\\debug\\deps\\chunked_snapshot_test-eed92d44f5a99783.exe",
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\clip_transform_adapter_test.rs (D:\\octavius-tauri-target\\debug\\deps\\clip_transform_adapter_test-ec9fe39fc126346c.exe",
+        "status": "ok",
+        "passed": 13,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\clip_transform_merge_test.rs (D:\\octavius-tauri-target\\debug\\deps\\clip_transform_merge_test-f2d2ed0ba8b8c0fd.exe",
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\color_grading_adapter_test.rs (D:\\octavius-tauri-target\\debug\\deps\\color_grading_adapter_test-3c64cf2d80d55c34.exe",
+        "status": "ok",
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\compensation_crash_test.rs (D:\\octavius-tauri-target\\debug\\deps\\compensation_crash_test-ba7313a5036edf42.exe",
+        "status": "ok",
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\conflict_isolation_test.rs (D:\\octavius-tauri-target\\debug\\deps\\conflict_isolation_test-3c525114b1515ed4.exe",
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\core_adapters_test.rs (D:\\octavius-tauri-target\\debug\\deps\\core_adapters_test-d3878c6fe3160300.exe",
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\crash_integration_test.rs (D:\\octavius-tauri-target\\debug\\deps\\crash_integration_test-1590038b8db2fcf2.exe",
+        "status": "ok",
+        "passed": 20,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\crash_recovery_test.rs (D:\\octavius-tauri-target\\debug\\deps\\crash_recovery_test-4c15625bca43c08d.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\cross_process_lock_test.rs (D:\\octavius-tauri-target\\debug\\deps\\cross_process_lock_test-f1582ed638ab9b7e.exe",
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\dag_index_test.rs (D:\\octavius-tauri-target\\debug\\deps\\dag_index_test-03993159fe7caa3a.exe",
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\delta_apply_test.rs (D:\\octavius-tauri-target\\debug\\deps\\delta_apply_test-35748dbd5bce45f1.exe",
+        "status": "ok",
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\dependency_manifest_test.rs (D:\\octavius-tauri-target\\debug\\deps\\dependency_manifest_test-db7ca34b73a79808.exe",
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\durability_item10_test.rs (D:\\octavius-tauri-target\\debug\\deps\\durability_item10_test-63e013ab0e3d0833.exe",
+        "status": "FAILED",
+        "passed": 1,
+        "failed": 3,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\durability_item11_test.rs (D:\\octavius-tauri-target\\debug\\deps\\durability_item11_test-8963acbbc5dfad97.exe",
+        "status": "FAILED",
+        "passed": 1,
+        "failed": 3,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\durability_item12_test.rs (D:\\octavius-tauri-target\\debug\\deps\\durability_item12_test-bd9b4c04f0c3882c.exe",
+        "status": "FAILED",
+        "passed": 1,
+        "failed": 3,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\durability_item13_test.rs (D:\\octavius-tauri-target\\debug\\deps\\durability_item13_test-d673f5c95d7abd02.exe",
+        "status": "FAILED",
+        "passed": 1,
+        "failed": 3,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\durability_item14_test.rs (D:\\octavius-tauri-target\\debug\\deps\\durability_item14_test-6874263abafa28b5.exe",
+        "status": "FAILED",
+        "passed": 1,
+        "failed": 3,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\durability_item15_test.rs (D:\\octavius-tauri-target\\debug\\deps\\durability_item15_test-5c510e3c45817550.exe",
+        "status": "FAILED",
+        "passed": 1,
+        "failed": 3,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\durability_item68_test.rs (D:\\octavius-tauri-target\\debug\\deps\\durability_item68_test-f9a18803e702770c.exe",
+        "status": "FAILED",
+        "passed": 1,
+        "failed": 3,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\durability_item9_test.rs (D:\\octavius-tauri-target\\debug\\deps\\durability_item9_test-535a2fc8c1ee5b25.exe",
+        "status": "FAILED",
+        "passed": 1,
+        "failed": 3,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\e2e_lifecycle_test.rs (D:\\octavius-tauri-target\\debug\\deps\\e2e_lifecycle_test-1f54a1187d9bec59.exe",
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\effect_adapter_test.rs (D:\\octavius-tauri-target\\debug\\deps\\effect_adapter_test-acc3b4f7bae0ed2d.exe",
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\effect_merge_test.rs (D:\\octavius-tauri-target\\debug\\deps\\effect_merge_test-a6bde0ed8ddc1f1c.exe",
+        "status": "ok",
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\font_adapter_test.rs (D:\\octavius-tauri-target\\debug\\deps\\font_adapter_test-91e9b6c54f5745b8.exe",
+        "status": "ok",
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\gc_safety_test.rs (D:\\octavius-tauri-target\\debug\\deps\\gc_safety_test-24f2dce220d6fccc.exe",
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\gc_scale_test.rs (D:\\octavius-tauri-target\\debug\\deps\\gc_scale_test-4f9f6fdf68360112.exe",
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\generation_invariants_test.rs (D:\\octavius-tauri-target\\debug\\deps\\generation_invariants_test-3b2b0a967f69ed6d.exe",
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\input_hardening_test.rs (D:\\octavius-tauri-target\\debug\\deps\\input_hardening_test-d871146709d441a8.exe",
+        "status": "ok",
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\journal_integrity_test.rs (D:\\octavius-tauri-target\\debug\\deps\\journal_integrity_test-f60eb45dcc8a86e5.exe",
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\keyframe_adapter_test.rs (D:\\octavius-tauri-target\\debug\\deps\\keyframe_adapter_test-78e7d01786fc6d40.exe",
+        "status": "FAILED",
+        "passed": 7,
+        "failed": 1,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\keyframe_merge_test.rs (D:\\octavius-tauri-target\\debug\\deps\\keyframe_merge_test-4f8ac06f369776d4.exe",
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\legacy_fail_closed_test.rs (D:\\octavius-tauri-target\\debug\\deps\\legacy_fail_closed_test-97e107ee6460bca7.exe",
+        "status": "ok",
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\library_adapter_test.rs (D:\\octavius-tauri-target\\debug\\deps\\library_adapter_test-e4fa0dc4bfe67ca8.exe",
+        "status": "ok",
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\lifecycle_rejection_test.rs (D:\\octavius-tauri-target\\debug\\deps\\lifecycle_rejection_test-a9fbff0a1f92bff8.exe",
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\m5_batch_a_witness_test.rs (D:\\octavius-tauri-target\\debug\\deps\\m5_batch_a_witness_test-89e4ce54af6a1b4e.exe",
+        "status": "ok",
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\marker_adapter_test.rs (D:\\octavius-tauri-target\\debug\\deps\\marker_adapter_test-d3529a5f52f019bf.exe",
+        "status": "ok",
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\mask_adapter_test.rs (D:\\octavius-tauri-target\\debug\\deps\\mask_adapter_test-03bf18a5d6fa41bd.exe",
+        "status": "ok",
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\mask_merge_test.rs (D:\\octavius-tauri-target\\debug\\deps\\mask_merge_test-0e3892186805aa2f.exe",
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\media_adapter_test.rs (D:\\octavius-tauri-target\\debug\\deps\\media_adapter_test-3e73eb3d319848f5.exe",
+        "status": "ok",
+        "passed": 15,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\media_deletion_pipeline_test.rs (D:\\octavius-tauri-target\\debug\\deps\\media_deletion_pipeline_test-84fb2186ac324675.exe",
+        "status": "FAILED",
+        "passed": 2,
+        "failed": 1,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\media_merge_test.rs (D:\\octavius-tauri-target\\debug\\deps\\media_merge_test-7a753603252ccd37.exe",
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\merge_integration_test.rs (D:\\octavius-tauri-target\\debug\\deps\\merge_integration_test-08db4669bc81e93f.exe",
+        "status": "ok",
+        "passed": 25,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\merge_publication_validation_test.rs (D:\\octavius-tauri-target\\debug\\deps\\merge_publication_validation_test-4053919031a3c0ec.exe",
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\metadata_security_test.rs (D:\\octavius-tauri-target\\debug\\deps\\metadata_security_test-c2bf557c59a79edc.exe",
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\migration_crash_recovery_test.rs (D:\\octavius-tauri-target\\debug\\deps\\migration_crash_recovery_test-716bc6922ca65bdf.exe",
+        "status": "ok",
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\migration_runner_test.rs (D:\\octavius-tauri-target\\debug\\deps\\migration_runner_test-ec45c1eb6edd3eea.exe",
+        "status": "FAILED",
+        "passed": 2,
+        "failed": 1,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\n1_remediation_test.rs (D:\\octavius-tauri-target\\debug\\deps\\n1_remediation_test-8676632c27939313.exe",
+        "status": "ok",
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\n1_symlink_hardening_test.rs (D:\\octavius-tauri-target\\debug\\deps\\n1_symlink_hardening_test-9e8a3164741ac91d.exe",
+        "status": "ok",
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\r2_journal_integrity_correction_test.rs (D:\\octavius-tauri-target\\debug\\deps\\r2_journal_integrity_correction_test-dbab2322f3c4429d.exe",
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\recovery_publication_test.rs (D:\\octavius-tauri-target\\debug\\deps\\recovery_publication_test-638fcfc17661f4f4.exe",
+        "status": "ok",
+        "passed": 15,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\refs_id_security_test.rs (D:\\octavius-tauri-target\\debug\\deps\\refs_id_security_test-a4267b8f9694cfb3.exe",
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\relationship_integration_test.rs (D:\\octavius-tauri-target\\debug\\deps\\relationship_integration_test-f5773f5217310993.exe",
+        "status": "ok",
+        "passed": 25,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\repository_open_recovery_test.rs (D:\\octavius-tauri-target\\debug\\deps\\repository_open_recovery_test-4f7fb73b318be65d.exe",
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\resolution_font_test.rs (D:\\octavius-tauri-target\\debug\\deps\\resolution_font_test-823c1b5d73d63212.exe",
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\resolution_inner_test.rs (D:\\octavius-tauri-target\\debug\\deps\\resolution_inner_test-6edfa1b92a817871.exe",
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\resolution_scope_test.rs (D:\\octavius-tauri-target\\debug\\deps\\resolution_scope_test-246d139c15836c59.exe",
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\restore_integrity_test.rs (D:\\octavius-tauri-target\\debug\\deps\\restore_integrity_test-6ad7f7fb3f75799a.exe",
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\revision_consistency_test.rs (D:\\octavius-tauri-target\\debug\\deps\\revision_consistency_test-5db5c67b71563ec3.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\rollback_integrity_test.rs (D:\\octavius-tauri-target\\debug\\deps\\rollback_integrity_test-d5bcd9ca010d0b3e.exe",
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\rs2_gate_coverage_test.rs (D:\\octavius-tauri-target\\debug\\deps\\rs2_gate_coverage_test-1e9e5ab6446e355d.exe",
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\schema_integration_test.rs (D:\\octavius-tauri-target\\debug\\deps\\schema_integration_test-cad321821c8e5790.exe",
+        "status": "ok",
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\storage_integration_test.rs (D:\\octavius-tauri-target\\debug\\deps\\storage_integration_test-5762f891a852126f.exe",
+        "status": "ok",
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\subprocess_crash_post_publication.rs (D:\\octavius-tauri-target\\debug\\deps\\subprocess_crash_post_publication-317b478e5c18febf.exe",
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\subprocess_crash_test.rs (D:\\octavius-tauri-target\\debug\\deps\\subprocess_crash_test-dae6454c30f6c1be.exe",
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\switch_branch_recovery_test.rs (D:\\octavius-tauri-target\\debug\\deps\\switch_branch_recovery_test-615a55eeb04ad4eb.exe",
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\text_adapter_test.rs (D:\\octavius-tauri-target\\debug\\deps\\text_adapter_test-fb82e1bf46d70c11.exe",
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\three_representation_test.rs (D:\\octavius-tauri-target\\debug\\deps\\three_representation_test-2bc9e916af7f226d.exe",
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\thumbnail_id_security_test.rs (D:\\octavius-tauri-target\\debug\\deps\\thumbnail_id_security_test-abbebf4d608b2b98.exe",
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\transaction_lifecycle_integrity_test.rs (D:\\octavius-tauri-target\\debug\\deps\\transaction_lifecycle_integrity_test-fe24661963776bba.exe",
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\transition_adapter_test.rs (D:\\octavius-tauri-target\\debug\\deps\\transition_adapter_test-9bcf35d71f99554c.exe",
+        "status": "ok",
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\user_journey_e2e.rs (D:\\octavius-tauri-target\\debug\\deps\\user_journey_e2e-75956a21601966ec.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\rnnoise-c67b57524fd033f9.exe",
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\soundcraft_dsp-734772b537a6ea28.exe",
+        "status": "ok",
+        "passed": 50,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\it\\main.rs (D:\\octavius-tauri-target\\debug\\deps\\it-790187807a5cb90e.exe",
+        "status": "ok",
+        "passed": 96,
+        "failed": 0,
+        "ignored": 0
+      }
+    ],
+    "passed_in_completed_binaries": 2682,
+    "failed_in_completed_binaries": 32,
+    "ignored_in_completed_binaries": 13,
+    "failed_test_names": [
+      "audio_session::tests::batch_2b_stage_b_streaming_benchmark",
+      "audio_session::tests::non_audio_and_muted_clips_do_not_block_the_first_audio_voice",
+      "audio_session::tests::stage_b_two_clips_mix_at_timeline_positions",
+      "transition_chain::tests::evaluation_order_effects_then_transition_per_runtime_authority",
+      "preview_backend_benchmark_reports_stage_percentiles_per_backend",
+      "test_missing_font_gate_in_fresh_process",
+      "test_text_byte_identical_across_fresh_process_reopen",
+      "test_text_lifecycle_branch_merge_restore_reopen",
+      "test_global_grading_byte_identical_across_fresh_process_reopen",
+      "test_global_grading_lifecycle_branch_merge_restore_reopen",
+      "test_rejected_invalid_grading_candidate_preserves_persisted_state",
+      "test_media_assets_byte_identical_across_fresh_process_reopen",
+      "test_media_lifecycle_branch_merge_restore_reopen",
+      "test_rejected_invalid_media_candidate_preserves_persisted_state",
+      "test_markers_byte_identical_across_fresh_process_reopen",
+      "test_markers_lifecycle_branch_merge_restore_reopen",
+      "test_rejected_invalid_marker_candidate_preserves_persisted_state",
+      "test_fonts_byte_identical_across_fresh_process_reopen",
+      "test_fonts_lifecycle_branch_merge_restore_reopen",
+      "test_rejected_invalid_font_candidate_preserves_persisted_state",
+      "test_library_byte_identical_across_fresh_process_reopen",
+      "test_library_lifecycle_branch_merge_restore_reopen",
+      "test_rejected_dangling_library_candidate_preserves_persisted_state",
+      "test_gate_rejects_malformed_fades_and_masks_after_reopen",
+      "test_save_branch_merge_restore_reopen_lifecycle",
+      "test_transitions_audio_masks_byte_identical_across_fresh_process_reopen",
+      "test_caption_lifecycle_branch_merge_restore_reopen",
+      "test_captions_byte_identical_across_fresh_process_reopen",
+      "test_rejected_invalid_caption_candidate_preserves_persisted_state",
+      "test_typed_keyframes_byte_identical_across_fresh_process_reopen",
+      "deletion_under_clip_reference_is_rejected_and_everything_survives",
+      "test_v1_to_v2_derives_exact_timebase_and_flags_ambiguous"
+    ],
+    "allocation_failure_observed": false,
+    "note": "Counts cover completed binaries only. Consult exit codes and raw logs for interruptions."
+  },
+  "desktop-all-serial.log": {
+    "completed_binary_results": [
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\octavius_tauri_shell-1166da5eba3c8e09.exe",
+        "status": "FAILED",
+        "passed": 1439,
+        "failed": 20,
+        "ignored": 2
+      },
+      {
+        "binary": "unittests src\\bin\\chrome_launch_probe.rs (D:\\octavius-tauri-target\\debug\\deps\\chrome_launch_probe-03efbbee6350011d.exe",
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "unittests src\\main.rs (D:\\octavius-tauri-target\\debug\\deps\\octavius_tauri_shell-a28df05b21dbcdd0.exe",
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\asset_protocol_scope.rs (D:\\octavius-tauri-target\\debug\\deps\\asset_protocol_scope-600437523957c50f.exe",
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\gstreamer_preview_integration.rs (D:\\octavius-tauri-target\\debug\\deps\\gstreamer_preview_integration-14f92cd3c376329d.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\loader_probe.rs (D:\\octavius-tauri-target\\debug\\deps\\loader_probe-508528e052b4f955.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "binary": "tests\\smoke_browser.rs (D:\\octavius-tauri-target\\debug\\deps\\smoke_browser-dd50b38fe7c8c546.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 1
+      },
+      {
+        "binary": "tests\\smoke_startup.rs (D:\\octavius-tauri-target\\debug\\deps\\smoke_startup-2ef31b4176322d2c.exe",
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      }
+    ],
+    "passed_in_completed_binaries": 1445,
+    "failed_in_completed_binaries": 20,
+    "ignored_in_completed_binaries": 3,
+    "failed_test_names": [
+      "media_providers::tests::slot_tests::a_two_video_cross_dissolve_blends_both_decoded_sources_through_the_cache",
+      "tests::decoder_instrumentation_tests::decoder_hooks_exist_at_the_real_sites",
+      "tests::edit_instrumentation_tests::edit_chain_hooks_exist_at_the_real_sites",
+      "tests::matte_cache_deadlock_tests::preview_matte_over_hard_ceiling_runs_reclaimers_without_reentrant_deadlock",
+      "tests::monitor_presentation_integration_tests::appstate_ack_after_upload_removes_only_exact_entry",
+      "tests::monitor_presentation_integration_tests::appstate_sidecar_gate_updates_monitor_and_deadline_counters",
+      "tests::monitor_presentation_integration_tests::release_0_3_generation_replacement_drains_before_new_frame_and_preserves_current_ack",
+      "tests::monitor_presentation_integration_tests::release_0_3_reattach_cancel_failure_and_out_of_order_ack",
+      "tests::preview_pipeline_tests::render_frame_png_reports_the_media_it_had_to_skip",
+      "tests::preview_pipeline_tests::render_frame_png_skip_list_matches_snapshot_computation",
+      "tests::rendering_identity_integration_tests::live_render_to_delivery_preserves_identity_and_payload_format",
+      "tests::state_cache_tests::render_frame_png_serves_identical_pixels_with_and_without_snapshot",
+      "tests::storage_readback_tests::native_preview_toggle_play_pause_seek_edit_undo_cycle",
+      "tests::storage_readback_tests::preview_diag_lines_are_emitted_not_dummy",
+      "tests::storage_readback_tests::preview_readback_serves_the_tapped_frame_or_fails_loudly",
+      "tests::storage_readback_tests::render_frame_png_follows_the_active_preview_size_when_given_zero",
+      "tests::storage_readback_tests::render_frame_png_returns_a_paintable_body",
+      "tests::transport_tests::ensure_snapshot_keeps_previous_snapshot_on_build_timeout",
+      "tests::worker_clock_tests::a_new_still_supersedes_only_the_old_still_token",
+      "tests::worker_clock_tests::cancelled_preview_render_reports_supersession"
+    ],
+    "allocation_failure_observed": false,
+    "note": "Counts cover completed binaries only. Consult exit codes and raw logs for interruptions."
+  },
+  "desktop-tests.log": {
+    "completed_binary_results": [
+      {
+        "binary": "unittests src\\lib.rs (D:\\octavius-tauri-target\\debug\\deps\\octavius_tauri_shell-32571c1acd2fd7a6.exe",
+        "status": "FAILED",
+        "passed": 1438,
+        "failed": 21,
+        "ignored": 2
+      }
+    ],
+    "passed_in_completed_binaries": 1438,
+    "failed_in_completed_binaries": 21,
+    "ignored_in_completed_binaries": 2,
+    "failed_test_names": [
+      "tests::decoder_instrumentation_tests::decoder_hooks_exist_at_the_real_sites",
+      "tests::edit_instrumentation_tests::edit_chain_hooks_exist_at_the_real_sites",
+      "tests::matte_cache_deadlock_tests::preview_matte_over_hard_ceiling_runs_reclaimers_without_reentrant_deadlock",
+      "tests::monitor_presentation_integration_tests::appstate_ack_after_upload_removes_only_exact_entry",
+      "tests::monitor_presentation_integration_tests::appstate_sidecar_gate_updates_monitor_and_deadline_counters",
+      "tests::monitor_presentation_integration_tests::release_0_3_generation_replacement_drains_before_new_frame_and_preserves_current_ack",
+      "tests::monitor_presentation_integration_tests::release_0_3_reattach_cancel_failure_and_out_of_order_ack",
+      "tests::preview_pipeline_tests::render_frame_png_skip_list_matches_snapshot_computation",
+      "tests::preview_pipeline_tests::render_frame_png_reports_the_media_it_had_to_skip",
+      "tests::preview_pipeline_tests::render_frame_view_payload_matches_the_ui_contract",
+      "tests::rendering_identity_integration_tests::live_render_to_delivery_preserves_identity_and_payload_format",
+      "tests::state_cache_tests::render_frame_png_serves_identical_pixels_with_and_without_snapshot",
+      "tests::storage_readback_tests::native_preview_toggle_play_pause_seek_edit_undo_cycle",
+      "tests::storage_readback_tests::preview_readback_serves_the_tapped_frame_or_fails_loudly",
+      "tests::storage_readback_tests::preview_diag_lines_are_emitted_not_dummy",
+      "tests::storage_readback_tests::render_frame_png_returns_a_paintable_body",
+      "tests::storage_readback_tests::render_frame_png_follows_the_active_preview_size_when_given_zero",
+      "tests::transport_tests::ensure_snapshot_keeps_previous_snapshot_on_build_timeout",
+      "tests::worker_clock_tests::a_new_still_supersedes_only_the_old_still_token",
+      "tests::worker_clock_tests::cancelled_preview_render_reports_supersession",
+      "media_providers::tests::slot_tests::a_two_video_cross_dissolve_blends_both_decoded_sources_through_the_cache"
+    ],
+    "allocation_failure_observed": false,
+    "note": "Counts cover completed binaries only. Consult exit codes and raw logs for interruptions."
+  },
+  "ui-tests-final.log": {
+    "completed_binary_results": [],
+    "passed_in_completed_binaries": 0,
+    "failed_in_completed_binaries": 0,
+    "ignored_in_completed_binaries": 0,
+    "failed_test_names": [],
+    "allocation_failure_observed": false,
+    "note": "Counts cover completed binaries only. Consult exit codes and raw logs for interruptions."
+  },
+  "craft-media-all-features-workspace-temp.log": {
+    "completed_binary_results": [
+      {
+        "binary": "unittests src\\lib.rs (qualification-final-tmp/focused-target\\debug\\deps\\craft_media-a29697ec72ef0466.exe",
+        "status": "ok",
+        "passed": 393,
+        "failed": 0,
+        "ignored": 0
+      }
+    ],
+    "passed_in_completed_binaries": 393,
+    "failed_in_completed_binaries": 0,
+    "ignored_in_completed_binaries": 0,
+    "failed_test_names": [],
+    "allocation_failure_observed": false,
+    "note": "Counts cover completed binaries only. Consult exit codes and raw logs for interruptions."
+  }
+}

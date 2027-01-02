@@ -15,6 +15,63 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+/// Semantic text edits operate on the current native clip. The surrounding
+/// fenced dispatch owns revision checks and transaction history.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum TextEdit {
+    FontFace { face_id: String },
+    Animation { animation_id: Option<String> },
+    CaptionTemplate { template_id: String },
+    TextPreset { preset_index: usize },
+    QuickStyle { preset_id: String },
+    Style { field: TextStyleField, value: Value },
+    WordStyle {
+        expected_text: String,
+        expected_words: Vec<String>,
+        indices: Vec<usize>,
+        field: TextStyleField,
+        value: Value,
+    },
+    WordRole {
+        expected_text: String,
+        expected_words: Vec<String>,
+        indices: Vec<usize>,
+        role: TextWordRole,
+        enabled: bool,
+    },
+    Properties { patch: Value, target: Option<TextWordTarget> },
+    Layout { patch: Value },
+    UniformScale { percent: f64 },
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TextWordTarget {
+    pub expected_text: String,
+    pub expected_words: Vec<String>,
+    pub indices: Vec<usize>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum TextStyleField {
+    Color, FontWeight, FontStyle, FontFamily, FontSize, TextDecoration,
+    LetterSpacing, WordSpacing, LineHeight, Opacity, TextTransform,
+    TextAlign, TextGradient, WordX, WordY, WordRotation, WordScale,
+    BoxBackgroundEnabled, BoxColor, BoxOpacity, BoxPaddingX, BoxPaddingY,
+    BoxRadius, #[serde(rename = "boxRadiusTL")] BoxRadiusTl,
+    #[serde(rename = "boxRadiusTR")] BoxRadiusTr,
+    #[serde(rename = "boxRadiusBL")] BoxRadiusBl,
+    #[serde(rename = "boxRadiusBR")] BoxRadiusBr,
+    BoxRadiusLinked, BoxBorderWidth, BoxBorderColor, BoxStyle, BoxBlur,
+    BoxShadow2, BoxGradientColorA, BoxGradientColorB, BoxGradientAngle, BoxGradientType,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum TextWordRole { Power, Keyword }
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct EffectKeyframeEdit {
@@ -315,6 +372,8 @@ pub enum EditorCommand {
     },
     #[serde(rename = "SET_CLIP_TEXT")]
     SetClipText { clipId: String, text: String },
+    #[serde(rename = "EDIT_TEXT")]
+    EditText { clipId: String, edit: TextEdit },
     #[serde(rename = "SET_ADJUSTMENT")]
     SetAdjustment { clipId: String, key: String, value: f64 },
     #[serde(rename = "APPLY_TRANSITION")]

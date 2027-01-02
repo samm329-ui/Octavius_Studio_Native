@@ -1,0 +1,228 @@
+{
+  "legacy": {
+    "render_hold_events": 4,
+    "timestamped_packets": 2005,
+    "endpoint_discontinuities": 2,
+    "holds_with_nearby_discontinuity": 0,
+    "holds": [
+      {
+        "render": {
+          "count": 1,
+          "frame": 31,
+          "generation": 19,
+          "sequence": 8,
+          "stage": "composite",
+          "time_us": 1033333
+        },
+        "packets_in_50ms": 0,
+        "endpoint_discontinuities": 0,
+        "minimum_rms": null
+      },
+      {
+        "render": {
+          "count": 1,
+          "frame": 32,
+          "generation": 19,
+          "sequence": 8,
+          "stage": "composite",
+          "time_us": 1066667
+        },
+        "packets_in_50ms": 0,
+        "endpoint_discontinuities": 0,
+        "minimum_rms": null
+      },
+      {
+        "render": {
+          "count": 1,
+          "frame": 33,
+          "generation": 19,
+          "sequence": 8,
+          "stage": "composite",
+          "time_us": 1100000
+        },
+        "packets_in_50ms": 0,
+        "endpoint_discontinuities": 0,
+        "minimum_rms": null
+      },
+      {
+        "render": {
+          "count": 1,
+          "frame": 34,
+          "generation": 19,
+          "sequence": 8,
+          "stage": "composite",
+          "time_us": 1133333
+        },
+        "packets_in_50ms": 0,
+        "endpoint_discontinuities": 0,
+        "minimum_rms": null
+      }
+    ],
+    "scope": "Wall-time correlation within 50 ms is approximate and does not prove audible dropout."
+  },
+  "gstreamer": {
+    "render_hold_events": 12,
+    "timestamped_packets": 2025,
+    "endpoint_discontinuities": 9,
+    "holds_with_nearby_discontinuity": 0,
+    "holds": [
+      {
+        "render": {
+          "count": 1,
+          "frame": 31,
+          "generation": 17,
+          "sequence": 6,
+          "stage": "composite",
+          "time_us": 1033333
+        },
+        "packets_in_50ms": 0,
+        "endpoint_discontinuities": 0,
+        "minimum_rms": null
+      },
+      {
+        "render": {
+          "count": 1,
+          "frame": 33,
+          "generation": 17,
+          "sequence": 6,
+          "stage": "composite",
+          "time_us": 1100000
+        },
+        "packets_in_50ms": 0,
+        "endpoint_discontinuities": 0,
+        "minimum_rms": null
+      },
+      {
+        "render": {
+          "count": 1,
+          "frame": 34,
+          "generation": 17,
+          "sequence": 6,
+          "stage": "composite",
+          "time_us": 1133333
+        },
+        "packets_in_50ms": 0,
+        "endpoint_discontinuities": 0,
+        "minimum_rms": null
+      },
+      {
+        "render": {
+          "count": 1,
+          "frame": 35,
+          "generation": 17,
+          "sequence": 6,
+          "stage": "composite",
+          "time_us": 1166667
+        },
+        "packets_in_50ms": 0,
+        "endpoint_discontinuities": 0,
+        "minimum_rms": null
+      },
+      {
+        "render": {
+          "count": 1,
+          "frame": 36,
+          "generation": 17,
+          "sequence": 6,
+          "stage": "composite",
+          "time_us": 1200000
+        },
+        "packets_in_50ms": 0,
+        "endpoint_discontinuities": 0,
+        "minimum_rms": null
+      },
+      {
+        "render": {
+          "count": 1,
+          "frame": 37,
+          "generation": 17,
+          "sequence": 6,
+          "stage": "composite",
+          "time_us": 1233333
+        },
+        "packets_in_50ms": 0,
+        "endpoint_discontinuities": 0,
+        "minimum_rms": null
+      },
+      {
+        "render": {
+          "count": 1,
+          "frame": 38,
+          "generation": 17,
+          "sequence": 6,
+          "stage": "composite",
+          "time_us": 1266667
+        },
+        "packets_in_50ms": 0,
+        "endpoint_discontinuities": 0,
+        "minimum_rms": null
+      },
+      {
+        "render": {
+          "count": 1,
+          "frame": 39,
+          "generation": 17,
+          "sequence": 6,
+          "stage": "composite",
+          "time_us": 1300000
+        },
+        "packets_in_50ms": 0,
+        "endpoint_discontinuities": 0,
+        "minimum_rms": null
+      },
+      {
+        "render": {
+          "count": 1,
+          "frame": 40,
+          "generation": 17,
+          "sequence": 6,
+          "stage": "composite",
+          "time_us": 1333333
+        },
+        "packets_in_50ms": 0,
+        "endpoint_discontinuities": 0,
+        "minimum_rms": null
+      },
+      {
+        "render": {
+          "count": 1,
+          "frame": 41,
+          "generation": 17,
+          "sequence": 6,
+          "stage": "composite",
+          "time_us": 1366667
+        },
+        "packets_in_50ms": 0,
+        "endpoint_discontinuities": 0,
+        "minimum_rms": null
+      },
+      {
+        "render": {
+          "count": 1,
+          "frame": 42,
+          "generation": 17,
+          "sequence": 6,
+          "stage": "composite",
+          "time_us": 1400000
+        },
+        "packets_in_50ms": 0,
+        "endpoint_discontinuities": 0,
+        "minimum_rms": null
+      },
+      {
+        "render": {
+          "count": 1,
+          "frame": 43,
+          "generation": 17,
+          "sequence": 6,
+          "stage": "composite",
+          "time_us": 1433333
+        },
+        "packets_in_50ms": 0,
+        "endpoint_discontinuities": 0,
+        "minimum_rms": null
+      }
+    ],
+    "scope": "Wall-time correlation within 50 ms is approximate and does not prove audible dropout."
+  }
+}

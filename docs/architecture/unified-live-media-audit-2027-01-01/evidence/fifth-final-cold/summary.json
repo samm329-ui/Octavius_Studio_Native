@@ -1,0 +1,23 @@
+[
+  {
+    "trial": 1,
+    "exit_code": 0,
+    "elapsed_ms": 4875,
+    "failures": 0,
+    "passed": true
+  },
+  {
+    "trial": 2,
+    "exit_code": 0,
+    "elapsed_ms": 3859,
+    "failures": 0,
+    "passed": true
+  },
+  {
+    "trial": 3,
+    "exit_code": 0,
+    "elapsed_ms": 3921,
+    "failures": 0,
+    "passed": true
+  }
+]

@@ -1,0 +1,119 @@
+[
+  {
+    "clips": [
+      {
+        "clipId": "clip-title",
+        "dynamic": null,
+        "wordCount": 1
+      },
+      {
+        "clipId": "clip-caption",
+        "dynamic": null,
+        "wordCount": 3
+      },
+      {
+        "clipId": "clip-type",
+        "dynamic": {
+          "container_opacity": 1.0,
+          "container_reveal_x": null,
+          "container_rotation_deg": 0.0,
+          "container_scale": 1.0,
+          "container_translate_x": 0.0,
+          "container_translate_y": 0.0,
+          "words": [
+            {
+              "opacity": 1.0,
+              "reveal_x": null,
+              "rotation_deg": 0.0,
+              "scale": 1.0,
+              "translate_x": 0.0,
+              "translate_y": 0.0,
+              "visible": false
+            }
+          ]
+        },
+        "wordCount": 1
+      }
+    ],
+    "frame": 0,
+    "timeMs": 0.0
+  },
+  {
+    "clips": [
+      {
+        "clipId": "clip-title",
+        "dynamic": null,
+        "wordCount": 1
+      },
+      {
+        "clipId": "clip-caption",
+        "dynamic": null,
+        "wordCount": 3
+      },
+      {
+        "clipId": "clip-type",
+        "dynamic": {
+          "container_opacity": 1.0,
+          "container_reveal_x": null,
+          "container_rotation_deg": 0.0,
+          "container_scale": 1.0,
+          "container_translate_x": 0.0,
+          "container_translate_y": 0.0,
+          "words": [
+            {
+              "opacity": 1.0,
+              "reveal_x": null,
+              "rotation_deg": 0.0,
+              "scale": 1.0,
+              "translate_x": 0.0,
+              "translate_y": 0.0,
+              "visible": true
+            }
+          ]
+        },
+        "wordCount": 1
+      }
+    ],
+    "frame": 8,
+    "timeMs": 266.6666666666667
+  },
+  {
+    "clips": [
+      {
+        "clipId": "clip-title",
+        "dynamic": null,
+        "wordCount": 1
+      },
+      {
+        "clipId": "clip-caption",
+        "dynamic": null,
+        "wordCount": 3
+      },
+      {
+        "clipId": "clip-type",
+        "dynamic": {
+          "container_opacity": 1.0,
+          "container_reveal_x": null,
+          "container_rotation_deg": 0.0,
+          "container_scale": 1.0,
+          "container_translate_x": 0.0,
+          "container_translate_y": 0.0,
+          "words": [
+            {
+              "opacity": 1.0,
+              "reveal_x": null,
+              "rotation_deg": 0.0,
+              "scale": 1.0,
+              "translate_x": 0.0,
+              "translate_y": 0.0,
+              "visible": true
+            }
+          ]
+        },
+        "wordCount": 1
+      }
+    ],
+    "frame": 19,
+    "timeMs": 633.3333333333334
+  }
+]

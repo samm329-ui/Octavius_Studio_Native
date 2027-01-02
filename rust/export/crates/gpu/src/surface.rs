@@ -571,11 +571,18 @@ impl SurfacePresenter {
         {
             config.usage |= wgpu::TextureUsages::COPY_SRC;
         }
-        // `get_default_config` takes `caps.present_modes[0]`, which on the
-        // Vulkan backend here is a mode wgpu cannot translate (it logs
-        // "Unrecognized present mode" and swapchain acquisition stalls).
-        // Fifo is the one mode guaranteed by the WebGPU spec.
+        // Live preview only needs the newest frame. On Windows, Mailbox
+        // avoids the measured FIFO acquisition stalls when supported.
+        // Fifo remains the guaranteed fallback and can be forced for diagnosis.
         config.present_mode = wgpu::PresentMode::Fifo;
+        let force_fifo = std::env::var_os("OCTAVIUS_PRESENT_MODE").as_deref()
+            == Some(std::ffi::OsStr::new("fifo"));
+        if cfg!(windows) && !force_fifo {
+            let modes = surface.get_capabilities(device.adapter()).present_modes;
+            if modes.contains(&wgpu::PresentMode::Mailbox) {
+                config.present_mode = wgpu::PresentMode::Mailbox;
+            }
+        }
         config.desired_maximum_frame_latency = FRAME_LATENCY;
         Ok(config)
     }

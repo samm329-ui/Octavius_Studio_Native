@@ -298,13 +298,12 @@ fn reserve_pcm(out: &mut Vec<f32>, frames: usize, channels: usize) -> Result<()>
         .ok_or_else(|| anyhow::anyhow!("audio PCM sample count overflow"))?;
     if out.try_reserve(additional).is_err() {
         let requested = additional.saturating_mul(std::mem::size_of::<f32>());
-        ner_protocol::resource_pressure::record_allocation_pressure(
-            ner_protocol::resource_pressure::AllocationPressure {
-                tag: "audio_pcm_decode",
-                requested_bytes: requested,
-            },
-        );
-        anyhow::bail!("audio PCM allocation failed ({requested} bytes)");
+        let pressure = ner_protocol::resource_pressure::AllocationPressure {
+            tag: "audio_pcm_decode",
+            requested_bytes: requested,
+        };
+        ner_protocol::resource_pressure::record_allocation_pressure(pressure);
+        return Err(pressure.into());
     }
     Ok(())
 }
@@ -2029,7 +2028,7 @@ impl AudioMixer {
                             };
 
                             // 4. Deinterleave to planar stereo (mono → replicated).
-                            let mut stereo = to_stereo(&rated, channels);
+                            let mut stereo = to_stereo(&rated, channels)?;
 
                             // 5. Effect rack (contract §5–§14): enabled effects in
                             //    clip order, automation from keyframesByClip.
@@ -3275,6 +3274,12 @@ impl AudioMixer {
     }
 
     fn resample(&self, samples: &[f32], src_rate: u32, channels: u16) -> Result<Vec<f32>> {
+        self.resample_with_tail(samples, src_rate, channels, false)
+    }
+
+    fn resample_with_tail(
+        &self, samples: &[f32], src_rate: u32, channels: u16, align_tail: bool,
+    ) -> Result<Vec<f32>> {
         if samples.is_empty() || src_rate == self.target_sample_rate {
             let mut copy = Vec::new();
             reserve_pcm(&mut copy, samples.len(), 1)?;
@@ -3286,6 +3291,9 @@ impl AudioMixer {
         let frame_count = samples.len() / ch;
         if frame_count == 0 {
             return Ok(Vec::new());
+        }
+        if align_tail {
+            return self.resample_live_window(samples, src_rate, ch);
         }
         ner_decoder::audio_stage_trace::detail(|| serde_json::json!({
             "kind": "resample_input", "source_rate": src_rate,
@@ -3333,16 +3341,39 @@ impl AudioMixer {
         let output = resampler
             .process(&deinterleaved, None)
             .context("Resampling failed")?;
+        // Drain the sinc tail for live windows. The produced samples already
+        // align with the input origin for this resampler configuration.
+        let tail = if align_tail {
+            resampler.process_partial(None::<&[Vec<f32>]>, None)
+                .context("Resampling tail drain failed")?
+        } else {
+            Vec::new()
+        };
         drop(process_stage);
 
         // Re-interleave
         let interleave_stage = ner_decoder::audio_stage_trace::stage("resample_reinterleave");
-        let out_frames = output.iter().map(|c| c.len()).min().unwrap_or(0);
+        let main_frames = output.iter().map(|c| c.len()).min().unwrap_or(0);
+        let tail_frames = tail.iter().map(|c| c.len()).min().unwrap_or(0);
+        let out_frames = if align_tail {
+            let expected = (frame_count as f64 * ratio).round() as usize;
+            anyhow::ensure!(main_frames.saturating_add(tail_frames) >= expected,
+                "resampling tail shorter than the requested live window");
+            expected
+        } else {
+            main_frames
+        };
         let mut result = Vec::new();
         reserve_pcm(&mut result, out_frames, ch)?;
         for frame_idx in 0..out_frames {
             for c in 0..ch {
-                if let Some(sample) = output[c].get(frame_idx) {
+                let index = frame_idx;
+                let sample = if index < main_frames {
+                    output[c].get(index)
+                } else {
+                    tail.get(c).and_then(|channel| channel.get(index - main_frames))
+                };
+                if let Some(sample) = sample {
                     result.push(*sample);
                 } else {
                     result.push(0.0);
@@ -3354,6 +3385,67 @@ impl AudioMixer {
             "kind": "resample_output", "output_frames": out_frames, "process_calls": 1
         }));
 
+        Ok(result)
+    }
+
+    /// Resample live windows in bounded blocks. Rubato's `process` and
+    /// `process_partial` allocate whole output planes infallibly. Supplying
+    /// our own fallibly reserved buffers lets the session retry under pressure.
+    fn resample_live_window(&self, samples: &[f32], src_rate: u32, channels: usize) -> Result<Vec<f32>> {
+        use rubato::{Resampler, SincFixedIn, SincInterpolationParameters,
+            SincInterpolationType, WindowFunction};
+        let frames = samples.len() / channels;
+        let ratio = self.target_sample_rate as f64 / src_rate as f64;
+        let expected = (frames as f64 * ratio).round() as usize;
+        let block = frames.min(4096);
+        let params = SincInterpolationParameters {
+            sinc_len: 256, f_cutoff: 0.95,
+            interpolation: SincInterpolationType::Linear,
+            oversampling_factor: 256, window: WindowFunction::BlackmanHarris2,
+        };
+        let mut rs = SincFixedIn::<f32>::new(ratio, 2.0, params, block, channels)
+            .context("Failed to create live resampler")?;
+        let mut input = Vec::new();
+        let mut output = Vec::new();
+        for _ in 0..channels {
+            let mut plane = Vec::new();
+            reserve_pcm(&mut plane, block, 1)?;
+            plane.resize(block, 0.0);
+            input.push(plane);
+            let mut plane = Vec::new();
+            reserve_pcm(&mut plane, rs.output_frames_max(), 1)?;
+            plane.resize(rs.output_frames_max(), 0.0);
+            output.push(plane);
+        }
+        let mut result = Vec::new();
+        reserve_pcm(&mut result, expected, channels)?;
+        let mut consumed = 0;
+        let max_blocks = frames.div_ceil(block)
+            .saturating_add(((rs.output_delay() as f64 * ratio.max(1.0)) as usize).saturating_add(1024).div_ceil(block))
+            .saturating_add(4);
+        let mut blocks = 0usize;
+        while result.len() / channels < expected {
+            anyhow::ensure!(blocks < max_blocks, "Live resampler failed to drain");
+            blocks += 1;
+            let available = (frames - consumed).min(block);
+            for plane in &mut input { plane.fill(0.0); }
+            for i in 0..available {
+                for c in 0..channels { input[c][i] = samples[(consumed + i) * channels + c]; }
+            }
+            consumed += available;
+            let (_, produced) = rs.process_into_buffer(&input, &mut output, None)
+                .context("Live resampling failed")?;
+            let take = produced.min(expected - result.len() / channels);
+            for i in 0..take {
+                for plane in &output { result.push(plane[i]); }
+            }
+        }
+        ner_decoder::audio_stage_trace::detail(|| serde_json::json!({
+            "kind": "live_resample_output", "source_rate": src_rate,
+            "target_rate": self.target_sample_rate, "input_frames": frames,
+            "output_frames": result.len() / channels, "expected_frames": expected,
+            "resampler_delay_frames": rs.output_delay(), "process_calls": blocks
+        }));
         Ok(result)
     }
 
@@ -3468,6 +3560,20 @@ impl AudioMixer {
         assets_dir: &Path,
         cancel: &dyn Fn() -> bool,
     ) -> Result<Option<PreparedDryClip>> {
+        self.prepare_dry_clip_with_reader(snapshot, clip, assets_dir, cancel, None)
+    }
+
+    /// Optional live-only source reader. Export callers retain the existing
+    /// decoder policy through `prepare_dry_clip_cancellable`.
+    pub fn prepare_dry_clip_with_reader(
+        &self,
+        snapshot: &ExportSnapshot,
+        clip: &ner_protocol::snapshot::ExportClip,
+        assets_dir: &Path,
+        cancel: &dyn Fn() -> bool,
+        reader: Option<&dyn Fn(&Path, f64, Option<f64>, Option<usize>, &dyn Fn() -> bool)
+            -> Result<(DecodedAudioData, f64)>>,
+    ) -> Result<Option<PreparedDryClip>> {
         let mapping_stage = ner_decoder::audio_stage_trace::stage("source_path_and_time_mapping");
         anyhow::ensure!(!cancel(), "audio preparation cancelled");
         let is_video = clip.clip_type == "video";
@@ -3520,15 +3626,28 @@ impl AudioMixer {
         drop(mapping_stage);
         let decoded_range = {
             let _stage = ner_decoder::audio_stage_trace::stage("decode_range");
-            self.decode_audio_range_selected(
-                &asset_path, trim_from_ms, needed_end_ms, AudioDecoderPolicy::Auto,
-                clip_audio_stream_ordinal(clip), cancel,
-            ).map(|(audio, start, _)| (audio, start))
+            if let Some(reader) = reader {
+                reader(&asset_path, trim_from_ms, needed_end_ms, clip_audio_stream_ordinal(clip), cancel)
+            } else {
+                self.decode_audio_range_selected(
+                    &asset_path, trim_from_ms, needed_end_ms, AudioDecoderPolicy::Auto,
+                    clip_audio_stream_ordinal(clip), cancel,
+                ).map(|(audio, start, _)| (audio, start))
+            }
         };
         anyhow::ensure!(!cancel(), "audio preparation cancelled");
         let (decoded, actual_start_ms) = match decoded_range {
             Ok(d) => d,
             Err(e) => {
+                if e.downcast_ref::<ner_protocol::resource_pressure::AllocationPressure>().is_some() {
+                    return Err(e);
+                }
+                if reader.is_some() {
+                    if is_video && e.downcast_ref::<ner_decoder::gstreamer_audio::NoAudioStream>().is_some() {
+                        return Ok(None);
+                    }
+                    return Err(e);
+                }
                 if is_video {
                     debug!("AudioSession: video has no decodable audio {}: {e:#}", asset_path.display());
                 } else {
@@ -3541,7 +3660,7 @@ impl AudioMixer {
         let samples = {
             let _stage = ner_decoder::audio_stage_trace::stage("sample_rate_conversion");
             if decoded.sample_rate != self.target_sample_rate {
-                self.resample(&decoded.samples, decoded.sample_rate, channels)?
+                self.resample_with_tail(&decoded.samples, decoded.sample_rate, channels, reader.is_some())?
             } else {
                 decoded.samples
             }
@@ -3565,18 +3684,33 @@ impl AudioMixer {
             let slice = &samples[trim_samples..end_samples];
             let mut out = Vec::new();
             if out.try_reserve_exact(slice.len()).is_err() {
-                ner_protocol::resource_pressure::record_allocation_pressure(
-                    ner_protocol::resource_pressure::AllocationPressure {
-                        tag: "audio_prepare_dry_clip",
-                        requested_bytes: slice.len() * std::mem::size_of::<f32>(),
-                    },
-                );
-                anyhow::bail!("audio prepare_dry_clip allocation failed ({} samples)", slice.len());
+                let pressure = ner_protocol::resource_pressure::AllocationPressure {
+                    tag: "audio_prepare_dry_clip",
+                    requested_bytes: slice.len().saturating_mul(std::mem::size_of::<f32>()),
+                };
+                ner_protocol::resource_pressure::record_allocation_pressure(pressure);
+                return Err(pressure.into());
             }
             out.extend_from_slice(slice);
             out
         } else {
             Vec::new()
+        };
+        // A live decoder can begin a few milliseconds after the requested
+        // padded seek boundary. Preserve the requested time origin so the
+        // later window crop does not discard that delay a second time.
+        let trimmed = if reader.is_some() && actual_start_ms > trim_from_ms {
+            let delay_ms = actual_start_ms - trim_from_ms;
+            anyhow::ensure!(delay_ms <= 50.0, "live audio seek started {delay_ms:.3} ms late");
+            let delay_frames = (delay_ms * self.target_sample_rate as f64 / 1000.0).round() as usize;
+            let delay_samples = delay_frames.saturating_mul(channels as usize);
+            let mut aligned = Vec::new();
+            reserve_pcm(&mut aligned, delay_samples.saturating_add(trimmed.len()), 1)?;
+            aligned.resize(delay_samples, 0.0);
+            aligned.extend_from_slice(&trimmed);
+            aligned
+        } else {
+            trimmed
         };
         let rate_auto = rack::automation_helpers::playback_rate_automation(snapshot, clip);
         let tr_auto = rack::automation_helpers::time_remap_automation(snapshot, clip);
@@ -3596,7 +3730,7 @@ impl AudioMixer {
         } else {
             trimmed
         };
-        let (l, r) = to_stereo(&rated, channels);
+        let (l, r) = to_stereo(&rated, channels)?;
         drop(pcm_stage);
         if l.is_empty() {
             return Ok(None);
@@ -3691,6 +3825,57 @@ pub struct DecodedAudioData {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "requires Windows job-limit controller"]
+    fn pcm_allocation_recovers_after_job_limit_increase() {
+        let dir = std::path::PathBuf::from(std::env::var_os("OCTAVIUS_STRESS_RECOVERY_DIR")
+            .expect("recovery controller required"));
+        let mut pcm = Vec::new();
+        let samples = 80 * 1024 * 1024 / std::mem::size_of::<f32>();
+        let error = reserve_pcm(&mut pcm, samples, 1).expect_err("80 MiB must exceed the initial job limit");
+        assert!(error.downcast_ref::<ner_protocol::resource_pressure::AllocationPressure>().is_some());
+        std::fs::write(dir.join("pressure-observed"), "0").unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        while !dir.join("pressure-released").is_file() {
+            assert!(std::time::Instant::now() < deadline, "controller timed out");
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        reserve_pcm(&mut pcm, samples, 1).expect("allocation must recover after limit increase");
+        assert!(pcm.capacity() >= samples);
+    }
+
+    #[test]
+    fn live_resample_preserves_length_and_impulse_position() {
+        let mixer = AudioMixer::new(48_000, 2);
+        let mut input = vec![0.0; 44_100];
+        input[22_050] = 1.0;
+        let output = mixer.resample_with_tail(&input, 44_100, 1, true).unwrap();
+        assert_eq!(output.len(), 48_000);
+        let peak = output.iter().enumerate()
+            .max_by(|(_, a), (_, b)| a.abs().total_cmp(&b.abs())).unwrap().0;
+        assert!(peak.abs_diff(24_000) <= 2, "impulse shifted to {peak}");
+    }
+
+    #[test]
+    fn live_resample_blocks_match_offline_interior() {
+        for (source, target) in [(44_100, 48_000), (96_000, 48_000), (48_000, 44_100)] {
+            let mixer = AudioMixer::new(target, 2);
+            let mut input = Vec::new();
+            for i in 0..source as usize {
+                let t = i as f32 / source as f32;
+                input.push((t * 440.0 * std::f32::consts::TAU).sin() * 0.3);
+                input.push((t * 713.0 * std::f32::consts::TAU).sin() * 0.2);
+            }
+            let live = mixer.resample_with_tail(&input, source, 2, true).unwrap();
+            let reference = mixer.resample_with_tail(&input, source, 2, false).unwrap();
+            assert_eq!(live.len(), target as usize * 2);
+            let end = reference.len().saturating_sub(1024).min(live.len());
+            let error = live[1024..end].iter().zip(&reference[1024..end])
+                .map(|(a, b)| (a - b).abs()).fold(0.0_f32, f32::max);
+            assert!(error < 0.002, "{source} -> {target}: max error {error}");
+        }
+    }
 
     /// Write a minimal PCM WAV (no ffmpeg needed): 0.5s 440Hz sine,
     /// 44100Hz stereo 16-bit — forces the mixer through its resample leg

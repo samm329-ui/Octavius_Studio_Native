@@ -1,0 +1,197 @@
+[
+  {
+    "case": "flac-gap.mka",
+    "seeks": [
+      {
+        "requested_ms": 125,
+        "ok": true,
+        "wall_ms": 2328.0,
+        "reported_start_ms": 125.0,
+        "offset_samples": 0,
+        "rms_error": 0.0,
+        "correlation": 1.0
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "wall_ms": 0.0,
+        "reported_start_ms": 4000.0,
+        "offset_samples": 0,
+        "rms_error": 0.0,
+        "correlation": 1.0
+      },
+      {
+        "requested_ms": 4900,
+        "ok": false,
+        "wall_ms": 16.0,
+        "error": "discontinuous Matroska audio timestamps: expected 5013333333 ns, got 7019000000 ns"
+      },
+      {
+        "requested_ms": 5500,
+        "ok": false,
+        "wall_ms": 16.0,
+        "error": "discontinuous Matroska audio timestamps: expected 5013333333 ns, got 7019000000 ns"
+      },
+      {
+        "requested_ms": 6900,
+        "ok": false,
+        "wall_ms": 15.0,
+        "error": "discontinuous Matroska audio timestamps: expected 5013333333 ns, got 7019000000 ns"
+      },
+      {
+        "requested_ms": 7200,
+        "ok": false,
+        "wall_ms": 16.0,
+        "error": "discontinuous Matroska audio timestamps: expected 5013333333 ns, got 7019000000 ns"
+      },
+      {
+        "requested_ms": 11000,
+        "ok": true,
+        "wall_ms": 15.0,
+        "reported_start_ms": 11000.0,
+        "offset_samples": 16,
+        "rms_error": 0.0,
+        "correlation": 1.0
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "wall_ms": 15.0,
+        "reported_start_ms": 4000.0,
+        "offset_samples": 0,
+        "rms_error": 0.0,
+        "correlation": 1.0
+      }
+    ]
+  },
+  {
+    "case": "libopus-gap.mka",
+    "seeks": [
+      {
+        "requested_ms": 125,
+        "ok": true,
+        "wall_ms": 16.0,
+        "reported_start_ms": 125.0,
+        "offset_samples": 0,
+        "rms_error": 0.04377739875524954,
+        "correlation": 0.9970181333951346
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "wall_ms": 16.0,
+        "reported_start_ms": 4000.0,
+        "offset_samples": 0,
+        "rms_error": 0.055215265654059244,
+        "correlation": 0.9952136558566091
+      },
+      {
+        "requested_ms": 4900,
+        "ok": false,
+        "wall_ms": 16.0,
+        "error": "discontinuous Matroska audio timestamps: expected 5033500000 ns, got 7039500000 ns"
+      },
+      {
+        "requested_ms": 5500,
+        "ok": false,
+        "wall_ms": 16.0,
+        "error": "discontinuous Matroska audio timestamps: expected 5033500000 ns, got 7039500000 ns"
+      },
+      {
+        "requested_ms": 6900,
+        "ok": false,
+        "wall_ms": 31.0,
+        "error": "discontinuous Matroska audio timestamps: expected 5033500000 ns, got 7039500000 ns"
+      },
+      {
+        "requested_ms": 7200,
+        "ok": false,
+        "wall_ms": 15.0,
+        "error": "discontinuous Matroska audio timestamps: expected 5033500000 ns, got 7039500000 ns"
+      },
+      {
+        "requested_ms": 11000,
+        "ok": true,
+        "wall_ms": 0.0,
+        "reported_start_ms": 11000.0,
+        "offset_samples": -24,
+        "rms_error": 0.06119971826142034,
+        "correlation": 0.9943497641777163
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "wall_ms": 15.0,
+        "reported_start_ms": 4000.0,
+        "offset_samples": 0,
+        "rms_error": 0.055215265654059244,
+        "correlation": 0.9952136558566091
+      }
+    ]
+  },
+  {
+    "case": "aac-gap.mka",
+    "seeks": [
+      {
+        "requested_ms": 125,
+        "ok": true,
+        "wall_ms": 0.0,
+        "reported_start_ms": 125.0,
+        "offset_samples": -1024,
+        "rms_error": 0.37707012761449354,
+        "correlation": 0.6460965616825965
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "wall_ms": 16.0,
+        "reported_start_ms": 4000.0,
+        "offset_samples": -1024,
+        "rms_error": 0.1438400850215792,
+        "correlation": 0.9541319028247366
+      },
+      {
+        "requested_ms": 4900,
+        "ok": false,
+        "wall_ms": 16.0,
+        "error": "discontinuous Matroska audio timestamps: expected 5034666666 ns, got 7040000000 ns"
+      },
+      {
+        "requested_ms": 5500,
+        "ok": false,
+        "wall_ms": 15.0,
+        "error": "discontinuous Matroska audio timestamps: expected 5034666666 ns, got 7040000000 ns"
+      },
+      {
+        "requested_ms": 6900,
+        "ok": false,
+        "wall_ms": 16.0,
+        "error": "discontinuous Matroska audio timestamps: expected 5034666666 ns, got 7040000000 ns"
+      },
+      {
+        "requested_ms": 7200,
+        "ok": false,
+        "wall_ms": 16.0,
+        "error": "discontinuous Matroska audio timestamps: expected 5034666666 ns, got 7040000000 ns"
+      },
+      {
+        "requested_ms": 11000,
+        "ok": true,
+        "wall_ms": 0.0,
+        "reported_start_ms": 11000.0,
+        "offset_samples": -1008,
+        "rms_error": 0.034553840949658424,
+        "correlation": 0.9977870125818216
+      },
+      {
+        "requested_ms": 4000,
+        "ok": true,
+        "wall_ms": 16.0,
+        "reported_start_ms": 4000.0,
+        "offset_samples": -1024,
+        "rms_error": 0.1438400850215792,
+        "correlation": 0.9541319028247366
+      }
+    ]
+  }
+]

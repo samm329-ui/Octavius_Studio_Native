@@ -1,0 +1,1491 @@
+{
+  "cases": [
+    {
+      "case": "5.1-aac",
+      "streams": [
+        {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 6,
+          "channel_layout": "5.1"
+        }
+      ],
+      "seeks": [
+        {
+          "requested_ms": 125,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 1,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            0.0010250628122925871,
+            0.0014375287635800711,
+            0.0018604366290982035,
+            9.073512774674465e-06,
+            0.0028174510070581218,
+            0.0033166849649541178
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999823144469514
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999649829159728
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.9999419746669433
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9961135477846944
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.99986691472363
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9998137209491152
+            }
+          ]
+        },
+        {
+          "requested_ms": 600,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 2,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 600.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            1.055406060009462e-05,
+            1.0717814026849056e-05,
+            8.85902482253784e-06,
+            8.688432025203313e-06,
+            1.059643751774048e-05,
+            1.0766042403709533e-05
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999981329815
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.999999998063569
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.9999999986768675
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9963189468281708
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999981017644
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999980473913
+            }
+          ]
+        },
+        {
+          "requested_ms": 125,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 3,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            0.0010250628122925871,
+            0.0014375287635800711,
+            0.0018604366290982035,
+            9.073512774674465e-06,
+            0.0028174510070581218,
+            0.0033166849649541178
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999823144469514
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999649829159728
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.9999419746669433
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9961135477846944
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.99986691472363
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9998137209491152
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case": "5.1-aac_mf",
+      "streams": [
+        {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 6,
+          "channel_layout": "5.1"
+        }
+      ],
+      "seeks": [
+        {
+          "requested_ms": 125,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 4,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.844714058259406e-06,
+            8.760535117932276e-06,
+            8.819167743163187e-06,
+            9.028867181361705e-06,
+            8.787658068478091e-06,
+            8.755557070421976e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999986856563
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999987125547
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.999999998695938
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9961751669222717
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999987025471
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999987125636
+            }
+          ]
+        },
+        {
+          "requested_ms": 600,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 5,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 600.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.822059307742985e-06,
+            8.84973959871225e-06,
+            8.813153002282812e-06,
+            8.731313026122797e-06,
+            8.7965961499789e-06,
+            8.807670962582214e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999986995043
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999986849565
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.9999999986947119
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9963384962550327
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999987013015
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999986989403
+            }
+          ]
+        },
+        {
+          "requested_ms": 125,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 6,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.844714058259406e-06,
+            8.760535117932276e-06,
+            8.819167743163187e-06,
+            9.028867181361705e-06,
+            8.787658068478091e-06,
+            8.755557070421976e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999986856563
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999987125547
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.999999998695938
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9961751669222717
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999987025471
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999987125636
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case": "5.1(side)-aac",
+      "streams": [
+        {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 6,
+          "channel_layout": "5.1"
+        }
+      ],
+      "seeks": [
+        {
+          "requested_ms": 125,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 7,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            0.0010250628122925871,
+            0.0014375287635800711,
+            0.0018604366290982035,
+            9.073512774674465e-06,
+            0.0028174510070581218,
+            0.0033166849649541178
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999823144469514
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999649829159728
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.9999419746669433
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9961135477846944
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.99986691472363
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9998137209491152
+            }
+          ]
+        },
+        {
+          "requested_ms": 600,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 8,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 600.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            1.055406060009462e-05,
+            1.0717814026849056e-05,
+            8.85902482253784e-06,
+            8.688432025203313e-06,
+            1.059643751774048e-05,
+            1.0766042403709533e-05
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999981329815
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.999999998063569
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.9999999986768675
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9963189468281708
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999981017644
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999980473913
+            }
+          ]
+        },
+        {
+          "requested_ms": 125,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 9,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            0.0010250628122925871,
+            0.0014375287635800711,
+            0.0018604366290982035,
+            9.073512774674465e-06,
+            0.0028174510070581218,
+            0.0033166849649541178
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999823144469514
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999649829159728
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.9999419746669433
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9961135477846944
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.99986691472363
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9998137209491152
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case": "5.1(side)-aac_mf",
+      "streams": [
+        {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 6,
+          "channel_layout": "5.1"
+        }
+      ],
+      "seeks": [
+        {
+          "requested_ms": 125,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 10,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.844714058259406e-06,
+            8.760535117932276e-06,
+            8.819167743163187e-06,
+            9.028867181361705e-06,
+            8.787658068478091e-06,
+            8.755557070421976e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999986856563
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999987125547
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.999999998695938
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9961751669222717
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999987025471
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999987125636
+            }
+          ]
+        },
+        {
+          "requested_ms": 600,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 11,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 600.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.822059307742985e-06,
+            8.84973959871225e-06,
+            8.813153002282812e-06,
+            8.731313026122797e-06,
+            8.7965961499789e-06,
+            8.807670962582214e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999986995043
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999986849565
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.9999999986947119
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9963384962550327
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999987013015
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999986989403
+            }
+          ]
+        },
+        {
+          "requested_ms": 125,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 12,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.844714058259406e-06,
+            8.760535117932276e-06,
+            8.819167743163187e-06,
+            9.028867181361705e-06,
+            8.787658068478091e-06,
+            8.755557070421976e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999986856563
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999987125547
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.999999998695938
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9961751669222717
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999987025471
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999987125636
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case": "6.0-aac",
+      "streams": [
+        {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 6,
+          "channel_layout": "hexagonal"
+        }
+      ],
+      "seeks": [
+        {
+          "requested_ms": 125,
+          "error": "GStreamer audio preroll failed: Element failed to change its state; no additional bus error. Check the source and approved audio decoder plugins",
+          "generation": 2,
+          "id": 14,
+          "ok": false
+        },
+        {
+          "requested_ms": 600,
+          "error": "GStreamer audio preroll failed: Element failed to change its state; no additional bus error. Check the source and approved audio decoder plugins",
+          "generation": 2,
+          "id": 15,
+          "ok": false
+        },
+        {
+          "requested_ms": 125,
+          "error": "GStreamer audio preroll failed: Element failed to change its state; no additional bus error. Check the source and approved audio decoder plugins",
+          "generation": 2,
+          "id": 16,
+          "ok": false
+        }
+      ]
+    },
+    {
+      "case": "6.0-aac_mf",
+      "streams": [
+        {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 6,
+          "channel_layout": "5.1"
+        }
+      ],
+      "seeks": [
+        {
+          "requested_ms": 125,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 2,
+          "id": 17,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.844714058259406e-06,
+            8.760535117932276e-06,
+            8.819167743163187e-06,
+            9.028867181361705e-06,
+            8.787658068478091e-06,
+            8.755557070421976e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999986856563
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999987125547
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.999999998695938
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9961751669222717
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999987025471
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999987125636
+            }
+          ]
+        },
+        {
+          "requested_ms": 600,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 2,
+          "id": 18,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 600.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.822059307742985e-06,
+            8.84973959871225e-06,
+            8.813153002282812e-06,
+            8.731313026122797e-06,
+            8.7965961499789e-06,
+            8.807670962582214e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999986995043
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999986849565
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.9999999986947119
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9963384962550327
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999987013015
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999986989403
+            }
+          ]
+        },
+        {
+          "requested_ms": 125,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 2,
+          "id": 19,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.844714058259406e-06,
+            8.760535117932276e-06,
+            8.819167743163187e-06,
+            9.028867181361705e-06,
+            8.787658068478091e-06,
+            8.755557070421976e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999986856563
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999987125547
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.999999998695938
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9961751669222717
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999987025471
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999987125636
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case": "stereo-aac",
+      "streams": [
+        {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 2,
+          "channel_layout": "stereo"
+        }
+      ],
+      "seeks": [
+        {
+          "requested_ms": 125,
+          "bytes": 48000,
+          "channels": 2,
+          "generation": 2,
+          "id": 20,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 12000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            0.0010437392986641268,
+            0.0014190183901431938
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999816712891193
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999662348130198
+            }
+          ]
+        },
+        {
+          "requested_ms": 600,
+          "bytes": 48000,
+          "channels": 2,
+          "generation": 2,
+          "id": 21,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 12000,
+          "start_ms": 600.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            1.1287286809055972e-05,
+            1.1434452917208044e-05
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999978685598
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999978048956
+            }
+          ]
+        },
+        {
+          "requested_ms": 125,
+          "bytes": 48000,
+          "channels": 2,
+          "generation": 2,
+          "id": 22,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 12000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            0.0010437392986641268,
+            0.0014190183901431938
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999816712891193
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999662348130198
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case": "stereo-aac_mf",
+      "streams": [
+        {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 2,
+          "channel_layout": "stereo"
+        }
+      ],
+      "seeks": [
+        {
+          "requested_ms": 125,
+          "bytes": 48000,
+          "channels": 2,
+          "generation": 2,
+          "id": 23,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 12000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.847484212728328e-06,
+            8.715473389037716e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.999999998682746
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999987281811
+            }
+          ]
+        },
+        {
+          "requested_ms": 600,
+          "bytes": 48000,
+          "channels": 2,
+          "generation": 2,
+          "id": 24,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 12000,
+          "start_ms": 600.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.758320481526652e-06,
+            8.804653085208962e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.999999998713688
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999986978101
+            }
+          ]
+        },
+        {
+          "requested_ms": 125,
+          "bytes": 48000,
+          "channels": 2,
+          "generation": 2,
+          "id": 25,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 12000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.847484212728328e-06,
+            8.715473389037716e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.999999998682746
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999987281811
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case": "5.1-aac",
+      "streams": [
+        {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 6,
+          "channel_layout": "5.1"
+        }
+      ],
+      "seeks": [
+        {
+          "requested_ms": 125,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 2,
+          "id": 26,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            0.0010250628122925871,
+            0.0014375287635800711,
+            0.0018604366290982035,
+            9.073512774674465e-06,
+            0.0028174510070581218,
+            0.0033166849649541178
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999823144469514
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999649829159728
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.9999419746669433
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9961135477846944
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.99986691472363
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9998137209491152
+            }
+          ]
+        },
+        {
+          "requested_ms": 600,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 2,
+          "id": 27,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 600.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            1.055406060009462e-05,
+            1.0717814026849056e-05,
+            8.85902482253784e-06,
+            8.688432025203313e-06,
+            1.059643751774048e-05,
+            1.0766042403709533e-05
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999981329815
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.999999998063569
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.9999999986768675
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9963189468281708
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999981017644
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999980473913
+            }
+          ]
+        },
+        {
+          "requested_ms": 125,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 2,
+          "id": 28,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            0.0010250628122925871,
+            0.0014375287635800711,
+            0.0018604366290982035,
+            9.073512774674465e-06,
+            0.0028174510070581218,
+            0.0033166849649541178
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999823144469514
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999649829159728
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.9999419746669433
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9961135477846944
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.99986691472363
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9998137209491152
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "diagnostics": {
+    "factories": [
+      "aacparse",
+      "appsink",
+      "audioconvert",
+      "decodebin",
+      "filesrc",
+      "mfaacdec",
+      "multiqueue",
+      "qtdemux",
+      "typefind"
+    ],
+    "raw_pad_caps": [
+      "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)2, channel-mask=(bitmask)0x0000000000000003",
+      "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f"
+    ],
+    "warnings": [
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 1,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\5.1-aac.m4a",
+            "phase": "decode",
+            "state": "created",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "External plugin loader failed. This most likely means that the plugin loader helper binary was not found or could not be run. You might need to set the GST_PLUGIN_SCANNER environment variable if your setup is unusual. This should normally not be required though."
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 1,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\5.1-aac.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 2,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\5.1-aac.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 3,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\5.1-aac.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 4,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\5.1-aac_mf.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 5,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\5.1-aac_mf.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 6,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\5.1-aac_mf.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 7,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\5.1(side)-aac.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 8,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\5.1(side)-aac.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 9,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\5.1(side)-aac.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 10,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\5.1(side)-aac_mf.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 11,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\5.1(side)-aac_mf.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 12,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\5.1(side)-aac_mf.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 13,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\6.0-aac.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 1,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\6.0-aac.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 2,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\6.0-aac.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 3,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\6.0-aac.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 4,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\6.0-aac_mf.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 5,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\6.0-aac_mf.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 6,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\6.0-aac_mf.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 13,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\5.1-aac.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 14,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\5.1-aac.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 15,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-n3njm80n\\5.1-aac.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      }
+    ]
+  },
+  "scope": "Generated fixtures unless --source-dir is supplied. Encoders may normalize layouts."
+}

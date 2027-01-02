@@ -817,7 +817,7 @@ export function initDiagnostics(): void {
 }
 
 // Auto-init on import (browser only)
-if (typeof window !== "undefined") {
+if (typeof window !== "undefined" && typeof document !== "undefined") {
   // Defer to next tick so consumers can set level first
   queueMicrotask(() => initDiagnostics());
 }

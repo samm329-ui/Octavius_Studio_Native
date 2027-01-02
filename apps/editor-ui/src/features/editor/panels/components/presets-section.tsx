@@ -4,11 +4,10 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { ChevronDown, ChevronRight, CircleOff } from "lucide-react";
 import React, { useState } from "react";
 import {
-	NONE_PRESET,
 	TEXT_PRESETS,
-	applyPreset,
 	getTextShadow,
 } from "../../control-item/floating-controls/text-preset-picker";
+import { dispatchEditorCommands } from "../../bridge/dispatch-facade";
 
 interface PresetsSectionProps {
 	/** TXT-001: every target clip — presets broadcast to the same set the
@@ -23,10 +22,11 @@ export const PresetsSection: React.FC<PresetsSectionProps> = ({
 	details,
 	onPropertyChange,
 }) => {
-	const applyToTargets = (preset: any) => {
-		for (const id of clipIds) {
-			applyPreset(preset, { id });
-		}
+	const applyToTargets = (presetIndex: number) => {
+		void dispatchEditorCommands(clipIds.map((clipId) => ({
+			type: "EDIT_TEXT" as const,
+			payload: { clipId, edit: { kind: "textPreset" as const, presetIndex } },
+		})));
 	};
 	const [isOpen, setIsOpen] = useState(false);
 	const presetNames = [
@@ -66,7 +66,7 @@ export const PresetsSection: React.FC<PresetsSectionProps> = ({
 						<div className="grid gap-2 py-1">
 							<button
 								type="button"
-								onClick={() => applyToTargets(NONE_PRESET)}
+								onClick={() => applyToTargets(0)}
 								className="flex h-[52px] cursor-pointer items-center justify-center gap-2 rounded-md border border-white/[0.06] bg-white/[0.03] transition-colors text-[10px] hover:border-white/[0.12] hover:bg-white/[0.05]"
 							>
 								<CircleOff className="w-3.5 h-3.5" />
@@ -76,7 +76,7 @@ export const PresetsSection: React.FC<PresetsSectionProps> = ({
 								<button
 									type="button"
 									key={index}
-									onClick={() => applyToTargets(preset)}
+									onClick={() => applyToTargets(index + 1)}
 									className="group flex h-[72px] cursor-pointer flex-col items-stretch justify-between rounded-md border border-white/[0.06] bg-white/[0.03] transition-colors p-2 text-left hover:border-white/[0.12] hover:bg-white/[0.05]"
 								>
 									<span className="text-[9px] text-muted-foreground truncate">

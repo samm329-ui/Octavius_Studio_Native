@@ -157,6 +157,7 @@ fn kitchen_sink_snapshot() -> ExportSnapshot {
         fps: 30.0,
         width: 640,
         height: 360,
+        pixel_aspect: None,
         duration_ms: 3000.0,
         start_frame: 0,
         end_frame: 89,

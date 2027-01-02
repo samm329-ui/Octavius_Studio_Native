@@ -175,6 +175,7 @@ fn snapshot(out_w: u32, out_x: f64, in_w: u32, in_x: f64) -> ExportSnapshot {
         fps: FPS,
         width: W,
         height: H,
+        pixel_aspect: None,
         duration_ms: 400.0,
         start_frame: 0,
         end_frame: 11,

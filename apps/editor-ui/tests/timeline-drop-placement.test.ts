@@ -17,14 +17,29 @@ import {
 	createEmptyProject,
 	type UploadedFile,
 } from "../src/features/editor/engine/engine-core";
+import { nativeAiTest, settleNativeAiProjection } from "./ai-native-fixture";
+import { drainPendingNativeDispatches } from "../src/features/editor/bridge/dispatch-facade";
 import { addClip } from "../src/features/editor/engine/commands";
 import { addFileToTimeline, resolveGapFitStartMs } from "../src/store/upload-store";
 import { prepareMediaDrop } from "../src/features/editor/timeline/timeline-media-drop";
 
-function resetProject(): string {
-	const project = createEmptyProject();
-	engineStore.dispatch({ type: "LOAD_PROJECT", payload: { project } } as any);
-	return Object.values(project.tracks).find((track) => track.type === "video")!.id;
+type NativeStore = Parameters<Parameters<typeof import("./native-store-probe-fixture").withNativeTestStore>[0]>[0];
+async function resetProject(store: NativeStore): Promise<string> {
+  const project = await store.project();
+  engineStore.replaceProjection(project);
+  return Object.values(project.tracks).find((track) => track.type === "video")!.id;
+}
+
+async function place(uploaded: UploadedFile, trackId?: string, time?: number, range?: { sourceInMs: number; sourceOutMs: number }, mode: "gapFit" | "exact" = "gapFit") {
+  const result = await addFileToTimeline(uploaded, trackId, time, range, mode);
+  assert.equal(await drainPendingNativeDispatches(), true, "native placement confirmed");
+  await settleNativeAiProjection();
+  return result;
+}
+
+async function seedClip(store: NativeStore, id: string, trackId: string, from: number, to: number) {
+  await store.dispatch(addClip(makeClip(id, trackId, from, to), trackId));
+  engineStore.replaceProjection(await store.project());
 }
 
 function makeClip(id: string, trackId: string, from: number, to: number) {
@@ -47,9 +62,9 @@ const upload = (id: string): UploadedFile => ({
 const placedByAsset = (assetId: string) =>
 	Object.values(engineStore.getState().clips).find((clip) => clip.assetId === assetId);
 
-test("gapFit on an empty target track honors the drop position and preserves trim", async () => {
-	const trackId = resetProject();
-	const result = await addFileToTimeline(
+nativeAiTest("gapFit on an empty target track honors the drop position and preserves trim", async (store) => {
+	const trackId = await resetProject(store);
+	const result = await place(
 		upload("pra05-empty-target"),
 		trackId,
 		4000,
@@ -66,9 +81,9 @@ test("gapFit on an empty target track honors the drop position and preserves tri
 	assert.equal((placed as any).insertionOut, 8000);
 });
 
-test("gapFit without a target track honors the drop position on an empty lane", async () => {
-	resetProject();
-	const result = await addFileToTimeline(
+nativeAiTest("gapFit without a target track honors the drop position on an empty lane", async (store) => {
+	await resetProject(store);
+	const result = await place(
 		upload("pra05-empty-best"),
 		undefined,
 		4000,
@@ -82,11 +97,11 @@ test("gapFit without a target track honors the drop position on an empty lane", 
 	assert.deepEqual(placed.trim, { from: 2000, to: 8000 });
 });
 
-test("gapFit into a fitting gap between clips lands at the drop time", async () => {
-	const trackId = resetProject();
-	engineStore.dispatch(addClip(makeClip("pre", trackId, 0, 1000), trackId));
-	engineStore.dispatch(addClip(makeClip("post", trackId, 20000, 25000), trackId));
-	const result = await addFileToTimeline(
+nativeAiTest("gapFit into a fitting gap between clips lands at the drop time", async (store) => {
+	const trackId = await resetProject(store);
+	await seedClip(store, "pre", trackId, 0, 1000);
+	await seedClip(store, "post", trackId, 20000, 25000);
+	const result = await place(
 		upload("pra05-gap"),
 		trackId,
 		6000,
@@ -99,18 +114,18 @@ test("gapFit into a fitting gap between clips lands at the drop time", async () 
 	assert.equal(placed.display.from, 6000);
 });
 
-test("gapFit with no fitting gap appends after the last clip (unchanged semantics)", async () => {
-	const trackId = resetProject();
-	engineStore.dispatch(addClip(makeClip("existing", trackId, 0, 5000), trackId));
-	const result = await addFileToTimeline(upload("pra05-append"), trackId, 2000, undefined, "gapFit");
+nativeAiTest("gapFit with no fitting gap appends after the last clip (unchanged semantics)", async (store) => {
+	const trackId = await resetProject(store);
+	await seedClip(store, "existing", trackId, 0, 5000);
+	const result = await place(upload("pra05-append"), trackId, 2000, undefined, "gapFit");
 	assert.equal(result.success, true, result.error ?? "placement failed");
 	assert.equal(placedByAsset("pra05-append")?.display.from, 5000);
 });
 
-test("gapFit without a drop time appends to the lane end (+ button path)", async () => {
-	const trackId = resetProject();
-	engineStore.dispatch(addClip(makeClip("existing", trackId, 0, 5000), trackId));
-	const result = await addFileToTimeline(upload("pra05-append2"), trackId, undefined, undefined, "gapFit");
+nativeAiTest("gapFit without a drop time appends to the lane end (+ button path)", async (store) => {
+	const trackId = await resetProject(store);
+	await seedClip(store, "existing", trackId, 0, 5000);
+	const result = await place(upload("pra05-append2"), trackId, undefined, undefined, "gapFit");
 	assert.equal(result.success, true, result.error ?? "placement failed");
 	assert.equal(placedByAsset("pra05-append2")?.display.from, 5000);
 });
@@ -130,9 +145,9 @@ test("resolveGapFitStartMs pure contract: empty, before-first, after-last, overl
 	assert.equal(resolveGapFitStartMs(poisoned as any, 7000, 1000), 7000, "non-finite clips ignored like append path");
 });
 
-test("save/reload and undo preserve the placed source range and position", async () => {
-	const trackId = resetProject();
-	const result = await addFileToTimeline(
+nativeAiTest("save/reload and undo preserve the placed source range and position", async (store) => {
+	const trackId = await resetProject(store);
+	const result = await place(
 		upload("pra05-persist"),
 		trackId,
 		4000,
@@ -142,40 +157,36 @@ test("save/reload and undo preserve the placed source range and position", async
 	assert.equal(result.success, true, result.error ?? "placement failed");
 	const before = placedByAsset("pra05-persist")!;
 	assert.ok(before);
-	// Serialize → reload round-trip (the persistence boundary).
-	const snapshot = JSON.parse(JSON.stringify(engineStore.getState()));
-	engineStore.dispatch({ type: "LOAD_PROJECT", payload: { project: snapshot } } as any);
-	const reloaded = placedByAsset("pra05-persist");
-	assert.ok(reloaded);
-	assert.deepEqual(reloaded.display, before.display);
-	assert.deepEqual(reloaded.trim, before.trim);
-	// Undo (walking the placement batch's history entries) removes the
-	// placement; redo restores it identically.
-	for (let i = 0; i < 5 && placedByAsset("pra05-persist"); i += 1) {
-		(engineStore as any).undo();
-	}
-	assert.equal(placedByAsset("pra05-persist"), undefined, "undo must remove the placed clip");
-	for (let i = 0; i < 5 && !placedByAsset("pra05-persist"); i += 1) {
-		(engineStore as any).redo();
-	}
-	const redone = placedByAsset("pra05-persist");
-	assert.ok(redone, "redo must restore the placed clip");
-	assert.deepEqual(redone.display, before.display);
-	assert.deepEqual(redone.trim, before.trim);
+  const snapshot = JSON.parse(JSON.stringify(await store.project()));
+  const reloaded = Object.values(snapshot.clips).find((c: any) => c.assetId === "pra05-persist") as any;
+  assert.ok(reloaded);
+  assert.deepEqual(reloaded.display, before.display);
+  assert.deepEqual(reloaded.trim, before.trim);
+  assert.equal(await store.invoke<boolean>("octavius_undo"), true);
+  assert.equal(Object.values((await store.project()).clips).find(c => c.assetId === "pra05-persist"), undefined);
+  assert.equal(await store.invoke<boolean>("octavius_redo"), true);
+  const redone = Object.values((await store.project()).clips).find(c => c.assetId === "pra05-persist");
+  assert.ok(redone);
+  assert.deepEqual(redone.display, before.display);
+  assert.deepEqual(redone.trim, before.trim);
 });
 
 test("prepareMediaDrop converts scroll+zoom to drop time without touching the source range", () => {
-	const trackId = resetProject();
-	const state = engineStore.getState();
+	const state = createEmptyProject();
+	const trackId = Object.values(state.tracks).find(t => t.type === "video")!.id;
 	const TL_LEFT = 573;
 	const SCROLL_PX = 4000;
 	const fakeLane = {
 		dataset: { trackId },
+		getBoundingClientRect: () => ({ top: 0, left: TL_LEFT, width: 100000, height: 600 }),
 		closest: (sel: string) =>
 			sel === "[data-track-id]" ? fakeLane : sel === "[data-timeline]" ? fakeLane : null,
 		getAttribute: () => null,
 	} as any;
-	const fakeTimeline = { querySelector: () => null } as any;
+	const fakeTimeline = {
+		querySelector: () => null,
+		getBoundingClientRect: () => ({ top: 0, left: TL_LEFT - SCROLL_PX, width: 100000, height: 600 }),
+	} as any;
 	const contentRef = {
 		current: {
 			getBoundingClientRect: () => ({

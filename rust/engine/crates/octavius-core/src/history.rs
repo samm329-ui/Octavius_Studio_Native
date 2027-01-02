@@ -1109,6 +1109,7 @@ pub fn capture_clip_edit(
         | EditorCommand::MoveEffect { clipId, .. }
         | EditorCommand::SetAdjustment { clipId, .. }
         | EditorCommand::SetClipText { clipId, .. }
+        | EditorCommand::EditText { clipId, .. }
         | EditorCommand::ToggleEffect { clipId, .. } => {
             let clip = project.clips.get(clipId)?.clone();
             Some(ClipCapture::Patch {

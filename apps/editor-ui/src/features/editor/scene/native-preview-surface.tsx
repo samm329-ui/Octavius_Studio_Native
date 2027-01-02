@@ -41,6 +41,7 @@ import {
 import { diagnostics } from "../render/diagnostics";
 import { useFullscreen } from "../layout/editor-context";
 import { useNativePreviewCovered } from "../player/native-preview-ownership";
+import { InteractivePreviewFrame } from "./interactive-preview-frame";
 
 /**
  * Marks the program monitor surface in the DOM. Descriptive `data-*`
@@ -276,6 +277,14 @@ const NativePreviewSurface: React.FC<NativePreviewSurfaceProps> = ({
 			    over this always-mounted rectangle. It is measured on every layout
 			    change; presence of the RECT must not depend on the presenter being
 			    active, or activation could never start. */}
+			{!presenting && !coveredByFloatingPanel && (fullscreenPanel === null || fullscreenPanel === "scene") && nativeStatus.optedIn && (
+				<InteractivePreviewFrame width={canvasWidth * zoom} height={canvasHeight * zoom} />
+			)}
+			{nativePresenting && !nativeActive && (
+				<div role="status" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#aaa", fontSize: 12, pointerEvents: "none" }}>
+					{nativeStatus.optedIn && !nativeStatus.detail ? "Starting native preview…" : "Native preview unavailable"}
+				</div>
+			)}
 			{skippedSources.length > 0 && (
 				<div
 					data-native-preview-skipped={String(skippedSources.length)}

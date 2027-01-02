@@ -58,7 +58,7 @@ This describes the working tree inspected on 2026-12-31. Source registrations an
 flowchart TB
   subgraph Web["apps/editor-ui · React / Next.js in WebView2"]
     UI["Panels, timeline, monitors, inspector"]
-    TS["EngineStore · optimistic projection and selectors"]
+    TS["EngineStore · native projection and presentation state"]
     Bridge["Typed clients, command mailbox, event adapter"]
     Agent["Agent X · tools and planning"]
     UI --> TS --> Bridge
@@ -141,7 +141,7 @@ The export workspace contains `protocol`, `snapshot`, `evaluation`, `effects`, `
 
 ## Project state and IPC
 
-The desktop Rust `Store` owns committed project state and undo/redo. The TypeScript `EngineStore` applies an immediate local projection for interaction, then reconciles with native envelopes and revisions. Without Tauri, the local store supports development and tests. Native commands can decline or fail, so the bridge has explicit reconciliation paths.
+The desktop Rust `Store` owns committed project state and undo/redo. The TypeScript `EngineStore` applies presentation commands locally. The dispatch facade routes content edits to Rust and refreshes the projection from native envelopes and revisions. Without Tauri, the local store supports development and tests. Native commands can decline or fail, so the bridge has explicit reconciliation paths.
 
 ```mermaid
 sequenceDiagram
@@ -150,8 +150,8 @@ sequenceDiagram
   participant B as Dispatch facade and mailbox
   participant R as Rust Store
   participant P as Preview snapshot
-  U->>T: Apply optimistic EditorCommand
-  U->>B: Route command through native bridge
+  U->>T: Update presentation state when applicable
+  U->>B: Route content command through native bridge
   B->>R: dispatch or fenced dispatch
   R-->>B: Applied, declined or error
   R-->>B: project-changed on content revision

@@ -6,6 +6,9 @@ pub use decoder_policy::{
 };
 pub mod formats;
 pub mod gstreamer_provider;
+pub mod gstreamer_audio;
+#[cfg(windows)]
+pub mod gstreamer_worker;
 pub use gstreamer_provider::{
     gstreamer_init, gstreamer_last_diagnostics, gstreamer_plugins_ready, GStreamerVideoProvider,
 };

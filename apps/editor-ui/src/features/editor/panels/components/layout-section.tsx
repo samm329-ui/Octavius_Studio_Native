@@ -45,11 +45,7 @@ export const LayoutSection: React.FC<LayoutSectionProps> = ({
 	const words = (details.words as Array<{ word: string; start: number; end: number; is_power?: boolean; is_keyword?: boolean }>) ?? [];
 
 	const writeBehavior = (patch: Record<string, any>) => {
-		const next = { ...wb, ...patch };
-		if (patch.layoutMode) {
-			next.mode = patch.layoutMode === "break" ? "break" : "straight";
-		}
-		onPropertyChange("wordBehavior", next);
+		onPropertyChange("wordBehavior", patch);
 	};
 
 	const hasWordSelection = selection && selection.type !== "caption" && selection.wordIndices.length > 0;
@@ -59,10 +55,7 @@ export const LayoutSection: React.FC<LayoutSectionProps> = ({
 
 	const togglePowerWord = () => {
 		if (selectedWordIndex < 0 || selectedWordIndex >= words.length) return;
-		const updated = words.map((w, i) =>
-			i === selectedWordIndex ? { ...w, is_power: !w.is_power } : w,
-		);
-		onPropertyChange("words", updated);
+		onPropertyChange("wordRole", { index: selectedWordIndex, enabled: !isSelectedPower });
 	};
 
 	return (

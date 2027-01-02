@@ -1,0 +1,30 @@
+{
+  "legacy": {
+    "samples": 118,
+    "playing_samples": 118,
+    "last_playhead_ms": 120726.7237,
+    "render_underruns": 4,
+    "audio_underrun_counters": {
+      "audio.output_underrun_frames": 0
+    },
+    "loopback_packets": 12086,
+    "loopback_discontinuities": 2,
+    "loopback_silent_packets": 0,
+    "loopback_zero_rms_packets": 415,
+    "loopback_tone_nonzero_packets": 11670
+  },
+  "gstreamer": {
+    "samples": 118,
+    "playing_samples": 118,
+    "last_playhead_ms": 120140.8695,
+    "render_underruns": 2,
+    "audio_underrun_counters": {
+      "audio.output_underrun_frames": 0
+    },
+    "loopback_packets": 12047,
+    "loopback_discontinuities": 7,
+    "loopback_silent_packets": 0,
+    "loopback_zero_rms_packets": 936,
+    "loopback_tone_nonzero_packets": 11111
+  }
+}

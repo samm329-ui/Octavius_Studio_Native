@@ -4,6 +4,7 @@
  * Run with: node --import tsx --test tests/ai-new-tools.test.ts
  */
 import { test } from "node:test";
+import { nativeAiTest, seedNativeAiProject, settleNativeAiProjection } from "./ai-native-fixture";
 import assert from "node:assert/strict";
 import { engineStore, type Clip, type Track } from "../src/features/editor/engine/engine-core";
 import { buildEditorTools } from "../src/features/editor/ai/tools/registry";
@@ -25,6 +26,14 @@ function setEngineState(partial: Record<string, unknown>) {
     ui: { selection: [], playheadTime: 0 },
     ...partial,
   };
+}
+
+async function seedCase(partial: Record<string, any>) {
+  const tracks = partial.tracks ?? {};
+  for (const c of Object.values(partial.clips ?? {}) as Clip[]) {
+    if (!tracks[c.trackId]) tracks[c.trackId] = track(c.trackId, c.type === "caption" ? "caption" : "video", c.trackId, Object.keys(tracks).length);
+  }
+  await seedNativeAiProject({ ...partial, tracks });
 }
 
 function clip(id: string, name: string, trackId: string, from: number, to: number): Clip {
@@ -62,7 +71,9 @@ async function executeTool<T = Record<string, unknown>>(
   if (!tool || typeof tool.execute !== "function") {
     throw new Error("Tool has no execute function");
   }
-  return (await tool.execute(input, testExecOptions)) as T;
+  const result = (await tool.execute(input, testExecOptions)) as T;
+  await settleNativeAiProjection();
+  return result;
 }
 
 test("play/pause/stop drive playback state", async () => {
@@ -98,8 +109,8 @@ test("set_zoom accepts fit and numeric", async () => {
   assert.equal(engineStore.getState().ui?.zoom, 2);
 });
 
-test("add_track / delete_track / reorder_track", async () => {
-  setEngineState({ tracks: { tV1: track("tV1", "video", "V1", 0) } });
+nativeAiTest("add_track / delete_track / reorder_track", async () => {
+  await seedCase({ tracks: { tV1: track("tV1", "video", "V1", 0) } });
   const added = await executeTool<{ ok: boolean; trackId: string }>(tools.add_track, { type: "video" });
   assert.equal(added.ok, true);
   assert.ok(engineStore.getState().tracks[added.trackId]);
@@ -110,8 +121,8 @@ test("add_track / delete_track / reorder_track", async () => {
   assert.equal(engineStore.getState().tracks[added.trackId], undefined);
 });
 
-test("add_caption auto-creates subtitle track and stores text", async () => {
-  setEngineState({ tracks: {} });
+nativeAiTest("add_caption auto-creates subtitle track and stores text", async () => {
+  await seedCase({ tracks: {} });
   const r = await executeTool<{ ok: boolean; clipId: string }>(tools.add_caption, { text: "Hello world", startMs: 1000, durationMs: 2000 });
   assert.equal(r.ok, true);
   const c = engineStore.getState().clips[r.clipId];
@@ -120,8 +131,8 @@ test("add_caption auto-creates subtitle track and stores text", async () => {
   assert.equal(engineStore.getState().tracks[c.trackId]?.type, "caption");
 });
 
-test("update_caption merges styling without clobbering text", async () => {
-  setEngineState({
+nativeAiTest("update_caption merges styling without clobbering text", async () => {
+  await seedCase({
     tracks: { tS1: track("tS1", "caption", "S1", 0) },
     clips: { cap1: { ...clip("cap1", "cap", "tS1", 0, 3000), type: "caption", details: { text: "keep me", fontSize: 64 } } as Clip },
   });
@@ -133,8 +144,8 @@ test("update_caption merges styling without clobbering text", async () => {
   assert.equal(d.color, "#ff0000");
 });
 
-test("ripple_delete closes the gap", async () => {
-  setEngineState({
+nativeAiTest("ripple_delete closes the gap", async () => {
+  await seedCase({
     tracks: { tV1: track("tV1", "video", "V1", 0) },
     clips: { c1: clip("c1", "A", "tV1", 0, 5000), c2: clip("c2", "B", "tV1", 5000, 10000) },
   });
@@ -144,8 +155,8 @@ test("ripple_delete closes the gap", async () => {
   assert.equal(engineStore.getState().clips.c2.display.from, 0);
 });
 
-test("merge_clips then unmerge_clip", async () => {
-  setEngineState({
+nativeAiTest("merge_clips then unmerge_clip", async () => {
+  await seedCase({
     sequences: { root: { id: "root", fps: 30, trackOrder: [], durationMs: 0, tracks: {}, trackIds: ["tV1"] } },
     tracks: { tV1: { ...track("tV1", "video", "V1", 0), clipIds: ["c1", "c2"] } as unknown as Track },
     clips: { c1: clip("c1", "A", "tV1", 0, 5000), c2: clip("c2", "B", "tV1", 5000, 10000) },
@@ -160,8 +171,8 @@ test("merge_clips then unmerge_clip", async () => {
   assert.equal(u.ok, true);
 });
 
-test("toggle_clip_enabled / set_clip_label / rename_clip", async () => {
-  setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 5000) } });
+nativeAiTest("toggle_clip_enabled / set_clip_label / rename_clip", async () => {
+  await seedCase({ clips: { c1: clip("c1", "A", "tV1", 0, 5000) } });
   assert.equal((await executeTool<{ ok: boolean }>(tools.toggle_clip_enabled, { clipId: "c1", enabled: false })).ok, true);
   assert.equal(engineStore.getState().clips.c1.details?.enabled, false);
   assert.equal((await executeTool<{ ok: boolean }>(tools.set_clip_label, { clipId: "c1", color: "red" })).ok, true);
@@ -202,8 +213,8 @@ test("list_transitions returns the full real transition registry", async () => {
   assert.ok(r.count >= 50);
 });
 
-test("update_effect updates an applied effect's params", async () => {
-  setEngineState({
+nativeAiTest("update_effect updates an applied effect's params", async () => {
+  await seedCase({
     clips: {
       c1: {
         ...clip("c1", "A", "tV1", 0, 5000),
