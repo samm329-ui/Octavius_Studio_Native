@@ -1,0 +1,46 @@
+[
+  {
+    "limit_mib": 64,
+    "clips": 4,
+    "iterations": 20,
+    "exit_code": 3221226505,
+    "timed_out": false,
+    "samples": 39,
+    "job_peak_bytes": 67215360,
+    "sampled_peak_private_bytes": 69013504,
+    "sampled_peak_rss_bytes": 86769664
+  },
+  {
+    "limit_mib": 96,
+    "clips": 4,
+    "iterations": 20,
+    "exit_code": 3221226505,
+    "timed_out": false,
+    "samples": 384,
+    "job_peak_bytes": 107356160,
+    "sampled_peak_private_bytes": 102150144,
+    "sampled_peak_rss_bytes": 152907776
+  },
+  {
+    "limit_mib": 160,
+    "clips": 4,
+    "iterations": 20,
+    "exit_code": 1,
+    "timed_out": true,
+    "samples": 1585,
+    "job_peak_bytes": 156655616,
+    "sampled_peak_private_bytes": 135753728,
+    "sampled_peak_rss_bytes": 177979392
+  },
+  {
+    "limit_mib": 256,
+    "clips": 4,
+    "iterations": 20,
+    "exit_code": 1,
+    "timed_out": true,
+    "samples": 1568,
+    "job_peak_bytes": 157212672,
+    "sampled_peak_private_bytes": 142151680,
+    "sampled_peak_rss_bytes": 177418240
+  }
+]
