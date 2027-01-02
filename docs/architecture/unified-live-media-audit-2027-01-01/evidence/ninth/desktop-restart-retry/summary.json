@@ -1,0 +1,42 @@
+{
+  "legacy": {
+    "samples": 30,
+    "first_new_frame_ms": 3386.4186999999997,
+    "first_playhead_ms": 5364.959199999999,
+    "last_playhead_ms": 35027.6028,
+    "peak_tree_private_bytes": 1113104384,
+    "sampled_tree_cpu_seconds": 70.45,
+    "device_underrun_frames": 0,
+    "first_nonzero_ns": 31985200,
+    "valid_audio_clock_samples": 29,
+    "valid_drift_samples": 29,
+    "max_valid_drift_us": 38175,
+    "ready_windows_last": 26,
+    "render_underruns_last": 92,
+    "preview_fps_last": 29.354,
+    "graph_warnings": 0,
+    "graph_creations": 0,
+    "module_sampling_errors": 2,
+    "shell_libav_seen": false
+  },
+  "gstreamer": {
+    "samples": 30,
+    "first_new_frame_ms": 1984.8461999999995,
+    "first_playhead_ms": 3991.0384,
+    "last_playhead_ms": 33682.860400000005,
+    "peak_tree_private_bytes": 1251610624,
+    "sampled_tree_cpu_seconds": 74.62,
+    "device_underrun_frames": 0,
+    "first_nonzero_ns": 18896400,
+    "valid_audio_clock_samples": 24,
+    "valid_drift_samples": 24,
+    "max_valid_drift_us": 21599,
+    "ready_windows_last": 26,
+    "render_underruns_last": 57,
+    "preview_fps_last": 30.332,
+    "graph_warnings": 0,
+    "graph_creations": 0,
+    "module_sampling_errors": 0,
+    "shell_libav_seen": false
+  }
+}
