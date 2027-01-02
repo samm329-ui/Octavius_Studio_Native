@@ -1,0 +1,7 @@
+{
+  "url": "http://localhost:3001",
+  "status": 200,
+  "title": "Octavius Studio",
+  "method": "Invoke-WebRequest",
+  "server": "next dev --port 3001 --webpack"
+}
