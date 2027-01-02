@@ -2,15 +2,12 @@
 
 import { Clock } from "lucide-react";
 import React, { useCallback, useEffect } from "react";
-import { updateTransform, setTextBehindRotoscopeSubject } from "../engine/commands";
-import {
-	useEngineDispatch,
-	useEngineSelector,
-} from "../engine/engine-provider";
-import { selectActiveClip, selectSelection, selectActiveRotoscopeSubject, selectSendTextBehindRotoscopeSubject } from "../engine/selectors";
-import { engineStore } from "../engine/engine-core";
+import { updateTransform } from "../engine/commands";
+import { useEngineSelector } from "../engine/engine-provider";
+import { selectActiveClip, selectSelection } from "../engine/selectors";
 import { ensureTextFaces } from "../utils/fonts";
-import { mergeEffects } from "./utils/per-word-effects";
+import { dispatchTextCommands, textPropertiesCommand } from "./utils/native-text-properties";
+import { useTextSliderGesture } from "./utils/use-text-slider-gesture";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AlertTriangle, Scissors } from "lucide-react";
@@ -30,12 +27,10 @@ const TextPropertiesPanel: React.FC = () => {
 
 	// For multi-selection: use first selected clip for display
 	const activeClip = clip ?? (selection.length > 0 ? allClips[selection[0]] ?? null : null);
-	const rotoscopeSubject = useEngineSelector(selectActiveRotoscopeSubject);
-	const sendBehind = useEngineSelector(selectSendTextBehindRotoscopeSubject);
 	const clipId = activeClip?.id ?? null;
 	const selectedClipIds = selection.length > 0 ? selection : (clipId ? [clipId] : []);
 
-	const engineDispatch = useEngineDispatch();
+	const onSliderPointerDown = useTextSliderGesture(JSON.stringify(selectedClipIds));
 
 	useEffect(() => {
 		const details = activeClip?.details;
@@ -53,58 +48,24 @@ const TextPropertiesPanel: React.FC = () => {
 
 	const dispatchEdit = useCallback(
 		(property: string | Record<string, unknown>, value?: any) => {
-			if (selectedClipIds.length === 0) return;
-			// Patch form from BackgroundSection linked controls (single atomic dispatch)
-			if (typeof property === "object" && property !== null) {
-				const patch = property as Record<string, unknown>;
-				for (const id of selectedClipIds) {
-					engineDispatch({ type: "UPDATE_CLIP", payload: { clipId: id, details: patch } });
-				}
+			const patch = typeof property === "string" ? { [property]: value } : property;
+			if (typeof property === "string" && property === "quickStyle" && typeof value === "string") {
+				void dispatchTextCommands(selectedClipIds.map((clipId) => ({
+					type: "EDIT_TEXT" as const, payload: { clipId, edit: { kind: "quickStyle" as const, presetId: value } },
+				})));
 				return;
 			}
-
-			let safeValue: any = value;
-			if (typeof value === "number") {
-				safeValue = Number.isFinite(value) ? value : 0;
-			}
-
-			// Apply to all selected clips
-			for (const id of selectedClipIds) {
-				// `effects` is a nested object: merging it wholesale would
-				// erase every other effect (shadow/glow/stroke/outline).
-				// Merge it with the clip's current effects instead.
-				if (property === "effects" && safeValue && typeof safeValue === "object") {
-					const currentEffects =
-						(engineStore.getState().clips[id]?.details as any)?.effects ?? {};
-					engineDispatch({
-						type: "UPDATE_CLIP",
-						payload: {
-							clipId: id,
-							details: { effects: mergeEffects(currentEffects, safeValue) },
-						},
-					});
-					continue;
-				}
-				engineDispatch({
-					type: "UPDATE_CLIP",
-					payload: {
-						clipId: id,
-						details: { [property]: safeValue },
-					},
-				});
-			}
+			void dispatchTextCommands(selectedClipIds.map((id) => textPropertiesCommand(id, patch)));
 		},
-		[selectedClipIds, engineDispatch],
+		[selectedClipIds],
 	);
 
 	const handleTransform = useCallback(
 		(property: string, value: number) => {
 			if (selectedClipIds.length === 0) return;
-			for (const id of selectedClipIds) {
-				engineDispatch(updateTransform(id, { [property]: value }));
-			}
+			void dispatchTextCommands(selectedClipIds.map(id => updateTransform(id, { [property]: value })));
 		},
-		[selectedClipIds, engineDispatch],
+		[selectedClipIds],
 	);
 
 	if (!activeClip) {
@@ -142,7 +103,7 @@ const TextPropertiesPanel: React.FC = () => {
 
 	const details = (activeClip.details ?? {}) as Record<string, any>;
 	return (
-		<div className="flex flex-col h-full overflow-hidden text-foreground text-[10px] gap-[2px] leading-[12px] px-[4px]">
+		<div onPointerDownCapture={onSliderPointerDown} className="flex flex-col h-full overflow-hidden text-foreground text-[10px] gap-[2px] leading-[12px] px-[4px]">
 			{/* Header */}
 			<div className="flex items-center justify-between px-1.5 py-1.5 border-b border-border/35 shrink-0">
 				<span
@@ -202,6 +163,11 @@ const TextPropertiesPanel: React.FC = () => {
 					clipId={clipId}
 					clip={activeClip}
 					onTransformChange={handleTransform}
+					onUniformScaleChange={(percent) => {
+						void dispatchTextCommands(selectedClipIds.map((clipId) => ({
+							type: "EDIT_TEXT" as const, payload: { clipId, edit: { kind: "uniformScale" as const, percent } },
+						})));
+					}}
 					onPropertyChange={dispatchEdit}
 				/>
 
