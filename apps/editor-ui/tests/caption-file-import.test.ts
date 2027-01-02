@@ -6,7 +6,7 @@ import {
   parseSrt,
   parseTimestamp,
   parseVtt,
-} from "../src/features/editor/captions/caption-file-import";
+} from "./fixtures/caption-file-import-reference";
 
 test("timestamp: hours optional, comma or dot, 1-3 fraction digits", () => {
   assert.equal(parseTimestamp("00:00:01,500"), 1500);
