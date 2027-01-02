@@ -1,0 +1,12 @@
+[
+  {
+    "Algorithm": "SHA256",
+    "Hash": "2789271962AE0FEE85D9771D8F34A9D18E76919D6B051A6B0D10FA5A3D053A38",
+    "Path": "D:\\octavius-tauri-target\\debug\\octavius-tauri-shell.exe"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "8884894028CE8270C1B321AA2A0ED03B60013FF85F4A067D29240A7E98195AF2",
+    "Path": "D:\\octavius-tauri-target\\debug\\octavius-gst-audio-worker.exe"
+  }
+]
