@@ -1,0 +1,8 @@
+{
+  "error": null,
+  "thread_alive": false,
+  "sampler_cpu_seconds": 41.15625,
+  "sampler_wall_seconds": 68.40600000001723,
+  "samples": 32,
+  "max_sample_us": 2522324
+}
