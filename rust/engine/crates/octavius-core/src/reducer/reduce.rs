@@ -692,9 +692,21 @@ fn reduce_inner(project: &mut Project, cmd: EditorCommand) -> bool {
             true
         }
         EditorCommand::ApplyEffect { clipId, effect } => {
+            // Analysis tools and clip transforms have their own native paths.
+            // They cannot be inserted into the audio effect chain.
+            if crate::audio::is_audio_effect_kind(&effect.kind)
+                && !crate::audio::is_audio_effect_chainable(&effect.kind)
+            {
+                return false;
+            }
             let Some(c) = project.clips.get_mut(&clipId) else {
                 return false;
             };
+            if matches!(c.clip_type, crate::model::ClipType::Audio)
+                && !crate::effects::is_known_chain_effect(&effect.kind)
+            {
+                return false;
+            }
             if c.applied_effects.iter().any(|e| e.id == effect.id) {
                 return false;
             }
@@ -774,6 +786,9 @@ fn reduce_inner(project: &mut Project, cmd: EditorCommand) -> bool {
         }
         EditorCommand::SetClipText { clipId, text } => {
             crate::reducer::text_edit::replace_clip_text(project, &clipId, &text)
+        }
+        EditorCommand::EditText { clipId, edit } => {
+            crate::reducer::semantic_text::edit_text(project, &clipId, edit)
         }
         EditorCommand::SetAdjustment { clipId, key, value } => {
             crate::reducer::effects::set_adjustment(project, &clipId, &key, value)
