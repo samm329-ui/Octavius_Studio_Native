@@ -53,12 +53,12 @@ test("region 1: context-menu commits route through the facade dispatch", () => {
 	}
 });
 
-test("region 1: context-menu paste mirrors in ONE native batch", () => {
+test("region 1: context-menu paste adopts the native clipboard result", () => {
 	const src = readFileSync(TL_SRC, "utf8");
 	const paste = codeOnly(src.slice(src.indexOf("const handlePaste"), src.indexOf("const handleCut")));
-	assert.equal((paste.match(/dispatchEditorCommands\(/g) ?? []).length, 1);
-	assert.match(paste, /dispatchEditorCommands\(nativeCmds\)/);
-	assert.doesNotMatch(paste, /nativeContentRouter\.batch(?:Begin|End|Cancel)/);
+	assert.match(paste, /nativeContentRouter\.pasteFromClipboard\(/);
+	assert.match(paste, /hydrateFromNativeProject\(/);
+	assert.doesNotMatch(paste, /dispatchEditorCommands\(/);
 });
 
 test("region 2: drag and trim commit scoped native batches", () => {
@@ -128,7 +128,7 @@ test("region 3: drag lane-switch is a destination-lane single pass (Rust commit_
 	// And exactly one dispatch per flush tick: a second leg would be the old
 	// two-pass jitter coming back.
 	assert.equal(
-		(flushBody.match(/dispatchDragPreview\(moveClip\(/g) ?? []).length,
+		(flushBody.match(/dispatchDragPreview\(moveClip\(session\.clipId,/g) ?? []).length,
 		1,
 		"the flush must issue one local move per tick (the commit mirrors natively as one batch)",
 	);
