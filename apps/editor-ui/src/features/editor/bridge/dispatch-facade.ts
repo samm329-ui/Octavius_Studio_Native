@@ -76,6 +76,8 @@ export function isRenderAffectingCommand(command: { readonly type: string }): bo
 
 /** Injected seams so the facade is testable without Tauri or React. */
 export interface FacadeDeps {
+	/** Optional projection coordinator for isolated native-store integrations. */
+	projection?: typeof nativeProjectionTransactions;
 	isShell: () => boolean;
 	/** Lock 2: true when Rust is the sole writer (local leg becomes preview-only). */
 	isAuthority: () => boolean;
@@ -129,11 +131,12 @@ const pendingNativeDispatches = new Set<Promise<boolean | null>>();
 function trackNativeDispatch(
 	tracked: Promise<boolean | null>,
 	transaction: ProjectionTransaction,
+	projection = nativeProjectionTransactions,
 ): Promise<boolean | null> {
 	pendingNativeDispatches.add(tracked);
 	const cleanup = () => {
 		pendingNativeDispatches.delete(tracked);
-		nativeProjectionTransactions.settle(transaction);
+		projection.settle(transaction);
 	};
 	void tracked.then(cleanup, cleanup);
 	return tracked;
@@ -195,6 +198,7 @@ export function createEditorDispatcher(
 	command: EditorCommand,
 	opts?: FacadeDispatchOpts,
 ) => Promise<boolean | null> {
+	const projection = deps.projection ?? nativeProjectionTransactions;
 	return (command, opts) => {
 		// Historical preview is strictly read-only. A render-affecting edit must
 		// never mutate the live project (or try to mutate the historical one).
@@ -214,7 +218,7 @@ export function createEditorDispatcher(
 		// applied locally either (the local mirror is about to be replaced).
 		// Refused, not queued: the user can repeat the action once the switch
 		// lands. See bridge/project-switch.ts for the full contract.
-		if (!isProjectSessionReady() || isProjectSwitchInProgress() || nativeProjectionTransactions.isEditingBlocked()) return Promise.resolve(false);
+		if (!isProjectSessionReady() || isProjectSwitchInProgress() || projection.isEditingBlocked()) return Promise.resolve(false);
 		const frozenCommand = snapshotCommand(command);
 		const projectionGeneration = getProjectSwitchGeneration();
 		// Only presentation state is applied locally. Content is read back from Rust.
@@ -236,19 +240,21 @@ export function createEditorDispatcher(
 			if (!isPresentationCommand(frozenCommand)) deps.reportError(new Error("Native editor engine unavailable"));
 			return Promise.resolve(null);
 		}
-		const transaction = nativeProjectionTransactions.begin(commandProjectionTarget(frozenCommand), getLastSeenNativeRevision());
-		const transactionId = nativeProjectionTransactions.prepareCommit(transaction)!;
+		const transaction = projection.begin(commandProjectionTarget(frozenCommand), getLastSeenNativeRevision());
+		const transactionId = projection.prepareCommit(transaction)!;
 
-    if (opts?.scopeId && deps.router.batchCommands) {
+    // Transient presentation commands cannot enter a Rust content gesture.
+    // Seek and selection still use their ordinary fenced transport path.
+    if (opts?.scopeId && !isPresentationCommand(frozenCommand) && deps.router.batchCommands) {
       let fence: RevisionFence | undefined;
       const result = deps.router.batchCommands([frozenCommand], { transactionId, scopeId: opts.scopeId,
         onReceipt: receipt => { fence = receipt.result ?? undefined; } })
         .then(applied => {
-          if (applied === true) nativeProjectionTransactions.request(projectionGeneration, fence);
+          if (applied === true) projection.request(projectionGeneration, fence);
           else opts.onNativeError?.(new Error("Native task edit was declined"));
           return applied;
         }).catch(error => { opts.onNativeError?.(error); deps.reportError(error); return null; });
-      return trackNativeDispatch(result, transaction);
+      return trackNativeDispatch(result, transaction, projection);
     }
 
 		const dispatchFenced = deps.router.dispatchFenced;
@@ -261,7 +267,7 @@ export function createEditorDispatcher(
 							if (deps.hydrateEnvelope) {
 								deps.hydrateEnvelope(envelope.project);
 							} else {
-								nativeProjectionTransactions.request(projectionGeneration);
+								projection.request(projectionGeneration);
 							}
 						},
 					}),
@@ -270,15 +276,15 @@ export function createEditorDispatcher(
 						if (outcome.status === "offShell") return null;
 						if (outcome.status === "applied") {
 							if (projectionGeneration === getProjectSwitchGeneration()) syncCommittedClipAudio(frozenCommand);
-							nativeProjectionTransactions.recordReceipt(transaction, outcome.receipt.transaction, outcome.fence.revision, true);
-							if (!isPresentationCommand(frozenCommand)) nativeProjectionTransactions.request(projectionGeneration, outcome.fence);
+							projection.recordReceipt(transaction, outcome.receipt.transaction, outcome.fence.revision, true);
+							if (!isPresentationCommand(frozenCommand)) projection.request(projectionGeneration, outcome.fence);
 							if (isNativeShell()) {
 								pvLog(`dispatch ${command.type} native=applied rev=${outcome.fence.revision}`);
 							}
 							return true;
 						}
 						if (outcome.status === "noop") {
-							nativeProjectionTransactions.recordReceipt(transaction, outcome.receipt.transaction, outcome.fence.revision, false);
+							projection.recordReceipt(transaction, outcome.receipt.transaction, outcome.fence.revision, false);
 							if (isRenderAffectingCommand(frozenCommand)) {
 								const decline = new Error(
 									`native declined ${command.type} (reducer returned noOp)`,
@@ -309,7 +315,7 @@ export function createEditorDispatcher(
 							deps.reconcileDecline?.(frozenCommand.type, projectionGeneration);
 						}
 						return null;
-					}), transaction,
+					}), transaction, projection,
 			);
 		}
 
@@ -337,7 +343,7 @@ export function createEditorDispatcher(
 			}
 			if (result === true && projectionGeneration === getProjectSwitchGeneration()) {
 				syncCommittedClipAudio(frozenCommand);
-				if (!isPresentationCommand(frozenCommand)) nativeProjectionTransactions.request(projectionGeneration);
+				if (!isPresentationCommand(frozenCommand)) projection.request(projectionGeneration);
 			}
 			return result;
 		}).catch((error: unknown) => {
@@ -354,7 +360,7 @@ export function createEditorDispatcher(
 						deps.reconcileDecline?.(frozenCommand.type, projectionGeneration);
 			}
 			return null;
-		}), transaction);
+		}), transaction, projection);
 	};
 }
 
@@ -397,11 +403,12 @@ export function createEditorBatchDispatcher(
 	commands: readonly EditorCommand[],
 	opts?: FacadeDispatchOpts,
 ) => Promise<boolean | null> {
+	const projection = deps.projection ?? nativeProjectionTransactions;
 	return (commands, opts) => {
 		if (commands.length === 0) return Promise.resolve(null);
 		// Same switch barrier as the single-command path: none of the batch may
 		// land in a store that is being replaced.
-		if (!isProjectSessionReady() || isProjectSwitchInProgress() || nativeProjectionTransactions.isEditingBlocked()) return Promise.resolve(false);
+		if (!isProjectSessionReady() || isProjectSwitchInProgress() || projection.isEditingBlocked()) return Promise.resolve(false);
 
 		const frozenCommands = commands.map(snapshotCommand);
 		if (frozenCommands.some(c => isBlockedDuringPreview(c.type))) return Promise.resolve(false);
@@ -418,19 +425,19 @@ export function createEditorBatchDispatcher(
 			return Promise.resolve(null);
 		}
 
-		const transaction = nativeProjectionTransactions.begin(
+		const transaction = projection.begin(
 			`batch:${routable.map(commandProjectionTarget).join("|")}`, getLastSeenNativeRevision(),
 		);
-		nativeProjectionTransactions.prepareCommit(transaction);
+		projection.prepareCommit(transaction);
 		const generation = getProjectSwitchGeneration();
 		let fence: RevisionFence | undefined;
 		const result = mirrorOrderedBatch(deps, routable, opts, generation, receipt => {
 			fence = receipt.result ?? undefined;
 		}).then(applied => {
-			if (applied === true && routable.some(c => !isPresentationCommand(c))) nativeProjectionTransactions.request(generation, fence);
+			if (applied === true && routable.some(c => !isPresentationCommand(c))) projection.request(generation, fence);
 			return applied;
 		});
-		return trackNativeDispatch(result, transaction);
+		return trackNativeDispatch(result, transaction, projection);
 	};
 }
 
