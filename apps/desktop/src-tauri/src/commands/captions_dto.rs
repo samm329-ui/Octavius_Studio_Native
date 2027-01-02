@@ -72,7 +72,6 @@ pub(crate) struct CaptionLayerDto {
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GenerateResult {
-    pub(crate) job_id: String,
     pub(crate) layers: Vec<CaptionLayerDto>,
     pub(crate) audio_duration_s: f64,
     pub(crate) total_chunks: usize,
