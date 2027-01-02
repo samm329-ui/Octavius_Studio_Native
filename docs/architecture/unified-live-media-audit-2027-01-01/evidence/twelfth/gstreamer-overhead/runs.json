@@ -1,0 +1,26 @@
+[
+  {
+    "repetition": 1,
+    "mode": "gstreamer-untraced",
+    "exit_code": 0,
+    "wall_seconds": 71.329
+  },
+  {
+    "repetition": 1,
+    "mode": "gstreamer-pipeline",
+    "exit_code": 0,
+    "wall_seconds": 71.906
+  },
+  {
+    "repetition": 2,
+    "mode": "gstreamer-pipeline",
+    "exit_code": 0,
+    "wall_seconds": 71.562
+  },
+  {
+    "repetition": 2,
+    "mode": "gstreamer-untraced",
+    "exit_code": 0,
+    "wall_seconds": 71.391
+  }
+]
