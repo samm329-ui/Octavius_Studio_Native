@@ -100,36 +100,18 @@ test("the canvas never mounts video elements or the SharedBuffer path", () => {
 	);
 });
 
-test("the monitor surface mounts one WebGPU canvas or one gated native host", () => {
-	const surface = code(SURFACE_SRC);
-	assert.ok(
-		surface.includes("<WebGPUPreviewCanvas"),
-		"surface must mount the canvas on the fallback path",
-	);
-	assert.ok(
-		surface.includes("from \"../player/webgpu-preview-canvas\""),
-		"surface must import the canvas",
-	);
-	// The native host is allowed ONLY behind the Rust-owned active flag. The
-	// WebView canvas remains the default and the whole state is reversible.
-	const branch = surface.indexOf("{!nativeActive && (");
-	assert.ok(branch >= 0, "canvas must be gated on !nativeActive");
-	assert.ok(
-		surface.indexOf("data-native-preview-host") < branch,
-		"native host rect must be always mounted so it can be measured",
-	);
-	for (const forbidden of [
-		"NativePreviewOverlay",
-		"native-preview-overlay",
-		"<img",
-		"<video",
-		"RemotionPlayer",
-	]) {
-		assert.ok(
-			!surface.includes(forbidden),
-			`surface must not reference ${forbidden}`,
-		);
-	}
+test("the program monitor retains a measurable native host and reports unavailable presentation", () => {
+  const surface = code(SURFACE_SRC);
+  assert.ok(surface.includes("data-native-preview-host"));
+  assert.ok(surface.includes("useNativeSurfaceGeometry("));
+  assert.ok(surface.includes("useNativeSurfaceActive()"));
+  assert.ok(surface.includes("nativePresenting && !nativeActive"));
+  assert.ok(surface.includes('role="status"'));
+  assert.ok(!surface.includes("<WebGPUPreviewCanvas"), "program pixels use the native presenter");
+  const delivery = readFileSync(
+    new URL("../../desktop/src-tauri/src/preview_loop/delivery.rs", import.meta.url), "utf8",
+  );
+  assert.ok(delivery.includes("Native presentation is the sole program sink"));
 });
 
 test("scene.tsx mounts the surface with the stage geometry it needs", () => {
