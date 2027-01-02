@@ -1,0 +1,2509 @@
+[
+  {
+    "id": "ocx-cap-bodoni-radiance",
+    "expected": {
+      "fontFamily": "Libre Bodoni",
+      "fontWeight": 400,
+      "fontSize": 105,
+      "fontStyle": "normal",
+      "lineHeight": 1,
+      "letterSpacing": "-8px",
+      "textTransform": "lowercase",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#FF8400",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "#FF8400",
+      "effects": {
+        "shadow": {
+          "enabled": false,
+          "layers": []
+        },
+        "glow": {
+          "enabled": true,
+          "layers": [
+            {
+              "color": "#FFFFFF",
+              "blur": 40,
+              "intensity": 2,
+              "spread": 0,
+              "opacity": 0.25,
+              "enabled": true
+            }
+          ]
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "keywordHighlight",
+        "activeWordColor": "#FF8400",
+        "activeTypography": {
+          "fontFamily": "Anton",
+          "fontWeight": 400,
+          "fontSize": 1.266,
+          "textTransform": "uppercase",
+          "gradient": {
+            "type": "linear",
+            "angle": 180,
+            "colorA": "#FFEC00",
+            "colorB": "#C14000",
+            "stops": [
+              {
+                "color": "#FFEC00",
+                "position": 0
+              },
+              {
+                "color": "#FF8400",
+                "position": 0.434
+              },
+              {
+                "color": "#C14000",
+                "position": 1
+              }
+            ],
+            "gradient": "linear-gradient(180deg, #FFEC00 0%, #FF8400 43.4%, #C14000 100%)"
+          }
+        }
+      },
+      "animations": {
+        "in": {
+          "name": "softFocus"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 400,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {
+        "0": 400
+      },
+      "wordFontStyles": {},
+      "wordFontFamilies": {
+        "0": "Anton"
+      },
+      "wordSizes": {
+        "0": 133
+      },
+      "wordTextTransforms": {
+        "0": "uppercase"
+      },
+      "wordGradients": {
+        "0": {
+          "type": "linear",
+          "angle": 180,
+          "colorA": "#FFEC00",
+          "colorB": "#C14000",
+          "stops": [
+            {
+              "color": "#FFEC00",
+              "position": 0
+            },
+            {
+              "color": "#FF8400",
+              "position": 0.434
+            },
+            {
+              "color": "#C14000",
+              "position": 1
+            }
+          ],
+          "gradient": "linear-gradient(180deg, #FFEC00 0%, #FF8400 43.4%, #C14000 100%)"
+        }
+      },
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-imperial-lime",
+    "expected": {
+      "fontFamily": "Bebas Neue",
+      "fontWeight": 400,
+      "fontSize": 104,
+      "fontStyle": "normal",
+      "lineHeight": 1,
+      "letterSpacing": "normal",
+      "textTransform": "uppercase",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#C8FF00",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "#C8FF00",
+      "effects": {
+        "shadow": {
+          "enabled": false,
+          "layers": []
+        },
+        "glow": {
+          "enabled": true,
+          "layers": [
+            {
+              "color": "#C8FF00",
+              "blur": 22,
+              "intensity": 1.2,
+              "spread": 0,
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "keywordHighlight",
+        "activeWordColor": "#C8FF00",
+        "layoutMode": "break",
+        "breakMode": "centre",
+        "breakRowScale": 0.55
+      },
+      "animations": {
+        "in": {
+          "name": "slideUpImpact"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 200,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-regal-lime",
+    "expected": {
+      "fontFamily": "Bebas Neue",
+      "fontWeight": 400,
+      "fontSize": 100,
+      "fontStyle": "normal",
+      "lineHeight": 1,
+      "letterSpacing": "normal",
+      "textTransform": "uppercase",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#C8FF00",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "#C8FF00",
+      "effects": {
+        "shadow": {
+          "enabled": false,
+          "layers": []
+        },
+        "glow": {
+          "enabled": true,
+          "layers": [
+            {
+              "color": "#C8FF00",
+              "blur": 10,
+              "intensity": 0.8,
+              "spread": 0,
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "keywordHighlight",
+        "activeWordColor": "#C8FF00",
+        "layoutMode": "break",
+        "breakMode": "centre",
+        "breakRowScale": 0.6
+      },
+      "animations": {
+        "in": {
+          "name": "slideUpImpact"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 180,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-amethyst-pulse",
+    "expected": {
+      "fontFamily": "Bebas Neue",
+      "fontWeight": 400,
+      "fontSize": 100,
+      "fontStyle": "normal",
+      "lineHeight": 1,
+      "letterSpacing": "normal",
+      "textTransform": "uppercase",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#FFFFFF",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "transparent",
+      "effects": {
+        "shadow": {
+          "enabled": false,
+          "layers": []
+        },
+        "glow": {
+          "enabled": true,
+          "layers": [
+            {
+              "color": "#BF5FFF",
+              "blur": 24,
+              "intensity": 1.4,
+              "spread": 0,
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "plain"
+      },
+      "animations": {
+        "in": {
+          "name": "pulseGlow"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 300,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-sovereign-focus",
+    "expected": {
+      "fontFamily": "Bebas Neue",
+      "fontWeight": 400,
+      "fontSize": 88,
+      "fontStyle": "normal",
+      "lineHeight": 1,
+      "letterSpacing": "normal",
+      "textTransform": "uppercase",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#FFFFFF",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "transparent",
+      "effects": {
+        "shadow": {
+          "enabled": false,
+          "layers": []
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "blurInactive",
+        "inactiveWordOpacity": 0.25,
+        "layoutMode": "break",
+        "breakMode": "centre",
+        "breakRowScale": 0.5
+      },
+      "animations": {
+        "in": {
+          "name": "wordReveal"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 300,
+      "perWordStaggerMs": 70,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-golden-scepter",
+    "expected": {
+      "fontFamily": "Bebas Neue",
+      "fontWeight": 400,
+      "fontSize": 96,
+      "fontStyle": "normal",
+      "lineHeight": 1,
+      "letterSpacing": "normal",
+      "textTransform": "uppercase",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#FF9500",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "#FF9500",
+      "effects": {
+        "shadow": {
+          "enabled": true,
+          "layers": [
+            {
+              "x": 4,
+              "y": 4,
+              "blur": 2,
+              "color": "#000000",
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "keywordHighlight",
+        "activeWordColor": "#FF9500",
+        "layoutMode": "break",
+        "breakMode": "centre",
+        "breakRowScale": 0.6
+      },
+      "animations": {
+        "in": {
+          "name": "slideUpImpact"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 200,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-chartreuse-monarch",
+    "expected": {
+      "fontFamily": "Bebas Neue",
+      "fontWeight": 400,
+      "fontSize": 112,
+      "fontStyle": "normal",
+      "lineHeight": 1,
+      "letterSpacing": "normal",
+      "textTransform": "uppercase",
+      "textAlign": "center",
+      "color": "#A8E535",
+      "activeColor": "#A8E535",
+      "appearedColor": "#A8E535",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "transparent",
+      "effects": {
+        "shadow": {
+          "enabled": true,
+          "layers": [
+            {
+              "x": 8,
+              "y": 8,
+              "blur": 4,
+              "color": "rgba(0,0,0,0.95)",
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": true,
+          "layers": [
+            {
+              "color": "#000000",
+              "width": 3.36,
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "plain"
+      },
+      "animations": {
+        "in": {
+          "name": "scalePop"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 180,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-twin-crown",
+    "expected": {
+      "fontFamily": "Bebas Neue",
+      "fontWeight": 400,
+      "fontSize": 88,
+      "fontStyle": "normal",
+      "lineHeight": 1,
+      "letterSpacing": "normal",
+      "textTransform": "uppercase",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#FFFFFF",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "transparent",
+      "effects": {
+        "shadow": {
+          "enabled": false,
+          "layers": []
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "doubleLine"
+      },
+      "animations": {
+        "in": {
+          "name": "staggeredLineReveal"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 260,
+      "perWordStaggerMs": 50,
+      "boxBackgroundEnabled": true,
+      "boxColor": "rgba(0,0,0,0.85)",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 22,
+      "boxPaddingY": 12,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-violet-emperor",
+    "expected": {
+      "fontFamily": "Bebas Neue",
+      "fontWeight": 400,
+      "fontSize": 108,
+      "fontStyle": "normal",
+      "lineHeight": 1,
+      "letterSpacing": "normal",
+      "textTransform": "uppercase",
+      "textAlign": "center",
+      "color": "#B56DFF",
+      "activeColor": "#B56DFF",
+      "appearedColor": "#B56DFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "transparent",
+      "effects": {
+        "shadow": {
+          "enabled": true,
+          "layers": [
+            {
+              "x": 6,
+              "y": 6,
+              "blur": 16,
+              "color": "rgba(0,0,0,0.75)",
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "plain"
+      },
+      "animations": {
+        "in": {
+          "name": "scalePop"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 160,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-obsidian-punch",
+    "expected": {
+      "fontFamily": "Luckiest Guy",
+      "fontWeight": 400,
+      "fontSize": 110,
+      "fontStyle": "normal",
+      "lineHeight": 1,
+      "letterSpacing": "normal",
+      "textTransform": "uppercase",
+      "textAlign": "center",
+      "color": "#111111",
+      "activeColor": "#111111",
+      "appearedColor": "#111111",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "transparent",
+      "effects": {
+        "shadow": {
+          "enabled": true,
+          "layers": [
+            {
+              "x": 3,
+              "y": 3,
+              "blur": 14,
+              "color": "rgba(0,0,0,0.7)",
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": true,
+          "layers": [
+            {
+              "color": "#FFFFFF",
+              "width": 4.4,
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "plain"
+      },
+      "animations": {
+        "in": {
+          "name": "scalePop"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 180,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-royal-impact",
+    "expected": {
+      "fontFamily": "Luckiest Guy",
+      "fontWeight": 400,
+      "fontSize": 108,
+      "fontStyle": "italic",
+      "lineHeight": 1,
+      "letterSpacing": "normal",
+      "textTransform": "uppercase",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#FFFFFF",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "transparent",
+      "effects": {
+        "shadow": {
+          "enabled": true,
+          "layers": [
+            {
+              "x": 3,
+              "y": 3,
+              "blur": 0,
+              "color": "#000000",
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": true,
+          "layers": [
+            {
+              "color": "#000000",
+              "width": 5.4,
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "plain"
+      },
+      "animations": {
+        "in": {
+          "name": "slideUpImpact"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 180,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-majestic-pop",
+    "expected": {
+      "fontFamily": "Luckiest Guy",
+      "fontWeight": 400,
+      "fontSize": 100,
+      "fontStyle": "normal",
+      "lineHeight": 1,
+      "letterSpacing": "normal",
+      "textTransform": "uppercase",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#FFFFFF",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "transparent",
+      "effects": {
+        "shadow": {
+          "enabled": true,
+          "layers": [
+            {
+              "x": 4,
+              "y": 4,
+              "blur": 1,
+              "color": "#000000",
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": true,
+          "layers": [
+            {
+              "color": "#000000",
+              "width": 4,
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "plain"
+      },
+      "animations": {
+        "in": {
+          "name": "scalePop"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 180,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-tiered-crown",
+    "expected": {
+      "fontFamily": "Bebas Neue",
+      "fontWeight": 400,
+      "fontSize": 80,
+      "fontStyle": "normal",
+      "lineHeight": 1,
+      "letterSpacing": "normal",
+      "textTransform": "uppercase",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#FFFFFF",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "transparent",
+      "effects": {
+        "shadow": {
+          "enabled": false,
+          "layers": []
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "stackedLines"
+      },
+      "animations": {
+        "in": {
+          "name": "staggeredLineReveal"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 220,
+      "perWordStaggerMs": 60,
+      "boxBackgroundEnabled": true,
+      "boxColor": "rgba(10,10,10,0.9)",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 10,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 10,
+      "boxRadiusTR": 10,
+      "boxRadiusBL": 10,
+      "boxRadiusBR": 10,
+      "boxPaddingX": 22,
+      "boxPaddingY": 14,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-emerald-regal",
+    "expected": {
+      "fontFamily": "Bebas Neue",
+      "fontWeight": 400,
+      "fontSize": 92,
+      "fontStyle": "normal",
+      "lineHeight": 1,
+      "letterSpacing": "normal",
+      "textTransform": "uppercase",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#86FF00",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "#86FF00",
+      "effects": {
+        "shadow": {
+          "enabled": false,
+          "layers": []
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "keywordHighlight",
+        "activeWordColor": "#86FF00"
+      },
+      "animations": {
+        "in": {
+          "name": "karaoke"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 100,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-ivory-scholar",
+    "expected": {
+      "fontFamily": "Poppins",
+      "fontWeight": 600,
+      "fontSize": 72,
+      "fontStyle": "normal",
+      "lineHeight": 1.2,
+      "letterSpacing": "normal",
+      "textTransform": "none",
+      "textAlign": "center",
+      "color": "#000000",
+      "activeColor": "#000000",
+      "appearedColor": "#000000",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "transparent",
+      "effects": {
+        "shadow": {
+          "enabled": false,
+          "layers": []
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "splitBlocks"
+      },
+      "animations": {
+        "in": {
+          "name": "slideUp"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 160,
+      "perWordStaggerMs": 0,
+      "boxBackgroundEnabled": true,
+      "boxColor": "rgba(255,255,255,0.95)",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 10,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 10,
+      "boxRadiusTR": 10,
+      "boxRadiusBL": 10,
+      "boxRadiusBR": 10,
+      "boxPaddingX": 20,
+      "boxPaddingY": 12,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-alabaster-fade",
+    "expected": {
+      "fontFamily": "Inter",
+      "fontWeight": 500,
+      "fontSize": 68,
+      "fontStyle": "normal",
+      "lineHeight": 1.15,
+      "letterSpacing": "normal",
+      "textTransform": "none",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#FFFFFF",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "transparent",
+      "effects": {
+        "shadow": {
+          "enabled": false,
+          "layers": []
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "plain"
+      },
+      "animations": {
+        "in": {
+          "name": "fadeIn"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 120,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-pearl-glow",
+    "expected": {
+      "fontFamily": "Inter",
+      "fontWeight": 500,
+      "fontSize": 64,
+      "fontStyle": "normal",
+      "lineHeight": 1.2,
+      "letterSpacing": "normal",
+      "textTransform": "none",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#FFFFFF",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "transparent",
+      "effects": {
+        "shadow": {
+          "enabled": false,
+          "layers": []
+        },
+        "glow": {
+          "enabled": true,
+          "layers": [
+            {
+              "color": "#FFFFFF",
+              "blur": 10,
+              "intensity": 0.7,
+              "spread": 0,
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "plain"
+      },
+      "animations": {
+        "in": {
+          "name": "fadeIn"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 130,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-ivory-serene",
+    "expected": {
+      "fontFamily": "Inter",
+      "fontWeight": 500,
+      "fontSize": 68,
+      "fontStyle": "normal",
+      "lineHeight": 1.2,
+      "letterSpacing": "normal",
+      "textTransform": "none",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#FFFFFF",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "transparent",
+      "effects": {
+        "shadow": {
+          "enabled": true,
+          "layers": [
+            {
+              "x": 1,
+              "y": 1,
+              "blur": 3,
+              "color": "rgba(0,0,0,0.5)",
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "plain"
+      },
+      "animations": {
+        "in": {
+          "name": "fadeIn"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 140,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-regent-rise",
+    "expected": {
+      "fontFamily": "Bebas Neue",
+      "fontWeight": 400,
+      "fontSize": 76,
+      "fontStyle": "normal",
+      "lineHeight": 1,
+      "letterSpacing": "normal",
+      "textTransform": "uppercase",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#FFFFFF",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "transparent",
+      "effects": {
+        "shadow": {
+          "enabled": false,
+          "layers": []
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "plain"
+      },
+      "animations": {
+        "in": {
+          "name": "slideUp"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 160,
+      "perWordStaggerMs": 0,
+      "boxBackgroundEnabled": true,
+      "boxColor": "rgba(0,0,0,0.88)",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 999,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 999,
+      "boxRadiusTR": 999,
+      "boxRadiusBL": 999,
+      "boxRadiusBR": 999,
+      "boxPaddingX": 24,
+      "boxPaddingY": 12,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-velvet-script",
+    "expected": {
+      "fontFamily": "Lobster",
+      "fontWeight": 400,
+      "fontSize": 84,
+      "fontStyle": "normal",
+      "lineHeight": 1.15,
+      "letterSpacing": "normal",
+      "textTransform": "none",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#FFFFFF",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "transparent",
+      "effects": {
+        "shadow": {
+          "enabled": true,
+          "layers": [
+            {
+              "x": 3,
+              "y": 3,
+              "blur": 0,
+              "color": "rgba(0,0,0,0.5)",
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": true,
+          "layers": [
+            {
+              "color": "#000000",
+              "width": 3.36,
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "plain"
+      },
+      "animations": {
+        "in": {
+          "name": "wordReveal"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 180,
+      "perWordStaggerMs": 50,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-jade-bubble",
+    "expected": {
+      "fontFamily": "Bebas Neue",
+      "fontWeight": 400,
+      "fontSize": 92,
+      "fontStyle": "normal",
+      "lineHeight": 1,
+      "letterSpacing": "normal",
+      "textTransform": "none",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#FFFFFF",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "#3DB87A",
+      "isKeywordColor": "#48A680",
+      "effects": {
+        "shadow": {
+          "enabled": false,
+          "layers": []
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "bubbleHighlight",
+        "activeWordColor": "#FFFFFF",
+        "highlightBackground": "#3DB87A"
+      },
+      "animations": {
+        "in": {
+          "name": "scalePop"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 140,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-crown-punch",
+    "expected": {
+      "fontFamily": "Bebas Neue",
+      "fontWeight": 400,
+      "fontSize": 100,
+      "fontStyle": "normal",
+      "lineHeight": 1,
+      "letterSpacing": "normal",
+      "textTransform": "uppercase",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#FFFFFF",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "#FF8C00",
+      "isKeywordColor": "#FF8C00",
+      "effects": {
+        "shadow": {
+          "enabled": false,
+          "layers": []
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "singleWordPunch",
+        "activeWordColor": "#FFFFFF",
+        "highlightBackground": "#FF8C00"
+      },
+      "animations": {
+        "in": {
+          "name": "scalePop"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 130,
+      "perWordStaggerMs": 0,
+      "boxBackgroundEnabled": true,
+      "boxColor": "#F48601",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-grand-impact",
+    "expected": {
+      "fontFamily": "Luckiest Guy",
+      "fontWeight": 400,
+      "fontSize": 110,
+      "fontStyle": "normal",
+      "lineHeight": 1,
+      "letterSpacing": "normal",
+      "textTransform": "uppercase",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#FFFFFF",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "transparent",
+      "effects": {
+        "shadow": {
+          "enabled": true,
+          "layers": [
+            {
+              "x": 2,
+              "y": 2,
+              "blur": 2,
+              "color": "#000000",
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": true,
+          "layers": [
+            {
+              "color": "#000000",
+              "width": 6.05,
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "plain"
+      },
+      "animations": {
+        "in": {
+          "name": "scalePop"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 180,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-golden-thunder",
+    "expected": {
+      "fontFamily": "Bebas Neue",
+      "fontWeight": 400,
+      "fontSize": 108,
+      "fontStyle": "normal",
+      "lineHeight": 1,
+      "letterSpacing": "normal",
+      "textTransform": "uppercase",
+      "textAlign": "center",
+      "color": "#FFD600",
+      "activeColor": "#FFD600",
+      "appearedColor": "#FFD600",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "transparent",
+      "effects": {
+        "shadow": {
+          "enabled": true,
+          "layers": [
+            {
+              "x": 2,
+              "y": 3,
+              "blur": 0,
+              "color": "rgba(0,0,0,0.95)",
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": true,
+          "layers": [
+            {
+              "color": "rgba(0,0,0,1)",
+              "width": 3.2399999999999998,
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "plain"
+      },
+      "animations": {
+        "in": {
+          "name": "scalePop"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 180,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-amber-regal",
+    "expected": {
+      "fontFamily": "Bebas Neue",
+      "fontWeight": 400,
+      "fontSize": 92,
+      "fontStyle": "normal",
+      "lineHeight": 1,
+      "letterSpacing": "normal",
+      "textTransform": "none",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#FF9F1C",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "#FF9F1C",
+      "effects": {
+        "shadow": {
+          "enabled": false,
+          "layers": []
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "keywordHighlight",
+        "activeWordColor": "#FF9F1C"
+      },
+      "animations": {
+        "in": {
+          "name": "karaoke"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 100,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-topaz-highlight",
+    "expected": {
+      "fontFamily": "Bebas Neue",
+      "fontWeight": 400,
+      "fontSize": 92,
+      "fontStyle": "normal",
+      "lineHeight": 1,
+      "letterSpacing": "normal",
+      "textTransform": "none",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#FFD600",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "#FFD600",
+      "effects": {
+        "shadow": {
+          "enabled": false,
+          "layers": []
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "keywordHighlight",
+        "activeWordColor": "#FFD600"
+      },
+      "animations": {
+        "in": {
+          "name": "karaoke"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 100,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-ethereal-levitation",
+    "expected": {
+      "fontFamily": "Bebas Neue",
+      "fontWeight": 400,
+      "fontSize": 88,
+      "fontStyle": "normal",
+      "lineHeight": 1.2,
+      "letterSpacing": "normal",
+      "textTransform": "none",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#FFFFFF",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "transparent",
+      "effects": {
+        "shadow": {
+          "enabled": false,
+          "layers": []
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "stackedLines"
+      },
+      "animations": {
+        "in": {
+          "name": "staggeredLineReveal"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 200,
+      "perWordStaggerMs": 55,
+      "boxBackgroundEnabled": true,
+      "boxColor": "#E5325E",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 999,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 999,
+      "boxRadiusTR": 999,
+      "boxRadiusBL": 999,
+      "boxRadiusBR": 999,
+      "boxPaddingX": 32,
+      "boxPaddingY": 18,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-silver-cinema",
+    "expected": {
+      "fontFamily": "Inter",
+      "fontWeight": 300,
+      "fontSize": 60,
+      "fontStyle": "normal",
+      "lineHeight": 1.2,
+      "letterSpacing": "normal",
+      "textTransform": "none",
+      "textAlign": "center",
+      "color": "#999999",
+      "activeColor": "#FFFFFF",
+      "appearedColor": "#999999",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "#FFFFFF",
+      "effects": {
+        "shadow": {
+          "enabled": false,
+          "layers": []
+        },
+        "glow": {
+          "enabled": true,
+          "layers": [
+            {
+              "color": "#FFFFFF",
+              "blur": 20,
+              "intensity": 0.5,
+              "spread": 0,
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "keywordHighlight",
+        "activeWordColor": "#FFFFFF"
+      },
+      "animations": {
+        "in": {
+          "name": "fadeIn"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 250,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-sovereign-statement",
+    "expected": {
+      "fontFamily": "Poppins",
+      "fontWeight": 700,
+      "fontSize": 80,
+      "fontStyle": "normal",
+      "lineHeight": 1.1,
+      "letterSpacing": "normal",
+      "textTransform": "none",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#FFFFFF",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "transparent",
+      "effects": {
+        "shadow": {
+          "enabled": true,
+          "layers": [
+            {
+              "x": 2,
+              "y": 2,
+              "blur": 12,
+              "color": "rgba(0,0,0,0.5)",
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "plain"
+      },
+      "animations": {
+        "in": {
+          "name": "slideUp"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 160,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-digital-duchess",
+    "expected": {
+      "fontFamily": "VT323",
+      "fontWeight": 400,
+      "fontSize": 92,
+      "fontStyle": "normal",
+      "lineHeight": 1,
+      "letterSpacing": "normal",
+      "textTransform": "uppercase",
+      "textAlign": "center",
+      "color": "#E0FFE0",
+      "activeColor": "#E0FFE0",
+      "appearedColor": "#E0FFE0",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "transparent",
+      "effects": {
+        "shadow": {
+          "enabled": false,
+          "layers": []
+        },
+        "glow": {
+          "enabled": true,
+          "layers": [
+            {
+              "color": "#00FF41",
+              "blur": 8,
+              "intensity": 0.6,
+              "spread": 0,
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "stroke": {
+          "enabled": false,
+          "layers": []
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "retroPixel"
+      },
+      "animations": {
+        "in": {
+          "name": "typeIn"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 90,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 8,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 8,
+      "boxRadiusTR": 8,
+      "boxRadiusBL": 8,
+      "boxRadiusBR": 8,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  },
+  {
+    "id": "ocx-cap-venetian-glass",
+    "expected": {
+      "fontFamily": "Poppins",
+      "fontWeight": 400,
+      "fontSize": 64,
+      "fontStyle": "normal",
+      "lineHeight": 1.2,
+      "letterSpacing": "normal",
+      "textTransform": "none",
+      "textAlign": "center",
+      "color": "#FFFFFF",
+      "activeColor": "#FFFFFF",
+      "appearedColor": "#FFFFFF",
+      "activeFillColor": "transparent",
+      "isKeywordColor": "transparent",
+      "effects": {
+        "shadow": {
+          "enabled": false,
+          "layers": []
+        },
+        "glow": {
+          "enabled": false,
+          "layers": []
+        },
+        "stroke": {
+          "enabled": true,
+          "layers": [
+            {
+              "color": "rgba(255,255,255,0.3)",
+              "width": 0.5,
+              "opacity": 1,
+              "enabled": true
+            }
+          ]
+        },
+        "outline": {
+          "enabled": false,
+          "layers": []
+        }
+      },
+      "wordBehavior": {
+        "mode": "glass"
+      },
+      "animations": {
+        "in": {
+          "name": "fadeIn"
+        },
+        "out": null,
+        "loop": null
+      },
+      "animDurationMs": 180,
+      "perWordStaggerMs": 0,
+      "boxColor": "transparent",
+      "boxOpacity": 0.8,
+      "boxStyle": "solid",
+      "boxRadius": 40,
+      "boxRadiusLinked": true,
+      "boxRadiusTL": 40,
+      "boxRadiusTR": 40,
+      "boxRadiusBL": 40,
+      "boxRadiusBR": 40,
+      "boxPaddingX": 16,
+      "boxPaddingY": 8,
+      "wordWeights": {},
+      "wordFontStyles": {},
+      "wordFontFamilies": {},
+      "wordSizes": {},
+      "wordTextTransforms": {},
+      "wordGradients": {},
+      "wordColors": {},
+      "wordBackgrounds": {},
+      "wordShadows": {},
+      "wordGlows": {},
+      "wordStrokes": {},
+      "wordOutlines": {}
+    }
+  }
+]
