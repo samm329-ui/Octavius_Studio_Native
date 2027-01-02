@@ -1,0 +1,14 @@
+{
+  "bundle": {
+    "resources": {
+      "gstreamer-runtime/bin/*.exe": null,
+      "gstreamer-runtime/bin/*.dll": null,
+      "gstreamer-runtime/lib/gstreamer-1.0/*.dll": null,
+      "gstreamer-runtime/libexec/gstreamer-1.0/*": null,
+      "qualification-ninth-gst-runtime/bin/*.dll": "./",
+      "qualification-ninth-gst-runtime/bin/octavius-gst-audio-worker.exe": "./octavius-gst-audio-worker.exe",
+      "qualification-ninth-gst-runtime/lib/gstreamer-1.0/*.dll": "gstreamer-runtime/lib/gstreamer-1.0/",
+      "qualification-ninth-gst-runtime/libexec/gstreamer-1.0/*": "gstreamer-runtime/libexec/gstreamer-1.0/"
+    }
+  }
+}
