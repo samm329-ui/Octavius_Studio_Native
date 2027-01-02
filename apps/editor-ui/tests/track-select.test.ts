@@ -3,7 +3,8 @@
  * and its interaction with undo history.
  * Run with: node --import tsx --test tests/track-select.test.ts
  */
-import { test } from "node:test";
+import { nativeAiTest } from "./ai-native-fixture";
+import { addClip } from "../src/features/editor/engine/commands";
 import assert from "node:assert/strict";
 import {
   engineStore,
@@ -16,18 +17,9 @@ import { setSelection, moveClip, setPlayhead } from "../src/features/editor/engi
 
 const FRAME = 1000 / 30;
 
-function freshStore() {
-  (engineStore as any).state = createEmptyProject();
-  (engineStore as any).past = [];
-  (engineStore as any).future = [];
-  (engineStore as any).batchDepth = 0;
-  (engineStore as any).batchBefore = null;
-  return engineStore;
-}
-
-function buildProject() {
-  const store = freshStore();
-  const tracks = store.getState().tracks;
+type NativeStore = Parameters<Parameters<typeof import("./native-store-probe-fixture").withNativeTestStore>[0]>[0];
+async function buildProject(native: NativeStore) {
+  const tracks = (await native.project()).tracks;
   const vTrack = Object.values(tracks).find((t) => t.group === "video")!.id;
   const aTrack = Object.values(tracks).find((t) => t.group === "audio")!.id;
 
@@ -37,7 +29,7 @@ function buildProject() {
     x: 0, y: 0, scaleX: 1, scaleY: 1, rotate: 0, opacity: 1,
     flipX: false, flipY: false, anchorX: 0.5, anchorY: 0.5,
   };
-  letters.forEach((L, i) => {
+  for (const [i, L] of letters.entries()) {
     const from = i * 1000;
     const video: Clip = {
       id: `v${L}`, type: "video", trackId: vTrack, name: L,
@@ -49,9 +41,9 @@ function buildProject() {
       display: { from, to: from + 1000 }, trim: { from: 0, to: 1000 },
       transform: { ...TRANSFORM }, details: {}, linkGroupId: `g${L}`, appliedEffects: [], effectIds: [], keyframeIds: [],
     };
-    store.dispatch({ type: "ADD_CLIP", payload: { clip: video, trackId: vTrack } } as any, { skipHistory: true });
-    store.dispatch({ type: "ADD_CLIP", payload: { clip: audio, trackId: aTrack } } as any, { skipHistory: true });
-  });
+    await native.dispatch(addClip(video, vTrack));
+    await native.dispatch(addClip(audio, aTrack));
+  }
 
   // An UNLINKED audio clip forward of B (from 1500) on A1 — only reachable via all-tracks.
   const extra: Clip = {
@@ -59,12 +51,13 @@ function buildProject() {
     display: { from: 1500, to: 2500 }, trim: { from: 0, to: 1000 },
     transform: { ...TRANSFORM }, details: {}, appliedEffects: [], effectIds: [], keyframeIds: [],
   };
-  store.dispatch({ type: "ADD_CLIP", payload: { clip: extra, trackId: aTrack } } as any, { skipHistory: true });
-  return store;
+  await native.dispatch(addClip(extra, aTrack));
+  engineStore.replaceProjection(await native.project());
+  return engineStore;
 }
 
-test("forward select on clicked track excludes clips before the click", () => {
-  const store = buildProject();
+nativeAiTest("forward select on clicked track excludes clips before the click", async (native) => {
+  const store = await buildProject(native);
   const ids = computeTrackForwardSelection(store.getState(), {
     anchorClipId: "vB", originTimeMs: 0, allTracks: false,
   });
@@ -74,18 +67,18 @@ test("forward select on clicked track excludes clips before the click", () => {
   assert.ok(!ids.includes("aExtra"), "unlinked audio on another track is NOT included in single-track mode");
 });
 
-test("boundary is the clicked clip, NOT the playhead", () => {
-  const store = buildProject();
+nativeAiTest("boundary is the clicked clip, NOT the playhead", async (native) => {
+  const store = await buildProject(native);
   // Park the playhead at frame 0 / time 0 — must NOT pull clip A into the selection.
-  store.dispatch(setPlayhead(0));
+  store.applyPresentation(setPlayhead(0));
   const ids = computeTrackForwardSelection(store.getState(), {
     anchorClipId: "vB", originTimeMs: 0, allTracks: false,
   });
   assert.ok(!ids.includes("vA"), "playhead position must not determine the boundary");
 });
 
-test("Shift+click selects forward across ALL tracks (including unlinked media)", () => {
-  const store = buildProject();
+nativeAiTest("Shift+click selects forward across ALL tracks (including unlinked media)", async (native) => {
+  const store = await buildProject(native);
   const ids = computeTrackForwardSelection(store.getState(), {
     anchorClipId: "vB", originTimeMs: 0, allTracks: true,
   });
@@ -93,8 +86,8 @@ test("Shift+click selects forward across ALL tracks (including unlinked media)",
   assert.ok(ids.includes("vB") && ids.includes("vD"));
 });
 
-test("empty-area click selects forward from the clicked position on all tracks", () => {
-  const store = buildProject();
+nativeAiTest("empty-area click selects forward from the clicked position on all tracks", async (native) => {
+  const store = await buildProject(native);
   const ids = computeTrackForwardSelection(store.getState(), { originTimeMs: 2000, allTracks: true });
   // From 2000 onward: vC, vD, aC, aD, and aExtra(1500<=2000? no, 1500<2000 so excluded).
   // aExtra starts at 1500 (< 2000) -> not included.
@@ -103,9 +96,11 @@ test("empty-area click selects forward from the clicked position on all tracks",
   assert.ok(!ids.includes("aExtra"), "aExtra (1500) precedes the click point");
 });
 
-test("selection itself creates NO undo history entry", () => {
-  const store = buildProject();
+nativeAiTest("selection itself creates NO undo history entry", async (native) => {
+  const store = await buildProject(native);
+  const before = await native.invoke("octavius_undo_redo_state");
   const ids = computeTrackForwardSelection(store.getState(), { anchorClipId: "vB", originTimeMs: 0, allTracks: false });
-  store.dispatch(setSelection(ids));
+  store.applyPresentation(setSelection(ids));
+  assert.deepEqual(await native.invoke("octavius_undo_redo_state"), before);
   assert.equal(store.getState().ui.selection.length, ids.length, "selection applied");
 });
