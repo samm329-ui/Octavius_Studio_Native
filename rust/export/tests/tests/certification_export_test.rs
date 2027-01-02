@@ -186,6 +186,7 @@ fn make_snapshot() -> ExportSnapshot {
         fps: FPS,
         width: W,
         height: H,
+        pixel_aspect: None,
         duration_ms: FRAMES as f64 * 1000.0 / FPS,
         start_frame: 0,
         end_frame: FRAMES - 1,
@@ -577,6 +578,16 @@ fn typography_certification_fixture() {
         }
         if let Some(mp4) = &ev.mp4 {
             computed.push(("final.mp4".into(), mp4.clone()));
+        }
+
+        if let Some(directory) = std::env::var_os("CERTIFICATION_DIAGNOSTIC_DIR") {
+            let directory = PathBuf::from(directory);
+            for (name, bytes) in &computed {
+                let path = directory.join(name);
+                std::fs::create_dir_all(path.parent().expect("artifact parent"))
+                    .expect("create diagnostic directory");
+                std::fs::write(path, bytes).expect("write diagnostic artifact");
+            }
         }
 
         for (name, bytes) in &computed {
