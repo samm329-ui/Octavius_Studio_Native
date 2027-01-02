@@ -1,0 +1,783 @@
+{
+  "limit_mib": 64,
+  "captures": [
+    {
+      "thread": 20236,
+      "exception_address": "0x7ffb2177b1c5",
+      "first_chance": false,
+      "symbols_initialized": true,
+      "frames": [
+        {
+          "address": "0x7ffb2177b1c5",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0xecb1c5",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0x587ad5"
+        }
+      ],
+      "walk_error": null,
+      "unverified_stack_words": [
+        {
+          "address": "0x7ffb216e76d1",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0xe376d1",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0x4f3fe1",
+          "stack_offset": "0x28"
+        },
+        {
+          "address": "0x7ffb21dc54d0",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x15154d0",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0xbd1de0",
+          "stack_offset": "0x48"
+        },
+        {
+          "address": "0x7ffbf5502a26",
+          "module": "C:\\Windows\\System32\\kernel32.dll",
+          "rva": "0x12a26",
+          "symbol": "FlsGetValue",
+          "displacement": "0x26",
+          "stack_offset": "0x58"
+        },
+        {
+          "address": "0x7ffb213a6356",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0xaf6356",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0x1b2c66",
+          "stack_offset": "0x68"
+        },
+        {
+          "address": "0x7ffb21000a79",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x750a79",
+          "symbol": "OpenAdapter10",
+          "displacement": "0x128809",
+          "stack_offset": "0x88"
+        },
+        {
+          "address": "0x7ffb216e75e2",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0xe375e2",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0x4f3ef2",
+          "stack_offset": "0xb8"
+        },
+        {
+          "address": "0x7ffb217997b9",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0xee97b9",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0x5a60c9",
+          "stack_offset": "0xe8"
+        },
+        {
+          "address": "0x7ffb217997a8",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0xee97a8",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0x5a60b8",
+          "stack_offset": "0x108"
+        },
+        {
+          "address": "0x7ffb21786952",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0xed6952",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0x593262",
+          "stack_offset": "0x118"
+        },
+        {
+          "address": "0x7ffb21759f4a",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0xea9f4a",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0x56685a",
+          "stack_offset": "0x148"
+        },
+        {
+          "address": "0x7ffb20a80cc3",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x1d0cc3",
+          "symbol": "NVAPI_DirectMethods",
+          "displacement": "0xb0da3",
+          "stack_offset": "0x178"
+        },
+        {
+          "address": "0x7ffbf6925591",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x55591",
+          "symbol": "RtlSizeHeap",
+          "displacement": "0x1f41",
+          "stack_offset": "0x278"
+        },
+        {
+          "address": "0x7ffbf6901cfb",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x31cfb",
+          "symbol": "RtlAllocateHeap",
+          "displacement": "0xabb",
+          "stack_offset": "0x308"
+        },
+        {
+          "address": "0x7ffbf6925591",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x55591",
+          "symbol": "RtlSizeHeap",
+          "displacement": "0x1f41",
+          "stack_offset": "0x338"
+        },
+        {
+          "address": "0x7ffbf6901c04",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x31c04",
+          "symbol": "RtlAllocateHeap",
+          "displacement": "0x9c4",
+          "stack_offset": "0x348"
+        },
+        {
+          "address": "0x7ffbf6901cfb",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x31cfb",
+          "symbol": "RtlAllocateHeap",
+          "displacement": "0xabb",
+          "stack_offset": "0x3c8"
+        },
+        {
+          "address": "0x7ffbf6921817",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x51817",
+          "symbol": "RtlGetUserInfoHeap",
+          "displacement": "0x1687",
+          "stack_offset": "0x3d8"
+        },
+        {
+          "address": "0x7ffbf692164d",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x5164d",
+          "symbol": "RtlGetUserInfoHeap",
+          "displacement": "0x14bd",
+          "stack_offset": "0x3f8"
+        },
+        {
+          "address": "0x7ffbf692164d",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x5164d",
+          "symbol": "RtlGetUserInfoHeap",
+          "displacement": "0x14bd",
+          "stack_offset": "0x468"
+        },
+        {
+          "address": "0x7ffbf6967136",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x97136",
+          "symbol": "RtlQueryWnfStateDataWithExplicitScope",
+          "displacement": "0x1536",
+          "stack_offset": "0x4c8"
+        },
+        {
+          "address": "0x7ffbf692164d",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x5164d",
+          "symbol": "RtlGetUserInfoHeap",
+          "displacement": "0x14bd",
+          "stack_offset": "0x528"
+        },
+        {
+          "address": "0x7ffbf6967136",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x97136",
+          "symbol": "RtlQueryWnfStateDataWithExplicitScope",
+          "displacement": "0x1536",
+          "stack_offset": "0x588"
+        },
+        {
+          "address": "0x7ffbf6925591",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x55591",
+          "symbol": "RtlSizeHeap",
+          "displacement": "0x1f41",
+          "stack_offset": "0x5f8"
+        },
+        {
+          "address": "0x7ffb2129907e",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x9e907e",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0xa598e",
+          "stack_offset": "0x618"
+        },
+        {
+          "address": "0x7ffb2129907e",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x9e907e",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0xa598e",
+          "stack_offset": "0x628"
+        },
+        {
+          "address": "0x7ffbf6901cfb",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x31cfb",
+          "symbol": "RtlAllocateHeap",
+          "displacement": "0xabb",
+          "stack_offset": "0x638"
+        },
+        {
+          "address": "0x7ffb21299e3e",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x9e9e3e",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0xa674e",
+          "stack_offset": "0x668"
+        },
+        {
+          "address": "0x7ffbf6901cfb",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x31cfb",
+          "symbol": "RtlAllocateHeap",
+          "displacement": "0xabb",
+          "stack_offset": "0x688"
+        },
+        {
+          "address": "0x7ffb2132a4b8",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0xa7a4b8",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0x136dc8",
+          "stack_offset": "0x698"
+        },
+        {
+          "address": "0x7ffb212801d9",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x9d01d9",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0x8cae9",
+          "stack_offset": "0x6b8"
+        },
+        {
+          "address": "0x7ffb21298501",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x9e8501",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0xa4e11",
+          "stack_offset": "0x6c8"
+        },
+        {
+          "address": "0x7ffb212977bb",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x9e77bb",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0xa40cb",
+          "stack_offset": "0x6d8"
+        },
+        {
+          "address": "0x7ffb20a8949e",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x1d949e",
+          "symbol": "NVAPI_DirectMethods",
+          "displacement": "0xb957e",
+          "stack_offset": "0x708"
+        },
+        {
+          "address": "0x7ffb2129907e",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x9e907e",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0xa598e",
+          "stack_offset": "0x7a8"
+        },
+        {
+          "address": "0x7ffb2129581e",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x9e581e",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0xa212e",
+          "stack_offset": "0x7b8"
+        },
+        {
+          "address": "0x7ffb2129907e",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x9e907e",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0xa598e",
+          "stack_offset": "0x7c8"
+        },
+        {
+          "address": "0x7ffb22f959b0",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x26e59b0",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0x1da22c0",
+          "stack_offset": "0x7d0"
+        },
+        {
+          "address": "0x7ffb22f959b0",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x26e59b0",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0x1da22c0",
+          "stack_offset": "0x7e0"
+        },
+        {
+          "address": "0x7ffb20a89d22",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x1d9d22",
+          "symbol": "NVAPI_DirectMethods",
+          "displacement": "0xb9e02",
+          "stack_offset": "0x808"
+        },
+        {
+          "address": "0x7ffb22f9c778",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x26ec778",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0x1da9088",
+          "stack_offset": "0x830"
+        },
+        {
+          "address": "0x7ffb22f9c78c",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x26ec78c",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0x1da909c",
+          "stack_offset": "0x838"
+        },
+        {
+          "address": "0x7ffb20a89e06",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x1d9e06",
+          "symbol": "NVAPI_DirectMethods",
+          "displacement": "0xb9ee6",
+          "stack_offset": "0x848"
+        },
+        {
+          "address": "0x7ffb22f959b0",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x26e59b0",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0x1da22c0",
+          "stack_offset": "0x870"
+        },
+        {
+          "address": "0x7ffb20a83500",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x1d3500",
+          "symbol": "NVAPI_DirectMethods",
+          "displacement": "0xb35e0",
+          "stack_offset": "0x898"
+        },
+        {
+          "address": "0x7ffb22f959b0",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x26e59b0",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0x1da22c0",
+          "stack_offset": "0x8a0"
+        },
+        {
+          "address": "0x7ffb22f93590",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x26e3590",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0x1d9fea0",
+          "stack_offset": "0x8b0"
+        },
+        {
+          "address": "0x7ffb20c433dd",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x3933dd",
+          "symbol": "NVENCODEAPI_Thunk",
+          "displacement": "0x15f40d",
+          "stack_offset": "0x8d8"
+        },
+        {
+          "address": "0x7ffbf692266d",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x5266d",
+          "symbol": "RtlValidateHeap",
+          "displacement": "0x55d",
+          "stack_offset": "0x968"
+        },
+        {
+          "address": "0x7ffbf6921154",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x51154",
+          "symbol": "RtlGetUserInfoHeap",
+          "displacement": "0xfc4",
+          "stack_offset": "0x9c8"
+        },
+        {
+          "address": "0x7ffbf68d97fe",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x97fe",
+          "symbol": "RtlGetSuiteMask",
+          "displacement": "0x343e",
+          "stack_offset": "0x9e8"
+        },
+        {
+          "address": "0x7ffbf6921817",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x51817",
+          "symbol": "RtlGetUserInfoHeap",
+          "displacement": "0x1687",
+          "stack_offset": "0xa08"
+        },
+        {
+          "address": "0x7ffbf6923fdd",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x53fdd",
+          "symbol": "RtlSizeHeap",
+          "displacement": "0x98d",
+          "stack_offset": "0xa58"
+        },
+        {
+          "address": "0x7ffbf692164d",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x5164d",
+          "symbol": "RtlGetUserInfoHeap",
+          "displacement": "0x14bd",
+          "stack_offset": "0xa98"
+        },
+        {
+          "address": "0x7ffbf68f7475",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x27475",
+          "symbol": "RtlFreeHeap",
+          "displacement": "0x1e5",
+          "stack_offset": "0xb28"
+        },
+        {
+          "address": "0x7ffbf6921817",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x51817",
+          "symbol": "RtlGetUserInfoHeap",
+          "displacement": "0x1687",
+          "stack_offset": "0xb88"
+        },
+        {
+          "address": "0x7ffbf692266d",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x5266d",
+          "symbol": "RtlValidateHeap",
+          "displacement": "0x55d",
+          "stack_offset": "0xbb8"
+        },
+        {
+          "address": "0x7ffbf6921154",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x51154",
+          "symbol": "RtlGetUserInfoHeap",
+          "displacement": "0xfc4",
+          "stack_offset": "0xc18"
+        },
+        {
+          "address": "0x7ffbf69246f7",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x546f7",
+          "symbol": "RtlSizeHeap",
+          "displacement": "0x10a7",
+          "stack_offset": "0xc78"
+        },
+        {
+          "address": "0x7ffbf6901cfb",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x31cfb",
+          "symbol": "RtlAllocateHeap",
+          "displacement": "0xabb",
+          "stack_offset": "0xcb8"
+        },
+        {
+          "address": "0x7ffb565b1015",
+          "module": "C:\\Windows\\System32\\D3D12Core.dll",
+          "rva": "0x11015",
+          "stack_offset": "0xcf8"
+        },
+        {
+          "address": "0x7ffb20aa0f9f",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x1f0f9f",
+          "symbol": "NVAPI_DirectMethods",
+          "displacement": "0xd107f",
+          "stack_offset": "0xd08"
+        },
+        {
+          "address": "0x7ffbf68f7475",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x27475",
+          "symbol": "RtlFreeHeap",
+          "displacement": "0x1e5",
+          "stack_offset": "0xd48"
+        },
+        {
+          "address": "0x7ffbf6923fdd",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x53fdd",
+          "symbol": "RtlSizeHeap",
+          "displacement": "0x98d",
+          "stack_offset": "0xd98"
+        },
+        {
+          "address": "0x7ffbf692164d",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x5164d",
+          "symbol": "RtlGetUserInfoHeap",
+          "displacement": "0x14bd",
+          "stack_offset": "0xdd8"
+        },
+        {
+          "address": "0x7ffb565b1ca8",
+          "module": "C:\\Windows\\System32\\D3D12Core.dll",
+          "rva": "0x11ca8",
+          "stack_offset": "0xe38"
+        },
+        {
+          "address": "0x7ffb565e18a2",
+          "module": "C:\\Windows\\System32\\D3D12Core.dll",
+          "rva": "0x418a2",
+          "stack_offset": "0xe68"
+        },
+        {
+          "address": "0x7ffbf692266d",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x5266d",
+          "symbol": "RtlValidateHeap",
+          "displacement": "0x55d",
+          "stack_offset": "0xef8"
+        },
+        {
+          "address": "0x7ffb565b1015",
+          "module": "C:\\Windows\\System32\\D3D12Core.dll",
+          "rva": "0x11015",
+          "stack_offset": "0xf48"
+        },
+        {
+          "address": "0x7ffb20aa0f9f",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x1f0f9f",
+          "symbol": "NVAPI_DirectMethods",
+          "displacement": "0xd107f",
+          "stack_offset": "0xf58"
+        },
+        {
+          "address": "0x7ffb565b0fac",
+          "module": "C:\\Windows\\System32\\D3D12Core.dll",
+          "rva": "0x10fac",
+          "stack_offset": "0xfa8"
+        },
+        {
+          "address": "0x7ffb20aa6eea",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x1f6eea",
+          "symbol": "NVAPI_DirectMethods",
+          "displacement": "0xd6fca",
+          "stack_offset": "0x1078"
+        },
+        {
+          "address": "0x7ffbf68f7475",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x27475",
+          "symbol": "RtlFreeHeap",
+          "displacement": "0x1e5",
+          "stack_offset": "0x1088"
+        },
+        {
+          "address": "0x7ffb20aa1754",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x1f1754",
+          "symbol": "NVAPI_DirectMethods",
+          "displacement": "0xd1834",
+          "stack_offset": "0x1198"
+        },
+        {
+          "address": "0x7ffb565e18a2",
+          "module": "C:\\Windows\\System32\\D3D12Core.dll",
+          "rva": "0x418a2",
+          "stack_offset": "0x11a8"
+        },
+        {
+          "address": "0x7ffbf6925591",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x55591",
+          "symbol": "RtlSizeHeap",
+          "displacement": "0x1f41",
+          "stack_offset": "0x1348"
+        },
+        {
+          "address": "0x7ffbf6901cfb",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x31cfb",
+          "symbol": "RtlAllocateHeap",
+          "displacement": "0xabb",
+          "stack_offset": "0x13d8"
+        },
+        {
+          "address": "0x7ffbf6967013",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x97013",
+          "symbol": "RtlQueryWnfStateDataWithExplicitScope",
+          "displacement": "0x1413",
+          "stack_offset": "0x1448"
+        },
+        {
+          "address": "0x7ffbf6967013",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x97013",
+          "symbol": "RtlQueryWnfStateDataWithExplicitScope",
+          "displacement": "0x1413",
+          "stack_offset": "0x1568"
+        },
+        {
+          "address": "0x7ffbf6925591",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x55591",
+          "symbol": "RtlSizeHeap",
+          "displacement": "0x1f41",
+          "stack_offset": "0x1698"
+        },
+        {
+          "address": "0x7ffb565b1804",
+          "module": "C:\\Windows\\System32\\D3D12Core.dll",
+          "rva": "0x11804",
+          "stack_offset": "0x16a8"
+        },
+        {
+          "address": "0x7ffbf6901cfb",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x31cfb",
+          "symbol": "RtlAllocateHeap",
+          "displacement": "0xabb",
+          "stack_offset": "0x1728"
+        },
+        {
+          "address": "0x7ffb2127ebe7",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x9cebe7",
+          "symbol": "NVDEV_Thunk",
+          "displacement": "0x8b4f7",
+          "stack_offset": "0x1748"
+        },
+        {
+          "address": "0x7ffb20aa5184",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x1f5184",
+          "symbol": "NVAPI_DirectMethods",
+          "displacement": "0xd5264",
+          "stack_offset": "0x1768"
+        },
+        {
+          "address": "0x7ffb20aa4ab0",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x1f4ab0",
+          "symbol": "NVAPI_DirectMethods",
+          "displacement": "0xd4b90",
+          "stack_offset": "0x1798"
+        },
+        {
+          "address": "0x7ffb20a43f90",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvwgf2umx.dll",
+          "rva": "0x193f90",
+          "symbol": "NVAPI_DirectMethods",
+          "displacement": "0x74070",
+          "stack_offset": "0x17a8"
+        },
+        {
+          "address": "0x7ffbf68d965c",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x965c",
+          "symbol": "RtlGetSuiteMask",
+          "displacement": "0x329c",
+          "stack_offset": "0x17d8"
+        },
+        {
+          "address": "0x7ffbf6921817",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x51817",
+          "symbol": "RtlGetUserInfoHeap",
+          "displacement": "0x1687",
+          "stack_offset": "0x17f8"
+        },
+        {
+          "address": "0x7ffbf6923fdd",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x53fdd",
+          "symbol": "RtlSizeHeap",
+          "displacement": "0x98d",
+          "stack_offset": "0x1848"
+        },
+        {
+          "address": "0x7ffbf692164d",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x5164d",
+          "symbol": "RtlGetUserInfoHeap",
+          "displacement": "0x14bd",
+          "stack_offset": "0x1888"
+        },
+        {
+          "address": "0x7ffbf6967136",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x97136",
+          "symbol": "RtlQueryWnfStateDataWithExplicitScope",
+          "displacement": "0x1536",
+          "stack_offset": "0x18e8"
+        },
+        {
+          "address": "0x7ffbf68f7475",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x27475",
+          "symbol": "RtlFreeHeap",
+          "displacement": "0x1e5",
+          "stack_offset": "0x1918"
+        },
+        {
+          "address": "0x7ffbf6921817",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x51817",
+          "symbol": "RtlGetUserInfoHeap",
+          "displacement": "0x1687",
+          "stack_offset": "0x1978"
+        },
+        {
+          "address": "0x7ffbf692266d",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x5266d",
+          "symbol": "RtlValidateHeap",
+          "displacement": "0x55d",
+          "stack_offset": "0x19a8"
+        },
+        {
+          "address": "0x7ffbf6921154",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x51154",
+          "symbol": "RtlGetUserInfoHeap",
+          "displacement": "0xfc4",
+          "stack_offset": "0x1a08"
+        },
+        {
+          "address": "0x7ffbf69246f7",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x546f7",
+          "symbol": "RtlSizeHeap",
+          "displacement": "0x10a7",
+          "stack_offset": "0x1a68"
+        },
+        {
+          "address": "0x7ffbf6901cfb",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x31cfb",
+          "symbol": "RtlAllocateHeap",
+          "displacement": "0xabb",
+          "stack_offset": "0x1aa8"
+        }
+      ],
+      "exception_code": "0xc0000409",
+      "exception_info": [
+        "0x7"
+      ]
+    }
+  ],
+  "exit_code": 3221226505,
+  "timed_out": false
+}
