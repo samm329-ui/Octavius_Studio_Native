@@ -6,7 +6,8 @@ import {
   createEditorBatchDispatcher, createEditorDispatcher, drainPendingNativeDispatches,
 } from "../src/features/editor/bridge/dispatch-facade";
 import { createNativeContentRouter, type ProjectEnvelope } from "../src/features/editor/bridge/native-content-driver";
-import { runProjectSwitch } from "../src/features/editor/bridge/project-switch";
+import { getProjectSwitchGeneration, isProjectSwitchInProgress, runProjectSwitch, subscribeProjectSwitch } from "../src/features/editor/bridge/project-switch";
+import { ProjectionTransactions } from "../src/features/editor/bridge/native-projection-transactions";
 import { EngineStore, type EditorCommand, type Project } from "../src/features/editor/engine/engine-core";
 
 // Opt-in fixture. Build the octavius-app editor_bridge_probe example first.
@@ -32,9 +33,20 @@ test("production editor dispatch through a real native Store", { skip: !executab
   };
   const store = new EngineStore();
   const router = createNativeContentRouter(invoke);
+  const projection = new ProjectionTransactions<ProjectEnvelope>({
+    generation: getProjectSwitchGeneration,
+    switching: isProjectSwitchInProgress,
+    read: () => router.enqueuePersistence(() => router.getProjectEnvelope?.() ?? Promise.resolve(null)),
+    apply: (value, current) => {
+      if (current()) store.replaceProjection(value.project as unknown as Project);
+    },
+    fence: (value) => value.fence,
+    report: (error) => { throw error; },
+  });
+  const unsubscribe = subscribeProjectSwitch(() => projection.reset());
   let reconciliations = 0;
   const deps = {
-    isShell: () => true, isAuthority: () => true, router,
+    isShell: () => true, isAuthority: () => true, router, projection,
     reportError: () => {}, reconcileDecline: () => { reconciliations++; },
   };
   const local = (command: EditorCommand) => store.applyPresentation(command);
@@ -64,6 +76,55 @@ test("production editor dispatch through a real native Store", { skip: !executab
   try {
     const initial = await envelope();
     hydrate(initial.project);
+    // Exercise the same fenced text commands and scoped gesture lifecycle as
+    // the panels, with a real native Store behind the injected projection.
+    const captionPlan = await invoke<{ plan: { commands: EditorCommand[]; clipIds: string[] } }>(
+      "octavius_caption_file_plan", { request: {
+        cues: [{ startMs: 1000, endMs: 2000, text: "hello world" },
+          { startMs: 2000, endMs: 3000, text: "second caption" }], offsetMs: 0,
+        trackId: null, sourceName: "probe.srt", format: "srt", fontSize: 32,
+        fontFamily: "Inter", fontUrl: "", scale: 1,
+      } },
+    );
+    assert.ok(captionPlan);
+    assert.equal(await batch(captionPlan.plan.commands), true);
+    const captionId = captionPlan.plan.clipIds[0];
+    const textEdit = (color: string) => cmd("EDIT_TEXT", {
+      clipId: captionId, edit: { kind: "properties", patch: { color }, target: null },
+    });
+    const original = (await envelope()).project.clips as Record<string, any>;
+    const scope = await router.beginEditScope();
+    assert.ok(scope);
+    assert.equal(await sendBatch([textEdit("#123456")], { scopeId: scope }), true);
+    assert.equal(((await envelope()).project.clips as Record<string, any>)[captionId].details.color, "#123456");
+    await router.finishEditScope(scope, false);
+    assert.deepEqual(((await envelope()).project.clips as Record<string, any>)[captionId].details, original[captionId].details);
+    hydrate((await envelope()).project);
+    const committedScope = await router.beginEditScope();
+    assert.ok(committedScope);
+    assert.equal(await sendBatch([textEdit("#abcdef")], { scopeId: committedScope }), true);
+    assert.ok(await router.finishEditScope(committedScope, true));
+    hydrate((await envelope()).project);
+    assert.equal(await invoke<boolean>("octavius_undo"), true);
+    assert.deepEqual(((await envelope()).project.clips as Record<string, any>)[captionId].details, original[captionId].details);
+    assert.equal(await invoke<boolean>("octavius_redo"), true);
+    hydrate((await envelope()).project);
+    // An already-matching caption must not reject the rest of a selection.
+    const secondCaption = captionPlan.plan.clipIds[1];
+    assert.ok(secondCaption);
+    assert.equal(await batch([
+      textEdit("#abcdef"),
+      cmd("EDIT_TEXT", { clipId: secondCaption, edit: { kind: "properties", patch: { color: "#abcdef" }, target: null } }),
+    ]), true);
+    const selected = (await envelope()).project.clips as Record<string, any>;
+    assert.equal(selected[captionId].details.color, "#abcdef");
+    assert.equal(selected[secondCaption].details.color, "#abcdef");
+    const beforeInvalidText = await envelope();
+    assert.equal(await batch([
+      textEdit("#123456"),
+      cmd("EDIT_TEXT", { clipId: "missing-caption", edit: { kind: "properties", patch: { color: "#abcdef" }, target: null } }),
+    ]), false);
+    assert.deepEqual(await envelope(), beforeInvalidText);
     const track = Object.values(store.getState().tracks).find((t) => t.type === "video");
     assert.ok(track);
     const clip = (id: string, from: number) => ({
@@ -110,6 +171,19 @@ test("production editor dispatch through a real native Store", { skip: !executab
     hydrate((await envelope()).project);
     router.resetForProjectSwitch?.();
     await compare(["a", "b"]);
+
+    // Effect stack identity, ordering and enablement are owned by Rust.
+    assert.equal(await dispatch(cmd("APPLY_EFFECT", {
+      clipId: "a", effect: { id: "fx-contrast", kind: "contrast", params: {}, enabled: true },
+    })), true);
+    assert.equal(await dispatch(cmd("MOVE_EFFECT", {
+      clipId: "a", effectId: "fx-contrast", beforeEffectId: "fx-a",
+    })), true);
+    assert.deepEqual(store.getState().clips.a.appliedEffects.map(effect => effect.id), ["fx-contrast", "fx-a"]);
+    assert.equal(await dispatch(cmd("TOGGLE_EFFECT", { clipId: "a", effectId: "fx-contrast", enabled: false })), true);
+    assert.equal(store.getState().clips.a.appliedEffects[0].enabled, false);
+    assert.equal(await dispatch(cmd("REMOVE_EFFECT", { clipId: "a", effectId: "fx-contrast" })), true);
+    assert.deepEqual(store.getState().clips.a.appliedEffects.map(effect => effect.id), ["fx-a"]);
 
     // Characterize the remaining legacy ownership hazard. An unscoped native
     // cancellation restores the entire batch, including another control's edit.
@@ -182,6 +256,8 @@ test("production editor dispatch through a real native Store", { skip: !executab
     );
     await drainPendingNativeDispatches();
   } finally {
+    unsubscribe();
+    projection.reset();
     child.stdin.end();
     child.kill();
   }
