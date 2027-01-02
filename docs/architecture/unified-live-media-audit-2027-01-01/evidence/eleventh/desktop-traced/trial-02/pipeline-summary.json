@@ -1,0 +1,105 @@
+{
+  "legacy": {
+    "pipeline_events": 432,
+    "preview_events": 19272,
+    "request_count": 0,
+    "request_latency": {},
+    "render_scheduled_to_return_observed": {
+      "count": 2642,
+      "p50_ms": 9.355,
+      "p95_ms": 18.155,
+      "max_ms": 49.267
+    },
+    "render_return_to_present_call_observed": {
+      "count": 2607,
+      "p50_ms": 4.851,
+      "p95_ms": 8.428,
+      "max_ms": 55.489
+    },
+    "preview_observation_seconds": 97.677,
+    "decode_overlap_fraction": 0.0,
+    "underrun_events": 10,
+    "underrun_frames": 10,
+    "underrun_events_during_decode": 0,
+    "underrun_frames_during_decode": 0,
+    "max_dropped_events_reported": 0,
+    "event_counts": {
+      "audio_window_published": 216,
+      "audio_window_adopted": 216
+    },
+    "unmatched_render_schedules": 14,
+    "limitations": [
+      "Temporal overlap does not establish causation.",
+      "Render matching uses generation/revision/frame and can be ambiguous on repeated frames.",
+      "Presentation events observe the native present call, not physical display scanout.",
+      "Only traced decode intervals are counted. Missing or dropped events can bias results."
+    ]
+  },
+  "gstreamer": {
+    "pipeline_events": 1977,
+    "preview_events": 19631,
+    "request_count": 270,
+    "request_latency": {
+      "submit_to_accept": {
+        "count": 224,
+        "p50_ms": 0.506,
+        "p95_ms": 1.199,
+        "max_ms": 41.58
+      },
+      "decode": {
+        "count": 232,
+        "p50_ms": 50.939,
+        "p95_ms": 159.891,
+        "max_ms": 1902.783
+      },
+      "publish": {
+        "count": 262,
+        "p50_ms": 23.67,
+        "p95_ms": 105.796,
+        "max_ms": 181.148
+      },
+      "publish_to_receive": {
+        "count": 261,
+        "p50_ms": 0.743,
+        "p95_ms": 2.406,
+        "max_ms": 4.562
+      }
+    },
+    "render_scheduled_to_return_observed": {
+      "count": 2670,
+      "p50_ms": 8.617,
+      "p95_ms": 15.389,
+      "max_ms": 61.809
+    },
+    "render_return_to_present_call_observed": {
+      "count": 2636,
+      "p50_ms": 4.659,
+      "p95_ms": 8.48,
+      "max_ms": 51.473
+    },
+    "preview_observation_seconds": 96.584,
+    "decode_overlap_fraction": 0.192,
+    "underrun_events": 23,
+    "underrun_frames": 23,
+    "underrun_events_during_decode": 17,
+    "underrun_frames_during_decode": 17,
+    "max_dropped_events_reported": 0,
+    "event_counts": {
+      "audio_request_submit": 270,
+      "worker_accept": 224,
+      "decode_start": 232,
+      "decode_end": 270,
+      "shared_memory_published": 262,
+      "audio_request_received": 261,
+      "audio_window_published": 261,
+      "audio_window_adopted": 197
+    },
+    "unmatched_render_schedules": 30,
+    "limitations": [
+      "Temporal overlap does not establish causation.",
+      "Render matching uses generation/revision/frame and can be ambiguous on repeated frames.",
+      "Presentation events observe the native present call, not physical display scanout.",
+      "Only traced decode intervals are counted. Missing or dropped events can bias results."
+    ]
+  }
+}
