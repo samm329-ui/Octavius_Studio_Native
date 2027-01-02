@@ -66,18 +66,14 @@ test("program pixels use the native surface without a WebView transport", () => 
 	assert.ok(rectIndex >= 0);
 });
 
-test("DOM overlays are withheld while a native HWND owns the pixels", () => {
+test("interactive masks use the native interaction bridge and other DOM overlays are gated", () => {
 	const scene = read(SCENE);
 	assert.match(scene, /useNativeSurfaceActive/);
 	const gate = scene.indexOf("{!nativeSurfaceActive && (");
 	assert.ok(gate >= 0, "overlay gate must exist");
-	for (const overlay of [
-		"PreviewDrawingOverlay",
-		"MaskOverlayHost",
-		"ObjectSelectionOverlay",
-		"GuideLayer",
-		"HSLEyedropperOverlay",
-	]) {
+	assert.match(scene, /nativeSurfaceActive && maskInteraction && !editorOwnsMonitor/);
+	assert.match(scene, /<NativeMaskInteraction[\s\S]*?<PreviewDrawingOverlay[\s\S]*?<\/NativeMaskInteraction>/);
+	for (const overlay of ["ObjectSelectionOverlay", "GuideLayer", "HSLEyedropperOverlay"]) {
 		const index = scene.indexOf(`<${overlay}`);
 		assert.ok(index >= 0, `missing overlay ${overlay}`);
 		assert.ok(index > gate, `${overlay} is outside the native-active gate`);
