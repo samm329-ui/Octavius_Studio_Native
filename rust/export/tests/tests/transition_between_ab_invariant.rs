@@ -38,10 +38,9 @@ use ner_render_graph::{ColorSpace, RenderGraphBuilder};
 use ner_renderer::{Backend, RenderPipeline};
 use ner_snapshot::ProjectState;
 
-/// Dissolves intentionally use the TWO-layer opacity path, not Transition nodes.
-/// These are the canonical A/B reference implementations — they prove the
-/// evaluator's opacity topology works correctly via complementary alpha.
-const DISSOLVE_KINDS: &[&str] = &["ocx-cross-dissolve", "ocx-additive-dissolve", "fade"];
+/// Additive dissolve uses the two-layer opacity path. Other paired transitions
+/// produce a single Transition output.
+const DISSOLVE_KINDS: &[&str] = &["ocx-additive-dissolve"];
 
 fn is_dissolve(kind: &str) -> bool {
     DISSOLVE_KINDS.contains(&kind)
@@ -169,6 +168,7 @@ fn between_snapshot(kind: &str) -> ExportSnapshot {
         fps: FPS,
         width: W,
         height: H,
+        pixel_aspect: None,
         duration_ms: 400.0,
         start_frame: 0,
         end_frame: 11,
