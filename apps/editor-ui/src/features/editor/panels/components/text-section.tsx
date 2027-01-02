@@ -27,32 +27,33 @@ import { useFontLibrary } from "../../store/use-font-library";
 import { ensureCatalogFace, loadFonts } from "../../utils/fonts";
 import { availableFacesForFamily } from "../../utils/font-faces";
 import { dispatchEditorCommands } from "../../bridge/dispatch-facade";
+import { getProjectSwitchGeneration, isProjectSwitchInProgress } from "../../bridge/project-switch";
+import { showEditorNotice } from "../../editor-notice";
 
 interface QuickStyle {
 	label: string;
 	chip: string;
 	preview: React.CSSProperties;
 	isActive: (details: Record<string, any>) => boolean;
-	apply: (details: Record<string, any>, onPropertyChange: (property: string, value: any) => void) => void;
 }
 
 /** Typography presets — weight/transform/color only. Never touch decorations. */
 const TYPOGRAPHY_PRESETS: QuickStyle[] = [
-	{ label: "Title", chip: "Title", preview: { fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase" }, isActive: (d) => String(d.fontWeight) === "700" && d.textTransform === "uppercase" && d.color === "#ffffff", apply: (_d, cb) => { cb("color", "#ffffff"); cb("fontWeight", "700"); cb("textTransform", "uppercase"); } },
-	{ label: "Heading", chip: "Heading", preview: { fontWeight: 700 }, isActive: (d) => String(d.fontWeight) === "700" && (d.textTransform ?? "none") === "none" && d.color === "#ffffff", apply: (_d, cb) => { cb("color", "#ffffff"); cb("fontWeight", "700"); cb("textTransform", "none"); } },
-	{ label: "Subtitle", chip: "Subtitle", preview: { fontWeight: 500, color: "#aaaaaa" }, isActive: (d) => String(d.fontWeight) === "500" && d.color === "#aaaaaa", apply: (_d, cb) => { cb("color", "#aaaaaa"); cb("fontWeight", "500"); cb("textTransform", "none"); } },
-	{ label: "Body", chip: "Body", preview: { fontWeight: 400 }, isActive: (d) => String(d.fontWeight ?? "400") === "400" && d.color === "#ffffff" && (d.textTransform ?? "none") === "none", apply: (_d, cb) => { cb("color", "#ffffff"); cb("fontWeight", "400"); cb("textTransform", "none"); } },
-	{ label: "Impact", chip: "Impact", preview: { fontWeight: 900, textTransform: "uppercase" }, isActive: (d) => String(d.fontWeight) === "900" && d.textTransform === "uppercase", apply: (_d, cb) => { cb("color", "#ffffff"); cb("fontWeight", "900"); cb("textTransform", "uppercase"); } },
-	{ label: "Elegant", chip: "Elegant", preview: { fontWeight: 300, color: "#d4af37", fontStyle: "italic" }, isActive: (d) => String(d.fontWeight) === "300" && d.color === "#d4af37", apply: (_d, cb) => { cb("color", "#d4af37"); cb("fontWeight", "300"); cb("fontStyle", "italic"); cb("textTransform", "none"); } },
+	{ label: "Title", chip: "Title", preview: { fontWeight: 700, textTransform: "uppercase" }, isActive: (d) => String(d.fontWeight) === "700" && d.textTransform === "uppercase" && d.color === "#ffffff"},
+	{ label: "Heading", chip: "Heading", preview: { fontWeight: 700 }, isActive: (d) => String(d.fontWeight) === "700" && (d.textTransform ?? "none") === "none" && d.color === "#ffffff"},
+	{ label: "Subtitle", chip: "Subtitle", preview: { fontWeight: 500, color: "#aaaaaa" }, isActive: (d) => String(d.fontWeight) === "500" && d.color === "#aaaaaa"},
+	{ label: "Body", chip: "Body", preview: { fontWeight: 400 }, isActive: (d) => String(d.fontWeight ?? "400") === "400" && d.color === "#ffffff" && (d.textTransform ?? "none") === "none"},
+	{ label: "Impact", chip: "Impact", preview: { fontWeight: 900, textTransform: "uppercase" }, isActive: (d) => String(d.fontWeight) === "900" && d.textTransform === "uppercase"},
+	{ label: "Elegant", chip: "Elegant", preview: { fontWeight: 300, color: "#d4af37", fontStyle: "italic" }, isActive: (d) => String(d.fontWeight) === "300" && d.color === "#d4af37" && d.fontStyle === "italic"},
 ];
 
 /** Decorative treatments — strokes, boxes, transforms only. */
 const DECORATIVE_TREATMENTS: QuickStyle[] = [
-	{ label: "Bold White", chip: "Bold White", preview: { fontWeight: 700 }, isActive: (d) => ["700", "800", "900", "bold"].includes(String(d.fontWeight)) && d.color === "#ffffff", apply: (_d, cb) => { cb("color", "#ffffff"); cb("fontWeight", "700"); cb("textTransform", "none"); } },
-	{ label: "Uppercase", chip: "Uppercase", preview: { fontWeight: 700, textTransform: "uppercase" }, isActive: (d) => d.textTransform === "uppercase" && ["700", "800", "900", "bold"].includes(String(d.fontWeight)), apply: (_d, cb) => { cb("fontWeight", "700"); cb("textTransform", "uppercase"); } },
-	{ label: "Glow Border", chip: "Glow Border", preview: { color: "#00ffff", borderWidth: 1, borderColor: "#00ffff" }, isActive: (d) => d.effects?.stroke?.enabled === true && d.effects?.stroke?.layers?.[0]?.color === "#00ffff", apply: (d, cb) => { cb("color", "#00ffff"); cb("fontWeight", d.fontWeight ?? "400"); cb("effects", { stroke: { enabled: true, layers: [{ color: "#00ffff", width: 2, opacity: 1 }] }, shadow: { enabled: false, layers: [] }, glow: { enabled: false, layers: [] }, outline: { enabled: false, layers: [] } }); } },
-	{ label: "Yellow Highlight", chip: "Yellow Highlight", preview: { backgroundColor: "#ffde00", color: "#000000", fontWeight: 700 }, isActive: (d) => d.boxBackgroundEnabled === true && d.boxColor === "#ffde00", apply: (d, cb) => { cb("color", "#000000"); cb("fontWeight", "700"); cb("boxBackgroundEnabled", true); cb("boxColor", "#ffde00"); cb("boxOpacity", 1); cb("boxStyle", "solid"); cb("boxRadius", typeof d.boxRadius === "number" ? d.boxRadius : 8); cb("boxRadiusLinked", true); cb("effects", { stroke: { enabled: false, layers: [] }, shadow: { enabled: false, layers: [] }, glow: { enabled: false, layers: [] }, outline: { enabled: false, layers: [] } }); cb("backgroundColor", "transparent"); } },
-	{ label: "Red Border", chip: "Red Border", preview: { borderWidth: 2, borderColor: "#ff3333" }, isActive: (d) => d.effects?.stroke?.enabled === true && d.effects?.stroke?.layers?.[0]?.color === "#ff3333", apply: (d, cb) => { cb("color", "#ffffff"); cb("effects", { stroke: { enabled: true, layers: [{ color: "#ff3333", width: 4, opacity: 1 }] }, shadow: { enabled: false, layers: [] }, glow: { enabled: false, layers: [] }, outline: { enabled: false, layers: [] } }); } },
+	{ label: "Bold White", chip: "Bold White", preview: { fontWeight: 700 }, isActive: (d) => ["700", "800", "900", "bold"].includes(String(d.fontWeight)) && d.color === "#ffffff"},
+	{ label: "Uppercase", chip: "Uppercase", preview: { fontWeight: 700, textTransform: "uppercase" }, isActive: (d) => d.textTransform === "uppercase" && ["700", "800", "900", "bold"].includes(String(d.fontWeight))},
+	{ label: "Glow Border", chip: "Glow Border", preview: { color: "#00ffff", borderWidth: 2, borderColor: "#00ffff" }, isActive: (d) => d.effects?.stroke?.enabled === true && d.effects?.stroke?.layers?.[0]?.color === "#00ffff"},
+	{ label: "Yellow Highlight", chip: "Yellow Highlight", preview: { backgroundColor: "#ffde00", color: "#000000", fontWeight: 700 }, isActive: (d) => d.boxBackgroundEnabled === true && d.boxColor === "#ffde00"},
+	{ label: "Red Border", chip: "Red Border", preview: { borderWidth: 4, borderColor: "#ff3333" }, isActive: (d) => d.effects?.stroke?.enabled === true && d.effects?.stroke?.layers?.[0]?.color === "#ff3333"},
 ];
 
 interface TextSectionProps {
@@ -91,6 +92,7 @@ export const TextSection: React.FC<TextSectionProps> = ({
 	const [textDraft, setTextDraft] = useState<string | null>(null);
 	const [textError, setTextError] = useState<string | null>(null);
 	const lastSubmitted = useRef<string | null>(null);
+	const pendingDraft = useRef<{ key: string; ids: readonly string[]; value: string; generation: number } | null>(null);
 	const targets = useRef<readonly string[]>([clipId]);
 	targets.current = clipIds?.length ? clipIds : [clipId];
 	const targetKey = JSON.stringify(targets.current);
@@ -101,9 +103,23 @@ export const TextSection: React.FC<TextSectionProps> = ({
 	const fontSize = details.fontSize || 120;
 	const text = details.text ?? "Heading and some body";
 	const commitText = (value: string) => {
+		pendingDraft.current = { key: targetKey, ids: [...targets.current], value, generation: getProjectSwitchGeneration() };
 		setTextError(null);
 		setTextDraft(value);
 	};
+	// Flush a completed draft when the inspector closes or selection changes
+	// before the debounce expires. Never carry it across a project switch.
+	useEffect(() => () => {
+		const draft = pendingDraft.current;
+		if (!draft || draft.key !== targetKey || draft.value === lastSubmitted.current ||
+			draft.generation !== getProjectSwitchGeneration() || isProjectSwitchInProgress()) return;
+		pendingDraft.current = null;
+		void dispatchEditorCommands(draft.ids.map((clipId) => ({
+			type: "SET_CLIP_TEXT" as const, payload: { clipId, text: draft.value },
+		}))).then((applied) => {
+			if (applied !== true) showEditorNotice("The text edit could not be completed.");
+		}).catch(() => showEditorNotice("The text edit could not be completed."));
+	}, [targetKey]);
 	useEffect(() => {
 		if (draftOwner.current !== targetKey) {
 			draftOwner.current = targetKey;
@@ -114,6 +130,7 @@ export const TextSection: React.FC<TextSectionProps> = ({
 			return;
 		}
 		if (textDraft === text) {
+			pendingDraft.current = null;
 			lastSubmitted.current = null;
 			setTextDraft(null);
 			return;
@@ -337,7 +354,6 @@ export const TextSection: React.FC<TextSectionProps> = ({
 														}
 													}
 													onPropertyChange("fontFamily", font.name);
-													if (font.url) onPropertyChange("fontUrl", font.url);
 													addToRecentlyUsed(font.id);
 													setFontPickerOpen(false);
 												}}
@@ -572,7 +588,7 @@ export const TextSection: React.FC<TextSectionProps> = ({
 												type="button"
 												key={preset.label}
 												aria-pressed={active}
-												onClick={() => preset.apply(details, onPropertyChange)}
+												onClick={() => onPropertyChange("quickStyle", preset.label.toLowerCase().replaceAll(" ", "-"))}
 												className={cn(
 													"h-7 rounded-[5px] border px-1.5 text-[10px] font-medium transition-colors",
 													active
@@ -599,7 +615,7 @@ export const TextSection: React.FC<TextSectionProps> = ({
 												type="button"
 												key={treatment.label}
 												aria-pressed={active}
-												onClick={() => treatment.apply(details, onPropertyChange)}
+												onClick={() => onPropertyChange("quickStyle", treatment.label.toLowerCase().replaceAll(" ", "-"))}
 												className={cn(
 													"h-7 rounded-[5px] border px-2 text-[10px] font-medium transition-colors",
 													active
