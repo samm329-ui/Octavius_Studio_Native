@@ -878,7 +878,7 @@ fn render_frame_view_payload_matches_the_ui_contract() {
     let mut keys: Vec<&str> = v.as_object().unwrap().keys().map(|k| k.as_str()).collect();
     keys.sort_unstable();
     assert_eq!(
-        vec!["height", "png_base64", "revision", "skipped_sources", "width"],
+        vec!["height", "native_presented", "png_base64", "revision", "skipped_sources", "width"],
         keys,
         "RenderedFrameView field names ARE the UI contract"
     );
