@@ -39,6 +39,7 @@ pub(crate) struct EditScope {
     pub before: Project,
     pub history: History,
     pub last: crate::dispatch_fenced::RevisionFence,
+    pub changed: bool,
 }
 
 /// Engine store: project + undo history with TS-exact dispatch ordering.
@@ -776,7 +777,11 @@ impl Store {
     /// Swap in a freshly loaded project (File Open / New): history belongs
     /// to the previous file, so it is dropped along with both clipboards,
     /// and the revision bumps so mirrors re-read unconditionally.
-    pub fn replace_project(&mut self, project: Project) {
+    pub fn replace_project(&mut self, mut project: Project) {
+        let quarantined = octavius_core::effects::quarantine_unsupported_effects(&mut project);
+        if quarantined > 0 {
+            eprintln!("[project] disabled {quarantined} unsupported effects; original parameters retained");
+        }
         self.project = project;
         self.edit_scopes.clear();
         self.history = History::new();
