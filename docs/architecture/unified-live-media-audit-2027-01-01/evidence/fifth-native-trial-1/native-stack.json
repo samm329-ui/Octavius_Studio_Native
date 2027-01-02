@@ -1,0 +1,26 @@
+{
+  "limit_mib": 64,
+  "captures": [
+    {
+      "thread": 24272,
+      "exception_address": "0x7ff792196ba1",
+      "first_chance": false,
+      "symbols_initialized": true,
+      "frames": [
+        {
+          "address": "0x7ff792196ba1",
+          "module": "D:\\octavius-tauri-target\\debug\\examples\\live_window_stress.exe",
+          "rva": "0x306ba1",
+          "symbol": "std::alloc::rust_oom::closure$0",
+          "displacement": "0x31"
+        }
+      ],
+      "exception_code": "0xc0000409",
+      "exception_info": [
+        "0x7"
+      ]
+    }
+  ],
+  "exit_code": 3221226505,
+  "timed_out": false
+}
