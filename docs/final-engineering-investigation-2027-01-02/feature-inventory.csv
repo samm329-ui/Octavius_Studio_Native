@@ -1,0 +1,497 @@
+kind,workspace,source,line,name,detail
+cargo-package,engine,rust/engine/crates/octavius-core/Cargo.toml,,octavius-core,
+cargo-package,engine,rust/engine/crates/octavius-format/Cargo.toml,,octavius-format,
+cargo-package,engine,rust/engine/crates/octavius-vcs/Cargo.toml,,octavius-vcs,
+cargo-package,engine,rust/engine/crates/octavius-app/Cargo.toml,,octavius-app,
+cargo-package,engine,rust/engine/crates/octavius-media/Cargo.toml,,octavius-media,
+cargo-package,engine,rust/engine/crates/octavius-playback/Cargo.toml,,octavius-playback,"audio-device,cpal,default,legacy-audio-sink"
+cargo-feature,engine,rust/engine/crates/octavius-playback/Cargo.toml,,octavius-playback/audio-device,cpal
+cargo-feature,engine,rust/engine/crates/octavius-playback/Cargo.toml,,octavius-playback/cpal,dep:cpal
+cargo-feature,engine,rust/engine/crates/octavius-playback/Cargo.toml,,octavius-playback/default,
+cargo-feature,engine,rust/engine/crates/octavius-playback/Cargo.toml,,octavius-playback/legacy-audio-sink,audio-device
+cargo-package,engine,rust/engine/crates/octavius-preview-cache/Cargo.toml,,octavius-preview-cache,
+cargo-package,engine,rust/engine/crates/soundcraft-dsp/Cargo.toml,,soundcraft-dsp,
+cargo-package,engine,rust/engine/crates/craft-media/Cargo.toml,,craft-media,"avi,bink,bitstream,default,isobmff,matroska,mpegts,mxf,ogg,serde,vmd"
+cargo-feature,engine,rust/engine/crates/craft-media/Cargo.toml,,craft-media/avi,
+cargo-feature,engine,rust/engine/crates/craft-media/Cargo.toml,,craft-media/bink,
+cargo-feature,engine,rust/engine/crates/craft-media/Cargo.toml,,craft-media/bitstream,
+cargo-feature,engine,rust/engine/crates/craft-media/Cargo.toml,,craft-media/default,isobmff
+cargo-feature,engine,rust/engine/crates/craft-media/Cargo.toml,,craft-media/isobmff,"bitstream,dep:thiserror"
+cargo-feature,engine,rust/engine/crates/craft-media/Cargo.toml,,craft-media/matroska,
+cargo-feature,engine,rust/engine/crates/craft-media/Cargo.toml,,craft-media/mpegts,
+cargo-feature,engine,rust/engine/crates/craft-media/Cargo.toml,,craft-media/mxf,dep:chrono
+cargo-feature,engine,rust/engine/crates/craft-media/Cargo.toml,,craft-media/ogg,
+cargo-feature,engine,rust/engine/crates/craft-media/Cargo.toml,,craft-media/serde,dep:serde
+cargo-feature,engine,rust/engine/crates/craft-media/Cargo.toml,,craft-media/vmd,
+cargo-package,engine,rust/engine/crates/craft-xml/Cargo.toml,,craft-xml,
+cargo-package,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio,"aac-decode,aac-encode,ac3-decode,ac3-encode,adpcm,alac-decode,alac-encode,decode,decode-native,dsd,eac3-encode,encode,flac-decode,flac-encode,g722,g726,gsm,gsm-decode,gsm-encode,lossless-encode,mp3-decode,mp3-encode,mpa-decode,mpa-encode,opus-decode,opus-encode,pcm-encode,peaks,qoa,qoa-decode,qoa-encode,rayon,s302m,sbc,serde,symphonia,vmd-decode,vorbis-decode,vorbis-encode"
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/aac-decode,craft-media/bitstream
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/aac-encode,"craft-media/bitstream,craft-media/isobmff"
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/ac3-decode,craft-media/bitstream
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/ac3-encode,craft-media/bitstream
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/adpcm,craft-media/bitstream
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/alac-decode,
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/alac-encode,craft-media/isobmff
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/decode,"decode-native,symphonia"
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/decode-native,"aac-decode,alac-decode,opus-decode,ac3-decode,mpa-decode,mp3-decode,vorbis-decode,craft-media/isobmff,craft-media/matroska,craft-media/ogg,dep:log,dep:craft-xml"
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/dsd,
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/eac3-encode,craft-media/bitstream
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/encode,"lossless-encode,aac-encode,alac-encode,ac3-encode,eac3-encode,mp3-encode,opus-encode,vorbis-encode"
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/flac-decode,
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/flac-encode,craft-media/bitstream
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/g722,
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/g726,
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/gsm,"gsm-decode,gsm-encode"
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/gsm-decode,
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/gsm-encode,
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/lossless-encode,"pcm-encode,flac-encode"
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/mp3-decode,mpa-decode
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/mp3-encode,craft-media/bitstream
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/mpa-decode,craft-media/bitstream
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/mpa-encode,"mpa-decode,mp3-encode"
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/opus-decode,
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/opus-encode,
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/pcm-encode,
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/peaks,
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/qoa,"qoa-decode,qoa-encode"
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/qoa-decode,
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/qoa-encode,
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/rayon,dep:rayon
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/s302m,
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/sbc,
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/serde,"dep:serde,craft-media/serde"
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/symphonia,"decode-native,dep:symphonia"
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/vmd-decode,
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/vorbis-decode,craft-media/ogg
+cargo-feature,engine,rust/engine/crates/craft-audio/Cargo.toml,,craft-audio/vorbis-encode,craft-media/ogg
+cargo-package,engine,rust/engine/crates/rnnoise/Cargo.toml,,rnnoise,
+cargo-package,engine,rust/engine/crates/octavius-audio-lab-core/Cargo.toml,,octavius-audio-lab-core,
+cargo-package,engine,rust/engine/crates/octavius-captions/Cargo.toml,,octavius-captions,"backend-diarization,backend-llama,backend-whisper,content-cache,default,jsonl-logs,model-download"
+cargo-feature,engine,rust/engine/crates/octavius-captions/Cargo.toml,,octavius-captions/backend-diarization,dep:speakrs
+cargo-feature,engine,rust/engine/crates/octavius-captions/Cargo.toml,,octavius-captions/backend-llama,
+cargo-feature,engine,rust/engine/crates/octavius-captions/Cargo.toml,,octavius-captions/backend-whisper,dep:whisper-rs
+cargo-feature,engine,rust/engine/crates/octavius-captions/Cargo.toml,,octavius-captions/content-cache,
+cargo-feature,engine,rust/engine/crates/octavius-captions/Cargo.toml,,octavius-captions/default,
+cargo-feature,engine,rust/engine/crates/octavius-captions/Cargo.toml,,octavius-captions/jsonl-logs,
+cargo-feature,engine,rust/engine/crates/octavius-captions/Cargo.toml,,octavius-captions/model-download,dep:reqwest
+cargo-package,engine,rust/engine/crates/octavius-clipping/Cargo.toml,,octavius-clipping,
+cargo-package,export,rust/export/crates/protocol/Cargo.toml,,ner-protocol,
+cargo-package,export,rust/export/crates/runtime/Cargo.toml,,ner-runtime,
+cargo-package,export,rust/export/crates/audio/Cargo.toml,,ner-audio,
+cargo-package,export,rust/export/crates/curves/Cargo.toml,,ner-curves,
+cargo-package,export,rust/export/crates/decoder/Cargo.toml,,ner-decoder,
+cargo-package,export,rust/export/crates/color/Cargo.toml,,ner-color,
+cargo-package,export,rust/export/crates/encoder/Cargo.toml,,ner-encoder,
+cargo-package,export,rust/export/crates/evaluation/Cargo.toml,,ner-evaluation,"default,skia-paint"
+cargo-feature,export,rust/export/crates/evaluation/Cargo.toml,,ner-evaluation/default,skia-paint
+cargo-feature,export,rust/export/crates/evaluation/Cargo.toml,,ner-evaluation/skia-paint,dep:skia-safe
+cargo-package,export,rust/export/crates/effects/Cargo.toml,,ner-effects,
+cargo-package,export,rust/export/crates/forensic/Cargo.toml,,ner-forensic,
+cargo-package,export,rust/export/crates/mask-intel/Cargo.toml,,ner-mask-intel,
+cargo-package,export,rust/export/crates/snapshot/Cargo.toml,,ner-snapshot,
+cargo-package,export,rust/export/crates/render-graph/Cargo.toml,,ner-render-graph,
+cargo-package,export,rust/export/crates/renderer/Cargo.toml,,ner-renderer,
+cargo-package,export,rust/export/crates/gpu/Cargo.toml,,ner-gpu,
+cargo-package,export,rust/export/crates/muxer/Cargo.toml,,ner-muxer,
+cargo-package,export,rust/export/crates/preflight/Cargo.toml,,ner-preflight,
+cargo-package,export,rust/export/crates/mds/Cargo.toml,,octavius-mds,
+cargo-package,export,rust/export/crates/curves-wasm/Cargo.toml,,ner-curves-wasm,
+cargo-package,export,rust/export/tests/Cargo.toml,,integration-tests,
+cargo-package,desktop,apps/desktop/src-tauri/Cargo.toml,,octavius-tauri-shell,vcs-test
+cargo-feature,desktop,apps/desktop/src-tauri/Cargo.toml,,octavius-tauri-shell/vcs-test,
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,17,octavius_vcs_current_state,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,19,octavius_vcs_save_version,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,20,octavius_vcs_get_graph,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,21,octavius_vcs_list_versions,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,22,octavius_vcs_compare_versions,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,24,octavius_vcs_switch_branch,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,26,octavius_vcs_create_branch,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,28,octavius_vcs_restore_version,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,29,octavius_vcs_preview_version,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,32,octavius_vcs_preview_begin,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,34,octavius_vcs_preview_frame,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,36,octavius_vcs_preview_end,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,38,octavius_vcs_historical_export,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,40,octavius_vcs_combine_branches,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,42,octavius_vcs_revert_commit,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,44,octavius_vcs_cherry_pick,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,45,octavius_vcs_list_milestones,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,46,octavius_vcs_render_dependency_manifest,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,47,octavius_vcs_verify_render_dependencies,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,49,octavius_vcs_create_milestone,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,51,octavius_vcs_delete_milestone,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,53,octavius_vcs_rollback_branch,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,54,octavius_vcs_scan_recovery,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,56,octavius_vcs_recover_candidate,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,57,octavius_vcs_discard_recovery_candidate,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,58,octavius_vcs_trigger_recovery_snapshot,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,59,octavius_vcs_history_page,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,61,octavius_vcs_update_milestone,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,63,octavius_vcs_unprotect_milestone,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,64,octavius_vcs_verify_integrity,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,65,octavius_vcs_garbage_collect,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,66,octavius_vcs_list_blocking_transactions,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,68,octavius_vcs_abandon_conflict,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,70,octavius_vcs_resolve_conflict,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,71,octavius_ping,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,72,octavius_clock_anchor,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,73,octavius_versions,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,75,octavius_new_project,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,76,octavius_probe_media,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,77,octavius_pick_media,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,78,octavius_project_io_begin,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,79,octavius_project_save,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,80,octavius_project_save_copy,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,81,octavius_project_save_current,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,83,octavius_project_load,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,85,octavius_project_hydrate,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,87,octavius_assets_init,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,89,octavius_import_media,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,91,octavius_prepare_relink_media,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,92,octavius_cancel_import,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,94,octavius_extract_audio,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,95,octavius_ingest_blob_start,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,96,octavius_ingest_blob_chunk,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,97,octavius_ingest_blob_abort,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,99,octavius_ingest_blob_finish,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,100,octavius_ingest_blob_status,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,103,octavius_dispatch,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,105,octavius_dispatch_fenced,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,107,octavius_dispatch_batch_fenced,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,109,octavius_project_envelope,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,110,octavius_ripple_preview,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,112,octavius_transaction_status,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,114,octavius_drop_media,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,116,octavius_undo,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,118,octavius_redo,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,120,octavius_history_fenced,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,121,octavius_caption_plan,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,122,octavius_caption_export,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,123,octavius_caption_file_parse,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,124,octavius_caption_file_plan,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,125,octavius_caption_measure_plan,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,126,octavius_edit_scope_begin,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,128,octavius_edit_scope_finish,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,129,octavius_batch_begin,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,131,octavius_batch_end,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,133,octavius_batch_cancel,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,134,octavius_snap_begin,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,135,octavius_snap_evaluate,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,136,octavius_snap_end,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,137,octavius_track_forward_selection,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,138,octavius_undo_redo_state,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,139,octavius_get_project,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,140,octavius_store_revision,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,141,octavius_store_fence,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,142,octavius_get_media,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,143,octavius_runtime_status,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,144,octavius_playback_play,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,145,octavius_playback_pause,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,146,octavius_playback_stop,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,147,octavius_playback_seek,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,148,octavius_playback_step_frame,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,149,octavius_playback_set_rate,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,150,octavius_playback_set_loop,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,151,octavius_playback_get_transport,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,152,octavius_preview_diagnostics,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,153,octavius_playback_tick,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,154,octavius_playback_sync_from_store,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,155,octavius_evaluate_scene,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,156,octavius_evaluate_scene_at_playhead,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,158,octavius_render_frame,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,160,octavius_cancel_export_preview,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,162,octavius_preview_attach_stream,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,164,octavius_preview_detach_stream,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,166,octavius_preview_stream_status,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,168,octavius_preview_ack,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,170,octavius_preview_fetched,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,172,octavius_source_open,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,174,octavius_source_close,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,176,octavius_source_play,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,178,octavius_source_pause,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,180,octavius_source_seek,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,182,octavius_source_step_frame,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,184,octavius_source_status,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,186,octavius_source_attach_stream,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,188,octavius_source_detach_stream,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,190,octavius_source_ack,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,192,octavius_source_fetched,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,194,octavius_preview_presentation_status,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,195,octavius_preview_render_set_enabled,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,196,octavius_preview_render_generate,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,197,octavius_preview_render_cancel,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,198,octavius_preview_render_status,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,199,octavius_preview_render_clear,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,200,octavius_preview_readback,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,201,octavius_compute_scopes,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,202,octavius_preview_config,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,203,octavius_preview_get_config,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,204,octavius_audio_load,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,205,octavius_audio_play,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,206,octavius_audio_pause,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,207,octavius_audio_seek,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,208,octavius_audio_set_volume,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,209,octavius_audio_set_fade,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,210,octavius_audio_playhead,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,211,octavius_audio_is_active,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,212,octavius_audio_session_create,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,213,octavius_audio_session_play,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,214,octavius_audio_session_pause,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,215,octavius_audio_session_seek,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,216,octavius_audio_session_playhead,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,217,octavius_audio_session_is_active,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,218,octavius_audio_session_is_playing,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,219,octavius_audio_session_stats,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,220,octavius_audio_session_prep_stats,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,221,octavius_audio_session_is_rerendering,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,222,octavius_audio_session_set_effect_param,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,223,octavius_audio_session_set_clip_volume,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,224,octavius_audio_session_set_volume,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,225,octavius_audio_session_set_clip_keyframes,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,226,octavius_audio_session_set_clip_range_effects,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,227,octavius_audio_session_set_clip_pan,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,228,octavius_audio_session_set_track_effect_param,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,229,octavius_audio_session_track_tap,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,230,octavius_audio_session_tap,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,231,octavius_audio_effect_curve,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,232,octavius_audio_session_clip_preview,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,233,octavius_audio_session_dispose,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,234,octavius_audio_diagnose,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,235,octavius_audio_output_devices,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,236,octavius_audio_output_set,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,237,octavius_audio_waveform_peaks,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,238,octavius_audio_waveform_prepare,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,239,octavius_audio_analyze,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,241,octavius_audio_lab_process,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,243,octavius_timeline_spectrogram,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,245,octavius_audio_lab_apply,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,247,octavius_captions_probe,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,249,octavius_captions_status,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,251,octavius_captions_download,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,252,octavius_captions_cancel_download,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,254,octavius_captions_import,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,256,octavius_captions_generate,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,257,octavius_captions_cancel_generate,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,259,octavius_clipping_start,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,260,octavius_clipping_cancel,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,261,octavius_clipping_status,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,263,octavius_clipping_results,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,265,octavius_clipping_delete,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,267,octavius_clipping_import,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,268,octavius_preview_perf_snapshot,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,270,octavius_preview_perf_export,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,271,octavius_preview_perf_reset,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,272,octavius_system_telemetry,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,273,octavius_resource_telemetry_start,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,274,octavius_resource_telemetry_stop,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,275,octavius_resource_telemetry_summary,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,277,octavius_resource_telemetry_export,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,278,octavius_cache_stats,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,279,octavius_cache_clear,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,280,octavius_cache_set_capacity,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,281,octavius_cache_invalidate,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,282,octavius_cache_tier,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,283,octavius_perf_snapshot,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,284,octavius_clock_probe,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,285,octavius_media_slot_metrics,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,286,octavius_timeline_metrics,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,287,octavius_record_timeline_metric,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,288,octavius_media_slot_metrics_reset,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,289,octavius_preview_diag,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,291,octavius_mds_start,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,293,octavius_mds_stop,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,295,octavius_mds_pause,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,297,octavius_mds_resume,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,298,octavius_mds_flush,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,299,octavius_mds_mark,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,300,octavius_mds_annotate,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,301,octavius_mds_snapshot,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,302,octavius_mds_request_deep,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,303,octavius_mds_status,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,304,octavius_mds_alloc_ids,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,305,octavius_mds_alloc_span,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,306,octavius_mds_clock_sync,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,307,octavius_mds_record_events,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,308,octavius_mds_record_interaction,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,309,octavius_mds_note_runtime_activity,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,310,octavius_mds_record_visual_state,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,311,octavius_mds_analyze,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,312,octavius_mds_registry,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,313,octavius_mds_self_check,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,314,octavius_preview_decode_diagnosis,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,315,octavius_matte_stage_begin,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,316,octavius_matte_stage_append,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,317,octavius_matte_stage_finish,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,318,octavius_matte_stage_abort,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,319,octavius_matte_preview_sync,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,320,octavius_mask_segment_frame,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,322,octavius_mask_store_selection_matte,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,323,octavius_mask_refine_matte,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,325,octavius_mask_track_sequence,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,326,octavius_mask_invalidate_range,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,328,octavius_export_start,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,329,octavius_export_capabilities,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,330,octavius_export_status,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,331,octavius_export_cancel,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,332,octavius_export_clear,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,333,octavius_export_save,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,334,octavius_clipboard_copy,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,336,octavius_clipboard_paste,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,338,octavius_clipboard_cut,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,339,octavius_effect_copy,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,340,octavius_effect_copy_all,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,342,octavius_effect_paste,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,344,octavius_keyframe_add,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,346,octavius_keyframe_update,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,348,octavius_keyframe_remove,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,350,octavius_keyframe_move,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,352,octavius_mask_add,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,354,octavius_mask_update,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,356,octavius_mask_remove,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,358,octavius_shape_add,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,360,octavius_browser_status,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,362,octavius_browser_open,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,364,octavius_browser_close,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,366,octavius_browser_command,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,368,octavius_browser_perceive,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,370,octavius_browser_act,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,371,octavius_browser_diagnostics,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,373,octavius_browser_diag_snapshot,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,374,octavius_browser_diag_events,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,375,octavius_browser_spawn_matrix,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,377,octavius_track_mask,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,378,octavius_track_mask_cancel,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,379,octavius_browser_spawn_reproducer,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,381,octavius_browser_stop,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,382,octavius_browser_authorize,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,384,octavius_browser_list_sessions,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,386,octavius_browser_research_start,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,388,octavius_browser_research_discover,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,390,octavius_browser_research_expand,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,391,octavius_browser_research_status,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,393,octavius_browser_research_takeover,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,395,octavius_browser_research_resume,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,397,octavius_browser_research_acquire,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,398,octavius_browser_research_fulfill,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,400,octavius_web_search,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,401,octavius_media_search,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,403,octavius_media_fetch,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,404,octavius_browser_clear_session,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,406,octavius_browser_import_download,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,408,octavius_browser_add_to_timeline,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,410,octavius_browser_window_minimize,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,412,octavius_browser_window_front,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,414,octavius_browser_host_ensure,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,416,octavius_browser_host_set_bounds,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,418,octavius_browser_host_set_surface,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,420,octavius_browser_host_geometry_proof,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,422,octavius_browser_host_set_visible,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,423,octavius_browser_host_window_state,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,425,octavius_browser_host_session_info,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,426,octavius_browser_auth_prompt,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,427,octavius_browser_set_popup_policy,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,429,octavius_browser_host_destroy,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,430,octavius_browser_host_runtime_version,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,432,octavius_research_extract,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,433,octavius_ai_status,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,434,octavius_ai_configure,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,435,octavius_ai_clear,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,436,octavius_ai_generate,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,437,octavius_ai_stream,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,438,octavius_ai_cancel,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,439,octavius_ai_discover,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,440,octavius_ai_test,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,441,octavius_ai_stream_probe,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,442,octavius_ai_trace,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,443,octavius_ai_trace_path,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,444,octavius_ai_activate_provider,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,445,octavius_preview_surface_status,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,447,octavius_preview_surface_attach,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,449,octavius_preview_surface_set_bounds,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,451,octavius_preview_surface_set_visible,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,453,octavius_preview_surface_set_overlay,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,455,octavius_preview_surface_mask_input,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,457,octavius_preview_surface_detach,Conditional attributes may apply
+tauri-registration,desktop,apps/desktop/src-tauri/src/app.rs,459,octavius_preview_surface_geometry_proof,Conditional attributes may apply
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/store/upload-store.ts,76,octavius_record_timeline_metric,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/bridge/native-audio-analysis-client.ts,174,<command>,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/bridge/native-audio-lab-client.ts,94,<command>,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts,327,<command>,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/bridge/native-content-driver.ts,372,<command>,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/bridge/native-content-driver.ts,614,<command>,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/bridge/native-event-bridge.ts,197,plugin:event|unlisten,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/bridge/native-history-client.ts,46,<command>,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/bridge/native-media-client.ts,157,<command>,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts,175,<command>,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/bridge/native-preview-render-client.ts,101,<command>,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/bridge/native-readback-client.ts,165,<command>,Lexical match
+literal-event,apps/editor-ui/src,apps/editor-ui/src/features/editor/bridge/native-revision-mirror.ts,158,octavius://project-changed,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/bridge/native-waveform-client.ts,97,<command>,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/bridge/preview-perf-transport.ts,389,<command>,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/export-workspace/export-client.ts,205,octavius_cancel_export_preview,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/export-workspace/use-export-workspace.ts,376,octavius_playback_seek,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/player/native-mask-interaction.tsx,22,octavius_preview_surface_mask_input,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/player/native-mask-interaction.tsx,26,octavius_preview_surface_mask_input,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/player/native-preview-driver.ts,143,<command>,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/player/native-transport-driver.ts,141,<command>,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx,347,octavius_source_detach_stream,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx,351,octavius_preview_detach_stream,Lexical match
+literal-event,apps/editor-ui/src,apps/editor-ui/src/features/editor/render/diagnostics.ts,14,renderer-change,Lexical match
+literal-event,apps/editor-ui/src,apps/editor-ui/src/features/editor/render/diagnostics.ts,42,level-change,Lexical match
+literal-event,apps/editor-ui/src,apps/editor-ui/src/features/editor/render/diagnostics.ts,461,snapshot-suppressed,Lexical match
+literal-event,apps/editor-ui/src,apps/editor-ui/src/features/editor/render/diagnostics.ts,475,failure,Lexical match
+literal-event,apps/editor-ui/src,apps/editor-ui/src/features/editor/render/diagnostics.ts,504,post-failure,Lexical match
+literal-event,apps/editor-ui/src,apps/editor-ui/src/features/editor/render/diagnostics.ts,544,report-exported,Lexical match
+literal-event,apps/editor-ui/src,apps/editor-ui/src/features/editor/render/diagnostics.ts,686,long-task,Lexical match
+literal-event,apps/editor-ui/src,apps/editor-ui/src/features/editor/render/diagnostics.ts,723,gc-pause,Lexical match
+literal-event,apps/editor-ui/src,apps/editor-ui/src/features/editor/render/diagnostics.ts,757,heap,Lexical match
+literal-event,apps/editor-ui/src,apps/editor-ui/src/features/editor/render/diagnostics.ts,770,contexts,Lexical match
+literal-event,apps/editor-ui/src,apps/editor-ui/src/features/editor/render/diagnostics.ts,789,session-start,Lexical match
+literal-event,apps/editor-ui/src,apps/editor-ui/src/features/editor/render/raf-monitor.ts,188,raf-stats,Lexical match
+literal-event,apps/editor-ui/src,apps/editor-ui/src/features/editor/render/raf-monitor.ts,198,raf-starvation,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/render/tauri-export-adapter.ts,172,octavius_export_start,Lexical match
+literal-event,apps/editor-ui/src,apps/editor-ui/src/features/editor/scene/native-preview-surface.tsx,72,native-preview-delivery,Lexical match
+literal-event,apps/editor-ui/src,apps/editor-ui/src/features/editor/scene/native-preview-surface.tsx,93,native-preview-stage,Lexical match
+literal-event,apps/editor-ui/src,apps/editor-ui/src/features/editor/scene/native-preview-surface.tsx,99,native-preview-perf,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/ai/runtime/ai-trace.ts,68,octavius_ai_trace,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/ai/runtime/ai-trace.ts,97,octavius_ai_trace_path,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts,224,octavius_source_close,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts,247,octavius_source_close,Lexical match
+literal-event,apps/editor-ui/src,apps/editor-ui/src/features/editor/render/export/snapshot-canonicalize.ts,191,scaleX,Lexical match
+literal-event,apps/editor-ui/src,apps/editor-ui/src/features/editor/render/export/snapshot-canonicalize.ts,192,scaleY,Lexical match
+literal-invoke,apps/editor-ui/src,apps/editor-ui/src/features/editor/scene/guides/native-passive-overlays.ts,19,octavius_preview_surface_set_overlay,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/playback_clock.rs,808,octavius://playback-anchor,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/playback_clock.rs,874,octavius://playback-tick,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/ai/trace.rs,229,native,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/ai/trace.rs,239,native,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/ai/trace.rs,246,webview,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/browser/diag.rs,203,INFO,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/browser/diag.rs,207,WARN,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/browser/diag.rs,211,ERROR,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/export.rs,1529,octavius://export-done,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/vcs.rs,232,octavius://vcs-changed,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/vcs.rs,321,octavius://vcs-changed,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/vcs.rs,325,octavius://vcs-changed,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/vcs.rs,344,octavius://vcs-changed,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/vcs.rs,365,octavius://vcs-changed,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/vcs.rs,480,octavius://vcs-changed,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/vcs.rs,512,octavius://vcs-changed,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/vcs.rs,527,octavius://vcs-changed,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/vcs.rs,548,octavius://vcs-changed,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/vcs.rs,599,octavius://vcs-changed,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/vcs.rs,780,octavius://vcs-changed,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/vcs.rs,789,octavius://vcs-changed,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/vcs.rs,931,octavius://vcs-changed,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/vcs.rs,944,octavius://vcs-changed,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/vcs.rs,997,octavius://vcs-changed,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/vcs.rs,1023,octavius://vcs-changed,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/preview_surface/interaction.rs,107,main,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/browser/runtime/types.rs,31,octavius://browser-download,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/browser/host/imp/windows_imp/events_sync.rs,552,octavius://browser-host-state,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/browser_cmd/control.rs,89,octavius://browser-event,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/browser_cmd/control.rs,150,octavius://browser-event,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/browser_cmd/control.rs,199,octavius://browser-model,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/browser_cmd/control.rs,218,octavius://browser-event,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/browser_cmd/research_session.rs,197,octavius://browser-event,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/browser_cmd/win32_e2e.rs,618,octavius://browser-download,Lexical match
+literal-event,apps/desktop/src-tauri/src,apps/desktop/src-tauri/src/commands/browser_cmd/win32_e2e.rs,813,octavius://browser-download,Lexical match
