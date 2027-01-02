@@ -1,4 +1,4 @@
-import { getProjectSwitchGeneration, isProjectSwitchInProgress, subscribeProjectSwitch } from "./project-switch";
+import { getProjectSwitchGeneration, isProjectSwitchInProgress, subscribeProjectSwitch, subscribeProjectSwitchComplete } from "./project-switch";
 import type { ProjectEnvelope, RevisionFence } from "./native-content-driver";
 
 /** A local interaction identity. Native receipts remain authoritative. */
@@ -213,7 +213,7 @@ export class ProjectionTransactions<T> {
 					this.requestedGeneration = generation;
 				}
 			} catch (error) {
-				this.deps.report(error);
+				if (current()) this.deps.report(error);
 			if (current()) {
 				this.recoveryRequired = true;
 				this.publish({ status: "failed", committed: required,
@@ -252,3 +252,8 @@ export const nativeProjectionTransactions = new ProjectionTransactions<ProjectEn
 });
 
 subscribeProjectSwitch(() => nativeProjectionTransactions.beginProjectSwitch());
+// A failed or interrupted switch may not have hydrated either store. Read
+// native truth after the barrier drops before allowing edits to resume.
+subscribeProjectSwitchComplete(() => {
+	if (nativeProjectionTransactions.isEditingBlocked()) nativeProjectionTransactions.request();
+});
