@@ -1,0 +1,25 @@
+{
+  "request_ms": [
+    6297.0,
+    0.0,
+    0.0
+  ],
+  "controlled_recovery": [
+    {
+      "mode": "cancel",
+      "generation": 2,
+      "restart_and_request_ms": 78.0
+    },
+    {
+      "mode": "timeout",
+      "generation": 3,
+      "restart_and_request_ms": 125.0
+    },
+    {
+      "mode": "terminate",
+      "generation": 4,
+      "restart_and_request_ms": 62.0
+    }
+  ],
+  "scope": "Controlled termination and timeout during a qualification delay; not a native decoder or GPU crash."
+}
