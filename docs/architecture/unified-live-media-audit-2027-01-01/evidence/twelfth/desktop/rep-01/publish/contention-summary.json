@@ -1,0 +1,4724 @@
+{
+  "reader": "legacy",
+  "playback_start_qpc_us": 234233138743,
+  "playback_valid": true,
+  "desktop": {
+    "samples": 64,
+    "first_new_frame_ms": 1122.8110000000001,
+    "first_playhead_ms": 19115.8199,
+    "last_playhead_ms": 32224.722999999998,
+    "peak_tree_private_bytes": 1331769344,
+    "sampled_tree_cpu_seconds": 149.88,
+    "device_underrun_frames": 0,
+    "first_nonzero_ns": 19114900,
+    "valid_audio_clock_samples": 26,
+    "valid_drift_samples": 29,
+    "max_valid_drift_us": 15324,
+    "ready_windows_last": 15,
+    "render_underruns_last": 37,
+    "preview_fps_last": 29.44,
+    "graph_warnings": 0,
+    "graph_creations": 0,
+    "module_sampling_errors": 8,
+    "shell_libav_seen": false
+  },
+  "sampled_underrun_counter_first": 28,
+  "sampled_underrun_counter_last": 37,
+  "sampled_underrun_delta": 9,
+  "decode_wall_ms": {
+    "count": 0
+  },
+  "replay_lateness_ms": {
+    "count": 95,
+    "p50": 0.371,
+    "p95": 0.636,
+    "max": 1.133
+  },
+  "resource_samples": 33,
+  "sample_span_ms": {
+    "count": 33,
+    "p50": 1724.971,
+    "p95": 2284.566,
+    "max": 2302.025
+  },
+  "sample_interval_ms": {
+    "count": 32,
+    "p50": 2243.065,
+    "p95": 2792.169,
+    "max": 2810.133
+  },
+  "commit_bytes": {
+    "count": 33,
+    "p50": 16319000576.0,
+    "p95": 16370421760.0,
+    "max": 16380780544.0
+  },
+  "available_bytes": {
+    "count": 33,
+    "p50": 1170292736.0,
+    "p95": 1271435264.0,
+    "max": 1291468800.0
+  },
+  "disk_read_seconds": {
+    "count": 33,
+    "p50": 0.0,
+    "p95": 0.001,
+    "max": 0.001
+  },
+  "disk_queue": {
+    "count": 33,
+    "p50": 0.0,
+    "p95": 0.0,
+    "max": 0.0
+  },
+  "thread_switches_sec": {
+    "count": 2297,
+    "p50": 0.0,
+    "p95": 452.871,
+    "max": 13540.055
+  },
+  "sampled_cpu_seconds": 136.188,
+  "cpu_by_process": [
+    {
+      "pid": "33492",
+      "name": "octavius-tauri-shell.exe",
+      "cpu_seconds": 60.781,
+      "read_bytes": 1255105427
+    },
+    {
+      "pid": "41596",
+      "name": "msedgewebview2.exe",
+      "cpu_seconds": 42.578,
+      "read_bytes": 4972832
+    },
+    {
+      "pid": "2532",
+      "name": "msedgewebview2.exe",
+      "cpu_seconds": 23.766,
+      "read_bytes": 313061328
+    },
+    {
+      "pid": "27632",
+      "name": "msedgewebview2.exe",
+      "cpu_seconds": 3.703,
+      "read_bytes": 4713760
+    },
+    {
+      "pid": "35500",
+      "name": "octavius-gst-audio-worker.exe",
+      "cpu_seconds": 3.594,
+      "read_bytes": 0
+    },
+    {
+      "pid": "31772",
+      "name": "msedgewebview2.exe",
+      "cpu_seconds": 0.266,
+      "read_bytes": 1037944
+    },
+    {
+      "pid": "20084",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.172,
+      "read_bytes": 131072
+    },
+    {
+      "pid": "31636",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.141,
+      "read_bytes": 360448
+    },
+    {
+      "pid": "11252",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.109,
+      "read_bytes": 131072
+    },
+    {
+      "pid": "11920",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.094,
+      "read_bytes": 360448
+    },
+    {
+      "pid": "37772",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.078,
+      "read_bytes": 229376
+    },
+    {
+      "pid": "13836",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.078,
+      "read_bytes": 196608
+    },
+    {
+      "pid": "36724",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.062,
+      "read_bytes": 262144
+    },
+    {
+      "pid": "28432",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.062,
+      "read_bytes": 229376
+    },
+    {
+      "pid": "2408",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.062,
+      "read_bytes": 327680
+    },
+    {
+      "pid": "42532",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.062,
+      "read_bytes": 229376
+    },
+    {
+      "pid": "24404",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.062,
+      "read_bytes": 196608
+    },
+    {
+      "pid": "27152",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.047,
+      "read_bytes": 131072
+    },
+    {
+      "pid": "31540",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.047,
+      "read_bytes": 65536
+    },
+    {
+      "pid": "33292",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.047,
+      "read_bytes": 98304
+    },
+    {
+      "pid": "12864",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.047,
+      "read_bytes": 360448
+    },
+    {
+      "pid": "29480",
+      "name": "msedgewebview2.exe",
+      "cpu_seconds": 0.031,
+      "read_bytes": 0
+    },
+    {
+      "pid": "23672",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.031,
+      "read_bytes": 65536
+    },
+    {
+      "pid": "30524",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.031,
+      "read_bytes": 131072
+    },
+    {
+      "pid": "9552",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.031,
+      "read_bytes": 196608
+    },
+    {
+      "pid": "16344",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.031,
+      "read_bytes": 360448
+    },
+    {
+      "pid": "11192",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.031,
+      "read_bytes": 98304
+    },
+    {
+      "pid": "16044",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.031,
+      "read_bytes": 131072
+    },
+    {
+      "pid": "19592",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.031,
+      "read_bytes": 360448
+    },
+    {
+      "pid": "18628",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.031,
+      "read_bytes": 425984
+    },
+    {
+      "pid": "37436",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.031,
+      "read_bytes": 65536
+    },
+    {
+      "pid": "23868",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.016,
+      "read_bytes": 163840
+    },
+    {
+      "pid": "34484",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "42076",
+      "name": "msedgewebview2.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 256581
+    },
+    {
+      "pid": "28848",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 294912
+    },
+    {
+      "pid": "5340",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "40752",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "39324",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "2660",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 262144
+    },
+    {
+      "pid": "3840",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "5264",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "26604",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 32768
+    },
+    {
+      "pid": "21468",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 229376
+    },
+    {
+      "pid": "8912",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "34084",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "34884",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "39004",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "29196",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "33252",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "22252",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 196608
+    },
+    {
+      "pid": "23808",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "27052",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "13068",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "5908",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "5744",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "27188",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "39640",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "25524",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 65536
+    },
+    {
+      "pid": "37636",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 229376
+    },
+    {
+      "pid": "13328",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "41200",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "43012",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "11956",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 425984
+    },
+    {
+      "pid": "29528",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 65536
+    },
+    {
+      "pid": "900",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "19760",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "40084",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "40124",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "11260",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "14444",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "39144",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "4720",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "15488",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "11088",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "35316",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "6288",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 163840
+    },
+    {
+      "pid": "29392",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "352",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "14184",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "25160",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "21520",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "5324",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "43564",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "20588",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "41788",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "32268",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 229376
+    },
+    {
+      "pid": "39840",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 688128
+    },
+    {
+      "pid": "39200",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "23116",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "15996",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "24848",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "372",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "21480",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "39852",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "38396",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "40304",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "28688",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "39868",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "30556",
+      "name": "ffmpeg.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "1892",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    },
+    {
+      "pid": "37552",
+      "name": "conhost.exe",
+      "cpu_seconds": 0.0,
+      "read_bytes": 0
+    }
+  ],
+  "top_threads": [
+    {
+      "pid": "41596",
+      "name": "msedgewebview2.exe",
+      "tid": "4348",
+      "cpu_seconds": 30.625
+    },
+    {
+      "pid": "33492",
+      "name": "octavius-tauri-shell.exe",
+      "tid": "22500",
+      "cpu_seconds": 17.531
+    },
+    {
+      "pid": "2532",
+      "name": "msedgewebview2.exe",
+      "tid": "32004",
+      "cpu_seconds": 14.453
+    },
+    {
+      "pid": "41596",
+      "name": "msedgewebview2.exe",
+      "tid": "5788",
+      "cpu_seconds": 8.094
+    },
+    {
+      "pid": "2532",
+      "name": "msedgewebview2.exe",
+      "tid": "21092",
+      "cpu_seconds": 7.109
+    },
+    {
+      "pid": "33492",
+      "name": "octavius-tauri-shell.exe",
+      "tid": "3160",
+      "cpu_seconds": 5.828
+    },
+    {
+      "pid": "33492",
+      "name": "octavius-tauri-shell.exe",
+      "tid": "40324",
+      "cpu_seconds": 4.766
+    },
+    {
+      "pid": "33492",
+      "name": "octavius-tauri-shell.exe",
+      "tid": "23968",
+      "cpu_seconds": 4.422
+    },
+    {
+      "pid": "33492",
+      "name": "octavius-tauri-shell.exe",
+      "tid": "40020",
+      "cpu_seconds": 3.938
+    },
+    {
+      "pid": "33492",
+      "name": "octavius-tauri-shell.exe",
+      "tid": "9196",
+      "cpu_seconds": 3.734
+    },
+    {
+      "pid": "35500",
+      "name": "octavius-gst-audio-worker.exe",
+      "tid": "2460",
+      "cpu_seconds": 3.594
+    },
+    {
+      "pid": "33492",
+      "name": "octavius-tauri-shell.exe",
+      "tid": "2132",
+      "cpu_seconds": 2.141
+    },
+    {
+      "pid": "27632",
+      "name": "msedgewebview2.exe",
+      "tid": "29256",
+      "cpu_seconds": 2.125
+    },
+    {
+      "pid": "41596",
+      "name": "msedgewebview2.exe",
+      "tid": "3912",
+      "cpu_seconds": 2.016
+    },
+    {
+      "pid": "33492",
+      "name": "octavius-tauri-shell.exe",
+      "tid": "23712",
+      "cpu_seconds": 1.891
+    },
+    {
+      "pid": "33492",
+      "name": "octavius-tauri-shell.exe",
+      "tid": "24132",
+      "cpu_seconds": 1.828
+    },
+    {
+      "pid": "33492",
+      "name": "octavius-tauri-shell.exe",
+      "tid": "18752",
+      "cpu_seconds": 1.594
+    },
+    {
+      "pid": "27632",
+      "name": "msedgewebview2.exe",
+      "tid": "31008",
+      "cpu_seconds": 1.25
+    },
+    {
+      "pid": "33492",
+      "name": "octavius-tauri-shell.exe",
+      "tid": "30436",
+      "cpu_seconds": 1.203
+    },
+    {
+      "pid": "2532",
+      "name": "msedgewebview2.exe",
+      "tid": "18448",
+      "cpu_seconds": 1.188
+    }
+  ],
+  "gpu_engine_util_by_type": {
+    "3d": {
+      "count": 363,
+      "p50": 0.0,
+      "p95": 27.207,
+      "max": 42.056
+    },
+    "videoprocessing": {
+      "count": 66,
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "videodecode": {
+      "count": 99,
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "copy": {
+      "count": 264,
+      "p50": 0.0,
+      "p95": 12.645,
+      "max": 12.954
+    },
+    "": {
+      "count": 99,
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "legacyoverlay": {
+      "count": 66,
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "gdi render": {
+      "count": 33,
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "security": {
+      "count": 33,
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "videoencode": {
+      "count": 33,
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "vr": {
+      "count": 33,
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    }
+  },
+  "pages_input_sec": {
+    "count": 33,
+    "p50": 19.548,
+    "p95": 879.19,
+    "max": 3841.205
+  },
+  "page_faults_sec": {
+    "count": 33,
+    "p50": 114046.235,
+    "p95": 162941.278,
+    "max": 174594.785
+  },
+  "write_wall_ms": {
+    "count": 95,
+    "p50": 29.652,
+    "p95": 110.669,
+    "max": 140.468
+  },
+  "write_thread_cpu_ms": {
+    "count": 95,
+    "p50": 31.25,
+    "p95": 93.75,
+    "max": 125.0
+  },
+  "write_bytes": {
+    "count": 95,
+    "p50": 2112000,
+    "p95": 6336000,
+    "max": 6336000
+  },
+  "stage_counts": {
+    "replay_begin": 1,
+    "audio_window_published": 181,
+    "audio_window_adopted": 181,
+    "shared_memory_write_start": 95,
+    "shared_memory_published": 95,
+    "replay_request_done": 95,
+    "replay_end": 1
+  },
+  "stage_pairs_in_window": {
+    "decode_start": {
+      "paired_in_window": 0,
+      "start_only_in_window": 0,
+      "finish_only_in_window": 0
+    },
+    "replay_decode_start": {
+      "paired_in_window": 0,
+      "start_only_in_window": 0,
+      "finish_only_in_window": 0
+    },
+    "shared_memory_write_start": {
+      "paired_in_window": 95,
+      "start_only_in_window": 0,
+      "finish_only_in_window": 0
+    }
+  },
+  "request_matching_in_window": {
+    "submitted": 0,
+    "received": 0,
+    "submit_only": 0,
+    "receive_only": 0
+  },
+  "underrun_frames": 37,
+  "bursts": [
+    {
+      "start_relative_ms": 75.572,
+      "duration_ms": 896.992,
+      "frames": 28,
+      "overlapping_stages": [],
+      "nearest_resource_sample": {
+        "sample_delta_ms": 135.435,
+        "sample_span_ms": 2302.025,
+        "commit_bytes": 16018141184.0,
+        "commit_limit": 21268520960.0,
+        "available_bytes": 1291468800.0,
+        "pages_input_sec": 44.31171019361647,
+        "disk_read_seconds": 0.00028373333333333336,
+        "disk_queue": 0.0,
+        "gpu_max_engine_util_by_type": {
+          "3d": 16.14,
+          "videoprocessing": 0.0,
+          "videodecode": 0.0,
+          "copy": 0.89,
+          "": 0.0,
+          "legacyoverlay": 0.0,
+          "gdi render": 0.0,
+          "security": 0.0,
+          "videoencode": 0.0,
+          "vr": 0.0
+        },
+        "ready_threads_sampled": 0,
+        "thread_sample_qpc_span": [
+          234234072638,
+          234235644703
+        ]
+      },
+      "nearby_preview_events": [
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 0.0,
+          "fields": {
+            "count": 1,
+            "frame": 540,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18000000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 0.892,
+          "fields": {
+            "frame_index": 543,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 31.426,
+          "fields": {
+            "count": 1,
+            "frame": 543,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18100000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 41.59,
+          "fields": {
+            "frame_index": 545,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 58.775,
+          "fields": {
+            "count": 1,
+            "frame": 545,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18166667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 75.189,
+          "fields": {
+            "frame_index": 546,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 93.648,
+          "fields": {
+            "count": 1,
+            "frame": 546,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18200000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 109.56,
+          "fields": {
+            "frame_index": 547,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 123.01,
+          "fields": {
+            "count": 1,
+            "frame": 547,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18233333
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 144.299,
+          "fields": {
+            "frame_index": 548,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 162.547,
+          "fields": {
+            "count": 1,
+            "frame": 548,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18266667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 180.184,
+          "fields": {
+            "frame_index": 548,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 194.294,
+          "fields": {
+            "count": 1,
+            "frame": 548,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18266667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 210.671,
+          "fields": {
+            "frame_index": 549,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 218.823,
+          "fields": {
+            "count": 1,
+            "frame": 549,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18300000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 244.583,
+          "fields": {
+            "frame_index": 551,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 253.471,
+          "fields": {
+            "count": 1,
+            "frame": 551,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18366667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 280.413,
+          "fields": {
+            "frame_index": 552,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 292.415,
+          "fields": {
+            "count": 1,
+            "frame": 552,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18400000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 314.769,
+          "fields": {
+            "frame_index": 553,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 325.79,
+          "fields": {
+            "count": 1,
+            "frame": 553,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18433333
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 349.086,
+          "fields": {
+            "frame_index": 554,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 362.794,
+          "fields": {
+            "count": 1,
+            "frame": 554,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18466667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 383.364,
+          "fields": {
+            "frame_index": 555,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 395.15,
+          "fields": {
+            "count": 1,
+            "frame": 555,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18500000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 416.897,
+          "fields": {
+            "frame_index": 556,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 426.927,
+          "fields": {
+            "count": 1,
+            "frame": 556,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18533333
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 450.635,
+          "fields": {
+            "frame_index": 557,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 459.583,
+          "fields": {
+            "count": 1,
+            "frame": 557,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18566667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 484.808,
+          "fields": {
+            "frame_index": 558,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 492.302,
+          "fields": {
+            "count": 1,
+            "frame": 558,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18600000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 518.017,
+          "fields": {
+            "frame_index": 559,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 529.167,
+          "fields": {
+            "count": 1,
+            "frame": 559,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18633333
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 551.594,
+          "fields": {
+            "frame_index": 560,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 561.123,
+          "fields": {
+            "count": 1,
+            "frame": 560,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18666667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 585.041,
+          "fields": {
+            "frame_index": 561,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 592.82,
+          "fields": {
+            "count": 1,
+            "frame": 561,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18700000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 619.983,
+          "fields": {
+            "frame_index": 562,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 628.24,
+          "fields": {
+            "count": 1,
+            "frame": 562,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18733333
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 653.378,
+          "fields": {
+            "frame_index": 563,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 662.521,
+          "fields": {
+            "count": 1,
+            "frame": 563,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18766667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 686.677,
+          "fields": {
+            "frame_index": 564,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 695.101,
+          "fields": {
+            "count": 1,
+            "frame": 564,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18800000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 720.535,
+          "fields": {
+            "frame_index": 565,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 727.601,
+          "fields": {
+            "count": 1,
+            "frame": 565,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18833333
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 754.094,
+          "fields": {
+            "frame_index": 566,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 763.345,
+          "fields": {
+            "count": 1,
+            "frame": 566,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18866667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 787.552,
+          "fields": {
+            "frame_index": 567,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 795.631,
+          "fields": {
+            "count": 1,
+            "frame": 567,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18900000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 821.373,
+          "fields": {
+            "frame_index": 568,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 828.003,
+          "fields": {
+            "count": 1,
+            "frame": 568,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18933333
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 855.11,
+          "fields": {
+            "frame_index": 569,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 863.615,
+          "fields": {
+            "count": 1,
+            "frame": 569,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 18966667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 888.879,
+          "fields": {
+            "frame_index": 570,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 896.992,
+          "fields": {
+            "count": 1,
+            "frame": 570,
+            "generation": 23,
+            "sequence": 6,
+            "stage": "composite",
+            "time_us": 19000000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 922.645,
+          "fields": {
+            "frame_index": 571,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": 932.855,
+          "fields": {
+            "frame_index": 571,
+            "full_raster_qualification": false,
+            "generation": 23,
+            "raster_scale": 0.37037037037037035,
+            "revision": 6,
+            "scene_timing": {
+              "alloc_us": 195,
+              "backend": "Gpu",
+              "composite_us": 6718,
+              "convert_us": 0,
+              "decode_us": 1279,
+              "effects_us": 0,
+              "eval_us": 88,
+              "fetch_only_us": 806,
+              "frame_total_us": 10042,
+              "grading_us": 0,
+              "graph_build_us": 24,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 816,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 227,
+              "visible_clips": 1
+            },
+            "timeline_ms": 19033.333333333332
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": 936.894,
+          "fields": {
+            "audio_clock_master": false,
+            "audio_drift_us": 0,
+            "audio_drift_valid": false,
+            "decision": "Present",
+            "elapsed_us": 1555,
+            "frame_index": 571,
+            "generation": 23,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 6304043,
+            "present_start_us": 6302512,
+            "publication_age_us": 2314,
+            "revision": 6,
+            "ring_dropped_total": 0,
+            "ring_published_total": 1,
+            "timeline_us": 19033333
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 956.236,
+          "fields": {
+            "frame_index": 572,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": 965.116,
+          "fields": {
+            "frame_index": 572,
+            "full_raster_qualification": false,
+            "generation": 23,
+            "raster_scale": 0.37037037037037035,
+            "revision": 6,
+            "scene_timing": {
+              "alloc_us": 208,
+              "backend": "Gpu",
+              "composite_us": 5359,
+              "convert_us": 0,
+              "decode_us": 747,
+              "effects_us": 0,
+              "eval_us": 87,
+              "fetch_only_us": 254,
+              "frame_total_us": 8818,
+              "grading_us": 0,
+              "graph_build_us": 31,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 1055,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 239,
+              "visible_clips": 1
+            },
+            "timeline_ms": 19066.666666666668
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": 969.931,
+          "fields": {
+            "audio_clock_master": false,
+            "audio_drift_us": 0,
+            "audio_drift_valid": false,
+            "decision": "Present",
+            "elapsed_us": 1198,
+            "frame_index": 572,
+            "generation": 23,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 6337087,
+            "present_start_us": 6335917,
+            "publication_age_us": 3472,
+            "revision": 6,
+            "ring_dropped_total": 0,
+            "ring_published_total": 2,
+            "timeline_us": 19066667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 990.145,
+          "fields": {
+            "frame_index": 573,
+            "generation": 23,
+            "revision": 6
+          }
+        }
+      ]
+    },
+    {
+      "start_relative_ms": 6250.537,
+      "duration_ms": 0.0,
+      "frames": 1,
+      "overlapping_stages": [],
+      "nearest_resource_sample": {
+        "sample_delta_ms": 422.698,
+        "sample_span_ms": 2156.833,
+        "commit_bytes": 16241459200.0,
+        "commit_limit": 21268520960.0,
+        "available_bytes": 1248174080.0,
+        "pages_input_sec": 11.259557429020806,
+        "disk_read_seconds": 0.0,
+        "disk_queue": 0.0,
+        "gpu_max_engine_util_by_type": {
+          "3d": 25.5,
+          "videoprocessing": 0.0,
+          "videodecode": 0.0,
+          "copy": 12.38,
+          "": 0.0,
+          "legacyoverlay": 0.0,
+          "gdi render": 0.0,
+          "security": 0.0,
+          "videoencode": 0.0,
+          "vr": 0.0
+        },
+        "ready_threads_sampled": 0,
+        "thread_sample_qpc_span": [
+          234240734077,
+          234241959681
+        ]
+      },
+      "nearby_preview_events": [
+        {
+          "event": "live_present",
+          "relative_ms": -97.183,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -12513,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 2374,
+            "frame_index": 725,
+            "generation": 23,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 11444939,
+            "present_start_us": 11442581,
+            "publication_age_us": 1508,
+            "revision": 6,
+            "ring_dropped_total": 0,
+            "ring_published_total": 153,
+            "timeline_us": 24166667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": -75.309,
+          "fields": {
+            "frame_index": 726,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": -67.697,
+          "fields": {
+            "frame_index": 726,
+            "full_raster_qualification": false,
+            "generation": 23,
+            "raster_scale": 0.37037037037037035,
+            "revision": 6,
+            "scene_timing": {
+              "alloc_us": 52,
+              "backend": "Gpu",
+              "composite_us": 5287,
+              "convert_us": 0,
+              "decode_us": 416,
+              "effects_us": 0,
+              "eval_us": 57,
+              "fetch_only_us": 146,
+              "frame_total_us": 7540,
+              "grading_us": 0,
+              "graph_build_us": 14,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 1375,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 196,
+              "visible_clips": 1
+            },
+            "timeline_ms": 24200.0
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": -63.632,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -13332,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 2522,
+            "frame_index": 726,
+            "generation": 23,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 11478488,
+            "present_start_us": 11475993,
+            "publication_age_us": 1424,
+            "revision": 6,
+            "ring_dropped_total": 0,
+            "ring_published_total": 154,
+            "timeline_us": 24200000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": -31.675,
+          "fields": {
+            "frame_index": 727,
+            "generation": 23,
+            "revision": 6
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": -21.885,
+          "fields": {
+            "frame_index": 727,
+            "full_raster_qualification": false,
+            "generation": 23,
+            "raster_scale": 0.37037037037037035,
+            "revision": 6,
+            "scene_timing": {
+              "alloc_us": 73,
+              "backend": "Gpu",
+              "composite_us": 6883,
+              "convert_us": 0,
+              "decode_us": 634,
+              "effects_us": 0,
+              "eval_us": 58,
+              "fetch_only_us": 200,
+              "frame_total_us": 9731,
+              "grading_us": 0,
+              "graph_build_us": 17,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 1272,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 323,
+              "visible_clips": 1
+            },
+            "timeline_ms": 24233.333333333332
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": -6.059,
+          "fields": {
+            "frame_index": 570,
+            "generation": 24,
+            "revision": 6
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 0.0,
+          "fields": {
+            "count": 1,
+            "frame": 570,
+            "generation": 24,
+            "sequence": 8,
+            "stage": "composite",
+            "time_us": 19000000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 28.904,
+          "fields": {
+            "frame_index": 571,
+            "generation": 24,
+            "revision": 7
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": 48.917,
+          "fields": {
+            "frame_index": 571,
+            "full_raster_qualification": false,
+            "generation": 24,
+            "raster_scale": 0.37037037037037035,
+            "revision": 7,
+            "scene_timing": {
+              "alloc_us": 109,
+              "backend": "Gpu",
+              "composite_us": 9474,
+              "convert_us": 0,
+              "decode_us": 3652,
+              "effects_us": 0,
+              "eval_us": 163,
+              "fetch_only_us": 281,
+              "frame_total_us": 19904,
+              "grading_us": 0,
+              "graph_build_us": 233,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 5881,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 352,
+              "visible_clips": 1
+            },
+            "timeline_ms": 19033.333333333332
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": 54.5,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -17009,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 3301,
+            "frame_index": 571,
+            "generation": 24,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 11596609,
+            "present_start_us": 11593351,
+            "publication_age_us": 2006,
+            "revision": 7,
+            "ring_dropped_total": 0,
+            "ring_published_total": 155,
+            "timeline_us": 19033333
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 59.747,
+          "fields": {
+            "frame_index": 572,
+            "generation": 24,
+            "revision": 7
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": 68.681,
+          "fields": {
+            "frame_index": 572,
+            "full_raster_qualification": false,
+            "generation": 24,
+            "raster_scale": 0.37037037037037035,
+            "revision": 7,
+            "scene_timing": {
+              "alloc_us": 99,
+              "backend": "Gpu",
+              "composite_us": 5664,
+              "convert_us": 0,
+              "decode_us": 1208,
+              "effects_us": 0,
+              "eval_us": 92,
+              "fetch_only_us": 690,
+              "frame_total_us": 8812,
+              "grading_us": 0,
+              "graph_build_us": 23,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 1045,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 374,
+              "visible_clips": 1
+            },
+            "timeline_ms": 19066.666666666668
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": 72.95,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -13693,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 2512,
+            "frame_index": 572,
+            "generation": 24,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 11615070,
+            "present_start_us": 11612589,
+            "publication_age_us": 1594,
+            "revision": 7,
+            "ring_dropped_total": 0,
+            "ring_published_total": 156,
+            "timeline_us": 19066667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 93.83,
+          "fields": {
+            "frame_index": 572,
+            "generation": 24,
+            "revision": 7
+          }
+        }
+      ]
+    },
+    {
+      "start_relative_ms": 16598.707,
+      "duration_ms": 0.0,
+      "frames": 1,
+      "overlapping_stages": [],
+      "nearest_resource_sample": {
+        "sample_delta_ms": 407.209,
+        "sample_span_ms": 1062.259,
+        "commit_bytes": 16365879296.0,
+        "commit_limit": 21268520960.0,
+        "available_bytes": 1170292736.0,
+        "pages_input_sec": 21.685344126001542,
+        "disk_read_seconds": 0.000372175,
+        "disk_queue": 0.0,
+        "gpu_max_engine_util_by_type": {
+          "3d": 28.69,
+          "videoprocessing": 0.0,
+          "videodecode": 0.0,
+          "copy": 12.58,
+          "": 0.0,
+          "legacyoverlay": 0.0,
+          "gdi render": 0.0,
+          "security": 0.0,
+          "videoencode": 0.0,
+          "vr": 0.0
+        },
+        "ready_threads_sampled": 0,
+        "thread_sample_qpc_span": null
+      },
+      "nearby_preview_events": [
+        {
+          "event": "render_scheduled",
+          "relative_ms": -74.83,
+          "fields": {
+            "frame_index": 630,
+            "generation": 25,
+            "revision": 8
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": -65.484,
+          "fields": {
+            "frame_index": 630,
+            "full_raster_qualification": false,
+            "generation": 25,
+            "raster_scale": 0.37037037037037035,
+            "revision": 8,
+            "scene_timing": {
+              "alloc_us": 107,
+              "backend": "Gpu",
+              "composite_us": 6165,
+              "convert_us": 0,
+              "decode_us": 665,
+              "effects_us": 0,
+              "eval_us": 129,
+              "fetch_only_us": 273,
+              "frame_total_us": 9235,
+              "grading_us": 0,
+              "graph_build_us": 26,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 1676,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 241,
+              "visible_clips": 1
+            },
+            "timeline_ms": 21000.0
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": -41.419,
+          "fields": {
+            "frame_index": 631,
+            "generation": 25,
+            "revision": 8
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": -31.848,
+          "fields": {
+            "frame_index": 631,
+            "full_raster_qualification": false,
+            "generation": 25,
+            "raster_scale": 0.37037037037037035,
+            "revision": 8,
+            "scene_timing": {
+              "alloc_us": 91,
+              "backend": "Gpu",
+              "composite_us": 6532,
+              "convert_us": 0,
+              "decode_us": 497,
+              "effects_us": 0,
+              "eval_us": 95,
+              "fetch_only_us": 188,
+              "frame_total_us": 9438,
+              "grading_us": 0,
+              "graph_build_us": 27,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 1645,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 186,
+              "visible_clips": 1
+            },
+            "timeline_ms": 21033.333333333332
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": -7.365,
+          "fields": {
+            "frame_index": 632,
+            "generation": 25,
+            "revision": 9
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 0.0,
+          "fields": {
+            "count": 1,
+            "frame": 632,
+            "generation": 25,
+            "sequence": 10,
+            "stage": "composite",
+            "time_us": 21066667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 24.141,
+          "fields": {
+            "frame_index": 633,
+            "generation": 25,
+            "revision": 9
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": 38.256,
+          "fields": {
+            "frame_index": 633,
+            "full_raster_qualification": false,
+            "generation": 25,
+            "raster_scale": 0.37037037037037035,
+            "revision": 9,
+            "scene_timing": {
+              "alloc_us": 88,
+              "backend": "Gpu",
+              "composite_us": 9571,
+              "convert_us": 0,
+              "decode_us": 550,
+              "effects_us": 0,
+              "eval_us": 71,
+              "fetch_only_us": 243,
+              "frame_total_us": 13127,
+              "grading_us": 0,
+              "graph_build_us": 24,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 1528,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 187,
+              "visible_clips": 1
+            },
+            "timeline_ms": 21100.0
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": 47.322,
+          "fields": {
+            "audio_clock_master": false,
+            "audio_drift_us": 0,
+            "audio_drift_valid": false,
+            "decision": "Present",
+            "elapsed_us": 3544,
+            "frame_index": 633,
+            "generation": 25,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 21937607,
+            "present_start_us": 21934097,
+            "publication_age_us": 2201,
+            "revision": 9,
+            "ring_dropped_total": 0,
+            "ring_published_total": 460,
+            "timeline_us": 21100000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 59.523,
+          "fields": {
+            "frame_index": 634,
+            "generation": 25,
+            "revision": 9
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": 74.631,
+          "fields": {
+            "frame_index": 634,
+            "full_raster_qualification": false,
+            "generation": 25,
+            "raster_scale": 0.37037037037037035,
+            "revision": 9,
+            "scene_timing": {
+              "alloc_us": 75,
+              "backend": "Gpu",
+              "composite_us": 9857,
+              "convert_us": 0,
+              "decode_us": 729,
+              "effects_us": 0,
+              "eval_us": 163,
+              "fetch_only_us": 301,
+              "frame_total_us": 14984,
+              "grading_us": 0,
+              "graph_build_us": 45,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 3351,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 311,
+              "visible_clips": 1
+            },
+            "timeline_ms": 21133.333333333332
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": 81.855,
+          "fields": {
+            "audio_clock_master": false,
+            "audio_drift_us": 0,
+            "audio_drift_valid": false,
+            "decision": "Present",
+            "elapsed_us": 3046,
+            "frame_index": 634,
+            "generation": 25,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 21972144,
+            "present_start_us": 21969128,
+            "publication_age_us": 3879,
+            "revision": 9,
+            "ring_dropped_total": 0,
+            "ring_published_total": 461,
+            "timeline_us": 21133333
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 95.743,
+          "fields": {
+            "frame_index": 635,
+            "generation": 25,
+            "revision": 9
+          }
+        }
+      ]
+    },
+    {
+      "start_relative_ms": 29748.8,
+      "duration_ms": 0.0,
+      "frames": 1,
+      "overlapping_stages": [],
+      "nearest_resource_sample": {
+        "sample_delta_ms": -658.726,
+        "sample_span_ms": 881.543,
+        "commit_bytes": 16358412288.0,
+        "commit_limit": 21268520960.0,
+        "available_bytes": 1129521152.0,
+        "pages_input_sec": 6.092760836708184,
+        "disk_read_seconds": 0.0,
+        "disk_queue": 0.0,
+        "gpu_max_engine_util_by_type": {
+          "3d": 28.63,
+          "videoprocessing": 0.0,
+          "videodecode": 0.0,
+          "copy": 12.57,
+          "": 0.0,
+          "legacyoverlay": 0.0,
+          "gdi render": 0.0,
+          "security": 0.0,
+          "videoencode": 0.0,
+          "vr": 0.0
+        },
+        "ready_threads_sampled": 0,
+        "thread_sample_qpc_span": null
+      },
+      "nearby_preview_events": [
+        {
+          "event": "live_render",
+          "relative_ms": -97.726,
+          "fields": {
+            "frame_index": 774,
+            "full_raster_qualification": false,
+            "generation": 26,
+            "raster_scale": 0.37037037037037035,
+            "revision": 11,
+            "scene_timing": {
+              "alloc_us": 64,
+              "backend": "Gpu",
+              "composite_us": 4975,
+              "convert_us": 0,
+              "decode_us": 458,
+              "effects_us": 0,
+              "eval_us": 76,
+              "fetch_only_us": 180,
+              "frame_total_us": 7668,
+              "grading_us": 0,
+              "graph_build_us": 20,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 1477,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 187,
+              "visible_clips": 1
+            },
+            "timeline_ms": 25800.0
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": -90.873,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -12156,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 2663,
+            "frame_index": 774,
+            "generation": 26,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 34949510,
+            "present_start_us": 34946870,
+            "publication_age_us": 3969,
+            "revision": 11,
+            "ring_dropped_total": 0,
+            "ring_published_total": 844,
+            "timeline_us": 25800000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": -73.427,
+          "fields": {
+            "frame_index": 775,
+            "generation": 26,
+            "revision": 11
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": -62.198,
+          "fields": {
+            "frame_index": 775,
+            "full_raster_qualification": false,
+            "generation": 26,
+            "raster_scale": 0.37037037037037035,
+            "revision": 11,
+            "scene_timing": {
+              "alloc_us": 111,
+              "backend": "Gpu",
+              "composite_us": 7761,
+              "convert_us": 0,
+              "decode_us": 536,
+              "effects_us": 0,
+              "eval_us": 67,
+              "fetch_only_us": 248,
+              "frame_total_us": 11150,
+              "grading_us": 0,
+              "graph_build_us": 19,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 2040,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 149,
+              "visible_clips": 1
+            },
+            "timeline_ms": 25833.333333333332
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": -56.144,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -13178,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 2198,
+            "frame_index": 775,
+            "generation": 26,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 34984241,
+            "present_start_us": 34982059,
+            "publication_age_us": 3711,
+            "revision": 11,
+            "ring_dropped_total": 0,
+            "ring_published_total": 845,
+            "timeline_us": 25833333
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": -39.714,
+          "fields": {
+            "frame_index": 776,
+            "generation": 26,
+            "revision": 11
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": -33.123,
+          "fields": {
+            "frame_index": 776,
+            "full_raster_qualification": false,
+            "generation": 26,
+            "raster_scale": 0.37037037037037035,
+            "revision": 11,
+            "scene_timing": {
+              "alloc_us": 38,
+              "backend": "Gpu",
+              "composite_us": 5078,
+              "convert_us": 0,
+              "decode_us": 274,
+              "effects_us": 0,
+              "eval_us": 49,
+              "fetch_only_us": 142,
+              "frame_total_us": 6524,
+              "grading_us": 0,
+              "graph_build_us": 13,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 717,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 78,
+              "visible_clips": 1
+            },
+            "timeline_ms": 25866.666666666668
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": -28.153,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -12833,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 2107,
+            "frame_index": 776,
+            "generation": 26,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 35012224,
+            "present_start_us": 35010155,
+            "publication_age_us": 2729,
+            "revision": 11,
+            "ring_dropped_total": 0,
+            "ring_published_total": 846,
+            "timeline_us": 25866667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": -6.034,
+          "fields": {
+            "frame_index": 777,
+            "generation": 26,
+            "revision": 11
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 0.0,
+          "fields": {
+            "count": 1,
+            "frame": 777,
+            "generation": 26,
+            "sequence": 12,
+            "stage": "composite",
+            "time_us": 25900000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 27.766,
+          "fields": {
+            "frame_index": 778,
+            "generation": 26,
+            "revision": 11
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": 34.811,
+          "fields": {
+            "frame_index": 778,
+            "full_raster_qualification": false,
+            "generation": 26,
+            "raster_scale": 0.37037037037037035,
+            "revision": 11,
+            "scene_timing": {
+              "alloc_us": 60,
+              "backend": "Gpu",
+              "composite_us": 4508,
+              "convert_us": 0,
+              "decode_us": 417,
+              "effects_us": 0,
+              "eval_us": 84,
+              "fetch_only_us": 221,
+              "frame_total_us": 6936,
+              "grading_us": 0,
+              "graph_build_us": 21,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 963,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 117,
+              "visible_clips": 1
+            },
+            "timeline_ms": 25933.333333333332
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": 42.807,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -12990,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 2816,
+            "frame_index": 778,
+            "generation": 26,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 35083193,
+            "present_start_us": 35080386,
+            "publication_age_us": 4980,
+            "revision": 11,
+            "ring_dropped_total": 0,
+            "ring_published_total": 847,
+            "timeline_us": 25933333
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 61.479,
+          "fields": {
+            "frame_index": 779,
+            "generation": 26,
+            "revision": 11
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": 67.563,
+          "fields": {
+            "frame_index": 779,
+            "full_raster_qualification": false,
+            "generation": 26,
+            "raster_scale": 0.37037037037037035,
+            "revision": 11,
+            "scene_timing": {
+              "alloc_us": 69,
+              "backend": "Gpu",
+              "composite_us": 3992,
+              "convert_us": 0,
+              "decode_us": 366,
+              "effects_us": 0,
+              "eval_us": 50,
+              "fetch_only_us": 157,
+              "frame_total_us": 6004,
+              "grading_us": 0,
+              "graph_build_us": 28,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 820,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 106,
+              "visible_clips": 1
+            },
+            "timeline_ms": 25966.666666666668
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": 70.878,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -12970,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 2083,
+            "frame_index": 779,
+            "generation": 26,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 35111257,
+            "present_start_us": 35109202,
+            "publication_age_us": 1009,
+            "revision": 11,
+            "ring_dropped_total": 0,
+            "ring_published_total": 848,
+            "timeline_us": 25966667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 95.263,
+          "fields": {
+            "frame_index": 780,
+            "generation": 26,
+            "revision": 11
+          }
+        }
+      ]
+    },
+    {
+      "start_relative_ms": 30221.455,
+      "duration_ms": 0.0,
+      "frames": 1,
+      "overlapping_stages": [],
+      "nearest_resource_sample": {
+        "sample_delta_ms": 263.098,
+        "sample_span_ms": 1831.701,
+        "commit_bytes": 16356597760.0,
+        "commit_limit": 21268520960.0,
+        "available_bytes": 1127530496.0,
+        "pages_input_sec": 0.0,
+        "disk_read_seconds": 0.0,
+        "disk_queue": 0.0,
+        "gpu_max_engine_util_by_type": {
+          "3d": 24.65,
+          "videoprocessing": 0.0,
+          "videodecode": 0.0,
+          "copy": 12.1,
+          "": 0.0,
+          "legacyoverlay": 0.0,
+          "gdi render": 0.0,
+          "security": 0.0,
+          "videoencode": 0.0,
+          "vr": 0.0
+        },
+        "ready_threads_sampled": 0,
+        "thread_sample_qpc_span": [
+          234264495121,
+          234265447782
+        ]
+      },
+      "nearby_preview_events": [
+        {
+          "event": "live_render",
+          "relative_ms": -98.467,
+          "fields": {
+            "frame_index": 788,
+            "full_raster_qualification": false,
+            "generation": 26,
+            "raster_scale": 0.37037037037037035,
+            "revision": 11,
+            "scene_timing": {
+              "alloc_us": 109,
+              "backend": "Gpu",
+              "composite_us": 5807,
+              "convert_us": 0,
+              "decode_us": 627,
+              "effects_us": 0,
+              "eval_us": 107,
+              "fetch_only_us": 238,
+              "frame_total_us": 9382,
+              "grading_us": 0,
+              "graph_build_us": 32,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 2316,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 237,
+              "visible_clips": 1
+            },
+            "timeline_ms": 26266.666666666668
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": -93.884,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -13299,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 2454,
+            "frame_index": 788,
+            "generation": 26,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 35419152,
+            "present_start_us": 35416746,
+            "publication_age_us": 1975,
+            "revision": 11,
+            "ring_dropped_total": 0,
+            "ring_published_total": 857,
+            "timeline_us": 26266667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": -74.066,
+          "fields": {
+            "frame_index": 789,
+            "generation": 26,
+            "revision": 11
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": -67.556,
+          "fields": {
+            "frame_index": 789,
+            "full_raster_qualification": false,
+            "generation": 26,
+            "raster_scale": 0.37037037037037035,
+            "revision": 11,
+            "scene_timing": {
+              "alloc_us": 44,
+              "backend": "Gpu",
+              "composite_us": 4080,
+              "convert_us": 0,
+              "decode_us": 294,
+              "effects_us": 0,
+              "eval_us": 59,
+              "fetch_only_us": 136,
+              "frame_total_us": 6441,
+              "grading_us": 0,
+              "graph_build_us": 30,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 1643,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 97,
+              "visible_clips": 1
+            },
+            "timeline_ms": 26300.0
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": -66.183,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -12836,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 625,
+            "frame_index": 789,
+            "generation": 26,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 35446857,
+            "present_start_us": 35446253,
+            "publication_age_us": 644,
+            "revision": 11,
+            "ring_dropped_total": 0,
+            "ring_published_total": 858,
+            "timeline_us": 26300000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": -39.246,
+          "fields": {
+            "frame_index": 790,
+            "generation": 26,
+            "revision": 11
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": -32.453,
+          "fields": {
+            "frame_index": 790,
+            "full_raster_qualification": false,
+            "generation": 26,
+            "raster_scale": 0.37037037037037035,
+            "revision": 11,
+            "scene_timing": {
+              "alloc_us": 41,
+              "backend": "Gpu",
+              "composite_us": 4793,
+              "convert_us": 0,
+              "decode_us": 271,
+              "effects_us": 0,
+              "eval_us": 42,
+              "fetch_only_us": 129,
+              "frame_total_us": 6694,
+              "grading_us": 0,
+              "graph_build_us": 13,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 1184,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 84,
+              "visible_clips": 1
+            },
+            "timeline_ms": 26333.333333333332
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": -26.524,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -12805,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 2829,
+            "frame_index": 790,
+            "generation": 26,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 35486514,
+            "present_start_us": 35483712,
+            "publication_age_us": 2971,
+            "revision": 11,
+            "ring_dropped_total": 0,
+            "ring_published_total": 859,
+            "timeline_us": 26333333
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": -6.451,
+          "fields": {
+            "frame_index": 791,
+            "generation": 26,
+            "revision": 11
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 0.0,
+          "fields": {
+            "count": 1,
+            "frame": 791,
+            "generation": 26,
+            "sequence": 12,
+            "stage": "composite",
+            "time_us": 26366667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 27.577,
+          "fields": {
+            "frame_index": 792,
+            "generation": 26,
+            "revision": 11
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": 37.228,
+          "fields": {
+            "frame_index": 792,
+            "full_raster_qualification": false,
+            "generation": 26,
+            "raster_scale": 0.37037037037037035,
+            "revision": 11,
+            "scene_timing": {
+              "alloc_us": 159,
+              "backend": "Gpu",
+              "composite_us": 6807,
+              "convert_us": 0,
+              "decode_us": 764,
+              "effects_us": 0,
+              "eval_us": 141,
+              "fetch_only_us": 384,
+              "frame_total_us": 9538,
+              "grading_us": 0,
+              "graph_build_us": 47,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 1154,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 177,
+              "visible_clips": 1
+            },
+            "timeline_ms": 26400.0
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": 43.83,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -13180,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 2326,
+            "frame_index": 792,
+            "generation": 26,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 35556860,
+            "present_start_us": 35554567,
+            "publication_age_us": 4081,
+            "revision": 11,
+            "ring_dropped_total": 0,
+            "ring_published_total": 860,
+            "timeline_us": 26400000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 60.917,
+          "fields": {
+            "frame_index": 793,
+            "generation": 26,
+            "revision": 11
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": 70.995,
+          "fields": {
+            "frame_index": 793,
+            "full_raster_qualification": false,
+            "generation": 26,
+            "raster_scale": 0.37037037037037035,
+            "revision": 11,
+            "scene_timing": {
+              "alloc_us": 74,
+              "backend": "Gpu",
+              "composite_us": 7615,
+              "convert_us": 0,
+              "decode_us": 529,
+              "effects_us": 0,
+              "eval_us": 108,
+              "fetch_only_us": 185,
+              "frame_total_us": 9916,
+              "grading_us": 0,
+              "graph_build_us": 21,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 1122,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 242,
+              "visible_clips": 1
+            },
+            "timeline_ms": 26433.333333333332
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": 78.346,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -13149,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 2707,
+            "frame_index": 793,
+            "generation": 26,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 35591378,
+            "present_start_us": 35588704,
+            "publication_age_us": 4274,
+            "revision": 11,
+            "ring_dropped_total": 0,
+            "ring_published_total": 861,
+            "timeline_us": 26433333
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 94.906,
+          "fields": {
+            "frame_index": 794,
+            "generation": 26,
+            "revision": 11
+          }
+        }
+      ]
+    },
+    {
+      "start_relative_ms": 36146.403,
+      "duration_ms": 33.296,
+      "frames": 2,
+      "overlapping_stages": [],
+      "nearest_resource_sample": {
+        "sample_delta_ms": 985.722,
+        "sample_span_ms": 970.065,
+        "commit_bytes": 16306151424.0,
+        "commit_limit": 21268520960.0,
+        "available_bytes": 1155821568.0,
+        "pages_input_sec": 19.548226968705492,
+        "disk_read_seconds": 0.00030625555555555557,
+        "disk_queue": 0.0,
+        "gpu_max_engine_util_by_type": {
+          "3d": 42.06,
+          "videoprocessing": 0.0,
+          "videodecode": 0.0,
+          "copy": 12.75,
+          "": 0.0,
+          "legacyoverlay": 0.0,
+          "gdi render": 0.0,
+          "security": 0.0,
+          "videoencode": 0.0,
+          "vr": 0.0
+        },
+        "ready_threads_sampled": 0,
+        "thread_sample_qpc_span": null
+      },
+      "nearby_preview_events": [
+        {
+          "event": "render_scheduled",
+          "relative_ms": -85.431,
+          "fields": {
+            "frame_index": 967,
+            "generation": 26,
+            "revision": 12
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": -76.464,
+          "fields": {
+            "frame_index": 967,
+            "full_raster_qualification": false,
+            "generation": 26,
+            "raster_scale": 0.37037037037037035,
+            "revision": 12,
+            "scene_timing": {
+              "alloc_us": 71,
+              "backend": "Gpu",
+              "composite_us": 6554,
+              "convert_us": 0,
+              "decode_us": 582,
+              "effects_us": 0,
+              "eval_us": 137,
+              "fetch_only_us": 287,
+              "frame_total_us": 8772,
+              "grading_us": 0,
+              "graph_build_us": 17,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 1051,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 196,
+              "visible_clips": 1
+            },
+            "timeline_ms": 32233.333333333332
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": -69.699,
+          "fields": {
+            "audio_clock_master": false,
+            "audio_drift_us": 0,
+            "audio_drift_valid": false,
+            "decision": "Present",
+            "elapsed_us": 2548,
+            "frame_index": 967,
+            "generation": 26,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 41368282,
+            "present_start_us": 41365760,
+            "publication_age_us": 4068,
+            "revision": 12,
+            "ring_dropped_total": 0,
+            "ring_published_total": 1031,
+            "timeline_us": 32233333
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": -51.611,
+          "fields": {
+            "frame_index": 968,
+            "generation": 26,
+            "revision": 12
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": -40.546,
+          "fields": {
+            "frame_index": 968,
+            "full_raster_qualification": false,
+            "generation": 26,
+            "raster_scale": 0.37037037037037035,
+            "revision": 12,
+            "scene_timing": {
+              "alloc_us": 475,
+              "backend": "Gpu",
+              "composite_us": 7057,
+              "convert_us": 0,
+              "decode_us": 1432,
+              "effects_us": 0,
+              "eval_us": 124,
+              "fetch_only_us": 359,
+              "frame_total_us": 11000,
+              "grading_us": 0,
+              "graph_build_us": 29,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 1793,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 413,
+              "visible_clips": 1
+            },
+            "timeline_ms": 32266.666666666668
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": -15.34,
+          "fields": {
+            "frame_index": 570,
+            "generation": 27,
+            "revision": 12
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 0.0,
+          "fields": {
+            "count": 1,
+            "frame": 570,
+            "generation": 27,
+            "sequence": 14,
+            "stage": "composite",
+            "time_us": 19000000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 18.292,
+          "fields": {
+            "frame_index": 571,
+            "generation": 27,
+            "revision": 13
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 33.296,
+          "fields": {
+            "count": 1,
+            "frame": 571,
+            "generation": 27,
+            "sequence": 14,
+            "stage": "composite",
+            "time_us": 19033333
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 49.739,
+          "fields": {
+            "frame_index": 572,
+            "generation": 27,
+            "revision": 13
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": 64.649,
+          "fields": {
+            "frame_index": 572,
+            "full_raster_qualification": false,
+            "generation": 27,
+            "raster_scale": 0.37037037037037035,
+            "revision": 13,
+            "scene_timing": {
+              "alloc_us": 238,
+              "backend": "Gpu",
+              "composite_us": 9546,
+              "convert_us": 0,
+              "decode_us": 1078,
+              "effects_us": 0,
+              "eval_us": 82,
+              "fetch_only_us": 527,
+              "frame_total_us": 14168,
+              "grading_us": 0,
+              "graph_build_us": 56,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 2102,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 245,
+              "visible_clips": 1
+            },
+            "timeline_ms": 19066.666666666668
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": 77.055,
+          "fields": {
+            "audio_clock_master": false,
+            "audio_drift_us": 0,
+            "audio_drift_valid": false,
+            "decision": "Present",
+            "elapsed_us": 9252,
+            "frame_index": 572,
+            "generation": 27,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 41515032,
+            "present_start_us": 41505820,
+            "publication_age_us": 2578,
+            "revision": 13,
+            "ring_dropped_total": 0,
+            "ring_published_total": 1033,
+            "timeline_us": 19066667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 84.458,
+          "fields": {
+            "frame_index": 573,
+            "generation": 27,
+            "revision": 13
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": 105.228,
+          "fields": {
+            "frame_index": 573,
+            "full_raster_qualification": false,
+            "generation": 27,
+            "raster_scale": 0.37037037037037035,
+            "revision": 13,
+            "scene_timing": {
+              "alloc_us": 114,
+              "backend": "Gpu",
+              "composite_us": 14487,
+              "convert_us": 0,
+              "decode_us": 710,
+              "effects_us": 0,
+              "eval_us": 433,
+              "fetch_only_us": 278,
+              "frame_total_us": 20585,
+              "grading_us": 0,
+              "graph_build_us": 31,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 2899,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 263,
+              "visible_clips": 1
+            },
+            "timeline_ms": 19100.0
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": 114.567,
+          "fields": {
+            "audio_clock_master": false,
+            "audio_drift_us": 0,
+            "audio_drift_valid": false,
+            "decision": "Present",
+            "elapsed_us": 6356,
+            "frame_index": 573,
+            "generation": 27,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 41552553,
+            "present_start_us": 41546237,
+            "publication_age_us": 2837,
+            "revision": 13,
+            "ring_dropped_total": 0,
+            "ring_published_total": 1034,
+            "timeline_us": 19100000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 117.195,
+          "fields": {
+            "frame_index": 574,
+            "generation": 27,
+            "revision": 13
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": 127.293,
+          "fields": {
+            "frame_index": 574,
+            "full_raster_qualification": false,
+            "generation": 27,
+            "raster_scale": 0.37037037037037035,
+            "revision": 13,
+            "scene_timing": {
+              "alloc_us": 159,
+              "backend": "Gpu",
+              "composite_us": 6738,
+              "convert_us": 0,
+              "decode_us": 1106,
+              "effects_us": 0,
+              "eval_us": 73,
+              "fetch_only_us": 747,
+              "frame_total_us": 9905,
+              "grading_us": 0,
+              "graph_build_us": 23,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 1221,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 163,
+              "visible_clips": 1
+            },
+            "timeline_ms": 19133.333333333332
+          }
+        }
+      ]
+    },
+    {
+      "start_relative_ms": 46512.045,
+      "duration_ms": 0.0,
+      "frames": 1,
+      "overlapping_stages": [],
+      "nearest_resource_sample": {
+        "sample_delta_ms": -254.73,
+        "sample_span_ms": 2100.479,
+        "commit_bytes": 16298594304.0,
+        "commit_limit": 21268520960.0,
+        "available_bytes": 1172242432.0,
+        "pages_input_sec": 633.7160328206407,
+        "disk_read_seconds": 0.00021549290780141842,
+        "disk_queue": 0.0,
+        "gpu_max_engine_util_by_type": {
+          "3d": 24.3,
+          "videoprocessing": 0.0,
+          "videodecode": 0.0,
+          "copy": 12.45,
+          "": 0.0,
+          "legacyoverlay": 0.0,
+          "gdi render": 0.0,
+          "security": 0.0,
+          "videoencode": 0.0,
+          "vr": 0.0
+        },
+        "ready_threads_sampled": 0,
+        "thread_sample_qpc_span": [
+          234280276699,
+          234281490570
+        ]
+      },
+      "nearby_preview_events": [
+        {
+          "event": "render_scheduled",
+          "relative_ms": -92.709,
+          "fields": {
+            "frame_index": 877,
+            "generation": 27,
+            "revision": 14
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": -73.411,
+          "fields": {
+            "frame_index": 630,
+            "generation": 28,
+            "revision": 14
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": -64.186,
+          "fields": {
+            "frame_index": 630,
+            "full_raster_qualification": false,
+            "generation": 28,
+            "raster_scale": 0.37037037037037035,
+            "revision": 14,
+            "scene_timing": {
+              "alloc_us": 73,
+              "backend": "Gpu",
+              "composite_us": 5860,
+              "convert_us": 0,
+              "decode_us": 441,
+              "effects_us": 0,
+              "eval_us": 87,
+              "fetch_only_us": 113,
+              "frame_total_us": 9005,
+              "grading_us": 0,
+              "graph_build_us": 25,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 1936,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 202,
+              "visible_clips": 1
+            },
+            "timeline_ms": 21000.0
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": -38.43,
+          "fields": {
+            "frame_index": 631,
+            "generation": 28,
+            "revision": 15
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": -28.95,
+          "fields": {
+            "frame_index": 631,
+            "full_raster_qualification": false,
+            "generation": 28,
+            "raster_scale": 0.37037037037037035,
+            "revision": 15,
+            "scene_timing": {
+              "alloc_us": 111,
+              "backend": "Gpu",
+              "composite_us": 5761,
+              "convert_us": 0,
+              "decode_us": 558,
+              "effects_us": 0,
+              "eval_us": 86,
+              "fetch_only_us": 190,
+              "frame_total_us": 9333,
+              "grading_us": 0,
+              "graph_build_us": 28,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 1931,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 227,
+              "visible_clips": 1
+            },
+            "timeline_ms": 21033.333333333332
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": -27.436,
+          "fields": {
+            "audio_clock_master": false,
+            "audio_drift_us": 0,
+            "audio_drift_valid": false,
+            "decision": "Present",
+            "elapsed_us": 1281,
+            "frame_index": 631,
+            "generation": 28,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 51776194,
+            "present_start_us": 51774939,
+            "publication_age_us": 96,
+            "revision": 15,
+            "ring_dropped_total": 0,
+            "ring_published_total": 1335,
+            "timeline_us": 21033333
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": -6.167,
+          "fields": {
+            "frame_index": 632,
+            "generation": 28,
+            "revision": 15
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 0.0,
+          "fields": {
+            "count": 1,
+            "frame": 632,
+            "generation": 28,
+            "sequence": 16,
+            "stage": "composite",
+            "time_us": 21066667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 26.655,
+          "fields": {
+            "frame_index": 633,
+            "generation": 28,
+            "revision": 15
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": 43.484,
+          "fields": {
+            "frame_index": 633,
+            "full_raster_qualification": false,
+            "generation": 28,
+            "raster_scale": 0.37037037037037035,
+            "revision": 15,
+            "scene_timing": {
+              "alloc_us": 1192,
+              "backend": "Gpu",
+              "composite_us": 11961,
+              "convert_us": 0,
+              "decode_us": 1851,
+              "effects_us": 0,
+              "eval_us": 472,
+              "fetch_only_us": 288,
+              "frame_total_us": 16713,
+              "grading_us": 0,
+              "graph_build_us": 176,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 1507,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 320,
+              "visible_clips": 1
+            },
+            "timeline_ms": 21100.0
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": 67.943,
+          "fields": {
+            "audio_clock_master": false,
+            "audio_drift_us": 0,
+            "audio_drift_valid": false,
+            "decision": "Present",
+            "elapsed_us": 19755,
+            "frame_index": 633,
+            "generation": 28,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 51871518,
+            "present_start_us": 51852103,
+            "publication_age_us": 3654,
+            "revision": 15,
+            "ring_dropped_total": 0,
+            "ring_published_total": 1336,
+            "timeline_us": 21100000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 68.148,
+          "fields": {
+            "frame_index": 633,
+            "generation": 28,
+            "revision": 15
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": 78.907,
+          "fields": {
+            "frame_index": 633,
+            "full_raster_qualification": false,
+            "generation": 28,
+            "raster_scale": 0.37037037037037035,
+            "revision": 15,
+            "scene_timing": {
+              "alloc_us": 72,
+              "backend": "Gpu",
+              "composite_us": 6882,
+              "convert_us": 0,
+              "decode_us": 695,
+              "effects_us": 0,
+              "eval_us": 127,
+              "fetch_only_us": 348,
+              "frame_total_us": 10630,
+              "grading_us": 0,
+              "graph_build_us": 42,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 1722,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 226,
+              "visible_clips": 1
+            },
+            "timeline_ms": 21100.0
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": 90.747,
+          "fields": {
+            "audio_clock_master": false,
+            "audio_drift_us": 0,
+            "audio_drift_valid": false,
+            "decision": "Present",
+            "elapsed_us": 9283,
+            "frame_index": 633,
+            "generation": 28,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 51894359,
+            "present_start_us": 51885162,
+            "publication_age_us": 2340,
+            "revision": 15,
+            "ring_dropped_total": 0,
+            "ring_published_total": 1337,
+            "timeline_us": 21100000
+          }
+        }
+      ]
+    },
+    {
+      "start_relative_ms": 59684.969,
+      "duration_ms": 0.0,
+      "frames": 1,
+      "overlapping_stages": [
+        {
+          "stage": "write",
+          "pid": 35500,
+          "generation": 1,
+          "request": 94,
+          "start_relative_ms": -40.759,
+          "duration_ms": 87.634
+        }
+      ],
+      "nearest_resource_sample": {
+        "sample_delta_ms": 585.628,
+        "sample_span_ms": 862.429,
+        "commit_bytes": 16294412288.0,
+        "commit_limit": 21268520960.0,
+        "available_bytes": 1200324608.0,
+        "pages_input_sec": 597.4857535892309,
+        "disk_read_seconds": 0.00021264615384615384,
+        "disk_queue": 0.0,
+        "gpu_max_engine_util_by_type": {
+          "3d": 24.21,
+          "videoprocessing": 0.0,
+          "videodecode": 0.0,
+          "copy": 12.36,
+          "": 0.0,
+          "legacyoverlay": 0.0,
+          "gdi render": 0.0,
+          "security": 0.0,
+          "videoencode": 0.0,
+          "vr": 0.0
+        },
+        "ready_threads_sampled": 0,
+        "thread_sample_qpc_span": null
+      },
+      "nearby_preview_events": [
+        {
+          "event": "live_present",
+          "relative_ms": -95.909,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -12821,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 3095,
+            "frame_index": 774,
+            "generation": 29,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 64880636,
+            "present_start_us": 64877576,
+            "publication_age_us": 2083,
+            "revision": 17,
+            "ring_dropped_total": 0,
+            "ring_published_total": 1720,
+            "timeline_us": 25800000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": -75.605,
+          "fields": {
+            "frame_index": 775,
+            "generation": 29,
+            "revision": 17
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": -68.159,
+          "fields": {
+            "frame_index": 775,
+            "full_raster_qualification": false,
+            "generation": 29,
+            "raster_scale": 0.37037037037037035,
+            "revision": 17,
+            "scene_timing": {
+              "alloc_us": 82,
+              "backend": "Gpu",
+              "composite_us": 4965,
+              "convert_us": 0,
+              "decode_us": 888,
+              "effects_us": 0,
+              "eval_us": 77,
+              "fetch_only_us": 537,
+              "frame_total_us": 7347,
+              "grading_us": 0,
+              "graph_build_us": 21,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 986,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 247,
+              "visible_clips": 1
+            },
+            "timeline_ms": 25833.333333333332
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": -62.378,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -13041,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 2141,
+            "frame_index": 775,
+            "generation": 29,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 64914174,
+            "present_start_us": 64912060,
+            "publication_age_us": 3518,
+            "revision": 17,
+            "ring_dropped_total": 0,
+            "ring_published_total": 1721,
+            "timeline_us": 25833333
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": -41.914,
+          "fields": {
+            "frame_index": 776,
+            "generation": 29,
+            "revision": 17
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": -32.132,
+          "fields": {
+            "frame_index": 776,
+            "full_raster_qualification": false,
+            "generation": 29,
+            "raster_scale": 0.37037037037037035,
+            "revision": 17,
+            "scene_timing": {
+              "alloc_us": 44,
+              "backend": "Gpu",
+              "composite_us": 7661,
+              "convert_us": 0,
+              "decode_us": 449,
+              "effects_us": 0,
+              "eval_us": 84,
+              "fetch_only_us": 179,
+              "frame_total_us": 9692,
+              "grading_us": 0,
+              "graph_build_us": 19,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 982,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 210,
+              "visible_clips": 1
+            },
+            "timeline_ms": 25866.666666666668
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": -27.498,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -13845,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 3570,
+            "frame_index": 776,
+            "generation": 29,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 64949054,
+            "present_start_us": 64945523,
+            "publication_age_us": 962,
+            "revision": 17,
+            "ring_dropped_total": 0,
+            "ring_published_total": 1722,
+            "timeline_us": 25866667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": -8.217,
+          "fields": {
+            "frame_index": 777,
+            "generation": 29,
+            "revision": 17
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 0.0,
+          "fields": {
+            "count": 1,
+            "frame": 777,
+            "generation": 29,
+            "sequence": 18,
+            "stage": "composite",
+            "time_us": 25900000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 26.43,
+          "fields": {
+            "frame_index": 778,
+            "generation": 29,
+            "revision": 17
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": 36.5,
+          "fields": {
+            "frame_index": 778,
+            "full_raster_qualification": false,
+            "generation": 29,
+            "raster_scale": 0.37037037037037035,
+            "revision": 17,
+            "scene_timing": {
+              "alloc_us": 55,
+              "backend": "Gpu",
+              "composite_us": 7300,
+              "convert_us": 0,
+              "decode_us": 461,
+              "effects_us": 0,
+              "eval_us": 72,
+              "fetch_only_us": 251,
+              "frame_total_us": 9914,
+              "grading_us": 0,
+              "graph_build_us": 21,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 1235,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 134,
+              "visible_clips": 1
+            },
+            "timeline_ms": 25933.333333333332
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": 43.572,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -13085,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 2712,
+            "frame_index": 778,
+            "generation": 29,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 65020116,
+            "present_start_us": 65017425,
+            "publication_age_us": 4167,
+            "revision": 17,
+            "ring_dropped_total": 0,
+            "ring_published_total": 1723,
+            "timeline_us": 25933333
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 59.421,
+          "fields": {
+            "frame_index": 779,
+            "generation": 29,
+            "revision": 17
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": 67.677,
+          "fields": {
+            "frame_index": 779,
+            "full_raster_qualification": false,
+            "generation": 29,
+            "raster_scale": 0.37037037037037035,
+            "revision": 17,
+            "scene_timing": {
+              "alloc_us": 115,
+              "backend": "Gpu",
+              "composite_us": 4730,
+              "convert_us": 0,
+              "decode_us": 630,
+              "effects_us": 0,
+              "eval_us": 567,
+              "fetch_only_us": 260,
+              "frame_total_us": 8158,
+              "grading_us": 0,
+              "graph_build_us": 35,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 1475,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 222,
+              "visible_clips": 1
+            },
+            "timeline_ms": 25966.666666666668
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": 72.332,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -13538,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 2582,
+            "frame_index": 779,
+            "generation": 29,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 65048885,
+            "present_start_us": 65046331,
+            "publication_age_us": 1837,
+            "revision": 17,
+            "ring_dropped_total": 0,
+            "ring_published_total": 1724,
+            "timeline_us": 25966667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 93.063,
+          "fields": {
+            "frame_index": 780,
+            "generation": 29,
+            "revision": 17
+          }
+        }
+      ]
+    },
+    {
+      "start_relative_ms": 60154.141,
+      "duration_ms": 0.0,
+      "frames": 1,
+      "overlapping_stages": [],
+      "nearest_resource_sample": {
+        "sample_delta_ms": 116.456,
+        "sample_span_ms": 862.429,
+        "commit_bytes": 16294412288.0,
+        "commit_limit": 21268520960.0,
+        "available_bytes": 1200324608.0,
+        "pages_input_sec": 597.4857535892309,
+        "disk_read_seconds": 0.00021264615384615384,
+        "disk_queue": 0.0,
+        "gpu_max_engine_util_by_type": {
+          "3d": 24.21,
+          "videoprocessing": 0.0,
+          "videodecode": 0.0,
+          "copy": 12.36,
+          "": 0.0,
+          "legacyoverlay": 0.0,
+          "gdi render": 0.0,
+          "security": 0.0,
+          "videoencode": 0.0,
+          "vr": 0.0
+        },
+        "ready_threads_sampled": 0,
+        "thread_sample_qpc_span": null
+      },
+      "nearby_preview_events": [
+        {
+          "event": "live_render",
+          "relative_ms": -99.81,
+          "fields": {
+            "frame_index": 788,
+            "full_raster_qualification": false,
+            "generation": 29,
+            "raster_scale": 0.37037037037037035,
+            "revision": 17,
+            "scene_timing": {
+              "alloc_us": 57,
+              "backend": "Gpu",
+              "composite_us": 5627,
+              "convert_us": 0,
+              "decode_us": 344,
+              "effects_us": 0,
+              "eval_us": 49,
+              "fetch_only_us": 162,
+              "frame_total_us": 7351,
+              "grading_us": 0,
+              "graph_build_us": 14,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 754,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 107,
+              "visible_clips": 1
+            },
+            "timeline_ms": 26266.666666666668
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": -98.363,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -13630,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 744,
+            "frame_index": 788,
+            "generation": 29,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 65347363,
+            "present_start_us": 65346638,
+            "publication_age_us": 428,
+            "revision": 17,
+            "ring_dropped_total": 0,
+            "ring_published_total": 1733,
+            "timeline_us": 26266667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": -71.939,
+          "fields": {
+            "frame_index": 789,
+            "generation": 29,
+            "revision": 17
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": -65.863,
+          "fields": {
+            "frame_index": 789,
+            "full_raster_qualification": false,
+            "generation": 29,
+            "raster_scale": 0.37037037037037035,
+            "revision": 17,
+            "scene_timing": {
+              "alloc_us": 40,
+              "backend": "Gpu",
+              "composite_us": 4624,
+              "convert_us": 0,
+              "decode_us": 261,
+              "effects_us": 0,
+              "eval_us": 46,
+              "fetch_only_us": 118,
+              "frame_total_us": 6015,
+              "grading_us": 0,
+              "graph_build_us": 13,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 693,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 87,
+              "visible_clips": 1
+            },
+            "timeline_ms": 26300.0
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": -59.288,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -13071,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 2086,
+            "frame_index": 789,
+            "generation": 29,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 65386437,
+            "present_start_us": 65384381,
+            "publication_age_us": 4369,
+            "revision": 17,
+            "ring_dropped_total": 0,
+            "ring_published_total": 1734,
+            "timeline_us": 26300000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": -39.84,
+          "fields": {
+            "frame_index": 790,
+            "generation": 29,
+            "revision": 17
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": -30.483,
+          "fields": {
+            "frame_index": 790,
+            "full_raster_qualification": false,
+            "generation": 29,
+            "raster_scale": 0.37037037037037035,
+            "revision": 17,
+            "scene_timing": {
+              "alloc_us": 371,
+              "backend": "Gpu",
+              "composite_us": 4978,
+              "convert_us": 0,
+              "decode_us": 1784,
+              "effects_us": 0,
+              "eval_us": 93,
+              "fetch_only_us": 229,
+              "frame_total_us": 9258,
+              "grading_us": 0,
+              "graph_build_us": 21,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 1609,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 1158,
+              "visible_clips": 1
+            },
+            "timeline_ms": 26333.333333333332
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": -23.685,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -13158,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 2989,
+            "frame_index": 790,
+            "generation": 29,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 65422023,
+            "present_start_us": 65419097,
+            "publication_age_us": 3638,
+            "revision": 17,
+            "ring_dropped_total": 0,
+            "ring_published_total": 1735,
+            "timeline_us": 26333333
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": -6.116,
+          "fields": {
+            "frame_index": 791,
+            "generation": 29,
+            "revision": 17
+          }
+        },
+        {
+          "event": "render_live_underrun",
+          "relative_ms": 0.0,
+          "fields": {
+            "count": 1,
+            "frame": 791,
+            "generation": 29,
+            "sequence": 18,
+            "stage": "composite",
+            "time_us": 26366667
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 27.071,
+          "fields": {
+            "frame_index": 792,
+            "generation": 29,
+            "revision": 17
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": 38.721,
+          "fields": {
+            "frame_index": 792,
+            "full_raster_qualification": false,
+            "generation": 29,
+            "raster_scale": 0.37037037037037035,
+            "revision": 17,
+            "scene_timing": {
+              "alloc_us": 41,
+              "backend": "Gpu",
+              "composite_us": 6702,
+              "convert_us": 0,
+              "decode_us": 296,
+              "effects_us": 0,
+              "eval_us": 58,
+              "fetch_only_us": 146,
+              "frame_total_us": 11503,
+              "grading_us": 0,
+              "graph_build_us": 17,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 2948,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 90,
+              "visible_clips": 1
+            },
+            "timeline_ms": 26400.0
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": 43.192,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -13332,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 2584,
+            "frame_index": 792,
+            "generation": 29,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 65488907,
+            "present_start_us": 65486362,
+            "publication_age_us": 1701,
+            "revision": 17,
+            "ring_dropped_total": 0,
+            "ring_published_total": 1736,
+            "timeline_us": 26400000
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 60.576,
+          "fields": {
+            "frame_index": 793,
+            "generation": 29,
+            "revision": 17
+          }
+        },
+        {
+          "event": "live_render",
+          "relative_ms": 67.913,
+          "fields": {
+            "frame_index": 793,
+            "full_raster_qualification": false,
+            "generation": 29,
+            "raster_scale": 0.37037037037037035,
+            "revision": 17,
+            "scene_timing": {
+              "alloc_us": 49,
+              "backend": "Gpu",
+              "composite_us": 5608,
+              "convert_us": 0,
+              "decode_us": 347,
+              "effects_us": 0,
+              "eval_us": 66,
+              "fetch_only_us": 174,
+              "frame_total_us": 7279,
+              "grading_us": 0,
+              "graph_build_us": 22,
+              "internal_height": 400,
+              "internal_width": 711,
+              "other_us": 788,
+              "output_height": 400,
+              "output_width": 711,
+              "project_to_state_us": 0,
+              "readback_us": 0,
+              "rendered_clips": 1,
+              "scale_us": 0,
+              "submit_us": 0,
+              "transition_us": 0,
+              "upload_us": 103,
+              "visible_clips": 1
+            },
+            "timeline_ms": 26433.333333333332
+          }
+        },
+        {
+          "event": "live_present",
+          "relative_ms": 72.599,
+          "fields": {
+            "audio_clock_master": true,
+            "audio_drift_us": -13224,
+            "audio_drift_valid": true,
+            "decision": "Present",
+            "elapsed_us": 3085,
+            "frame_index": 793,
+            "generation": 29,
+            "outcome": "Ok(Presented)",
+            "present_end_us": 65518325,
+            "present_start_us": 65515262,
+            "publication_age_us": 1442,
+            "revision": 17,
+            "ring_dropped_total": 0,
+            "ring_published_total": 1737,
+            "timeline_us": 26433333
+          }
+        },
+        {
+          "event": "render_scheduled",
+          "relative_ms": 94.326,
+          "fields": {
+            "frame_index": 794,
+            "generation": 29,
+            "revision": 17
+          }
+        }
+      ]
+    }
+  ],
+  "largest_burst_timelines": [
+    {
+      "start_relative_ms": 75.572,
+      "frames": 28,
+      "duration_ms": 896.992,
+      "pipeline_events": [],
+      "resource_sample": {
+        "sample_delta_ms": 135.435,
+        "sample_span_ms": 2302.025,
+        "commit_bytes": 16018141184.0,
+        "commit_limit": 21268520960.0,
+        "available_bytes": 1291468800.0,
+        "pages_input_sec": 44.31171019361647,
+        "disk_read_seconds": 0.00028373333333333336,
+        "disk_queue": 0.0,
+        "gpu_max_engine_util_by_type": {
+          "3d": 16.14,
+          "videoprocessing": 0.0,
+          "videodecode": 0.0,
+          "copy": 0.89,
+          "": 0.0,
+          "legacyoverlay": 0.0,
+          "gdi render": 0.0,
+          "security": 0.0,
+          "videoencode": 0.0,
+          "vr": 0.0
+        },
+        "ready_threads_sampled": 0,
+        "thread_sample_qpc_span": [
+          234234072638,
+          234235644703
+        ]
+      }
+    },
+    {
+      "start_relative_ms": 36146.403,
+      "frames": 2,
+      "duration_ms": 33.296,
+      "pipeline_events": [],
+      "resource_sample": {
+        "sample_delta_ms": 985.722,
+        "sample_span_ms": 970.065,
+        "commit_bytes": 16306151424.0,
+        "commit_limit": 21268520960.0,
+        "available_bytes": 1155821568.0,
+        "pages_input_sec": 19.548226968705492,
+        "disk_read_seconds": 0.00030625555555555557,
+        "disk_queue": 0.0,
+        "gpu_max_engine_util_by_type": {
+          "3d": 42.06,
+          "videoprocessing": 0.0,
+          "videodecode": 0.0,
+          "copy": 12.75,
+          "": 0.0,
+          "legacyoverlay": 0.0,
+          "gdi render": 0.0,
+          "security": 0.0,
+          "videoencode": 0.0,
+          "vr": 0.0
+        },
+        "ready_threads_sampled": 0,
+        "thread_sample_qpc_span": null
+      }
+    },
+    {
+      "start_relative_ms": 6250.537,
+      "frames": 1,
+      "duration_ms": 0.0,
+      "pipeline_events": [],
+      "resource_sample": {
+        "sample_delta_ms": 422.698,
+        "sample_span_ms": 2156.833,
+        "commit_bytes": 16241459200.0,
+        "commit_limit": 21268520960.0,
+        "available_bytes": 1248174080.0,
+        "pages_input_sec": 11.259557429020806,
+        "disk_read_seconds": 0.0,
+        "disk_queue": 0.0,
+        "gpu_max_engine_util_by_type": {
+          "3d": 25.5,
+          "videoprocessing": 0.0,
+          "videodecode": 0.0,
+          "copy": 12.38,
+          "": 0.0,
+          "legacyoverlay": 0.0,
+          "gdi render": 0.0,
+          "security": 0.0,
+          "videoencode": 0.0,
+          "vr": 0.0
+        },
+        "ready_threads_sampled": 0,
+        "thread_sample_qpc_span": [
+          234240734077,
+          234241959681
+        ]
+      }
+    },
+    {
+      "start_relative_ms": 16598.707,
+      "frames": 1,
+      "duration_ms": 0.0,
+      "pipeline_events": [],
+      "resource_sample": {
+        "sample_delta_ms": 407.209,
+        "sample_span_ms": 1062.259,
+        "commit_bytes": 16365879296.0,
+        "commit_limit": 21268520960.0,
+        "available_bytes": 1170292736.0,
+        "pages_input_sec": 21.685344126001542,
+        "disk_read_seconds": 0.000372175,
+        "disk_queue": 0.0,
+        "gpu_max_engine_util_by_type": {
+          "3d": 28.69,
+          "videoprocessing": 0.0,
+          "videodecode": 0.0,
+          "copy": 12.58,
+          "": 0.0,
+          "legacyoverlay": 0.0,
+          "gdi render": 0.0,
+          "security": 0.0,
+          "videoencode": 0.0,
+          "vr": 0.0
+        },
+        "ready_threads_sampled": 0,
+        "thread_sample_qpc_span": null
+      }
+    },
+    {
+      "start_relative_ms": 29748.8,
+      "frames": 1,
+      "duration_ms": 0.0,
+      "pipeline_events": [],
+      "resource_sample": {
+        "sample_delta_ms": -658.726,
+        "sample_span_ms": 881.543,
+        "commit_bytes": 16358412288.0,
+        "commit_limit": 21268520960.0,
+        "available_bytes": 1129521152.0,
+        "pages_input_sec": 6.092760836708184,
+        "disk_read_seconds": 0.0,
+        "disk_queue": 0.0,
+        "gpu_max_engine_util_by_type": {
+          "3d": 28.63,
+          "videoprocessing": 0.0,
+          "videodecode": 0.0,
+          "copy": 12.57,
+          "": 0.0,
+          "legacyoverlay": 0.0,
+          "gdi render": 0.0,
+          "security": 0.0,
+          "videoencode": 0.0,
+          "vr": 0.0
+        },
+        "ready_threads_sampled": 0,
+        "thread_sample_qpc_span": null
+      }
+    }
+  ],
+  "limitations": [
+    "Resource counters are sampled and can miss short bursts.",
+    "Thread state is a snapshot, not cumulative ready time. WPR was unavailable.",
+    "Replay runs add a separate load to legacy playback and do not exactly reproduce the native worker lifecycle.",
+    "Nearby resource samples do not establish causation."
+  ]
+}
