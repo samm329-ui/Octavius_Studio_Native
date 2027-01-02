@@ -1,0 +1,133 @@
+{
+  "mono": {
+    "exit": 0,
+    "warnings": 0,
+    "channels": 1,
+    "sample_rate": 48000,
+    "samples": 12000,
+    "start_ms": 125.0,
+    "max_sample_error": 0.0,
+    "correct_length": true,
+    "channel_order_correct": true
+  },
+  "stereo": {
+    "exit": 0,
+    "warnings": 0,
+    "channels": 2,
+    "sample_rate": 48000,
+    "samples": 24000,
+    "start_ms": 125.0,
+    "max_sample_error": 0.0,
+    "correct_length": true,
+    "channel_order_correct": true
+  },
+  "5.1-back": {
+    "exit": 0,
+    "warnings": 0,
+    "channels": 6,
+    "sample_rate": 48000,
+    "samples": 72000,
+    "start_ms": 125.0,
+    "max_sample_error": 0.0,
+    "correct_length": true,
+    "channel_order_correct": true
+  },
+  "5.1-back-aac": {
+    "exit": 0,
+    "warnings": 1,
+    "channels": 6,
+    "sample_rate": 48000,
+    "samples": 72000,
+    "start_ms": 125.0,
+    "reference_offset_samples": 0,
+    "reference_rms_per_channel": [
+      0.0007248693636667768,
+      0.001016513225853168,
+      0.0013155420401595994,
+      8.812912684828338e-06,
+      0.0019922519568689708,
+      0.0023452627675593593
+    ]
+  },
+  "5.1-side": {
+    "exit": 0,
+    "warnings": 0,
+    "channels": 6,
+    "sample_rate": 48000,
+    "samples": 72000,
+    "start_ms": 125.0,
+    "max_sample_error": 0.0,
+    "correct_length": true,
+    "channel_order_correct": true
+  },
+  "5.1-side-aac": {
+    "exit": 0,
+    "warnings": 1,
+    "channels": 6,
+    "sample_rate": 48000,
+    "samples": 72000,
+    "start_ms": 125.0,
+    "reference_offset_samples": 0,
+    "reference_rms_per_channel": [
+      0.0007248693636667768,
+      0.001016513225853168,
+      0.0013155420401595994,
+      8.812912684828338e-06,
+      0.0019922519568689708,
+      0.0023452627675593593
+    ]
+  },
+  "unpositioned-6": {
+    "exit": 0,
+    "warnings": 0,
+    "channels": 6,
+    "sample_rate": 48000,
+    "samples": 72000,
+    "start_ms": 125.0,
+    "max_sample_error": 0.0,
+    "correct_length": true,
+    "channel_order_correct": true
+  },
+  "audio-1.m4a": {
+    "exit": 0,
+    "warnings": 0,
+    "channels": 1,
+    "sample_rate": 44100,
+    "samples": 11025,
+    "start_ms": 125.01133786848072,
+    "reference_offset_samples": -401,
+    "reference_rms_per_channel": [
+      0.0009691781888191588
+    ]
+  },
+  "audio-2.m4a": {
+    "exit": 0,
+    "warnings": 0,
+    "channels": 2,
+    "sample_rate": 48000,
+    "samples": 24000,
+    "start_ms": 125.0,
+    "reference_offset_samples": 0,
+    "reference_rms_per_channel": [
+      0.0004783559122704849,
+      0.00047836666824083764
+    ]
+  },
+  "audio-3.m4a": {
+    "exit": 0,
+    "warnings": 1,
+    "channels": 6,
+    "sample_rate": 48000,
+    "samples": 72000,
+    "start_ms": 125.0,
+    "reference_offset_samples": 0,
+    "reference_rms_per_channel": [
+      0.0,
+      0.0,
+      0.0009864571326906703,
+      0.0,
+      0.0,
+      0.0
+    ]
+  }
+}
