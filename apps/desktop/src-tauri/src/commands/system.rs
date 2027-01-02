@@ -291,12 +291,25 @@ pub(crate) fn octavius_perf_snapshot(state: State<'_, AppState>) -> std::collect
         ("audio.win_budget_bytes", audio_win_budget_bytes),
         ("audio.win_evictions", audio_win_evictions),
     ];
+    // Snapshot device-side counters for qualification. Latency is measured
+    // from Play to the first nonzero software callback when the preview
+    // diagnostics probe is enabled. It excludes hardware/acoustic latency.
+    let audio_device = state.audio_session.lock().as_ref().map(|s| s.stream_stats());
+    let device_gauges = [
+        ("audio.output_underrun_frames", audio_device.as_ref().map_or(0, |s| s.underruns)),
+        ("audio.device_callbacks", audio_device.as_ref().map_or(0, |s| s.device_callback_count)),
+        ("audio.device_callbacks_over_budget", audio_device.as_ref().map_or(0, |s| s.device_callback_over_budget)),
+        ("audio.first_nonzero_valid", u64::from(audio_device.as_ref().and_then(|s| s.first_nonzero_latency_ns).is_some())),
+        ("audio.first_nonzero_ns", audio_device.as_ref().and_then(|s| s.first_nonzero_latency_ns).unwrap_or(0)),
+        ("audio.live_latency_frames", audio_device.as_ref().map_or(0, |s| s.live_latency_frames)),
+    ];
     state
         .perf
         .last_us
         .lock()
         .iter()
         .map(|(k, v)| ((*k).to_string(), *v))
+        .chain(device_gauges.into_iter().map(|(k, v)| (k.to_string(), v)))
         .chain(
             state
                 .perf
