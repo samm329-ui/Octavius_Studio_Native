@@ -1,0 +1,2690 @@
+[
+  {
+    "case": "32000-aac-continuous",
+    "metadata": {
+      "rate": 32000,
+      "channels": 1,
+      "matroska_audio_tracks": [
+        {
+          "number": 1,
+          "codec": "A_AAC",
+          "codec_delay_ns": 32000000,
+          "codec_private_hex": "128856e500"
+        }
+      ],
+      "time_base": "1/1000",
+      "initial_padding": 1024,
+      "trailing_padding": null,
+      "first_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": -32,
+        "pts_time": "-0.032000",
+        "dts": -32,
+        "dts_time": "-0.032000",
+        "size": "534",
+        "pos": "540",
+        "flags": "K__",
+        "side_data_list": [
+          {
+            "side_data_type": "Skip Samples",
+            "skip_samples": 1024,
+            "discard_padding": 0,
+            "skip_reason": 0,
+            "discard_reason": 0
+          }
+        ]
+      },
+      "last_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 125984,
+        "pts_time": "125.984000",
+        "dts": 125984,
+        "dts_time": "125.984000",
+        "duration": 32,
+        "duration_time": "0.032000",
+        "size": "162",
+        "pos": "1475506",
+        "flags": "K__"
+      },
+      "jumps": []
+    },
+    "windows": [
+      {
+        "ms": 0,
+        "ok": true,
+        "elapsed_ms": 1506.8186999997124,
+        "start_ms": 0.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999938811375,
+        "rms_error": 1.6904048512996527e-05,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 4000,
+        "ok": true,
+        "elapsed_ms": 12.293400010094047,
+        "start_ms": 4000.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983767406,
+        "rms_error": 8.710661244092076e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 16.04560000123456,
+        "start_ms": 19900.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983325848,
+        "rms_error": 8.855486881724366e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 20500,
+        "ok": true,
+        "elapsed_ms": 16.20569999795407,
+        "start_ms": 20500.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983666851,
+        "rms_error": 8.754304453311143e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 21200,
+        "ok": true,
+        "elapsed_ms": 8.889400021871552,
+        "start_ms": 21200.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983281804,
+        "rms_error": 8.851533179961698e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 59900,
+        "ok": true,
+        "elapsed_ms": 14.32849999400787,
+        "start_ms": 59900.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983436278,
+        "rms_error": 8.807604719253864e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 60500,
+        "ok": true,
+        "elapsed_ms": 15.648400003556162,
+        "start_ms": 60500.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983505079,
+        "rms_error": 8.814994908703156e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 62200,
+        "ok": true,
+        "elapsed_ms": 11.319099983666092,
+        "start_ms": 62200.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.999999998333271,
+        "rms_error": 8.782941254799038e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 99900,
+        "ok": true,
+        "elapsed_ms": 13.973499997518957,
+        "start_ms": 99900.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999982853729,
+        "rms_error": 8.81700089963741e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 100200,
+        "ok": true,
+        "elapsed_ms": 15.987699996912852,
+        "start_ms": 100200.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999982577571,
+        "rms_error": 8.91120369014795e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 101000,
+        "ok": true,
+        "elapsed_ms": 8.198900002753362,
+        "start_ms": 101000.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983581487,
+        "rms_error": 8.771392622158761e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 120000,
+        "ok": true,
+        "elapsed_ms": 14.97610000660643,
+        "start_ms": 120000.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999982741774,
+        "rms_error": 8.860937230047867e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 14.20859998324886,
+        "start_ms": 19900.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983325848,
+        "rms_error": 8.855486881724366e-06,
+        "best_local_offset_samples": 0
+      }
+    ]
+  },
+  {
+    "case": "32000-aac-gaps",
+    "metadata": {
+      "rate": 32000,
+      "channels": 1,
+      "matroska_audio_tracks": [
+        {
+          "number": 1,
+          "codec": "A_AAC",
+          "codec_delay_ns": 32000000,
+          "codec_private_hex": "128856e500"
+        }
+      ],
+      "time_base": "1/1000",
+      "initial_padding": 1024,
+      "trailing_padding": null,
+      "first_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": -32,
+        "pts_time": "-0.032000",
+        "dts": -32,
+        "dts_time": "-0.032000",
+        "size": "534",
+        "pos": "540",
+        "flags": "K__",
+        "side_data_list": [
+          {
+            "side_data_type": "Skip Samples",
+            "skip_samples": 1024,
+            "discard_padding": 0,
+            "skip_reason": 0,
+            "discard_reason": 0
+          }
+        ]
+      },
+      "last_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 125984,
+        "pts_time": "125.984000",
+        "dts": 125984,
+        "dts_time": "125.984000",
+        "duration": 32,
+        "duration_time": "0.032000",
+        "size": "162",
+        "pos": "1434780",
+        "flags": "K__"
+      },
+      "jumps": [
+        {
+          "before": {
+            "pts": 19968,
+            "dts": 19968,
+            "pts_time": "19.968000"
+          },
+          "after": {
+            "pts": 21024,
+            "dts": 21024,
+            "pts_time": "21.024000"
+          }
+        },
+        {
+          "before": {
+            "pts": 59968,
+            "dts": 59968,
+            "pts_time": "59.968000"
+          },
+          "after": {
+            "pts": 62016,
+            "dts": 62016,
+            "pts_time": "62.016000"
+          }
+        },
+        {
+          "before": {
+            "pts": 99968,
+            "dts": 99968,
+            "pts_time": "99.968000"
+          },
+          "after": {
+            "pts": 100512,
+            "dts": 100512,
+            "pts_time": "100.512000"
+          }
+        }
+      ]
+    },
+    "windows": [
+      {
+        "ms": 0,
+        "ok": true,
+        "elapsed_ms": 10.582199989585206,
+        "start_ms": 0.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999938811375,
+        "rms_error": 1.6904048512996527e-05,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 4000,
+        "ok": true,
+        "elapsed_ms": 11.451500002294779,
+        "start_ms": 4000.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983767406,
+        "rms_error": 8.710661244092076e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 12.301099981414154,
+        "start_ms": 19900.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.99999999825935,
+        "rms_error": 5.726407819052863e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 20500,
+        "ok": true,
+        "elapsed_ms": 12.451000016881153,
+        "start_ms": 20500.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": null,
+        "rms_error": 0.0,
+        "best_local_offset_samples": null
+      },
+      {
+        "ms": 21200,
+        "ok": true,
+        "elapsed_ms": 5.890100001124665,
+        "start_ms": 21200.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983282579,
+        "rms_error": 8.851488381349995e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 59900,
+        "ok": true,
+        "elapsed_ms": 13.323800027137622,
+        "start_ms": 59900.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983437736,
+        "rms_error": 5.570170347261949e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 60500,
+        "ok": true,
+        "elapsed_ms": 13.470600009895861,
+        "start_ms": 60500.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": null,
+        "rms_error": 0.0,
+        "best_local_offset_samples": null
+      },
+      {
+        "ms": 62200,
+        "ok": true,
+        "elapsed_ms": 6.373600015649572,
+        "start_ms": 62200.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.999999998333265,
+        "rms_error": 8.782956987926063e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 99900,
+        "ok": true,
+        "elapsed_ms": 13.256399979582056,
+        "start_ms": 99900.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999982823666,
+        "rms_error": 5.567644246171234e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 100200,
+        "ok": true,
+        "elapsed_ms": 12.661099986871704,
+        "start_ms": 100200.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": null,
+        "rms_error": 0.0,
+        "best_local_offset_samples": null
+      },
+      {
+        "ms": 101000,
+        "ok": true,
+        "elapsed_ms": 8.38879999355413,
+        "start_ms": 101000.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983585386,
+        "rms_error": 8.770576113925552e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 120000,
+        "ok": true,
+        "elapsed_ms": 15.546000009635463,
+        "start_ms": 120000.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999982741458,
+        "rms_error": 8.861178294412795e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 13.214099977631122,
+        "start_ms": 19900.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.99999999825935,
+        "rms_error": 5.726407819052863e-06,
+        "best_local_offset_samples": 0
+      }
+    ]
+  },
+  {
+    "case": "32000-aac_mf-continuous",
+    "metadata": {
+      "rate": 32000,
+      "channels": 1,
+      "matroska_audio_tracks": [
+        {
+          "number": 1,
+          "codec": "A_AAC",
+          "codec_delay_ns": 0,
+          "codec_private_hex": "1288"
+        }
+      ],
+      "time_base": "1/1000",
+      "initial_padding": 0,
+      "trailing_padding": null,
+      "first_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "size": "562",
+        "pos": "533",
+        "flags": "K__"
+      },
+      "last_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 125984,
+        "pts_time": "125.984000",
+        "dts": 125984,
+        "dts_time": "125.984000",
+        "duration": 32,
+        "duration_time": "0.032000",
+        "size": "453",
+        "pos": "2044390",
+        "flags": "K__"
+      },
+      "jumps": []
+    },
+    "windows": [
+      {
+        "ms": 0,
+        "ok": true,
+        "elapsed_ms": 8.264900010544807,
+        "start_ms": 0.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9997294667499836,
+        "rms_error": 0.0034372641100179776,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 4000,
+        "ok": true,
+        "elapsed_ms": 10.847300000023097,
+        "start_ms": 4000.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983423428,
+        "rms_error": 8.801364306966634e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 11.893599992617965,
+        "start_ms": 19900.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983333174,
+        "rms_error": 8.857592995776071e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 20500,
+        "ok": true,
+        "elapsed_ms": 12.901200010674074,
+        "start_ms": 20500.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983350377,
+        "rms_error": 8.842348154571715e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 21200,
+        "ok": true,
+        "elapsed_ms": 6.6648999927565455,
+        "start_ms": 21200.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983175378,
+        "rms_error": 8.860605692292677e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 59900,
+        "ok": true,
+        "elapsed_ms": 11.646599974483252,
+        "start_ms": 59900.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983416281,
+        "rms_error": 8.826780476620342e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 60500,
+        "ok": true,
+        "elapsed_ms": 13.145900011295453,
+        "start_ms": 60500.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983304271,
+        "rms_error": 8.85485013301587e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 62200,
+        "ok": true,
+        "elapsed_ms": 8.782199991401285,
+        "start_ms": 62200.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983052472,
+        "rms_error": 8.842713386058464e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 99900,
+        "ok": true,
+        "elapsed_ms": 12.633299978915602,
+        "start_ms": 99900.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983080723,
+        "rms_error": 8.75481449405066e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 100200,
+        "ok": true,
+        "elapsed_ms": 12.690900010056794,
+        "start_ms": 100200.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.999999998291796,
+        "rms_error": 8.82335799024476e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 101000,
+        "ok": true,
+        "elapsed_ms": 6.352800002787262,
+        "start_ms": 101000.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983398437,
+        "rms_error": 8.816192411089332e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 120000,
+        "ok": true,
+        "elapsed_ms": 12.048999982653186,
+        "start_ms": 120000.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999982636851,
+        "rms_error": 8.881581276186718e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 11.586899985559285,
+        "start_ms": 19900.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983333174,
+        "rms_error": 8.857592995776071e-06,
+        "best_local_offset_samples": 0
+      }
+    ]
+  },
+  {
+    "case": "32000-aac_mf-gaps",
+    "metadata": {
+      "rate": 32000,
+      "channels": 1,
+      "matroska_audio_tracks": [
+        {
+          "number": 1,
+          "codec": "A_AAC",
+          "codec_delay_ns": 0,
+          "codec_private_hex": "1288"
+        }
+      ],
+      "time_base": "1/1000",
+      "initial_padding": 0,
+      "trailing_padding": null,
+      "first_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "size": "562",
+        "pos": "533",
+        "flags": "K__"
+      },
+      "last_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 125984,
+        "pts_time": "125.984000",
+        "dts": 125984,
+        "dts_time": "125.984000",
+        "duration": 32,
+        "duration_time": "0.032000",
+        "size": "453",
+        "pos": "1986781",
+        "flags": "K__"
+      },
+      "jumps": [
+        {
+          "before": {
+            "pts": 19968,
+            "dts": 19968,
+            "pts_time": "19.968000"
+          },
+          "after": {
+            "pts": 21024,
+            "dts": 21024,
+            "pts_time": "21.024000"
+          }
+        },
+        {
+          "before": {
+            "pts": 59968,
+            "dts": 59968,
+            "pts_time": "59.968000"
+          },
+          "after": {
+            "pts": 62016,
+            "dts": 62016,
+            "pts_time": "62.016000"
+          }
+        },
+        {
+          "before": {
+            "pts": 99968,
+            "dts": 99968,
+            "pts_time": "99.968000"
+          },
+          "after": {
+            "pts": 100512,
+            "dts": 100512,
+            "pts_time": "100.512000"
+          }
+        }
+      ]
+    },
+    "windows": [
+      {
+        "ms": 0,
+        "ok": true,
+        "elapsed_ms": 8.266599994385615,
+        "start_ms": 0.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9997294667499836,
+        "rms_error": 0.0034372641100179776,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 4000,
+        "ok": true,
+        "elapsed_ms": 11.165100004291162,
+        "start_ms": 4000.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983423428,
+        "rms_error": 8.801364306966634e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 12.105900008464232,
+        "start_ms": 19900.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983585011,
+        "rms_error": 5.552317558300913e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 20500,
+        "ok": true,
+        "elapsed_ms": 11.215500009711832,
+        "start_ms": 20500.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": null,
+        "rms_error": 0.0,
+        "best_local_offset_samples": null
+      },
+      {
+        "ms": 21200,
+        "ok": true,
+        "elapsed_ms": 6.4660000207368284,
+        "start_ms": 21200.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.999999998321966,
+        "rms_error": 8.848443114150723e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 59900,
+        "ok": true,
+        "elapsed_ms": 12.094599980628118,
+        "start_ms": 59900.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983246597,
+        "rms_error": 5.604395170505546e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 60500,
+        "ok": true,
+        "elapsed_ms": 12.004999996861443,
+        "start_ms": 60500.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": null,
+        "rms_error": 0.0,
+        "best_local_offset_samples": null
+      },
+      {
+        "ms": 62200,
+        "ok": true,
+        "elapsed_ms": 5.951500002993271,
+        "start_ms": 62200.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.999999998313359,
+        "rms_error": 8.823186394525293e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 99900,
+        "ok": true,
+        "elapsed_ms": 11.84250001097098,
+        "start_ms": 99900.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983166701,
+        "rms_error": 5.5082104717164616e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 100200,
+        "ok": true,
+        "elapsed_ms": 12.987900001462549,
+        "start_ms": 100200.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": null,
+        "rms_error": 0.0,
+        "best_local_offset_samples": null
+      },
+      {
+        "ms": 101000,
+        "ok": true,
+        "elapsed_ms": 5.971600010525435,
+        "start_ms": 101000.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983464187,
+        "rms_error": 8.803226103559888e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 120000,
+        "ok": true,
+        "elapsed_ms": 14.688299997942522,
+        "start_ms": 120000.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999982630241,
+        "rms_error": 8.883258714095772e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 13.07670000824146,
+        "start_ms": 19900.0,
+        "error": null,
+        "passed": true,
+        "samples": 8000,
+        "correlation": 0.9999999983585011,
+        "rms_error": 5.552317558300913e-06,
+        "best_local_offset_samples": 0
+      }
+    ]
+  },
+  {
+    "case": "44100-aac-continuous",
+    "metadata": {
+      "rate": 44100,
+      "channels": 1,
+      "matroska_audio_tracks": [
+        {
+          "number": 1,
+          "codec": "A_AAC",
+          "codec_delay_ns": 23219955,
+          "codec_private_hex": "120856e500"
+        }
+      ],
+      "time_base": "1/1000",
+      "initial_padding": 1024,
+      "trailing_padding": null,
+      "first_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": -23,
+        "pts_time": "-0.023000",
+        "dts": -23,
+        "dts_time": "-0.023000",
+        "size": "473",
+        "pos": "540",
+        "flags": "K__",
+        "side_data_list": [
+          {
+            "side_data_type": "Skip Samples",
+            "skip_samples": 1024,
+            "discard_padding": 0,
+            "skip_reason": 0,
+            "discard_reason": 0
+          }
+        ]
+      },
+      "last_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 125991,
+        "pts_time": "125.991000",
+        "dts": 125991,
+        "dts_time": "125.991000",
+        "duration": 23,
+        "duration_time": "0.023000",
+        "size": "5",
+        "pos": "2018757",
+        "flags": "K__"
+      },
+      "jumps": []
+    },
+    "windows": [
+      {
+        "ms": 0,
+        "ok": true,
+        "elapsed_ms": 9.96080000186339,
+        "start_ms": 0.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999905332093,
+        "rms_error": 2.106674310283727e-05,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 4000,
+        "ok": true,
+        "elapsed_ms": 11.749900004360825,
+        "start_ms": 3999.999999648526,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983385107,
+        "rms_error": 8.809755341365494e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 13.643300015246496,
+        "start_ms": 19899.999999648524,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983597032,
+        "rms_error": 8.77966246918502e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 20500,
+        "ok": true,
+        "elapsed_ms": 17.74799998383969,
+        "start_ms": 20499.999999648524,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983566208,
+        "rms_error": 8.779670894046094e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 21200,
+        "ok": true,
+        "elapsed_ms": 8.021199988434091,
+        "start_ms": 21199.999999648524,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983506442,
+        "rms_error": 8.787144896266246e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 59900,
+        "ok": true,
+        "elapsed_ms": 17.2811999800615,
+        "start_ms": 59899.99999964853,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983368081,
+        "rms_error": 8.826941396295693e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 60500,
+        "ok": true,
+        "elapsed_ms": 19.456800015177578,
+        "start_ms": 60499.99999964853,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983562566,
+        "rms_error": 8.800300803506973e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 62200,
+        "ok": true,
+        "elapsed_ms": 11.640099983196706,
+        "start_ms": 62199.99999964853,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983451405,
+        "rms_error": 8.748897794019676e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 99900,
+        "ok": true,
+        "elapsed_ms": 18.901199975516647,
+        "start_ms": 99899.99999964853,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999982898514,
+        "rms_error": 8.808500356822445e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 100200,
+        "ok": true,
+        "elapsed_ms": 19.14849999593571,
+        "start_ms": 100199.99999964853,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.999999998311288,
+        "rms_error": 8.770191348638819e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 101000,
+        "ok": true,
+        "elapsed_ms": 9.693099971627817,
+        "start_ms": 100999.99999964853,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983648385,
+        "rms_error": 8.751038121021901e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 120000,
+        "ok": true,
+        "elapsed_ms": 18.06349999969825,
+        "start_ms": 119999.99999964853,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999982932026,
+        "rms_error": 8.814218611026904e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 17.495800013421103,
+        "start_ms": 19899.999999648524,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983597032,
+        "rms_error": 8.77966246918502e-06,
+        "best_local_offset_samples": 0
+      }
+    ]
+  },
+  {
+    "case": "44100-aac-gaps",
+    "metadata": {
+      "rate": 44100,
+      "channels": 1,
+      "matroska_audio_tracks": [
+        {
+          "number": 1,
+          "codec": "A_AAC",
+          "codec_delay_ns": 23219955,
+          "codec_private_hex": "120856e500"
+        }
+      ],
+      "time_base": "1/1000",
+      "initial_padding": 1024,
+      "trailing_padding": null,
+      "first_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": -23,
+        "pts_time": "-0.023000",
+        "dts": -23,
+        "dts_time": "-0.023000",
+        "size": "473",
+        "pos": "540",
+        "flags": "K__",
+        "side_data_list": [
+          {
+            "side_data_type": "Skip Samples",
+            "skip_samples": 1024,
+            "discard_padding": 0,
+            "skip_reason": 0,
+            "discard_reason": 0
+          }
+        ]
+      },
+      "last_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 125991,
+        "pts_time": "125.991000",
+        "dts": 125991,
+        "dts_time": "125.991000",
+        "duration": 23,
+        "duration_time": "0.023000",
+        "size": "5",
+        "pos": "1966609",
+        "flags": "K__"
+      },
+      "jumps": [
+        {
+          "before": {
+            "pts": 19992,
+            "dts": 19992,
+            "pts_time": "19.992000"
+          },
+          "after": {
+            "pts": 21014,
+            "dts": 21014,
+            "pts_time": "21.014000"
+          }
+        },
+        {
+          "before": {
+            "pts": 59977,
+            "dts": 59977,
+            "pts_time": "59.977000"
+          },
+          "after": {
+            "pts": 62020,
+            "dts": 62020,
+            "pts_time": "62.020000"
+          }
+        },
+        {
+          "before": {
+            "pts": 99985,
+            "dts": 99985,
+            "pts_time": "99.985000"
+          },
+          "after": {
+            "pts": 100519,
+            "dts": 100519,
+            "pts_time": "100.519000"
+          }
+        }
+      ]
+    },
+    "windows": [
+      {
+        "ms": 0,
+        "ok": true,
+        "elapsed_ms": 9.592899994459003,
+        "start_ms": 0.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999905332093,
+        "rms_error": 2.106674310283727e-05,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 4000,
+        "ok": true,
+        "elapsed_ms": 12.208100000862032,
+        "start_ms": 3999.999999648526,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983385107,
+        "rms_error": 8.809755341365494e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 12.697500002104789,
+        "start_ms": 19899.999999648524,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.999999998382427,
+        "rms_error": 5.938344504640771e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 20500,
+        "ok": true,
+        "elapsed_ms": 13.568000023951754,
+        "start_ms": 20499.999999648524,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": null,
+        "rms_error": 0.0,
+        "best_local_offset_samples": null
+      },
+      {
+        "ms": 21200,
+        "ok": true,
+        "elapsed_ms": 5.461699998704717,
+        "start_ms": 21199.999999648524,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983507536,
+        "rms_error": 8.786215255724708e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 59900,
+        "ok": true,
+        "elapsed_ms": 13.217899977462366,
+        "start_ms": 59899.99999964853,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983449308,
+        "rms_error": 5.578142361676148e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 60500,
+        "ok": true,
+        "elapsed_ms": 13.766899995971471,
+        "start_ms": 60499.99999964853,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": null,
+        "rms_error": 0.0,
+        "best_local_offset_samples": null
+      },
+      {
+        "ms": 62200,
+        "ok": true,
+        "elapsed_ms": 6.090299983043224,
+        "start_ms": 62199.99999964853,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983404083,
+        "rms_error": 8.751556934195618e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 99900,
+        "ok": true,
+        "elapsed_ms": 14.64280000072904,
+        "start_ms": 99899.99999964853,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.999999998379963,
+        "rms_error": 5.77613398904201e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 100200,
+        "ok": true,
+        "elapsed_ms": 13.672400003997609,
+        "start_ms": 100199.99999964853,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": null,
+        "rms_error": 0.0,
+        "best_local_offset_samples": null
+      },
+      {
+        "ms": 101000,
+        "ok": true,
+        "elapsed_ms": 6.824599986430258,
+        "start_ms": 100999.99999964853,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983616379,
+        "rms_error": 8.753853674185143e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 120000,
+        "ok": true,
+        "elapsed_ms": 13.641700003063306,
+        "start_ms": 119999.99999964853,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.999999998291173,
+        "rms_error": 8.81824547082398e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 14.841700001852587,
+        "start_ms": 19899.999999648524,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.999999998382427,
+        "rms_error": 5.938344504640771e-06,
+        "best_local_offset_samples": 0
+      }
+    ]
+  },
+  {
+    "case": "44100-aac_mf-continuous",
+    "metadata": {
+      "rate": 44100,
+      "channels": 1,
+      "matroska_audio_tracks": [
+        {
+          "number": 1,
+          "codec": "A_AAC",
+          "codec_delay_ns": 0,
+          "codec_private_hex": "1208"
+        }
+      ],
+      "time_base": "1/1000",
+      "initial_padding": 0,
+      "trailing_padding": null,
+      "first_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "size": "578",
+        "pos": "533",
+        "flags": "K__"
+      },
+      "last_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 125991,
+        "pts_time": "125.991000",
+        "dts": 125991,
+        "dts_time": "125.991000",
+        "duration": 23,
+        "duration_time": "0.023000",
+        "size": "511",
+        "pos": "3062828",
+        "flags": "K__"
+      },
+      "jumps": []
+    },
+    "windows": [
+      {
+        "ms": 0,
+        "ok": true,
+        "elapsed_ms": 10.182600002735853,
+        "start_ms": 0.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9998055648005719,
+        "rms_error": 0.002945641379169315,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 4000,
+        "ok": true,
+        "elapsed_ms": 13.218699983553961,
+        "start_ms": 4000.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983396696,
+        "rms_error": 8.80149791761303e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 15.815899998415262,
+        "start_ms": 19900.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983625057,
+        "rms_error": 8.777509576076738e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 20500,
+        "ok": true,
+        "elapsed_ms": 17.106300016166642,
+        "start_ms": 20500.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983620488,
+        "rms_error": 8.766514892641163e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 21200,
+        "ok": true,
+        "elapsed_ms": 7.697099994402379,
+        "start_ms": 21200.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983528305,
+        "rms_error": 8.772676785663058e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 59900,
+        "ok": true,
+        "elapsed_ms": 16.110299999127164,
+        "start_ms": 59900.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983578147,
+        "rms_error": 8.76441304173054e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 60500,
+        "ok": true,
+        "elapsed_ms": 16.166100016562268,
+        "start_ms": 60500.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983286637,
+        "rms_error": 8.86920033605394e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 62200,
+        "ok": true,
+        "elapsed_ms": 10.129100002814084,
+        "start_ms": 62200.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983089174,
+        "rms_error": 8.843088393109613e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 99900,
+        "ok": true,
+        "elapsed_ms": 14.638699998613447,
+        "start_ms": 99900.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999982899517,
+        "rms_error": 8.804830729008987e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 100200,
+        "ok": true,
+        "elapsed_ms": 15.884799999184906,
+        "start_ms": 100200.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999982982044,
+        "rms_error": 8.804110676745601e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 101000,
+        "ok": true,
+        "elapsed_ms": 7.5699999870266765,
+        "start_ms": 101000.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.999999998332987,
+        "rms_error": 8.837522755781412e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 120000,
+        "ok": true,
+        "elapsed_ms": 15.887600020505488,
+        "start_ms": 120000.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.999999998296797,
+        "rms_error": 8.805761640680283e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 17.495899985078722,
+        "start_ms": 19900.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983625057,
+        "rms_error": 8.777509576076738e-06,
+        "best_local_offset_samples": 0
+      }
+    ]
+  },
+  {
+    "case": "44100-aac_mf-gaps",
+    "metadata": {
+      "rate": 44100,
+      "channels": 1,
+      "matroska_audio_tracks": [
+        {
+          "number": 1,
+          "codec": "A_AAC",
+          "codec_delay_ns": 0,
+          "codec_private_hex": "1208"
+        }
+      ],
+      "time_base": "1/1000",
+      "initial_padding": 0,
+      "trailing_padding": null,
+      "first_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "size": "578",
+        "pos": "533",
+        "flags": "K__"
+      },
+      "last_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 125991,
+        "pts_time": "125.991000",
+        "dts": 125991,
+        "dts_time": "125.991000",
+        "duration": 23,
+        "duration_time": "0.023000",
+        "size": "513",
+        "pos": "2977052",
+        "flags": "K__"
+      },
+      "jumps": [
+        {
+          "before": {
+            "pts": 19992,
+            "dts": 19992,
+            "pts_time": "19.992000"
+          },
+          "after": {
+            "pts": 21014,
+            "dts": 21014,
+            "pts_time": "21.014000"
+          }
+        },
+        {
+          "before": {
+            "pts": 59977,
+            "dts": 59977,
+            "pts_time": "59.977000"
+          },
+          "after": {
+            "pts": 62020,
+            "dts": 62020,
+            "pts_time": "62.020000"
+          }
+        },
+        {
+          "before": {
+            "pts": 99985,
+            "dts": 99985,
+            "pts_time": "99.985000"
+          },
+          "after": {
+            "pts": 100519,
+            "dts": 100519,
+            "pts_time": "100.519000"
+          }
+        }
+      ]
+    },
+    "windows": [
+      {
+        "ms": 0,
+        "ok": true,
+        "elapsed_ms": 9.707699995487928,
+        "start_ms": 0.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9998055648005719,
+        "rms_error": 0.002945641379169315,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 4000,
+        "ok": true,
+        "elapsed_ms": 13.585099979536608,
+        "start_ms": 4000.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983396696,
+        "rms_error": 8.80149791761303e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 14.720699982717633,
+        "start_ms": 19900.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983523327,
+        "rms_error": 5.999180137729349e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 20500,
+        "ok": true,
+        "elapsed_ms": 14.650800003437325,
+        "start_ms": 20500.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": null,
+        "rms_error": 0.0,
+        "best_local_offset_samples": null
+      },
+      {
+        "ms": 21200,
+        "ok": true,
+        "elapsed_ms": 5.640799994580448,
+        "start_ms": 21200.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983478987,
+        "rms_error": 8.789855000930226e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 59900,
+        "ok": true,
+        "elapsed_ms": 15.034999989438802,
+        "start_ms": 59900.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983465788,
+        "rms_error": 5.568468048172567e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 60500,
+        "ok": true,
+        "elapsed_ms": 16.15999999921769,
+        "start_ms": 60500.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": null,
+        "rms_error": 0.0,
+        "best_local_offset_samples": null
+      },
+      {
+        "ms": 62200,
+        "ok": true,
+        "elapsed_ms": 6.7605999938678,
+        "start_ms": 62200.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.999999998293378,
+        "rms_error": 8.874153775246768e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 99900,
+        "ok": true,
+        "elapsed_ms": 17.87420001346618,
+        "start_ms": 99900.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983608351,
+        "rms_error": 5.808391942928618e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 100200,
+        "ok": true,
+        "elapsed_ms": 15.703100012615323,
+        "start_ms": 100200.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": null,
+        "rms_error": 0.0,
+        "best_local_offset_samples": null
+      },
+      {
+        "ms": 101000,
+        "ok": true,
+        "elapsed_ms": 7.409200014080852,
+        "start_ms": 101000.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.999999998331995,
+        "rms_error": 8.834381647267058e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 120000,
+        "ok": true,
+        "elapsed_ms": 16.1552999925334,
+        "start_ms": 120000.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983002026,
+        "rms_error": 8.794879592744077e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 20.711899996967986,
+        "start_ms": 19900.0,
+        "error": null,
+        "passed": true,
+        "samples": 11025,
+        "correlation": 0.9999999983523327,
+        "rms_error": 5.999180137729349e-06,
+        "best_local_offset_samples": 0
+      }
+    ]
+  },
+  {
+    "case": "48000-aac-continuous",
+    "metadata": {
+      "rate": 48000,
+      "channels": 1,
+      "matroska_audio_tracks": [
+        {
+          "number": 1,
+          "codec": "A_AAC",
+          "codec_delay_ns": 21333333,
+          "codec_private_hex": "118856e500"
+        }
+      ],
+      "time_base": "1/1000",
+      "initial_padding": 1024,
+      "trailing_padding": null,
+      "first_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": -21,
+        "pts_time": "-0.021000",
+        "dts": -21,
+        "dts_time": "-0.021000",
+        "size": "476",
+        "pos": "540",
+        "flags": "K__",
+        "side_data_list": [
+          {
+            "side_data_type": "Skip Samples",
+            "skip_samples": 1024,
+            "discard_padding": 0,
+            "skip_reason": 0,
+            "discard_reason": 0
+          }
+        ]
+      },
+      "last_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 125995,
+        "pts_time": "125.995000",
+        "dts": 125995,
+        "dts_time": "125.995000",
+        "duration": 21,
+        "duration_time": "0.021000",
+        "size": "5",
+        "pos": "2182194",
+        "flags": "K__"
+      },
+      "jumps": []
+    },
+    "windows": [
+      {
+        "ms": 0,
+        "ok": true,
+        "elapsed_ms": 10.490000015124679,
+        "start_ms": 3.3333333249174757e-07,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999167954214,
+        "rms_error": 6.242360876504291e-05,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 4000,
+        "ok": true,
+        "elapsed_ms": 11.94309999118559,
+        "start_ms": 4000.0000003333334,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983398232,
+        "rms_error": 8.808004976144558e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 13.871200004359707,
+        "start_ms": 19900.000000333333,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983450294,
+        "rms_error": 8.818635444204333e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 20500,
+        "ok": true,
+        "elapsed_ms": 16.132600023411214,
+        "start_ms": 20500.000000333333,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983345755,
+        "rms_error": 8.842113973287382e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 21200,
+        "ok": true,
+        "elapsed_ms": 7.65689997933805,
+        "start_ms": 21200.000000333333,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983322168,
+        "rms_error": 8.835200192210652e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 59900,
+        "ok": true,
+        "elapsed_ms": 13.856400008080527,
+        "start_ms": 59900.00000033333,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983322919,
+        "rms_error": 8.838367661286887e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 60500,
+        "ok": true,
+        "elapsed_ms": 15.453400003025308,
+        "start_ms": 60500.00000033333,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983496495,
+        "rms_error": 8.81581060104896e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 62200,
+        "ok": true,
+        "elapsed_ms": 9.863199986284599,
+        "start_ms": 62200.00000033333,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983154464,
+        "rms_error": 8.828228264906752e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 99900,
+        "ok": true,
+        "elapsed_ms": 14.405800000531599,
+        "start_ms": 99900.00000033333,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.99999999829845,
+        "rms_error": 8.78668672837241e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 100200,
+        "ok": true,
+        "elapsed_ms": 15.332300012232736,
+        "start_ms": 100200.00000033333,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983219333,
+        "rms_error": 8.744292489553878e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 101000,
+        "ok": true,
+        "elapsed_ms": 7.669799990253523,
+        "start_ms": 101000.00000033333,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983535292,
+        "rms_error": 8.7810268516014e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 120000,
+        "ok": true,
+        "elapsed_ms": 14.627399999881163,
+        "start_ms": 120000.00000033333,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999982874049,
+        "rms_error": 8.828557279833273e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 13.948399981018156,
+        "start_ms": 19900.000000333333,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983450294,
+        "rms_error": 8.818635444204333e-06,
+        "best_local_offset_samples": 0
+      }
+    ]
+  },
+  {
+    "case": "48000-aac-gaps",
+    "metadata": {
+      "rate": 48000,
+      "channels": 1,
+      "matroska_audio_tracks": [
+        {
+          "number": 1,
+          "codec": "A_AAC",
+          "codec_delay_ns": 21333333,
+          "codec_private_hex": "118856e500"
+        }
+      ],
+      "time_base": "1/1000",
+      "initial_padding": 1024,
+      "trailing_padding": null,
+      "first_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": -21,
+        "pts_time": "-0.021000",
+        "dts": -21,
+        "dts_time": "-0.021000",
+        "size": "476",
+        "pos": "540",
+        "flags": "K__",
+        "side_data_list": [
+          {
+            "side_data_type": "Skip Samples",
+            "skip_samples": 1024,
+            "discard_padding": 0,
+            "skip_reason": 0,
+            "discard_reason": 0
+          }
+        ]
+      },
+      "last_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 125995,
+        "pts_time": "125.995000",
+        "dts": 125995,
+        "dts_time": "125.995000",
+        "duration": 21,
+        "duration_time": "0.021000",
+        "size": "5",
+        "pos": "2122445",
+        "flags": "K__"
+      },
+      "jumps": [
+        {
+          "before": {
+            "pts": 19989,
+            "dts": 19989,
+            "pts_time": "19.989000"
+          },
+          "after": {
+            "pts": 21013,
+            "dts": 21013,
+            "pts_time": "21.013000"
+          }
+        },
+        {
+          "before": {
+            "pts": 59989,
+            "dts": 59989,
+            "pts_time": "59.989000"
+          },
+          "after": {
+            "pts": 62016,
+            "dts": 62016,
+            "pts_time": "62.016000"
+          }
+        },
+        {
+          "before": {
+            "pts": 99989,
+            "dts": 99989,
+            "pts_time": "99.989000"
+          },
+          "after": {
+            "pts": 100501,
+            "dts": 100501,
+            "pts_time": "100.501000"
+          }
+        }
+      ]
+    },
+    "windows": [
+      {
+        "ms": 0,
+        "ok": true,
+        "elapsed_ms": 10.387999995145947,
+        "start_ms": 3.3333333249174757e-07,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999167954214,
+        "rms_error": 6.242360876504291e-05,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 4000,
+        "ok": true,
+        "elapsed_ms": 12.336299987509847,
+        "start_ms": 4000.0000003333334,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983398232,
+        "rms_error": 8.808004976144558e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 14.59229999454692,
+        "start_ms": 19900.000000333333,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983205623,
+        "rms_error": 5.895078131302998e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 20500,
+        "ok": true,
+        "elapsed_ms": 13.47219999297522,
+        "start_ms": 20500.000000333333,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": null,
+        "rms_error": 0.0,
+        "best_local_offset_samples": null
+      },
+      {
+        "ms": 21200,
+        "ok": true,
+        "elapsed_ms": 5.652699997881427,
+        "start_ms": 21200.000000333333,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.999999998328142,
+        "rms_error": 8.840086474514732e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 59900,
+        "ok": true,
+        "elapsed_ms": 13.948599982541054,
+        "start_ms": 59900.00000033333,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.999999998333679,
+        "rms_error": 5.859352522654945e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 60500,
+        "ok": true,
+        "elapsed_ms": 13.989600003696978,
+        "start_ms": 60500.00000033333,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": null,
+        "rms_error": 0.0,
+        "best_local_offset_samples": null
+      },
+      {
+        "ms": 62200,
+        "ok": true,
+        "elapsed_ms": 6.571100006112829,
+        "start_ms": 62200.00000033333,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.999999998315408,
+        "rms_error": 8.828357348620612e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 99900,
+        "ok": true,
+        "elapsed_ms": 13.56399999349378,
+        "start_ms": 99900.00000033333,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983674117,
+        "rms_error": 5.870937557054378e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 100200,
+        "ok": true,
+        "elapsed_ms": 14.642099995398894,
+        "start_ms": 100200.00000033333,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": null,
+        "rms_error": 0.0,
+        "best_local_offset_samples": null
+      },
+      {
+        "ms": 101000,
+        "ok": true,
+        "elapsed_ms": 7.009699998889118,
+        "start_ms": 101000.00000033333,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983525465,
+        "rms_error": 8.779123706102403e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 120000,
+        "ok": true,
+        "elapsed_ms": 16.733800002839416,
+        "start_ms": 120000.00000033333,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.999999998285815,
+        "rms_error": 8.824320957734886e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 14.39369999570772,
+        "start_ms": 19900.000000333333,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983205623,
+        "rms_error": 5.895078131302998e-06,
+        "best_local_offset_samples": 0
+      }
+    ]
+  },
+  {
+    "case": "48000-aac_mf-continuous",
+    "metadata": {
+      "rate": 48000,
+      "channels": 1,
+      "matroska_audio_tracks": [
+        {
+          "number": 1,
+          "codec": "A_AAC",
+          "codec_delay_ns": 0,
+          "codec_private_hex": "1188"
+        }
+      ],
+      "time_base": "1/1000",
+      "initial_padding": 0,
+      "trailing_padding": null,
+      "first_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "size": "553",
+        "pos": "533",
+        "flags": "K__"
+      },
+      "last_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 125995,
+        "pts_time": "125.995000",
+        "dts": 125995,
+        "dts_time": "125.995000",
+        "duration": 21,
+        "duration_time": "0.021000",
+        "size": "443",
+        "pos": "3066286",
+        "flags": "K__"
+      },
+      "jumps": []
+    },
+    "windows": [
+      {
+        "ms": 0,
+        "ok": true,
+        "elapsed_ms": 10.855000000447035,
+        "start_ms": 0.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999382667848884,
+        "rms_error": 0.0016589380832305056,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 4000,
+        "ok": true,
+        "elapsed_ms": 13.110100000631064,
+        "start_ms": 4000.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.999999998354257,
+        "rms_error": 8.770805540250303e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 15.957099996739998,
+        "start_ms": 19900.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983617123,
+        "rms_error": 8.776440020387572e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 20500,
+        "ok": true,
+        "elapsed_ms": 16.735399985918775,
+        "start_ms": 20500.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983637329,
+        "rms_error": 8.761592916677083e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 21200,
+        "ok": true,
+        "elapsed_ms": 8.921499975258484,
+        "start_ms": 21200.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983455627,
+        "rms_error": 8.796520876601825e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 59900,
+        "ok": true,
+        "elapsed_ms": 16.135300014866516,
+        "start_ms": 59900.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983438459,
+        "rms_error": 8.7962834802974e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 60500,
+        "ok": true,
+        "elapsed_ms": 17.85050000762567,
+        "start_ms": 60500.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983505775,
+        "rms_error": 8.800349483075743e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 62200,
+        "ok": true,
+        "elapsed_ms": 10.708300018450245,
+        "start_ms": 62200.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983170093,
+        "rms_error": 8.821480223124335e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 99900,
+        "ok": true,
+        "elapsed_ms": 17.136699985712767,
+        "start_ms": 99900.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999982795243,
+        "rms_error": 8.836518731122809e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 100200,
+        "ok": true,
+        "elapsed_ms": 17.607899993890896,
+        "start_ms": 100200.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983055899,
+        "rms_error": 8.785819409684756e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 101000,
+        "ok": true,
+        "elapsed_ms": 8.327799994731322,
+        "start_ms": 101000.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983321396,
+        "rms_error": 8.842875907012908e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 120000,
+        "ok": true,
+        "elapsed_ms": 16.711300006136298,
+        "start_ms": 120000.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999982936865,
+        "rms_error": 8.813462198363945e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 15.704599994933233,
+        "start_ms": 19900.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983617123,
+        "rms_error": 8.776440020387572e-06,
+        "best_local_offset_samples": 0
+      }
+    ]
+  },
+  {
+    "case": "48000-aac_mf-gaps",
+    "metadata": {
+      "rate": 48000,
+      "channels": 1,
+      "matroska_audio_tracks": [
+        {
+          "number": 1,
+          "codec": "A_AAC",
+          "codec_delay_ns": 0,
+          "codec_private_hex": "1188"
+        }
+      ],
+      "time_base": "1/1000",
+      "initial_padding": 0,
+      "trailing_padding": null,
+      "first_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 0,
+        "pts_time": "0.000000",
+        "dts": 0,
+        "dts_time": "0.000000",
+        "size": "553",
+        "pos": "533",
+        "flags": "K__"
+      },
+      "last_packet": {
+        "codec_type": "audio",
+        "stream_index": 0,
+        "pts": 125995,
+        "pts_time": "125.995000",
+        "dts": 125995,
+        "dts_time": "125.995000",
+        "duration": 21,
+        "duration_time": "0.021000",
+        "size": "443",
+        "pos": "2981170",
+        "flags": "K__"
+      },
+      "jumps": [
+        {
+          "before": {
+            "pts": 19989,
+            "dts": 19989,
+            "pts_time": "19.989000"
+          },
+          "after": {
+            "pts": 21013,
+            "dts": 21013,
+            "pts_time": "21.013000"
+          }
+        },
+        {
+          "before": {
+            "pts": 59989,
+            "dts": 59989,
+            "pts_time": "59.989000"
+          },
+          "after": {
+            "pts": 62016,
+            "dts": 62016,
+            "pts_time": "62.016000"
+          }
+        },
+        {
+          "before": {
+            "pts": 99989,
+            "dts": 99989,
+            "pts_time": "99.989000"
+          },
+          "after": {
+            "pts": 100501,
+            "dts": 100501,
+            "pts_time": "100.501000"
+          }
+        }
+      ]
+    },
+    "windows": [
+      {
+        "ms": 0,
+        "ok": true,
+        "elapsed_ms": 10.813499975483865,
+        "start_ms": 0.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999382667848884,
+        "rms_error": 0.0016589380832305056,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 4000,
+        "ok": true,
+        "elapsed_ms": 13.61310001811944,
+        "start_ms": 4000.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.999999998354257,
+        "rms_error": 8.770805540250303e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 15.195799991488457,
+        "start_ms": 19900.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983823286,
+        "rms_error": 5.7788399865538186e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 20500,
+        "ok": true,
+        "elapsed_ms": 14.974999998230487,
+        "start_ms": 20500.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": null,
+        "rms_error": 0.0,
+        "best_local_offset_samples": null
+      },
+      {
+        "ms": 21200,
+        "ok": true,
+        "elapsed_ms": 5.626500002108514,
+        "start_ms": 21200.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983491527,
+        "rms_error": 8.772971482057878e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 59900,
+        "ok": true,
+        "elapsed_ms": 15.252500015776604,
+        "start_ms": 59900.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983019238,
+        "rms_error": 5.915309619541785e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 60500,
+        "ok": true,
+        "elapsed_ms": 15.366999985417351,
+        "start_ms": 60500.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": null,
+        "rms_error": 0.0,
+        "best_local_offset_samples": null
+      },
+      {
+        "ms": 62200,
+        "ok": true,
+        "elapsed_ms": 5.940500006545335,
+        "start_ms": 62200.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983230372,
+        "rms_error": 8.80685763388615e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 99900,
+        "ok": true,
+        "elapsed_ms": 15.283799992175773,
+        "start_ms": 99900.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983920884,
+        "rms_error": 5.822721564493237e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 100200,
+        "ok": true,
+        "elapsed_ms": 15.935600007651374,
+        "start_ms": 100200.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": null,
+        "rms_error": 0.0,
+        "best_local_offset_samples": null
+      },
+      {
+        "ms": 101000,
+        "ok": true,
+        "elapsed_ms": 7.179700012784451,
+        "start_ms": 101000.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983301197,
+        "rms_error": 8.8407619602059e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 120000,
+        "ok": true,
+        "elapsed_ms": 17.793200007872656,
+        "start_ms": 120000.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999982888617,
+        "rms_error": 8.8173666426884e-06,
+        "best_local_offset_samples": 0
+      },
+      {
+        "ms": 19900,
+        "ok": true,
+        "elapsed_ms": 15.376499999547377,
+        "start_ms": 19900.0,
+        "error": null,
+        "passed": true,
+        "samples": 12000,
+        "correlation": 0.9999999983823286,
+        "rms_error": 5.7788399865538186e-06,
+        "best_local_offset_samples": 0
+      }
+    ]
+  }
+]
