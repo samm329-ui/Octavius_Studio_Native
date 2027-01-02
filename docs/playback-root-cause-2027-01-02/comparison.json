@@ -1,0 +1,133 @@
+{
+  "handoff-baseline": {
+    "seed": {
+      "drag_ms": 914,
+      "native_seeks": 26,
+      "continuous": {
+        "packets": 288,
+        "silent_packets": 0,
+        "silent_ms": 0.0
+      },
+      "drag": {
+        "packets": 92,
+        "silent_packets": 6,
+        "silent_ms": 60.0
+      },
+      "recovery": {
+        "packets": 170,
+        "silent_packets": 0,
+        "silent_ms": 0.0
+      },
+      "ready_clips": 4,
+      "peak_tree_private_bytes": 1030070272,
+      "peak_tree_rss_sum_bytes": 1159602176,
+      "sampled_cpu_seconds_by_process": {
+        "msedgewebview2.exe": 24.33,
+        "octavius-tauri-shell.exe": 21.59,
+        "ffmpeg.exe": 0.09,
+        "conhost.exe": 0.0
+      },
+      "preinteraction_monitor_labels": {
+        "never-received": 2,
+        "displaying": 3
+      }
+    },
+    "reopen": {
+      "drag_ms": 846,
+      "native_seeks": 26,
+      "continuous": {
+        "packets": 290,
+        "silent_packets": 0,
+        "silent_ms": 0.0
+      },
+      "drag": {
+        "packets": 84,
+        "silent_packets": 4,
+        "silent_ms": 40.0
+      },
+      "recovery": {
+        "packets": 170,
+        "silent_packets": 0,
+        "silent_ms": 0.0
+      },
+      "ready_clips": 4,
+      "peak_tree_private_bytes": 970588160,
+      "peak_tree_rss_sum_bytes": 1100656640,
+      "sampled_cpu_seconds_by_process": {
+        "octavius-tauri-shell.exe": 22.08,
+        "msedgewebview2.exe": 19.58,
+        "ffmpeg.exe": 0.16,
+        "conhost.exe": 0.0
+      },
+      "preinteraction_monitor_labels": {
+        "never-received": 1,
+        "displaying": 4
+      }
+    }
+  },
+  "verified-after": {
+    "seed": {
+      "drag_ms": 829,
+      "native_seeks": 14,
+      "continuous": {
+        "packets": 286,
+        "silent_packets": 0,
+        "silent_ms": 0.0
+      },
+      "drag": {
+        "packets": 83,
+        "silent_packets": 2,
+        "silent_ms": 20.0
+      },
+      "recovery": {
+        "packets": 170,
+        "silent_packets": 0,
+        "silent_ms": 0.0
+      },
+      "ready_clips": 4,
+      "peak_tree_private_bytes": 1036595200,
+      "peak_tree_rss_sum_bytes": 1090699264,
+      "sampled_cpu_seconds_by_process": {
+        "octavius-tauri-shell.exe": 20.31,
+        "msedgewebview2.exe": 15.86,
+        "ffmpeg.exe": 0.19,
+        "conhost.exe": 0.0
+      },
+      "preinteraction_monitor_labels": {
+        "never-received": 5
+      }
+    },
+    "reopen": {
+      "drag_ms": 867,
+      "native_seeks": 14,
+      "continuous": {
+        "packets": 286,
+        "silent_packets": 0,
+        "silent_ms": 0.0
+      },
+      "drag": {
+        "packets": 87,
+        "silent_packets": 2,
+        "silent_ms": 20.0
+      },
+      "recovery": {
+        "packets": 168,
+        "silent_packets": 1,
+        "silent_ms": 10.0
+      },
+      "ready_clips": 4,
+      "peak_tree_private_bytes": 1245483008,
+      "peak_tree_rss_sum_bytes": 1083179008,
+      "sampled_cpu_seconds_by_process": {
+        "msedgewebview2.exe": 22.44,
+        "octavius-tauri-shell.exe": 22.19,
+        "ffmpeg.exe": 0.23,
+        "conhost.exe": 0.0
+      },
+      "preinteraction_monitor_labels": {
+        "never-received": 1,
+        "displaying": 4
+      }
+    }
+  }
+}
