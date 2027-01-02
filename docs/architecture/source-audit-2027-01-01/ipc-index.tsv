@@ -1,0 +1,324 @@
+command	in_registration_macro	command_attribute_candidates	quoted_source_mentions
+octavius_ai_activate_provider	yes	apps/desktop/src-tauri/src/commands/ai_cmd.rs:103	apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_01.ts:327
+octavius_ai_cancel	yes	apps/desktop/src-tauri/src/commands/ai_cmd.rs:48	apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_02.ts:182
+octavius_ai_clear	yes	apps/desktop/src-tauri/src/commands/ai_cmd.rs:26	apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_01.ts:337
+octavius_ai_configure	yes	apps/desktop/src-tauri/src/commands/ai_cmd.rs:15	apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_01.ts:309
+octavius_ai_discover	yes	apps/desktop/src-tauri/src/commands/ai_cmd.rs:53	apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_02.ts:192
+octavius_ai_generate	yes	apps/desktop/src-tauri/src/commands/ai_cmd.rs:31	apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_01.ts:359
+octavius_ai_status	yes	apps/desktop/src-tauri/src/commands/ai_cmd.rs:10 | apps/desktop/src-tauri/src/commands/ai_cmd.rs:10	apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_01.ts:295
+octavius_ai_stream	yes	apps/desktop/src-tauri/src/commands/ai_cmd.rs:39	apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_02.ts:147
+octavius_ai_stream_probe	yes	apps/desktop/src-tauri/src/commands/ai_cmd.rs:72	apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_02.ts:222
+octavius_ai_test	yes	apps/desktop/src-tauri/src/commands/ai_cmd.rs:62	apps/editor-ui/src/features/editor/ai/gateway/gateway-client/part_02.ts:203
+octavius_ai_trace	yes	apps/desktop/src-tauri/src/commands/ai_cmd.rs:90	apps/editor-ui/src/features/editor/ai/runtime/ai-trace.ts:68
+octavius_ai_trace_path	yes	apps/desktop/src-tauri/src/commands/ai_cmd.rs:98	apps/editor-ui/src/features/editor/ai/runtime/ai-trace.ts:97
+octavius_assets_init	yes	apps/desktop/src-tauri/src/commands/media.rs:241	apps/editor-ui/src/features/editor/bridge/native-media-client.ts:198
+octavius_audio_analyze	yes	apps/desktop/src-tauri/src/commands/audio.rs:1767	apps/editor-ui/src/features/editor/ai/capability-map/categories/media-effects/audio-and-masks.ts:198 | apps/editor-ui/src/features/editor/bridge/native-audio-analysis-client.ts:181
+octavius_audio_diagnose	yes	apps/desktop/src-tauri/src/commands/audio.rs:940	apps/editor-ui/src/features/editor/bridge/native-readback-client.ts:180
+octavius_audio_effect_curve	yes	apps/desktop/src-tauri/src/commands/audio.rs:863	apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts:539
+octavius_audio_is_active	yes	apps/desktop/src-tauri/src/commands/audio.rs:1903	apps/desktop/src-tauri/src/tests/state_cache_tests.rs:88
+octavius_audio_lab_apply	yes	apps/desktop/src-tauri/src/commands/audio_lab.rs:412	apps/editor-ui/src/features/editor/bridge/native-audio-lab-client.ts:113
+octavius_audio_lab_process	yes	apps/desktop/src-tauri/src/commands/audio_lab.rs:344	apps/editor-ui/src/features/editor/bridge/native-audio-lab-client.ts:102
+octavius_audio_load	yes	apps/desktop/src-tauri/src/commands/audio.rs:122	apps/desktop/src-tauri/src/tests/state_cache_tests.rs:83
+octavius_audio_output_devices	yes	apps/desktop/src-tauri/src/commands/audio_output.rs:64	apps/editor-ui/src/features/editor/bridge/native-audio-output.ts:10
+octavius_audio_output_set	yes	apps/desktop/src-tauri/src/commands/audio_output.rs:81	apps/editor-ui/src/features/editor/bridge/native-audio-output.ts:23
+octavius_audio_pause	yes	apps/desktop/src-tauri/src/commands/audio.rs:1833	apps/desktop/src-tauri/src/tests/state_cache_tests.rs:85
+octavius_audio_play	yes	apps/desktop/src-tauri/src/commands/audio.rs:1813	apps/desktop/src-tauri/src/tests/state_cache_tests.rs:84
+octavius_audio_playhead	yes	apps/desktop/src-tauri/src/commands/audio.rs:1892	apps/desktop/src-tauri/src/tests/state_cache_tests.rs:87
+octavius_audio_seek	yes	apps/desktop/src-tauri/src/commands/audio.rs:1850	apps/desktop/src-tauri/src/tests/state_cache_tests.rs:86
+octavius_audio_session_clip_preview	yes	apps/desktop/src-tauri/src/commands/audio.rs:877	apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts:555
+octavius_audio_session_create	yes	apps/desktop/src-tauri/src/commands/audio.rs:353	apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts:357
+octavius_audio_session_dispose	yes	apps/desktop/src-tauri/src/commands/audio.rs:901	apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts:563
+octavius_audio_session_is_active	yes	apps/desktop/src-tauri/src/commands/audio.rs:601	apps/editor-ui/src/features/editor/bridge/mds-client.ts:585 | apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts:376
+octavius_audio_session_is_playing	yes	apps/desktop/src-tauri/src/commands/audio.rs:614	apps/editor-ui/src/features/editor/bridge/mds-client.ts:586 | apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts:379
+octavius_audio_session_is_rerendering	yes	apps/desktop/src-tauri/src/commands/audio.rs:647	
+octavius_audio_session_pause	yes	apps/desktop/src-tauri/src/commands/audio.rs:549	apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts:366
+octavius_audio_session_play	yes	apps/desktop/src-tauri/src/commands/audio.rs:510	apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts:364
+octavius_audio_session_playhead	yes	apps/desktop/src-tauri/src/commands/audio.rs:588	apps/editor-ui/src/features/editor/bridge/mds-client.ts:584 | apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts:373
+octavius_audio_session_prep_stats	yes	apps/desktop/src-tauri/src/commands/audio.rs:638	apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts:535
+octavius_audio_session_seek	yes	apps/desktop/src-tauri/src/commands/audio.rs:562	apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts:370
+octavius_audio_session_set_clip_keyframes	yes	apps/desktop/src-tauri/src/commands/audio.rs:739	apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts:420
+octavius_audio_session_set_clip_pan	yes	apps/desktop/src-tauri/src/commands/audio.rs:758	apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts:429
+octavius_audio_session_set_clip_range_effects	yes	apps/desktop/src-tauri/src/commands/audio.rs:805	apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts:488
+octavius_audio_session_set_clip_volume	yes	apps/desktop/src-tauri/src/commands/audio.rs:701	apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts:401
+octavius_audio_session_set_effect_param	yes	apps/desktop/src-tauri/src/commands/audio.rs:669	apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts:390
+octavius_audio_session_set_track_effect_param	yes	apps/desktop/src-tauri/src/commands/audio.rs:779	apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts:440
+octavius_audio_session_set_volume	yes	apps/desktop/src-tauri/src/commands/audio.rs:720	apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts:410
+octavius_audio_session_stats	yes	apps/desktop/src-tauri/src/commands/audio.rs:627	apps/editor-ui/src/features/editor/ai/capability-map/categories/media-effects/audio-and-masks.ts:214 | apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts:532 | apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts:159
+octavius_audio_session_tap	yes	apps/desktop/src-tauri/src/commands/audio.rs:841	apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts:513
+octavius_audio_session_track_tap	yes	apps/desktop/src-tauri/src/commands/audio.rs:824	apps/editor-ui/src/features/editor/bridge/native-audio-transport.ts:465
+octavius_audio_set_fade	yes	apps/desktop/src-tauri/src/commands/audio.rs:1878	apps/desktop/src-tauri/src/tests/state_cache_tests.rs:90
+octavius_audio_set_volume	yes	apps/desktop/src-tauri/src/commands/audio.rs:1864	apps/desktop/src-tauri/src/tests/state_cache_tests.rs:89
+octavius_audio_waveform_peaks	yes	apps/desktop/src-tauri/src/commands/audio.rs:1339	apps/editor-ui/src/features/editor/bridge/native-waveform-client.ts:110
+octavius_audio_waveform_prepare	yes	apps/desktop/src-tauri/src/commands/audio.rs:1545	apps/editor-ui/src/features/editor/bridge/native-waveform-client.ts:121
+octavius_batch_begin	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:521	apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:680 | rust/engine/crates/octavius-app/examples/editor_bridge_probe.rs:142
+octavius_batch_cancel	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:580	apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:696 | rust/engine/crates/octavius-app/examples/editor_bridge_probe.rs:164
+octavius_batch_end	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:531	apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:687 | rust/engine/crates/octavius-app/examples/editor_bridge_probe.rs:146
+octavius_browser	no		apps/desktop/src-tauri/src/browser/diag.rs:134 | apps/desktop/src-tauri/src/browser/diag.rs:135 | apps/desktop/src-tauri/src/browser/diag.rs:136 | apps/desktop/src-tauri/src/browser/diag.rs:137 | apps/desktop/src-tauri/src/browser/diag.rs:177 | apps/desktop/src-tauri/src/browser/diag.rs:178 | apps/desktop/src-tauri/src/browser/diag.rs:179 | apps/desktop/src-tauri/src/browser/diag.rs:180
+octavius_browser_act	yes	apps/desktop/src-tauri/src/commands/browser_cmd/control.rs:211	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:786 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:644 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:659 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:674 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:689 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:705 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:721 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:737 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:752 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:768 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:784 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:799 | apps/desktop/src-tauri/src/tests/browser_perception_tests.rs:237
+octavius_browser_add_to_timeline	yes	apps/desktop/src-tauri/src/commands/browser_cmd/research_acquisition.rs:809	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:1005 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:340
+octavius_browser_auth_prompt	yes	apps/desktop/src-tauri/src/commands/browser_cmd/host.rs:109	
+octavius_browser_authorize	yes	apps/desktop/src-tauri/src/commands/browser_cmd/control.rs:357	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:984 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:294 | apps/desktop/src-tauri/src/tests/browser_perception_tests.rs:258
+octavius_browser_clear_session	yes	apps/desktop/src-tauri/src/commands/browser_cmd/control.rs:379	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:567
+octavius_browser_close	yes	apps/desktop/src-tauri/src/commands/browser_cmd/control.rs:100	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:565 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:24
+octavius_browser_command	yes	apps/desktop/src-tauri/src/commands/browser_cmd/control.rs:143	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:455 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:39 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:54 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:69 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:84 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:99 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:114 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:129 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:144 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:159 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:174 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:189 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:219 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:234 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:249 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:279 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:309 | apps/desktop/src-tauri/src/tests/browser_perception_tests.rs:235
+octavius_browser_diag_events	yes	apps/desktop/src-tauri/src/commands/browser_cmd/control.rs:289	apps/editor-ui/src/features/browser-agent/browser-diagnostics.ts:67
+octavius_browser_diag_snapshot	yes	apps/desktop/src-tauri/src/commands/browser_cmd/control.rs:244	apps/editor-ui/src/features/browser-agent/browser-diagnostics.ts:53
+octavius_browser_diagnostics	yes	apps/desktop/src-tauri/src/commands/browser_cmd/control.rs:230	
+octavius_browser_host_destroy	yes	apps/desktop/src-tauri/src/commands/browser_cmd/host.rs:192	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:1196
+octavius_browser_host_ensure	yes	apps/desktop/src-tauri/src/commands/browser_cmd/host.rs:29	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:1064
+octavius_browser_host_geometry_proof	yes	apps/desktop/src-tauri/src/commands/browser_cmd/host.rs:139	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:1138
+octavius_browser_host_runtime_version	yes	apps/desktop/src-tauri/src/commands/browser_cmd/host.rs:206	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:1181 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:356
+octavius_browser_host_session_info	yes	apps/desktop/src-tauri/src/commands/browser_cmd/host.rs:184	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:1146
+octavius_browser_host_set_bounds	yes	apps/desktop/src-tauri/src/commands/browser_cmd/host.rs:60	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:1080
+octavius_browser_host_set_surface	yes	apps/desktop/src-tauri/src/commands/browser_cmd/host.rs:78	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:1107
+octavius_browser_host_set_visible	yes	apps/desktop/src-tauri/src/commands/browser_cmd/host.rs:158	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:1114
+octavius_browser_host_window_state	yes	apps/desktop/src-tauri/src/commands/browser_cmd/host.rs:177	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:1168
+octavius_browser_import_download	yes	apps/desktop/src-tauri/src/commands/browser_cmd/research_acquisition.rs:718	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:992 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:324 | apps/desktop/src-tauri/src/tests/browser_perception_tests.rs:431
+octavius_browser_list_sessions	yes	apps/desktop/src-tauri/src/commands/browser_cmd/control.rs:366	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:571 | apps/desktop/src-tauri/src/tests/browser_perception_tests.rs:273
+octavius_browser_open	yes	apps/desktop/src-tauri/src/commands/browser_cmd/control.rs:27	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:560 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:9 | apps/desktop/src-tauri/src/tests/browser_perception_tests.rs:234 | apps/desktop/src-tauri/src/tests/browser_perception_tests.rs:285
+octavius_browser_perceive	yes	apps/desktop/src-tauri/src/commands/browser_cmd/control.rs:171	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:754 | apps/desktop/src-tauri/src/tests/browser_perception_tests.rs:236
+octavius_browser_research_acquire	yes	apps/desktop/src-tauri/src/commands/browser_cmd/research_acquisition.rs:50	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:728 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:467 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:515 | apps/desktop/src-tauri/src/tests/browser_perception_tests.rs:429 | apps/desktop/src-tauri/src/tests/browser_perception_tests.rs:450
+octavius_browser_research_discover	yes	apps/desktop/src-tauri/src/commands/browser_cmd/research_session.rs:215	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:648 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:404
+octavius_browser_research_expand	yes	apps/desktop/src-tauri/src/commands/browser_cmd/research_session.rs:29	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:634 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:388
+octavius_browser_research_fulfill	yes	apps/desktop/src-tauri/src/commands/browser_cmd/research_acquisition.rs:590	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:704 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:483
+octavius_browser_research_resume	yes	apps/desktop/src-tauri/src/commands/browser_cmd/research_session.rs:119	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:687 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:451
+octavius_browser_research_start	yes	apps/desktop/src-tauri/src/commands/browser_cmd/research_session.rs:143	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:623 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:372 | apps/desktop/src-tauri/src/tests/browser_perception_tests.rs:303
+octavius_browser_research_status	yes	apps/desktop/src-tauri/src/commands/browser_cmd/research_session.rs:12	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:656 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:419
+octavius_browser_research_takeover	yes	apps/desktop/src-tauri/src/commands/browser_cmd/research_session.rs:54	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:669 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:435
+octavius_browser_set_popup_policy	yes	apps/desktop/src-tauri/src/commands/browser_cmd/host.rs:116	
+octavius_browser_spawn_matrix	yes	apps/desktop/src-tauri/src/commands/browser_cmd/control.rs:265	
+octavius_browser_spawn_reproducer	yes	apps/desktop/src-tauri/src/commands/browser_cmd/control.rs:278	
+octavius_browser_status	yes	apps/desktop/src-tauri/src/commands/browser_cmd/control.rs:7	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:555
+octavius_browser_stop	yes	apps/desktop/src-tauri/src/commands/browser_cmd/control.rs:313	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:577 | apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:264 | apps/desktop/src-tauri/src/tests/browser_perception_tests.rs:238
+octavius_browser_window_front	yes	apps/desktop/src-tauri/src/commands/browser_cmd/control.rs:391	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:601
+octavius_browser_window_minimize	yes	apps/desktop/src-tauri/src/commands/browser_cmd/control.rs:401	apps/editor-ui/src/features/browser-agent/browser-agent-client.ts:598
+octavius_cache_clear	yes	apps/desktop/src-tauri/src/commands/cache.rs:40	
+octavius_cache_invalidate	yes	apps/desktop/src-tauri/src/commands/cache.rs:54	
+octavius_cache_set_capacity	yes	apps/desktop/src-tauri/src/commands/cache.rs:46	
+octavius_cache_stats	yes	apps/desktop/src-tauri/src/commands/cache.rs:34	
+octavius_cache_tier	yes	apps/desktop/src-tauri/src/commands/cache.rs:61	
+octavius_cancel_export_preview	yes	apps/desktop/src-tauri/src/commands/preview.rs:549	apps/editor-ui/src/features/editor/export-workspace/export-client.ts:205
+octavius_cancel_import	yes	apps/desktop/src-tauri/src/commands/media.rs:790	apps/editor-ui/src/features/editor/bridge/native-media-client.ts:184
+octavius_caption_export	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:1149	apps/editor-ui/src/features/editor/panels/subtitle-edit-panel.tsx:59
+octavius_caption_file_parse	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:1173	apps/editor-ui/src/features/editor/bridge/native-caption-file-client.ts:7 | rust/engine/crates/octavius-app/examples/editor_bridge_probe.rs:85
+octavius_caption_file_plan	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:1183	apps/editor-ui/src/features/editor/bridge/native-caption-file-client.ts:43 | rust/engine/crates/octavius-app/examples/editor_bridge_probe.rs:91
+octavius_caption_measure_plan	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:1196	apps/editor-ui/src/features/editor/control-item/common/caption-words.tsx:181
+octavius_caption_plan	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:1140	apps/editor-ui/src/features/editor/captions/caption-timeline.ts:110
+octavius_captions_cancel_download	yes	apps/desktop/src-tauri/src/commands/captions.rs:187	apps/editor-ui/src/features/editor/bridge/native-captions-client.ts:135
+octavius_captions_cancel_generate	yes	apps/desktop/src-tauri/src/commands/captions.rs:397	apps/editor-ui/src/features/editor/bridge/native-captions-client.ts:182
+octavius_captions_download	yes	apps/desktop/src-tauri/src/commands/captions.rs:147	apps/editor-ui/src/features/editor/bridge/native-captions-client.ts:128
+octavius_captions_generate	yes	apps/desktop/src-tauri/src/commands/captions.rs:219	apps/editor-ui/src/features/editor/bridge/native-captions-client.ts:162
+octavius_captions_import	yes	apps/desktop/src-tauri/src/commands/captions.rs:202	apps/editor-ui/src/features/editor/bridge/native-captions-client.ts:144
+octavius_captions_probe	yes	apps/desktop/src-tauri/src/commands/captions.rs:99	apps/editor-ui/src/features/editor/bridge/native-captions-client.ts:116
+octavius_captions_status	yes	apps/desktop/src-tauri/src/commands/captions.rs:139	apps/editor-ui/src/features/editor/bridge/native-captions-client.ts:120
+octavius_clipboard_copy	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:638	apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:703
+octavius_clipboard_cut	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:661	
+octavius_clipboard_paste	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:645	apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:707
+octavius_clipping_cancel	yes	apps/desktop/src-tauri/src/commands/clipping.rs:250	apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts:156 | apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts:156
+octavius_clipping_delete	yes	apps/desktop/src-tauri/src/commands/clipping.rs:338	apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts:174 | apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts:174
+octavius_clipping_import	yes	apps/desktop/src-tauri/src/commands/clipping_import.rs:20	apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts:183 | apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts:188
+octavius_clipping_results	yes	apps/desktop/src-tauri/src/commands/clipping.rs:274	apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts:168 | apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts:169
+octavius_clipping_start	yes	apps/desktop/src-tauri/src/commands/clipping.rs:111	apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts:147 | apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts:151
+octavius_clipping_status	yes	apps/desktop/src-tauri/src/commands/clipping.rs:261	apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts:161 | apps/editor-ui/src/features/editor/bridge/native-clipping-client.ts:162
+octavius_clock_anchor	yes	apps/desktop/src-tauri/src/commands/system.rs:18	apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts:138
+octavius_clock_probe	yes	apps/desktop/src-tauri/src/commands/system.rs:170	
+octavius_compute_scopes	yes	apps/desktop/src-tauri/src/commands/scopes.rs:30	apps/editor-ui/src/features/editor/panels/video-scopes/compute-scopes.ts:105
+octavius_dispatch	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:164	apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:466 | rust/engine/crates/octavius-core/src/command_registry.rs:151 | rust/engine/crates/octavius-core/src/command_registry.rs:167 | rust/engine/crates/octavius-core/src/command_registry.rs:183 | rust/engine/crates/octavius-core/src/command_registry.rs:199 | rust/engine/crates/octavius-core/src/command_registry.rs:221 | rust/engine/crates/octavius-core/src/command_registry.rs:237 | rust/engine/crates/octavius-core/src/command_registry.rs:254 | rust/export/crates/mds/src/registry.rs:65 | rust/export/crates/mds/src/schema.rs:493
+octavius_dispatch_batch_fenced	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:891	apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:641 | rust/engine/crates/octavius-app/examples/editor_bridge_probe.rs:105 | rust/engine/crates/octavius-app/examples/editor_bridge_probe.rs:114 | rust/engine/crates/octavius-core/src/command_registry.rs:392 | rust/engine/crates/octavius-core/src/command_registry.rs:393
+octavius_dispatch_fenced	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:1017	apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:536 | rust/engine/crates/octavius-app/examples/editor_bridge_probe.rs:105
+octavius_drop_media	yes	apps/desktop/src-tauri/src/commands/media.rs:1457	
+octavius_edit_scope_begin	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:553	apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:674 | rust/engine/crates/octavius-app/examples/editor_bridge_probe.rs:136
+octavius_edit_scope_finish	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:559	apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:677 | rust/engine/crates/octavius-app/examples/editor_bridge_probe.rs:137
+octavius_effect_copy	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:675	
+octavius_effect_copy_all	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:684	
+octavius_effect_paste	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:690	
+octavius_evaluate_scene	yes	apps/desktop/src-tauri/src/commands/preview.rs:246	
+octavius_evaluate_scene_at_playhead	yes	apps/desktop/src-tauri/src/commands/preview.rs:256	
+octavius_export_cancel	yes	apps/desktop/src-tauri/src/commands/export.rs:1560	apps/editor-ui/src/features/editor/export-workspace/export-client.ts:188 | apps/editor-ui/src/features/editor/render/tauri-export-adapter.ts:258 | rust/export/crates/mds/src/registry.rs:86
+octavius_export_capabilities	yes	apps/desktop/src-tauri/src/commands/export.rs:1538	apps/editor-ui/src/features/editor/export-workspace/export-client.ts:172
+octavius_export_clear	yes	apps/desktop/src-tauri/src/commands/export.rs:1588	
+octavius_export_save	yes	apps/desktop/src-tauri/src/commands/export.rs:1606	apps/editor-ui/src/features/editor/download-progress-modal.tsx:54 | apps/desktop/src-tauri/src/tests/ipc_boundary_tests.rs:403 | apps/desktop/src-tauri/src/tests/ipc_boundary_tests.rs:411
+octavius_export_start	yes	apps/desktop/src-tauri/src/commands/export.rs:928	apps/editor-ui/src/features/editor/export-workspace/export-client.ts:184 | apps/editor-ui/src/features/editor/render/tauri-export-adapter.ts:172 | rust/export/crates/mds/src/registry.rs:86
+octavius_export_status	yes	apps/desktop/src-tauri/src/commands/export.rs:1582	apps/editor-ui/src/features/editor/export-workspace/export-client.ts:178 | apps/editor-ui/src/features/editor/render/tauri-export-adapter.ts:215
+octavius_extract_audio	yes	apps/desktop/src-tauri/src/commands/media.rs:1158	apps/editor-ui/src/features/editor/bridge/native-media-client.ts:191
+octavius_get_media	yes	apps/desktop/src-tauri/src/commands/media.rs:1496	apps/editor-ui/src/features/editor/bridge/native-media-client.ts:186
+octavius_get_project	yes	apps/desktop/src-tauri/src/commands/project.rs:549	apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts:225
+octavius_history_fenced	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:489	apps/editor-ui/src/features/editor/ai/runtime/agent-tasks.ts:210 | rust/engine/crates/octavius-app/examples/editor_bridge_probe.rs:152
+octavius_id	no		rust/engine/crates/octavius-app/src/interchange.rs:702
+octavius_import_media	yes	apps/desktop/src-tauri/src/commands/media.rs:646	apps/editor-ui/src/features/editor/bridge/native-media-client.ts:178
+octavius_ingest_blob_abort	yes	apps/desktop/src-tauri/src/commands/media.rs:918	apps/editor-ui/src/features/editor/bridge/native-media-client.ts:210
+octavius_ingest_blob_chunk	yes	apps/desktop/src-tauri/src/commands/media.rs:891	apps/editor-ui/src/features/editor/bridge/native-media-client.ts:206
+octavius_ingest_blob_finish	yes	apps/desktop/src-tauri/src/commands/media.rs:979	apps/editor-ui/src/features/editor/bridge/native-media-client.ts:214
+octavius_ingest_blob_start	yes	apps/desktop/src-tauri/src/commands/media.rs:835	apps/editor-ui/src/features/editor/bridge/native-media-client.ts:201
+octavius_ingest_blob_status	yes	apps/desktop/src-tauri/src/commands/media.rs:1069	apps/editor-ui/src/features/editor/bridge/native-media-client.ts:217
+octavius_keyframe_add	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:696	apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:711
+octavius_keyframe_move	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:766	apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:741
+octavius_keyframe_remove	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:746	apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:732
+octavius_keyframe_update	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:722	apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:722
+octavius_mask_add	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:788	apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:757
+octavius_mask_invalidate_range	yes	apps/desktop/src-tauri/src/commands/mask_intel.rs:813	
+octavius_mask_refine_matte	yes	apps/desktop/src-tauri/src/commands/mask_intel.rs:306	
+octavius_mask_remove	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:830	apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:782
+octavius_mask_segment_frame	yes	apps/desktop/src-tauri/src/commands/mask_intel.rs:171	apps/editor-ui/src/features/editor/control-item/common/mask-intelligent-controls.tsx:70 | apps/editor-ui/src/features/editor/player/object-selection-overlay.tsx:99 | rust/export/crates/mds/src/registry.rs:94
+octavius_mask_store_selection_matte	yes	apps/desktop/src-tauri/src/commands/mask_intel.rs:86	apps/editor-ui/src/features/editor/player/object-selection-overlay.tsx:198
+octavius_mask_track_sequence	yes	apps/desktop/src-tauri/src/commands/mask_intel.rs:425	apps/editor-ui/src/features/editor/control-item/common/mask-tracking-run.ts:337 | rust/export/crates/mds/src/registry.rs:94
+octavius_mask_update	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:808	apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:766
+octavius_matte_preview_sync	yes	apps/desktop/src-tauri/src/commands/mattes.rs:410	apps/editor-ui/src/features/editor/player/object-selection-overlay.tsx:283 | apps/editor-ui/src/features/editor/rotoscope/bridge/matte-preview-stager.ts:85
+octavius_matte_stage_abort	yes	apps/desktop/src-tauri/src/commands/mattes.rs:418	apps/editor-ui/src/features/editor/rotoscope/bridge/matte-preview-stager.ts:84 | apps/editor-ui/src/features/editor/rotoscope/bridge/matte-stage-client.ts:227
+octavius_matte_stage_append	yes	apps/desktop/src-tauri/src/commands/mattes.rs:387	apps/editor-ui/src/features/editor/rotoscope/bridge/matte-stage-client.ts:289
+octavius_matte_stage_begin	yes	apps/desktop/src-tauri/src/commands/mattes.rs:372	apps/editor-ui/src/features/editor/rotoscope/bridge/matte-stage-client.ts:249
+octavius_matte_stage_finish	yes	apps/desktop/src-tauri/src/commands/mattes.rs:400	apps/editor-ui/src/features/editor/rotoscope/bridge/matte-stage-client.ts:298
+octavius_mds_	no		apps/editor-ui/src/features/editor/bridge/mds-client.ts:592
+octavius_mds_alloc_ids	yes	apps/desktop/src-tauri/src/commands/mds.rs:157	
+octavius_mds_alloc_span	yes	apps/desktop/src-tauri/src/commands/mds.rs:166	
+octavius_mds_analyze	yes	apps/desktop/src-tauri/src/commands/mds.rs:243	
+octavius_mds_annotate	yes	apps/desktop/src-tauri/src/commands/mds.rs:117	
+octavius_mds_clock_sync	yes	apps/desktop/src-tauri/src/commands/mds.rs:97	apps/editor-ui/src/features/editor/bridge/mds-client.ts:218
+octavius_mds_flush	yes	apps/desktop/src-tauri/src/commands/mds.rs:89	
+octavius_mds_mark	yes	apps/desktop/src-tauri/src/commands/mds.rs:107	
+octavius_mds_metadata	no		rust/export/crates/mds/src/integrations/perfetto.rs:118
+octavius_mds_note_runtime_activity	yes	apps/desktop/src-tauri/src/commands/mds.rs:220	apps/editor-ui/src/features/editor/bridge/mds-client.ts:778
+octavius_mds_pause	yes	apps/desktop/src-tauri/src/commands/mds.rs:72	
+octavius_mds_record_events	yes	apps/desktop/src-tauri/src/commands/mds.rs:176	apps/editor-ui/src/features/editor/bridge/mds-client.ts:353
+octavius_mds_record_interaction	yes	apps/desktop/src-tauri/src/commands/mds.rs:187	apps/editor-ui/src/features/editor/bridge/mds-client.ts:729 | apps/editor-ui/src/features/editor/bridge/mds-client.ts:769
+octavius_mds_record_visual_state	yes	apps/desktop/src-tauri/src/commands/mds.rs:232	apps/editor-ui/src/features/editor/bridge/mds-client.ts:784
+octavius_mds_registry	yes	apps/desktop/src-tauri/src/commands/mds.rs:251	
+octavius_mds_request_deep	yes	apps/desktop/src-tauri/src/commands/mds.rs:135	
+octavius_mds_resume	yes	apps/desktop/src-tauri/src/commands/mds.rs:80	
+octavius_mds_self_check	yes	apps/desktop/src-tauri/src/commands/mds.rs:267	
+octavius_mds_snapshot	yes	apps/desktop/src-tauri/src/commands/mds.rs:128	
+octavius_mds_start	yes	apps/desktop/src-tauri/src/commands/mds.rs:24	
+octavius_mds_status	yes	apps/desktop/src-tauri/src/commands/mds.rs:144	apps/editor-ui/src/features/editor/bridge/mds-client.ts:246
+octavius_mds_stop	yes	apps/desktop/src-tauri/src/commands/mds.rs:61	
+octavius_media_fetch	yes	apps/desktop/src-tauri/src/commands/browser_cmd/media.rs:81	apps/editor-ui/src/features/editor/ai/tools/media-search-tools/part_02.ts:234 | apps/desktop/src-tauri/src/tests/browser_perception_tests.rs:430
+octavius_media_search	yes	apps/desktop/src-tauri/src/commands/browser_cmd/media.rs:47	apps/editor-ui/src/features/editor/ai/tools/media-search-tools/part_01.ts:76
+octavius_media_slot_metrics	yes	apps/desktop/src-tauri/src/commands/media.rs:1516	
+octavius_media_slot_metrics_reset	yes	apps/desktop/src-tauri/src/commands/media.rs:1541	
+octavius_new_project	yes	apps/desktop/src-tauri/src/commands/project.rs:22	apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts:221 | rust/engine/crates/octavius-app/examples/editor_bridge_probe.rs:170
+octavius_not_a_registered_command	no		apps/desktop/src-tauri/src/tests/ipc_boundary_tests.rs:153
+octavius_perf_snapshot	yes	apps/desktop/src-tauri/src/commands/system.rs:175	apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts:158
+octavius_pick_media	yes	apps/desktop/src-tauri/src/commands/media.rs:220	apps/editor-ui/src/features/editor/bridge/native-media-client.ts:168
+octavius_ping	yes	apps/desktop/src-tauri/src/commands/system.rs:10	apps/editor-ui/src/features/editor/bridge/native-event-bridge.ts:125 | apps/desktop/src-tauri/src/tests/ipc_boundary_tests.rs:81 | apps/desktop/src-tauri/src/tests/ipc_boundary_tests.rs:128 | apps/desktop/src-tauri/src/tests/ipc_boundary_tests.rs:131 | apps/desktop/src-tauri/src/tests/ipc_boundary_tests.rs:142
+octavius_playback_get_transport	yes	apps/desktop/src-tauri/src/commands/playback.rs:256	apps/editor-ui/src/features/editor/player/native-transport-driver.ts:243 | apps/editor-ui/src/features/editor/player/native-transport-driver.ts:243
+octavius_playback_pause	yes	apps/desktop/src-tauri/src/commands/playback.rs:181	apps/editor-ui/src/features/editor/export-workspace/use-export-workspace.ts:386 | apps/editor-ui/src/features/editor/player/native-transport-driver.ts:181 | apps/editor-ui/src/features/editor/player/native-transport-driver.ts:181 | apps/editor-ui/src/features/editor/player/native-transport-driver.ts:186 | apps/editor-ui/src/features/editor/player/native-transport-driver.ts:186
+octavius_playback_play	yes	apps/desktop/src-tauri/src/commands/playback.rs:150	apps/editor-ui/src/features/editor/export-workspace/use-export-workspace.ts:386 | apps/editor-ui/src/features/editor/player/native-transport-driver.ts:179 | apps/editor-ui/src/features/editor/player/native-transport-driver.ts:179 | apps/editor-ui/src/features/editor/player/native-transport-driver.ts:187 | apps/editor-ui/src/features/editor/player/native-transport-driver.ts:187
+octavius_playback_seek	yes	apps/desktop/src-tauri/src/commands/playback.rs:205	apps/editor-ui/src/features/editor/export-workspace/use-export-workspace.ts:376 | apps/editor-ui/src/features/editor/player/native-transport-driver.ts:196 | apps/editor-ui/src/features/editor/player/native-transport-driver.ts:198
+octavius_playback_set_loop	yes	apps/desktop/src-tauri/src/commands/playback.rs:244	apps/editor-ui/src/features/editor/player/native-transport-driver.ts:233 | apps/editor-ui/src/features/editor/player/native-transport-driver.ts:234
+octavius_playback_set_rate	yes	apps/desktop/src-tauri/src/commands/playback.rs:236	apps/editor-ui/src/features/editor/player/native-transport-driver.ts:227 | apps/editor-ui/src/features/editor/player/native-transport-driver.ts:227
+octavius_playback_step_frame	yes	apps/desktop/src-tauri/src/commands/playback.rs:229	apps/editor-ui/src/features/editor/player/native-transport-driver.ts:212 | apps/editor-ui/src/features/editor/player/native-transport-driver.ts:213
+octavius_playback_stop	yes	apps/desktop/src-tauri/src/commands/playback.rs:194	apps/editor-ui/src/features/editor/player/native-transport-driver.ts:223 | apps/editor-ui/src/features/editor/player/native-transport-driver.ts:223
+octavius_playback_sync_from_store	yes	apps/desktop/src-tauri/src/commands/playback.rs:283	apps/editor-ui/src/features/editor/player/native-transport-driver.ts:249 | apps/editor-ui/src/features/editor/player/native-transport-driver.ts:250
+octavius_playback_tick	yes	apps/desktop/src-tauri/src/commands/playback.rs:270	apps/editor-ui/src/features/editor/bridge/mds-client.ts:580
+octavius_prepare_relink_media	yes	apps/desktop/src-tauri/src/commands/media.rs:728	apps/editor-ui/src/features/editor/bridge/native-media-client.ts:181
+octavius_preview_ack	yes	apps/desktop/src-tauri/src/commands/preview_stream.rs:151	apps/editor-ui/src/features/editor/bridge/mds-client.ts:581 | apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx:440
+octavius_preview_attach_stream	yes	apps/desktop/src-tauri/src/commands/preview_stream.rs:29	apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx:555
+octavius_preview_config	yes	apps/desktop/src-tauri/src/commands/preview.rs:773	apps/editor-ui/src/features/editor/player/native-preview-driver.ts:170
+octavius_preview_decode_diagnosis	yes	apps/desktop/src-tauri/src/commands/preview.rs:1045	apps/editor-ui/src/features/editor/bridge/native-readback-client.ts:182
+octavius_preview_detach_stream	yes	apps/desktop/src-tauri/src/commands/preview_stream.rs:104	apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx:351
+octavius_preview_diag	yes	apps/desktop/src-tauri/src/commands/preview.rs:968	apps/editor-ui/src/features/editor/bridge/mds-client.ts:583 | apps/editor-ui/src/features/editor/bridge/native-readback-client.ts:186 | apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts:157
+octavius_preview_diagnostics	yes	apps/desktop/src-tauri/src/commands/preview.rs:42	apps/editor-ui/src/features/editor/bridge/native-readback-client.ts:178
+octavius_preview_fetched	yes	apps/desktop/src-tauri/src/commands/preview_stream.rs:136	apps/editor-ui/src/features/editor/bridge/mds-client.ts:582 | apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx:517
+octavius_preview_get_config	yes	apps/desktop/src-tauri/src/commands/preview.rs:798	
+octavius_preview_perf_export	yes	apps/desktop/src-tauri/src/commands/preview.rs:864	apps/editor-ui/src/features/editor/bridge/preview-perf-transport.ts:407 | apps/editor-ui/src/features/editor/bridge/preview-perf-transport.ts:410
+octavius_preview_perf_reset	yes	apps/desktop/src-tauri/src/commands/preview.rs:893	apps/editor-ui/src/features/editor/bridge/preview-perf-transport.ts:417 | apps/editor-ui/src/features/editor/bridge/preview-perf-transport.ts:419
+octavius_preview_perf_snapshot	yes	apps/desktop/src-tauri/src/commands/preview.rs:825	apps/editor-ui/src/features/editor/bridge/preview-perf-transport.ts:397 | apps/editor-ui/src/features/editor/bridge/preview-perf-transport.ts:398
+octavius_preview_presentation_status	yes	apps/desktop/src-tauri/src/commands/preview_stream.rs:222	
+octavius_preview_readback	yes	apps/desktop/src-tauri/src/commands/preview.rs:737	apps/editor-ui/src/features/editor/bridge/native-readback-client.ts:175
+octavius_preview_render_cancel	yes	apps/desktop/src-tauri/src/preview_render/commands.rs:71	apps/editor-ui/src/features/editor/bridge/native-preview-render-client.ts:123
+octavius_preview_render_clear	yes	apps/desktop/src-tauri/src/preview_render/commands.rs:129	apps/editor-ui/src/features/editor/bridge/native-preview-render-client.ts:128
+octavius_preview_render_generate	yes	apps/desktop/src-tauri/src/preview_render/commands.rs:42	apps/editor-ui/src/features/editor/bridge/native-preview-render-client.ts:116
+octavius_preview_render_set_enabled	yes	apps/desktop/src-tauri/src/preview_render/commands.rs:24	apps/editor-ui/src/features/editor/bridge/native-preview-render-client.ts:112
+octavius_preview_render_status	yes	apps/desktop/src-tauri/src/preview_render/commands.rs:83	apps/editor-ui/src/features/editor/bridge/native-preview-render-client.ts:126
+octavius_preview_stream_status	yes	apps/desktop/src-tauri/src/commands/preview_stream.rs:126	
+octavius_preview_surface_attach	yes	apps/desktop/src-tauri/src/preview_surface/commands.rs:14	apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts:203
+octavius_preview_surface_detach	yes	apps/desktop/src-tauri/src/preview_surface/commands.rs:98	apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts:259 | apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts:262
+octavius_preview_surface_geometry_proof	yes	apps/desktop/src-tauri/src/preview_surface/commands.rs:107	apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts:183
+octavius_preview_surface_mask_input	yes	apps/desktop/src-tauri/src/preview_surface/commands.rs:55	apps/editor-ui/src/features/editor/player/native-mask-interaction.tsx:22 | apps/editor-ui/src/features/editor/player/native-mask-interaction.tsx:26
+octavius_preview_surface_set_bounds	yes	apps/desktop/src-tauri/src/preview_surface/commands.rs:23	apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts:156
+octavius_preview_surface_set_overlay	yes	apps/desktop/src-tauri/src/preview_surface/commands.rs:79	apps/editor-ui/src/features/editor/scene/guides/native-passive-overlays.ts:19
+octavius_preview_surface_set_visible	yes	apps/desktop/src-tauri/src/preview_surface/commands.rs:45	apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts:213 | apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts:254 | apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts:277
+octavius_preview_surface_status	yes	apps/desktop/src-tauri/src/preview_surface/commands.rs:8	apps/editor-ui/src/features/editor/player/native-preview-surface-host.ts:54
+octavius_probe_media	yes	apps/desktop/src-tauri/src/commands/media.rs:141	apps/editor-ui/src/features/editor/bridge/native-media-client.ts:175
+octavius_project_envelope	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:943	apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:477 | apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:507 | apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:517 | apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:632 | rust/engine/crates/octavius-app/examples/editor_bridge_probe.rs:84
+octavius_project_hydrate	yes	apps/desktop/src-tauri/src/commands/project.rs:373	apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts:230
+octavius_project_io_begin	yes	apps/desktop/src-tauri/src/commands/project.rs:72	apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts:200 | apps/desktop/src-tauri/src/tests/ipc_boundary_tests.rs:94 | apps/desktop/src-tauri/src/tests/ipc_boundary_tests.rs:104
+octavius_project_load	yes	apps/desktop/src-tauri/src/commands/project.rs:273	apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts:214 | apps/desktop/src-tauri/src/tests/ipc_boundary_tests.rs:323
+octavius_project_save	yes	apps/desktop/src-tauri/src/commands/project.rs:151	apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts:203 | apps/desktop/src-tauri/src/tests/ipc_boundary_tests.rs:297 | apps/desktop/src-tauri/src/tests/ipc_boundary_tests.rs:389
+octavius_project_save_copy	yes	apps/desktop/src-tauri/src/commands/project.rs:167	apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts:206
+octavius_project_save_current	yes	apps/desktop/src-tauri/src/commands/project.rs:179	apps/editor-ui/src/features/editor/bridge/native-persistence-client.ts:209
+octavius_projects	no		apps/desktop/src-tauri/src/state/core.rs:593
+octavius_record_timeline_metric	yes	apps/desktop/src-tauri/src/commands/media.rs:1530	apps/editor-ui/src/store/upload-store.ts:75
+octavius_redo	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:470	apps/editor-ui/src/features/editor/bridge/native-history-client.ts:55 | rust/engine/crates/octavius-app/examples/editor_bridge_probe.rs:169
+octavius_render_frame	yes	apps/desktop/src-tauri/src/commands/preview.rs:560	apps/editor-ui/src/features/editor/export-workspace/export-client.ts:217 | apps/editor-ui/src/features/editor/player/native-preview-driver.ts:215
+octavius_render_perf	no		rust/export/crates/gpu/src/canonical.rs:459 | rust/export/crates/gpu/src/canonical.rs:484 | rust/export/crates/renderer/src/pipeline.rs:1498
+octavius_research_extract	yes	apps/desktop/src-tauri/src/commands/browser_cmd/research_acquisition.rs:910	apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:547 | apps/editor-ui/src/features/editor/ai/tools/research-tools.ts:54 | apps/desktop/src-tauri/src/tests/browser_perception_tests.rs:302
+octavius_resource_telemetry_export	yes	apps/desktop/src-tauri/src/commands/system.rs:112	apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts:156
+octavius_resource_telemetry_start	yes	apps/desktop/src-tauri/src/commands/system.rs:64	
+octavius_resource_telemetry_stop	yes	apps/desktop/src-tauri/src/commands/system.rs:75	
+octavius_resource_telemetry_summary	yes	apps/desktop/src-tauri/src/commands/system.rs:82	apps/editor-ui/src/features/editor/bridge/mds-client.ts:587 | apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts:155
+octavius_ripple_preview	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:952	apps/editor-ui/src/features/editor/timeline/ripple-preview.ts:29
+octavius_runtime_status	yes	apps/desktop/src-tauri/src/commands/system.rs:37	
+octavius_shape_add	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:851	
+octavius_shell	no		apps/desktop/src-tauri/src/app.rs:576 | apps/desktop/src-tauri/src/app.rs:592 | apps/desktop/src-tauri/src/app.rs:604 | apps/desktop/src-tauri/src/app.rs:613 | apps/desktop/src-tauri/src/app.rs:632 | apps/desktop/src-tauri/src/app.rs:635 | apps/desktop/src-tauri/src/app.rs:651 | apps/desktop/src-tauri/src/app.rs:670 | apps/desktop/src-tauri/src/app.rs:899 | apps/desktop/src-tauri/src/gstreamer_runtime.rs:186 | apps/desktop/src-tauri/src/gstreamer_runtime.rs:197 | apps/desktop/src-tauri/src/preview_perf.rs:359
+octavius_snap_begin	yes	apps/desktop/src-tauri/src/commands/snap.rs:96	
+octavius_snap_end	yes	apps/desktop/src-tauri/src/commands/snap.rs:164	
+octavius_snap_evaluate	yes	apps/desktop/src-tauri/src/commands/snap.rs:119	
+octavius_source_ack	yes	apps/desktop/src-tauri/src/commands/source_stream.rs:130	apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx:422
+octavius_source_attach_stream	yes	apps/desktop/src-tauri/src/commands/source_stream.rs:70	apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx:551
+octavius_source_close	yes	apps/desktop/src-tauri/src/commands/source_monitor.rs:272	apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts:224 | apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts:247
+octavius_source_detach_stream	yes	apps/desktop/src-tauri/src/commands/source_stream.rs:103	apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx:347
+octavius_source_fetched	yes	apps/desktop/src-tauri/src/commands/source_stream.rs:118	apps/editor-ui/src/features/editor/player/webgpu-preview-canvas.tsx:509
+octavius_source_open	yes	apps/desktop/src-tauri/src/commands/source_monitor.rs:29	apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts:173
+octavius_source_pause	yes	apps/desktop/src-tauri/src/commands/source_monitor.rs:335	apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts:275
+octavius_source_play	yes	apps/desktop/src-tauri/src/commands/source_monitor.rs:288	apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts:260
+octavius_source_seek	yes	apps/desktop/src-tauri/src/commands/source_monitor.rs:356	apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts:302
+octavius_source_status	yes	apps/desktop/src-tauri/src/commands/source_stream.rs:15	apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts:110
+octavius_source_step_frame	yes	apps/desktop/src-tauri/src/commands/source_monitor.rs:385	apps/editor-ui/src/features/editor/panels/source-monitor/source-monitor-store.ts:316
+octavius_store_fence	yes	apps/desktop/src-tauri/src/commands/project.rs:566	apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:473
+octavius_store_revision	yes	apps/desktop/src-tauri/src/commands/project.rs:560	apps/editor-ui/src/features/editor/bridge/native-history-client.ts:65
+octavius_system_telemetry	yes	apps/desktop/src-tauri/src/commands/system.rs:57	apps/editor-ui/src/features/editor/bridge/preview-perf-transport.ts:424 | apps/editor-ui/src/features/editor/bridge/preview-perf-transport.ts:425 | apps/editor-ui/src/features/editor/bridge/stage5-telemetry.ts:160
+octavius_timeline_metrics	yes	apps/desktop/src-tauri/src/commands/media.rs:1523	
+octavius_timeline_spectrogram	yes	apps/desktop/src-tauri/src/commands/audio_lab.rs:196	apps/editor-ui/src/features/editor/timeline/items/clip-spectrogram.tsx:99
+octavius_track_forward_selection	yes	apps/desktop/src-tauri/src/commands/track_forward.rs:21	apps/editor-ui/src/features/editor/engine/track-forward-selection.ts:32
+octavius_track_mask	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:329	apps/editor-ui/src/features/editor/bridge/native-mask-tracking-client.ts:117
+octavius_track_mask_cancel	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:428	
+octavius_transaction_status	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:982	apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:481 | apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:581 | apps/editor-ui/src/features/editor/bridge/native-content-driver.ts:653 | rust/engine/crates/octavius-app/examples/editor_bridge_probe.rs:97
+octavius_undo	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:451	apps/editor-ui/src/features/editor/bridge/native-history-client.ts:53 | rust/engine/crates/octavius-app/examples/editor_bridge_probe.rs:168
+octavius_undo_redo_state	yes	apps/desktop/src-tauri/src/commands/dispatch.rs:871	apps/editor-ui/src/features/editor/bridge/native-history-client.ts:59
+octavius_vcs	no		apps/desktop/src-tauri/src/commands/vcs.rs:578 | apps/desktop/src-tauri/src/commands/vcs.rs:598 | apps/desktop/src-tauri/src/commands/vcs.rs:616 | apps/desktop/src-tauri/src/state/core.rs:715
+octavius_vcs_abandon_conflict	yes	apps/desktop/src-tauri/src/commands/vcs.rs:982	
+octavius_vcs_cherry_pick	yes	apps/desktop/src-tauri/src/commands/vcs.rs:825	apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts:422
+octavius_vcs_combine_branches	yes	apps/desktop/src-tauri/src/commands/vcs.rs:451	apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts:407
+octavius_vcs_compare_versions	yes	apps/desktop/src-tauri/src/commands/vcs.rs:261	apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts:288
+octavius_vcs_create_branch	yes	apps/desktop/src-tauri/src/commands/vcs.rs:333	apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts:309
+octavius_vcs_create_milestone	yes	apps/desktop/src-tauri/src/commands/vcs.rs:499	apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts:439
+octavius_vcs_current_state	yes	apps/desktop/src-tauri/src/commands/vcs.rs:132	apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts:255
+octavius_vcs_delete_milestone	yes	apps/desktop/src-tauri/src/commands/vcs.rs:518	apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts:452
+octavius_vcs_discard_recovery_candidate	yes	apps/desktop/src-tauri/src/commands/vcs.rs:606	apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts:487 | apps/desktop/src-tauri/src/tests/ipc_boundary_tests.rs:114 | apps/desktop/src-tauri/src/tests/ipc_boundary_tests.rs:119 | apps/desktop/src-tauri/src/tests/ipc_boundary_tests.rs:172
+octavius_vcs_garbage_collect	yes	apps/desktop/src-tauri/src/commands/vcs.rs:960	
+octavius_vcs_get_graph	yes	apps/desktop/src-tauri/src/commands/vcs.rs:243	apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts:275
+octavius_vcs_historical_export	yes	apps/desktop/src-tauri/src/commands/vcs.rs:386	apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts:380
+octavius_vcs_history_page	yes	apps/desktop/src-tauri/src/commands/vcs.rs:905	
+octavius_vcs_list_blocking_transactions	yes	apps/desktop/src-tauri/src/commands/vcs.rs:972	
+octavius_vcs_list_milestones	yes	apps/desktop/src-tauri/src/commands/vcs.rs:843	
+octavius_vcs_list_versions	yes	apps/desktop/src-tauri/src/commands/vcs.rs:252	apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts:280
+octavius_vcs_preview_begin	yes	apps/desktop/src-tauri/src/historical_preview.rs:205	apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts:343
+octavius_vcs_preview_end	yes	apps/desktop/src-tauri/src/historical_preview.rs:229	apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts:364
+octavius_vcs_preview_frame	yes	apps/desktop/src-tauri/src/historical_preview.rs:214	apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts:355
+octavius_vcs_preview_version	yes	apps/desktop/src-tauri/src/commands/vcs.rs:372	apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts:333
+octavius_vcs_recover_candidate	yes	apps/desktop/src-tauri/src/commands/vcs.rs:567	apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts:478
+octavius_vcs_render_dependency_manifest	yes	apps/desktop/src-tauri/src/commands/vcs.rs:853	
+octavius_vcs_resolve_conflict	yes	apps/desktop/src-tauri/src/commands/vcs.rs:1004	
+octavius_vcs_restore_version	yes	apps/desktop/src-tauri/src/commands/vcs.rs:350	apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts:323
+octavius_vcs_revert_commit	yes	apps/desktop/src-tauri/src/commands/vcs.rs:807	
+octavius_vcs_rollback_branch	yes	apps/desktop/src-tauri/src/commands/vcs.rs:533	apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts:463
+octavius_vcs_save_version	yes	apps/desktop/src-tauri/src/commands/vcs.rs:169	apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts:264
+octavius_vcs_scan_recovery	yes	apps/desktop/src-tauri/src/commands/vcs.rs:555	apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts:473
+octavius_vcs_switch_branch	yes	apps/desktop/src-tauri/src/commands/vcs.rs:285	apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts:296
+octavius_vcs_trigger_recovery_snapshot	yes	apps/desktop/src-tauri/src/commands/vcs.rs:622	apps/editor-ui/src/features/editor/bridge/native-vcs-client.ts:496
+octavius_vcs_unprotect_milestone	yes	apps/desktop/src-tauri/src/commands/vcs.rs:937	
+octavius_vcs_update_milestone	yes	apps/desktop/src-tauri/src/commands/vcs.rs:919	
+octavius_vcs_verify_integrity	yes	apps/desktop/src-tauri/src/commands/vcs.rs:950	
+octavius_vcs_verify_render_dependencies	yes	apps/desktop/src-tauri/src/commands/vcs.rs:873	
+octavius_versions	yes	apps/desktop/src-tauri/src/commands/system.rs:25	
+octavius_web_search	yes	apps/desktop/src-tauri/src/commands/browser_cmd/media.rs:13	apps/editor-ui/src/features/editor/ai/capability-map/categories/research-browser.ts:563 | apps/editor-ui/src/features/editor/ai/tools/web-search-tools.ts:47 | apps/desktop/src-tauri/src/tests/browser_perception_tests.rs:301
