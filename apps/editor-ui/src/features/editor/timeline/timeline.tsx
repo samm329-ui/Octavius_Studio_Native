@@ -34,7 +34,7 @@ import {
   isNativeTransportDriving,
 } from "../player/native-transport-driver";
 import { noteUserSeekCommitted } from "../player/live-playhead";
-import { useRafThrottle } from "../hooks/use-raf-throttle";
+import { useTimelineSeekThrottle } from "./use-timeline-seek-throttle";
 import { useShortcut } from "../hooks/use-shortcuts";
 import { showEditorNotice } from "../editor-notice";
 import { pvWarn } from "../bridge/preview-diag";
@@ -360,7 +360,7 @@ const Timeline: React.FC<TimelineProps> = ({ audioOnly = false }) => {
     [dispatch, laneTimeFromClientX],
   );
 
-  const throttledLaneSeek = useRafThrottle(
+  const throttledLaneSeek = useTimelineSeekThrottle(
     useCallback(
       (clientX: number) => {
         if (!laneSeekRef.current) return; // drag ended — drop stale sample
