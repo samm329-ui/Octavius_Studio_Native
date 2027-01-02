@@ -1,0 +1,146 @@
+[
+  {
+    "path": "docs\\mixed-playback-qualification\\generated\\1080p25.mp4",
+    "bytes": 16803030,
+    "sha256": "0d2472a1d86eeb0279783ed168fc74d5681cf5bba6d82b1d0a6cb4f28f315606",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "25/1",
+        "duration": "10.000000"
+      }
+    ]
+  },
+  {
+    "path": "docs\\mixed-playback-qualification\\generated\\4k24.mp4",
+    "bytes": 27061637,
+    "sha256": "901ed9c1a052327c5ddc3d4842b44f1a9e66f0a9e38ccc7e398ab42b7affd63d",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 3840,
+        "height": 2160,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "24/1",
+        "duration": "4.000000"
+      }
+    ]
+  },
+  {
+    "path": "docs\\mixed-playback-qualification\\generated\\720p24.mp4",
+    "bytes": 7968721,
+    "sha256": "c0889a276ff19482381c5d8f55a062f1c9c4c0f32375b604d7ad9064139616d5",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1280,
+        "height": 720,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "24/1",
+        "duration": "10.000000"
+      }
+    ]
+  },
+  {
+    "path": "docs\\mixed-playback-qualification\\generated\\audio-1.wav",
+    "bytes": 3307602,
+    "sha256": "bf2e0f4ddc65871babbc51572acdef950023304c7f07ba996d45bb103285a30f",
+    "streams": [
+      {
+        "codec_name": "pcm_s24le",
+        "codec_type": "audio",
+        "r_frame_rate": "0/0",
+        "sample_rate": "44100",
+        "channels": 1,
+        "channel_layout": "mono",
+        "duration": "25.000000"
+      }
+    ]
+  },
+  {
+    "path": "docs\\mixed-playback-qualification\\generated\\audio-2.wav",
+    "bytes": 7200102,
+    "sha256": "cab2601ee60412a62afbc713f94f16480320c6043ecc0d0e846671daa590dde6",
+    "streams": [
+      {
+        "codec_name": "pcm_s24le",
+        "codec_type": "audio",
+        "r_frame_rate": "0/0",
+        "sample_rate": "48000",
+        "channels": 2,
+        "channel_layout": "stereo",
+        "duration": "25.000000"
+      }
+    ]
+  },
+  {
+    "path": "docs\\mixed-playback-qualification\\generated\\audio-3.wav",
+    "bytes": 21600102,
+    "sha256": "fc59dcd2974faaea32f7cff8791542568945c4a1ed8a3606962ab50f92ab3f29",
+    "streams": [
+      {
+        "codec_name": "pcm_s24le",
+        "codec_type": "audio",
+        "r_frame_rate": "0/0",
+        "sample_rate": "48000",
+        "channels": 6,
+        "channel_layout": "5.1",
+        "duration": "25.000000"
+      }
+    ]
+  },
+  {
+    "path": "docs\\mixed-playback-qualification\\generated\\audio-4.wav",
+    "bytes": 14400102,
+    "sha256": "2a022885eac72ca213f2d623fdde94f668a05a9e50d723d146a698b56bc07973",
+    "streams": [
+      {
+        "codec_name": "pcm_s24le",
+        "codec_type": "audio",
+        "r_frame_rate": "0/0",
+        "sample_rate": "96000",
+        "channels": 2,
+        "channel_layout": "stereo",
+        "duration": "25.000000"
+      }
+    ]
+  },
+  {
+    "path": "docs\\performance-investigation\\OCTAVIUS_FULL_STRESS_TEST\\media-fixtures\\fixture_720p30_300s.mp4",
+    "bytes": 55249517,
+    "sha256": "0db47ff4ee40153210fc6ae213b0678aea2266854900a2b5724792820dcdae7f",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1280,
+        "height": 720,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "30/1",
+        "duration": "300.000000"
+      }
+    ]
+  },
+  {
+    "path": "docs\\performance-investigation\\OCTAVIUS_FULL_STRESS_TEST\\media-fixtures\\fixture_1080p60_shortgop_5s.mp4",
+    "bytes": 4739476,
+    "sha256": "3d74d2b963fb3786c2a561a0a9d8197185021a9b7d4fc8dd3c152cf1ece2689e",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "60/1",
+        "duration": "5.000000"
+      }
+    ]
+  }
+]
