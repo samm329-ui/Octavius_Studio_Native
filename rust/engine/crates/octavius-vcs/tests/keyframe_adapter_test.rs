@@ -242,8 +242,8 @@ fn test_typed_keyframes_byte_identical_across_fresh_process_reopen() {
         .unwrap();
     assert!(out.status.success(), "reopen worker must exit cleanly: {:?}", String::from_utf8_lossy(&out.stderr));
     let stdout = String::from_utf8(out.stdout).unwrap();
-    let kfc = stdout.lines().find_map(|l| l.strip_prefix("KFC:")).expect("worker must print KFC hash").trim();
-    let leg = stdout.lines().find_map(|l| l.strip_prefix("LEG:")).expect("worker must print LEG hash").trim();
+    let kfc = stdout.lines().find_map(|l| l.split_once("KFC:").map(|(_, value)| value)).expect("worker must print KFC hash").trim();
+    let leg = stdout.lines().find_map(|l| l.split_once("LEG:").map(|(_, value)| value)).expect("worker must print LEG hash").trim();
 
     assert_eq!(kfc, before_kfc_hash, "typed keyframes must survive a fresh-process reopen byte-identically");
     assert_eq!(leg, before_leg_hash, "legacy project.keyframes must survive a fresh-process reopen byte-identically");
