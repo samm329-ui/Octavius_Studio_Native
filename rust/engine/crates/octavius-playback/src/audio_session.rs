@@ -467,6 +467,13 @@ struct SharedIo {
     /// and on starvation so the video clock never follows a stalled cursor.
     last_device_pcm_ms: AtomicU64,
     clock_origin: std::time::Instant,
+    // 0=idle, 1=awaiting output, 2=admitted, 3=transport must realign.
+    admission_state: AtomicU8,
+    admission_target: AtomicU64,
+    admission_anchor_ns: AtomicU64,
+    admission_rate_x256: AtomicU64,
+    first_device_callback_seen: AtomicBool,
+    last_valid_device_generation: AtomicU64,
     // Opt-in startup observations. The device callback only writes atomics.
     startup_probe_enabled: bool,
     play_requested_ns: AtomicU64,
@@ -692,6 +699,12 @@ impl SharedIo {
             last_device_pcm_ms: AtomicU64::new(0),
             underrun_diagnostics: UnderrunDiagnostics::new(),
             clock_origin: std::time::Instant::now(),
+            admission_state: AtomicU8::new(0),
+            admission_target: AtomicU64::new(0),
+            admission_anchor_ns: AtomicU64::new(0),
+            admission_rate_x256: AtomicU64::new(256),
+            first_device_callback_seen: AtomicBool::new(false),
+            last_valid_device_generation: AtomicU64::new(0),
             startup_probe_enabled: std::env::var_os("OCTAVIUS_PREVIEW_DIAGNOSTICS").as_deref() == Some(std::ffi::OsStr::new("1")),
             play_requested_ns: AtomicU64::new(0),
             first_nonzero_latency_ns: AtomicU64::new(0),
@@ -741,8 +754,27 @@ impl SharedIo {
         })
     }
 
+    fn admission_now_ns(&self) -> u64 {
+        self.clock_origin.elapsed().as_nanos().min(u64::MAX as u128) as u64
+    }
+
+    // Called while paused or while holding the consumer claim.
+    fn arm_admission(&self, target: u64, ns: u64) {
+        self.admission_target.store(target, Ordering::Relaxed);
+        self.admission_anchor_ns.store(ns, Ordering::Relaxed);
+        self.admission_rate_x256.store(self.playback_rate_x256.load(Ordering::Relaxed).max(1), Ordering::Relaxed);
+        self.admission_state.store(1, Ordering::Release);
+        self.trace_event(21, crate::audio_trace::Event {
+            source_start_x256: target.saturating_mul(256), flags: ns, ..Default::default()
+        });
+    }
+
     fn trace_event(&self, code: u64, mut event: crate::audio_trace::Event) {
         if let Some(trace) = &self.trace {
+            if matches!(code, 21..=28) {
+                // Store event anchors in the journal's monotonic time domain.
+                event.flags = trace.timestamp_ns(self.clock_origin + std::time::Duration::from_nanos(event.flags));
+            }
             if event.generation == 0 {
                 event.generation = self.generation.load(Ordering::Acquire);
             }
@@ -1823,9 +1855,18 @@ fn prep_window_job(
     };
     let outcome = {
         let _stage = ner_decoder::audio_stage_trace::stage("window_prepare");
-        prepare_audio_window_cancellable(
+        let prepare = || prepare_audio_window_cancellable(
             snapshot, &clip_def, assets_dir, win_idx, total_windows, &overlay_effects, &cancel,
-        )
+        );
+        if ner_decoder::gstreamer_audio::live_audio_diagnostics_enabled() {
+            ner_decoder::gstreamer_audio::with_live_audio_trace_context(serde_json::json!({
+                "session":format!("{:p}", Arc::as_ptr(shared)), "clip":clip_id,
+                "window":win_idx, "revision":revision, "generation":prep_generation,
+                "epoch":job_epoch, "seek_serial":job_serial
+            }), prepare)
+        } else {
+            prepare()
+        }
     };
     #[cfg(test)]
     prep_publication_test_boundary("render_complete");
@@ -1858,6 +1899,15 @@ fn prep_window_job(
         || !(window_required_or_near(window_start, owner.anchor, effective_priority_frame(shared))
             || window_needed_for_handoff(window_start, owner.planned_handoff, effective_priority_frame(shared)))
     {
+        if diagnostics {
+            eprintln!("{}", serde_json::json!({
+                "audio_event": "window_publication_rejected", "clip": clip_id, "window": win_idx,
+                "job_generation": prep_generation, "current_generation": shared.generation.load(Ordering::Acquire),
+                "job_epoch": job_epoch, "owner_epoch": owner.preparation_epoch,
+                "job_seek_serial": job_serial, "owner_seek_serial": owner.serial,
+                "cancelled": was_cancelled, "unix_ms": ownership_trace_ms()
+            }));
+        }
         // Cancellation is retryable. Never mark a superseded window failed,
         // and never modify a slot that has since been replaced or revised.
         let mut g = prep_store.lock().unwrap_or_else(|p| p.into_inner());
@@ -1962,11 +2012,36 @@ fn prep_window_job(
                         revision, seek_serial: owner.serial, pcm: Arc::clone(&rendered),
                     });
                 }
+                ner_decoder::audio_stage_trace::pipeline_event("audio_window_published", ||
+                    serde_json::json!({"clip":clip_id,"window":win_idx,"revision":revision,
+                        "seek_serial":owner.serial,"generation":prep_generation}));
+                if diagnostics {
+                    eprintln!("{}", serde_json::json!({
+                        "audio_event": "window_published", "clip": clip_id, "window": win_idx,
+                        "generation": shared.generation.load(Ordering::Acquire),
+                        "seek_serial": owner.serial, "epoch": owner.preparation_epoch,
+                        "revision": revision, "readiness": "Ready", "unix_ms": ownership_trace_ms()
+                    }));
+                }
                 shared.window_prep_count.fetch_add(1, Ordering::Relaxed);
                 shared.last_window_prep_ns.store(elapsed.as_nanos() as u64, Ordering::Relaxed);
                 enforce_window_budget(
                     prep_shared, shared, prep_store, effective_priority_frame(shared), owner.anchor, owner.planned_handoff,
                 );
+            }
+        }
+        Err(ref e) if e.downcast_ref::<ner_protocol::resource_pressure::AllocationPressure>().is_some() => {
+            // A denied PCM allocation can recover when other windows are evicted.
+            // Pending jobs are retried by the worker with its existing backoff.
+            let mut slots = prep_store.lock().unwrap_or_else(|p| p.into_inner());
+            if let Some(slot) = slots.get_mut(slot_idx) {
+                if slot.clip_id == clip_id && slot.revision == revision {
+                    if let Some(window) = slot.windows.get_mut(win_idx) {
+                        if window.state == WindowState::Preparing {
+                            window.state = WindowState::Pending;
+                        }
+                    }
+                }
             }
         }
         other => {
@@ -2031,8 +2106,7 @@ fn prep_clip_job(
         *c = Some(clip_id.clone());
     }
     let mixer = ner_audio::AudioMixer::new(SESSION_RATE, SESSION_CHANNELS);
-    let outcome = mixer
-        .prepare_dry_clip(snapshot, &clip_def, assets_dir)
+    let outcome = prepare_live_dry_clip(&mixer, snapshot, &clip_def, assets_dir, &|| false)
         .and_then(|prepared| {
             let prepared = prepared.ok_or_else(|| anyhow!("clip not audible/resolvable"))?;
             // Parameter edits recorded while pending live in the slot's
@@ -2647,6 +2721,11 @@ fn resolve_asset_mtime_ns(clip: &ExportClip, assets_dir: &Path) -> u128 {
 
 impl AudioClipReuseKey {
     fn from_clip(snapshot: &ExportSnapshot, clip: &ExportClip, assets_dir: &Path) -> Option<Self> {
+        // The experimental reader must never reuse PCM produced by the legacy
+        // decoder (or publish it under the legacy cache identity).
+        if live_gstreamer_reader_enabled() {
+            return None;
+        }
         let details_json = serde_json::to_string(&clip.details).ok()?;
         let effects_json = serde_json::to_string(&clip.applied_effects).ok()?;
         let track_effects_json = snapshot
@@ -3057,7 +3136,7 @@ impl AudioSession {
             let clip = clips[si];
             let estimate = Self::estimated_clip_pcm_bytes(clip);
             let windowed = clip_is_windowed(&snapshot, clip, estimate);
-            let reuse_key = if windowed {
+            let reuse_key = if windowed || live_gstreamer_reader_enabled() {
                 // Windowed clips never enter the whole-clip reuse cache:
                 // retaining whole PCM there would defeat the byte bound.
                 None
@@ -3090,7 +3169,7 @@ impl AudioSession {
             ) {
                 // A video-only file is not an audio voice. Do not create a
                 // pending slot for it, which would later block other voices.
-                if clip.clip_type == "video" {
+                if clip.clip_type == "video" && !live_gstreamer_reader_enabled() {
                     let src = clip.details.get("src").and_then(|v| v.as_str());
                     let native = clip.details.get("nativePath")
                         .or_else(|| clip.details.get("native_path")).and_then(|v| v.as_str());
@@ -3112,7 +3191,7 @@ impl AudioSession {
             }
             // Whole-clip fallback is essential for DSP that cannot be windowed.
             // Preparation never synchronously invokes global reclaimers.
-            let Some(prepared) = mixer.prepare_dry_clip(&snapshot, clip, assets_dir)? else {
+            let Some(prepared) = prepare_live_dry_clip(&mixer, &snapshot, clip, assets_dir, &|| false)? else {
                 continue;
             };
             let (l, r) = render_clip(&prepared.l, &prepared.r, &prepared.effects, &snapshot, clip)?;
@@ -3749,13 +3828,17 @@ impl AudioSession {
     /// pause keeps the existing plan and queued ring contents (no re-render,
     /// no stale frames, no gap).
     pub fn play(&mut self) {
+        let cursor = self.shared.consumed_source_frames();
+        let target = if cursor >= self.shared.total_frames.load(Ordering::Relaxed)
+            || self.shared.ended.load(Ordering::Acquire) { 0 } else { cursor };
+        let anchor = (target, self.shared.admission_now_ns());
         let shared = Arc::clone(&self.shared);
         let mut owner = shared.seek_preparation.lock().unwrap_or_else(|p| p.into_inner());
         if owner.anchor.is_some() && !self.audio_readiness_at(shared.consumed_source_frames()).1 {
             self.shared.buffer_hold.store(true, Ordering::Release);
             return;
         }
-        self.play_inner();
+        self.play_inner(Some(anchor));
         if self.is_playing() {
             owner.anchor = None;
             owner.positioned = false;
@@ -3765,7 +3848,7 @@ impl AudioSession {
     }
 
     // Caller owns seek_preparation until the plan and playback state agree.
-    fn play_inner(&mut self) {
+    fn play_inner(&mut self, anchor: Option<(u64, u64)>) {
         let total = self.shared.total_frames.load(Ordering::Relaxed);
         if total == 0 {
             return;
@@ -3790,6 +3873,9 @@ impl AudioSession {
             self.shared.first_nonzero_latency_ns.store(0, Ordering::Relaxed);
             self.shared.play_requested_ns.store(now.saturating_add(1), Ordering::Release);
         }
+        if let Some((target, ns)) = anchor {
+            self.shared.arm_admission(target, ns);
+        }
         self.shared.playing.store(true, Ordering::Release);
         let need_thread = self.cmd_tx.lock().map(|mut g| {
             // A failed pre-open must not prevent a later Play from retrying.
@@ -3807,10 +3893,19 @@ impl AudioSession {
     /// Start from the coordinated video transport. A normal resume keeps the
     /// already-rendered audio and its rack state. An actual seek rebuilds them.
     pub fn play_at(&mut self, time_ms: f64) {
+        self.play_at_observed(time_ms, std::time::Instant::now());
+    }
+
+    /// The transport supplies the instant at which its position was observed.
+    /// Work between that observation and audio arming must count toward drift.
+    pub fn play_at_observed(&mut self, time_ms: f64, observed_at: std::time::Instant) {
+        let anchor_ns = observed_at.saturating_duration_since(self.shared.clock_origin)
+            .as_nanos().min(u64::MAX as u128) as u64;
         let shared = Arc::clone(&self.shared);
         let mut owner = shared.seek_preparation.lock().unwrap_or_else(|p| p.into_inner());
         let total = self.shared.total_frames.load(Ordering::Relaxed);
         let target = (time_ms.max(0.0) / 1000.0 * SESSION_RATE as f64).round() as u64;
+        let anchor = (target, anchor_ns);
         let trace_anchor = owner.anchor;
         self.trace_rearm(19, target, trace_anchor, 5);
         // PRA-08-FU1 Phase A: pull background preparation toward the
@@ -3874,7 +3969,27 @@ impl AudioSession {
             // transport seek. Keep its ownership until publication completes.
             self.publish_plan(false, Some(target.min(total)));
         }
-        self.play_inner();
+        // Debug-only desktop qualification. Publish a genuinely older audio
+        // plan while retaining the transport's current anchor. The normal
+        // callback gate must reject it before reading the ring.
+        #[cfg(debug_assertions)]
+        {
+            static INJECTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+            let offset_ms = std::env::var("OCTAVIUS_QUALIFY_STALE_START_MS")
+                .ok().and_then(|s| s.parse::<u64>().ok()).filter(|n| (100..=5000).contains(n));
+            if let Some(offset_ms) = offset_ms {
+                let offset = offset_ms.saturating_mul(SESSION_RATE as u64) / 1000;
+                if target >= offset && !INJECTED.swap(true, Ordering::AcqRel) {
+                    self.publish_plan(false, Some(target - offset));
+                    self.shared.trace_event(29, crate::audio_trace::Event {
+                        generation: self.shared.generation.load(Ordering::Acquire),
+                        source_start_x256: (target - offset).saturating_mul(256),
+                        source_end_x256: target.saturating_mul(256), ..Default::default()
+                    });
+                }
+            }
+        }
+        self.play_inner(Some(anchor));
         if self.is_playing() {
             owner.anchor = None;
             owner.positioned = false;
@@ -4094,6 +4209,26 @@ impl AudioSession {
             }
         }
         None
+    }
+
+    /// Record the transport's clock anchor in the same journal as device events.
+    pub fn trace_transport_start(&self, time_ms: f64, observed_at: std::time::Instant) {
+        let ns = observed_at.saturating_duration_since(self.shared.clock_origin)
+            .as_nanos().min(u64::MAX as u128) as u64;
+        let frame = (time_ms.max(0.0) * SESSION_RATE as f64 / 1000.0).round() as u64;
+        self.shared.trace_event(27, crate::audio_trace::Event {
+            source_start_x256: frame.saturating_mul(256), flags: ns, ..Default::default()
+        });
+    }
+
+    /// A callback rejected the pending startup position before consuming PCM.
+    pub fn startup_needs_realign(&self) -> bool {
+        self.shared.admission_state.load(Ordering::Acquire) == 3
+    }
+
+    /// Current plan generation, for correlating control and presentation traces.
+    pub fn plan_generation(&self) -> u64 {
+        self.shared.generation.load(Ordering::Acquire)
     }
 
     /// The current audio cursor is useful as a video clock only while the
@@ -4776,6 +4911,7 @@ impl AudioSession {
         std::thread::spawn(move || {
             let probe = shared.startup_probe_enabled;
             let started = std::time::Instant::now();
+            shared.trace_event(24, crate::audio_trace::Event { flags: shared.admission_now_ns(), ..Default::default() });
             if probe { eprintln!("[audio-startup] device-build-begin"); }
             let stream = match cpal_impl::build_output_stream(&shared) {
                 Ok(stream) => stream,
@@ -4802,6 +4938,7 @@ impl AudioSession {
                 Ordering::AcqRel,
                 Ordering::Acquire,
             );
+            shared.trace_event(25, crate::audio_trace::Event { flags: shared.admission_now_ns(), ..Default::default() });
             let _ = ready_tx.send(Ok(()));
             let _ = rx.recv();
         });
@@ -5048,6 +5185,11 @@ impl AudioSession {
                 });
             }
             self.shared.ring.flush();
+            if let Some(target) = position {
+                if self.shared.playing.load(Ordering::Acquire) {
+                    self.shared.arm_admission(target, self.shared.admission_now_ns());
+                }
+            }
             self.shared.release_consumer();
             *slot = None;
             gen
@@ -5779,13 +5921,12 @@ fn try_copy_channel(samples: &[f32], tag: &'static str) -> Result<Vec<f32>> {
     let mut out = Vec::new();
     if out.try_reserve_exact(samples.len()).is_err() {
         let requested = samples.len().saturating_mul(std::mem::size_of::<f32>());
-        ner_protocol::resource_pressure::record_allocation_pressure(
-            ner_protocol::resource_pressure::AllocationPressure {
-                tag,
-                requested_bytes: requested,
-            },
-        );
-        anyhow::bail!("audio render allocation failed ({tag}, {requested} bytes)");
+        let pressure = ner_protocol::resource_pressure::AllocationPressure {
+            tag,
+            requested_bytes: requested,
+        };
+        ner_protocol::resource_pressure::record_allocation_pressure(pressure);
+        return Err(pressure.into());
     }
     out.extend_from_slice(samples);
     Ok(out)
@@ -5838,6 +5979,42 @@ fn window_count_for_clip(clip: &ExportClip) -> usize {
 /// The source range is decoded with ±250 ms padding (so resampler taps
 /// and short effect tails settle), rendered through the clip's static
 /// rack with fades suppressed except at true clip edges, and the padding
+/// Explicit development opt-in. The legacy reader remains the default until
+/// sample alignment and codec coverage have been qualified on desktop.
+fn live_gstreamer_reader_enabled() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var("OCTAVIUS_LIVE_AUDIO_READER").as_deref() == Ok("gstreamer"))
+}
+
+fn read_live_gstreamer(
+    path: &Path, start: f64, end: Option<f64>, stream: Option<usize>,
+    cancel: &dyn Fn() -> bool,
+) -> Result<(ner_audio::DecodedAudioData, f64)> {
+    #[cfg(windows)]
+    let pcm = if std::env::var_os("OCTAVIUS_GST_AUDIO_WORKER").is_some() {
+        ner_decoder::gstreamer_worker::read(path, start, end, stream, cancel)?
+    } else {
+        ner_decoder::gstreamer_audio::read_live_audio(path, start, end, stream, cancel)?
+    };
+    #[cfg(not(windows))]
+    let pcm = ner_decoder::gstreamer_audio::read_live_audio(path, start, end, stream, cancel)?;
+    let duration_secs = pcm.samples.len() as f64 / f64::from(pcm.channels) / f64::from(pcm.sample_rate);
+    Ok((ner_audio::DecodedAudioData {
+        sample_rate: pcm.sample_rate, channels: pcm.channels, samples: pcm.samples, duration_secs,
+    }, pcm.start_ms))
+}
+
+fn prepare_live_dry_clip(
+    mixer: &ner_audio::AudioMixer, snapshot: &ExportSnapshot, clip: &ExportClip,
+    assets_dir: &Path, cancel: &dyn Fn() -> bool,
+) -> Result<Option<ner_audio::PreparedDryClip>> {
+    if live_gstreamer_reader_enabled() {
+        mixer.prepare_dry_clip_with_reader(snapshot, clip, assets_dir, cancel, Some(&read_live_gstreamer))
+    } else {
+        mixer.prepare_dry_clip_cancellable(snapshot, clip, assets_dir, cancel)
+    }
+}
+
 /// is sliced off. Returns (dry_l, dry_r, rendered_l, rendered_r) slices
 /// for exactly this window's clip-local frame range. Parameter edits
 /// recorded in the slot (`overlay_effects`) are overlaid by effect id.
@@ -5880,7 +6057,7 @@ fn prepare_audio_window_cancellable(
     drop(mapping_stage);
     let mixer = ner_audio::AudioMixer::new(SESSION_RATE, SESSION_CHANNELS);
     let dry_start = std::time::Instant::now();
-    let dry_result = mixer.prepare_dry_clip_cancellable(snapshot, &seg_clip, assets_dir, cancel);
+    let dry_result = prepare_live_dry_clip(&mixer, snapshot, &seg_clip, assets_dir, cancel);
     if std::env::var_os("OCTAVIUS_AUDIO_DIAGNOSTICS").is_some() {
         eprintln!("{}", serde_json::json!({
             "audio_event": "window_dry_complete", "clip": clip.id, "window": window_index,
@@ -5917,14 +6094,15 @@ fn prepare_audio_window_cancellable(
         (((clip.trim.from + seg_start_ms) - decode_start_ms) / 1000.0 * SESSION_RATE as f64)
             .round() as usize;
     let seg_frames = (((seg_end_ms - seg_start_ms) / 1000.0) * SESSION_RATE as f64).round() as usize;
-    let slice = |v: &[f32]| -> Vec<f32> {
+    let slice = |v: &[f32]| -> Result<Vec<f32>> {
         if pad_before_frames >= v.len() {
-            Vec::new()
+            Ok(Vec::new())
         } else {
-            v[pad_before_frames..(pad_before_frames + seg_frames).min(v.len())].to_vec()
+            let end = pad_before_frames.saturating_add(seg_frames).min(v.len());
+            try_copy_channel(&v[pad_before_frames..end], "audio_window_slice")
         }
     };
-    Ok(Some((slice(&prepared.l), slice(&prepared.r), slice(&l), slice(&r))))
+    Ok(Some((slice(&prepared.l)?, slice(&prepared.r)?, slice(&l)?, slice(&r)?)))
 }
 
 fn render_clip(
@@ -6013,6 +6191,18 @@ enum AudioOutput {
     Headless,
 }
 
+fn startup_position_aligned(consumed_x256: u64, expected_x256: u64) -> bool {
+    let tolerance = u64::from(SESSION_RATE) * 256 * 50 / 1000;
+    consumed_x256.abs_diff(expected_x256) <= tolerance
+}
+
+fn admission_expected_x256(target: u64, anchor_ns: u64, now_ns: u64, rate_x256: u64) -> u64 {
+    let advance = (now_ns.saturating_sub(anchor_ns) as u128)
+        .saturating_mul(SESSION_RATE as u128)
+        .saturating_mul(rate_x256 as u128) / 1_000_000_000;
+    target.saturating_mul(256).saturating_add(advance.min(u64::MAX as u128) as u64)
+}
+
 fn callback_gate_reason(playing: bool, expected: u64, consumer: u64, priming: bool) -> (u64, u64) {
     let mask = u64::from(!playing) | (u64::from(consumer != expected) << 1)
         | (u64::from(priming) << 2);
@@ -6049,6 +6239,9 @@ fn drain_ring(
     let t0 = std::time::Instant::now();
     let callback_ns = shared.clock_origin.elapsed().as_nanos().min(u64::MAX as u128) as u64;
     let gen = shared.generation.load(Ordering::Acquire);
+    if output == AudioOutput::Device && !shared.first_device_callback_seen.swap(true, Ordering::Relaxed) {
+        shared.trace_event(26, crate::audio_trace::Event { generation: gen, flags: callback_ns, ..Default::default() });
+    }
     let position = shared.position_frames.load(Ordering::Relaxed);
     let total = shared.total_frames.load(Ordering::Relaxed);
     // PRA-08-FU1 Phase B: remaining OUTPUT frames derive from the consumed
@@ -6082,6 +6275,30 @@ fn drain_ring(
     let playing = shared.playing.load(Ordering::Acquire);
     let consumer_gen = shared.consumer_gen.load(Ordering::Acquire);
     let (guard_mask, reason) = callback_gate_reason(playing, gen, consumer_gen, priming);
+    // Evaluate before the first ring read. Stale output remains parked until
+    // the transport publishes a replacement seek.
+    let mut admission_blocked = false;
+    if is_device && playing {
+        let state = shared.admission_state.load(Ordering::Acquire);
+        if state == 1 {
+            admission_blocked = true;
+            if guard_mask == 0 && shared.device_status.load(Ordering::Acquire) == 1 {
+                let expected = admission_expected_x256(
+                    shared.admission_target.load(Ordering::Relaxed),
+                    shared.admission_anchor_ns.load(Ordering::Relaxed),
+                    callback_ns, shared.admission_rate_x256.load(Ordering::Relaxed));
+                let aligned = startup_position_aligned(consumed_x256, expected);
+                shared.admission_state.store(if aligned { 2 } else { 3 }, Ordering::Release);
+                shared.trace_event(if aligned { 22 } else { 23 }, crate::audio_trace::Event {
+                    generation: gen, source_start_x256: consumed_x256,
+                    source_end_x256: expected, flags: callback_ns, ..Default::default()
+                });
+                admission_blocked = !aligned;
+            }
+        } else if state == 3 {
+            admission_blocked = true;
+        }
+    }
     if is_device {
         if let Some(trace) = &shared.trace {
             let key = gen.rotate_left(17) ^ consumer_gen.rotate_left(37) ^ guard_mask ^ 7u64.rotate_left(51);
@@ -6099,7 +6316,7 @@ fn drain_ring(
             }
         }
     }
-    if guard_mask != 0 {
+    if guard_mask != 0 || admission_blocked {
         // A planned buffer warm-up emits silence without moving the cursor or
         // registering playback underruns.
         for f in 0..frames {
@@ -6180,6 +6397,12 @@ fn drain_ring(
         if missing == 0 && f > 0 {
             if let Some(delay) = device_delay_frames {
                 shared.device_clock.record(consumed_x256, consumed_new, f as u64, callback_ns, delay);
+                if shared.last_valid_device_generation.swap(gen, Ordering::Relaxed) != gen {
+                    shared.trace_event(28, crate::audio_trace::Event {
+                        generation: gen, source_start_x256: consumed_x256,
+                        source_end_x256: consumed_new, flags: callback_ns, ..Default::default()
+                    });
+                }
             } else {
                 shared.device_clock.reset();
             }
@@ -7336,6 +7559,18 @@ fn render_worker_main(
                                 }));
                             }
                             clip.segments[*wi] = Arc::clone(&seg.pcm);
+                        }
+                        ner_decoder::audio_stage_trace::pipeline_event("audio_window_adopted", ||
+                            serde_json::json!({"clip":cid,"window":wi,"revision":seg.revision,
+                                "seek_serial":owner.serial,"generation":local_gen}));
+                        if ownership_diagnostics_enabled() {
+                            eprintln!("{}", serde_json::json!({
+                                "audio_event": "window_adopted", "clip": cid, "window": wi,
+                                "accepted_generation": local_gen,
+                                "current_generation": shared.generation.load(Ordering::Acquire),
+                                "seek_serial": owner.serial, "epoch": owner.preparation_epoch,
+                                "revision": seg.revision, "unix_ms": ownership_trace_ms()
+                            }));
                         }
                     }
                 }
@@ -14755,5 +14990,31 @@ mod tests {
                 peak(&gap)
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod admission_tests {
+    use super::{admission_expected_x256, startup_position_aligned, SESSION_RATE};
+
+    #[test]
+    fn stale_startup_is_rejected_before_output() {
+        let frame_second = u64::from(SESSION_RATE) * 256;
+        let target = 5 * frame_second;
+        let tolerance = frame_second * 50 / 1000;
+        assert!(startup_position_aligned(target, target + tolerance));
+        assert!(!startup_position_aligned(target, target + tolerance + 1));
+        assert!(!startup_position_aligned(target, target + frame_second * 741 / 1000));
+        assert!(!startup_position_aligned(target + frame_second, target));
+    }
+
+    #[test]
+    fn projected_transport_position_uses_monotonic_time_and_rate() {
+        let target = 1234;
+        let second = u64::from(SESSION_RATE) * 256;
+        assert_eq!(admission_expected_x256(target, 10, 10, 256), target * 256);
+        assert_eq!(admission_expected_x256(target, 10, 1_000_000_010, 256), target * 256 + second);
+        assert_eq!(admission_expected_x256(target, 10, 1_000_000_010, 512), target * 256 + second * 2);
+        assert_eq!(admission_expected_x256(target, 10, 0, 256), target * 256);
     }
 }
