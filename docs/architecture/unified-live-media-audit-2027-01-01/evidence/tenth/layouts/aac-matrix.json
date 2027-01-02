@@ -1,0 +1,1917 @@
+{
+  "cases": [
+    {
+      "case": "5.1-aac",
+      "streams": [
+        {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 6,
+          "channel_layout": "5.1"
+        }
+      ],
+      "seeks": [
+        {
+          "requested_ms": 125,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 1,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            0.0010205484919313843,
+            0.0014365965499744462,
+            0.001860456685923954,
+            9.045257519149272e-06,
+            0.0028818027809699364,
+            0.0033167511075508204
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.999982474402771
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999652492361054
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.9999419733962323
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9961371077093387
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9998601999499068
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9998141410946265
+            }
+          ]
+        },
+        {
+          "requested_ms": 600,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 2,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 600.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            1.0796754238210527e-05,
+            1.0791555213596717e-05,
+            8.881914102642926e-06,
+            8.800904194192759e-06,
+            1.0368618783001607e-05,
+            1.0680692644984063e-05
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999980461947
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.999999998036798
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.9999999986700338
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9962463299999094
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999981709191
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999980784103
+            }
+          ]
+        },
+        {
+          "requested_ms": 125,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 3,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            0.0010205484919313843,
+            0.0014365965499744462,
+            0.001860456685923954,
+            9.045257519149272e-06,
+            0.0028818027809699364,
+            0.0033167511075508204
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.999982474402771
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999652492361054
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.9999419733962323
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9961371077093387
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9998601999499068
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9998141410946265
+            }
+          ]
+        }
+      ],
+      "qualification": {
+        "worker_reused": true,
+        "result": "mapped",
+        "requested_layout": "5.1",
+        "reported_layout": "5.1"
+      }
+    },
+    {
+      "case": "5.1-aac_mf",
+      "streams": [
+        {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 6,
+          "channel_layout": "5.1"
+        }
+      ],
+      "seeks": [
+        {
+          "requested_ms": 125,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 4,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.844714058259406e-06,
+            8.760535117932276e-06,
+            8.819167743163187e-06,
+            9.028867181361705e-06,
+            8.787658068478091e-06,
+            8.755557070421976e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999986856563
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999987125547
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.999999998695938
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9961751669222717
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999987025471
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999987125636
+            }
+          ]
+        },
+        {
+          "requested_ms": 600,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 5,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 600.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.822059307742985e-06,
+            8.84973959871225e-06,
+            8.813153002282812e-06,
+            8.731313026122797e-06,
+            8.7965961499789e-06,
+            8.807670962582214e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999986995043
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999986849565
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.9999999986947119
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9963384962550327
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999987013015
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999986989403
+            }
+          ]
+        },
+        {
+          "requested_ms": 125,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 6,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.844714058259406e-06,
+            8.760535117932276e-06,
+            8.819167743163187e-06,
+            9.028867181361705e-06,
+            8.787658068478091e-06,
+            8.755557070421976e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999986856563
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999987125547
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.999999998695938
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9961751669222717
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999987025471
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999987125636
+            }
+          ]
+        }
+      ],
+      "qualification": {
+        "worker_reused": true,
+        "result": "mapped",
+        "requested_layout": "5.1",
+        "reported_layout": "5.1"
+      }
+    },
+    {
+      "case": "5.1(side)-aac",
+      "streams": [
+        {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 6
+        }
+      ],
+      "seeks": [
+        {
+          "requested_ms": 125,
+          "error": "AAC program-config layout is unqualified for the Windows decoder",
+          "generation": 1,
+          "id": 7,
+          "no_audio": false,
+          "ok": false
+        },
+        {
+          "requested_ms": 600,
+          "error": "AAC program-config layout is unqualified for the Windows decoder",
+          "generation": 1,
+          "id": 8,
+          "no_audio": false,
+          "ok": false
+        },
+        {
+          "requested_ms": 125,
+          "error": "AAC program-config layout is unqualified for the Windows decoder",
+          "generation": 1,
+          "id": 9,
+          "no_audio": false,
+          "ok": false
+        }
+      ],
+      "qualification": {
+        "worker_reused": true,
+        "result": "explicitly_rejected",
+        "requested_layout": "5.1(side)",
+        "reported_layout": null
+      }
+    },
+    {
+      "case": "5.1(side)-aac_mf",
+      "streams": [
+        {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 6,
+          "channel_layout": "5.1"
+        }
+      ],
+      "seeks": [
+        {
+          "requested_ms": 125,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 10,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.844714058259406e-06,
+            8.760535117932276e-06,
+            8.819167743163187e-06,
+            9.028867181361705e-06,
+            8.787658068478091e-06,
+            8.755557070421976e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999986856563
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999987125547
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.999999998695938
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9961751669222717
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999987025471
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999987125636
+            }
+          ]
+        },
+        {
+          "requested_ms": 600,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 11,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 600.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.822059307742985e-06,
+            8.84973959871225e-06,
+            8.813153002282812e-06,
+            8.731313026122797e-06,
+            8.7965961499789e-06,
+            8.807670962582214e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999986995043
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999986849565
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.9999999986947119
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9963384962550327
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999987013015
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999986989403
+            }
+          ]
+        },
+        {
+          "requested_ms": 125,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 12,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.844714058259406e-06,
+            8.760535117932276e-06,
+            8.819167743163187e-06,
+            9.028867181361705e-06,
+            8.787658068478091e-06,
+            8.755557070421976e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999986856563
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999987125547
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.999999998695938
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9961751669222717
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999987025471
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999987125636
+            }
+          ]
+        }
+      ],
+      "qualification": {
+        "worker_reused": true,
+        "result": "mapped",
+        "requested_layout": "5.1(side)",
+        "reported_layout": "5.1"
+      }
+    },
+    {
+      "case": "6.0-aac",
+      "streams": [
+        {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 6
+        }
+      ],
+      "seeks": [
+        {
+          "requested_ms": 125,
+          "error": "AAC program-config layout is unqualified for the Windows decoder",
+          "generation": 1,
+          "id": 13,
+          "no_audio": false,
+          "ok": false
+        },
+        {
+          "requested_ms": 600,
+          "error": "AAC program-config layout is unqualified for the Windows decoder",
+          "generation": 1,
+          "id": 14,
+          "no_audio": false,
+          "ok": false
+        },
+        {
+          "requested_ms": 125,
+          "error": "AAC program-config layout is unqualified for the Windows decoder",
+          "generation": 1,
+          "id": 15,
+          "no_audio": false,
+          "ok": false
+        }
+      ],
+      "qualification": {
+        "worker_reused": true,
+        "result": "explicitly_rejected",
+        "requested_layout": "6.0",
+        "reported_layout": null
+      }
+    },
+    {
+      "case": "6.0-aac_mf",
+      "streams": [
+        {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 6,
+          "channel_layout": "5.1"
+        }
+      ],
+      "seeks": [
+        {
+          "requested_ms": 125,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 16,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.844714058259406e-06,
+            8.760535117932276e-06,
+            8.819167743163187e-06,
+            9.028867181361705e-06,
+            8.787658068478091e-06,
+            8.755557070421976e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999986856563
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999987125547
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.999999998695938
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9961751669222717
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999987025471
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999987125636
+            }
+          ]
+        },
+        {
+          "requested_ms": 600,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 17,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 600.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.822059307742985e-06,
+            8.84973959871225e-06,
+            8.813153002282812e-06,
+            8.731313026122797e-06,
+            8.7965961499789e-06,
+            8.807670962582214e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999986995043
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999986849565
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.9999999986947119
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9963384962550327
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999987013015
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999986989403
+            }
+          ]
+        },
+        {
+          "requested_ms": 125,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 18,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.844714058259406e-06,
+            8.760535117932276e-06,
+            8.819167743163187e-06,
+            9.028867181361705e-06,
+            8.787658068478091e-06,
+            8.755557070421976e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999986856563
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999987125547
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.999999998695938
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9961751669222717
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999987025471
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999987125636
+            }
+          ]
+        }
+      ],
+      "qualification": {
+        "worker_reused": true,
+        "result": "mapped",
+        "requested_layout": "6.0",
+        "reported_layout": "5.1"
+      }
+    },
+    {
+      "case": "stereo-aac",
+      "streams": [
+        {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 2,
+          "channel_layout": "stereo"
+        }
+      ],
+      "seeks": [
+        {
+          "requested_ms": 125,
+          "bytes": 48000,
+          "channels": 2,
+          "generation": 1,
+          "id": 19,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 12000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            0.0010437392986641268,
+            0.0014190183901431938
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999816712891193
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999662348130198
+            }
+          ]
+        },
+        {
+          "requested_ms": 600,
+          "bytes": 48000,
+          "channels": 2,
+          "generation": 1,
+          "id": 20,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 12000,
+          "start_ms": 600.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            1.130807877291067e-05,
+            1.1606701829617943e-05
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999978607252
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999977375046
+            }
+          ]
+        },
+        {
+          "requested_ms": 125,
+          "bytes": 48000,
+          "channels": 2,
+          "generation": 1,
+          "id": 21,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 12000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            0.0010437392986641268,
+            0.0014190183901431938
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999816712891193
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999662348130198
+            }
+          ]
+        }
+      ],
+      "qualification": {
+        "worker_reused": true,
+        "result": "mapped",
+        "requested_layout": "stereo",
+        "reported_layout": "stereo"
+      }
+    },
+    {
+      "case": "stereo-aac_mf",
+      "streams": [
+        {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 2,
+          "channel_layout": "stereo"
+        }
+      ],
+      "seeks": [
+        {
+          "requested_ms": 125,
+          "bytes": 48000,
+          "channels": 2,
+          "generation": 1,
+          "id": 22,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 12000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.847484212728328e-06,
+            8.715473389037716e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.999999998682746
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999987281811
+            }
+          ]
+        },
+        {
+          "requested_ms": 600,
+          "bytes": 48000,
+          "channels": 2,
+          "generation": 1,
+          "id": 23,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 12000,
+          "start_ms": 600.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.758320481526652e-06,
+            8.804653085208962e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.999999998713688
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999986978101
+            }
+          ]
+        },
+        {
+          "requested_ms": 125,
+          "bytes": 48000,
+          "channels": 2,
+          "generation": 1,
+          "id": 24,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 12000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            8.847484212728328e-06,
+            8.715473389037716e-06
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.999999998682746
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999999987281811
+            }
+          ]
+        }
+      ],
+      "qualification": {
+        "worker_reused": true,
+        "result": "mapped",
+        "requested_layout": "stereo",
+        "reported_layout": "stereo"
+      }
+    },
+    {
+      "case": "5.1-aac",
+      "streams": [
+        {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 6,
+          "channel_layout": "5.1"
+        }
+      ],
+      "seeks": [
+        {
+          "requested_ms": 125,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 25,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            0.0010205484919313843,
+            0.0014365965499744462,
+            0.001860456685923954,
+            9.045257519149272e-06,
+            0.0028818027809699364,
+            0.0033167511075508204
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.999982474402771
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999652492361054
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.9999419733962323
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9961371077093387
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9998601999499068
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9998141410946265
+            }
+          ]
+        },
+        {
+          "requested_ms": 600,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 26,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 600.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            1.0796754238210527e-05,
+            1.0791555213596717e-05,
+            8.881914102642926e-06,
+            8.800904194192759e-06,
+            1.0368618783001607e-05,
+            1.0680692644984063e-05
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.9999999980461947
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.999999998036798
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.9999999986700338
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9962463299999094
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9999999981709191
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9999999980784103
+            }
+          ]
+        },
+        {
+          "requested_ms": 125,
+          "bytes": 144000,
+          "channels": 6,
+          "generation": 1,
+          "id": 27,
+          "ok": true,
+          "sample_rate": 48000,
+          "samples": 36000,
+          "start_ms": 125.0,
+          "reference_offset_samples": 0,
+          "reference_rms_per_channel": [
+            0.0010205484919313843,
+            0.0014365965499744462,
+            0.001860456685923954,
+            9.045257519149272e-06,
+            0.0028818027809699364,
+            0.0033167511075508204
+          ],
+          "channel_matches": [
+            {
+              "reference_channel": 0,
+              "correlation": 0.999982474402771
+            },
+            {
+              "reference_channel": 1,
+              "correlation": 0.9999652492361054
+            },
+            {
+              "reference_channel": 2,
+              "correlation": 0.9999419733962323
+            },
+            {
+              "reference_channel": 3,
+              "correlation": 0.9961371077093387
+            },
+            {
+              "reference_channel": 4,
+              "correlation": 0.9998601999499068
+            },
+            {
+              "reference_channel": 5,
+              "correlation": 0.9998141410946265
+            }
+          ]
+        }
+      ],
+      "qualification": {
+        "worker_reused": true,
+        "result": "mapped",
+        "requested_layout": "5.1",
+        "reported_layout": "5.1"
+      }
+    }
+  ],
+  "diagnostics": {
+    "factories": [
+      "aacparse",
+      "appsink",
+      "audioconvert",
+      "decodebin",
+      "filesrc",
+      "mfaacdec",
+      "multiqueue",
+      "qtdemux",
+      "typefind"
+    ],
+    "raw_pad_caps": [
+      "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)2, channel-mask=(bitmask)0x0000000000000003",
+      "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f"
+    ],
+    "decoder_caps": [
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b056e500, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 1
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b056e500, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 1
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b056e500, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 1
+      },
+      {
+        "caps": "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f",
+        "direction": "src",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 1
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b056e500, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 2
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b056e500, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 2
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b056e500, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 2
+      },
+      {
+        "caps": "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f",
+        "direction": "src",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 2
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b056e500, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 3
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b056e500, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 3
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b056e500, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 3
+      },
+      {
+        "caps": "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f",
+        "direction": "src",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 3
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 4
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 4
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 4
+      },
+      {
+        "caps": "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f",
+        "direction": "src",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 4
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 5
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 5
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 5
+      },
+      {
+        "caps": "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f",
+        "direction": "src",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 5
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 6
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 6
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 6
+      },
+      {
+        "caps": "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f",
+        "direction": "src",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 6
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 10
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 10
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 10
+      },
+      {
+        "caps": "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f",
+        "direction": "src",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 10
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 11
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 11
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 11
+      },
+      {
+        "caps": "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f",
+        "direction": "src",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 11
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 12
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 12
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 12
+      },
+      {
+        "caps": "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f",
+        "direction": "src",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 12
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 16
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 16
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 16
+      },
+      {
+        "caps": "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f",
+        "direction": "src",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 16
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 17
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 17
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 17
+      },
+      {
+        "caps": "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f",
+        "direction": "src",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 17
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 18
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 18
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b0, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 18
+      },
+      {
+        "caps": "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f",
+        "direction": "src",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 18
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)2, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)119056e500, rate=(int)48000, channels=(int)2",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 19
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)2, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)119056e500, rate=(int)48000, channels=(int)2",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 19
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)2, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)119056e500, rate=(int)48000, channels=(int)2",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 19
+      },
+      {
+        "caps": "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)2, channel-mask=(bitmask)0x0000000000000003",
+        "direction": "src",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 19
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)2, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)119056e500, rate=(int)48000, channels=(int)2",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 20
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)2, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)119056e500, rate=(int)48000, channels=(int)2",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 20
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)2, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)119056e500, rate=(int)48000, channels=(int)2",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 20
+      },
+      {
+        "caps": "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)2, channel-mask=(bitmask)0x0000000000000003",
+        "direction": "src",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 20
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)2, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)119056e500, rate=(int)48000, channels=(int)2",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 21
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)2, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)119056e500, rate=(int)48000, channels=(int)2",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 21
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)2, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)119056e500, rate=(int)48000, channels=(int)2",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 21
+      },
+      {
+        "caps": "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)2, channel-mask=(bitmask)0x0000000000000003",
+        "direction": "src",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 21
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)2, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)1190, rate=(int)48000, channels=(int)2",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 22
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)2, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)1190, rate=(int)48000, channels=(int)2",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 22
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)2, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)1190, rate=(int)48000, channels=(int)2",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 22
+      },
+      {
+        "caps": "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)2, channel-mask=(bitmask)0x0000000000000003",
+        "direction": "src",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 22
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)2, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)1190, rate=(int)48000, channels=(int)2",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 23
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)2, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)1190, rate=(int)48000, channels=(int)2",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 23
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)2, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)1190, rate=(int)48000, channels=(int)2",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 23
+      },
+      {
+        "caps": "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)2, channel-mask=(bitmask)0x0000000000000003",
+        "direction": "src",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 23
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)2, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)1190, rate=(int)48000, channels=(int)2",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 24
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)2, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)1190, rate=(int)48000, channels=(int)2",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 24
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)2, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)1190, rate=(int)48000, channels=(int)2",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 24
+      },
+      {
+        "caps": "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)2, channel-mask=(bitmask)0x0000000000000003",
+        "direction": "src",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 24
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b056e500, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 25
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b056e500, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 25
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b056e500, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 25
+      },
+      {
+        "caps": "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f",
+        "direction": "src",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 25
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b056e500, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 26
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b056e500, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 26
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b056e500, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 26
+      },
+      {
+        "caps": "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f",
+        "direction": "src",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 26
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b056e500, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 27
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b056e500, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 27
+      },
+      {
+        "caps": "audio/mpeg, mpegversion=(int)4, framed=(boolean)true, stream-format=(string)raw, level=(string)4, base-profile=(string)lc, profile=(string)lc, codec_data=(buffer)11b056e500, rate=(int)48000, channels=(int)6",
+        "direction": "sink",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 27
+      },
+      {
+        "caps": "audio/x-raw, format=(string)S16LE, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f",
+        "direction": "src",
+        "event": "decoder_caps",
+        "factory": "mfaacdec",
+        "id": 27
+      }
+    ],
+    "warnings": [
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 1,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-utllyl56\\5.1-aac.m4a",
+            "phase": "decode",
+            "state": "created",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "External plugin loader failed. This most likely means that the plugin loader helper binary was not found or could not be run. You might need to set the GST_PLUGIN_SCANNER environment variable if your setup is unusual. This should normally not be required though."
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 1,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-utllyl56\\5.1-aac.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 2,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-utllyl56\\5.1-aac.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 3,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-utllyl56\\5.1-aac.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 4,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-utllyl56\\5.1-aac_mf.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 5,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-utllyl56\\5.1-aac_mf.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 6,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-utllyl56\\5.1-aac_mf.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 10,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-utllyl56\\5.1(side)-aac_mf.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 11,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-utllyl56\\5.1(side)-aac_mf.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 12,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-utllyl56\\5.1(side)-aac_mf.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 16,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-utllyl56\\6.0-aac_mf.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 17,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-utllyl56\\6.0-aac_mf.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 18,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-utllyl56\\6.0-aac_mf.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 25,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-utllyl56\\5.1-aac.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 26,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-utllyl56\\5.1-aac.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      },
+      {
+        "active_graphs": [
+          {
+            "context": null,
+            "id": 27,
+            "ordinal": null,
+            "path": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-aac-matrix-utllyl56\\5.1-aac.m4a",
+            "phase": "decode",
+            "state": "Ready",
+            "streams": []
+          }
+        ],
+        "event": "glib_warning",
+        "message": "Invalid channel positions"
+      }
+    ]
+  },
+  "scope": "Generated fixtures unless --source-dir is supplied. Encoders may normalize layouts."
+}
