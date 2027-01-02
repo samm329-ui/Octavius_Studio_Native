@@ -4,14 +4,24 @@
  * `octavius_source_open` with the asset id and activate the entry.
  * Run: node --import tsx --test tests/source-monitor-store.test.ts
  */
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
+import { withNativeTestStore } from "./native-store-probe-fixture";
+import { settleNativeAiProjection } from "./ai-native-fixture";
+import { nativeProjectionTransactions } from "../src/features/editor/bridge/native-projection-transactions";
 
 interface Call {
 	cmd: string;
 	payload: any;
 }
 const calls: Call[] = [];
+
+after(async () => {
+	const { useSourceMonitorStore } = await import(
+		"../src/features/editor/panels/source-monitor/source-monitor-store"
+	);
+	await useSourceMonitorStore.getState().closeAllSources();
+});
 
 (globalThis as any).window = {
 	location: { search: "", href: "http://localhost/" },
@@ -50,15 +60,22 @@ const calls: Call[] = [];
 	},
 };
 
-test("openSource invokes octavius_source_open and activates the entry", async () => {
+test("openSource invokes octavius_source_open and checkpoints native state", { skip: !process.env.OCTAVIUS_STORE_PROBE }, async () => {
+	await withNativeTestStore(async (store) => {
+	const sourceInvoke = (globalThis as any).window.__TAURI_INTERNALS__.invoke;
+	(globalThis as any).window.__TAURI_INTERNALS__.transformCallback = () => 1;
+	(globalThis as any).window.__TAURI_INTERNALS__.unregisterCallback = () => {};
+	(globalThis as any).window.__TAURI_INTERNALS__.invoke = (cmd: string, args: unknown) =>
+		cmd.startsWith("octavius_source_") ? sourceInvoke(cmd, args) : store.invoke(cmd, args as Record<string, unknown>);
 	const { useSourceMonitorStore } = await import(
 		"../src/features/editor/panels/source-monitor/source-monitor-store"
 	);
 	const { engineStore } = await import(
 		"../src/features/editor/engine/engine-core"
 	);
-	// Seed the engine asset row the checkpoint writes will land on.
-	engineStore.dispatch({
+	const previous = engineStore.getState();
+	try {
+	await store.dispatch({
 		type: "ADD_MEDIA_ASSET",
 		payload: {
 			asset: {
@@ -68,6 +85,7 @@ test("openSource invokes octavius_source_open and activates the entry", async ()
 			} as any,
 		},
 	} as any);
+	engineStore.replaceProjection(await store.project());
 	await useSourceMonitorStore.getState().openSource("asset-123", "ClipA.mp4");
 	const open = calls.find((c) => c.cmd === "octavius_source_open");
 	assert.ok(open, "octavius_source_open must be invoked");
@@ -81,11 +99,13 @@ test("openSource invokes octavius_source_open and activates the entry", async ()
 	// dispatch — assert the persisted value landed), and M adds a marker.
 	await useSourceMonitorStore.getState().seek(1000);
 	useSourceMonitorStore.getState().setInPoint();
+	await settleNativeAiProjection();
 	const reviewed = (engineStore.getState().mediaAssets ?? []).find(
 		(a: any) => a.id === "asset-123",
 	);
 	assert.equal(reviewed?.sourceReview?.inMs, 1000);
 	useSourceMonitorStore.getState().addMarker();
+	await settleNativeAiProjection();
 	const markers = (engineStore.getState().sourceMarkers ?? []).filter(
 		(m: any) => m.assetId === "asset-123",
 	);
@@ -93,9 +113,10 @@ test("openSource invokes octavius_source_open and activates the entry", async ()
 	assert.equal(markers[0].positionMs, 1000);
 	await useSourceMonitorStore.getState().closeAllSources();
 	assert.equal(useSourceMonitorStore.getState().openSources.length, 0);
-	// The store's import chain pulls in render diagnostics, which starts
-	// long-lived session timers that would keep this file's subprocess
-	// alive forever under `node --test`. Assertions are complete above;
-	// exit explicitly (per-file subprocess isolation makes this safe).
-	setImmediate(() => (globalThis as any).process.exit(0));
+	} finally {
+		nativeProjectionTransactions.reset();
+		engineStore.replaceProjection(previous);
+		(globalThis as any).window.__TAURI_INTERNALS__.invoke = sourceInvoke;
+	}
+	});
 });
