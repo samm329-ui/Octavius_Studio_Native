@@ -45,7 +45,7 @@ fn run_worker(repo: &std::path::Path) -> String {
     let stdout = String::from_utf8(out.stdout).unwrap();
     stdout
         .lines()
-        .find_map(|l| l.strip_prefix("ITEM14:"))
+        .find_map(|l| l.split_once("ITEM14:").map(|(_, value)| value))
         .expect("worker must print ITEM14 hash")
         .trim()
         .to_string()
