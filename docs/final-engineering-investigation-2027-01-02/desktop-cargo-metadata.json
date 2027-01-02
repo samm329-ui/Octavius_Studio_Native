@@ -1,0 +1,1026 @@
+{
+  "packages": [
+    {
+      "name": "octavius-tauri-shell",
+      "version": "0.1.0",
+      "id": "path+file:///D:/Octavius_Studio_Native/apps/desktop/src-tauri#octavius-tauri-shell@0.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "description": "Tauri shell wrapping the EXACT React UI (../editor-ui) with the existing Rust engine crates. No UI rebuild, no visual changes.",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "anyhow",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "base64",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.21",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "bytemuck",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1.14",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "craft-audio",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "pcm-encode"
+          ],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\craft-audio"
+        },
+        {
+          "name": "futures-util",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.3",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "hex",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.4.3",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "keyring",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^3",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "windows-native"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "ner-audio",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\audio"
+        },
+        {
+          "name": "ner-decoder",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\decoder"
+        },
+        {
+          "name": "ner-evaluation",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\evaluation"
+        },
+        {
+          "name": "ner-gpu",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\gpu"
+        },
+        {
+          "name": "ner-mask-intel",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mask-intel"
+        },
+        {
+          "name": "ner-muxer",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\muxer"
+        },
+        {
+          "name": "ner-protocol",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\protocol"
+        },
+        {
+          "name": "ner-renderer",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\renderer"
+        },
+        {
+          "name": "ner-runtime",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\runtime"
+        },
+        {
+          "name": "octavius-app",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-app"
+        },
+        {
+          "name": "octavius-audio-lab-core",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-audio-lab-core"
+        },
+        {
+          "name": "octavius-captions",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "backend-whisper",
+            "backend-diarization",
+            "model-download"
+          ],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-captions"
+        },
+        {
+          "name": "octavius-clipping",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-clipping"
+        },
+        {
+          "name": "octavius-core",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-core"
+        },
+        {
+          "name": "octavius-format",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-format"
+        },
+        {
+          "name": "octavius-mds",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\export\\crates\\mds"
+        },
+        {
+          "name": "octavius-media",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-media"
+        },
+        {
+          "name": "octavius-playback",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "audio-device"
+          ],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-playback"
+        },
+        {
+          "name": "octavius-preview-cache",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-preview-cache"
+        },
+        {
+          "name": "octavius-vcs",
+          "source": null,
+          "req": "*",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null,
+          "path": "D:\\Octavius_Studio_Native\\rust\\engine\\crates\\octavius-vcs"
+        },
+        {
+          "name": "parking_lot",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.12",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "png",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.17",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "raw-window-handle",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.6",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "reqwest",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.12",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "json",
+            "stream",
+            "multipart"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "rfd",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.14",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "derive"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "sha2",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.11.0",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "sysinfo",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.40",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tauri",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^2",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "protocol-asset"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tauri-plugin-dialog",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^2",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tauri-plugin-fs",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^2",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tempfile",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^3",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "thiserror",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tokio",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "time",
+            "fs",
+            "io-util",
+            "sync"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tokio-util",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.7",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tracing",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tracing-subscriber",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.3",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "env-filter"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tungstenite",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.24",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "uuid",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "v4",
+            "serde"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "wgpu",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.19",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "zeroize",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tauri",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^2",
+          "kind": "dev",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "test"
+          ],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "hex",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.4",
+          "kind": "build",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "serde_json",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^1",
+          "kind": "build",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "sha2",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^0.11",
+          "kind": "build",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "tauri-build",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "^2",
+          "kind": "build",
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": null,
+          "registry": null
+        },
+        {
+          "name": "webview2-com",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "=0.38.2",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [],
+          "target": "cfg(windows)",
+          "registry": null
+        },
+        {
+          "name": "windows",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "req": "=0.61.3",
+          "kind": null,
+          "rename": null,
+          "optional": false,
+          "uses_default_features": true,
+          "features": [
+            "Win32_Graphics_Gdi",
+            "Win32_Graphics_Dwm",
+            "Win32_Graphics_Dxgi",
+            "Win32_Security",
+            "Win32_Storage_FileSystem",
+            "Win32_System_Com",
+            "Win32_System_Diagnostics_ToolHelp",
+            "Win32_System_ProcessStatus",
+            "Win32_System_SystemInformation",
+            "Win32_System_Threading",
+            "Win32_System_JobObjects",
+            "Win32_UI_HiDpi",
+            "Win32_UI_Shell",
+            "Win32_UI_WindowsAndMessaging",
+            "Win32_UI_Input_KeyboardAndMouse",
+            "Win32_Foundation"
+          ],
+          "target": "cfg(windows)",
+          "registry": null
+        }
+      ],
+      "targets": [
+        {
+          "kind": [
+            "lib"
+          ],
+          "crate_types": [
+            "lib"
+          ],
+          "name": "octavius_tauri_shell",
+          "src_path": "D:\\Octavius_Studio_Native\\apps\\desktop\\src-tauri\\src\\lib.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": true,
+          "test": true
+        },
+        {
+          "kind": [
+            "bin"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "chrome_launch_probe",
+          "src_path": "D:\\Octavius_Studio_Native\\apps\\desktop\\src-tauri\\src\\bin\\chrome_launch_probe.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "bin"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "octavius-tauri-shell",
+          "src_path": "D:\\Octavius_Studio_Native\\apps\\desktop\\src-tauri\\src\\main.rs",
+          "edition": "2021",
+          "doc": true,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "webview2_cdp_spike",
+          "src_path": "D:\\Octavius_Studio_Native\\apps\\desktop\\src-tauri\\examples\\webview2_cdp_spike.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "webview2_composition_gate",
+          "src_path": "D:\\Octavius_Studio_Native\\apps\\desktop\\src-tauri\\examples\\webview2_composition_gate.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "webview2_perception_gate",
+          "src_path": "D:\\Octavius_Studio_Native\\apps\\desktop\\src-tauri\\examples\\webview2_perception_gate.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "webview2_production_gate",
+          "src_path": "D:\\Octavius_Studio_Native\\apps\\desktop\\src-tauri\\examples\\webview2_production_gate.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "webview2_production_loop_gate",
+          "src_path": "D:\\Octavius_Studio_Native\\apps\\desktop\\src-tauri\\examples\\webview2_production_loop_gate.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "webview2_production_real_site_gate",
+          "src_path": "D:\\Octavius_Studio_Native\\apps\\desktop\\src-tauri\\examples\\webview2_production_real_site_gate.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "webview2_real_site_gate",
+          "src_path": "D:\\Octavius_Studio_Native\\apps\\desktop\\src-tauri\\examples\\webview2_real_site_gate.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "example"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "webview2_zorder_gate",
+          "src_path": "D:\\Octavius_Studio_Native\\apps\\desktop\\src-tauri\\examples\\webview2_zorder_gate.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "asset_protocol_scope",
+          "src_path": "D:\\Octavius_Studio_Native\\apps\\desktop\\src-tauri\\tests\\asset_protocol_scope.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "gstreamer_preview_integration",
+          "src_path": "D:\\Octavius_Studio_Native\\apps\\desktop\\src-tauri\\tests\\gstreamer_preview_integration.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "loader_probe",
+          "src_path": "D:\\Octavius_Studio_Native\\apps\\desktop\\src-tauri\\tests\\loader_probe.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "smoke_browser",
+          "src_path": "D:\\Octavius_Studio_Native\\apps\\desktop\\src-tauri\\tests\\smoke_browser.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "test"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "smoke_startup",
+          "src_path": "D:\\Octavius_Studio_Native\\apps\\desktop\\src-tauri\\tests\\smoke_startup.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": true
+        },
+        {
+          "kind": [
+            "custom-build"
+          ],
+          "crate_types": [
+            "bin"
+          ],
+          "name": "build-script-build",
+          "src_path": "D:\\Octavius_Studio_Native\\apps\\desktop\\src-tauri\\build.rs",
+          "edition": "2021",
+          "doc": false,
+          "doctest": false,
+          "test": false
+        }
+      ],
+      "features": {
+        "vcs-test": []
+      },
+      "manifest_path": "D:\\Octavius_Studio_Native\\apps\\desktop\\src-tauri\\Cargo.toml",
+      "metadata": null,
+      "publish": null,
+      "authors": [],
+      "categories": [],
+      "keywords": [],
+      "readme": null,
+      "repository": null,
+      "homepage": null,
+      "documentation": null,
+      "edition": "2021",
+      "links": null,
+      "default_run": "octavius-tauri-shell",
+      "rust_version": null
+    }
+  ],
+  "workspace_members": [
+    "path+file:///D:/Octavius_Studio_Native/apps/desktop/src-tauri#octavius-tauri-shell@0.1.0"
+  ],
+  "workspace_default_members": [
+    "path+file:///D:/Octavius_Studio_Native/apps/desktop/src-tauri#octavius-tauri-shell@0.1.0"
+  ],
+  "resolve": null,
+  "target_directory": "D:\\octavius-tauri-target",
+  "build_directory": "D:\\octavius-tauri-target",
+  "version": 1,
+  "workspace_root": "D:\\Octavius_Studio_Native\\apps\\desktop\\src-tauri",
+  "metadata": null
+}
