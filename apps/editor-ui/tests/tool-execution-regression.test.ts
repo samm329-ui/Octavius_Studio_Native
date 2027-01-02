@@ -373,6 +373,7 @@ test("TOOL-EXEC: a synchronous transport cannot lose its first event", async () 
 	// Regression for the temporal-dead-zone `channel?.id` read inside the
 	// registerChannel callback: it threw BEFORE the try/catch, so the event was
 	// dropped and a stream that HAD content reported AI_EMPTY_RESPONSE.
+	let disposed = 0;
 	const synchronous: GatewayTransport = {
 		invoke<T>(): Promise<T> | null {
 			return Promise.resolve(undefined as T);
@@ -386,7 +387,7 @@ test("TOOL-EXEC: a synchronous transport cannot lose its first event", async () 
 				arguments: '{"n":1}',
 			});
 			onEvent({ type: "done", finish_reason: "tool_calls" });
-			return { id: 7, dispose: () => {} };
+			return { id: 7, dispose: () => { disposed++; } };
 		},
 	};
 
@@ -414,6 +415,7 @@ test("TOOL-EXEC: a synchronous transport cannot lose its first event", async () 
 		!parts.some((p) => p.type === "error"),
 		"a stream with content must not report an error",
 	);
+	assert.equal(disposed, 1, "a synchronous terminal event releases its channel");
 });
 
 test("WIRE: replayed tool_calls carry arguments as a JSON STRING, not an object", () => {
