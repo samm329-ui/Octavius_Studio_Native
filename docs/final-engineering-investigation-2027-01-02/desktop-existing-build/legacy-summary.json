@@ -1,0 +1,20 @@
+{
+  "samples": 8,
+  "first_new_frame_ms": 398.46329999999944,
+  "first_playhead_ms": 3094.7297,
+  "last_playhead_ms": 6041.6181,
+  "peak_tree_private_bytes": 1217867776,
+  "sampled_tree_cpu_seconds": 29.38,
+  "device_underrun_frames": 0,
+  "first_nonzero_ns": 16869800,
+  "valid_audio_clock_samples": 3,
+  "valid_drift_samples": 3,
+  "max_valid_drift_us": 14197,
+  "ready_windows_last": 0,
+  "render_underruns_last": 9,
+  "preview_fps_last": 27.131,
+  "graph_warnings": 0,
+  "graph_creations": 0,
+  "module_sampling_errors": 2,
+  "shell_libav_seen": true
+}
