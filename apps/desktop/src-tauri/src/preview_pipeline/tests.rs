@@ -3,6 +3,19 @@
 
     use super::*;
 
+    #[test]
+    fn failed_snapshot_build_backoff_is_scoped_to_project_and_revision() {
+        let cache = SnapshotCache::new();
+        let epoch = uuid::Uuid::new_v4();
+        cache.record_build_failure(epoch, 7);
+        let delay = cache.build_retry_delay(epoch, 7).expect("failed build must back off");
+        assert!(delay <= SNAPSHOT_RETRY_INTERVAL);
+        assert!(cache.build_retry_delay(epoch, 8).is_none());
+        assert!(cache.build_retry_delay(uuid::Uuid::new_v4(), 7).is_none());
+        cache.clear_build_failure();
+        assert!(cache.build_retry_delay(epoch, 7).is_none());
+    }
+
     /// ── The resolution-sensitive cost model ────────────────────────────
     ///
     /// The quality governor may only change the raster when a smaller raster
