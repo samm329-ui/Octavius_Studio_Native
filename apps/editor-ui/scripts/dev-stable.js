@@ -101,7 +101,7 @@ function clearStaleLock() {
 }
 
 // An orphaned dev-stable survives when its parent (tauri dev / pnpm dev) is
-// force-killed. Its child then holds port 3000 and .next/dev/lock, and every
+// force-killed. Its child then holds port 3001 and .next/dev/lock, and every
 // later `tauri dev` falls into the "another next dev server is already
 // running" restart loop. Watch the parent and tear our child down with it.
 function watchParent() {
@@ -122,7 +122,8 @@ function watchParent() {
 }
 
 function buildArgs() {
-  const args = ["dev"];
+  // Keep the Next development server aligned with Tauri's devUrl.
+  const args = ["dev", "--port", "3001"];
   if (useTurbo) {
     args.push("--turbopack");
   } else {
@@ -152,7 +153,7 @@ function startChild() {
     if (Date.now() - childStartedAt < 3000 && existing !== null && isPidAlive(existing)) {
       console.log(
         `\n[dev-stable] an existing Next dev server is already running (PID ${existing}).\n` +
-          `Not restarting. Stop it first if you want this session to own port 3000.\n`,
+          `Not restarting. Stop it first if you want this session to own port 3001.\n`,
       );
       process.exit(0);
       return;
