@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { createEmptyProject, createTrack, engineStore } from "../src/features/editor/engine/engine-core";
 import type { Clip } from "../src/features/editor/engine/engine-core";
 import { removeEffectParamTracks, enableKeyframeProperty } from "../src/features/editor/store/use-keyframe-store";
+import { nativeAiTest, seedNativeAiProject, settleNativeAiProjection } from "./ai-native-fixture";
 
 /**
  * K4: removing all keyframe tracks of one effect must be ONE atomic command
@@ -28,40 +29,28 @@ function clip(id: string, trackId: string): Clip {
 	};
 }
 
-test("K4: an effect's N keyframe tracks are removed with one history entry", () => {
-	const original = engineStore.getState();
-	try {
-		const p = createEmptyProject();
-		const track = createTrack("video");
-		p.tracks[track.id] = track;
-		p.sequences[p.rootSequenceId].trackIds.push(track.id);
-		const c = clip("c1", track.id);
-		p.clips[c.id] = c;
-		track.clipIds.push(c.id);
-		p.keyframesByClip = {
-			[c.id]: {
-				"effect.fx.a": { property: "effect.fx.a", keyframes: [], defaultValue: 0 },
-				"effect.fx.b": { property: "effect.fx.b", keyframes: [], defaultValue: 0 },
-				opacity: { property: "opacity", keyframes: [], defaultValue: 1 },
-			},
-		} as unknown as typeof p.keyframesByClip;
-		engineStore.replaceProjection(p);
-
-		const historyBefore = (engineStore as unknown as { past: unknown[] }).past.length;
-		removeEffectParamTracks(c.id, "fx");
-
-		const after = engineStore.getState();
-		assert.equal(
-			(engineStore as unknown as { past: unknown[] }).past.length,
-			historyBefore + 1,
-			"two removed tracks must cost exactly one undo entry",
-		);
-		assert.equal(after.keyframesByClip[c.id]?.["effect.fx.a"], undefined);
-		assert.equal(after.keyframesByClip[c.id]?.["effect.fx.b"], undefined);
-		assert.ok(after.keyframesByClip[c.id]?.opacity, "unrelated tracks survive");
-	} finally {
-		engineStore.replaceProjection(original);
+nativeAiTest("K4: an effect's N keyframe tracks are removed with one history entry", async (store) => {
+	const track = createTrack("video");
+	const c = clip("c1", track.id);
+	await seedNativeAiProject({ tracks: { [track.id]: track }, clips: { [c.id]: c } } as never);
+	for (const property of ["effect.fx.a", "effect.fx.b", "opacity"]) {
+		await store.dispatch({ type: "EDIT_KEYFRAME", payload: {
+			clipId: c.id, property, timeMs: 100, patch: { value: 1, interpolation: "linear" }, defaultValue: 0,
+		} });
 	}
+	engineStore.replaceProjection(await store.project());
+	const { hydrateFromProject } = await import("../src/features/editor/store/use-keyframe-store");
+	hydrateFromProject(engineStore.getState().keyframesByClip);
+	removeEffectParamTracks(c.id, "fx");
+	await settleNativeAiProjection();
+	const after = await store.project();
+	assert.equal(after.keyframesByClip[c.id]?.["effect.fx.a"], undefined);
+	assert.equal(after.keyframesByClip[c.id]?.["effect.fx.b"], undefined);
+	assert.ok(after.keyframesByClip[c.id]?.opacity);
+	assert.equal(await store.invoke("octavius_undo"), true);
+	const restored = await store.project();
+	assert.ok(restored.keyframesByClip[c.id]?.["effect.fx.a"]);
+	assert.ok(restored.keyframesByClip[c.id]?.["effect.fx.b"]);
 });
 
 test("K5: enabling a property does not persist an empty keyframe track", () => {
