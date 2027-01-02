@@ -1,0 +1,9 @@
+[
+  {
+    "time": "2027-01-01T19:11:35.3506591+05:30",
+    "event_id": 1000,
+    "application": "octavius-gst-audio-worker.exe",
+    "module": "MSAudDecMFT.dll",
+    "exception": "0xc0000005"
+  }
+]
