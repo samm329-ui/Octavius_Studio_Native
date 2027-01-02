@@ -1,0 +1,147 @@
+{
+  "limit_mib": 64,
+  "captures": [
+    {
+      "thread": 27004,
+      "exception_address": "0x7ff77c0f6ba1",
+      "first_chance": false,
+      "symbols_initialized": true,
+      "frames": [
+        {
+          "address": "0x7ff77c0f6ba1",
+          "module": "D:\\octavius-tauri-target\\debug\\examples\\live_window_stress.exe",
+          "rva": "0x306ba1",
+          "symbol": "std::alloc::rust_oom::closure$0",
+          "displacement": "0x31"
+        },
+        {
+          "address": "0x7ff77c0f478f",
+          "module": "D:\\octavius-tauri-target\\debug\\examples\\live_window_stress.exe",
+          "rva": "0x30478f",
+          "symbol": "std::sys::backtrace::__rust_end_short_backtrace<std::alloc::rust_oom::closure_env$0,never$>",
+          "displacement": "0xf"
+        },
+        {
+          "address": "0x7ff77c1077eb",
+          "module": "D:\\octavius-tauri-target\\debug\\examples\\live_window_stress.exe",
+          "rva": "0x3177eb",
+          "symbol": "std::alloc::rust_oom",
+          "displacement": "0x1b"
+        },
+        {
+          "address": "0x7ff77c0f77a8",
+          "module": "D:\\octavius-tauri-target\\debug\\examples\\live_window_stress.exe",
+          "rva": "0x3077a8",
+          "symbol": "std::alloc::_::__rust_alloc_error_handler",
+          "displacement": "0x18"
+        },
+        {
+          "address": "0x7ff77c3d4f49",
+          "module": "D:\\octavius-tauri-target\\debug\\examples\\live_window_stress.exe",
+          "rva": "0x5e4f49",
+          "symbol": "alloc::alloc::handle_alloc_error",
+          "displacement": "0x18"
+        },
+        {
+          "address": "0x7ff77c3d4f66",
+          "module": "D:\\octavius-tauri-target\\debug\\examples\\live_window_stress.exe",
+          "rva": "0x5e4f66",
+          "symbol": "alloc::raw_vec::handle_error",
+          "displacement": "0x1b"
+        },
+        {
+          "address": "0x7ff77bf010b3",
+          "module": "D:\\octavius-tauri-target\\debug\\examples\\live_window_stress.exe",
+          "rva": "0x1110b3",
+          "symbol": "RINvYINtNtCsfoX6KJRhwD8_6rubato13asynchro_sinc11SincFixedInfEINtB8_9ResamplerfE15process_partialINtNtCs8oYkXk2gzQW_5alloc3vec3VecfEECslCZNcCXHsHB_9ner_audio",
+          "displacement": "0x743"
+        },
+        {
+          "address": "0x7ff77bf0f191",
+          "module": "D:\\octavius-tauri-target\\debug\\examples\\live_window_stress.exe",
+          "rva": "0x11f191",
+          "symbol": "RNvMs6_CslCZNcCXHsHB_9ner_audioNtB5_10AudioMixer15extract_samples",
+          "displacement": "0x1071"
+        },
+        {
+          "address": "0x7ff77bf11a81",
+          "module": "D:\\octavius-tauri-target\\debug\\examples\\live_window_stress.exe",
+          "rva": "0x121a81",
+          "symbol": "RNvMs7_CslCZNcCXHsHB_9ner_audioNtB5_10AudioMixer28prepare_dry_clip_with_reader",
+          "displacement": "0x981"
+        },
+        {
+          "address": "0x7ff77be63c50",
+          "module": "D:\\octavius-tauri-target\\debug\\examples\\live_window_stress.exe",
+          "rva": "0x73c50",
+          "symbol": "RNvNtCsjq8PdubydqL_17octavius_playback13audio_session32prepare_audio_window_cancellable",
+          "displacement": "0x6e0"
+        },
+        {
+          "address": "0x7ff77be1b8ec",
+          "module": "D:\\octavius-tauri-target\\debug\\examples\\live_window_stress.exe",
+          "rva": "0x2b8ec",
+          "symbol": "RNCINvMs0_NtNtCslFVcyoAu48q_3std4sync4onceNtB8_4Once9call_onceNCNvNtCsjq8PdubydqL_17octavius_playback13audio_session16audio_clip_caches_0E0B14_.llvm.10349082109034806494",
+          "displacement": "0x1ebc"
+        },
+        {
+          "address": "0x7ff77be3cb1d",
+          "module": "D:\\octavius-tauri-target\\debug\\examples\\live_window_stress.exe",
+          "rva": "0x4cb1d",
+          "symbol": "RNvNtCsjq8PdubydqL_17octavius_playback13audio_session13prep_job_rank",
+          "displacement": "0x469d"
+        },
+        {
+          "address": "0x7ff77be45c0d",
+          "module": "D:\\octavius-tauri-target\\debug\\examples\\live_window_stress.exe",
+          "rva": "0x55c0d",
+          "symbol": "RNvNtCsjq8PdubydqL_17octavius_playback13audio_session16prep_worker_main",
+          "displacement": "0x2b3d"
+        },
+        {
+          "address": "0x7ff77bec4cfd",
+          "module": "D:\\octavius-tauri-target\\debug\\examples\\live_window_stress.exe",
+          "rva": "0xd4cfd",
+          "symbol": "RINvNtNtCslFVcyoAu48q_3std3sys9backtrace28___rust_begin_short_backtraceNCNvMs9_NtCsjq8PdubydqL_17octavius_playback13audio_sessionNtB1f_12AudioSession13finish_creates3_0uEB1h_",
+          "displacement": "0x7d"
+        },
+        {
+          "address": "0x7ff77bec9b24",
+          "module": "D:\\octavius-tauri-target\\debug\\examples\\live_window_stress.exe",
+          "rva": "0xd9b24",
+          "symbol": "RINvYINtNtNtNtCs55qC6OcLGgs_4core4iter8adapters3rev3RevNtNtCslFVcyoAu48q_3std4path10ComponentsENtNtNtBa_6traits8iterator8Iterator5eq_byB3_NCINvYB3_B1v_2eqB3_E0ECsjq8PdubydqL_17octavius_playback",
+          "displacement": "0xe14"
+        },
+        {
+          "address": "0x7ff77c10cf7a",
+          "module": "D:\\octavius-tauri-target\\debug\\examples\\live_window_stress.exe",
+          "rva": "0x31cf7a",
+          "symbol": "std::sys::thread::windows::impl$0::new::thread_start",
+          "displacement": "0x1ca"
+        },
+        {
+          "address": "0x7ffbf551dda7",
+          "module": "C:\\Windows\\System32\\kernel32.dll",
+          "rva": "0x2dda7",
+          "symbol": "BaseThreadInitThunk",
+          "displacement": "0x17"
+        },
+        {
+          "address": "0x7ffbf6999c6c",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0xc9c6c",
+          "symbol": "RtlUserThreadStart",
+          "displacement": "0x2c"
+        }
+      ],
+      "walk_error": 0,
+      "unverified_stack_words": [],
+      "exception_code": "0xc0000409",
+      "exception_info": [
+        "0x7"
+      ]
+    }
+  ],
+  "exit_code": 3221226505,
+  "timed_out": false
+}
