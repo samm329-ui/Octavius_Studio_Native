@@ -215,7 +215,10 @@ export class EngineStore {
       this.playheadListeners.set(listener, this.listeners.get(listener)!);
     }
     _storePerf.listeners = this.listeners.size;
+    let subscribed = true;
     return () => {
+      if (!subscribed) return;
+      subscribed = false;
       const entry = this.listeners.get(listener);
       if (entry && entry.count > 1) {
         const updated = { ...entry, count: entry.count - 1 };
