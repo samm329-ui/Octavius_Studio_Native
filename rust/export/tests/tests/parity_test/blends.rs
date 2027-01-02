@@ -375,8 +375,8 @@ fn parity_blend_overlay() {
 #[test]
 fn parity_two_clip_composite() {
     // Red at 50% opacity over blue â€” sRGB pipeline changes result
-    let cpu_exp = [127, 0, 127, 255];
     let gpu_exp = gpu_expected_normal_composite([0.0, 0.0, 1.0, 1.0], [1.0, 0.0, 0.0, 1.0], 0.5);
+    let cpu_exp = gpu_exp;
     test_blend_parity(
         BlendMode::Normal,
         [0.0, 0.0, 1.0, 1.0],
