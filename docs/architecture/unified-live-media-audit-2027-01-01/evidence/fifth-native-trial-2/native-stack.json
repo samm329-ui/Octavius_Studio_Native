@@ -1,0 +1,27 @@
+{
+  "limit_mib": 64,
+  "captures": [
+    {
+      "thread": 40508,
+      "exception_address": "0x7ffbf6915285",
+      "first_chance": true,
+      "symbols_initialized": true,
+      "frames": [
+        {
+          "address": "0x7ffbf6915285",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x45285",
+          "symbol": "LdrLoadAlternateResourceModuleEx",
+          "displacement": "0x35"
+        }
+      ],
+      "exception_code": "0xc00000fd",
+      "exception_info": [
+        "0x1",
+        "0xe664ffac48"
+      ]
+    }
+  ],
+  "exit_code": 3221226505,
+  "timed_out": false
+}
