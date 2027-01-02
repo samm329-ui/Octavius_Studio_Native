@@ -1,0 +1,505 @@
+{
+  "limit_mib": 96,
+  "captures": [
+    {
+      "thread": 14860,
+      "exception_address": "0x7ffbf44b527e",
+      "first_chance": false,
+      "symbols_initialized": true,
+      "frames": [
+        {
+          "address": "0x7ffbf44b527e",
+          "module": "C:\\Windows\\System32\\ucrtbase.dll",
+          "rva": "0xa527e",
+          "symbol": "abort",
+          "displacement": "0x4e"
+        },
+        {
+          "address": "0x7ffbf44c31d0",
+          "module": "C:\\Windows\\System32\\ucrtbase.dll",
+          "rva": "0xb31d0",
+          "symbol": "longjmp",
+          "displacement": "0xe0"
+        },
+        {
+          "address": "0x7ffbf44be712",
+          "module": "C:\\Windows\\System32\\ucrtbase.dll",
+          "rva": "0xae712",
+          "symbol": "_CxxFrameHandler4",
+          "displacement": "0x42"
+        },
+        {
+          "address": "0x7ffbf6a3ab4f",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x16ab4f",
+          "symbol": "_chkstk",
+          "displacement": "0x9f"
+        },
+        {
+          "address": "0x7ffbf6996995",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0xc6995",
+          "symbol": "RtlWow64GetCurrentMachine",
+          "displacement": "0x655"
+        },
+        {
+          "address": "0x7ffbf6a3a48e",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0x16a48e",
+          "symbol": "KiUserExceptionDispatcher",
+          "displacement": "0x2e"
+        },
+        {
+          "address": "0x7ffbf3f556ca",
+          "module": "C:\\Windows\\System32\\KernelBase.dll",
+          "rva": "0xc56ca",
+          "symbol": "RaiseException",
+          "displacement": "0x8a"
+        },
+        {
+          "address": "0x7ffbe96448e0",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\iigd_dch.inf_amd64_034e16382545a6a5\\igd10iumd64.dll",
+          "rva": "0x2e48e0",
+          "symbol": "OpenAdapter10_2",
+          "displacement": "0x169920"
+        },
+        {
+          "address": "0x7ffbe961fc1f",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\iigd_dch.inf_amd64_034e16382545a6a5\\igd10iumd64.dll",
+          "rva": "0x2bfc1f",
+          "symbol": "OpenAdapter10_2",
+          "displacement": "0x144c5f"
+        },
+        {
+          "address": "0x7ffbe9641a31",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\iigd_dch.inf_amd64_034e16382545a6a5\\igd10iumd64.dll",
+          "rva": "0x2e1a31",
+          "symbol": "OpenAdapter10_2",
+          "displacement": "0x166a71"
+        },
+        {
+          "address": "0x7ffbe93c868b",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\iigd_dch.inf_amd64_034e16382545a6a5\\igd10iumd64.dll",
+          "rva": "0x6868b"
+        },
+        {
+          "address": "0x7ffbe93c8615",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\iigd_dch.inf_amd64_034e16382545a6a5\\igd10iumd64.dll",
+          "rva": "0x68615"
+        },
+        {
+          "address": "0x7ffbe93c8253",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\iigd_dch.inf_amd64_034e16382545a6a5\\igd10iumd64.dll",
+          "rva": "0x68253"
+        },
+        {
+          "address": "0x7ffbe93c7ad1",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\iigd_dch.inf_amd64_034e16382545a6a5\\igd10iumd64.dll",
+          "rva": "0x67ad1"
+        },
+        {
+          "address": "0x7ffbe9610291",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\iigd_dch.inf_amd64_034e16382545a6a5\\igd10iumd64.dll",
+          "rva": "0x2b0291",
+          "symbol": "OpenAdapter10_2",
+          "displacement": "0x1352d1"
+        },
+        {
+          "address": "0x7ffbe96104e4",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\iigd_dch.inf_amd64_034e16382545a6a5\\igd10iumd64.dll",
+          "rva": "0x2b04e4",
+          "symbol": "OpenAdapter10_2",
+          "displacement": "0x135524"
+        },
+        {
+          "address": "0x7ffbe960f382",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\iigd_dch.inf_amd64_034e16382545a6a5\\igd10iumd64.dll",
+          "rva": "0x2af382",
+          "symbol": "OpenAdapter10_2",
+          "displacement": "0x1343c2"
+        },
+        {
+          "address": "0x7ffbe93fdc4e",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\iigd_dch.inf_amd64_034e16382545a6a5\\igd10iumd64.dll",
+          "rva": "0x9dc4e"
+        },
+        {
+          "address": "0x7ffbe93fe4ca",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\iigd_dch.inf_amd64_034e16382545a6a5\\igd10iumd64.dll",
+          "rva": "0x9e4ca"
+        },
+        {
+          "address": "0x7ffbe93ce0ca",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\iigd_dch.inf_amd64_034e16382545a6a5\\igd10iumd64.dll",
+          "rva": "0x6e0ca"
+        },
+        {
+          "address": "0x7ffbe960e814",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\iigd_dch.inf_amd64_034e16382545a6a5\\igd10iumd64.dll",
+          "rva": "0x2ae814",
+          "symbol": "OpenAdapter10_2",
+          "displacement": "0x133854"
+        },
+        {
+          "address": "0x7ffbe954697c",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\iigd_dch.inf_amd64_034e16382545a6a5\\igd10iumd64.dll",
+          "rva": "0x1e697c",
+          "symbol": "OpenAdapter10_2",
+          "displacement": "0x6b9bc"
+        },
+        {
+          "address": "0x7ffbe954659e",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\iigd_dch.inf_amd64_034e16382545a6a5\\igd10iumd64.dll",
+          "rva": "0x1e659e",
+          "symbol": "OpenAdapter10_2",
+          "displacement": "0x6b5de"
+        },
+        {
+          "address": "0x7ffbeefed011",
+          "module": "C:\\Windows\\System32\\d3d11.dll",
+          "rva": "0xd011",
+          "symbol": "CreateDirect3D11DeviceFromDXGIDevice",
+          "displacement": "0x2a41"
+        },
+        {
+          "address": "0x7ffbeefeb512",
+          "module": "C:\\Windows\\System32\\d3d11.dll",
+          "rva": "0xb512",
+          "symbol": "CreateDirect3D11DeviceFromDXGIDevice",
+          "displacement": "0xf42"
+        },
+        {
+          "address": "0x7ffbeefeaf26",
+          "module": "C:\\Windows\\System32\\d3d11.dll",
+          "rva": "0xaf26",
+          "symbol": "CreateDirect3D11DeviceFromDXGIDevice",
+          "displacement": "0x956"
+        },
+        {
+          "address": "0x7ffbef006d8b",
+          "module": "C:\\Windows\\System32\\d3d11.dll",
+          "rva": "0x26d8b",
+          "symbol": "D3D11CoreCreateLayeredDevice",
+          "displacement": "0x185eb"
+        },
+        {
+          "address": "0x7ffbef007372",
+          "module": "C:\\Windows\\System32\\d3d11.dll",
+          "rva": "0x27372",
+          "symbol": "D3D11CoreCreateLayeredDevice",
+          "displacement": "0x18bd2"
+        },
+        {
+          "address": "0x7ffbef006f66",
+          "module": "C:\\Windows\\System32\\d3d11.dll",
+          "rva": "0x26f66",
+          "symbol": "D3D11CoreCreateLayeredDevice",
+          "displacement": "0x187c6"
+        },
+        {
+          "address": "0x7ffbef07bf8b",
+          "module": "C:\\Windows\\System32\\d3d11.dll",
+          "rva": "0x9bf8b",
+          "symbol": "D3DPerformance_SetMarker",
+          "displacement": "0xca4b"
+        },
+        {
+          "address": "0x7ffbeefec72b",
+          "module": "C:\\Windows\\System32\\d3d11.dll",
+          "rva": "0xc72b",
+          "symbol": "CreateDirect3D11DeviceFromDXGIDevice",
+          "displacement": "0x215b"
+        },
+        {
+          "address": "0x7ffbeefefe14",
+          "module": "C:\\Windows\\System32\\d3d11.dll",
+          "rva": "0xfe14",
+          "symbol": "D3D11CoreCreateLayeredDevice",
+          "displacement": "0x1674"
+        },
+        {
+          "address": "0x7ffbeefeff1a",
+          "module": "C:\\Windows\\System32\\d3d11.dll",
+          "rva": "0xff1a",
+          "symbol": "D3D11CoreCreateLayeredDevice",
+          "displacement": "0x177a"
+        },
+        {
+          "address": "0x7ffbeefec561",
+          "module": "C:\\Windows\\System32\\d3d11.dll",
+          "rva": "0xc561",
+          "symbol": "CreateDirect3D11DeviceFromDXGIDevice",
+          "displacement": "0x1f91"
+        },
+        {
+          "address": "0x7ffbeefee8bb",
+          "module": "C:\\Windows\\System32\\d3d11.dll",
+          "rva": "0xe8bb",
+          "symbol": "D3D11CoreCreateLayeredDevice",
+          "displacement": "0x11b"
+        },
+        {
+          "address": "0x7ffbeefef2b7",
+          "module": "C:\\Windows\\System32\\d3d11.dll",
+          "rva": "0xf2b7",
+          "symbol": "D3D11CoreCreateLayeredDevice",
+          "displacement": "0xb17"
+        },
+        {
+          "address": "0x7ffbeefedabf",
+          "module": "C:\\Windows\\System32\\d3d11.dll",
+          "rva": "0xdabf",
+          "symbol": "D3D11CoreCreateDevice",
+          "displacement": "0x40f"
+        },
+        {
+          "address": "0x7ffbef05a0f3",
+          "module": "C:\\Windows\\System32\\d3d11.dll",
+          "rva": "0x7a0f3",
+          "symbol": "D3DPerformance_GetStatus",
+          "displacement": "0x18783"
+        },
+        {
+          "address": "0x7ffbef0619be",
+          "module": "C:\\Windows\\System32\\d3d11.dll",
+          "rva": "0x819be",
+          "symbol": "D3D11CreateDeviceAndSwapChain",
+          "displacement": "0x9e"
+        },
+        {
+          "address": "0x7ffbef06190c",
+          "module": "C:\\Windows\\System32\\d3d11.dll",
+          "rva": "0x8190c",
+          "symbol": "D3DPerformance_EndEvent",
+          "displacement": "0x4a3c"
+        },
+        {
+          "address": "0x7ffbef063226",
+          "module": "C:\\Windows\\System32\\d3d11.dll",
+          "rva": "0x83226",
+          "symbol": "D3D11CreateDevice",
+          "displacement": "0x86"
+        },
+        {
+          "address": "0x7ff9da0bffdf",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvEncMFThevcx.dll",
+          "rva": "0xffdf",
+          "symbol": "DllUnregisterServer",
+          "displacement": "0xba2f"
+        },
+        {
+          "address": "0x7ff9da0b8a44",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvEncMFThevcx.dll",
+          "rva": "0x8a44",
+          "symbol": "DllUnregisterServer",
+          "displacement": "0x4494"
+        },
+        {
+          "address": "0x7ff9da0b2cbb",
+          "module": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvam.inf_amd64_b156df8c84b57819\\nvEncMFThevcx.dll",
+          "rva": "0x2cbb"
+        },
+        {
+          "address": "0x7ffbf630f393",
+          "module": "C:\\Windows\\System32\\combase.dll",
+          "rva": "0x10f393",
+          "symbol": "WindowsConcatString",
+          "displacement": "0x9b63"
+        },
+        {
+          "address": "0x7ffbf62b248d",
+          "module": "C:\\Windows\\System32\\combase.dll",
+          "rva": "0xb248d",
+          "symbol": "IIDFromString",
+          "displacement": "0x4dbd"
+        },
+        {
+          "address": "0x7ffbf630eaf3",
+          "module": "C:\\Windows\\System32\\combase.dll",
+          "rva": "0x10eaf3",
+          "symbol": "WindowsConcatString",
+          "displacement": "0x92c3"
+        },
+        {
+          "address": "0x7ffbf630e6b7",
+          "module": "C:\\Windows\\System32\\combase.dll",
+          "rva": "0x10e6b7",
+          "symbol": "WindowsConcatString",
+          "displacement": "0x8e87"
+        },
+        {
+          "address": "0x7ffbf6338564",
+          "module": "C:\\Windows\\System32\\combase.dll",
+          "rva": "0x138564",
+          "symbol": "InternalCAggIdRelease",
+          "displacement": "0x1a4"
+        },
+        {
+          "address": "0x7ffbf6339bb1",
+          "module": "C:\\Windows\\System32\\combase.dll",
+          "rva": "0x139bb1",
+          "symbol": "RoCaptureErrorContext",
+          "displacement": "0xcd1"
+        },
+        {
+          "address": "0x7ffbf6339ad6",
+          "module": "C:\\Windows\\System32\\combase.dll",
+          "rva": "0x139ad6",
+          "symbol": "RoCaptureErrorContext",
+          "displacement": "0xbf6"
+        },
+        {
+          "address": "0x7ffbf62b248d",
+          "module": "C:\\Windows\\System32\\combase.dll",
+          "rva": "0xb248d",
+          "symbol": "IIDFromString",
+          "displacement": "0x4dbd"
+        },
+        {
+          "address": "0x7ffbf625dcf2",
+          "module": "C:\\Windows\\System32\\combase.dll",
+          "rva": "0x5dcf2",
+          "symbol": "CoGetStandardMarshal",
+          "displacement": "0x34f2"
+        },
+        {
+          "address": "0x7ffbf62b248d",
+          "module": "C:\\Windows\\System32\\combase.dll",
+          "rva": "0xb248d",
+          "symbol": "IIDFromString",
+          "displacement": "0x4dbd"
+        },
+        {
+          "address": "0x7ffbf63806b2",
+          "module": "C:\\Windows\\System32\\combase.dll",
+          "rva": "0x1806b2",
+          "symbol": "CStdAsyncStubBuffer_QueryInterface",
+          "displacement": "0x80e2"
+        },
+        {
+          "address": "0x7ffbf6382224",
+          "module": "C:\\Windows\\System32\\combase.dll",
+          "rva": "0x182224",
+          "symbol": "CStdAsyncStubBuffer_QueryInterface",
+          "displacement": "0x9c54"
+        },
+        {
+          "address": "0x7ffbf6381faa",
+          "module": "C:\\Windows\\System32\\combase.dll",
+          "rva": "0x181faa",
+          "symbol": "CStdAsyncStubBuffer_QueryInterface",
+          "displacement": "0x99da"
+        },
+        {
+          "address": "0x7ffbf6249c4f",
+          "module": "C:\\Windows\\System32\\combase.dll",
+          "rva": "0x49c4f",
+          "symbol": "CoCreateInstance",
+          "displacement": "0x6f"
+        },
+        {
+          "address": "0x7ffbeadbb224",
+          "module": "C:\\Windows\\System32\\mfplat.dll",
+          "rva": "0x1b224",
+          "symbol": "MFPutWorkItem2",
+          "displacement": "0x974"
+        },
+        {
+          "address": "0x7ffbeadbaf00",
+          "module": "C:\\Windows\\System32\\mfplat.dll",
+          "rva": "0x1af00",
+          "symbol": "MFPutWorkItem2",
+          "displacement": "0x650"
+        },
+        {
+          "address": "0x7ffbeae333fb",
+          "module": "C:\\Windows\\System32\\mfplat.dll",
+          "rva": "0x933fb",
+          "symbol": "MFCreateFileFromHandle",
+          "displacement": "0x3d3b"
+        },
+        {
+          "address": "0x7ffbeae3cbf7",
+          "module": "C:\\Windows\\System32\\mfplat.dll",
+          "rva": "0x9cbf7",
+          "symbol": "MFInitVideoFormat_RGB",
+          "displacement": "0x1147"
+        },
+        {
+          "address": "0x7ffb7ae87ed8",
+          "module": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-curated-gst-e31165f92d4f49efb96dbde81699eb90\\lib\\gstreamer-1.0\\gstmediafoundation.dll",
+          "rva": "0x17ed8"
+        },
+        {
+          "address": "0x7ffb7b1c6c48",
+          "module": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-curated-gst-e31165f92d4f49efb96dbde81699eb90\\bin\\glib-2.0-0.dll",
+          "rva": "0x46c48",
+          "symbol": "g_main_depth",
+          "displacement": "0x168"
+        },
+        {
+          "address": "0x7ffb7b1c4b4b",
+          "module": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-curated-gst-e31165f92d4f49efb96dbde81699eb90\\bin\\glib-2.0-0.dll",
+          "rva": "0x44b4b",
+          "symbol": "g_main_context_is_owner",
+          "displacement": "0x22b"
+        },
+        {
+          "address": "0x7ffb7b1c70c3",
+          "module": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-curated-gst-e31165f92d4f49efb96dbde81699eb90\\bin\\glib-2.0-0.dll",
+          "rva": "0x470c3",
+          "symbol": "g_main_loop_run",
+          "displacement": "0x103"
+        },
+        {
+          "address": "0x7ffb7ae890e3",
+          "module": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-curated-gst-e31165f92d4f49efb96dbde81699eb90\\lib\\gstreamer-1.0\\gstmediafoundation.dll",
+          "rva": "0x190e3"
+        },
+        {
+          "address": "0x7ffb7b1faa4d",
+          "module": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-curated-gst-e31165f92d4f49efb96dbde81699eb90\\bin\\glib-2.0-0.dll",
+          "rva": "0x7aa4d",
+          "symbol": "g_thread_new",
+          "displacement": "0x3ed"
+        },
+        {
+          "address": "0x7ffb7b1fad1a",
+          "module": "C:\\Users\\jishu\\AppData\\Local\\Temp\\octavius-curated-gst-e31165f92d4f49efb96dbde81699eb90\\bin\\glib-2.0-0.dll",
+          "rva": "0x7ad1a",
+          "symbol": "g_thread_unref",
+          "displacement": "0x1da"
+        },
+        {
+          "address": "0x7ffbf443cd30",
+          "module": "C:\\Windows\\System32\\ucrtbase.dll",
+          "rva": "0x2cd30",
+          "symbol": "wcsrchr",
+          "displacement": "0x150"
+        },
+        {
+          "address": "0x7ffbf551dda7",
+          "module": "C:\\Windows\\System32\\kernel32.dll",
+          "rva": "0x2dda7",
+          "symbol": "BaseThreadInitThunk",
+          "displacement": "0x17"
+        },
+        {
+          "address": "0x7ffbf6999c6c",
+          "module": "C:\\Windows\\System32\\ntdll.dll",
+          "rva": "0xc9c6c",
+          "symbol": "RtlUserThreadStart",
+          "displacement": "0x2c"
+        }
+      ],
+      "walk_error": 0,
+      "unverified_stack_words": [],
+      "exception_code": "0xc0000409",
+      "exception_info": [
+        "0x7"
+      ]
+    }
+  ],
+  "exit_code": 3221226505,
+  "timed_out": false
+}
