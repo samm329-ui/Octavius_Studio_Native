@@ -1,0 +1,467 @@
+{
+  "scope": "Process-cold first request includes initialization and indexing. Later requests reuse the worker. OS cache uncontrolled.",
+  "results": [
+    {
+      "file": "hour-3600.mka",
+      "bytes": 59937927,
+      "trial": 1,
+      "windows": [
+        {
+          "start_ms": 0,
+          "elapsed_ms": 1868.128,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 1,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 0.0
+          }
+        },
+        {
+          "start_ms": 120000,
+          "elapsed_ms": 27.766,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 2,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 119999.99999964853
+          }
+        },
+        {
+          "start_ms": 0,
+          "elapsed_ms": 7.018,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 3,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 0.0
+          }
+        },
+        {
+          "start_ms": 1800000,
+          "elapsed_ms": 17.808,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 4,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 1799999.9999996484
+          }
+        },
+        {
+          "start_ms": 120000,
+          "elapsed_ms": 21.618,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 5,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 119999.99999964853
+          }
+        }
+      ]
+    },
+    {
+      "file": "hour-3600.mka",
+      "bytes": 59937927,
+      "trial": 2,
+      "windows": [
+        {
+          "start_ms": 0,
+          "elapsed_ms": 1239.586,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 1,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 0.0
+          }
+        },
+        {
+          "start_ms": 120000,
+          "elapsed_ms": 30.239,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 2,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 119999.99999964853
+          }
+        },
+        {
+          "start_ms": 0,
+          "elapsed_ms": 9.01,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 3,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 0.0
+          }
+        },
+        {
+          "start_ms": 1800000,
+          "elapsed_ms": 15.881,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 4,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 1799999.9999996484
+          }
+        },
+        {
+          "start_ms": 120000,
+          "elapsed_ms": 32.275,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 5,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 119999.99999964853
+          }
+        }
+      ]
+    },
+    {
+      "file": "hour-3600.mka",
+      "bytes": 59937927,
+      "trial": 3,
+      "windows": [
+        {
+          "start_ms": 0,
+          "elapsed_ms": 1280.462,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 1,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 0.0
+          }
+        },
+        {
+          "start_ms": 120000,
+          "elapsed_ms": 24.395,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 2,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 119999.99999964853
+          }
+        },
+        {
+          "start_ms": 0,
+          "elapsed_ms": 6.631,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 3,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 0.0
+          }
+        },
+        {
+          "start_ms": 1800000,
+          "elapsed_ms": 13.729,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 4,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 1799999.9999996484
+          }
+        },
+        {
+          "start_ms": 120000,
+          "elapsed_ms": 20.067,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 5,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 119999.99999964853
+          }
+        }
+      ]
+    },
+    {
+      "file": "hour-14400.mka",
+      "bytes": 239747562,
+      "trial": 1,
+      "windows": [
+        {
+          "start_ms": 0,
+          "elapsed_ms": 1555.894,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 1,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 0.0
+          }
+        },
+        {
+          "start_ms": 120000,
+          "elapsed_ms": 23.879,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 2,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 119999.99999964853
+          }
+        },
+        {
+          "start_ms": 0,
+          "elapsed_ms": 8.236,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 3,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 0.0
+          }
+        },
+        {
+          "start_ms": 1800000,
+          "elapsed_ms": 15.77,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 4,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 1799999.9999996484
+          }
+        },
+        {
+          "start_ms": 120000,
+          "elapsed_ms": 21.154,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 5,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 119999.99999964853
+          }
+        }
+      ]
+    },
+    {
+      "file": "hour-14400.mka",
+      "bytes": 239747562,
+      "trial": 2,
+      "windows": [
+        {
+          "start_ms": 0,
+          "elapsed_ms": 1540.895,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 1,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 0.0
+          }
+        },
+        {
+          "start_ms": 120000,
+          "elapsed_ms": 21.427,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 2,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 119999.99999964853
+          }
+        },
+        {
+          "start_ms": 0,
+          "elapsed_ms": 12.479,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 3,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 0.0
+          }
+        },
+        {
+          "start_ms": 1800000,
+          "elapsed_ms": 14.746,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 4,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 1799999.9999996484
+          }
+        },
+        {
+          "start_ms": 120000,
+          "elapsed_ms": 21.591,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 5,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 119999.99999964853
+          }
+        }
+      ]
+    },
+    {
+      "file": "hour-14400.mka",
+      "bytes": 239747562,
+      "trial": 3,
+      "windows": [
+        {
+          "start_ms": 0,
+          "elapsed_ms": 1571.984,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 1,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 0.0
+          }
+        },
+        {
+          "start_ms": 120000,
+          "elapsed_ms": 34.63,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 2,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 119999.99999964853
+          }
+        },
+        {
+          "start_ms": 0,
+          "elapsed_ms": 13.875,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 3,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 0.0
+          }
+        },
+        {
+          "start_ms": 1800000,
+          "elapsed_ms": 20.032,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 4,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 1799999.9999996484
+          }
+        },
+        {
+          "start_ms": 120000,
+          "elapsed_ms": 25.185,
+          "response": {
+            "bytes": 44100,
+            "channels": 1,
+            "generation": 1,
+            "id": 5,
+            "ok": true,
+            "sample_rate": 44100,
+            "samples": 11025,
+            "start_ms": 119999.99999964853
+          }
+        }
+      ]
+    }
+  ]
+}
