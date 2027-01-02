@@ -36,11 +36,7 @@ export const EffectsSection: React.FC<EffectsSectionProps> = ({
 		};
 		if (patch.layers) next.layers = patch.layers;
 		if (patch.enabled !== undefined) next.enabled = patch.enabled;
-		// Deep-merge at the effects level: engine UPDATE_CLIP shallow-merges
-		// `details`, so sending only `{shadow}` would wipe stroke/glow.
-		// Preserve sibling effects explicitly.
-		const base: any = (details.effects as any) ?? {};
-		onPropertyChange("effects", { ...base, shadow: next });
+		onPropertyChange("effects", { shadow: next });
 	};
 	const addShadowLayer = () => {
 		updateShadow({ layers: [...shadowLayers, ensureShadowLayer()] });
@@ -77,8 +73,7 @@ export const EffectsSection: React.FC<EffectsSectionProps> = ({
 		};
 		if (patch.layers) next.layers = patch.layers;
 		if (patch.enabled !== undefined) next.enabled = patch.enabled;
-		const base: any = (details.effects as any) ?? {};
-		onPropertyChange("effects", { ...base, glow: next });
+		onPropertyChange("effects", { glow: next });
 	};
 	const addGlowLayer = () =>
 		updateGlow({ layers: [...glowLayers, ensureGlowLayer()] });
@@ -112,8 +107,7 @@ export const EffectsSection: React.FC<EffectsSectionProps> = ({
 		};
 		if (patch.layers) next.layers = patch.layers;
 		if (patch.enabled !== undefined) next.enabled = patch.enabled;
-		const base: any = (details.effects as any) ?? {};
-		onPropertyChange("effects", { ...base, stroke: next });
+		onPropertyChange("effects", { stroke: next });
 	};
 	const addStrokeLayer = () =>
 		updateStroke({ layers: [...strokeLayers, ensureStrokeLayer()] });
