@@ -1,0 +1,23 @@
+{
+  "legacy": {
+    "worker_events": {},
+    "completed_after_retry": 0,
+    "discard_reasons": {},
+    "active_seeks": 0,
+    "volume_edits": 0
+  },
+  "gstreamer": {
+    "worker_events": {
+      "started": 4,
+      "discarded": 3,
+      "completed": 29
+    },
+    "completed_after_retry": 1,
+    "discard_reasons": {
+      "worker request cancelled": 2,
+      "qualification worker termination": 1
+    },
+    "active_seeks": 0,
+    "volume_edits": 0
+  }
+}
