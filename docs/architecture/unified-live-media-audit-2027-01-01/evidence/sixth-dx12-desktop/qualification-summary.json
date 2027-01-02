@@ -1,0 +1,22 @@
+{
+  "trials": [],
+  "medians": {
+    "legacy": {
+      "first_new_frame_ms": null,
+      "first_sink_presented_ms": null,
+      "peak_tree_private_bytes": null,
+      "max_valid_drift_us": null,
+      "render_underruns_last": null,
+      "loopback_discontinuities": null
+    },
+    "gstreamer": {
+      "first_new_frame_ms": null,
+      "first_sink_presented_ms": null,
+      "peak_tree_private_bytes": null,
+      "max_valid_drift_us": null,
+      "render_underruns_last": null,
+      "loopback_discontinuities": null
+    }
+  },
+  "limits": "Presentation acknowledgments and WASAPI endpoint mix are proxies. Module sampling can miss transient loads. No acoustic measurement."
+}
