@@ -1,0 +1,282 @@
+[
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "fadeIn",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "fadeOut",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "slideUp",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "slideInTop",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "slideOutTop",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "slideDown",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "slideInBottom",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "slideOutBottom",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "slideLeft",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "slideInLeft",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "slideOutLeft",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "slideRight",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "slideInRight",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "slideOutRight",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "popUp",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "popIn",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "popDown",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "popOut",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "zoomIn",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "scaleIn",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "zoomOut",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "scaleOut",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "typewriter",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "typeWriterIn",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "typeWriterOut",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "rotation",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "rotateIn",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "rotateOut",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "DEGRADED: 3D rotateY → fade fallback + warning",
+    "implemented": true,
+    "name": "flipEntry",
+    "parityVerified": false,
+    "renderable": true
+  },
+  {
+    "behavior": "DEGRADED: 3D rotateY → fade fallback + warning",
+    "implemented": true,
+    "name": "flipIn",
+    "parityVerified": false,
+    "renderable": true
+  },
+  {
+    "behavior": "DEGRADED: 3D rotateY → fade fallback + warning",
+    "implemented": true,
+    "name": "flipOut",
+    "parityVerified": false,
+    "renderable": true
+  },
+  {
+    "behavior": "exact (Z-rotation loop, raw-t)",
+    "implemented": true,
+    "name": "spin",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "DEGRADED: 3D rotateY loop → no transform + warning",
+    "implemented": true,
+    "name": "flip",
+    "parityVerified": false,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "pulseAnimationLoop",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "waveAnimationLoop",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "heartbeatAnimationLoop",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "shakeHorizontalIn",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "shakeHorizontalOut",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "shakeVerticalIn",
+    "parityVerified": true,
+    "renderable": true
+  },
+  {
+    "behavior": "exact",
+    "implemented": true,
+    "name": "shakeVerticalOut",
+    "parityVerified": true,
+    "renderable": true
+  }
+]
