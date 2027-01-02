@@ -6,9 +6,9 @@
 //!   (pure UI filter), `AUDIO_EFFECT_REMOVED_KINDS` (add-menu gate — the
 //!   registry keeps all defs so existing projects still render/export),
 //!   `AUDIO_RACK_PRESETS` (6 presets), `isAudioEffectLive`
-//!   (`status === "production"`), `isAudioEffectChainable` (no def sets
-//!   `clipTransform`, so this reduces to `status !== "analysis"` — recorded,
-//!   not assumed), `defaultAudioParams` (control defaults),
+//!   (`status === "production"`), `isAudioEffectChainable`
+//!   (excludes analysis and clip time-stretch), `defaultAudioParams`
+//!   (control defaults),
 //!   `rackPresetAvailability` (preset applicable only when every step is
 //!   production), `bandControls` (parametric-EQ band generator; the extractor
 //!   expands it with a faithful port so generated controls == TS controls).
@@ -56,12 +56,10 @@ pub fn is_audio_effect_live(kind: &str) -> bool {
         .unwrap_or(false)
 }
 
-/// Mirror of TS `isAudioEffectChainable(kind)`: chain-insertable kinds
-/// exclude analysis tools and clip transforms. No frozen def sets
-/// `clipTransform`, so this is exactly `status !== "analysis"`.
+/// Chain-insertable kinds exclude analysis tools and clip time-stretch.
 pub fn is_audio_effect_chainable(kind: &str) -> bool {
     audio_effect_by_kind(kind)
-        .map(|d| d.status != "analysis")
+        .map(|d| d.status != "analysis" && d.kind != "time-stretch")
         .unwrap_or(false)
 }
 
@@ -268,6 +266,7 @@ mod tests {
         assert!(!is_audio_effect_live("no-such-kind"));
         assert!(is_audio_effect_chainable("reverb"));
         assert!(!is_audio_effect_chainable("spectrum-analyzer"));
+        assert!(!is_audio_effect_chainable("time-stretch"));
         assert!(!is_audio_effect_chainable("no-such-kind"));
         assert!(is_audio_effect_kind("pitch-shift"));
         assert!(!is_audio_effect_kind("no-such-kind"));
