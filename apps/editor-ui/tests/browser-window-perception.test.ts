@@ -241,11 +241,16 @@ test("the competing mount is deleted", () => {
 });
 
 test("there is exactly one browser panel mounted", () => {
-	assert.equal(
-		(editorSource.match(/<BrowserAgentWindow/g) ?? []).length,
-		1,
-		"the window is mounted more than once, or not at all",
-	);
+	// The large-screen and compact layouts return separately. Each must mount
+	// one window, and the two layouts cannot render at the same time.
+	const layoutStart = editorSource.indexOf("if (isLargeScreen) {");
+	assert.ok(layoutStart >= 0, "missing large-screen layout branch");
+	const compactStart = editorSource.indexOf("\n\treturn (", layoutStart);
+	assert.ok(compactStart > layoutStart, "missing compact layout return");
+	for (const layout of [editorSource.slice(layoutStart, compactStart), editorSource.slice(compactStart)]) {
+		assert.equal((layout.match(/<BrowserAgentWindow\b/g) ?? []).length, 1,
+			"each layout must mount exactly one browser window");
+	}
 	assert.ok(!/<BrowserAgentMount/.test(editorSource));
 });
 
