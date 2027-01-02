@@ -40,6 +40,7 @@ pub(crate) fn locked_content_target(project: &Project, cmd: &EditorCommand) -> O
         | EditorCommand::ToggleEffect { clipId, .. }
         | EditorCommand::MoveEffect { clipId, .. }
         | EditorCommand::SetClipText { clipId, .. }
+        | EditorCommand::EditText { clipId, .. }
         | EditorCommand::SetAdjustment { clipId, .. }
         | EditorCommand::SetClipLabel { clipId, .. }
         | EditorCommand::SetSpeedRamp { clipId, .. }
