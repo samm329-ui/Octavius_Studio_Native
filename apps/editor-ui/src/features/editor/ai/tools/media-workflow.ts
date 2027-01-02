@@ -917,6 +917,7 @@ export function buildMediaWorkflowTools() {
 								ok: boolean;
 								error?: string | null;
 								clipId?: string | null;
+								committed?: boolean;
 							} | null>;
 						};
 					};
@@ -928,6 +929,8 @@ export function buildMediaWorkflowTools() {
 					if (!placed?.ok) {
 						return {
 							ok: false,
+							committed: placed?.committed,
+							clipId: placed?.clipId ?? null,
 							error:
 								(placed as { error?: string } | null)?.error ??
 								"The existing timeline path did not place the asset; nothing was placed.",
