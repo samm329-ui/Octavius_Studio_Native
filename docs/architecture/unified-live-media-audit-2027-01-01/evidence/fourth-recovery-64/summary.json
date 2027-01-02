@@ -1,0 +1,11 @@
+[
+  {
+    "initial_mib": 64,
+    "released_mib": 384,
+    "pressure_released": false,
+    "initial_failures": null,
+    "exit_code": 3221225725,
+    "timed_out": false,
+    "passed": false
+  }
+]
