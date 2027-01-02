@@ -1,0 +1,11 @@
+{"event":"clock_anchor","mono_us":0,"wall_ms":1798873352034}
+{"dropped_events":0,"event":"startup","fields":{"elapsed_ms":2,"stage":"process-entry"},"mono_us":159,"qpc_us":null}
+{"dropped_events":0,"event":"startup","fields":{"elapsed_ms":3,"stage":"run-enter"},"mono_us":723,"qpc_us":null}
+{"dropped_events":0,"event":"startup","fields":{"elapsed_ms":3,"stage":"builder"},"mono_us":1015,"qpc_us":null}
+{"dropped_events":0,"event":"startup","fields":{"elapsed_ms":4,"stage":"plugin-dialog"},"mono_us":1532,"qpc_us":null}
+{"dropped_events":0,"event":"startup","fields":{"elapsed_ms":4,"stage":"plugin-fs"},"mono_us":1891,"qpc_us":null}
+{"dropped_events":0,"event":"startup","fields":{"elapsed_ms":4,"stage":"state-new-enter"},"mono_us":2344,"qpc_us":null}
+{"dropped_events":0,"event":"startup","fields":{"elapsed_ms":7,"stage":"state-new-exit"},"mono_us":4701,"qpc_us":null}
+{"dropped_events":0,"event":"startup","fields":{"elapsed_ms":7,"stage":"handler-registered"},"mono_us":5397,"qpc_us":null}
+{"dropped_events":0,"event":"startup","fields":{"elapsed_ms":8,"stage":"event-loop-enter"},"mono_us":5870,"qpc_us":null}
+{"dropped_events":0,"event":"startup","fields":{"elapsed_ms":1127,"stage":"setup-enter"},"mono_us":1124953,"qpc_us":null}
