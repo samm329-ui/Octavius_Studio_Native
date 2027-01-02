@@ -17,9 +17,11 @@ import assert from "node:assert/strict";
 import {
 	createNativeContentRouter,
 	reconcileReceipt,
+	replaceEntityIdsEverywhere,
 } from "../src/features/editor/bridge/native-content-driver";
-import { EngineStore, createEmptyProject, createTrack } from "../src/features/editor/engine/engine-core";
+import { createTrack } from "../src/features/editor/engine/engine-core";
 import { setProjectName } from "../src/features/editor/engine/commands";
+import { nativeAiTest, seedNativeAiProject } from "./ai-native-fixture";
 
 const nullEnvelopeInvoke = <T>(cmd: string): Promise<T> => {
 	if (cmd === "octavius_project_envelope") {
@@ -40,57 +42,40 @@ test("batchCommands fails closed on a null envelope instead of throwing", async 
 	assert.equal(result, null);
 });
 
-test("G1: split temporaryIds reconcile via TransactionReceipt and preserve downstream references", () => {
-	const store = new EngineStore(createEmptyProject());
-	const track = createTrack("video", { name: "V1", order: 0 });
-	store.dispatch({ type: "ADD_TRACK", payload: { track } });
-	store.dispatch({
-		type: "ADD_CLIP",
-		payload: {
-			trackId: track.id,
-			clip: {
-				id: "c1",
-				trackId: track.id,
-				type: "video",
-				name: "Clip 1",
-				display: { from: 0, to: 2000 },
-				trim: { from: 0, to: 2000 },
-				details: {},
-				appliedEffects: [],
-				effectIds: [],
-				keyframeIds: [],
-				transform: { x: 0, y: 0, scaleX: 1, scaleY: 1, rotate: 0, opacity: 1, flipX: false, flipY: false, anchorX: 0.5, anchorY: 0.5 },
-			},
-		},
-	});
-	store.dispatch({
-		type: "SPLIT_CLIP",
-		payload: { clipId: "c1", splitTimeMs: 1000, temporaryIds: { left: "tmp-l", right: "tmp-r" } },
-	});
-	assert.ok(store.getState().clips["tmp-l"]);
-	assert.ok(store.getState().clips["tmp-r"]);
-
-	const reconciled = reconcileReceipt(
-		{
-			transaction: "tx-1",
-			commandTag: "SPLIT_CLIP",
-			payloadDigest: 1,
-			base: { epoch: "e", revision: 2 },
-			result: { epoch: "e", revision: 3 },
-			outcome: "committed",
-			idMappings: [
-				{ temporaryId: "tmp-l", authoritativeId: "auth-l", entityKind: "clip" },
-				{ temporaryId: "tmp-r", authoritativeId: "auth-r", entityKind: "clip" },
-			],
-		},
-		store.getState() as unknown as Record<string, unknown>,
-	);
-	const clips = reconciled.clips as Record<string, { id: string }>;
-	const tracks = reconciled.tracks as Record<string, { clipIds: string[] }>;
-	const ui = reconciled.ui as { selection: string[] };
-	assert.equal(clips["tmp-l"], undefined);
-	assert.equal(clips["auth-l"].id, "auth-l");
-	assert.equal(clips["auth-r"].id, "auth-r");
-	assert.deepEqual(tracks[track.id].clipIds, ["auth-l", "auth-r"]);
-	assert.deepEqual(ui.selection, ["auth-l", "auth-r"]);
+nativeAiTest("G1: split receipt maps temporary references to committed native clips", async (store) => {
+  const track = createTrack("video", { name: "V1", order: 0 });
+  const clip = {
+    id: "c1", trackId: track.id, type: "video", name: "Clip 1",
+    display: { from: 0, to: 2000 }, trim: { from: 0, to: 2000 },
+    details: {}, appliedEffects: [], effectIds: [], keyframeIds: [],
+    transform: { x: 0, y: 0, scaleX: 1, scaleY: 1, rotate: 0, opacity: 1, flipX: false, flipY: false, anchorX: 0.5, anchorY: 0.5 },
+  };
+  await seedNativeAiProject({ tracks: { [track.id]: track }, clips: { c1: clip } } as never);
+  const router = createNativeContentRouter(store.invoke);
+  const outcome = await router.dispatchFenced!({
+    type: "SPLIT_CLIP",
+    payload: { clipId: "c1", splitTimeMs: 1000, temporaryIds: { left: "tmp-l", right: "tmp-r" } },
+  });
+  assert.equal(outcome.status, "applied");
+  if (outcome.status !== "applied") return;
+  const mappings = outcome.receipt.idMappings!;
+  assert.equal(mappings.length, 2);
+  const native = await store.project();
+  const left = mappings.find(m => m.temporaryId === "tmp-l")!.authoritativeId;
+  const right = mappings.find(m => m.temporaryId === "tmp-r")!.authoritativeId;
+  assert.equal(native.clips[left].display.to, 1000);
+  assert.equal(native.clips[right].display.from, 1000);
+  const provisional = replaceEntityIdsEverywhere(
+    { ...native, ui: { ...native.ui, selection: [left, right] } } as unknown as Record<string, unknown>,
+    new Map([[left, "tmp-l"], [right, "tmp-r"]]),
+  );
+  const reconciled = reconcileReceipt(outcome.receipt, provisional);
+  const clips = reconciled.clips as Record<string, { id: string }>;
+  const tracks = reconciled.tracks as Record<string, { clipIds: string[] }>;
+  const ui = reconciled.ui as { selection: string[] };
+  assert.equal(clips["tmp-l"], undefined);
+  assert.equal(clips[left].id, left);
+  assert.equal(clips[right].id, right);
+  assert.deepEqual(tracks[track.id].clipIds, [left, right]);
+  assert.deepEqual(ui.selection, [left, right]);
 });
