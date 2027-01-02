@@ -36,7 +36,7 @@ const WORD_MAPS: &[&str] = &[
     "wordOutlinesMap",
 ];
 
-fn tokens(text: &str) -> Vec<String> {
+pub(crate) fn tokens(text: &str) -> Vec<String> {
     // Keep the existing whitespace-token convention for spaced text. Unicode
     // word boundaries handle scripts commonly written without spaces.
     let no_space_script = text.chars().any(|c| {
