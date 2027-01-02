@@ -145,6 +145,10 @@ impl AudioTrace {
                         15 => "readiness_change", 16 => "play_at_requested",
                         17 => "readiness_gate", 18 => "callback_gate",
                         19 => "rearm_enter", 20 => "rearm_result",
+                        21 => "startup_admission_armed", 22 => "startup_audio_eligible",
+                        23 => "startup_stale_rejected", 24 => "device_init_begin",
+                        25 => "device_ready", 26 => "first_device_callback", 27 => "transport_started", 28 => "first_valid_device_cursor",
+                        29 => "qualification_stale_plan_injected",
                         _ => "unknown",
                     };
                     let gate = if matches!(v[1], 17..=20) {
@@ -194,6 +198,10 @@ impl AudioTrace {
             return None;
         }
         Some(Self { journal, transport_sequence: AtomicU64::new(0), output_frames: AtomicU64::new(0), next_block: AtomicU64::new(1), last_readiness: AtomicU64::new(u64::MAX), last_gate: AtomicU64::new(u64::MAX), last_callback_gate: AtomicU64::new(u64::MAX) })
+    }
+
+    pub fn timestamp_ns(&self, at: Instant) -> u64 {
+        at.saturating_duration_since(self.journal.origin).as_nanos().min(u64::MAX as u128) as u64
     }
 
     // One reservation attempt. Contention or a full journal drops the event
