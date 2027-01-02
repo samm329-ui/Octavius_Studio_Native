@@ -712,6 +712,7 @@ name = "craft-audio"
 version = "0.1.0"
 dependencies = [
  "craft-media",
+ "craft-media-testkit",
  "craft-xml",
  "log",
  "rayon",
@@ -725,9 +726,16 @@ name = "craft-media"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "craft-media-testkit",
+ "proptest",
  "serde",
+ "tempfile",
  "thiserror 2.0.24",
 ]
+
+[[package]]
+name = "craft-media-testkit"
+version = "0.1.0"
 
 [[package]]
 name = "craft-xml"
@@ -2928,6 +2936,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]
