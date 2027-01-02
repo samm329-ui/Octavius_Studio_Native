@@ -1,0 +1,13 @@
+[
+  {
+    "limit_mib": 256,
+    "clips": 4,
+    "iterations": 3,
+    "exit_code": 0,
+    "timed_out": false,
+    "samples": 182,
+    "job_peak_bytes": 161591296,
+    "sampled_peak_private_bytes": 151289856,
+    "sampled_peak_rss_bytes": 157204480
+  }
+]
