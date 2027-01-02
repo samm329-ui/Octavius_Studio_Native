@@ -354,6 +354,31 @@ fn render_frame_png_returns_a_paintable_body() {
     );
 }
 
+#[test]
+fn interactive_overlay_still_is_private_and_paintable() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+    let app = AppState::new();
+    // Establish the same snapshot used by the program renderer.
+    app.render_frame_png(0.0, 32, 32, None, Some("snapshot")).expect("initial snapshot");
+    let generation = app.preview_generation.load(Ordering::Acquire);
+    let revision = app.preview_snapshot.revision();
+    let epoch = crate::state::StillEpoch {
+        private_project_epoch: Some(app.store.lock().epoch()),
+        generation,
+        revision,
+        cancel: Arc::new(AtomicBool::new(false)),
+    };
+    let view = app.render_frame_with_cancel(
+        None, 0.0, 32, 32, None, Some("editor-overlay-preview"), None, None, Some(epoch),
+    ).expect("interactive overlay frame");
+    assert!(!view.native_presented);
+    assert_eq!((view.width, view.height), (32, 32));
+    assert!(view.png_base64.starts_with("iVBOR"));
+    assert_eq!(app.preview_generation.load(Ordering::Acquire), generation);
+    assert_eq!(app.preview_snapshot.revision(), revision);
+}
+
 
 /// The `[NATIVE-PREVIEW]` lines are real emissions, not dead macros.
 ///
