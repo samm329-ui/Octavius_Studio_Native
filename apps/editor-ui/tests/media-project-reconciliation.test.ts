@@ -19,6 +19,7 @@ import assert from "node:assert/strict";
  * Run with: node --import tsx --test tests/media-project-reconciliation.test.ts
  */
 import { test } from "node:test";
+import { nativeAiTest } from "./ai-native-fixture";
 import {
 	isInsideProjectAssets,
 	pathBehindAssetUrl,
@@ -70,20 +71,7 @@ function stubClient(
 }
 
 function reconcileTestProject(assetsDir: string, client: NativeMediaClient) {
-  return reconcileProjectMedia(assetsDir, client, (id, path, deps) =>
-    relinkUploadMedia(id, path, {
-      ...deps,
-      client,
-      capture: async () => {
-        const owner = await captureOwnedEditSnapshot();
-        return owner ? { ...owner, fence: { epoch: "test", revision: 1 } } : null;
-      },
-      submit: async commands => {
-        for (const command of commands) engineStore.dispatch(command);
-        return { status: "committed", receipt: {} as never };
-      },
-    }),
-  );
+  return reconcileProjectMedia(assetsDir, client);
 }
 
 // ── the pure path helpers ───────────────────────────────────────────────────
@@ -151,16 +139,17 @@ test("reconcileProjectMedia: a row inside the project is left alone", async () =
 	assert.deepEqual(asked, [], "a project-owned row must never be re-imported");
 });
 
-test("reconcileProjectMedia: a row outside the project is adopted and its clip re-pointed", async () => {
+nativeAiTest("reconcileProjectMedia: a row outside the project is adopted and its clip re-pointed", async (store) => {
 	const { client, asked } = stubClient(`${ASSETS_DIR}\\b98578cf3f00a2b2.mp4`);
 	const storedPath = `${ASSETS_DIR}\\b98578cf3f00a2b2.mp4`;
 	const externalUrl =
 		"http://asset.localhost/C%3A%5CUsers%5Cjishu%5CDownloads%5Cclip.mp4";
 
 	// A row pointing at a file OUTSIDE the project.
-	engineStore.dispatch(
+	await store.dispatch(
 		addUpload({
 			id: "row-outside",
+			filePath: `${OUTSIDE_DIR}\\clip.mp4`, fileSize: 1234, contentType: "video/mp4",
 			fileName: "clip.mp4",
 			objectUrl: externalUrl,
 			nativePath: `${OUTSIDE_DIR}\\clip.mp4`,
@@ -172,14 +161,16 @@ test("reconcileProjectMedia: a row outside the project is adopted and its clip r
 	);
 	// A clip that references that row — the shape that rendered black.
 	const track = createTrack("video", { name: "V1" });
-	engineStore.dispatch(addTrack(track));
-	engineStore.dispatch(
+	await store.dispatch(addTrack(track));
+	await store.dispatch(
 		addClip(
 			{
 				id: "clip-outside",
 				type: "video",
 				trackId: track.id,
-				assetId: "row-outside",
+				assetId: "row-outside", name: "clip.mp4",
+                transform: { x: 0, y: 0, scaleX: 1, scaleY: 1, rotate: 0, opacity: 1, flipX: false, flipY: false, anchorX: 0.5, anchorY: 0.5 },
+                appliedEffects: [], effectIds: [], keyframeIds: [],
 				display: { from: 0, to: 1000 },
 				trim: { from: 0, to: 1000 },
 				details: { src: externalUrl, nativePath: `${OUTSIDE_DIR}\\clip.mp4` },
@@ -188,6 +179,7 @@ test("reconcileProjectMedia: a row outside the project is adopted and its clip r
 		),
 	);
 
+	engineStore.replaceProjection(await store.project());
 	const outcome = await reconcileTestProject(ASSETS_DIR, client);
 
 	assert.deepEqual(
@@ -238,16 +230,17 @@ test("reconcileProjectMedia: a row outside the project is adopted and its clip r
 	);
 });
 
-test("reconcileProjectMedia: a row that cannot be adopted is reported, never deleted", async () => {
+nativeAiTest("reconcileProjectMedia: a row that cannot be adopted is reported, never deleted", async (store) => {
 	const client = {
 		prepareRelinkMedia: async () => {
 			throw new Error("no such file");
 		},
 	} as unknown as NativeMediaClient;
 
-	engineStore.dispatch(
+	await store.dispatch(
 		addUpload({
 			id: "row-missing",
+			filePath: "C:\\gone.mp4", fileSize: 1234, contentType: "video/mp4",
 			fileName: "gone.mp4",
 			objectUrl: "http://asset.localhost/C%3A%5Cgone.mp4",
 			nativePath: "C:\\gone.mp4",
@@ -258,6 +251,7 @@ test("reconcileProjectMedia: a row that cannot be adopted is reported, never del
 		} as never),
 	);
 
+	engineStore.replaceProjection(await store.project());
 	const outcome = await reconcileTestProject(ASSETS_DIR, client);
 	assert.equal(outcome.adoptedUploads, 0);
 	assert.equal(outcome.skipped.length, 1);
