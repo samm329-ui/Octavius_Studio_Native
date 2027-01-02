@@ -613,8 +613,8 @@ mod tests {
         assert_eq!(a.effects.len(), 1, "effects evaluated inside clip pass");
         assert_eq!(a.effects[0].kind, "brightness");
         assert!(
-            a.transition_opacity < 1.0,
-            "transition applied after effects"
+            a.transition_kind.is_some() && a.transition_progress > 0.0 && a.transition_progress < 1.0,
+            "paired transition applied after effects"
         );
         let (r, b) = channel_means(&p, 1000.0);
         // Same cut + same fade, but no effect: the evaluated effect must
