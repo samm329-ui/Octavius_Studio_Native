@@ -409,6 +409,15 @@ pub(crate) fn snapshot_rebuilder_main(
             // keeps the previous snapshot (stale-while-revalidate inside
             // `ensure_snapshot`) and the next pass retries via the interval.
             let _ = ensure_snapshot(&state);
+            // With no published snapshot, `foreign_snapshot` stays true.
+            // Park after a failed build instead of rebuilding every SETTLE
+            // interval. A new project/edit wakes the worker immediately.
+            let epoch = state.store.lock().epoch();
+            if let Some(delay) = state.preview_snapshot.build_retry_delay(
+                epoch, state.preview_snapshot.revision(),
+            ) {
+                state.preview_waker.wait_for_change_timeout(generation, delay);
+            }
             continue;
         }
         state
@@ -483,6 +492,11 @@ pub(crate) fn ensure_snapshot_with_budget(
             return Some(current);
         }
     }
+    let project_epoch = state.store.lock().epoch();
+    if state.preview_snapshot.build_retry_delay(project_epoch, expected_revision).is_some() {
+        trace_counter(state, "render.snapshot.failure-backoff");
+        return current_for_project();
+    }
     // PHASE 1 (startup readiness): exactly one full build at a time. The
     // rebuilder thread and a render request (attach / revision / scrub) can
     // observe the same stale revision at startup; the 2026-11-17 capture has
@@ -494,14 +508,11 @@ pub(crate) fn ensure_snapshot_with_budget(
         if let Some(current) = current_for_project() {
             return Some(current);
         }
-        if state.preview_snapshot.current().is_some() {
-            // An outgoing project is cached. The builder will reject its
-            // result on completion and the rebuilder will retry this lifetime.
-            return None;
-        }
-        // Nothing has ever been published yet (coldest start): briefly join
-        // the in-flight build rather than failing the first render. Bounded
-        // and polled so a wedged builder can never hang this caller.
+        // A cached snapshot from an outgoing project is as unusable as an
+        // empty cache. Join the current build in both cases. Returning
+        // immediately for the foreign snapshot races the first paused render
+        // against publication, leaving no frame until another request.
+        // Never serve the outgoing project's pixels.
         const JOIN_SLICE: std::time::Duration = std::time::Duration::from_millis(10);
         // A still render can have a much shorter deadline than the background
         // builder. Never spend the fixed cold-start wait beyond its budget.
@@ -578,12 +589,17 @@ pub(crate) fn ensure_snapshot_with_budget(
         Some(&registry_snapshot),
     ) {
         Ok(mut snap) => {
+            state.preview_snapshot.clear_build_failure();
             trace_perf(state, "render.snapshot.build", t0);
             snap.revision = clone_revision;
             snap.project_epoch = project_epoch;
             // A delayed build may finish after a replacement. Publishing while
             // holding the store lock fences that replacement at this boundary.
             let published = publish_snapshot_for_project(state, snap);
+            crate::preview_production_diag::event("snapshot_publication", || serde_json::json!({
+                "project_epoch": project_epoch, "revision": clone_revision,
+                "published": published, "build_us": t0.elapsed().as_micros() as u64
+            }));
             if published {
                 trace_counter(state, "render.snapshot.published");
             } else {
@@ -600,6 +616,14 @@ pub(crate) fn ensure_snapshot_with_budget(
             current_for_project()
         }
         Err(e) => {
+            // Short-budget callers must not suppress the full-budget worker.
+            if budget >= preview_pipeline::SNAPSHOT_BUDGET {
+                state.preview_snapshot.record_build_failure(project_epoch, clone_revision);
+            }
+            crate::preview_production_diag::event("snapshot_build_failed", || serde_json::json!({
+                "project_epoch": project_epoch, "revision": clone_revision,
+                "error": e.to_string(), "build_us": t0.elapsed().as_micros() as u64
+            }));
             // Logged once with its typed chain; the dedicated counter keeps
             // timeouts distinguishable from the legacy snapshot-error leg.
             tracing::warn!(
@@ -679,6 +703,26 @@ mod tests {
         assert!(publish_snapshot_for_project(&state, fresh));
         assert_eq!(ensure_snapshot_with_budget(&state, std::time::Duration::ZERO)
             .unwrap().project_epoch, epoch);
+    }
+
+    #[test]
+    fn first_render_joins_new_project_build_without_serving_outgoing_pixels() {
+        let state = AppState::new();
+        assert!(publish_snapshot_for_project(&state, owned_test_snapshot(&state)));
+        reopen_same_project(&state);
+        let fresh = owned_test_snapshot(&state);
+        let epoch = fresh.project_epoch;
+        assert!(state.preview_snapshot.try_begin_build());
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                std::thread::sleep(std::time::Duration::from_millis(50));
+                assert!(publish_snapshot_for_project(&state, fresh));
+                state.preview_snapshot.end_build();
+            });
+            let result = ensure_snapshot_with_budget(&state, std::time::Duration::from_secs(1))
+                .expect("the new project's in-flight snapshot should be joined");
+            assert_eq!(result.project_epoch, epoch);
+        });
     }
 
     #[test]
