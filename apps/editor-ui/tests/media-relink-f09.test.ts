@@ -11,7 +11,9 @@
  * Run: node --import tsx --test tests/media-relink-f09.test.ts
  */
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { nativeAiTest } from "./ai-native-fixture";
+import { dispatchEditorCommand, submitOwnedNativeBatch } from "../src/features/editor/bridge/dispatch-facade";
+type NativeStore = Parameters<Parameters<typeof import("./native-store-probe-fixture").withNativeTestStore>[0]>[0];
 
 import {
 	findMissingUploads,
@@ -74,25 +76,21 @@ function fakeClient(opts: FakeClientOpts = {}) {
 	return { client, probes, imports };
 }
 
-async function captureTestOwner() {
-  const owner = await captureOwnedEditSnapshot();
-  return owner ? { ...owner, fence: { epoch: "test-epoch", revision: 1 } } : null;
-}
+const captureTestOwner = captureOwnedEditSnapshot;
 
 function testSubmit(accept: boolean, seen: string[] = []) {
-  return async (commands: Parameters<NonNullable<import("../src/features/editor/bridge/media-reconciliation").MediaRelinkDeps["submit"]>>[0]) => {
+  return async (commands: Parameters<typeof submitOwnedNativeBatch>[0], fence: Parameters<typeof submitOwnedNativeBatch>[1]) => {
     seen.push(...commands.map(c => c.type));
     if (!accept) return { status: "notCommitted" as const };
-    for (const command of commands) engineStore.dispatch(command);
-    return { status: "committed" as const, receipt: {} as never };
+    return submitOwnedNativeBatch(commands, fence);
   };
 }
 
-function seedRowAndClip(prefix: string) {
+async function seedRowAndClip(store: NativeStore, prefix: string) {
 	const rowId = `${prefix}-row`;
 	const oldPath = `${OLD_DIR}\\${prefix}.mp4`;
 	const oldUrl = `http://asset.localhost/C%3A%5CUsers%5Cjishu%5CVideos%5Cold-folder%5C${prefix}.mp4`;
-	engineStore.dispatch(
+	await store.dispatch(
 		addUpload({
 			id: rowId,
 			fileName: `${prefix}.mp4`,
@@ -107,7 +105,7 @@ function seedRowAndClip(prefix: string) {
 			filePath: oldPath,
 		} as never),
 	);
-	engineStore.dispatch(
+	await store.dispatch(
 		addMediaAsset({
 			id: rowId,
 			name: `${prefix}.mp4`,
@@ -116,9 +114,9 @@ function seedRowAndClip(prefix: string) {
 		} as never),
 	);
 	const track = createTrack("video", { name: `V-${prefix}` });
-	engineStore.dispatch(addTrack(track));
+	await store.dispatch(addTrack(track));
 	const clipId = `${prefix}-clip`;
-	engineStore.dispatch(
+	await store.dispatch(
 		addClip(
 			{
 				id: clipId,
@@ -128,11 +126,13 @@ function seedRowAndClip(prefix: string) {
 				name: `${prefix}.mp4`,
 				display: { from: 1000, to: 4000 },
 				trim: { from: 500, to: 3500 },
-				details: { src: oldUrl, nativePath: oldPath },
+              transform: { x: 0, y: 0, scaleX: 1, scaleY: 1, rotate: 0, opacity: 1, flipX: false, flipY: false, anchorX: 0.5, anchorY: 0.5 },
+              details: { src: oldUrl, nativePath: oldPath }, appliedEffects: [], effectIds: [], keyframeIds: [],
 			} as never,
 			track.id,
 		),
 	);
+	engineStore.replaceProjection(await store.project());
 	return { rowId, clipId, oldPath, oldUrl };
 }
 
@@ -146,14 +146,16 @@ function clipOf(id: string) {
 	return engineStore.getState().clips[id];
 }
 
-test("F-09 findMissingUploads flags only unresolvable stored paths", async () => {
-	const { rowId, oldPath } = seedRowAndClip("f09-missing");
+nativeAiTest("F-09 findMissingUploads flags only unresolvable stored paths", async (store) => {
+	const { rowId, oldPath } = await seedRowAndClip(store, "f09-missing");
 	// A web-blob row has no filesystem path and must never be flagged.
-	engineStore.dispatch(addUpload({
+	await store.dispatch(addUpload({
 		id: "f09-blob-row", fileName: "blob.mp4", objectUrl: "blob:http://localhost/xyz",
+		filePath: "", fileSize: 0, contentType: "video/mp4",
 		nativePath: null, type: "video", status: "completed", progress: 100, createdAt: Date.now(),
 	} as never));
 
+	engineStore.replaceProjection(await store.project());
 	const { client } = fakeClient({
 		probeErrorFor: (p) => p === oldPath,
 	});
@@ -161,8 +163,8 @@ test("F-09 findMissingUploads flags only unresolvable stored paths", async () =>
 	assert.deepEqual(missing, [rowId]);
 });
 
-test("F-09 relink publishes one batch and preserves asset identity", async () => {
-  const { rowId, clipId, oldPath } = seedRowAndClip("f09-ok");
+nativeAiTest("F-09 relink publishes one batch and preserves asset identity", async (store) => {
+  const { rowId, clipId, oldPath } = await seedRowAndClip(store, "f09-ok");
   const { client, probes, imports } = fakeClient();
   const seen: string[] = [];
   const replacement = `${NEW_DIR}\\f09-ok.mp4`;
@@ -179,8 +181,8 @@ test("F-09 relink publishes one batch and preserves asset identity", async () =>
   assert.equal(clipOf(clipId)?.details.nativePath, assetOf(rowId)?.nativePath);
 });
 
-test("F-09 rejection leaves row, asset and clip intact and permits retry", async () => {
-  const { rowId, clipId, oldPath } = seedRowAndClip("f09-retry");
+nativeAiTest("F-09 rejection leaves row, asset and clip intact and permits retry", async (store) => {
+  const { rowId, clipId, oldPath } = await seedRowAndClip(store, "f09-retry");
   const { client } = fakeClient();
   const rejected = await relinkUploadMedia(rowId, "replacement.mp4", {
     client, capture: captureTestOwner, submit: testSubmit(false),
@@ -195,11 +197,12 @@ test("F-09 rejection leaves row, asset and clip intact and permits retry", async
   assert.equal(retry.ok, true);
 });
 
-test("F-09 distinct assets sharing a path are never repointed together", async () => {
-  const a = seedRowAndClip("f09-identity-a");
-  const b = seedRowAndClip("f09-identity-b");
+nativeAiTest("F-09 distinct assets sharing a path are never repointed together", async (store) => {
+  const a = await seedRowAndClip(store, "f09-identity-a");
+  const b = await seedRowAndClip(store, "f09-identity-b");
   const { updateDetails } = await import("../src/features/editor/engine/commands");
-  engineStore.dispatch(updateDetails(b.clipId, { nativePath: a.oldPath, src: a.oldUrl }));
+  await store.dispatch(updateDetails(b.clipId, { nativePath: a.oldPath, src: a.oldUrl }));
+  engineStore.replaceProjection(await store.project());
   const { client } = fakeClient();
   const outcome = await relinkUploadMedia(a.rowId, "replacement.mp4", {
     client, capture: captureTestOwner, submit: testSubmit(true),
@@ -210,15 +213,16 @@ test("F-09 distinct assets sharing a path are never repointed together", async (
   assert.equal(clipOf(b.clipId)?.assetId, b.rowId);
 });
 
-test("F-09 probe failure and stale preparation never submit", async () => {
-  const { rowId, clipId, oldPath } = seedRowAndClip("f09-stale");
+nativeAiTest("F-09 probe failure and stale preparation never submit", async (store) => {
+  const { rowId, clipId, oldPath } = await seedRowAndClip(store, "f09-stale");
   const rejected = await relinkUploadMedia(rowId, "missing.mp4", {
     client: fakeClient({ probeErrorFor: () => true }).client,
     capture: captureTestOwner, submit: testSubmit(true),
   });
   assert.equal(rejected.ok, false);
   const { client } = fakeClient({ importImpl: async () => {
-    engineStore.dispatch(addTrack(createTrack("video", { name: "changed during preparation" })));
+    await dispatchEditorCommand(addTrack(createTrack("video", { name: "changed during preparation" })));
+    engineStore.replaceProjection(await store.project());
     return { path: "replacement.mp4" };
   }});
   const seen: string[] = [];
@@ -230,8 +234,8 @@ test("F-09 probe failure and stale preparation never submit", async () => {
   assert.equal(clipOf(clipId)?.details.nativePath, oldPath);
 });
 
-test("F-09 unknown receipt is reported without retrying", async () => {
-  const { rowId } = seedRowAndClip("f09-unknown");
+nativeAiTest("F-09 unknown receipt is reported without retrying", async (store) => {
+  const { rowId } = await seedRowAndClip(store, "f09-unknown");
   const result = await relinkUploadMedia(rowId, "replacement.mp4", {
     client: fakeClient().client, capture: captureTestOwner,
     submit: async () => ({ status: "unknown", transactionId: "tx" }),
