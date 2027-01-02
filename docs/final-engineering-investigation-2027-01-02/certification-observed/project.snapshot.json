@@ -1,0 +1,273 @@
+{
+  "background": {
+    "type": "color",
+    "value": "#000000"
+  },
+  "clips": [
+    {
+      "applied_effects": [],
+      "details": {
+        "animDurationMs": 100.0,
+        "animations": {
+          "in": {
+            "name": "fadeIn"
+          },
+          "out": {
+            "name": "fadeOut"
+          }
+        },
+        "color": "#FFFFFF",
+        "effects": {
+          "glow": {
+            "enabled": true,
+            "layers": [
+              {
+                "blur": 8.0,
+                "color": "#FFD700",
+                "opacity": 0.6
+              }
+            ]
+          },
+          "shadow": {
+            "enabled": true,
+            "layers": [
+              {
+                "blur": 4.0,
+                "color": "#000000",
+                "opacity": 0.8,
+                "x": 3.0,
+                "y": 3.0
+              }
+            ]
+          }
+        },
+        "fontFamily": "Inter",
+        "fontSize": 44.0,
+        "fontWeight": 700,
+        "impactIntensity": 0.5,
+        "motionVariability": 0.5,
+        "strokeColor": "#000000",
+        "strokeWidth": 2.0,
+        "text": "Certified",
+        "textAlign": "center",
+        "textGradient": {
+          "angle": 90.0,
+          "colorA": "#FFFFFF",
+          "colorB": "#C4B5FD",
+          "enabled": true
+        }
+      },
+      "display": {
+        "from": 0.0,
+        "to": 666.6666666666666
+      },
+      "id": "clip-title",
+      "is_merged": false,
+      "keyframe_ids": [],
+      "merged_clip_data": null,
+      "name": "Title",
+      "source_duration": null,
+      "source_fps": null,
+      "track_id": "t1",
+      "transform": {
+        "anchor_x": 0.5,
+        "anchor_y": 0.5,
+        "flip_x": false,
+        "flip_y": false,
+        "opacity": 1.0,
+        "rotate": 0.0,
+        "scale_x": 1.0,
+        "scale_y": 1.0,
+        "x": 0.0,
+        "y": 0.0
+      },
+      "trim": {
+        "from": 0.0,
+        "to": 666.6666666666666
+      },
+      "type": "text"
+    },
+    {
+      "applied_effects": [],
+      "details": {
+        "animation": "fade-in-full",
+        "animationDuration": 200,
+        "boxBackgroundEnabled": true,
+        "boxBorderColor": "#C4B5FD",
+        "boxBorderWidth": 2,
+        "boxColor": "#1E1E2E",
+        "boxOpacity": 0.85,
+        "boxPaddingX": 10,
+        "boxRadius": 8,
+        "color": "#FFFFFF",
+        "fontFamily": "Inter",
+        "fontSize": 36.0,
+        "fontWeight": 700,
+        "perWordStaggerMs": 50,
+        "text": "One Two Three",
+        "textAlign": "center",
+        "wordBehavior": {
+          "activeColor": "#FFE066",
+          "mode": "plain"
+        },
+        "words": [
+          {
+            "end": 222.0,
+            "start": 0.0,
+            "word": "One"
+          },
+          {
+            "end": 445.0,
+            "start": 222.0,
+            "word": "Two"
+          },
+          {
+            "end": 667.0,
+            "start": 445.0,
+            "word": "Three"
+          }
+        ],
+        "y": 260.0
+      },
+      "display": {
+        "from": 0.0,
+        "to": 666.6666666666666
+      },
+      "id": "clip-caption",
+      "is_merged": false,
+      "keyframe_ids": [],
+      "merged_clip_data": null,
+      "name": "Caption",
+      "source_duration": null,
+      "source_fps": null,
+      "track_id": "t2",
+      "transform": {
+        "anchor_x": 0.5,
+        "anchor_y": 0.5,
+        "flip_x": false,
+        "flip_y": false,
+        "opacity": 1.0,
+        "rotate": 0.0,
+        "scale_x": 1.0,
+        "scale_y": 1.0,
+        "x": 0.0,
+        "y": 0.0
+      },
+      "trim": {
+        "from": 0.0,
+        "to": 666.6666666666666
+      },
+      "type": "caption"
+    },
+    {
+      "applied_effects": [],
+      "details": {
+        "animations": {
+          "in": {
+            "name": "typewriter"
+          }
+        },
+        "color": "#FFFFFF",
+        "fontFamily": "Inter",
+        "fontSize": 30.0,
+        "fontWeight": 700,
+        "text": "TYPE",
+        "textAlign": "center",
+        "y": 80.0
+      },
+      "display": {
+        "from": 0.0,
+        "to": 666.6666666666666
+      },
+      "id": "clip-type",
+      "is_merged": false,
+      "keyframe_ids": [],
+      "merged_clip_data": null,
+      "name": "Typewriter",
+      "source_duration": null,
+      "source_fps": null,
+      "track_id": "t3",
+      "transform": {
+        "anchor_x": 0.5,
+        "anchor_y": 0.5,
+        "flip_x": false,
+        "flip_y": false,
+        "opacity": 1.0,
+        "rotate": 0.0,
+        "scale_x": 1.0,
+        "scale_y": 1.0,
+        "x": 0.0,
+        "y": 0.0
+      },
+      "trim": {
+        "from": 0.0,
+        "to": 666.6666666666666
+      },
+      "type": "text"
+    }
+  ],
+  "duration_ms": 666.6666666666666,
+  "end_frame": 19,
+  "evaluator_version": 1,
+  "fonts": [],
+  "fps": 30.0,
+  "global_grading": {
+    "enabled": false,
+    "params": {}
+  },
+  "height": 360,
+  "id": "typography-certification",
+  "keyframes_by_clip": {},
+  "master_volume": 1.0,
+  "name": "Typography Certification",
+  "scene_revision": 1,
+  "start_frame": 0,
+  "total_frames": 20,
+  "tracks": [
+    {
+      "clip_ids": [
+        "clip-title"
+      ],
+      "group": "",
+      "hidden": false,
+      "id": "t1",
+      "locked": false,
+      "muted": false,
+      "name": "Title",
+      "order": 0,
+      "solo": false,
+      "type": "video"
+    },
+    {
+      "clip_ids": [
+        "clip-caption"
+      ],
+      "group": "",
+      "hidden": false,
+      "id": "t2",
+      "locked": false,
+      "muted": false,
+      "name": "Caption",
+      "order": 1,
+      "solo": false,
+      "type": "video"
+    },
+    {
+      "clip_ids": [
+        "clip-type"
+      ],
+      "group": "",
+      "hidden": false,
+      "id": "t3",
+      "locked": false,
+      "muted": false,
+      "name": "Typewriter",
+      "order": 2,
+      "solo": false,
+      "type": "video"
+    }
+  ],
+  "transitions": [],
+  "version": 2,
+  "width": 640
+}
