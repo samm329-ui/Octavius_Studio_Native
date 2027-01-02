@@ -21,6 +21,8 @@
  */
 
 import { test } from "node:test";
+import { nativeAiTest, seedNativeAiProject } from "./ai-native-fixture";
+import { createTrack } from "../src/features/editor/engine/engine-core";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -119,37 +121,33 @@ test("off-shell every per-key/per-mask leg resolves null", async () => {
 	assert.equal(await router.maskRemove({ clipId: "c", maskId: "m" }), null);
 });
 
-test("keyframe store per-op functions mirror natively (no silent local-only edits)", () => {
-	// Static guards: add/remove/move/value/interp mirror per-key; handle/preset
-	// (no per-key native op exists) mirror the whole track via octavius_dispatch.
-	const src = readFileSync(KF_STORE_SRC, "utf8");
-	for (const leg of ["keyframeAdd(", "keyframeRemove(", "keyframeMove(", "keyframeUpdate("]) {
-		assert.ok(
-			src.includes(leg),
-			`use-keyframe-store must mirror per-key edits natively (${leg})`,
-		);
-	}
-	assert.ok(
-		src.includes("SET_KEYFRAME_TRACK") || src.includes("setKeyframeTrack"),
-		"use-keyframe-store must keep the whole-track path for handle/preset edits",
-	);
+test("keyframe controls use the unified native edit command", () => {
+  const src = readFileSync(KF_STORE_SRC, "utf8");
+  assert.match(src, /type: "EDIT_KEYFRAME"/);
+  for (const name of ["addKeyframe", "moveKeyframe", "updateKeyframeValue", "updateInterpolation", "updateHandle", "updatePreset"]) {
+    const start = src.indexOf("const " + name + " = useCallback");
+    assert.ok(start >= 0, name);
+    const body = src.slice(start, src.indexOf("}, []);", start));
+    assert.match(body, /editKeyframe\(/, name);
+  }
+  assert.match(src, /type: "KEYFRAME_REMOVE"/);
 });
 
-test("K1: per-key mirrors pair with a local-only whole-track leg", () => {
-	// One edit must reach the native store once. Per-key ops mirror through
-	// the per-key endpoints, so their whole-track dispatch must stay local;
-	// only handle/preset ops (no per-key endpoint) cross via the facade.
-	// The sixth local-only leg is `rollbackKeyframeTrack`'s re-sync after a
-	// failed per-key mirror — it repairs the local projection and must not
-	// open a second native write.
-	const src = readFileSync(KF_STORE_SRC, "utf8");
-	const localOnly = src.match(/syncToEngine\(clipId, property, true\)/g) ?? [];
-	const perKeyMirrors = src.match(/mirrorKeyframeOp\("/g) ?? [];
-	assert.equal(localOnly.length, 6, "five per-key ops plus the rollback re-sync keep the local-only leg");
-	assert.equal(perKeyMirrors.length, 5, "five per-key ops mirror natively");
-	assert.equal(
-		/syncToEngine\(clipId, property\);\s*\n\s*(?:const \w+ = )?[^\n]*\n?\s*mirrorKeyframeOp\(/.test(src),
-		false,
-		"a per-key mirror must not follow a facade whole-track dispatch",
-	);
+nativeAiTest("native keyframe edits preserve one undo step per operation", async (store) => {
+  const track = createTrack("video");
+  const clip = { id: "c1", type: "video", trackId: track.id, name: "Clip",
+    display: { from: 0, to: 2000 }, trim: { from: 0, to: 2000 },
+    transform: { x: 0, y: 0, scaleX: 1, scaleY: 1, rotate: 0, opacity: 1, flipX: false, flipY: false, anchorX: 0.5, anchorY: 0.5 },
+    details: {}, appliedEffects: [], effectIds: [], keyframeIds: [] } as const;
+  await seedNativeAiProject({ tracks: { [track.id]: track }, clips: { c1: clip } } as never);
+  await store.dispatch({ type: "EDIT_KEYFRAME", payload: { clipId: "c1", property: "opacity", timeMs: 100, patch: { value: 0.5, interpolation: "linear" }, defaultValue: 1 } });
+  const first = (await store.project()).keyframesByClip.c1.opacity.keyframes[0];
+  await store.dispatch({ type: "EDIT_KEYFRAME", payload: { clipId: "c1", property: "opacity", keyframeId: first.id, timeMs: 500, patch: { value: 0.8 } } });
+  const moved = (await store.project()).keyframesByClip.c1.opacity.keyframes[0];
+  assert.equal(moved.time, 500);
+  assert.equal(moved.value, 0.8);
+  await store.dispatch({ type: "KEYFRAME_REMOVE", payload: { clipId: "c1", property: "opacity", keyframeId: first.id } });
+  assert.ok(!((await store.project()).keyframesByClip.c1?.opacity?.keyframes.length));
+  assert.equal(await store.invoke("octavius_undo"), true);
+  assert.equal((await store.project()).keyframesByClip.c1.opacity.keyframes[0].id, first.id);
 });
