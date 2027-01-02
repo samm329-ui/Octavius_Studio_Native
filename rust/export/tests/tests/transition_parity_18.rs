@@ -152,6 +152,7 @@ fn transition_snapshot(kind: &str, params: HashMap<String, f64>) -> ExportSnapsh
         fps: FPS,
         width: W,
         height: H,
+        pixel_aspect: None,
         duration_ms: 400.0,
         start_frame: 0,
         end_frame: 11,
@@ -212,6 +213,7 @@ fn single_clip_snapshot(id: &str, src: &str, display: TimeRange) -> ExportSnapsh
         fps: FPS,
         width: W,
         height: H,
+        pixel_aspect: None,
         duration_ms: 400.0,
         start_frame: 0,
         end_frame: 11,
@@ -395,7 +397,7 @@ fn transition_parity_all_18() {
                 // 0. G0 stamped-transition assert: at the interior midpoint
                 // the evaluator must have stamped this transition (kind +
                 // progress on the outgoing clip, or the opacity path for
-                // the dissolve trio). A hard cut must never pass here.
+                // additive dissolve). A hard cut must never pass here.
                 {
                     let project = ProjectState::from_snapshot(snap.clone()).expect("project");
                     let ctx = FrameContext {
@@ -408,7 +410,7 @@ fn transition_parity_all_18() {
                         measurer: None,
                     };
                     let evaluated = EvaluationEngine::new().evaluate(&project, &ctx);
-                    let stamped = if is_dissolve {
+                    let stamped = if kind == "ocx-additive-dissolve" {
                         evaluated.clips.len() >= 2
                             && evaluated
                                 .clips
@@ -419,7 +421,8 @@ fn transition_parity_all_18() {
                         evaluated
                             .clips
                             .iter()
-                            .any(|c| c.transition_kind.as_deref() == want)
+                            .any(|c| c.transition_kind.as_deref() == want
+                                && c.transition_progress > 0.0 && c.transition_progress < 1.0)
                     };
                     if !stamped {
                         failures.push(format!(
