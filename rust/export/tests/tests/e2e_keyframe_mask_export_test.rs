@@ -190,6 +190,7 @@ fn build_keyframe_mask_snapshot() -> ExportSnapshot {
         fps,
         width: w,
         height: h,
+        pixel_aspect: None,
         duration_ms,
         start_frame: 0,
         end_frame: frames - 1,
