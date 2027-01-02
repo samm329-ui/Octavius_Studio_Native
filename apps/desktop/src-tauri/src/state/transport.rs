@@ -58,6 +58,10 @@ pub(crate) fn arm_audio_session_if_ready(
         let target = (time_ms.max(0.0) * rate / 1000.0).round() as u64;
         let cursor = (session.playhead_ms() * rate / 1000.0).round() as u64;
         if !session.is_buffering() || cursor != target {
+            crate::preview_production_diag::event("audio_transport_transition", || serde_json::json!({
+                "action": "seek_for_unready_target", "target_ms": time_ms,
+                "cursor_frame": cursor, "target_frame": target
+            }));
             session.seek_ms(time_ms);
         }
         session.set_buffering(true);
@@ -74,6 +78,12 @@ pub(crate) fn reseek_audio_session_to(
     trace: Option<octavius_playback::audio_session::RealignmentTrace>,
     preserve_clock_preparation: bool,
 ) -> bool {
+    crate::preview_production_diag::event("audio_transport_transition", || serde_json::json!({
+        "action": "clock_or_loop_realign", "target_ms": time_ms,
+        "playing": session.is_playing(), "buffering": session.is_buffering(),
+        "preserve_preparation": preserve_clock_preparation,
+        "reason": trace.map(|t| t.reason)
+    }));
     let seek = |session: &mut octavius_playback::audio_session::AudioSession| {
         if preserve_clock_preparation {
             session.seek_ms_clock_realign(time_ms, trace);
@@ -81,9 +91,15 @@ pub(crate) fn reseek_audio_session_to(
             session.seek_ms_with_realign_trace(time_ms, trace);
         }
     };
+    let observed_at = std::time::Instant::now();
     if session.audio_ready_at_ms(time_ms) {
+        // Park before publishing the replacement so no callback can admit it
+        // against a later, unrelated clock anchor.
+        if session.is_playing() {
+            session.pause();
+        }
         seek(session);
-        session.play();
+        session.play_at_observed(time_ms, observed_at);
         session.is_playing()
     } else {
         if session.is_playing() {
@@ -105,6 +121,9 @@ pub(crate) fn follow_audio_session_readiness(
 ) -> bool {
     let ready = session.audio_ready_at_ms(time_ms);
     if session.is_playing() && !ready {
+        crate::preview_production_diag::event("audio_transport_transition", || serde_json::json!({
+            "action": "hold_unready_target", "target_ms": time_ms
+        }));
         tracing::debug!(target: "native_preview", time_ms, audio_ms = session.playhead_ms(),
             "audio.destination-held");
         session.pause();
@@ -115,6 +134,9 @@ pub(crate) fn follow_audio_session_readiness(
         // preparing the live destination, without seeking on every tick.
         session.request_preparation_at_ms(time_ms);
     } else if !session.is_playing() && session.is_buffering() && ready {
+        crate::preview_production_diag::event("audio_transport_transition", || serde_json::json!({
+            "action": "resume_ready_target", "target_ms": time_ms
+        }));
         // Only a session explicitly parked by this gate is resumed. A user
         // pause or an underrun auto-pause must stay parked.
         tracing::debug!(target: "native_preview", time_ms, audio_ms = session.playhead_ms(),
@@ -298,10 +320,11 @@ impl AppState {
         // the legacy NullSink is inert. A stale async completion cannot be
         // allowed to park the session after this arm.
         self.bump_audio_transition_seq();
-        let t = {
+        let (t, transport_started_at) = {
             let mut pb = self.playback.lock();
+            let started = std::time::Instant::now();
             pb.play(upper);
-            pb.transport
+            (pb.transport, started)
         };
         {
             let mut s = self.store.lock();
@@ -313,7 +336,12 @@ impl AppState {
         // Phase 2 / Phase 10: start native audio from the new playhead.
         {
             if let Some(session) = self.audio_session.lock().as_mut() {
-                crate::state::transport::arm_audio_session_if_ready(session, t.playhead_ms);
+                session.trace_transport_start(t.playhead_ms, transport_started_at);
+                if session.audio_ready_at_ms(t.playhead_ms) {
+                    session.play_at_observed(t.playhead_ms, transport_started_at);
+                } else {
+                    crate::state::transport::arm_audio_session_if_ready(session, t.playhead_ms);
+                }
             }
             // Phase 1b exclusivity: Program play pauses any Source
             // Monitor audition so exactly one session is audible.
