@@ -20,6 +20,7 @@ import { nativeContentRouter } from "./native-content-driver";
 import { isProjectSessionReady } from "./project-session-safety";
 import { refreshNativeHistoryState } from "./native-history-state";
 import { isPreviewModeActive } from "../preview-mode";
+import { syncStoreTruthToNativeClock } from "../player/native-transport-driver";
 
 /**
  * AX-5: resolves whether anything was actually undone/redone. Callers that
@@ -46,7 +47,8 @@ async function applyNativeHistory(direction: "undo" | "redo"): Promise<boolean> 
   nativeProjectionTransactions.request();
   if (!await nativeProjectionTransactions.waitForReconciled())
     showEditorNotice(`${label} was applied. Retry refreshing the project view.`);
-  void refreshNativeHistoryState().catch(console.error);
+  else syncStoreTruthToNativeClock();
+  await refreshNativeHistoryState().catch(console.error);
 	return true;
 }
 
