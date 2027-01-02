@@ -67,7 +67,9 @@ pub fn scene_timing(t: &crate::preview_pipeline::PreviewTiming) -> Value {
 fn sender() -> Option<&'static mpsc::SyncSender<Value>> {
     SENDER.get_or_init(|| {
         if !enabled() { return None; }
-        let path = std::env::temp_dir().join(format!("octavius-preview-diagnostic-{}.jsonl", std::process::id()));
+        let directory = std::env::var_os("OCTAVIUS_PREVIEW_DIAGNOSTIC_DIR")
+            .map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
+        let path = directory.join(format!("octavius-preview-diagnostic-{}.jsonl", std::process::id()));
         let (tx, rx) = mpsc::sync_channel::<Value>(4096);
         let wall_ms = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis();
         let mono_us = now_us();
@@ -115,7 +117,10 @@ fn sender() -> Option<&'static mpsc::SyncSender<Value>> {
 pub fn event(name: &str, fields: impl FnOnce() -> Value) {
     if !enabled() { return; }
     let Some(tx) = sender() else { return };
-    let entry = serde_json::json!({"event":name,"mono_us":now_us(),
+    let qpc = if ner_decoder::audio_stage_trace::pipeline_enabled() {
+        ner_decoder::audio_stage_trace::pipeline_clock_us()
+    } else { None };
+    let entry = serde_json::json!({"event":name,"mono_us":now_us(),"qpc_us":qpc,
         "dropped_events":DROPPED.load(Ordering::Relaxed),"fields":fields()});
     if tx.try_send(entry).is_err() { DROPPED.fetch_add(1, Ordering::Relaxed); }
 }
