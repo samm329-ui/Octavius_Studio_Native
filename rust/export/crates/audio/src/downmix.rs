@@ -17,18 +17,22 @@ const EXTRA: f32 = 0.5; // -6 dB, unknown-layout fallback
 /// Deinterleave interleaved PCM into planar (L, R), preserving the frame
 /// count: `frames = ceil(data.len() / channels)`, exactly as the decoder
 /// layout implies. Mono is replicated; >2 channels are downmixed.
-pub(crate) fn to_stereo(data: &[f32], channels: u16) -> (Vec<f32>, Vec<f32>) {
+pub(crate) fn to_stereo(data: &[f32], channels: u16) -> anyhow::Result<(Vec<f32>, Vec<f32>)> {
     let channels = channels.max(1) as usize;
-    if channels == 1 {
-        let l = data.to_vec();
-        return (l.clone(), l);
-    }
     let frames = data.len().div_ceil(channels);
-    let mut l = Vec::with_capacity(frames);
-    let mut r = Vec::with_capacity(frames);
+    let mut l = Vec::new();
+    let mut r = Vec::new();
+    // A failed allocation must reach the preparation worker as an error.
+    // Infallible Vec growth aborts the entire desktop process under pressure.
+    super::reserve_pcm(&mut l, frames, 1)?;
+    super::reserve_pcm(&mut r, frames, 1)?;
     for frame in data.chunks(channels) {
         let ch = |i: usize| frame.get(i).copied().unwrap_or(0.0);
         match channels {
+            1 => {
+                l.push(ch(0));
+                r.push(ch(0));
+            }
             2 => {
                 l.push(ch(0));
                 r.push(ch(1));
@@ -71,12 +75,14 @@ pub(crate) fn to_stereo(data: &[f32], channels: u16) -> (Vec<f32>, Vec<f32>) {
             }
         }
     }
-    (l, r)
+    Ok((l, r))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::to_stereo;
+    fn to_stereo(data: &[f32], channels: u16) -> (Vec<f32>, Vec<f32>) {
+        super::to_stereo(data, channels).unwrap()
+    }
 
     #[test]
     fn mono_is_replicated() {
