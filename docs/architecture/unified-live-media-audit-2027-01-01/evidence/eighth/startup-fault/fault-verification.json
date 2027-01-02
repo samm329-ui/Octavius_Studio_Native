@@ -1,0 +1,55 @@
+[
+  {
+    "file": "docs\\architecture\\unified-live-media-audit-2027-01-01\\evidence\\eighth\\startup-fault\\trial-01\\gstreamer-startup.session-1.jsonl",
+    "status": "not_exercised"
+  },
+  {
+    "file": "docs\\architecture\\unified-live-media-audit-2027-01-01\\evidence\\eighth\\startup-fault\\trial-01\\gstreamer-startup.session-2.jsonl",
+    "status": "not_exercised"
+  },
+  {
+    "file": "docs\\architecture\\unified-live-media-audit-2027-01-01\\evidence\\eighth\\startup-fault\\trial-01\\legacy-startup.session-1.jsonl",
+    "status": "not_exercised"
+  },
+  {
+    "file": "docs\\architecture\\unified-live-media-audit-2027-01-01\\evidence\\eighth\\startup-fault\\trial-01\\legacy-startup.session-2.jsonl",
+    "status": "passed",
+    "injected_generation": 5,
+    "rejected": true,
+    "stale_reads": 0,
+    "silent_buffers": 149,
+    "replacement_generation": 6,
+    "replacement_seek": true,
+    "resumed_consumption": true
+  },
+  {
+    "file": "docs\\architecture\\unified-live-media-audit-2027-01-01\\evidence\\eighth\\startup-fault\\trial-02\\gstreamer-startup.session-1.jsonl",
+    "status": "not_exercised"
+  },
+  {
+    "file": "docs\\architecture\\unified-live-media-audit-2027-01-01\\evidence\\eighth\\startup-fault\\trial-02\\gstreamer-startup.session-2.jsonl",
+    "status": "passed",
+    "injected_generation": 5,
+    "rejected": true,
+    "stale_reads": 0,
+    "silent_buffers": 35,
+    "replacement_generation": 6,
+    "replacement_seek": true,
+    "resumed_consumption": true
+  },
+  {
+    "file": "docs\\architecture\\unified-live-media-audit-2027-01-01\\evidence\\eighth\\startup-fault\\trial-02\\legacy-startup.session-1.jsonl",
+    "status": "not_exercised"
+  },
+  {
+    "file": "docs\\architecture\\unified-live-media-audit-2027-01-01\\evidence\\eighth\\startup-fault\\trial-02\\legacy-startup.session-2.jsonl",
+    "status": "passed",
+    "injected_generation": 4,
+    "rejected": true,
+    "stale_reads": 0,
+    "silent_buffers": 2,
+    "replacement_generation": 5,
+    "replacement_seek": true,
+    "resumed_consumption": true
+  }
+]
