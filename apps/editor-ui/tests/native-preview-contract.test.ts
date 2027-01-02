@@ -333,45 +333,24 @@ test("installNativePreview does not subscribe when there is no shell", () => {
 // (b) the wire protocol
 // ---------------------------------------------------------------------------
 
-test("the surface subscribes to the exact event name the shell emits", () => {
-	reset();
-	const host = installFakeHost();
-	try {
-		const stop = installNativePreview();
-		const payload = listenCall(host).payload as { event: string };
-		assert.equal(payload.event, "octavius://preview-frame");
-		assert.equal(NATIVE_PREVIEW_FRAME_EVENT, "octavius://preview-frame");
-		stop();
-	} finally {
-		host.teardown();
-		reset();
-	}
+test("native presentation does not subscribe to the retired frame stream", () => {
+  reset();
+  const host = installFakeHost();
+  try {
+    installNativePreview();
+    assert.equal(host.invokes.filter(c => c.cmd === "plugin:event|listen").length, 0);
+    assert.equal(nativePreviewStreamState(), "idle");
+  } finally { host.teardown(); reset(); }
 });
 
-test("the listen payload uses EventTarget::Any and a bare callback id", () => {
-	reset();
-	const host = installFakeHost();
-	try {
-		const stop = installNativePreview();
-		const payload = listenCall(host).payload as {
-			event: string;
-			target: { kind: string };
-			handler: number;
-		};
-		// `EventTarget` is `#[serde(tag = "kind")]`; `app.emit` only reaches
-		// listeners whose target satisfies `match_any_or_filter` with no filter.
-		assert.deepEqual(payload.target, { kind: "Any" });
-		assert.equal(
-			typeof payload.handler,
-			"number",
-			"CallbackFn(pub u32) is a bare integer",
-		);
-		assert.ok(host.callbackIds().includes(payload.handler));
-		stop();
-	} finally {
-		host.teardown();
-		reset();
-	}
+test("installing the native surface mirror creates no event callback", () => {
+  reset();
+  const host = installFakeHost();
+  try {
+    installNativePreview();
+    assert.deepEqual(host.callbackIds(), []);
+    assert.deepEqual(host.invokes, []);
+  } finally { host.teardown(); reset(); }
 });
 
 test("the handler receives the {event, payload, id} envelope and unwraps the payload", () => {
@@ -529,16 +508,14 @@ test("nativePreviewDataUrl is stable for the same frame", () => {
 // (c) push-only delivery
 // ---------------------------------------------------------------------------
 
-test("a streamed frame reaches subscribers synchronously, with no polling", () => {
+test("published pixels reach subscribers synchronously without polling", () => {
 	reset();
-	const host = installFakeHost();
 	try {
 		const seen: NativePreviewImage[] = [];
 		installNativePreview();
 		const off = subscribeNativePreview((f) => seen.push(f));
-		host.completeListen(3);
 
-		host.deliver(NATIVE_PREVIEW_FRAME_EVENT, SAMPLE_FRAME, 3);
+		publishNativePreviewImage(SAMPLE_IMAGE);
 		assert.equal(seen.length, 1, "delivery is synchronous — no tick, no timer");
 		assert.deepEqual(getNativePreviewImage(), SAMPLE_IMAGE);
 
@@ -548,26 +525,23 @@ test("a streamed frame reaches subscribers synchronously, with no polling", () =
 			width: 360,
 			height: 640,
 		};
-		host.deliver(NATIVE_PREVIEW_FRAME_EVENT, second, 3);
+		publishNativePreviewImage(second);
 		assert.equal(seen.length, 2);
 		assert.equal(getNativePreviewImage()?.width, 360);
 
 		off();
-		host.deliver(NATIVE_PREVIEW_FRAME_EVENT, SAMPLE_FRAME, 3);
+		publishNativePreviewImage(SAMPLE_IMAGE);
 		assert.equal(seen.length, 2, "unsubscribed listeners stop receiving");
 	} finally {
-		host.teardown();
 		reset();
 	}
 });
 
-test("subscribing after a frame has arrived still fires immediately", () => {
+test("subscribing after publication immediately returns the current pixels", () => {
 	reset();
-	const host = installFakeHost();
 	try {
 		installNativePreview();
-		host.completeListen(4);
-		host.deliver(NATIVE_PREVIEW_FRAME_EVENT, SAMPLE_FRAME, 4);
+		publishNativePreviewImage(SAMPLE_IMAGE);
 
 		const seen: NativePreviewImage[] = [];
 		subscribeNativePreview((f) => seen.push(f));
@@ -578,32 +552,28 @@ test("subscribing after a frame has arrived still fires immediately", () => {
 		);
 		assert.deepEqual(seen[0], SAMPLE_IMAGE);
 	} finally {
-		host.teardown();
 		reset();
 	}
 });
 
 test("a listener may unsubscribe itself during delivery", () => {
 	reset();
-	const host = installFakeHost();
 	try {
 		installNativePreview();
-		host.completeListen(5);
 		let calls = 0;
 		const off = subscribeNativePreview(() => {
 			calls += 1;
 			off();
 		});
-		host.deliver(NATIVE_PREVIEW_FRAME_EVENT, SAMPLE_FRAME, 5);
+		publishNativePreviewImage(SAMPLE_IMAGE);
 		assert.equal(calls, 1);
-		host.deliver(NATIVE_PREVIEW_FRAME_EVENT, SAMPLE_FRAME, 5);
+		publishNativePreviewImage(SAMPLE_IMAGE);
 		assert.equal(
 			calls,
 			1,
 			"self-unsubscribe during iteration must not throw or re-fire",
 		);
 	} finally {
-		host.teardown();
 		reset();
 	}
 });
@@ -612,77 +582,39 @@ test("a listener may unsubscribe itself during delivery", () => {
 // lifecycle
 // ---------------------------------------------------------------------------
 
-test("installNativePreview is idempotent", () => {
-	reset();
-	const host = installFakeHost();
-	try {
-		installNativePreview();
-		installNativePreview();
-		installNativePreview();
-		const listens = host.invokes.filter((c) => c.cmd === "plugin:event|listen");
-		assert.equal(listens.length, 1, "one subscription, not three");
-	} finally {
-		host.teardown();
-		reset();
-	}
+test("installNativePreview is idempotent without opening a stream", () => {
+  reset();
+  const host = installFakeHost();
+  try {
+    installNativePreview(); installNativePreview();
+    assert.equal(isNativePreviewInstalled(), true);
+    assert.equal(nativePreviewStreamState(), "idle");
+    assert.equal(host.invokes.length, 0);
+  } finally { host.teardown(); reset(); }
 });
 
-test("uninstallNativePreview unlistens and clears the mirror", async () => {
-	reset();
-	const host = installFakeHost();
-	try {
-		const stop = installNativePreview();
-		const handlerId = (listenCall(host).payload as { handler: number }).handler;
-		host.completeListen(42);
-		host.deliver(NATIVE_PREVIEW_FRAME_EVENT, SAMPLE_FRAME, 42);
-		assert.deepEqual(getNativePreviewImage(), SAMPLE_IMAGE);
-
-		stop();
-		await flush();
-
-		const unlisten = host.invokes.find(
-			(c) => c.cmd === "plugin:event|unlisten",
-		);
-		assert.ok(unlisten, "must tell Rust to stop emitting to us");
-		assert.deepEqual(unlisten.payload, {
-			event: "octavius://preview-frame",
-			eventId: 42,
-		});
-		assert.equal(
-			host.isRegistered(handlerId),
-			false,
-			"callback id must not be retained",
-		);
-		assert.equal(getNativePreviewImage(), null, "mirror is cleared");
-	} finally {
-		host.teardown();
-		reset();
-	}
+test("uninstall clears the mirror and closes the gate", () => {
+  reset();
+  installNativePreview();
+  publishNativePreviewImage(SAMPLE_IMAGE);
+  setNativePreviewGate(true);
+  uninstallNativePreview();
+  assert.equal(getNativePreviewImage(), null);
+  assert.equal(isNativePreviewGateOpen(), false);
+  assert.equal(isNativePreviewInstalled(), false);
 });
 
-test("disposing before listen resolves still releases the Rust-side listener", async () => {
-	reset();
-	const host = installFakeHost();
-	try {
-		const stop = installNativePreview();
-		// Unmount while `plugin:event|listen` is still in flight — normal under
-		// React StrictMode's double-mount.
-		stop();
-		host.completeListen(99);
-		await flush();
-
-		const unlisten = host.invokes.find(
-			(c) => c.cmd === "plugin:event|unlisten",
-		);
-		assert.ok(unlisten, "the late-resolving listen must still be released");
-		assert.deepEqual(unlisten.payload, {
-			event: "octavius://preview-frame",
-			eventId: 99,
-		});
-	} finally {
-		host.teardown();
-		reset();
-	}
+test("disposing immediately after installation permits a fresh lifetime", () => {
+  reset();
+  const host = installFakeHost();
+  try {
+    const stop = installNativePreview();
+    stop();
+    assert.equal(isNativePreviewInstalled(), false);
+    installNativePreview();
+    assert.equal(isNativePreviewInstalled(), true);
+    assert.equal(host.invokes.length, 0);
+  } finally { host.teardown(); reset(); }
 });
 
 test("teardown leaves no subscribers behind", () => {
@@ -709,68 +641,32 @@ test("teardown leaves no subscribers behind", () => {
 	}
 });
 
-test("the install handle performs the FULL teardown, not just the Rust unlisten", async () => {
-	// Regression: the handle used to be the raw `plugin:event|unlisten` result,
-	// which left the mirror populated and `installed` true. The next install was
-	// then a silent no-op — the program monitor would stay frozen forever with no
-	// error anywhere. The handle must be indistinguishable from the named
-	// uninstall.
-	reset();
-	const host = installFakeHost();
-	try {
-		const handle = installNativePreview();
-		host.completeListen(21);
-		host.deliver(NATIVE_PREVIEW_FRAME_EVENT, SAMPLE_FRAME, 21);
-		assert.deepEqual(
-			getNativePreviewImage(),
-			SAMPLE_IMAGE,
-			"precondition: a frame is mirrored",
-		);
-
-		handle();
-		await flush();
-
-		assert.equal(
-			getNativePreviewImage(),
-			null,
-			"the handle must clear the mirror",
-		);
-		assert.equal(isNativePreviewAvailable(), true, "still inside the shell");
-
-		installNativePreview();
-		const listens = host.invokes.filter((c) => c.cmd === "plugin:event|listen");
-		assert.equal(
-			listens.length,
-			2,
-			"re-install after the handle must actually re-subscribe",
-		);
-	} finally {
-		host.teardown();
-		reset();
-	}
+test("the install handle clears pixels and subscribers", () => {
+  reset();
+  const stop = installNativePreview();
+  let deliveries = 0;
+  subscribeNativePreview(() => { deliveries++; });
+  publishNativePreviewImage(SAMPLE_IMAGE);
+  assert.equal(deliveries, 1);
+  stop();
+  assert.equal(getNativePreviewImage(), null);
+  installNativePreview();
+  publishNativePreviewImage(SAMPLE_IMAGE);
+  assert.equal(deliveries, 1);
+  reset();
 });
 
-test("a torn-down surface can be re-installed and streams again", () => {
-	reset();
-	const host = installFakeHost();
-	try {
-		installNativePreview();
-		host.completeListen(31);
-		uninstallNativePreview();
-
-		// Second lifetime — a fresh callback is registered.
-		installNativePreview();
-		host.completeListen(32);
-
-		const seen: NativePreviewImage[] = [];
-		subscribeNativePreview((f) => seen.push(f));
-		host.deliver(NATIVE_PREVIEW_FRAME_EVENT, SAMPLE_FRAME, 32);
-		assert.equal(seen.length, 1, "the second lifetime must receive frames");
-		assert.deepEqual(getNativePreviewImage(), SAMPLE_IMAGE);
-	} finally {
-		host.teardown();
-		reset();
-	}
+test("a reinstalled mirror accepts new published pixels", () => {
+  reset();
+  installNativePreview();
+  publishNativePreviewImage(SAMPLE_IMAGE);
+  uninstallNativePreview();
+  installNativePreview();
+  const seen: NativePreviewImage[] = [];
+  subscribeNativePreview(image => seen.push(image));
+  publishNativePreviewImage(SAMPLE_IMAGE);
+  assert.deepEqual(seen, [SAMPLE_IMAGE]);
+  reset();
 });
 
 test("a frame arriving after teardown is ignored", () => {
@@ -834,13 +730,11 @@ test("the writer stores and notifies while installed", () => {
 	}
 });
 
-test("a scrub frame and a stream frame share one slot — newest write wins", () => {
+test("a newer published frame replaces the previous frame", () => {
 	reset();
-	const host = installFakeHost();
 	try {
 		installNativePreview();
-		host.completeListen();
-		host.deliver(NATIVE_PREVIEW_FRAME_EVENT, SAMPLE_FRAME, 7);
+		publishNativePreviewImage(SAMPLE_IMAGE);
 		assert.equal(
 			getNativePreviewImage()?.width,
 			640,
@@ -869,28 +763,22 @@ test("a scrub frame and a stream frame share one slot — newest write wins", ()
 			"the scrub-path revision travels with the pixels it describes",
 		);
 	} finally {
-		host.teardown();
 		reset();
 	}
 });
 
-test("a stream frame's revision narrows into the mirror with its pixels", () => {
+test("published frame revision stays with its pixels", () => {
 	reset();
-	const host = installFakeHost();
 	try {
 		installNativePreview();
-		host.completeListen();
-		// SAMPLE_FRAME carries revision 41 on the STREAM path (the worker's
-		// snapshot revision). After narrowing, the mirror must still say 41:
-		// a frozen playback frame stays attributable to its project state.
-		host.deliver(NATIVE_PREVIEW_FRAME_EVENT, SAMPLE_FRAME, 9);
+		// The published revision stays attributable to the pixels.
+		publishNativePreviewImage(SAMPLE_IMAGE);
 		assert.equal(
 			getNativePreviewImage()?.revision,
 			41,
-			"the stream-path revision travels with the pixels it describes",
+			"the revision travels with the pixels it describes",
 		);
 	} finally {
-		host.teardown();
 		reset();
 	}
 });
@@ -972,155 +860,30 @@ test("the overlay decode reports an arrival-to-decode span", () => {
 	}
 });
 
-test("production handoff: a late paused response cannot overwrite a newer live frame", async () => {
-	reset();
-	const renders: Array<(frame: NativeRenderedFrame) => void> = [];
-	const host = installFakeHost({
-		onInvoke: (cmd) => {
-			if (cmd === "octavius_preview_config") {
-				return Promise.resolve({
-					enabled: true,
-					width: 640,
-					height: 360,
-					rendering_profile: "rgba8_fast",
-				});
-			}
-			if (cmd === "octavius_render_frame") {
-				return new Promise<NativeRenderedFrame>((resolve) => {
-					renders.push(resolve);
-				});
-			}
-			return undefined;
-		},
-	});
-
-	try {
-		installNativePreview();
-		installNativeTransport();
-		host.completeAllListens(20);
-		setNativePreviewGate(true);
-		const config = await setNativePreviewEnabled(true);
-		await flush();
-		assert.deepEqual(config, {
-			enabled: true,
-			width: 640,
-			height: 360,
-			rendering_profile: "rgba8_fast",
-		});
-		assert.equal(nativePreviewStreamState(), "ready");
-
-		const paused: NativePlaybackTransport = {
-			sequence: 11,
-			playing: false,
-			playhead_ms: 0,
-			playback_rate: 1,
-			loop_enabled: false,
-			loop_in_ms: 0,
-			loop_out_ms: 5000,
-		};
-		noteNativePreviewTransport(paused);
-		assert.equal(
-			renders.length,
-			1,
-			"the paused preview request must be in flight",
-		);
-
-		const playing: NativePlaybackTransport = {
-			...paused,
-			sequence: 12,
-			playing: true,
-			playhead_ms: 1000,
-		};
-		host.deliver(NATIVE_PLAYBACK_TICK_EVENT, playing, 22);
-		assert.equal(
-			getNativeTransport()?.playing,
-			true,
-			"the production scrubber must see Play",
-		);
-
-		const liveFrame: NativePreviewFrame = {
-			transport: playing,
-			width: 640,
-			height: 360,
-			png_base64: "live-frame",
-			skipped_sources: [],
-		};
-		host.deliver(NATIVE_PREVIEW_FRAME_EVENT, liveFrame, 23);
-		assert.equal(
-			getNativePreviewImage()?.png_base64,
-			"live-frame",
-			"precondition: the live frame arrived before the old response resolved",
-		);
-
-		renders[0]({
-			width: 320,
-			height: 180,
-			png_base64: "old-frame",
-			skipped_sources: [],
-		});
-		await flush();
-		assert.equal(
-			getNativePreviewImage()?.png_base64,
-			"live-frame",
-			"the late paused response must not overwrite the live stream",
-		);
-		assert.equal(
-			getVisibleNativePreviewImage()?.png_base64,
-			"live-frame",
-			"the overlay must keep showing the live frame",
-		);
-
-		await setNativePreviewEnabled(false);
-	} finally {
-		host.teardown();
-		reset();
-	}
+test("transport ticks do not open the retired frame stream", () => {
+  reset();
+  const host = installFakeHost();
+  try {
+    installNativePreview();
+    installNativeTransport();
+    host.completeAllListens();
+    host.deliver(NATIVE_PLAYBACK_TICK_EVENT, SAMPLE_TRANSPORT);
+    assert.equal(getNativeTransport()?.sequence, SAMPLE_TRANSPORT.sequence);
+    assert.equal(nativePreviewStreamState(), "idle");
+    assert.equal(host.invokes.some(c => c.cmd === "plugin:event|listen" &&
+      (c.payload as {event?: string})?.event === NATIVE_PREVIEW_FRAME_EVENT), false);
+  } finally { host.teardown(); reset(); }
 });
 
-test("a failed live subscription is reported and can be retried without reinstalling", async () => {
-	reset();
-	let listenAttempts = 0;
-	const host = installFakeHost({
-		onInvoke: (cmd) => {
-			if (cmd === "plugin:event|listen") {
-				listenAttempts += 1;
-				if (listenAttempts === 1)
-					return Promise.reject(new Error("listen down"));
-			}
-			return undefined;
-		},
-	});
-
-	try {
-		installNativePreview();
-		await flush();
-		assert.equal(listenAttempts, 1);
-		assert.equal(
-			nativePreviewStreamState(),
-			"failed",
-			"a rejected subscription must not masquerade as a live surface",
-		);
-
-		assert.equal(
-			retryNativePreviewStream(),
-			true,
-			"the same lifetime must be able to retry",
-		);
-		assert.equal(listenAttempts, 2, "retry must issue a second listen");
-		host.completeListen(77);
-		await flush();
-		assert.equal(nativePreviewStreamState(), "ready");
-
-		host.deliver(NATIVE_PREVIEW_FRAME_EVENT, SAMPLE_FRAME, 77);
-		assert.deepEqual(
-			getNativePreviewImage(),
-			SAMPLE_IMAGE,
-			"the retried stream must deliver",
-		);
-	} finally {
-		host.teardown();
-		reset();
-	}
+test("retired stream retry does not create a second presentation path", () => {
+  reset();
+  const host = installFakeHost();
+  try {
+    installNativePreview();
+    assert.equal(retryNativePreviewStream(), false);
+    assert.equal(nativePreviewStreamState(), "idle");
+    assert.equal(host.invokes.length, 0);
+  } finally { host.teardown(); reset(); }
 });
 
 // ---------------------------------------------------------------------------
@@ -1186,7 +949,7 @@ test("the surface never serializes the project", () => {
 
 	// The strongest form of the same claim: the module has exactly four import
 	// edges — the bridge, the diagnostics logger (shell-only console output,
-	// no store/clock/dispatcher reach), the type-only transport contract
+	// no store/clock/dispatcher reach), the read-only transport contract
 	// (erased at runtime), and the streaming canvas state holder (a leaf
 	// module with no imports of its own) — so there is no reachable path to
 	// the store, the persistence layer or the dispatcher. Anchored to
@@ -1208,9 +971,9 @@ test("the surface never serializes the project", () => {
 	);
 	assert.ok(
 		src.includes(
-			'import type { NativePlaybackTransport } from "./native-transport"',
+			'import { getNativeTransport, type NativePlaybackTransport } from "./native-transport"',
 		),
-		"the transport import must stay type-only so it adds no runtime edge",
+		"the transport import must remain limited to its read-only snapshot and type",
 	);
 });
 
@@ -1232,11 +995,9 @@ test("the gate is closed by default: Native OFF means no native pixels", () => {
 
 test("closing the gate drops the stored pixels atomically", () => {
 	reset();
-	const host = installFakeHost();
 	try {
 		installNativePreview();
-		host.completeListen();
-		host.deliver(NATIVE_PREVIEW_FRAME_EVENT, SAMPLE_FRAME, 7);
+		publishNativePreviewImage(SAMPLE_IMAGE);
 		assert.notEqual(
 			getNativePreviewImage(),
 			null,
@@ -1259,7 +1020,6 @@ test("closing the gate drops the stored pixels atomically", () => {
 		assert.equal(getVisibleNativePreviewImage(), null);
 		assert.equal(isNativePreviewGateOpen(), false);
 	} finally {
-		host.teardown();
 		reset();
 	}
 });
@@ -1294,11 +1054,9 @@ test("a closed gate hides a stored frame from the paintable read", () => {
 
 test("clear drops pixels and notifies change subscribers", () => {
 	reset();
-	const host = installFakeHost();
 	try {
 		installNativePreview();
-		host.completeListen();
-		host.deliver(NATIVE_PREVIEW_FRAME_EVENT, SAMPLE_FRAME, 7);
+		publishNativePreviewImage(SAMPLE_IMAGE);
 		assert.notEqual(
 			getNativePreviewImage(),
 			null,
@@ -1314,26 +1072,22 @@ test("clear drops pixels and notifies change subscribers", () => {
 		assert.equal(changes, 1, "React must re-read the snapshot on clear");
 		off();
 	} finally {
-		host.teardown();
 		reset();
 	}
 });
 
-test("publish notifies change subscribers (the overlay's re-render path)", () => {
+test("publish notifies change subscribers", () => {
 	reset();
-	const host = installFakeHost();
 	try {
 		installNativePreview();
-		host.completeListen();
 		let changes = 0;
 		const off = subscribeNativePreviewChange(() => {
 			changes += 1;
 		});
-		host.deliver(NATIVE_PREVIEW_FRAME_EVENT, SAMPLE_FRAME, 7);
+		publishNativePreviewImage(SAMPLE_IMAGE);
 		assert.equal(changes, 1);
 		off();
 	} finally {
-		host.teardown();
 		reset();
 	}
 });
