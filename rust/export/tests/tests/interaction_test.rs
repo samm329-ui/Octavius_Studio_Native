@@ -146,6 +146,7 @@ fn make_torture_snapshot_cpu() -> ExportSnapshot {
         fps: 30.0,
         width: 64,
         height: 64,
+        pixel_aspect: None,
         duration_ms: 100.0,
         start_frame: 0,
         end_frame: 3,
