@@ -7,29 +7,25 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { engineStore } from "../src/features/editor/engine/engine-core";
+import { engineStore, createEmptyProject, createTrack } from "../src/features/editor/engine/engine-core";
 import {
   hydrateFromProject,
   getAnimatedPropertiesForClip,
   getKeyframesDirect,
 } from "../src/features/editor/store/use-keyframe-store";
-import { addClip, applyEffect } from "../src/features/editor/engine/commands";
 
 const CLIP = "disc-clip-1";
 const EFFECT_ID = "gaussian-blur_disc-1";
 
 function seedClip() {
-  const state = engineStore.getState() as {
-    tracks: Record<string, { id: string }>;
-    clips: Record<string, unknown>;
-  };
-  const trackId = Object.keys(state.tracks)[0];
-  engineStore.dispatch(
-    addClip(
-      {
+  // Discovery is a read-only UI operation. Supply a projected clip directly.
+  const project = createEmptyProject();
+  const track = createTrack("video");
+  project.tracks[track.id] = track;
+  project.clips[CLIP] = {
         id: CLIP,
         type: "video",
-        trackId,
+        trackId: track.id,
         name: "Discovery",
         display: { from: 0, to: 10000 },
         trim: { from: 0, to: 10000 },
@@ -38,15 +34,11 @@ function seedClip() {
           opacity: 1, flipX: false, flipY: false, anchorX: 0.5, anchorY: 0.5,
         },
         details: {},
-        appliedEffects: [],
+        appliedEffects: [{ id: EFFECT_ID, kind: "gaussian-blur", params: { bluriness: 0 }, enabled: true }],
         effectIds: [],
         keyframeIds: [],
-      },
-      trackId
-    )
-  );
-  // Attach a gaussian blur instance whose NAME the discovery must resolve.
-  engineStore.dispatch(applyEffect(CLIP, "gaussian-blur", { bluriness: 0 }, EFFECT_ID));
+  };
+  engineStore.replaceProjection(project);
 }
 
 function seedTracks(tracks: Record<string, unknown>) {
@@ -72,6 +64,7 @@ test("discovery lists built-in animated properties under motion with registry la
 });
 
 test("discovery resolves effect param names through the effect catalogue", () => {
+  seedClip();
   seedTracks({
     [`effect.${EFFECT_ID}.bluriness`]: {
       property: `effect.${EFFECT_ID}.bluriness`,
@@ -99,6 +92,7 @@ test("discovery resolves effect param names through the effect catalogue", () =>
 });
 
 test("discovery marks discrete domains for toggle/select controls", () => {
+  seedClip();
   seedTracks({
     [`effect.${EFFECT_ID}.repeatEdgePixels`]: {
       property: `effect.${EFFECT_ID}.repeatEdgePixels`,
