@@ -11,7 +11,6 @@ import { engineStore } from "../../../engine/engine-core";
 import type { AppliedEffect as EngineAppliedEffect } from "../../../engine/engine-core";
 import type { AppliedEffect } from "../../../data/video-effects";
 import { removeEffectParamTracks } from "../../../store/use-keyframe-store";
-import { syncAdjustmentEffects } from "../../../engine/adjustment-effects";
 import { isNativeShell } from "../../../bridge/native-event-bridge";
 import { pvLog } from "../../../bridge/preview-diag";
 
@@ -55,20 +54,8 @@ export const AppliedEffectsSection: React.FC<AppliedEffectsSectionProps> = ({
     if (selectedClipIds.length === 0) return;
     for (const id of selectedClipIds) {
       const newEffects = pasteEffects(id);
-      if (newEffects) {
-        const state = engineStore.getState();
-        const targetClip = state.clips[id];
-        const currentEffects: EngineAppliedEffect[] =
-          targetClip?.appliedEffects ?? targetClip?.details?.appliedEffects ?? [];
-        const pasted = newEffects.map((e: any) => ({ ...e, enabled: true }));
-        const merged = syncAdjustmentEffects(targetClip?.details ?? {}, [...currentEffects, ...pasted]);
-        engineDispatch({
-          type: "UPDATE_CLIP",
-          payload: {
-            clipId: id,
-            appliedEffects: merged,
-          },
-        });
+      for (const effect of newEffects ?? []) {
+        engineDispatch({ type: "APPLY_EFFECT", payload: { clipId: id, effect: { ...effect, enabled: true } } });
       }
     }
   }, [selectedClipIds, pasteEffects, engineDispatch]);
@@ -80,13 +67,10 @@ export const AppliedEffectsSection: React.FC<AppliedEffectsSectionProps> = ({
     }
     for (const id of selectedClipIds) {
       removeEffectParamTracks(id);
-      engineDispatch({
-        type: "UPDATE_CLIP",
-        payload: {
-          clipId: id,
-          appliedEffects: [],
-        },
-      });
+      const clip = engineStore.getState().clips[id];
+      for (const effect of clip?.appliedEffects ?? []) {
+        engineDispatch({ type: "REMOVE_EFFECT", payload: { clipId: id, effectId: effect.id } });
+      }
     }
   }, [selectedClipIds, engineDispatch]);
 
@@ -109,13 +93,9 @@ export const AppliedEffectsSection: React.FC<AppliedEffectsSectionProps> = ({
           );
         }
         if (removedEffect?.id) removeEffectParamTracks(id, removedEffect.id);
-        engineDispatch({
-          type: "UPDATE_CLIP",
-          payload: {
-            clipId: id,
-            appliedEffects: newEffects,
-          },
-        });
+        if (removedEffect) {
+          engineDispatch({ type: "REMOVE_EFFECT", payload: { clipId: id, effectId: removedEffect.id } });
+        }
       }
     },
     [selectedClipIds, engineDispatch]
@@ -130,17 +110,11 @@ export const AppliedEffectsSection: React.FC<AppliedEffectsSectionProps> = ({
       const targetClip = state.clips[id];
       const targetEffects: EngineAppliedEffect[] =
         targetClip?.appliedEffects ?? targetClip?.details?.appliedEffects ?? [];
-      const updatedEffects = targetEffects.map((eff) => ({
-        ...eff,
-        params: { ...eff.params, __muted: newBypassState },
-      }));
-      engineDispatch({
-        type: "UPDATE_CLIP",
-        payload: {
-          clipId: id,
-          appliedEffects: updatedEffects,
-        },
-      });
+      for (const effect of targetEffects) {
+        engineDispatch({ type: "UPDATE_EFFECT", payload: {
+          clipId: id, effectId: effect.id, params: { __muted: newBypassState },
+        } });
+      }
     }
   }, [selectedClipIds, allBypassed, engineDispatch]);
 
@@ -188,26 +162,16 @@ export const AppliedEffectsSection: React.FC<AppliedEffectsSectionProps> = ({
         effects={appliedEffects}
         onBypass={(eid: string) => {
           if (!clipId) return;
-          const current = engineStore.getState().clips[clipId]?.appliedEffects ?? [];
           engineDispatch({
-            type: "UPDATE_CLIP",
-            payload: {
-              clipId,
-              appliedEffects: current.map((f) => (f.id === eid ? { ...f, enabled: false } : f)),
-            },
+            type: "TOGGLE_EFFECT",
+            payload: { clipId, effectId: eid, enabled: false },
           });
         }}
         onReset={(eid: string) => {
           if (!clipId) return;
-          const current = engineStore.getState().clips[clipId]?.appliedEffects ?? [];
           engineDispatch({
-            type: "UPDATE_CLIP",
-            payload: {
-              clipId,
-              appliedEffects: current.map((f) =>
-                f.id === eid ? { ...f, params: { ...(f.params ?? {}), _resetAt: Date.now() } } : f
-              ),
-            },
+            type: "UPDATE_EFFECT",
+            payload: { clipId, effectId: eid, params: { _resetAt: Date.now() } },
           });
         }}
       />
