@@ -1,0 +1,762 @@
+[
+  {
+    "offset_ms": 2642,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 14750.0,
+    "end_ms": 20250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 2931,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 3987,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 4140,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 7681,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 14750.0,
+    "end_ms": 20250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 8584,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 8743,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 8855,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 12906,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 19750.0,
+    "end_ms": 25250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 13570,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 34750.0,
+    "end_ms": 40250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 13740,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 34750.0,
+    "end_ms": 40250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 13860,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 34750.0,
+    "end_ms": 40250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 17960,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 19750.0,
+    "end_ms": 25250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 18083,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 18847,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 18994,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 23315,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 24750.0,
+    "end_ms": 30250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 24065,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 24750.0,
+    "end_ms": 30250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 24193,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 24750.0,
+    "end_ms": 30250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 24532,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 24669,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 24812,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 25249,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 34750.0,
+    "end_ms": 40250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 25367,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 34750.0,
+    "end_ms": 40250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 25458,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 34750.0,
+    "end_ms": 40250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 26957,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 39750.0,
+    "end_ms": 45250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 27082,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 39750.0,
+    "end_ms": 45250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 27497,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 28208,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 28300,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 32614,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 24750.0,
+    "end_ms": 30250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 33159,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 24750.0,
+    "end_ms": 30250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 33779,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 24750.0,
+    "end_ms": 30250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 33862,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 33964,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 34041,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 34377,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 34750.0,
+    "end_ms": 40250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 34502,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 34750.0,
+    "end_ms": 40250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 34576,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 34750.0,
+    "end_ms": 40250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 34825,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 39750.0,
+    "end_ms": 45250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 34918,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 39750.0,
+    "end_ms": 45250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 34987,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 39750.0,
+    "end_ms": 45250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 37737,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 14750.0,
+    "end_ms": 20250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 38351,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 14750.0,
+    "end_ms": 20250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 38641,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 19750.0,
+    "end_ms": 25250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 38730,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 19750.0,
+    "end_ms": 25250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 38798,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 19750.0,
+    "end_ms": 25250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 39035,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 24750.0,
+    "end_ms": 30250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 39141,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 24750.0,
+    "end_ms": 30250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 39226,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 24750.0,
+    "end_ms": 30250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 39618,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 39734,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 39806,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 42842,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 19750.0,
+    "end_ms": 25250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 43437,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 19750.0,
+    "end_ms": 25250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 43661,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 24750.0,
+    "end_ms": 30250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 43752,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 24750.0,
+    "end_ms": 30250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 43827,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 24750.0,
+    "end_ms": 30250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 44061,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 44150,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 44221,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 44481,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 34750.0,
+    "end_ms": 40250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 44609,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 34750.0,
+    "end_ms": 40250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 44688,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 34750.0,
+    "end_ms": 40250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 47870,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 19750.0,
+    "end_ms": 25250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 47991,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 19750.0,
+    "end_ms": 25250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 48595,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 19750.0,
+    "end_ms": 25250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 49042,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 19750.0,
+    "end_ms": 25250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 49154,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 24750.0,
+    "end_ms": 30250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 49263,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 24750.0,
+    "end_ms": 30250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 49341,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 24750.0,
+    "end_ms": 30250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 49673,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 49780,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 49848,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 51876,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 34750.0,
+    "end_ms": 40250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 51969,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 34750.0,
+    "end_ms": 40250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 52050,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 34750.0,
+    "end_ms": 40250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 53161,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 24750.0,
+    "end_ms": 30250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 53790,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 24750.0,
+    "end_ms": 30250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 53861,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 24750.0,
+    "end_ms": 30250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 54157,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 54270,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 54353,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 29750.0,
+    "end_ms": 35250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 54649,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 34750.0,
+    "end_ms": 40250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 54784,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 34750.0,
+    "end_ms": 40250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 54873,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 34750.0,
+    "end_ms": 40250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 56887,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 39750.0,
+    "end_ms": 45250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 56975,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 39750.0,
+    "end_ms": 45250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 57041,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 39750.0,
+    "end_ms": 45250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 58312,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 19750.0,
+    "end_ms": 25250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 58941,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 19750.0,
+    "end_ms": 25250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  },
+  {
+    "offset_ms": 59345,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 19750.0,
+    "end_ms": 25250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 59461,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-1.mka",
+    "start_ms": 24750.0,
+    "end_ms": 30250.0,
+    "bytes": 970200,
+    "clip": "qual-audio-1"
+  },
+  {
+    "offset_ms": 59564,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-2.m4a",
+    "start_ms": 24750.0,
+    "end_ms": 30250.0,
+    "bytes": 2112000,
+    "clip": "qual-audio-2"
+  },
+  {
+    "offset_ms": 59637,
+    "path": "D:\\Octavius_Studio_Native\\qualification-twelfth-tmp\\fixture\\audio-3.m4a",
+    "start_ms": 24750.0,
+    "end_ms": 30250.0,
+    "bytes": 6336000,
+    "clip": "qual-audio-3"
+  }
+]
