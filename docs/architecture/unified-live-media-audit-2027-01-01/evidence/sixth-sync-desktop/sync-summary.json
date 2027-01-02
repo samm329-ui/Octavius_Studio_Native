@@ -1,0 +1,80 @@
+[
+  {
+    "trial": "trial-01",
+    "reader": "legacy",
+    "clock_valid_samples": 512,
+    "clock_max_ms": 18.954,
+    "clock_over_100ms": 0,
+    "present_correlated_samples": 170,
+    "present_proxy_p95_ms": 400.093,
+    "present_proxy_max_ms": 407.011,
+    "present_proxy_over_100ms": 170,
+    "invalid_channel_position_warnings": 0,
+    "dropped_diagnostic_events": 0
+  },
+  {
+    "trial": "trial-01",
+    "reader": "gstreamer",
+    "clock_valid_samples": 520,
+    "clock_max_ms": 28.515,
+    "clock_over_100ms": 0,
+    "present_correlated_samples": 173,
+    "present_proxy_p95_ms": 402.444,
+    "present_proxy_max_ms": 679.216,
+    "present_proxy_over_100ms": 173,
+    "invalid_channel_position_warnings": 13,
+    "dropped_diagnostic_events": 0
+  },
+  {
+    "trial": "trial-02",
+    "reader": "legacy",
+    "clock_valid_samples": 520,
+    "clock_max_ms": 18.684,
+    "clock_over_100ms": 0,
+    "present_correlated_samples": 172,
+    "present_proxy_p95_ms": 403.843,
+    "present_proxy_max_ms": 472.4,
+    "present_proxy_over_100ms": 172,
+    "invalid_channel_position_warnings": 0,
+    "dropped_diagnostic_events": 0
+  },
+  {
+    "trial": "trial-02",
+    "reader": "gstreamer",
+    "clock_valid_samples": 509,
+    "clock_max_ms": 28.799,
+    "clock_over_100ms": 0,
+    "present_correlated_samples": 169,
+    "present_proxy_p95_ms": 400.958,
+    "present_proxy_max_ms": 666.178,
+    "present_proxy_over_100ms": 169,
+    "invalid_channel_position_warnings": 13,
+    "dropped_diagnostic_events": 0
+  },
+  {
+    "trial": "trial-03",
+    "reader": "legacy",
+    "clock_valid_samples": 515,
+    "clock_max_ms": 27.511,
+    "clock_over_100ms": 0,
+    "present_correlated_samples": 171,
+    "present_proxy_p95_ms": 404.44,
+    "present_proxy_max_ms": 485.849,
+    "present_proxy_over_100ms": 171,
+    "invalid_channel_position_warnings": 0,
+    "dropped_diagnostic_events": 0
+  },
+  {
+    "trial": "trial-03",
+    "reader": "gstreamer",
+    "clock_valid_samples": 501,
+    "clock_max_ms": 24.822,
+    "clock_over_100ms": 0,
+    "present_correlated_samples": 167,
+    "present_proxy_p95_ms": 402.347,
+    "present_proxy_max_ms": 662.251,
+    "present_proxy_over_100ms": 167,
+    "invalid_channel_position_warnings": 13,
+    "dropped_diagnostic_events": 0
+  }
+]
