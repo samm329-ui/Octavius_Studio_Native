@@ -82,6 +82,42 @@ pub fn effect_by_kind(kind: &str) -> Option<&'static VideoEffectDef> {
         .copied()
 }
 
+/// Recognized legacy quick-adjustment names remain valid in saved projects.
+pub fn is_known_chain_effect(kind: &str) -> bool {
+    if crate::audio::is_audio_effect_kind(kind) {
+        return crate::audio::is_audio_effect_chainable(kind);
+    }
+    effect_by_kind(kind).is_some()
+        || matches!(kind,
+            "blur" | "saturate" | "contrast" | "grayscale" | "hue-rotate"
+            | "reduce-interlace-flicker" | "video-limiter" | "posterize-time" | "echo")
+}
+
+/// Disable unsupported persisted effects while retaining their parameters for
+/// recovery. Run only when replacing a project, never on a projected UI read.
+pub fn quarantine_unsupported_effects(project: &mut crate::model::Project) -> usize {
+    let mut count = 0;
+    for clip in project.clips.values_mut() {
+        for effect in &mut clip.applied_effects {
+            if is_known_chain_effect(&effect.kind) {
+                continue;
+            }
+            let was_enabled = effect.enabled;
+            effect.enabled = false;
+            if !effect.params.is_object() {
+                let original = std::mem::take(&mut effect.params);
+                effect.params = serde_json::json!({ "__quarantineOriginalParams": original });
+            }
+            if let Some(params) = effect.params.as_object_mut() {
+                params.entry("__quarantine").or_insert_with(|| serde_json::json!("unsupported-kind"));
+                params.entry("__quarantineWasEnabled").or_insert_with(|| serde_json::json!(was_enabled));
+            }
+            count += 1;
+        }
+    }
+    count
+}
+
 /// Lookup by registry `id`.
 pub fn effect_by_id(id: &str) -> Option<&'static VideoEffectDef> {
     crate::effects_registry::VIDEO_EFFECTS
