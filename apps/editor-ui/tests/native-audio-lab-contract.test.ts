@@ -183,10 +183,23 @@ test("wire keys match the Rust command signatures (fx_state -> fxState)", async 
 		Object.keys(calls[0].args ?? {}).sort(),
 		derivedKeys("octavius_audio_lab_process"),
 	);
+	// expected_epoch is optional and is omitted when the caller has no fence.
+	const applyKeys = derivedKeys("octavius_audio_lab_apply");
+	assert.ok(applyKeys.includes("expectedEpoch"));
 	assert.deepEqual(
 		Object.keys(calls[1].args ?? {}).sort(),
-		derivedKeys("octavius_audio_lab_apply"),
+		applyKeys.filter((key) => key !== "expectedEpoch"),
 	);
+	await client.apply({
+		nativePath: "/p/assets/take.wav",
+		inMs: 1200,
+		outMs: 4200,
+		state: {},
+		displayName: "take (Cleaned).wav",
+		expectedEpoch: "42",
+	});
+	assert.deepEqual(Object.keys(calls[2].args ?? {}).sort(), applyKeys);
+	assert.equal(calls[2].args?.expectedEpoch, "42");
 	assert.ok(
 		derivedKeys("octavius_audio_lab_process").includes("fxState"),
 		"Rust signature must still require fx_state",
