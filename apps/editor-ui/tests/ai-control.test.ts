@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { engineStore, type Clip } from "../src/features/editor/engine/engine-core";
 import { buildEditorTools } from "../src/features/editor/ai/tools/registry";
 import { describePendingAction } from "../src/features/editor/ai/tools/approval-describe";
+import { nativeAiTest, seedNativeAiProject, settleNativeAiProjection } from "./ai-native-fixture";
 
 function setEngineState(partial: Record<string, unknown>) {
   (engineStore as unknown as { state: Record<string, unknown> }).state = {
@@ -54,7 +55,9 @@ async function executeTool<T = Record<string, unknown>>(
   if (!tool || typeof tool.execute !== "function") {
     throw new Error("Tool has no execute function");
   }
-  return (await tool.execute(input, testExecOptions)) as T;
+  const result = (await tool.execute(input, testExecOptions)) as T;
+  await settleNativeAiProjection();
+  return result;
 }
 
 test("select_clip resolves and sets selection", async () => {
@@ -71,8 +74,8 @@ test("set_playhead moves the playhead and verifies", async () => {
   assert.equal(engineStore.getState().ui?.playheadTime, 5000);
 });
 
-test("duplicate_clip creates a new clip", async () => {
-  setEngineState({
+nativeAiTest("duplicate_clip creates a new clip", async () => {
+  await seedNativeAiProject({
     clips: { c1: clip("c1", "Interview", "tV1", 0, 10000) },
     tracks: { tV1: { id: "tV1", type: "video", group: "video", name: "V1", order: 0, clipIds: ["c1"] } as never },
     rootSequenceId: "seq1",
@@ -84,8 +87,8 @@ test("duplicate_clip creates a new clip", async () => {
   assert.ok(engineStore.getState().clips[r.newClipId as string]);
 });
 
-test("clear_markers removes all markers", async () => {
-  setEngineState({
+nativeAiTest("clear_markers removes all markers", async () => {
+  await seedNativeAiProject({
     timelineMarkers: [
       { id: "m1", timeMs: 1000, label: "", color: "color1", type: "sequence" },
       { id: "m2", timeMs: 2000, label: "", color: "color2", type: "sequence" },
