@@ -879,6 +879,11 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
                 preview_diag::diag().active_stage("render-call", diag_corr);
                 // MEASUREMENT ONLY: join decode/eval/readback stamps by frame index.
                 ner_protocol::perf::note_frame_eval_start(target.frame_index, tick_generation);
+                if ner_decoder::audio_stage_trace::pipeline_enabled() {
+                    crate::preview_production_diag::event("render_scheduled", || serde_json::json!({
+                        "frame_index":target.frame_index,"generation":tick_generation,"revision":snapshot_revision
+                    }));
+                }
                 let outcome = preview_pipeline::render_frame_cancellable(
                     &mut render_ctx,
                     &snapshot_arc,
@@ -979,6 +984,11 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
                             trace_counter(state.inner(), "render-loop.live-underrun");
                             preview_diag::diag().render_underruns(underruns);
                             preview_diag::diag().render_outcome("live-underrun", 0, diag_corr);
+                            crate::preview_production_diag::event("render_live_underrun", || serde_json::json!({
+                                "count": underruns, "stage": "fetch", "frame": diag_corr.frame_index,
+                                "time_us": diag_corr.time_us, "sequence": diag_corr.transport_sequence,
+                                "generation": diag_corr.generation
+                            }));
                             report_tick_line(
                                 &mut tick_line_state,
                                 transport.sequence,
@@ -1090,6 +1100,11 @@ pub(crate) fn render_worker_main(app: tauri::AppHandle, stop: tokio_util::sync::
             trace_counter(state.inner(), "render-loop.live-underrun");
             preview_diag::diag().render_underruns(live_underruns);
             preview_diag::diag().render_outcome("live-underrun", 0, diag_corr);
+            crate::preview_production_diag::event("render_live_underrun", || serde_json::json!({
+                "count": live_underruns, "stage": "composite", "frame": diag_corr.frame_index,
+                "time_us": diag_corr.time_us, "sequence": diag_corr.transport_sequence,
+                "generation": diag_corr.generation
+            }));
             hold_streak += 1;
             // The frame was NOT produced. Say so in the same correlated line
             // the published path uses, so the two are directly comparable.
