@@ -15,6 +15,7 @@ import {
 	isToolApprovalRequired,
 } from "../src/features/editor/ai/tools/run-tool";
 import { engineStore } from "../src/features/editor/engine";
+import { nativeAiTest, settleNativeAiProjection } from "./ai-native-fixture";
 
 // Minimal engine state so non-destructive tools can execute.
 function setEngineState(partial: Record<string, unknown> = {}) {
@@ -97,19 +98,20 @@ test("slash commands are gated by the SAME approval policy as the LLM path", () 
 	assert.equal(isToolApprovalRequired(safe.name), false);
 });
 
-test("slash and LLM converge on one executor: identical result objects", async () => {
-	setEngineState();
+nativeAiTest("slash and LLM converge on one executor: identical result objects", async () => {
 	const cmd = parseSlashCommand("/marker at 5s note");
 	assert.equal(cmd?.kind, "tool");
 	if (cmd?.kind !== "tool") return;
 
 	// What the slash path runs:
 	const viaSlash = await executeEditorTool(cmd.name, cmd.args);
+	await settleNativeAiProjection();
 	// What the LLM agent runs (it calls the registry tool's .execute directly):
 	const viaLLM = await (buildEditorTools()[cmd.name] as any).execute(
 		cmd.args,
 		{},
 	);
+	await settleNativeAiProjection();
 
 	assert.equal(viaSlash.ok, true);
 	assert.equal(viaSlash.ok, viaLLM.ok);
