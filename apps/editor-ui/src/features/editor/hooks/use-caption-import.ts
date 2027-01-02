@@ -7,10 +7,9 @@
  */
 
 import { useCallback, useRef, useState } from "react";
-import { parseCaptionFile } from "../captions/caption-file-import";
 import { DEFAULT_CAPTION_SCALE } from "../constants/constants";
 import { dispatchEditorCommand, submitOwnedNativeBatch } from "../bridge/dispatch-facade";
-import { planCaptionFileNative, type CaptionImportSpec, type NativeCaptionFilePlan } from "../bridge/native-caption-file-client";
+import { parseCaptionFileNative, planCaptionFileNative, type CaptionImportSpec, type NativeCaptionFilePlan } from "../bridge/native-caption-file-client";
 import { setSelection } from "../engine/commands";
 
 /** Caption look for imported subtitles (matches generated captions). */
@@ -45,7 +44,9 @@ export function useCaptionImport() {
 		};
 		try {
 			if (file.size > 16 * 1024 * 1024) return fail("Caption file exceeds the 16 MB limit.");
-			const parsed = parseCaptionFile(await file.text());
+			const content = await file.text();
+			if (generation !== preparation.current) return null;
+			const parsed = await parseCaptionFileNative(content);
 			if (generation !== preparation.current) return null;
 			if (parsed.cues.length === 0) return fail("No captions found in this file.");
 			const nativePlan = await planCaptionFileNative({
