@@ -1,0 +1,282 @@
+[
+  {
+    "file": "44100-aac.mka",
+    "ms": 0,
+    "ok": true,
+    "error": null,
+    "start_ms": 0.02267538548753123,
+    "samples": 11025,
+    "correlation": 0.9991933211556079,
+    "rms_error": 0.0061495691869592525
+  },
+  {
+    "file": "44100-aac.mka",
+    "ms": 4000,
+    "ok": true,
+    "error": null,
+    "start_ms": 4000.0226753854877,
+    "samples": 11025,
+    "correlation": 0.9991342235818652,
+    "rms_error": 0.006359063635819142
+  },
+  {
+    "file": "44100-aac.mka",
+    "ms": 59000,
+    "ok": true,
+    "error": null,
+    "start_ms": 59000.02267538549,
+    "samples": 11025,
+    "correlation": 0.9980139093930499,
+    "rms_error": 0.009614912341928582
+  },
+  {
+    "file": "44100-aac.mka",
+    "ms": 59900,
+    "ok": true,
+    "error": null,
+    "start_ms": 59900.02267538549,
+    "samples": 11025,
+    "correlation": 0.9976946653543354,
+    "rms_error": 0.00658297747976834
+  },
+  {
+    "file": "44100-aac.mka",
+    "ms": 60500,
+    "ok": true,
+    "error": null,
+    "start_ms": 60500.02267538549,
+    "samples": 11025,
+    "correlation": null,
+    "rms_error": 0.0
+  },
+  {
+    "file": "44100-aac.mka",
+    "ms": 62200,
+    "ok": true,
+    "error": null,
+    "start_ms": 62200.02267538549,
+    "samples": 11025,
+    "correlation": 0.9979341127002324,
+    "rms_error": 0.009764235020018542
+  },
+  {
+    "file": "44100-aac.mka",
+    "ms": 120000,
+    "ok": true,
+    "error": null,
+    "start_ms": 120000.0226753855,
+    "samples": 11025,
+    "correlation": 0.9961265838522325,
+    "rms_error": 0.013246596116535694
+  },
+  {
+    "file": "44100-aac_mf.mka",
+    "ms": 0,
+    "ok": true,
+    "error": null,
+    "start_ms": 0.0,
+    "samples": 11025,
+    "correlation": 0.9998055648005719,
+    "rms_error": 0.002945641379169315
+  },
+  {
+    "file": "44100-aac_mf.mka",
+    "ms": 4000,
+    "ok": true,
+    "error": null,
+    "start_ms": 4000.0,
+    "samples": 11025,
+    "correlation": 0.9999999983396696,
+    "rms_error": 8.80149791761303e-06
+  },
+  {
+    "file": "44100-aac_mf.mka",
+    "ms": 59000,
+    "ok": true,
+    "error": null,
+    "start_ms": 59000.0,
+    "samples": 11025,
+    "correlation": 0.9999999983451161,
+    "rms_error": 8.773602462606191e-06
+  },
+  {
+    "file": "44100-aac_mf.mka",
+    "ms": 59900,
+    "ok": true,
+    "error": null,
+    "start_ms": 59900.0,
+    "samples": 11025,
+    "correlation": 0.9999999983466503,
+    "rms_error": 5.5685366981126275e-06
+  },
+  {
+    "file": "44100-aac_mf.mka",
+    "ms": 60500,
+    "ok": true,
+    "error": null,
+    "start_ms": 60500.0,
+    "samples": 11025,
+    "correlation": null,
+    "rms_error": 0.0
+  },
+  {
+    "file": "44100-aac_mf.mka",
+    "ms": 62200,
+    "ok": true,
+    "error": null,
+    "start_ms": 62200.0,
+    "samples": 11025,
+    "correlation": 0.999999998293374,
+    "rms_error": 8.874163795065795e-06
+  },
+  {
+    "file": "44100-aac_mf.mka",
+    "ms": 120000,
+    "ok": true,
+    "error": null,
+    "start_ms": 120000.0,
+    "samples": 11025,
+    "correlation": 0.9999999982981593,
+    "rms_error": 8.787113182862246e-06
+  },
+  {
+    "file": "48000-aac.mka",
+    "ms": 0,
+    "ok": true,
+    "error": null,
+    "start_ms": 3.3333333249174757e-07,
+    "samples": 12000,
+    "correlation": 0.9999999167954214,
+    "rms_error": 6.242360876504291e-05
+  },
+  {
+    "file": "48000-aac.mka",
+    "ms": 4000,
+    "ok": true,
+    "error": null,
+    "start_ms": 4000.0000003333334,
+    "samples": 12000,
+    "correlation": 0.9999999983398232,
+    "rms_error": 8.808004976144558e-06
+  },
+  {
+    "file": "48000-aac.mka",
+    "ms": 59000,
+    "ok": true,
+    "error": null,
+    "start_ms": 59000.00000033333,
+    "samples": 12000,
+    "correlation": 0.9999999983118373,
+    "rms_error": 8.863758558022827e-06
+  },
+  {
+    "file": "48000-aac.mka",
+    "ms": 59900,
+    "ok": true,
+    "error": null,
+    "start_ms": 59900.00000033333,
+    "samples": 12000,
+    "correlation": 0.9999999983495148,
+    "rms_error": 5.841684995510626e-06
+  },
+  {
+    "file": "48000-aac.mka",
+    "ms": 60500,
+    "ok": true,
+    "error": null,
+    "start_ms": 60500.00000033333,
+    "samples": 12000,
+    "correlation": null,
+    "rms_error": 0.0
+  },
+  {
+    "file": "48000-aac.mka",
+    "ms": 62200,
+    "ok": true,
+    "error": null,
+    "start_ms": 62200.00000033333,
+    "samples": 12000,
+    "correlation": 0.9999999983154464,
+    "rms_error": 8.828228264906752e-06
+  },
+  {
+    "file": "48000-aac.mka",
+    "ms": 120000,
+    "ok": true,
+    "error": null,
+    "start_ms": 120000.00000033333,
+    "samples": 12000,
+    "correlation": 0.9999999982874049,
+    "rms_error": 8.828557279833273e-06
+  },
+  {
+    "file": "48000-aac_mf.mka",
+    "ms": 0,
+    "ok": true,
+    "error": null,
+    "start_ms": 0.0,
+    "samples": 12000,
+    "correlation": 0.9999382667848884,
+    "rms_error": 0.0016589380832305056
+  },
+  {
+    "file": "48000-aac_mf.mka",
+    "ms": 4000,
+    "ok": true,
+    "error": null,
+    "start_ms": 4000.0,
+    "samples": 12000,
+    "correlation": 0.999999998354257,
+    "rms_error": 8.770805540250303e-06
+  },
+  {
+    "file": "48000-aac_mf.mka",
+    "ms": 59000,
+    "ok": true,
+    "error": null,
+    "start_ms": 59000.0,
+    "samples": 12000,
+    "correlation": 0.9999999983072689,
+    "rms_error": 8.875606878350744e-06
+  },
+  {
+    "file": "48000-aac_mf.mka",
+    "ms": 59900,
+    "ok": true,
+    "error": null,
+    "start_ms": 59900.0,
+    "samples": 12000,
+    "correlation": 0.9999999983069129,
+    "rms_error": 5.916818736441905e-06
+  },
+  {
+    "file": "48000-aac_mf.mka",
+    "ms": 60500,
+    "ok": true,
+    "error": null,
+    "start_ms": 60500.0,
+    "samples": 12000,
+    "correlation": null,
+    "rms_error": 0.0
+  },
+  {
+    "file": "48000-aac_mf.mka",
+    "ms": 62200,
+    "ok": true,
+    "error": null,
+    "start_ms": 62200.0,
+    "samples": 12000,
+    "correlation": 0.9999999983137742,
+    "rms_error": 8.828012088615474e-06
+  },
+  {
+    "file": "48000-aac_mf.mka",
+    "ms": 120000,
+    "ok": true,
+    "error": null,
+    "start_ms": 120000.0,
+    "samples": 12000,
+    "correlation": 0.9999999982930604,
+    "rms_error": 8.814893700897028e-06
+  }
+]
