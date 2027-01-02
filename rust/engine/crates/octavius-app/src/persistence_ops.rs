@@ -135,8 +135,13 @@ fn synthesize_missing_media_assets(project: &mut Project) {
             .unwrap_or_else(|| clip.name.clone());
         let native_path = d.get("nativePath").and_then(|v| v.as_str()).map(str::to_string);
         let source_url = d.get("src").and_then(|v| v.as_str()).map(str::to_string);
-        let width = d.get("width").and_then(|v| v.as_u64()).map(|n| n as u32);
-        let height = d.get("height").and_then(|v| v.as_u64()).map(|n| n as u32);
+        let dimension = |key: &str| {
+            d.get(key)
+                .and_then(|v| v.as_u64())
+                .and_then(|n| u32::try_from(n).ok())
+        };
+        let width = dimension("width");
+        let height = dimension("height");
         synthesized.push(MediaAsset {
             id: asset_id,
             name,
@@ -984,6 +989,26 @@ mod tests {
             "in-memory project untouched by the writer prune"
         );
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn synthesized_asset_dimensions_do_not_wrap() {
+        let mut project = _StoreAlias::new("dimension-test").project;
+        let clip: octavius_core::model::Clip = serde_json::from_value(json!({
+            "id": "oversized",
+            "type": "video",
+            "trackId": "v1",
+            "assetId": "missing",
+            "name": "source",
+            "display": {"from": 0.0, "to": 1000.0},
+            "trim": {"from": 0.0, "to": 1000.0},
+            "details": {"width": 4294967297u64, "height": 1080}
+        })).expect("clip json");
+        project.clips.insert(clip.id.clone(), clip);
+        super::synthesize_missing_media_assets(&mut project);
+        let asset = &project.media_assets[0];
+        assert_eq!(asset.width, None, "out-of-range width must not wrap");
+        assert_eq!(asset.height, Some(1080));
     }
 
     #[test]
