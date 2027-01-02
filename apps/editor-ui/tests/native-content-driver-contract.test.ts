@@ -172,7 +172,7 @@ test("native batches report a declined atomic transaction without a shared batch
 			return Promise.resolve({
 				applied: false,
 				fence: { epoch: "test-epoch", revision: 0 },
-			receipt: { transaction: args?.transactionId, commandTag: "EDIT_GESTURE_BATCH", payloadDigest: 0, base: { epoch: "test-epoch", revision: 0 }, result: null, outcome: "noOp" },
+				receipt: { transaction: args?.transactionId, commandTag: "EDIT_GESTURE_BATCH", payloadDigest: 0, base: { epoch: "test-epoch", revision: 0 }, result: { epoch: "test-epoch", revision: 0 }, outcome: "noOp" },
 			});
 		}
 		if (command === "octavius_dispatch") return Promise.resolve(false);
