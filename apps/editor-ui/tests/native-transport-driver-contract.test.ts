@@ -20,6 +20,9 @@
  */
 
 import { test } from "node:test";
+import { nativeAiTest } from "./ai-native-fixture";
+import { performUndo, performRedo } from "../src/features/editor/bridge/native-history-actions";
+import { nativeProjectionTransactions } from "../src/features/editor/bridge/native-projection-transactions";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -610,7 +613,7 @@ test("outside the shell the Phase 3 routes resolve null and issue nothing", asyn
 	assert.equal(await router.syncFromStore(0, false, 1), null);
 });
 
-test("undo/redo push store truth into the native clock (no clock divergence)", () => {
+test("undo/redo reconcile the projection and resync the native clock", () => {
 	// Static guards. Undo/redo rewrite playhead and history outside the
 	// transport commands, so the native clock must be re-synced afterwards or
 	// it keeps playing/seeking from stale truth.
@@ -625,8 +628,8 @@ test("undo/redo push store truth into the native clock (no clock divergence)", (
 		"utf8",
 	);
 	assert.ok(
-		shared.includes("syncStoreTruthToNativeClock") ||
-			shared.includes("hydrateFromNativeProject"),
+		shared.includes("syncStoreTruthToNativeClock") &&
+			shared.includes("waitForReconciled"),
 		"the shared history action must re-sync the clock (off-shell) or hydrate Rust truth (on-shell)",
 	);
 	for (const file of [
@@ -644,6 +647,18 @@ test("undo/redo push store truth into the native clock (no clock divergence)", (
 			`${file}: undoing the local stack directly is a no-op inside the shell`,
 		);
 	}
+});
+
+nativeAiTest("native undo and redo reconcile the project before returning", async (store) => {
+	const before = (await store.project()).name;
+	await store.dispatch({ type: "SET_PROJECT_NAME", payload: { name: "History test" } });
+	engineStore.replaceProjection(await store.project());
+	assert.equal(await performUndo(), true);
+	assert.equal(await nativeProjectionTransactions.waitForReconciled(), true);
+	assert.equal(engineStore.getState().name, before);
+	assert.equal(await performRedo(), true);
+	assert.equal(await nativeProjectionTransactions.waitForReconciled(), true);
+	assert.equal(engineStore.getState().name, "History test");
 });
 
 test("the AI rate tool drives the native rate (no clock divergence)", () => {
