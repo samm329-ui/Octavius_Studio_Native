@@ -13,7 +13,7 @@ import { setPlayhead } from "../engine/commands";
 import { requestTimelineSplit } from "./timeline-split-request";
 import { selectClipAtPlayhead, selectNaturalEndMs, selectDuration } from "../engine/selectors";
 import { msToPx, msToFrame } from "../engine/time-scale";
-import { useRafThrottle } from "../hooks/use-raf-throttle";
+import { useTimelineSeekThrottle } from "./use-timeline-seek-throttle";
 import { getToolCursor } from "../utils/cursors";
 import { engineStore } from "../engine/engine-core";
 import {
@@ -169,7 +169,7 @@ const Playhead = ({ scrollLeft, pixelsPerMs, overlayMode }: PlayheadProps) => {
   // because no native frame was ever requested for the new position.
   // Fire-and-forget: the drivers report failures themselves (Lock 7) and the
   // RAF callback must stay void. Off-shell both resolve null (no-ops).
-	const throttledSeek = useRafThrottle((newTimeMs: number) => {
+	const throttledSeek = useTimelineSeekThrottle((newTimeMs: number) => {
 		// The release commits synchronously and clears the mouse-down latch
 		// first: a queued callback firing after release is stale and must not
 		// issue a second seek that re-pauses a just-resumed transport.
