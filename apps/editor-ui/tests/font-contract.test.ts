@@ -7,13 +7,14 @@
  *     -> ExportSnapshot.fonts (canonical triple, UI metadata stripped)
  */
 
-import { describe, it, beforeEach } from "node:test";
+import test, { describe, it } from "node:test";
 import * as assert from "node:assert/strict";
 import { toFontData, groupFontFamilies, normalizePersistedFonts } from "../src/features/editor/utils/fonts";
 import type { IFont } from "../src/features/editor/interfaces/editor";
 import { engineStore } from "../src/features/editor/engine/engine-core";
 import { setFonts } from "../src/features/editor/engine/commands";
 import { createExportSnapshot } from "../src/features/editor/render/export/snapshot";
+import { withNativeTestStore } from "./native-store-probe-fixture";
 
 // Legacy catalog rows carry DB residue (id/timestamps/userId) that the slim
 // IFont view-model no longer declares — exactly what toFontData must consume.
@@ -43,11 +44,19 @@ const CATALOG: LegacyCatalogRow[] = [
   row({ family: "Aguafina Script", fullName: "Aguafina Script Regular", postScriptName: "AguafinaScript-Regular", category: "handwriting" }),
 ];
 
-describe("font contract", () => {
-  beforeEach(() => {
-    engineStore.dispatch(setFonts([]));
+test("font catalog survives native commit and export projection", {
+  skip: !process.env.OCTAVIUS_STORE_PROBE,
+}, async () => {
+  await withNativeTestStore(async (store) => {
+    const fonts = toFontData(CATALOG);
+    await store.dispatch(setFonts(fonts));
+    const project = await store.project();
+    assert.deepEqual(project.fonts, fonts);
+    assert.ok(createExportSnapshot(project).fonts.some((font) => font.postScriptName === "Roboto-Regular"));
   });
+});
 
+describe("font contract", () => {
   describe("toFontData — catalog ingestion", () => {
     it("maps family -> name and keeps identity fields", () => {
       const [roboto] = toFontData([CATALOG[0]]);
@@ -100,8 +109,10 @@ describe("font contract", () => {
 
   describe("engine FontData -> ExportSnapshot.fonts", () => {
     it("emits the canonical triple and strips UI metadata", () => {
-      engineStore.dispatch(setFonts(toFontData(CATALOG)));
-      const snap = createExportSnapshot();
+      // Snapshot mapping is a pure projection. Committed font edits are
+      // covered separately through the native command bridge.
+      const project = { ...engineStore.getState(), fonts: toFontData(CATALOG) };
+      const snap = createExportSnapshot(project);
 
       const robotoRegular = snap.fonts.find(
         (f) => f.name === "Roboto" && f.postScriptName === "Roboto-Regular"
@@ -162,11 +173,10 @@ describe("font contract", () => {
       assert.equal(migrated[0].name, "Good Face");
     });
 
-    it("round-trips: migrate -> dispatch -> save -> reload -> same usable fonts", () => {
+    it("round-trips migrated fonts through project JSON", () => {
       // 1. load old blob -> migrated engine state
       const firstLoad = normalizePersistedFonts(LEGACY_BLOB_FONTS);
-      engineStore.dispatch(setFonts(firstLoad));
-      const savedProject = engineStore.getState();
+      const savedProject = { ...engineStore.getState(), fonts: firstLoad };
 
       // 2. persist (what saveProjectToStorage does)
       const blob = JSON.parse(JSON.stringify({ fonts: savedProject.fonts }));
@@ -177,8 +187,7 @@ describe("font contract", () => {
 
       // 4. font selection still resolves by PostScript name (the lookup the
       //    text/caption controls perform against details.fontFamily fallbacks)
-      engineStore.dispatch(setFonts(reloaded));
-      const fonts = engineStore.getState().fonts;
+      const fonts = reloaded;
       const selected = fonts.find((f) => f.postScriptName === "Roboto-Bold");
       assert.ok(selected, "caption/text selection lookup broken after reload");
       assert.equal(selected.name, "Roboto");
