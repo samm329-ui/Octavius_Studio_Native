@@ -1,0 +1,42 @@
+[
+  {
+    "trial": "desktop-inprocess",
+    "reader": "legacy",
+    "clock_valid_samples": 5339,
+    "clock_max_ms": 44.264,
+    "clock_over_100ms": 0,
+    "startup_realigns": 0,
+    "present_correlated_samples": 1309,
+    "present_proxy_p95_ms": 37.784,
+    "present_proxy_max_ms": 54.205,
+    "present_proxy_over_100ms": 0,
+    "transport_frame_lag_p95_ms": 51.907,
+    "present_call_p95_ms": 4.329,
+    "surface_acquire_samples": 89,
+    "surface_acquire_p50_ms": 0.117,
+    "surface_acquire_p95_ms": 0.282,
+    "surface_acquire_max_ms": 0.745,
+    "invalid_channel_position_warnings": 0,
+    "dropped_diagnostic_events": 0
+  },
+  {
+    "trial": "desktop-inprocess",
+    "reader": "gstreamer",
+    "clock_valid_samples": 7638,
+    "clock_max_ms": 37.24,
+    "clock_over_100ms": 0,
+    "startup_realigns": 0,
+    "present_correlated_samples": 1824,
+    "present_proxy_p95_ms": 35.935,
+    "present_proxy_max_ms": 51.913,
+    "present_proxy_over_100ms": 0,
+    "transport_frame_lag_p95_ms": 49.885,
+    "present_call_p95_ms": 2.065,
+    "surface_acquire_samples": 87,
+    "surface_acquire_p50_ms": 0.104,
+    "surface_acquire_p95_ms": 0.278,
+    "surface_acquire_max_ms": 0.49,
+    "invalid_channel_position_warnings": 69,
+    "dropped_diagnostic_events": 0
+  }
+]
