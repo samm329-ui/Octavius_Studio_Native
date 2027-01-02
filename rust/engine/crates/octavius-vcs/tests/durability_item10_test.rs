@@ -72,7 +72,7 @@ fn run_worker(repo: &std::path::Path) -> String {
         .unwrap();
     assert!(out.status.success(), "fresh-process worker must exit cleanly: {}", String::from_utf8_lossy(&out.stderr));
     let stdout = String::from_utf8(out.stdout).unwrap();
-    stdout.lines().find_map(|l| l.strip_prefix("ITEM10:")).expect("worker must print ITEM10 hash").trim().to_string()
+    stdout.lines().find_map(|l| l.split_once("ITEM10:").map(|(_, value)| value)).expect("worker must print ITEM10 hash").trim().to_string()
 }
 
 #[test]
