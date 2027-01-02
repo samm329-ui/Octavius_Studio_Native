@@ -34,6 +34,7 @@ export function gatewayStream(
 	// never settled and only the hard timeout ever reported anything. That is
 	// how a real provider error surfaced to the user as "AI_PROVIDER_TIMEOUT".
 	let settleRef: () => void = () => undefined;
+	let graceTimer: ReturnType<typeof setTimeout> | null = null;
 	let sawTerminal = false;
 	let settled = false;
 	let cancelled = false;
@@ -89,6 +90,8 @@ export function gatewayStream(
 		channel.dispose();
 	};
 	settleRef = settle;
+	// A transport may deliver a terminal event during channel registration.
+	if (sawTerminal) settle();
 	const {
 		providerId,
 		baseUrl,
@@ -112,8 +115,8 @@ export function gatewayStream(
 	// landing and reported AI_EMPTY_RESPONSE for answers that were merely slow
 	// to cross the IPC bridge; re-arming while events arrive removes that race
 	// while staying deterministic (absolute cap, no hangs).
-	let graceTimer: ReturnType<typeof setTimeout> | null = null;
 	const armGraceTimer = () => {
+		if (settled) return;
 		const deadline = Date.now() + graceMaxMs;
 		const tick = () => {
 			graceTimer = null;
