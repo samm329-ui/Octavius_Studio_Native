@@ -6,6 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { engineStore, type Clip, type Track } from "../src/features/editor/engine/engine-core";
+import { nativeAiTest, seedNativeAiProject, settleNativeAiProjection } from "./ai-native-fixture";
 import { buildEditorTools } from "../src/features/editor/ai/tools/registry";
 import { parseSlashCommand } from "../src/features/editor/ai/slash-commands";
 import { CAPABILITIES } from "../src/features/editor/ai/capability-map";
@@ -15,21 +16,8 @@ import {
   estimateCostUsd,
 } from "../src/features/editor/ai/runtime/model-capabilities";
 
-function setEngineState(partial: Record<string, unknown>) {
-  (engineStore as unknown as { state: Record<string, unknown> }).state = {
-    clips: {},
-    uploads: [],
-    folders: [],
-    tracks: {},
-    sequences: { root: { id: "root", fps: 30, canvas: { width: 1080, height: 1920 } } },
-    rootSequenceId: "root",
-    transitions: {},
-    timelineMarkers: [],
-    keyframesByClip: {},
-    globalGrading: null,
-    ui: { selection: [], playheadTime: 0, markIn: null, markOut: null },
-    ...partial,
-  } as never;
+async function setEngineState(partial: Record<string, unknown>) {
+  await seedNativeAiProject(partial as never);
 }
 
 function clip(id: string, name: string, trackId: string, from: number, to: number, extra: Partial<Clip> = {}): Clip {
@@ -53,7 +41,14 @@ function track(id: string, type: string, name: string, order: number): Track {
   return { id, type, group: type === "audio" ? "audio" : type === "caption" ? "subtitle" : type === "text" ? "text" : type === "video" ? "video" : "overlay", name, order, clipIds: [], volume: 1 } as unknown as Track;
 }
 
-const tools = buildEditorTools() as Record<string, any>;
+const tools = Object.fromEntries(Object.entries(buildEditorTools()).map(([name, raw]) => {
+  const tool = raw as any;
+  return [name, { ...tool, execute: async (...args: unknown[]) => {
+    const result = await tool.execute(...args);
+    await settleNativeAiProjection();
+    return result;
+  } }];
+})) as Record<string, any>;
 
 // ── Audio DSP ─────────────────────────────────────────────────────────────────
 
@@ -69,14 +64,14 @@ test("audio catalog exposes the production DSP library", async () => {
   assert.ok(comp.controls.length > 0);
 });
 
-test("apply_audio_effect rejects video-only clips types and unknown kinds", async () => {
-  setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 5000) }, tracks: { tV1: track("tV1", "video", "V1", 0) } });
+nativeAiTest("apply_audio_effect rejects video-only clips types and unknown kinds", async () => {
+  await setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 5000) }, tracks: { tV1: track("tV1", "video", "V1", 0) } });
   const bad = await tools.apply_audio_effect.execute({ clipId: "c1", kind: "not-real" }, {});
   assert.equal(bad.ok, false);
 });
 
-test("apply_audio_effect applies compressor to an audio clip with defaults", async () => {
-  setEngineState({
+nativeAiTest("apply_audio_effect applies compressor to an audio clip with defaults", async () => {
+  await setEngineState({
     tracks: { tA1: track("tA1", "audio", "A1", 0) },
     clips: { a1: { ...clip("a1", "Voice", "tA1", 0, 5000), type: "audio" } },
   });
@@ -93,8 +88,8 @@ test("apply_audio_effect applies compressor to an audio clip with defaults", asy
   assert.equal(rm.ok, true);
 });
 
-test("apply_effect (dual registry) accepts an audio kind directly", async () => {
-  setEngineState({
+nativeAiTest("apply_effect (dual registry) accepts an audio kind directly", async () => {
+  await setEngineState({
     tracks: { tA1: track("tA1", "audio", "A1", 0) },
     clips: { a1: { ...clip("a1", "Voice", "tA1", 0, 5000), type: "audio" } },
   });
@@ -103,8 +98,8 @@ test("apply_effect (dual registry) accepts an audio kind directly", async () => 
   assert.equal(r.domain, "audio");
 });
 
-test("set_audio_fades writes fadeInMs/fadeOutMs and validates duration", async () => {
-  setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 5000) }, tracks: { tV1: track("tV1", "video", "V1", 0) } });
+nativeAiTest("set_audio_fades writes fadeInMs/fadeOutMs and validates duration", async () => {
+  await setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 5000) }, tracks: { tV1: track("tV1", "video", "V1", 0) } });
   const r = await tools.set_audio_fades.execute({ clipId: "c1", fadeInMs: 300, fadeOutMs: 800 }, {});
   assert.equal(r.ok, true);
   const d = engineStore.getState().clips.c1.details as any;
@@ -116,8 +111,8 @@ test("set_audio_fades writes fadeInMs/fadeOutMs and validates duration", async (
 
 // ── Ducking ───────────────────────────────────────────────────────────────────
 
-test("duck_audio_under_clips keys music volume under speech", async () => {
-  setEngineState({
+nativeAiTest("duck_audio_under_clips keys music volume under speech", async () => {
+  await setEngineState({
     tracks: { tMusic: track("tMusic", "audio", "Music", 0), tVox: track("tVox", "audio", "Dialogue", 1) },
     clips: {
       m1: { ...clip("m1", "Song", "tMusic", 0, 10000), type: "audio" },
@@ -133,8 +128,8 @@ test("duck_audio_under_clips keys music volume under speech", async () => {
   assert.ok(dipped, "volume dips to 20%");
 });
 
-test("reset_audio_ducking removes volume keyframes", async () => {
-  setEngineState({
+nativeAiTest("reset_audio_ducking removes volume keyframes", async () => {
+  await setEngineState({
     tracks: { tMusic: track("tMusic", "audio", "Music", 0), tVox: track("tVox", "audio", "Dialogue", 1) },
     clips: {
       m1: { ...clip("m1", "Song", "tMusic", 0, 10000), type: "audio" },
@@ -149,8 +144,8 @@ test("reset_audio_ducking removes volume keyframes", async () => {
 
 // ── Masks ─────────────────────────────────────────────────────────────────────
 
-test("mask add/update/remove round-trip with percent geometry", async () => {
-  setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 5000) }, tracks: { tV1: track("tV1", "video", "V1", 0) } });
+nativeAiTest("mask add/update/remove round-trip with percent geometry", async () => {
+  await setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 5000) }, tracks: { tV1: track("tV1", "video", "V1", 0) } });
   const add = await tools.add_mask.execute({ clipId: "c1", shape: "ellipse", centerX: 50, centerY: 50, radiusX: 20, radiusY: 30, feather: 10 }, {});
   assert.equal(add.ok, true, add.error ?? "");
   const masks = (engineStore.getState().clips.c1.details as any).masks;
@@ -171,8 +166,8 @@ test("mask add/update/remove round-trip with percent geometry", async () => {
 
 // ── Blend modes / global grading / toggle ─────────────────────────────────────
 
-test("set_blend_mode persists details.blendMode", async () => {
-  setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 5000) }, tracks: { tV1: track("tV1", "video", "V1", 0) } });
+nativeAiTest("set_blend_mode persists details.blendMode", async () => {
+  await setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 5000) }, tracks: { tV1: track("tV1", "video", "V1", 0) } });
   const r = await tools.set_blend_mode.execute({ clipId: "c1", mode: "screen" }, {});
   assert.equal(r.ok, true);
   assert.equal((engineStore.getState().clips.c1.details as any).blendMode, "screen");
@@ -180,8 +175,8 @@ test("set_blend_mode persists details.blendMode", async () => {
   assert.equal(g.blendMode, "screen");
 });
 
-test("set_global_grading writes project-wide state and toggle_effect works generically", async () => {
-  setEngineState({
+nativeAiTest("set_global_grading writes project-wide state and toggle_effect works generically", async () => {
+  await setEngineState({
     clips: {
       c1: {
         ...clip("c1", "A", "tV1", 0, 5000),
@@ -202,8 +197,8 @@ test("set_global_grading writes project-wide state and toggle_effect works gener
 
 // ── Speed ramp ────────────────────────────────────────────────────────────────
 
-test("set_speed_ramp creates a timeRemap hold track with normalized coverage", async () => {
-  setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 8000) }, tracks: { tV1: track("tV1", "video", "V1", 0) } });
+nativeAiTest("set_speed_ramp creates a timeRemap hold track with normalized coverage", async () => {
+  await setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 8000) }, tracks: { tV1: track("tV1", "video", "V1", 0) } });
   const r = await tools.set_speed_ramp.execute({
     clipId: "c1",
     mode: "steps",
@@ -219,8 +214,8 @@ test("set_speed_ramp creates a timeRemap hold track with normalized coverage", a
   assert.equal(slow!.interpolation, "hold");
 });
 
-test("set_speed_ramp smooth mode uses linear interpolation", async () => {
-  setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 4000) }, tracks: { tV1: track("tV1", "video", "V1", 0) } });
+nativeAiTest("set_speed_ramp smooth mode uses linear interpolation", async () => {
+  await setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 4000) }, tracks: { tV1: track("tV1", "video", "V1", 0) } });
   const r = await tools.set_speed_ramp.execute({
     clipId: "c1",
     mode: "smooth",
@@ -233,8 +228,8 @@ test("set_speed_ramp smooth mode uses linear interpolation", async () => {
 
 // ── Keyframe depth ────────────────────────────────────────────────────────────
 
-test("set_keyframe accepts timeRemap and reports it via list_keyframable_properties", async () => {
-  setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 5000) }, tracks: { tV1: track("tV1", "video", "V1", 0) } });
+nativeAiTest("set_keyframe accepts timeRemap and reports it via list_keyframable_properties", async () => {
+  await setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 5000) }, tracks: { tV1: track("tV1", "video", "V1", 0) } });
   const r = await tools.set_keyframe.execute({ clipId: "c1", property: "timeRemap", value: 150, timeMs: 1000 }, {});
   assert.equal(r.ok, true);
   assert.equal(r.verified, true);
@@ -244,8 +239,8 @@ test("set_keyframe accepts timeRemap and reports it via list_keyframable_propert
   assert.ok(ids.includes("opacity"));
 });
 
-test("set_keyframe handles effect params with kind reference + enum hold coercion", async () => {
-  setEngineState({
+nativeAiTest("set_keyframe handles effect params with kind reference + enum hold coercion", async () => {
+  await setEngineState({
     clips: {
       c1: {
         ...clip("c1", "A", "tV1", 0, 5000),
@@ -270,8 +265,8 @@ test("set_keyframe handles effect params with kind reference + enum hold coercio
 
 // ── Curves / vignette / HSL ───────────────────────────────────────────────────
 
-test("set_rgb_curve writes sorted points into lumetri curves", async () => {
-  setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 5000) }, tracks: { tV1: track("tV1", "video", "V1", 0) } });
+nativeAiTest("set_rgb_curve writes sorted points into lumetri curves", async () => {
+  await setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 5000) }, tracks: { tV1: track("tV1", "video", "V1", 0) } });
   const r = await tools.set_rgb_curve.execute({
     clipId: "c1",
     channel: "master",
@@ -283,8 +278,8 @@ test("set_rgb_curve writes sorted points into lumetri curves", async () => {
   assert.deepEqual(pts.map((p: any) => p.x), [0, 128, 255]);
 });
 
-test("set_vignette + set_hsl_secondary + module reset", async () => {
-  setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 5000) }, tracks: { tV1: track("tV1", "video", "V1", 0) } });
+nativeAiTest("set_vignette + set_hsl_secondary + module reset", async () => {
+  await setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 5000) }, tracks: { tV1: track("tV1", "video", "V1", 0) } });
   const v = await tools.set_vignette.execute({ clipId: "c1", amount: 40 }, {});
   assert.equal(v.ok, true);
   const h = await tools.set_hsl_secondary.execute({
@@ -303,8 +298,8 @@ test("set_vignette + set_hsl_secondary + module reset", async () => {
 
 // ── Text animation ────────────────────────────────────────────────────────────
 
-test("apply_text_animation writes animations + tuning, clears cleanly", async () => {
-  setEngineState({
+nativeAiTest("apply_text_animation writes animations + tuning, clears cleanly", async () => {
+  await setEngineState({
     tracks: { tS1: track("tS1", "caption", "S1", 0) },
     clips: { cap: { ...clip("cap", "C", "tS1", 0, 3000), type: "caption", details: { text: "hello world" } } },
   });
@@ -323,20 +318,21 @@ test("apply_text_animation writes animations + tuning, clears cleanly", async ()
   assert.equal((engineStore.getState().clips.cap.details as any).animations.in, null);
 });
 
-test("apply_text_animation rejects non-text clips", async () => {
-  setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 5000) }, tracks: { tV1: track("tV1", "video", "V1", 0) } });
+nativeAiTest("apply_text_animation rejects non-text clips", async () => {
+  await setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 5000) }, tracks: { tV1: track("tV1", "video", "V1", 0) } });
   const r = await tools.apply_text_animation.execute({ clipId: "c1", animation: "popUp" }, {});
   assert.equal(r.ok, false);
 });
 
 // ── Agent task transactions ───────────────────────────────────────────────────
 
-test("agent task envelope: one run of tool calls = one undoable task + task undo", async () => {
+nativeAiTest("agent task envelope: one run of tool calls = one undoable task + task undo", async (native) => {
   const { beginAgentTask, endAgentTask, undoLastAgentTask, agentTaskHistory } =
     await import("../src/features/editor/ai/runtime/agent-tasks");
   const { withAgentTaskEnvelope } = await import("../src/features/editor/ai/runtime/agent-tasks");
-  setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 5000) }, tracks: { tV1: track("tV1", "video", "V1", 0) } });
+  await setEngineState({ clips: { c1: clip("c1", "A", "tV1", 0, 5000) }, tracks: { tV1: track("tV1", "video", "V1", 0) } });
   const stateBefore = engineStore.getState();
+  const nativeBefore = await native.project();
 
   const wrapped = withAgentTaskEnvelope(tools);
   beginAgentTask("test task");
@@ -351,6 +347,7 @@ test("agent task envelope: one run of tool calls = one undoable task + task undo
   // Task undo reverts BOTH in one step.
   const u = await undoLastAgentTask();
   assert.equal(u.ok, true);
+  assert.deepEqual((await native.project()).clips, nativeBefore.clips, "native undo restores both edits");
   // The undo must restore the full meaningful project state; the restore goes
   // through LOAD_PROJECT, which normalizes `sequences.root.timebase` when unset.
   const stateAfter = engineStore.getState();
