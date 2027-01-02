@@ -1,0 +1,24 @@
+{
+  "executable": "D:\\octavius-tauri-target\\debug\\octavius-tauri-shell.exe",
+  "modified": 1798853141.1650567,
+  "sha256": "08b07418bc38bb32c28f353287538cca97843b3781196a23f1f8ac9edd123f0c",
+  "scope": "Existing debug executable, predating this audit",
+  "command": "tools/run_desktop_audio_qualification.py --reader legacy --seconds 8 --start-ms 3000 --active-edits --verify-loopback",
+  "exit_code": 0,
+  "loopback_packets": 452,
+  "discontinuity_packets": 5,
+  "timestamp_errors": 0,
+  "nonzero_rms_packets": 446,
+  "discontinuity_elapsed_ms": [
+    4359.0,
+    4406.0,
+    4516.0,
+    4875.0,
+    5109.0
+  ],
+  "tone_packets_above_0_01": {
+    "330": 440,
+    "550": 439,
+    "770": 440
+  }
+}
