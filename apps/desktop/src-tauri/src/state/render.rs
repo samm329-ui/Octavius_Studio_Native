@@ -395,9 +395,9 @@ impl AppState {
         let provisional_initial =
             reason == Some("revision") && self.initial_still_pending.swap(false, Ordering::AcqRel);
         let raster_reason = if provisional_initial { Some("attach") } else { reason };
-        // Only explicit snapshot/export requests return encoded pixels.
-        // Program stills are presented through the native swapchain.
-        let force_png = matches!(reason, Some("snapshot") | Some("export") | Some("export-workspace-preview"));
+        // Inspection and interactive editor overlays need encoded pixels.
+        // Program presentation uses the native swapchain.
+        let force_png = matches!(reason, Some("snapshot") | Some("export") | Some("export-workspace-preview") | Some("editor-overlay-preview"));
         let wants_cpu_pixels = force_png;
         tracing::info!(
             target: "native_preview",
@@ -453,7 +453,7 @@ impl AppState {
         }
         // Interactive stills warm the decoder at the monitor resolution so
         // starting playback can reuse that stream with a small RGBA pipe.
-        let (decode_width, decode_height) = if force_png {
+        let (decode_width, decode_height) = if force_png && reason != Some("editor-overlay-preview") {
             octavius_core::selectors::select_canvas(&snapshot.project)
         } else {
             (width, height)
