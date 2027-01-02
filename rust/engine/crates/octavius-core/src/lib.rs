@@ -9,6 +9,8 @@
 pub mod audio;
 pub mod caption_plan;
 pub mod caption_file_plan;
+pub mod caption_file_export;
+pub mod caption_file_parse;
 pub mod caption_templates;
 pub mod command_registry;
 pub mod commands;
