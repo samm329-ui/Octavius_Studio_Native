@@ -17,11 +17,12 @@
  * RUN: node --import tsx --test tests/native-audio-authority-contract.test.ts
  */
 
-import { test } from "node:test";
+import { nativeAiTest } from "./ai-native-fixture";
+type NativeStore = Parameters<Parameters<typeof import("./native-store-probe-fixture").withNativeTestStore>[0]>[0];
 import assert from "node:assert/strict";
 
 import { engineStore } from "../src/features/editor/engine/engine-core";
-import { addClip, deleteClips } from "../src/features/editor/engine/commands";
+import { addClip } from "../src/features/editor/engine/commands";
 import {
 	__resetNativeAudioDriverForTests,
 	driveNativeAudio,
@@ -29,12 +30,13 @@ import {
 	installNativeAudioDriver,
 } from "../src/features/editor/player/native-audio-driver";
 
-const trackId = Object.keys(engineStore.getState().tracks)[0] ?? "v1";
+
 
 let seq = 0;
-function seedClip(details: Record<string, unknown>): string {
+async function seedClip(store: NativeStore, details: Record<string, unknown>): Promise<string> {
+  const trackId = Object.values((await store.project()).tracks).find(t => t.type === "audio")!.id;
 	const id = `authority_${Date.now()}_${seq++}`;
-	engineStore.dispatch(
+	await store.dispatch(
 		addClip(
 			{
 				id,
@@ -56,122 +58,70 @@ function seedClip(details: Record<string, unknown>): string {
 			trackId,
 		),
 	);
+	engineStore.replaceProjection(await store.project());
 	return id;
 }
 
-function cleanup(ids: string[]): void {
-	engineStore.dispatch(deleteClips(ids));
-}
-
-test("extracted companion (asset src + nativePath) is native-authoritative", () => {
-	const id = seedClip({
-		src: "http://asset.localhost/C%3A%5Cproj%5Cassets%5Ctake.wav",
-		nativePath: "C:\\proj\\assets\\take.wav",
-		volume: 100,
-		audioSourceType: "extracted",
-	});
-	try {
-		assert.equal(
-			hasDoubleCoveredClips(),
-			false,
-			"an asset-protocol src is the same file, not a second engine",
-		);
-	} finally {
-		cleanup([id]);
-	}
+nativeAiTest("extracted companion (asset src + nativePath) is native-authoritative", async (store) => {
+  await seedClip(store, {
+    src: "http://asset.localhost/C%3A%5Cproj%5Cassets%5Ctake.wav",
+    nativePath: "C:/proj/assets/take.wav",
+    volume: 100, audioSourceType: "extracted",
+  });
+  assert.equal(hasDoubleCoveredClips(), false);
 });
 
-test("asset alias on any host form is the same file, not a second engine", () => {
-	const ids = [
-		seedClip({
-			src: "https://asset.localhost/C%3A%5Cproj%5Cassets%5Ca.wav",
-			nativePath: "C:\\proj\\assets\\a.wav",
-		}),
-		seedClip({
-			src: "asset://localhost/proj/assets/b.wav",
-			nativePath: "/proj/assets/b.wav",
-		}),
-	];
-	try {
-		assert.equal(hasDoubleCoveredClips(), false);
-	} finally {
-		cleanup(ids);
-	}
+nativeAiTest("asset alias on any host form is the same file, not a second engine", async (store) => {
+  await seedClip(store, { src: "https://asset.localhost/C%3A%5Cproj%5Ca.wav", nativePath: "C:/proj/a.wav" });
+  await seedClip(store, { src: "asset://localhost/proj/b.wav", nativePath: "/proj/b.wav" });
+  assert.equal(hasDoubleCoveredClips(), false);
 });
 
-test("a true second source (blob + nativePath) is still double coverage", () => {
-	const id = seedClip({
-		src: "blob:http://localhost/abc-def",
-		nativePath: "C:\\proj\\assets\\take.wav",
-	});
-	try {
-		assert.equal(
-			hasDoubleCoveredClips(),
-			true,
-			"a web-playable src next to a native path is diagnostic metadata",
-		);
-	} finally {
-		cleanup([id]);
-	}
+nativeAiTest("a true second source (blob + nativePath) is still double coverage", async (store) => {
+  await seedClip(store, { src: "blob:http://localhost/abc-def", nativePath: "C:/proj/take.wav" });
+  assert.equal(hasDoubleCoveredClips(), true);
 });
 
-test("asset aliases in preview and object URLs do not imply a second source", () => {
-	const id = seedClip({
-		objectUrl: "http://asset.localhost/C%3A%5Cproj%5Ctake.wav",
-		previewUrl: "asset://localhost/proj/take.wav",
-		nativePath: "C:\\proj\\take.wav",
-	});
-	try {
-		assert.equal(hasDoubleCoveredClips(), false);
-	} finally {
-		cleanup([id]);
-	}
+nativeAiTest("asset aliases in preview and object URLs do not imply a second source", async (store) => {
+  await seedClip(store, {
+    objectUrl: "http://asset.localhost/C%3A%5Cproj%5Ctake.wav",
+    previewUrl: "asset://localhost/proj/take.wav", nativePath: "C:/proj/take.wav",
+  });
+  assert.equal(hasDoubleCoveredClips(), false);
 });
 
-test("web metadata on one clip cannot silence native playback for the timeline", async () => {
-	const id = seedClip({ src: "blob:http://localhost/x", nativePath: "C:\\proj\\take.wav" });
-	const global = globalThis as unknown as { window?: unknown };
-	const previous = global.window;
-	const calls: string[] = [];
-	global.window = {
-		__TAURI_INTERNALS__: {
-			invoke: async (command: string) => {
-				calls.push(command);
-				return command === "octavius_audio_session_create" ? { active: true } : null;
-			},
-			transformCallback: () => 0,
-			unregisterCallback: () => {},
-		},
-	};
-	__resetNativeAudioDriverForTests();
-	const teardown = installNativeAudioDriver();
-	try {
-		assert.equal(await driveNativeAudio({ type: "play" }), true);
-		assert.ok(calls.includes("octavius_audio_session_create"));
-		assert.ok(calls.includes("octavius_audio_session_play"));
-	} finally {
-		teardown();
-		if (previous === undefined) delete global.window;
-		else global.window = previous;
-		cleanup([id]);
-	}
+nativeAiTest("web metadata on one clip cannot silence native playback for the timeline", async (store) => {
+  await seedClip(store, { src: "blob:http://localhost/x", nativePath: "C:/proj/take.wav" });
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const calls: string[] = [];
+  Object.defineProperty(globalThis, "window", { configurable: true, value: {
+    __TAURI_INTERNALS__: {
+      invoke: async (command: string) => {
+        calls.push(command);
+        if (command === "octavius_audio_session_create") return { sessionToken: "test", clipCount: 1, durationMs: 5000 };
+        if (command === "octavius_audio_session_play") return "armed";
+        return null;
+      },
+      transformCallback: () => 0,
+      unregisterCallback: () => {},
+    },
+  } });
+  __resetNativeAudioDriverForTests();
+  const teardown = installNativeAudioDriver();
+  try {
+    assert.equal(await driveNativeAudio({ type: "play" }), true);
+    assert.ok(calls.includes("octavius_audio_session_create"));
+    assert.ok(calls.includes("octavius_audio_session_play"));
+  } finally {
+    teardown();
+    if (previous) Object.defineProperty(globalThis, "window", previous);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
 });
 
-test("objectUrl/previewUrl next to a native path are still double coverage", () => {
-	const ids = [
-		seedClip({ objectUrl: "blob:http://localhost/x", nativePath: "C:\\a.wav" }),
-	];
-	try {
-		assert.equal(hasDoubleCoveredClips(), true);
-	} finally {
-		cleanup(ids);
-	}
-	const ids2 = [
-		seedClip({ previewUrl: "https://cdn.example.com/a.mp3", nativePath: "C:\\a.wav" }),
-	];
-	try {
-		assert.equal(hasDoubleCoveredClips(), true);
-	} finally {
-		cleanup(ids2);
-	}
+nativeAiTest("objectUrl/previewUrl next to a native path are still double coverage", async (store) => {
+  await seedClip(store, { objectUrl: "blob:http://localhost/x", nativePath: "C:/a.wav" });
+  assert.equal(hasDoubleCoveredClips(), true);
+  await seedClip(store, { previewUrl: "https://cdn.example.com/a.mp3", nativePath: "C:/a.wav" });
+  assert.equal(hasDoubleCoveredClips(), true);
 });
